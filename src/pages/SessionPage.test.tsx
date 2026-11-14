@@ -5,8 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { toast } from "sonner";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
 import SessionPage from "./SessionPage";
@@ -16,7 +15,7 @@ let subjectId: number, itemId: number;
 beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   await db.delete(); await db.open();
-  configurePresentationQueries(dexiePresentationReads);
+
   subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
   itemId = await db.library.add({ subjectId, kind: "piece", title: "Ballade", createdAt: 1 });
   await db.tasks.add({ subjectId, title: "Ballade", itemId, linkType: "item", date: "2099-01-01", plan: [{ bpm: 70, noteVal: "quarter", layers: [], techniques: [] }], done: false, createdAt: 1 } as never);

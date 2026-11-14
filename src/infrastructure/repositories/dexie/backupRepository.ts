@@ -1,7 +1,7 @@
 import { db } from "@/infrastructure/dexie/db";
 import { pruneSchedule } from "@/infrastructure/dexie/schedulePrune";
 import { today } from "@/lib/date";
-import type { BackupData, BackupPort } from "@/domain/ports/backup";
+import type { BackupData } from "@/domain/entities/backup";
 
 export const backupRepository = {
   async exportAll() {
@@ -22,4 +22,4 @@ export const backupRepository = {
   async wipeAll() {
     await db.transaction("rw", db.tables, async () => { for (const table of db.tables) await table.clear(); });
   },
-} satisfies BackupPort;
+};

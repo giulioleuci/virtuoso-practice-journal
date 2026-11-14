@@ -3,8 +3,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { today } from "@/lib/date";
 import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
@@ -25,7 +24,7 @@ function open(task: Task = baseTask, onFinish: (p: unknown) => void = () => {}) 
 
 beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
 

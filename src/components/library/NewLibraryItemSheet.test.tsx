@@ -4,12 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nContext, translate } from "@/lib/i18n";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { NewLibraryItemSheet } from "./NewLibraryItemSheet";
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("it", key, vars);
-beforeEach(async () => { vi.restoreAllMocks(); await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads); });
+beforeEach(async () => { vi.restoreAllMocks(); await db.delete(); await db.open(); });
 
 describe("NewLibraryItemSheet", () => {
   it("offers translated default and custom theory aspects without changing their stored values", async () => {

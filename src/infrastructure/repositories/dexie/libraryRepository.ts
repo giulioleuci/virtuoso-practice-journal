@@ -1,7 +1,6 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { Draft } from "@/domain/entities/common";
 import type { LibraryItem, Segment, SegmentInput } from "@/domain/entities/library";
-import type { LibraryPort } from "@/domain/ports/library";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { now } from "@/lib/date";
 import { libraryItemInputSchema, segmentInputSchema } from "@/lib/schemas";
@@ -72,4 +71,4 @@ export const libraryRepository = {
       return id;
     });
   },
-} satisfies LibraryPort;
+};

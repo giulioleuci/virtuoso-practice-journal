@@ -1,7 +1,6 @@
 import { db } from "@/infrastructure/dexie/db";
 import { lessonNotes, type Assignment, type Lesson, type LessonNote, type LessonRecurrence } from "@/domain/entities/lesson";
 import { now } from "@/lib/date";
-import type { LessonPort } from "@/domain/ports/lesson";
 export async function buildDexieLessonSnapshot(subjectId: number, recurrence: LessonRecurrence | null | undefined, piecePlayedIds: number[] = []) { const [subject, pieces] = await Promise.all([db.subjects.get(subjectId), piecePlayedIds.length ? db.library.where("id").anyOf(piecePlayedIds).toArray() : []]); return { snapshot: { subjectName: subject?.name ?? "—", teacher: recurrence?.teacher, frequency: recurrence?.schedules?.[0]?.frequency }, piecesPlayedTitles: pieces.map((piece) => piece.title) }; }
 const findSlot = (subjectId: number, recurrenceId: number | undefined, date: string) => db.lessons.where("date").equals(date).and((lesson) => lesson.subjectId === subjectId && lesson.recurrenceId === recurrenceId).first();
 export const lessonRepository = {
@@ -45,4 +44,4 @@ export const lessonRepository = {
   restoreAssignment: async (id: number) => { await db.assignments.update(id, { ignored: false }); },
   async linkTask(id: number, taskId: number) { await db.assignments.where("id").equals(id).modify((a) => { if (!a.taskIds.includes(taskId)) a.taskIds.push(taskId); }); },
   async unlinkTask(id: number, taskId: number) { await db.assignments.where("id").equals(id).modify((a) => { a.taskIds = a.taskIds.filter((t) => t !== taskId); }); },
-} satisfies LessonPort;
+};

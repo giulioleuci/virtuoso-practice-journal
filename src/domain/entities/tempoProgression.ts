@@ -9,3 +9,5 @@ export type TempoObservation = { sessionId: number; taskId?: number; date: strin
 export type TempoEvaluation = { evaluated: number; successes: number; trailingSuccesses: number; trailingFailures: number; suggestion?: { direction: "increase" | "decrease"; tempo: Tempo; click?: ClickLevel; reason: "successes" | "failures" }; beatsPerBar?: number; blocked?: "tempo-out-of-range" };
 export type TempoPlanUpdate = { taskId: number; date: string; plan: SegmentEntry[] };
 export type TempoPlanExclusion = { taskId: number; reason: "source" | "studied" | "customized" | "closed" | "past" };
+
+export type TempoOwnerData = { owner: TempoOwner; rule?: TempoProgressionRule; ruleRevision: number; states: TempoProgression[]; tasks: import("./task").Task[]; observations: TempoObservation[]; segments: import("./library").Segment[]; items: import("./library").LibraryItem[] };

@@ -141,15 +141,6 @@
     --shadow-card: 0 2px 8px hsl(25 25% 18% / 0.06);
     --shadow-raised: 0 6px 20px -4px hsl(25 25% 18% / 0.12);
 
-    /* Sidebar (kept) */
-    --sidebar-background: var(--background);
-    --sidebar-foreground: 25 25% 18%;
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: 40 50% 96%;
-    --sidebar-accent: var(--accent);
-    --sidebar-accent-foreground: 25 25% 18%;
-    --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
   }
 }
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Recording } from "@/domain/entities/session";
-import { AudioError, type AudioDraft } from "@/domain/ports/audio";
+import { AudioError, type AudioDraft } from "@/domain/entities/audio";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";

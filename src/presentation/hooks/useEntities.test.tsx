@@ -1,7 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import type { PresentationReadPort } from "@/application/queries/presentationReadPort";
+import { presentationReads } from "@/lib/applicationCommands";
 import {
   useAllTasks,
   useCollectionItems,
@@ -13,32 +12,18 @@ import {
   useTasksInRange,
 } from "./useEntities";
 
-class FakeReads implements PresentationReadPort {
-  private listener: (() => void) | undefined;
-
-  constructor(private readonly values: Map<string, unknown>) {}
-
-  read<T>(operation: string): Promise<T> {
-    return Promise.resolve(this.values.get(operation) as T);
-  }
-
-  assignmentsForLesson() { return Promise.resolve([]); }
-  openHelpRequestCount() { return Promise.resolve(0); }
-
-  subscribe(listener: () => void): () => void {
-    this.listener = listener;
-    return () => { this.listener = undefined; };
-  }
-
-  notify(operation: string, value: unknown): void {
-    this.values.set(operation, value);
-    this.listener?.();
-  }
+let listener: (() => void) | undefined;
+/** Stubs stored data by operation name; `notify` changes it and fires the live-read subscription. */
+function stubReads(values: Map<string, unknown>) {
+  vi.spyOn(presentationReads, "read").mockImplementation(((operation: string) => Promise.resolve(values.get(operation))) as typeof presentationReads.read);
+  vi.spyOn(presentationReads, "subscribe").mockImplementation((next) => { listener = next; return () => { listener = undefined; }; });
+  return { notify(updates: Record<string, unknown>) { Object.entries(updates).forEach(([operation, value]) => values.set(operation, value)); listener?.(); } };
 }
+afterEach(() => vi.restoreAllMocks());
 
 describe("presentation entity adapters", () => {
   it("distinguishes a missing item from a pending lookup", async () => {
-    configurePresentationQueries(new FakeReads(new Map()));
+    stubReads(new Map());
     const { result } = renderHook(() => useItem(999));
     expect(result.current).toBeUndefined();
     await waitFor(() => expect(result.current).toBeNull());
@@ -54,13 +39,12 @@ describe("presentation entity adapters", () => {
     ["lesson", () => useLessons(), "lessons.all", [{ id: 1 }], [{ id: 2 }]],
     ["profile", () => useProfile(), "profile.current", { id: "me", name: "Ada" }, { id: "me", name: "Grace" }],
   ])("updates %s DTO after fake subscription notification", async (_label, useEntity, operation, initial, updated) => {
-    const reads = new FakeReads(new Map([[operation, initial]]));
-    configurePresentationQueries(reads);
+    const reads = stubReads(new Map([[operation, initial]]));
 
     const { result } = renderHook(useEntity as () => unknown);
     await waitFor(() => expect(result.current).toEqual(initial));
 
-    reads.notify(operation, updated);
+    reads.notify({ [operation]: updated });
     await waitFor(() => expect(result.current).toEqual(updated));
   });
 });

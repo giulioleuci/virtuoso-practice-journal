@@ -4,8 +4,7 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { PracticeMode } from "./PracticeMode";
 import { today } from "@/lib/date";
@@ -16,7 +15,7 @@ import { NOTE_GLYPH } from "@/lib/constants";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
 it("shows each subtask's last safety and its own BPM suggestion", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const rule = { enabled: true, successes: 1, minConfidence: 4, increase: { kind: "percent" as const, value: 10 }, decrease: { failures: 1, step: { kind: "percent" as const, value: 10 } } };
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1, tempoRule: rule });
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1 });
@@ -50,7 +49,7 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
 
 it("traps keyboard focus, closes with Escape and restores the launching control", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   function Harness() {
     const [open, setOpen] = useState(false);
@@ -72,7 +71,7 @@ it("traps keyboard focus, closes with Escape and restores the launching control"
 
 it.each([undefined, 99])("seeds missing practice tempo after visiting the log and retains an explicit draft tempo (%s)", async (bpm) => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ layers: [], techniques: [], bpm: 76, noteVal: "eighth", confidence: 4 }], createdAt: 1 });
   localStorage.setItem("virtuoso-session-task-1-1", JSON.stringify({ marks: [{ layers: [], techniques: [], bpm }], clips: [], notes: "", needHelp: false, helpText: "" }));
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
@@ -82,7 +81,7 @@ it.each([undefined, 99])("seeds missing practice tempo after visiting the log an
 
 it("switches between plain and dotted choices without discarding the selected tempo", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   const finish = vi.fn();
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
@@ -115,7 +114,7 @@ it("keeps a steady beat on the audio clock while the tempo changes, without a bu
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when = clock.now) => starts.push(when), stop() {} }; }
   });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   const start = await screen.findByRole("button", { name: t("practice.start") });
@@ -146,7 +145,7 @@ it("swings the pendulum on the scheduled beat and marks every beat, even with on
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start() {}, stop() {} }; }
   });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: t("practice.start") }));
@@ -172,7 +171,7 @@ it("schedules 1 BPM sixty seconds apart, applies 1→120 promptly and skips susp
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when: number) => starts.push(when), stop() {} }; }
   });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   localStorage.setItem("virtuoso-session-task-1-1", JSON.stringify({ marks: [{ layers: [], techniques: [], bpm: 1, noteVal: "quarter" }], clips: [], notes: "", needHelp: false, helpText: "" }));
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-22", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
@@ -211,7 +210,7 @@ it("schedules only downbeats at level first and saves level and beats per bar", 
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when: number) => starts.push(when), stop() {} }; }
   });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const finish = vi.fn(); renderBare(finish);
   const start = await screen.findByRole("button", { name: t("practice.start") });
   fireEvent.click(within(screen.getByRole("group", { name: t("practice.beatsPerBar") })).getByRole("button", { name: "4" }));
@@ -228,7 +227,7 @@ it("schedules only downbeats at level first and saves level and beats per bar", 
 
 it("keeps level first with one beat per bar", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
   fireEvent.click(level(t("click.first")));
@@ -241,7 +240,7 @@ it("keeps level first with one beat per bar", async () => {
 
 it("asks to start weaning off at target and applies the level on tap", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const rule = { enabled: true, releaseClick: true, successes: 1, minConfidence: 4, increase: { kind: "percent" as const, value: 10 } };
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1, tempoRule: rule });
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1, targetBpm: 70, noteVal: "quarter" });
@@ -258,7 +257,7 @@ it("asks to start weaning off at target and applies the level on tap", async () 
 
 it("hides Start at no click but logs the tempo", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
   await screen.findByText("60"); // seeded tempo, once the history has loaded
@@ -270,7 +269,7 @@ it("hides Start at no click but logs the tempo", async () => {
 
 it("starts every session with the metronome: a past session without click does not carry over", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ layers: [], techniques: [], bpm: 76, noteVal: "quarter", confidence: 4, click: "none", beatsPerBar: 3 }], createdAt: 1 });
   renderBare();
   await screen.findByText("76");

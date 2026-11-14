@@ -64,7 +64,7 @@ describe("Dexie repositories", () => {
     const subject = await subjectId();
     const taskId = await taskRepository.create({ title: "Scales", date: "2026-01-01", subjectId: subject, plan: [] });
     const task = (await db.tasks.get(taskId))!;
-    const id = await new LogSessionUseCase(sessionRepository, () => 1).execute(task, { date: "2026-01-01", marks: [ratedMark()] });
+    const id = await new LogSessionUseCase(() => 1).execute(task, { date: "2026-01-01", marks: [ratedMark()] });
     expect((await db.sessions.get(id))?.snapshot?.taskTitle).toBe("Scales");
     expect((await db.tasks.get(taskId))?.done).toBe(true);
   });
@@ -75,7 +75,7 @@ describe("Dexie repositories", () => {
     const task = (await db.tasks.get(taskId))!;
     const original = db.helpRequests.add;
     db.helpRequests.add = (() => Promise.reject(new Error("help fails"))) as unknown as typeof db.helpRequests.add;
-    await expect(new LogSessionUseCase(sessionRepository, () => 1).execute(task, { date: "2026-01-01", marks: [ratedMark()], helpText: "help" })).rejects.toThrow("help fails");
+    await expect(new LogSessionUseCase(() => 1).execute(task, { date: "2026-01-01", marks: [ratedMark()], helpText: "help" })).rejects.toThrow("help fails");
     db.helpRequests.add = original;
     expect(await db.sessions.count()).toBe(0);
     expect((await db.tasks.get(taskId))?.done).toBe(false);
@@ -83,7 +83,7 @@ describe("Dexie repositories", () => {
 
   it("persists a free session with its own references and no task", async () => {
     const subject = await subjectId();
-    const id = await new LogSessionUseCase(sessionRepository, () => 1).execute({ subjectId: subject, linkType: "free", title: "Sight-reading", plan: [] }, { date: "2026-01-02", marks: [ratedMark()] });
+    const id = await new LogSessionUseCase(() => 1).execute({ subjectId: subject, linkType: "free", title: "Sight-reading", plan: [] }, { date: "2026-01-02", marks: [ratedMark()] });
     expect(await db.sessions.get(id)).toMatchObject({ subjectId: subject, linkType: "free", snapshot: { taskTitle: "Sight-reading" } });
     expect(await db.tasks.count()).toBe(0);
   });
@@ -92,7 +92,7 @@ describe("Dexie repositories", () => {
     const subject = await subjectId();
     const taskId = await taskRepository.create({ title: "Etude", date: "2026-01-01", subjectId: subject, plan: [{ segmentId: 1, layers: [], techniques: [] }] });
     const task = (await db.tasks.get(taskId))!;
-    await new LogSessionUseCase(sessionRepository, () => 1).execute(task, { date: "2026-01-01", marks: [ratedMark(1)] });
+    await new LogSessionUseCase(() => 1).execute(task, { date: "2026-01-01", marks: [ratedMark(1)] });
     expect((await db.tasks.get(taskId))?.done).toBe(true);
 
     await taskRepository.update(taskId, { plan: [...task.plan, { segmentId: 2, layers: [], techniques: [] }] });

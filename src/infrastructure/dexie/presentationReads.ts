@@ -1,12 +1,11 @@
 import { latestMarks } from "@/domain/logic/plan";
 import { convertTempo } from "@/domain/logic/tempo";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
-import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
 import Dexie from "dexie";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { meanConfidence, topBpm, topMark } from "@/domain/logic/sessionMetrics";
-import type { PresentationReadPort } from "@/application/queries/presentationReadPort";
+import type { Assignment } from "@/domain/entities/lesson";
 import { db } from "./db";
 
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
@@ -28,11 +27,11 @@ function ensureMutationHook() {
 }
 
 /** Dexie implementation of named presentation read DTO operations. */
-export const dexiePresentationReads: PresentationReadPort = {
+export const presentationReads = {
   async read<T>(operation: string, parameters: readonly unknown[] = []): Promise<T> {
     const [first, second] = parameters;
     switch (operation) {
-      case "tempo.progression": return new TempoProgressionUseCase(tempoProgressionRepository).view(first as TempoOwner, second as TempoContext) as Promise<T>;
+      case "tempo.progression": return new TempoProgressionUseCase().view(first as TempoOwner, second as TempoContext) as Promise<T>;
       case "subjects.active": return db.subjects.filter(active).toArray() as unknown as Promise<T>;
       case "techniques.active": return db.techniques.filter(active).toArray() as unknown as Promise<T>;
       case "library.active": return db.library.filter(active).toArray() as unknown as Promise<T>;
@@ -132,13 +131,13 @@ export const dexiePresentationReads: PresentationReadPort = {
       default: throw new Error(`Unknown presentation read operation: ${operation}`);
     }
   },
-  assignmentsForLesson(lessonId) {
+  assignmentsForLesson(lessonId?: number): Promise<Assignment[]> {
     return this.read("assignments.lesson", [lessonId]);
   },
-  openHelpRequestCount() {
+  openHelpRequestCount(): Promise<number> {
     return this.read("helpRequests.openCount");
   },
-  subscribe(listener) {
+  subscribe(listener: () => void) {
     // One shared, lightweight mutation listener instead of re-reading every table per hook.
     listeners.add(listener);
     ensureMutationHook();

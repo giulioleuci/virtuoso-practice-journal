@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { segmentMarkSchema } from "@/lib/schemas";
 import type { SegmentMark } from "@/domain/entities/common";
-import type { AudioDraft } from "@/domain/ports/audio";
+import type { AudioDraft } from "@/domain/entities/audio";
 
 export interface SessionDraft {
   marks: SegmentMark[];

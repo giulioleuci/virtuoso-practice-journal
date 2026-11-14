@@ -1,21 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportBackupUseCase } from "./exportBackup";
 import { ImportBackupUseCase } from "./importBackup";
-import type { BackupData, BackupPort } from "@/domain/ports/backup";
-import type { BackupFileGateway } from "@/domain/ports/BackupFileGateway";
+import type { BackupData } from "@/domain/entities/backup";
+import { backupFiles } from "@/infrastructure/gateways/backupFiles";
+import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
-class FakeBackupRepository implements BackupPort {
-  imported?: BackupData;
-  constructor(private readonly data: BackupData = {}) {}
-  async exportAll() { return this.data; }
-  async importAll(data: BackupData) { this.imported = data; }
-  async wipeAll() {}
+afterEach(() => vi.restoreAllMocks());
+/** Stubs the stored data; `imported` is what the last import wrote. */
+function store(exported: BackupData = {}) {
+  vi.restoreAllMocks();
+  vi.spyOn(backupRepository, "exportAll").mockResolvedValue(exported);
+  const importAll = vi.spyOn(backupRepository, "importAll").mockResolvedValue();
+  return { get imported() { return importAll.mock.calls.at(-1)?.[0]; } };
 }
-class FakeFiles implements BackupFileGateway {
-  saved?: { filename: string; content: string };
-  constructor(private readonly picked: string | null = null) {}
-  async save(filename: string, content: string) { this.saved = { filename, content }; }
-  async pick() { return this.picked; }
+/** An import whose file picker returns `content` (null = cancelled). */
+function importPicked(content: string | null = null) {
+  vi.spyOn(backupFiles, "pick").mockResolvedValue(content);
+  return new ImportBackupUseCase();
 }
 const valid = (): BackupData => ({
   subjects: [{ id: 1, name: "Piano", type: "instrument", createdAt: 1 }],
@@ -31,29 +32,30 @@ const valid = (): BackupData => ({
 
 describe("backup use cases", () => {
   it("exports v6 using one timestamp for content and filename", async () => {
-    const files = new FakeFiles();
+    store(valid());
+    const save = vi.spyOn(backupFiles, "save").mockResolvedValue();
     let calls = 0;
-    await new ExportBackupUseCase(new FakeBackupRepository(valid()), files, () => ++calls === 1 ? 123 : 86_400_000).execute();
-    expect(files.saved?.filename).toBe("virtuoso-backup-1970-01-01.json");
-    expect(JSON.parse(files.saved!.content)).toEqual({ version: 6, exportedAt: 123, data: valid() });
+    await new ExportBackupUseCase(() => ++calls === 1 ? 123 : 86_400_000).execute();
+    expect(save.mock.calls[0][0]).toBe("virtuoso-backup-1970-01-01.json");
+    expect(JSON.parse(save.mock.calls[0][1])).toEqual({ version: 6, exportedAt: 123, data: valid() });
   });
   it("round trips every new field including distinct historical figures and bars", async () => {
     const data = valid();
-    const repository = new FakeBackupRepository(data);
-    const content = await new ExportBackupUseCase(repository, new FakeFiles()).createContent();
-    await new ImportBackupUseCase(repository, new FakeFiles(content)).execute();
+    const repository = store(data);
+    const content = await new ExportBackupUseCase().createContent();
+    await importPicked(content).execute();
     expect(repository.imported).toEqual({ ...data, sessions: data.sessions.map(session => ({ ...session as object, tempoProgressionIds: [], tempoSegmentIds: [1] })) });
   });
   it("drops obsolete study status from older v4 backups and keeps the remaining fields", async () => {
     const data = valid();
-    const repository = new FakeBackupRepository();
+    const repository = store();
     const legacy = { ...data, library: data.library.map(item => ({ ...item as object, studyStatus: "consolidated" })) };
-    await new ImportBackupUseCase(repository, new FakeFiles()).importContent(JSON.stringify({ version: 4, data: legacy }));
+    await importPicked().importContent(JSON.stringify({ version: 4, data: legacy }));
     expect(repository.imported).toEqual({ ...data,sessions: data.sessions.map(session => ({...session as object,tempoProgressionIds:[],tempoSegmentIds:[1]})) });
   });
   it.each([undefined, 1, 2, 3, 99])("rejects incompatible version %s without mutations", async version => {
-    const repository = new FakeBackupRepository();
-    await expect(new ImportBackupUseCase(repository, new FakeFiles()).importContent(JSON.stringify({ version, data: {} }))).rejects.toThrow();
+    const repository = store();
+    await expect(importPicked().importContent(JSON.stringify({ version, data: {} }))).rejects.toThrow();
     expect(repository.imported).toBeUndefined();
   });
   it.each([
@@ -70,19 +72,19 @@ describe("backup use cases", () => {
     ["foreign section in result", (d: BackupData) => { d.tasks = []; d.library.push({ ...d.library[0] as object, id: 2 }); d.sessions[0] = { ...d.sessions[0] as object, taskId: undefined, itemId: 2 }; }],
     ["invalid rating", (d: BackupData) => { d.sessions[0] = { ...d.sessions[0] as object, marks: [{ confidence: 6, layers: [], techniques: [] }] }; }],
   ])("rejects %s before replacing data", async (_name, mutate) => {
-    const repository = new FakeBackupRepository();
+    const repository = store();
     const data = valid(); mutate(data);
-    await expect(new ImportBackupUseCase(repository, new FakeFiles()).importContent(JSON.stringify({ version: 4, data }))).rejects.toThrow();
+    await expect(importPicked().importContent(JSON.stringify({ version: 4, data }))).rejects.toThrow();
     expect(repository.imported).toBeUndefined();
   });
   it("preserves the repository's atomic import error", async () => {
-    const repository: BackupPort = { exportAll: async () => ({}), importAll: async () => { throw new Error("transaction rolled back"); }, wipeAll: async () => {} };
-    await expect(new ImportBackupUseCase(repository, new FakeFiles()).importContent(JSON.stringify({ version: 4, data: valid() }))).rejects.toThrow("transaction rolled back");
+    vi.spyOn(backupRepository, "importAll").mockRejectedValue(new Error("transaction rolled back"));
+    await expect(importPicked().importContent(JSON.stringify({ version: 4, data: valid() }))).rejects.toThrow("transaction rolled back");
   });
   it("rejects malformed input and allows cancelling selection", async () => {
-    const repository = new FakeBackupRepository();
-    await expect(new ImportBackupUseCase(repository, new FakeFiles("not json")).execute()).rejects.toThrow();
-    expect(await new ImportBackupUseCase(repository, new FakeFiles()).execute()).toBeNull();
+    const repository = store();
+    await expect(importPicked("not json").execute()).rejects.toThrow();
+    expect(await importPicked().execute()).toBeNull();
     expect(repository.imported).toBeUndefined();
   });
 });
@@ -95,10 +97,10 @@ it("round trips v6 cycles, validates ownership and rebuilds session indexes", as
   data.tasks[0] = { ...data.tasks[0] as object, studyRoutineId: 1 };
   data.tempoProgressions = [{ id: 1, owner: { kind: "routine", id: 1 }, context, contextKey: JSON.stringify([1,1,[],[]]), tempo: { bpm: 1, noteVal: "quarter" }, cycle: 2, startedAt: 1, ruleRevision: 2 }];
   data.sessions[0] = { ...data.sessions[0] as object, tempoProgressionIds: [999], marks: [{ segmentId: 1, bpm: 10, noteVal: "dotted-quarter", confidence: 4, layers: [], techniques: [], progression: { id: 1, cycle: 1, minConfidence: 4 } }] };
-  const repository = new FakeBackupRepository(data);
-  const exported = await new ExportBackupUseCase(repository,new FakeFiles()).createContent();
+  const repository = store(data);
+  const exported = await new ExportBackupUseCase().createContent();
   expect(JSON.parse(exported).version).toBe(6);
-  await new ImportBackupUseCase(repository,new FakeFiles()).importContent(exported);
+  await importPicked().importContent(exported);
   expect(repository.imported?.tempoProgressions).toEqual(data.tempoProgressions);
   expect((repository.imported?.sessions[0] as { tempoProgressionIds: number[] }).tempoProgressionIds).toEqual([1]);
   for (const mutate of [
@@ -108,8 +110,8 @@ it("round trips v6 cycles, validates ownership and rebuilds session indexes", as
     (d: BackupData) => { d.tempoProgressions.push({ ...d.tempoProgressions[0] as object, id: 2 }); },
   ]) {
     const invalid = JSON.parse(exported); mutate(invalid.data);
-    const target = new FakeBackupRepository();
-    await expect(new ImportBackupUseCase(target,new FakeFiles()).importContent(JSON.stringify(invalid))).rejects.toThrow();
+    const target = store();
+    await expect(importPicked().importContent(JSON.stringify(invalid))).rejects.toThrow();
     expect(target.imported).toBeUndefined();
   }
 });
@@ -117,8 +119,8 @@ it("round trips v6 cycles, validates ownership and rebuilds session indexes", as
 it.each([4,5])("rebuilds history indexes for legacy v%s combined sessions",async version=>{
   const data=valid();data.tasks[0]={...data.tasks[0] as object,itemId:undefined,linkType:"free"};
   data.sessions[0]={...data.sessions[0] as object,itemId:undefined,linkType:"free",snapshot:undefined};
-  const repository=new FakeBackupRepository();
-  await new ImportBackupUseCase(repository,new FakeFiles()).importContent(JSON.stringify({version,data}));
+  const repository=store();
+  await importPicked().importContent(JSON.stringify({version,data}));
   expect(repository.imported?.sessions[0]).toMatchObject({tempoProgressionIds:[],tempoSegmentIds:[1]});
 });
 it("rejects a task plan linked to another owner's progression before changing data",async()=>{
@@ -126,16 +128,16 @@ it("rejects a task plan linked to another owner's progression before changing da
   data.studyRoutines=[1,2].map(id=>({id,subjectId:1,groups:[],createdAt:1,tempoRule:rule,tempoRuleRevision:1}));
   data.tempoProgressions=[{id:1,owner:{kind:"routine",id:1},context:{itemId:1,segmentId:1,layers:[],techniques:[]},contextKey:JSON.stringify([1,1,[],[]]),tempo:{bpm:70,noteVal:"quarter"},cycle:1,startedAt:1,ruleRevision:1}];
   data.tasks[0]={...data.tasks[0] as object,studyRoutineId:2,plan:[{segmentId:1,bpm:70,noteVal:"quarter",layers:[],techniques:[],progression:{id:1,cycle:1,minConfidence:4}}]};
-  const repository=new FakeBackupRepository();
-  await expect(new ImportBackupUseCase(repository,new FakeFiles()).importContent(JSON.stringify({version:6,data}))).rejects.toThrow();
+  const repository=store();
+  await expect(importPicked().importContent(JSON.stringify({version:6,data}))).rejects.toThrow();
   expect(repository.imported).toBeUndefined();
 });
 
 it("round-trips click level and beats per bar", async () => {
   const data = valid();
   data.sessions[0] = { ...data.sessions[0] as object, marks: [{ segmentId: 1, bpm: 56, noteVal: "quarter", layers: [], techniques: [], click: "first", beatsPerBar: 3 }] };
-  const repository = new FakeBackupRepository(data);
-  const content = await new ExportBackupUseCase(repository, new FakeFiles()).createContent();
-  await new ImportBackupUseCase(repository, new FakeFiles(content)).execute();
+  const repository = store(data);
+  const content = await new ExportBackupUseCase().createContent();
+  await importPicked(content).execute();
   expect((repository.imported?.sessions[0] as { marks: unknown[] }).marks[0]).toMatchObject({ click: "first", beatsPerBar: 3 });
 });

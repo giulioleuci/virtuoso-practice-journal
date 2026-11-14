@@ -9,7 +9,7 @@ import type { SegmentMark } from "@/domain/entities/common";
 import type { Collection } from "@/domain/entities/collection";
 import type { LibraryItem, Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
-import type { AudioDraft } from "@/domain/ports/audio";
+import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
 import type { TempoProgressionView } from "@/application/useCases/tempoProgression";

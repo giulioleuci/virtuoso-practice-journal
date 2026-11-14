@@ -4,8 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { audioDb } from "@/infrastructure/dexie/audioDb";
@@ -20,7 +19,7 @@ beforeEach(async () => {
   localStorage.clear();
   await db.delete(); await db.open();
   await audioDb.clips.clear();
-  configurePresentationQueries(dexiePresentationReads);
+
   const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
   taskId = await db.tasks.add({ subjectId, title: "Sonata exposition", date: today(), plan: [], done: false, createdAt: 1 });
 });

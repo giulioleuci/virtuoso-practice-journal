@@ -1,5 +1,6 @@
 import type { Session } from "@/domain/entities/session";
-import type { BackupFileGateway } from "@/domain/ports/BackupFileGateway";
+import { backupFiles } from "@/infrastructure/gateways/backupFiles";
+import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
 
 const FORMULA = /^[=+\-@\t\r]/;
 
@@ -41,12 +42,10 @@ export function practiceCsv(sessions: Session[], from?: string, to?: string): { 
 }
 
 export class ExportCsvUseCase {
-  constructor(private readonly sessions: { list(): Promise<Session[]> }, private readonly files: BackupFileGateway) {}
-
   // ponytail: two separate saves (two downloads / two share sheets on Android); zip them only if users ask.
   async execute(from?: string, to?: string): Promise<void> {
-    const csv = practiceCsv(await this.sessions.list(), from, to);
-    await this.files.save("sessioni.csv", csv.sessions);
-    await this.files.save("risultati.csv", csv.results);
+    const csv = practiceCsv(await sessionRepository.list(), from, to);
+    await backupFiles.save("sessioni.csv", csv.sessions);
+    await backupFiles.save("risultati.csv", csv.results);
   }
 }

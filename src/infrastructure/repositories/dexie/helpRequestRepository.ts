@@ -1,5 +1,4 @@
 import { db } from "@/infrastructure/dexie/db";
-import type { HelpRequestPort } from "@/domain/ports/helpRequest";
 import { now } from "@/lib/date";
 
 export const helpRequestRepository = {
@@ -9,4 +8,4 @@ export const helpRequestRepository = {
   async saveAnswer(id: number, text: string) { const answer = text.trim(); await db.helpRequests.update(id, { answer: answer || undefined, answeredAt: answer ? now() : undefined, resolved: !!answer }); },
   resolve: async (id: number) => { await db.helpRequests.update(id, { resolved: true }); },
   async resolveAll(ids: number[]) { if (ids.length) await db.helpRequests.where("id").anyOf(ids).modify({ resolved: true }); },
-} satisfies HelpRequestPort;
+};

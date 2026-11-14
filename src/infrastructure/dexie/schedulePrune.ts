@@ -3,7 +3,7 @@ import type { Draft } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
 import type { Session } from "@/domain/entities/session";
 import type { Assignment } from "@/domain/entities/lesson";
-import type { StudyRoutine } from "@/domain/ports/studyRoutine";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { scheduleWindowEnd } from "@/lib/recurrence";
 
 interface ScheduleTables {

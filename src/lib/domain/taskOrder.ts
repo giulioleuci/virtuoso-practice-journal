@@ -1,5 +1,5 @@
 import { TASK_IMPORTANCE, type Task, type TaskImportance } from "@/domain/entities/task";
-import type { StudyRoutine } from "@/domain/ports/studyRoutine";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 
 export type DiaryTaskOrder = "routine" | "title" | "created";
 

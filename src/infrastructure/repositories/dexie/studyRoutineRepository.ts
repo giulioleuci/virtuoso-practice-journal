@@ -7,10 +7,8 @@ import type {
   StudyPoolEntry,
   StudyPoolStat,
   StudyRoutine,
-  StudyRoutineGenerationPort,
   StudyRoutineInput,
-  StudyRoutinePort,
-} from "@/domain/ports/studyRoutine";
+} from "@/domain/entities/studyRoutine";
 import { addDays, dayKey, getDefaultWeekStartsOn, now, parseDayKey, startOfWeek, endOfWeek, today } from "@/lib/date";
 import { syncPlan } from "@/domain/logic/plan";
 import { meanConfidence } from "@/domain/logic/sessionMetrics";
@@ -204,19 +202,10 @@ async function regenerate(routine: StudyRoutine, fromDate: string) {
 }
 
 export const studyRoutineRepository = {
-  async createRoutine(input: StudyRoutineInput, createdAt: number) {
-    if (input.tempoRule) tempoRuleSchema.parse(input.tempoRule);
-    const id = await db.studyRoutines.add({ ...input, tempoRuleRevision: input.tempoRule ? 1 : undefined, createdAt }) as number;
-    return { ...input, tempoRuleRevision: input.tempoRule ? 1 : undefined, id, createdAt };
-  },
-  resolvePool: resolvePoolEntries,
-  stats: computeStats,
-  weekStartsOn: profileWeekStartsOn,
-  async persistTasks(tasks: Omit<import("@/domain/entities/task").Task, "id">[]) {
-    if (!tasks.length) return;
-    await db.tasks.bulkAdd(tasks);
-  },
   async create(input: StudyRoutineInput) {
+    if (input.weeksAhead < 1) throw new Error("Study routine requires at least one week");
+    if (input.repetitionCap < 1) throw new Error("Study routine requires a positive repetition cap");
+    if (!input.groups.length || input.groups.some((group) => !group.pool.length)) throw new Error("Study routine requires a non-empty pool for every group");
     const id = await db.studyRoutines.add({ ...input, tempoRuleRevision: input.tempoRule ? 1 : undefined, createdAt: now() }) as number;
     const routine = await db.studyRoutines.get(id);
     if (routine) await generate(routine, input.startDate, routineWindowEnd(routine, today()));
@@ -256,4 +245,4 @@ export const studyRoutineRepository = {
     if (future.length) await taskRepository.bulkRemove(future.map(task => task.id!));
     await db.studyRoutines.update(id, { deletedAt: now() });
   },
-} satisfies StudyRoutinePort & StudyRoutineGenerationPort;
+};

@@ -3,12 +3,12 @@ import { inheritTempoProgressions, tempoOwner } from "@/domain/logic/tempoProgre
 import { tempoRuleSchema } from "@/lib/schemas";
 import { db } from "@/infrastructure/dexie/db";
 import type { Task, TaskRecurrence } from "@/domain/entities/task";
-import type { NewTaskInput, TaskPort } from "@/domain/ports/task";
+import type { NewTaskInput } from "@/domain/entities/task";
 import { planCovered } from "@/domain/logic/plan";
 import { now, today } from "@/lib/date";
 import { windowedRecurrenceDates } from "@/lib/recurrence";
 
-export type { NewTaskInput } from "@/domain/ports/task";
+export type { NewTaskInput } from "@/domain/entities/task";
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 async function removeMany(ids: number[]) {
   if (!ids.length) return { soft: 0, hard: 0 };
@@ -67,14 +67,6 @@ export const taskRepository = {
     await db.transaction("rw", db.tasks, async () => { firstId = await db.tasks.add({ ...rest, date: dates[0], recurrence, materializedUntil: dates.at(-1), done: false, createdAt: ts }) as number; if (dates.length > 1) await db.tasks.bulkAdd(dates.slice(1).map((date) => ({ ...child, date, done: false, recurrenceTaskId: firstId, createdAt: ts }))); });
     return firstId;
   },
-  async createRecurring(first: Omit<Task, "id">, followUps: Omit<Task, "id">[]) {
-    let id = 0;
-    await db.transaction("rw", db.tasks, async () => {
-      id = await db.tasks.add(first) as number;
-      if (followUps.length) await db.tasks.bulkAdd(followUps.map(({ tempoRule: _rule,tempoRuleRevision: _revision,...task }) => ({ ...task, recurrenceTaskId: id })));
-    });
-    return id;
-  },
   /** Tops every live recurring series up to the rolling window; returns rows added. */
   async extendSeries(todayKey: string) {
     let added = 0;
@@ -125,4 +117,4 @@ export const taskRepository = {
   hasSessions: async (id: number) => (await db.sessions.where("taskId").equals(id).count()) > 0,
   hardDelete: async (id: number) => { await removeMany([id]); },
   restore: async (task: Task) => { await db.tasks.add(task); },
-} satisfies TaskPort;
+};

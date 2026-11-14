@@ -110,13 +110,6 @@ export function buildWeights(
   return new Map(keys.map((key) => [key, adaptiveWeight(stats?.get(key), adaptivity, todayKey)]));
 }
 
-/** Share of the draw each entry is expected to take (0-1), for UI preview. */
-export function estimateSelectionShare(weights: Map<string, number>): Map<string, number> {
-  const total = [...weights.values()].reduce((sum, value) => sum + value, 0);
-  if (total <= 0) return new Map([...weights.keys()].map((key) => [key, 0]));
-  return new Map([...weights.entries()].map(([key, value]) => [key, value / total]));
-}
-
 /** Small deterministic PRNG so a preview can be reproduced from a seed. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

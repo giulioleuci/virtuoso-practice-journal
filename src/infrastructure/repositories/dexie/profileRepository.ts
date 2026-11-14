@@ -1,9 +1,9 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { Profile } from "@/domain/entities/profile";
-import type { OnboardingInput, ProfilePort } from "@/domain/ports/profile";
+import type { OnboardingInput } from "@/domain/entities/profile";
 import { now } from "@/lib/date";
 import { getSubjectLayers } from "@/lib/domain/subjectLayers";
-export type { OnboardingInput } from "@/domain/ports/profile";
+export type { OnboardingInput } from "@/domain/entities/profile";
 export const profileRepository = {
   get: () => db.profile.get("me"),
   update: async (patch: Partial<Profile>) => { await db.profile.update("me", patch); },
@@ -18,4 +18,4 @@ export const profileRepository = {
     });
     return row;
   },
-} satisfies ProfilePort;
+};

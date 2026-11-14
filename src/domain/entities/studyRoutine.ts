@@ -12,7 +12,7 @@ export interface StudyGroup {
   /** Fold everything the group draws on a day into one task whose sections span several library items. */
   combine?: boolean;
   /** Importance given to every task the group generates. */
-  importance?: import("../entities/task").TaskImportance;
+  importance?: import("./task").TaskImportance;
 }
 
 /** How strongly the draw favours the entries you feel least sure about. */
@@ -28,7 +28,7 @@ export interface StudyPoolStat {
 }
 
 export interface StudyRoutine {
-  tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
+  tempoRule?: import("./tempoProgression").TempoProgressionRule;
   tempoRuleRevision?: number;
   id: number;
   name?: string;
@@ -51,32 +51,3 @@ export interface StudyRoutine {
 }
 
 export type StudyRoutineInput = Omit<StudyRoutine, "id" | "createdAt" | "deletedAt">;
-
-export interface ResolvedStudyPoolItem {
-  key: string;
-  type: "item" | "segment" | "collection";
-  title: string;
-  parentTitle?: string;
-  itemId?: number;
-  segmentIds?: number[];
-  collectionId?: number;
-  linkType: "item" | "collection" | "free";
-  plan?: import("../entities/common").SegmentEntry[];
-  sections?: ResolvedStudyPoolItem[];
-}
-
-export interface StudyRoutineGenerationPort {
-  createRoutine(input: StudyRoutineInput, createdAt: number): Promise<StudyRoutine>;
-  resolvePool(entries: StudyPoolEntry[]): Promise<Map<string, ResolvedStudyPoolItem>>;
-  stats(entries: StudyPoolEntry[]): Promise<Map<string, StudyPoolStat>>;
-  weekStartsOn(): Promise<number>;
-  persistTasks(tasks: Omit<import("../entities/task").Task, "id">[]): Promise<void>;
-}
-
-export interface StudyRoutinePort {
-  create(input: StudyRoutineInput): Promise<number>;
-  regenerateFromDate(routine: StudyRoutine, fromDate: string): Promise<void>;
-  extend(today: string): Promise<number>;
-  update(id: number, patch: Partial<StudyRoutine>): Promise<void>;
-  remove(id: number): Promise<void>;
-}

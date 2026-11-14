@@ -10,11 +10,10 @@ import type { LibraryItem, Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
 import { syncPlan, emptyEntry, marksFromHistory, marksFromPlan, planSegmentIds, restartFrom } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
-import type { AudioDraft } from "@/domain/ports/audio";
-import type { SessionLogInput, SessionTarget } from "@/domain/ports/session";
-import type { StudyRoutine } from "@/domain/ports/studyRoutine";
-import { presentationQueries } from "@/application/queries/presentationQueryService";
-import { applicationCommands } from "@/lib/applicationCommands";
+import type { AudioDraft } from "@/domain/entities/audio";
+import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
+import { applicationCommands, presentationReads } from "@/lib/applicationCommands";
 import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { flattenErrors, newSessionInputSchema, segmentMarkSchema } from "@/lib/schemas";
@@ -70,7 +69,7 @@ const markErrors = (notes: string, marks: SegmentMark[], t: ReturnType<typeof us
 
 /** Adaptive routines re-plan after a log; the outcome is reported on its own, so a planning failure never touches the saved session. */
 async function refreshRoutine(routineId: number, fromDate: string, t: ReturnType<typeof useI18n>["t"], openPlan: () => void): Promise<void> {
-  const routine = await presentationQueries().execute<StudyRoutine | undefined>("routines.one", routineId);
+  const routine = await presentationReads.read<StudyRoutine | undefined>("routines.one", [routineId]);
   if (!routine || routineAdaptivity(routine) === "uniform") return;
   try {
     await applicationCommands.routines.regenerate(routine, fromDate);

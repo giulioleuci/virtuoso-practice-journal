@@ -12,7 +12,7 @@ import type { TempoContext, TempoOwner, TempoProgressionRule } from "@/domain/en
 const routine: TempoOwner = { kind: "routine", id: 1 };
 const rule: TempoProgressionRule = { enabled: true, successes: 3, minConfidence: 4, increase: { kind: "fixed", value: 2, noteVal: "quarter" }, decrease: { failures: 2, step: { kind: "percent", value: 5 } } };
 const at = new Date(2026, 9, 22, 12).getTime();
-const useCase = new TempoProgressionUseCase(repository, () => at);
+const useCase = new TempoProgressionUseCase(() => at);
 const ctx = (itemId: number, segmentId?: number, layers: string[] = [], techniques: number[] = []): TempoContext => ({ itemId, segmentId, layers, techniques });
 const entry = (segmentId?: number, bpm = 70, extra: Partial<SegmentEntry> = {}): SegmentEntry => ({ segmentId, bpm, noteVal: "quarter", layers: [], techniques: [], ...extra });
 let nextTask = 1;

@@ -1,4 +1,4 @@
-import type { StudyAdaptivity, StudyGroup } from "@/domain/ports/studyRoutine";
+import type { StudyAdaptivity, StudyGroup } from "@/domain/entities/studyRoutine";
 /** Centralized Zod schemas shared across forms. */
 import { z } from "zod";
 import { TASK_IMPORTANCE } from "@/domain/entities/task";
@@ -55,7 +55,6 @@ export const sessionInputSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
   marks: z.array(segmentMarkSchema).refine(oneEntryPerSection, "Each section appears once"),
 });
-export type SessionInput = z.infer<typeof sessionInputSchema>;
 
 /** New sessions: at least one studied entry, each with a confidence rating; mood and focus are optional. */
 export const newSessionInputSchema = sessionInputSchema.extend({
@@ -84,7 +83,6 @@ export const taskInputSchema = z.object({
   },
   { message: "Invalid link: collection excludes item; segments require an item" },
 );
-export type TaskInput = z.infer<typeof taskInputSchema>;
 
 export const colorKeySchema = z.enum(["terracotta", "sage", "gold", "blue", "plum", "coral", "amber", "teal", "indigo", "slate"]);
 export const libraryKindSchema = z.enum(["piece", "study", "technique", "exercise", "theory"]);
@@ -153,19 +151,6 @@ export const studyGroupSchema = z.object({
 });
 export type StudyGroupInput = StudyGroup;
 
-export const studyRoutineConfigSchema = z.object({
-  tempoRule: tempoRuleSchema.optional(),
-  name: z.string().trim().min(1).max(100),
-  subjectId: z.number().int().positive(),
-  groups: z.array(studyGroupSchema).min(1),
-  matrix: z.record(z.string(), z.record(z.string(), z.number().int().min(0))),
-  weeksAhead: z.number().int().min(1).max(53),
-  repetitionCap: z.number().int().min(1),
-  useSpacedRepetition: z.boolean().optional(),
-  adaptivity: z.enum(["uniform", "balanced", "aggressive"]).optional(),
-  avoidBackToBack: z.boolean().optional(),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-});
 export interface StudyRoutineConfig {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
   name: string;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Task } from "@/domain/entities/task";
-import type { StudyRoutine } from "@/domain/ports/studyRoutine";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { useActiveTasks, useStudyRoutines, useSubjects } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
 import { formatDate, today } from "@/lib/date";

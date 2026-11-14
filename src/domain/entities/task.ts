@@ -41,3 +41,10 @@ export interface Task {
   createdAt: number;
   deletedAt?: number;
 }
+
+export type NewTaskInput = Omit<Task, "id" | "done" | "createdAt" | "date"> & {
+  date: string;
+  done?: boolean;
+  createdAt?: number;
+  recurrence?: TaskRecurrence;
+};

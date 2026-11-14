@@ -31,3 +31,7 @@ export interface Profile {
   introSeen?: boolean;
   createdAt: number;
 }
+
+export type OnboardingInput = Omit<Profile, "id" | "createdAt"> & {
+  subjects: Array<Pick<import("./common").Subject, "name" | "type">>;
+};

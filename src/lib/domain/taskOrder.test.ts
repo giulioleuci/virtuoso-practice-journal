@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "@/domain/entities/task";
-import type { StudyRoutine } from "@/domain/ports/studyRoutine";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { routineTaskOrder, sortDiaryTasks } from "./taskOrder";
 
 const task = (id: number, title: string, extra: Partial<Task> = {}): Task => ({

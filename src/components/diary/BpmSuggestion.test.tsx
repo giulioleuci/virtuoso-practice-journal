@@ -3,8 +3,7 @@ import "fake-indexeddb/auto";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
 import { NOTE_GLYPH } from "@/lib/constants";
@@ -21,7 +20,7 @@ const rule = { enabled: true, successes: 2, minConfidence: 4, increase: { kind: 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 async function seedSeries(confidences: number[], enabled = true) {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.library.add({ id: 1, title: "Etude", subjectId: 1, kind: "piece", createdAt: 1 });
   const entry = { bpm: 80, noteVal: "quarter" as const, layers: [], techniques: [], progression: { id: 1, cycle: 1, minConfidence: 4 } };
   const template: Task = { id: 1, title: "Etude", subjectId: 1, itemId: 1, date: "2000-01-01", plan: [entry], done: false, createdAt: 1, recurrence: { kind: "interval", everyXDays: 1, startDate: "2000-01-01" }, tempoRule: { ...rule, enabled } };
@@ -43,7 +42,7 @@ it("shows the increase suggestion for a series once enough confident sessions ar
 
 it("stops suggesting on the first piano fixture task once its target is reached", async () => {
   await seedSampleData();
-  configurePresentationQueries(dexiePresentationReads);
+
   const tasks = sortDiaryTasks(await db.tasks.where("date").equals(today()).toArray(), await db.studyRoutines.toArray(), "routine", "en");
   const task = tasks.find(task => !task.done && !task.skipped && task.deletedAt === undefined);
   if (!task) throw new Error("Missing today's fixture task");
@@ -71,7 +70,7 @@ it("tells the user progression is off when the series rule is disabled", async (
 });
 
 it("shows nothing for a one-off task without a routine or series", async () => {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   const { container } = wrap(<BpmSuggestion task={{ id: 9, title: "x", subjectId: 1, itemId: 1, date: "2099-01-01", plan: [], done: false, createdAt: 1 }} />);
   expect(container).toBeEmptyDOMElement();
 });
@@ -91,7 +90,7 @@ it("practice mode offers the series suggestion and applies it to the metronome",
 
 const fixtureTask = async (title: string) => {
   await seedSampleData();
-  configurePresentationQueries(dexiePresentationReads);
+
   const task = (await db.tasks.where("date").equals(today()).toArray()).find(task => task.title === title && task.deletedAt === undefined);
   if (!task) throw new Error(`Missing fixture task ${title}`);
   return task;

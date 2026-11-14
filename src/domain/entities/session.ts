@@ -51,3 +51,11 @@ export const sessionTempoIndexes = (marks: SegmentMark[]) => ({
   tempoProgressionIds: [...new Set(marks.flatMap(m => m.progression ? [m.progression.id] : []))].sort((a,b) => a-b),
   tempoSegmentIds: [...new Set(marks.flatMap(m => m.segmentId === undefined ? [] : [m.segmentId]))].sort((a,b) => a-b),
 });
+
+/** What a session is about: the task it was opened from (`id` set) or a free choice of subject and content. */
+export type SessionTarget = Pick<import("./task").Task, "subjectId" | "linkType" | "itemId" | "collectionId" | "title" | "plan"> & { id?: number };
+
+export type SessionLogInput = Pick<Session, "date" | "notes" | "marks"> & {
+  helpText?: string;
+  clips?: import("./audio").AudioDraft[];
+};

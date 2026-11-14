@@ -4,14 +4,13 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { formatDate, today } from "@/lib/date";
 import Lessons from "./Lessons";
 
 const t = (key: string) => translate("en", key);
-beforeEach(async () => { await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads); });
+beforeEach(async () => { await db.delete(); await db.open(); });
 afterEach(cleanup);
 it("waits for data before offering an empty lessons state and teacher action", async () => {
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={["/lessons"]}><Routes><Route path="/lessons/*" element={<Lessons />} /></Routes></MemoryRouter></I18nContext.Provider>);

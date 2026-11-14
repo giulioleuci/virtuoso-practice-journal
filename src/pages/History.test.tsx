@@ -4,8 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import History from "./History";
 
@@ -13,7 +12,7 @@ const t = (key: string, vars?: Record<string, string | number>) => translate("en
 beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   await db.delete(); await db.open();
-  configurePresentationQueries(dexiePresentationReads);
+
   const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
   for (let i = 0; i < 8; i++) await db.sessions.add({ subjectId, date: "2026-10-19", marks: [{ confidence: 3, layers: [], techniques: [] }], snapshot: { taskTitle: `Take ${i + 1}`, subjectName: "Piano" }, createdAt: i + 1 } as never);
 });

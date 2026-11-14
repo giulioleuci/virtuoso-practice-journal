@@ -62,7 +62,7 @@ export default tseslint.config(
             "@/lib/db",
             "@capacitor/filesystem",
           ],
-          patterns: ["@/infrastructure/*", "@capacitor/*"],
+          patterns: ["@capacitor/*"],
         },
       ],
       "no-restricted-globals": ["error", "FileReader", "Blob"],
@@ -74,6 +74,10 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ["src/domain/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { paths: ["react", "react-dom", "dexie", "dexie-react-hooks", "@/lib/db"], patterns: ["@/infrastructure/*", "@/application/*", "@capacitor/*"] }] },
   },
   {
     // Existing violations are tracked by import-boundaries.test.ts until their slice moves.

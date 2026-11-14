@@ -7,9 +7,10 @@ import { sessionTempoIndexes } from "@/domain/entities/session";
 import { z } from "zod";
 import { THEORY_LAYERS } from "@/domain/constants/theoryLayers";
 import { isPerformable } from "@/domain/logic/repertoireReview";
-import type { AudioPort } from "@/domain/ports/audio";
-import type { BackupFileGateway } from "@/domain/ports/BackupFileGateway";
-import type { BackupData, BackupPort } from "@/domain/ports/backup";
+import type { BackupData } from "@/domain/entities/backup";
+import { browserAudio } from "@/infrastructure/audio/browserAudio";
+import { backupFiles } from "@/infrastructure/gateways/backupFiles";
+import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
 
 const SUPPORTED_VERSIONS = [4, 5, 6];
@@ -33,8 +34,6 @@ const recordingRow = z.object({
 export interface ImportSummary { recordings: number; available: number }
 
 export class ImportBackupUseCase {
-  constructor(private readonly backups: BackupPort, private readonly files: BackupFileGateway, private readonly clips?: Pick<AudioPort, "available">) {}
-
   /** Validate the whole graph before replacing any table; incompatible fixture formats have no adapter. */
   async importContent(text: string): Promise<ImportSummary> {
     const parsed = backupSchema.parse(JSON.parse(text));
@@ -174,13 +173,13 @@ export class ImportBackupUseCase {
       }
     }
     for (const [table, rows] of Object.entries({ subjects, techniques, library: items, segments, collections, collectionItems: links, tasks, sessions, performances: events, performanceItems: programs, recordings, studyRoutines: routines, tempoProgressions: states })) if (table in data) data[table] = rows;
-    await this.backups.importAll(data);
-    const available = this.clips && recordings.length ? (await this.clips.available(recordings.map(r => r.uid))).size : 0;
+    await backupRepository.importAll(data);
+    const available = recordings.length ? (await browserAudio.available(recordings.map(r => r.uid))).size : 0;
     return { recordings: recordings.length, available };
   }
 
   async execute(): Promise<ImportSummary | null> {
-    const text = await this.files.pick();
+    const text = await backupFiles.pick();
     return text === null ? null : this.importContent(text);
   }
 }

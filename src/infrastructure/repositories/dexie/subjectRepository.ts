@@ -1,6 +1,5 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { ColorKey, Subject } from "@/domain/entities/common";
-import type { SubjectPort } from "@/domain/ports/subject";
 import { now } from "@/lib/date";
 import { getSubjectLayers } from "@/lib/domain/subjectLayers";
 
@@ -18,4 +17,4 @@ export const subjectRepository = {
   renameTechnique: async (id: number, name: string) => { await db.techniques.update(id, { name }); },
   list: () => db.subjects.toArray(),
   listTechniques: () => db.techniques.toArray(),
-} satisfies SubjectPort;
+};

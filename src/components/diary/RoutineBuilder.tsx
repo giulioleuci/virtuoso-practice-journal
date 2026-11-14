@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, ListChecks, Minus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { LibraryItem } from "@/domain/entities/library";
-import type { StudyGroup, StudyPoolEntry, StudyRoutine } from "@/domain/ports/studyRoutine";
+import type { StudyGroup, StudyPoolEntry, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { StudyRoutineConfig } from "@/lib/schemas";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { applicationCommands } from "@/lib/applicationCommands";
@@ -92,7 +92,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const command = useMemo(
     () => async (config: StudyRoutineConfig) => {
       if (initial) await applicationCommands.routines.update(initial.id, config);
-      else await applicationCommands.routines.generate.execute(config);
+      else await applicationCommands.routines.create(config);
     },
     [initial],
   );

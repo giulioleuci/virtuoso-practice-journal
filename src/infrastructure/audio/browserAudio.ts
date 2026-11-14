@@ -1,4 +1,4 @@
-import { AudioError, type AudioDraft, type AudioPort } from "@/domain/ports/audio";
+import { AudioError, type AudioDraft } from "@/domain/entities/audio";
 import { audioDb } from "@/infrastructure/dexie/audioDb";
 
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"];
@@ -15,7 +15,7 @@ const failure = (error: unknown) => {
 };
 
 /** MediaRecorder + IndexedDB: no plugin, no backend; audio never leaves the device. */
-export const browserAudio: AudioPort = {
+export const browserAudio = {
   async start(onInterrupt) {
     const mimeType = typeof MediaRecorder === "undefined" ? undefined : TYPES.find((type) => MediaRecorder.isTypeSupported(type));
     if (!navigator.mediaDevices?.getUserMedia || mimeType === undefined) throw new AudioError("unsupported");

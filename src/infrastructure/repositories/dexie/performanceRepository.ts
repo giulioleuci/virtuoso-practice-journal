@@ -1,7 +1,6 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { Draft } from "@/domain/entities/common";
 import type { PerformanceEvent } from "@/domain/entities/performance";
-import type { PerformancePort, RepertoirePort } from "@/domain/ports/performance";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { now } from "@/lib/date";
 
@@ -39,7 +38,7 @@ export const performanceRepository = {
       if (additions.length) await db.performanceItems.bulkAdd(additions.map((itemId) => ({ eventId, itemId, createdAt: now() })));
     });
   },
-} satisfies PerformancePort;
+};
 
 export const repertoireRepository = {
   async setInRepertoire(itemId: number, inRepertoire: boolean) {
@@ -50,4 +49,4 @@ export const repertoireRepository = {
       await db.library.update(itemId, { inRepertoire, repertoireAddedAt: inRepertoire ? item.repertoireAddedAt ?? now() : item.repertoireAddedAt });
     });
   },
-} satisfies RepertoirePort;
+};

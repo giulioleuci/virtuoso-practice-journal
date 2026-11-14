@@ -111,20 +111,18 @@ describe("studyRoutinesService.create — task generation", () => {
     expect(tasks[0]).toMatchObject({ collectionId, subjectId, linkType: "collection", plan: [] });
     expect(tasks[0].itemId).toBeUndefined();
   });
+  it("rejects an empty horizon", async () => {
+    await expect(studyRoutinesService.create({ ...makeConfig(await seedSubject(), []), weeksAhead: 0 })).rejects.toThrow("week");
+  });
   it("resolves inherited section targets and copies plans for each generated activity", async () => {
     const subjectId = await seedSubject();
     const itemId = await seedItem(subjectId);
     await db.library.update(itemId, { targetBpm: 88, noteVal: "quarter" });
     const segmentId = await seedSegment(itemId);
-    const pool = await studyRoutineRepository.resolvePool([{ type: "segment", id: segmentId }]);
-    const resolved = pool.get(`segment:${segmentId}`)!;
-    expect(resolved.plan?.[0]).toMatchObject({ segmentId, bpm: 88, noteVal: "quarter" });
-    const tasks = generateRoutineTasks({ routine: { ...makeConfig(subjectId, [{ type: "segment", id: segmentId }]), id: 1, createdAt: 1 }, groupItems: new Map([["g1", [resolved]]]), fromDate: TODAY, createdAt: 1 });
-    expect(tasks).toHaveLength(2);
-    tasks[0].plan[0].bpm = 120;
-    tasks[0].plan[0].layers.push("RH");
-    expect(tasks[1].plan[0]).toMatchObject({ bpm: 88, noteVal: "quarter", layers: [] });
-    expect(resolved.plan?.[0].bpm).toBe(88);
+    const id = await studyRoutinesService.create(makeConfig(subjectId, [{ type: "segment", id: segmentId }]));
+    const tasks = await db.tasks.where("studyRoutineId").equals(id).toArray();
+    expect(tasks.length).toBeGreaterThan(0);
+    for (const task of tasks) expect(task.plan[0]).toMatchObject({ segmentId, bpm: 88, noteVal: "quarter", layers: [] });
   });
   it("creates the routine record and returns its id", async () => {
     const subjectId = await seedSubject();

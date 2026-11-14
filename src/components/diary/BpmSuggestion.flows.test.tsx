@@ -3,8 +3,7 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
 import { BpmSuggestion } from "./BpmSuggestion";
@@ -14,7 +13,7 @@ import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRe
 import type { Task } from "@/domain/entities/task";
 afterEach(cleanup);
 it("keeps subtask suggestions independent and updates only the confirmed section of future tasks", async () => {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1 });
   await db.segments.bulkAdd([1, 2].map(id => ({ id, itemId: 1, label: `Section ${id}`, position: id, layers: [], createdAt: 1 })));
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1 });
@@ -51,7 +50,7 @@ it("keeps subtask suggestions independent and updates only the confirmed section
 });
 
 it("resolves historical combined subtasks from the session after its task is relinked", async () => {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.library.bulkAdd([1, 2].map(id => ({ id, title: `Piece ${id}`, subjectId: 1, kind: "piece" as const, createdAt: 1 })));
   await db.segments.bulkAdd([1, 2].map(id => ({ id, itemId: id, label: `Section ${id}`, position: 0, layers: [], createdAt: 1 })));
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1, tempoRule: { enabled: true, successes: 2, minConfidence: 4, increase: { kind: "percent", value: 10 } } });
@@ -66,7 +65,7 @@ it("resolves historical combined subtasks from the session after its task is rel
 });
 
 it("shows a historical initial source and writes only after explicit preview confirmation", async () => {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1 });
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1 });
   const task = { id: 1, title: "Sonata", subjectId: 1, itemId: 1, studyRoutineId: 1, date: today(), plan: [{ bpm: 80, noteVal: "quarter" as const, layers: [], techniques: [] }], done: false, createdAt: 1 };

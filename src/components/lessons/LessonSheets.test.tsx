@@ -3,15 +3,14 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { RecurrenceSheet } from "./RecurrenceSheet";
 import { TeacherRecapSheet } from "./TeacherRecapSheet";
 import { MemoryRouter } from "react-router-dom";
 
 const t = (key: string) => translate("en", key);
-beforeEach(async () => { await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads); });
+beforeEach(async () => { await db.delete(); await db.open(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it("keeps teacher edits when recurrence storage fails", async () => {

@@ -4,7 +4,6 @@ import type { LibraryItem } from "@/domain/entities/library";
 import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
 import { now } from "@/lib/date";
 import { collectionInputSchema, collectionLinkInputSchema } from "@/lib/schemas";
-import type { CollectionPort } from "@/domain/ports/collection";
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 
 async function requireCollection(id: number) {
@@ -121,4 +120,4 @@ export const collectionRepository = {
     }
     return [...collections.map(collection => ({ collection, items: grouped.get(collection.id!) ?? [] })), { collection: null, items: items.filter(item => !memberIds.has(item.id!)).sort((a, b) => a.title.localeCompare(b.title)) }];
   },
-} satisfies CollectionPort;
+};

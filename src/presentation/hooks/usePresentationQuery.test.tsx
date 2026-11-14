@@ -1,25 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { configurePresentationQueries, PresentationQueryService } from "@/application/queries/presentationQueryService";
-import type { PresentationReadPort } from "@/application/queries/presentationReadPort";
-import { usePresentationQuery, usePresentationReader } from "./usePresentationQuery";
+import { presentationReads } from "@/lib/applicationCommands";
+import { usePresentationRead, usePresentationReader } from "./usePresentationQuery";
 
-class FakeReads implements PresentationReadPort {
-  private listener: (() => void) | undefined;
-  constructor(private readonly values: Map<string, unknown>) {}
-  read<T>(operation: string): Promise<T> { return Promise.resolve(this.values.get(operation) as T); }
-  async assignmentsForLesson() { return []; }
-  async openHelpRequestCount() { return 0; }
-  subscribe(listener: () => void): () => void { this.listener = listener; return () => { this.listener = undefined; }; }
-  notify(updates: Record<string, unknown>): void {
-    Object.entries(updates).forEach(([operation, value]) => this.values.set(operation, value));
-    this.listener?.();
-  }
+let listener: (() => void) | undefined;
+/** Stubs stored data by operation name; `notify` changes it and fires the live-read subscription. */
+function stubReads(values: Map<string, unknown>) {
+  vi.spyOn(presentationReads, "read").mockImplementation(((operation: string) => Promise.resolve(values.get(operation))) as typeof presentationReads.read);
+  vi.spyOn(presentationReads, "subscribe").mockImplementation((next) => { listener = next; return () => { listener = undefined; }; });
+  return { notify(updates: Record<string, unknown>) { Object.entries(updates).forEach(([operation, value]) => values.set(operation, value)); listener?.(); } };
 }
+afterEach(() => vi.restoreAllMocks());
 
 describe("presentation query adapter", () => {
   it("does not show a previous reader result while another item is loading", async () => {
-    configurePresentationQueries(new FakeReads(new Map()));
+    stubReads(new Map());
     let finish: (value: string) => void = () => {};
     const { result, rerender } = renderHook(({ id }) => usePresentationReader(() => id === 1 ? Promise.resolve("first") : new Promise<string>(resolve => { finish = resolve; }), [id]), { initialProps: { id: 1 } });
     await waitFor(() => expect(result.current).toBe("first"));
@@ -30,12 +25,11 @@ describe("presentation query adapter", () => {
   });
 
   it("updates task date and range DTOs after fake subscription notification", async () => {
-    const reads = new FakeReads(new Map([
+    const reads = stubReads(new Map([
       ["tasks.date", [{ id: 1, date: "2026-07-20" }]],
       ["tasks.range", [{ id: 1, date: "2026-07-20" }]],
     ]));
-    const queries = new PresentationQueryService(reads);
-    const { result } = renderHook(() => usePresentationQuery<{ id: number; date: string }[]>(queries, "tasks.date", ["2026-07-20"]));
+    const { result } = renderHook(() => usePresentationRead<{ id: number; date: string }[]>("tasks.date", ["2026-07-20"]));
     await waitFor(() => expect(result.current).toEqual([{ id: 1, date: "2026-07-20" }]));
     reads.notify({ "tasks.date": [{ id: 2, date: "2026-07-20" }], "tasks.range": [{ id: 2, date: "2026-07-20" }] });
     await waitFor(() => expect(result.current).toEqual([{ id: 2, date: "2026-07-20" }]));
@@ -50,9 +44,8 @@ describe("presentation query adapter", () => {
     ["lessons.all", [{ id: 1, date: "2026-07-19" }], [{ id: 2, date: "2026-07-20" }]],
     ["profile.current", { id: "me", name: "Ada" }, { id: "me", name: "Grace" }],
   ])("updates %s DTO after fake notification", async (operation, initial, updated) => {
-    const reads = new FakeReads(new Map([[operation, initial]]));
-    const queries = new PresentationQueryService(reads);
-    const { result } = renderHook(() => usePresentationQuery<unknown>(queries, operation));
+    const reads = stubReads(new Map([[operation, initial]]));
+    const { result } = renderHook(() => usePresentationRead<unknown>(operation));
     await waitFor(() => expect(result.current).toEqual(initial));
     reads.notify({ [operation]: updated });
     await waitFor(() => expect(result.current).toEqual(updated));
@@ -62,15 +55,15 @@ describe("presentation query adapter", () => {
 it("ignores an older read finishing after a newer invalidation and ignores reads after unmount",async()=>{
   const pending:((value:string)=>void)[]=[];
   let notify=()=>{};
-  const reads:PresentationReadPort={read:()=>new Promise(resolve=>pending.push(resolve as (value:string)=>void)),subscribe:listener=>{notify=listener;return()=>{};},assignmentsForLesson:async()=>[],openHelpRequestCount:async()=>0};
-  const queries=new PresentationQueryService(reads);
-  const view=renderHook(()=>usePresentationQuery<string>(queries,"tempo.progression"));
+  vi.spyOn(presentationReads,"read").mockImplementation((()=>new Promise(resolve=>pending.push(resolve as (value:string)=>void))) as typeof presentationReads.read);
+  vi.spyOn(presentationReads,"subscribe").mockImplementation(next=>{notify=next;return()=>{};});
+  const view=renderHook(()=>usePresentationRead<string>("tempo.progression"));
   act(()=>notify());
   await act(async()=>pending[1]("current"));
   await act(async()=>pending[0]("obsolete"));
   expect(view.result.current).toBe("current");
   act(()=>notify());view.unmount();
   await act(async()=>pending[2]("after-unmount"));
-  const next=renderHook(()=>usePresentationQuery<string>(queries,"tempo.progression"));
+  const next=renderHook(()=>usePresentationRead<string>("tempo.progression"));
   expect(next.result.current).toBe("current");next.unmount();
 });

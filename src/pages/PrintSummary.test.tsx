@@ -4,8 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import PrintSummary from "./PrintSummary";
 
@@ -15,7 +14,7 @@ vi.mock("@/lib/platform", () => ({ isAndroid: () => platform.android, printHtml:
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-20T12:00:00"));
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, weekStartsOn: 0, createdAt: 1 });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });

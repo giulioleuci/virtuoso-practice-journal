@@ -4,8 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import SegmentPage from "./SegmentPage";
 
@@ -13,7 +12,7 @@ const t = (key: string) => translate("en", key);
 let itemId: number, segmentId: number;
 beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   itemId = await db.library.add({ subjectId: 1, kind: "piece", title: "Prelude", targetBpm: 132, noteVal: "sixteenth", createdAt: 1 });
   segmentId = await db.segments.add({ itemId, label: "A", position: 0, layers: [], createdAt: 1 });
 });

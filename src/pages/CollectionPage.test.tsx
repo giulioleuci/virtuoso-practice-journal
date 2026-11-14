@@ -5,14 +5,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { collectionsService } from "@/lib/services/collections";
 import CollectionPage from "./CollectionPage";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("it", key, vars);
-beforeEach(async () => { Element.prototype.scrollIntoView = vi.fn(); await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads); });
+beforeEach(async () => { Element.prototype.scrollIntoView = vi.fn(); await db.delete(); await db.open(); });
 
 describe("CollectionPage", () => {
   it("recovers from a missing collection instead of staying in loading", async () => {

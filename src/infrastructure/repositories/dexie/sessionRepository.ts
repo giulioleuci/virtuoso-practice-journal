@@ -3,9 +3,9 @@ import type { SegmentMark } from "@/domain/entities/common";
 import { sessionContext } from "@/domain/logic/sessionContext";
 import { db } from "@/infrastructure/dexie/db";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
-import { sessionTempoIndexes, type Session } from "@/domain/entities/session";
+import { sessionTempoIndexes, type Recording, type Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
-import type { SessionLogTransaction, SessionPort, SessionTarget } from "@/domain/ports/session";
+import type { SessionTarget } from "@/domain/entities/session";
 import { planCovered, planSegmentIds } from "@/domain/logic/plan";
 import { now } from "@/lib/date";
 export async function buildDexieSessionSnapshot(task: SessionTarget) {
@@ -40,6 +40,16 @@ async function validateProgressionReferences(marks: SegmentMark[]) {
     if (!state || mark.progression.cycle > state.cycle) throw new Error("Invalid tempo progression reference");
   }
 }
+const logTransaction = {
+  async createSession(session: Omit<Session, "id">) {
+    await validateProgressionReferences(session.marks);
+    return db.sessions.add({ ...session, ...sessionTempoIndexes(session.marks) }) as Promise<number>;
+  },
+  createRecording: async (recording: Omit<Recording, "id">) => { await db.recordings.add(recording); },
+  /** Re-derives `done` from the cumulative section coverage of the task's sessions. */
+  syncTaskDone,
+  createHelpRequest: async (request: { sessionId: number; taskId?: number; itemId?: number; question: string; createdAt: number }) => { await db.helpRequests.add({ ...request, resolved: false }); },
+};
 export const sessionRepository = {
   list: () => db.sessions.toArray(), byTask: (taskId: number) => db.sessions.where("taskId").equals(taskId).toArray(),
   async log(task: Task, date: string, input: Omit<Session, "id" | "taskId" | "snapshot" | "createdAt">) {
@@ -56,16 +66,8 @@ export const sessionRepository = {
   },
   remove: async (id: number) => { await db.sessions.delete(id); },
   buildSnapshot: buildDexieSessionSnapshot,
-  transaction<T>(operation: (transaction: SessionLogTransaction) => Promise<T>) {
-    return db.transaction("rw", [db.tasks, db.sessions, db.helpRequests, db.recordings, db.tempoProgressions], async () => await operation({
-      createSession: async (session) => {
-        await validateProgressionReferences(session.marks);
-        return db.sessions.add({ ...session, ...sessionTempoIndexes(session.marks) }) as Promise<number>;
-      },
-      createRecording: async (recording) => { await db.recordings.add(recording); },
-      syncTaskDone,
-      createHelpRequest: async (request) => { await db.helpRequests.add({ ...request, resolved: false }); },
-    }));
+  transaction<T>(operation: (transaction: typeof logTransaction) => Promise<T>) {
+    return db.transaction("rw", [db.tasks, db.sessions, db.helpRequests, db.recordings, db.tempoProgressions], async () => await operation(logTransaction));
   },
   async deleteWithTaskReset(id: number, taskId?: number) {
     const clips = await db.transaction("rw", db.tasks, db.sessions, db.recordings, async () => {
@@ -78,4 +80,4 @@ export const sessionRepository = {
     await browserAudio.discard(clips.map((clip) => clip.uid));
   },
   async deleteByTaskAndDate(taskId: number, date: string) { await db.transaction("rw", db.tasks, db.sessions, async () => { const rows = await db.sessions.where("taskId").equals(taskId).and((session) => session.date === date).toArray(); await db.sessions.bulkDelete(rows.map((row) => row.id)); await db.tasks.update(taskId, { done: false }); }); },
-} satisfies SessionPort;
+};

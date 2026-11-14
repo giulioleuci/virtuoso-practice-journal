@@ -1,6 +1,6 @@
 import { db } from "@/infrastructure/dexie/db";
-import type { TempoOwnerData, TempoProgressionPort, TempoProgressionTransaction } from "@/domain/ports/tempoProgression";
-import type { TempoContext, TempoObservation, TempoOwner, TempoProgressionRule } from "@/domain/entities/tempoProgression";
+import type { SegmentEntry } from "@/domain/entities/common";
+import type { TempoContext, TempoObservation, TempoOwner, TempoOwnerData, TempoProgression, TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import type { Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
 import { planTempoUpdates, resolveTempoContext, tempoContextKey } from "@/domain/logic/tempoProgression";
@@ -46,15 +46,15 @@ async function history(context: TempoContext): Promise<TempoObservation[]> {
   ].map(s => [s.id,s])).values()];
   return (await observations(sessions,tasks)).filter(o => tempoContextKey(o.context) === tempoContextKey(context));
 }
-const tx: TempoProgressionTransaction = {
+const tx = {
   read, history,
-  putState: state => db.tempoProgressions.put(state) as Promise<number>,
-  putPlan: async (taskId, plan) => { if (!await db.tasks.update(taskId, { plan })) throw new Error("Task disappeared"); },
+  putState: (state: Omit<TempoProgression, "id"> & { id?: number }) => db.tempoProgressions.put(state) as Promise<number>,
+  putPlan: async (taskId: number, plan: SegmentEntry[]) => { if (!await db.tasks.update(taskId, { plan })) throw new Error("Task disappeared"); },
 };
-export const tempoProgressionRepository: TempoProgressionPort = {
+export const tempoProgressionRepository = {
   read, history,
-  transaction: operation => db.transaction("rw", tables(), async () => await operation(tx)),
-  async configure(owner, rule, at) {
+  transaction: <T>(operation: (transaction: typeof tx) => Promise<T>) => db.transaction("rw", tables(), async () => await operation(tx)),
+  async configure(owner: TempoOwner, rule: TempoProgressionRule | undefined, at: number) {
     if (rule !== undefined) tempoRuleSchema.parse(rule);
     await db.transaction("rw", tables(), async () => {
       const data = await read(owner);

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
 import { tasksService } from "@/lib/services/tasks";
@@ -520,5 +520,27 @@ describe("tasksService.removeSeries", () => {
     expect(soft).toBe(0);
     expect(hard).toBe(3);
     expect(await db.tasks.count()).toBe(0);
+  });
+});
+
+describe("tasksService.create — rolling window", () => {
+  afterEach(() => vi.useRealTimers());
+  const at = (day: string) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(`${day}T12:00:00`)); };
+
+  it("writes only a 14-day window of a long recurrence and stamps the root", async () => {
+    at("2026-10-28");
+    const id = await tasksService.create({ title: "Scales", subjectId: await seedSubject(), plan: [], date: "2026-10-28", recurrence: { kind: "weekdays", days: [0, 1, 2, 3, 4, 5, 6], startDate: "2026-10-28", endDate: "2027-06-30" } });
+    expect(await db.tasks.count()).toBe(15);
+    expect((await db.tasks.get(id))!.materializedUntil).toBe("2026-11-11");
+  });
+
+  it("clamps an invalid interval step and caps requested occurrences to the window", async () => {
+    at("2026-07-20");
+    const subjectId = await seedSubject();
+    await tasksService.create({ title: "A", subjectId, plan: [], date: "2026-07-20", recurrence: { kind: "interval", everyXDays: 0, startDate: "2026-07-20" } });
+    expect((await db.tasks.orderBy("date").toArray()).map((t) => t.date).slice(0, 2)).toEqual(["2026-07-20", "2026-07-21"]);
+    expect(await db.tasks.count()).toBe(15);
+    await tasksService.create({ title: "B", subjectId, plan: [], date: "2026-07-20", recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-07-20", occurrences: 10_000 } });
+    expect(await db.tasks.count()).toBe(30);
   });
 });

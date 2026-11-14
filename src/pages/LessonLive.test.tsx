@@ -5,8 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { readLiveLesson, setLiveLesson } from "@/lib/liveLesson";
 import { lessonsService } from "@/lib/services";
@@ -18,7 +17,7 @@ let subjectId: number;
 let recurrenceId: number;
 
 beforeEach(async () => {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads); localStorage.clear();
+  await db.delete(); await db.open(); localStorage.clear();
   subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
   recurrenceId = await db.recurrences.add({ subjectId, teacher: "Rossi", schedules: [{ dayOfWeek: 3, startTime: "17:00", endTime: "18:00", frequency: "weekly" }], startDate: "2026-10-01", color: "sage", createdAt: 1 });
 });

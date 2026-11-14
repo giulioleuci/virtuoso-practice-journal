@@ -5,15 +5,12 @@ import type { LibraryItem, Segment } from "@/domain/entities/library";
 import type { Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
 import type { Profile } from "@/domain/entities/profile";
-import type { StudyRoutine } from "@/domain/ports/studyRoutine";
-import type { HelpRequest } from "@/domain/ports/helpRequest";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
+import type { HelpRequest } from "@/domain/entities/helpRequest";
 import type { Assignment, Lesson, LessonRecurrence } from "@/domain/entities/lesson";
 import type { PerformanceEvent, PerformanceItem } from "@/domain/entities/performance";
-import { presentationQueries } from "@/application/queries/presentationQueryService";
-import { usePresentationQuery, usePresentationReader } from "./usePresentationQuery";
-
-const useRead = <T>(operation: string, parameters: readonly unknown[] = []) =>
-  usePresentationQuery<T>(presentationQueries(), operation, parameters);
+import { presentationReads } from "@/lib/applicationCommands";
+import { usePresentationRead as useRead, usePresentationReader } from "./usePresentationQuery";
 
 export const useSubjects = () => useRead<Subject[]>("subjects.active");
 export const useTechniques = () => useRead<Technique[]>("techniques.active");
@@ -39,8 +36,8 @@ export const useCollectionLinksByItem = (itemId?: number) => useRead<CollectionI
 export const useAllTasks = () => useRead<Task[]>("tasks.all");
 export const useAllCollections = () => useRead<Collection[]>("collections.all");
 export const useCollectionItems = (collectionId?: number) => useRead<CollectionItem[]>("collections.items", [collectionId]);
-export const useCollection = (collectionId?: number) => usePresentationReader(async queries => (await queries.execute<Collection | undefined>("collections.one", collectionId)) ?? null, [collectionId]);
-export const useItem = (id?: number) => usePresentationReader(async queries => (await queries.execute<LibraryItem | undefined>("library.item", id)) ?? null, [id]);
+export const useCollection = (collectionId?: number) => usePresentationReader(async () => (await presentationReads.read<Collection | undefined>("collections.one", [collectionId])) ?? null, [collectionId]);
+export const useItem = (id?: number) => usePresentationReader(async () => (await presentationReads.read<LibraryItem | undefined>("library.item", [id])) ?? null, [id]);
 export const useTask = (id?: number) => useRead<Task | null>("tasks.one", [id]);
 export const useTasksInRange = (from?: string, to?: string) => useRead<Task[]>("tasks.range", [from, to]);
 export const useTasksByItem = (itemId?: number) => useRead<Task[]>("tasks.item", [itemId]);
@@ -50,6 +47,6 @@ export const useStudyRoutine = (id?: number) => useRead<StudyRoutine | null>("ro
 export const usePerformanceEvents = () => useRead<PerformanceEvent[]>("performances.active");
 export const usePerformanceLinks = () => useRead<PerformanceItem[]>("performances.links");
 export const useAssignmentsForLesson = (lessonId?: number) =>
-  usePresentationReader<Assignment[]>((queries) => queries.assignmentsForLesson(lessonId), [lessonId]);
+  usePresentationReader<Assignment[]>(() => presentationReads.assignmentsForLesson(lessonId), [lessonId]);
 export const useOpenHelpRequestCount = () =>
-  usePresentationReader<number>((queries) => queries.openHelpRequestCount());
+  usePresentationReader<number>(() => presentationReads.openHelpRequestCount());

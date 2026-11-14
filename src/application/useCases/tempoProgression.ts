@@ -1,7 +1,8 @@
 import type { ClickLevel } from "@/domain/constants/clickLevels";
 import type { Tempo } from "@/domain/entities/common";
 import type { TempoContext, TempoEvaluation, TempoObservation, TempoOwner, TempoPlanExclusion, TempoPlanUpdate, TempoProgression, TempoProgressionRule, TempoProgressionRef } from "@/domain/entities/tempoProgression";
-import type { TempoOwnerData, TempoProgressionPort, TempoProgressionTransaction } from "@/domain/ports/tempoProgression";
+import type { TempoOwnerData } from "@/domain/entities/tempoProgression";
+import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
 import { capAtTarget, evaluateTempoProgression, initialTempo, planTempoUpdates, targetEvidence, tempoContextKey } from "@/domain/logic/tempoProgression";
 import { bpmSchema, noteValSchema } from "@/lib/schemas";
 import { dayKey } from "@/lib/date";
@@ -18,18 +19,18 @@ const ladderOf = (rule: TempoProgressionRule, state: TempoProgression) => rule.r
 const findState = (data: TempoOwnerData, context: TempoContext) => data.states.find(s => s.contextKey === tempoContextKey(context));
 
 export class TempoProgressionUseCase {
-  constructor(private readonly repository: TempoProgressionPort, private readonly clock: () => number = Date.now) {}
+  constructor(private readonly clock: () => number = Date.now) {}
   async view(owner: TempoOwner, context: TempoContext): Promise<TempoProgressionView> {
-    const data = await this.repository.read(owner), state = findState(data,context);
+    const data = await tempoProgressionRepository.read(owner), state = findState(data,context);
     if (!data.rule?.enabled) return { state, rule: data.rule };
-    const initial = state ? undefined : initialTempo(context, await this.repository.history(context), data.rule.minConfidence);
+    const initial = state ? undefined : initialTempo(context, await tempoProgressionRepository.history(context), data.rule.minConfidence);
     const target = targetOf(data,context);
     const evaluation = state ? capAtTarget(evaluateTempoProgression(data.rule,state,data.observations,dayKey(new Date(state.startedAt))),state.tempo,targetTempo(target),ladderOf(data.rule,state)) : undefined;
     const released = state?.click === "none" && evaluation !== undefined && (data.rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes) >= data.rule.successes;
     return { state, rule: data.rule, initial, evaluation, released,
       evidence: state && target?.targetBpm !== undefined && target.noteVal !== undefined ? targetEvidence(state,data.observations,{ bpm: target.targetBpm, noteVal: target.noteVal }) : undefined };
   }
-  private async prepare(request: TempoChangeRequest, tx: Pick<TempoProgressionTransaction,"read"|"history">): Promise<TempoProgressionPreview | null> {
+  private async prepare(request: TempoChangeRequest, tx: Pick<typeof tempoProgressionRepository,"read"|"history">): Promise<TempoProgressionPreview | null> {
     const data = await tx.read(request.owner), state = findState(data,request.context);
     if (!data.rule?.enabled) return null;
     if (!data.items.some(i => i.id === request.context.itemId) || (request.context.segmentId !== undefined && !data.segments.some(s => s.id === request.context.segmentId && s.itemId === request.context.itemId))) throw new Error("Invalid tempo context");
@@ -45,9 +46,9 @@ export class TempoProgressionUseCase {
     const fingerprint = JSON.stringify({ request, proposed, proposedClick, currentClick: state?.click, rule: data.rule, revision: data.ruleRevision, state, observations: [...data.observations].sort((a,b) => a.sessionId-b.sessionId || (a.mark.segmentId ?? 0)-(b.mark.segmentId ?? 0)), history, tasks: [...data.tasks].sort((a,b) => a.id!-b.id!), segments: data.segments, items: data.items, plans });
     return { request, current: state?.tempo, currentClick: state?.click, proposed, proposedClick, expectedCycle: state?.cycle, expectedRuleRevision: data.ruleRevision, fingerprint, ...plans };
   }
-  preview(request: TempoChangeRequest) { return this.prepare(request,this.repository); }
+  preview(request: TempoChangeRequest) { return this.prepare(request,tempoProgressionRepository); }
   accept(preview: TempoProgressionPreview): Promise<TempoAcceptResult> {
-    return this.repository.transaction(async tx => {
+    return tempoProgressionRepository.transaction<TempoAcceptResult>(async tx => {
       const fresh = await this.prepare(preview.request,tx);
       if (!fresh || fresh.fingerprint !== preview.fingerprint) return { status: "stale", preview: fresh };
       const data = await tx.read(fresh.request.owner), previous = findState(data,fresh.request.context);
@@ -59,5 +60,5 @@ export class TempoProgressionUseCase {
       return { status: "applied", state, reference: { id,cycle: state.cycle,minConfidence: data.rule!.minConfidence } };
     });
   }
-  configure(owner: TempoOwner, rule: TempoProgressionRule | undefined) { return this.repository.configure(owner,rule,this.clock()); }
+  configure(owner: TempoOwner, rule: TempoProgressionRule | undefined) { return tempoProgressionRepository.configure(owner,rule,this.clock()); }
 }

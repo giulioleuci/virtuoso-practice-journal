@@ -5,8 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { subjectsService } from "@/lib/services";
 import StudySetup from "./StudySetup";
 
@@ -16,7 +15,7 @@ let theoryId: number;
 beforeEach(async () => {
   await db.delete();
   await db.open();
-  configurePresentationQueries(dexiePresentationReads);
+
   pianoId = await db.subjects.add({
     name: "Pianoforte",
     type: "instrument",

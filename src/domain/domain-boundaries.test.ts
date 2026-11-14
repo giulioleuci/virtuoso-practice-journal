@@ -36,13 +36,6 @@ describe("domain boundaries", () => {
       "entities/lesson.ts",
       "entities/collection.ts",
       "entities/profile.ts",
-      "ports/task.ts",
-      "ports/session.ts",
-      "ports/library.ts",
-      "ports/lesson.ts",
-      "ports/collection.ts",
-      "ports/profile.ts",
-      "ports/backup.ts",
     ]));
   });
 
@@ -54,22 +47,5 @@ describe("domain boundaries", () => {
     });
 
     expect(violations).toEqual([]);
-  });
-
-  it("models completed session logging as one persisted-task workflow", async () => {
-    const source = await readFile(path.join(domainRoot, "ports/session.ts"), "utf8");
-
-    expect(source).toContain("export type PersistedTask = Task & { id: number };");
-    expect(source).toContain("log(task: Task, date: string, input");
-    expect(source).toContain("helpText?: string;");
-    expect(source).toContain("transaction<T>(operation: (transaction: SessionLogTransaction) => Promise<T>): Promise<T>;");
-    expect(source).toContain("createSession(session: Omit<Session, \"id\">): Promise<number>;");
-    expect(source).toContain("syncTaskDone(taskId: number): Promise<void>;");
-  });
-
-  it("preserves library removal outcome", async () => {
-    const source = await readFile(path.join(domainRoot, "ports/library.ts"), "utf8");
-
-    expect(source).toContain('remove(id: number): Promise<"soft" | "hard">;');
   });
 });

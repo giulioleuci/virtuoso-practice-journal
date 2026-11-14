@@ -4,14 +4,13 @@ import { cleanup,fireEvent,render,screen,waitFor } from "@testing-library/react"
 import { afterEach,expect,it,vi } from "vitest";
 import { MemoryRouter,Route,Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext,translate } from "@/lib/i18n";
 import EditTaskPage from "./EditTaskPage";
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 it("edits the series root rule from a child without copying it onto the child",async()=>{
  vi.stubGlobal("ResizeObserver",class{observe(){}unobserve(){}disconnect(){}});
- await db.delete();await db.open();configurePresentationQueries(dexiePresentationReads);
+ await db.delete();await db.open();
  await db.subjects.add({ id:1,name:"Piano",type:"instrument",createdAt:1 });
  const rule={ enabled:true,successes:3,minConfidence:4,increase:{kind:"percent" as const,value:3} };
  const task={ subjectId:1,title:"Scale",date:"2026-10-22",plan:[],done:false,createdAt:1 };
@@ -28,7 +27,7 @@ it("edits the series root rule from a child without copying it onto the child",a
 
 it("protects a manually edited recurrence occurrence from future tempo updates",async()=>{
  vi.stubGlobal("ResizeObserver",class{observe(){}unobserve(){}disconnect(){}});
- await db.delete();await db.open();configurePresentationQueries(dexiePresentationReads);
+ await db.delete();await db.open();
  await db.subjects.add({id:1,name:"Piano",type:"instrument",createdAt:1});
  const task={subjectId:1,title:"Scale",date:"2026-10-22",plan:[{layers:[],techniques:[]}],done:false,createdAt:1};
  await db.tasks.add({...task,id:1,recurrence:{kind:"interval",startDate:task.date,everyXDays:1}});

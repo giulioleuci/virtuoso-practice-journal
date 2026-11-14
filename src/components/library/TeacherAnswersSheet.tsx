@@ -1,6 +1,6 @@
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { LibraryItem } from "@/domain/entities/library";
-import type { HelpRequest } from "@/domain/ports/helpRequest";
+import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { MessageSquareQuote, BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";

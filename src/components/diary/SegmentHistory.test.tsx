@@ -4,8 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import type { ClickLevel } from "@/domain/constants/clickLevels";
 import { SegmentHistory } from "./SegmentHistory";
@@ -15,7 +14,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 async function show(click: ClickLevel) {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.library.add({ id: 1, title: "Etude", subjectId: 1, kind: "piece", createdAt: 1 });
   await db.sessions.add({ taskId: 1, itemId: 1, date: "2026-10-17", createdAt: 1, tempoSegmentIds: [5], marks: [{ segmentId: 5, bpm: 60, noteVal: "quarter", confidence: 4, click, layers: [], techniques: [] }] });
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter><SegmentHistory itemId={1} segmentId={5} /></MemoryRouter></I18nContext.Provider>);

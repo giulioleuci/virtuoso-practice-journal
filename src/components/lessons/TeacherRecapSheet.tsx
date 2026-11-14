@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLibrary, useAllTasks, useHelpRequests, useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
-import type { HelpRequest } from "@/domain/ports/helpRequest";
+import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { helpRequestsService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";

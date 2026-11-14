@@ -11,8 +11,8 @@ import { withSessionContext } from "@/domain/logic/sessionContext";
 import type { Recording, Session } from "@/domain/entities/session";
 import type { Lesson, LessonFrequency, LessonRecurrence } from "@/domain/entities/lesson";
 import type { Collection, CollectionItem } from "@/domain/entities/collection";
-import type { HelpRequest } from "@/domain/ports/helpRequest";
-import type { StudyPoolEntry, StudyGroup, StudyRoutine } from "@/domain/ports/studyRoutine";
+import type { HelpRequest } from "@/domain/entities/helpRequest";
+import type { StudyPoolEntry, StudyGroup, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { PerformanceEvent, PerformanceItem } from "@/domain/entities/performance";
 
 export type { HelpRequest, StudyPoolEntry, StudyGroup, StudyRoutine };

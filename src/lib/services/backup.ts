@@ -1,11 +1,9 @@
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
-import { CapacitorBackupFileGateway } from "@/infrastructure/gateways/CapacitorBackupFileGateway";
 import { ExportBackupUseCase } from "@/application/useCases/exportBackup";
 import { ImportBackupUseCase } from "@/application/useCases/importBackup";
 
-const files = new CapacitorBackupFileGateway();
 export const backupService = {
-  exportAll: () => new ExportBackupUseCase(backupRepository, files).createContent(),
-  importAll: (content: string) => new ImportBackupUseCase(backupRepository, files).importContent(content),
+  exportAll: () => new ExportBackupUseCase().createContent(),
+  importAll: (content: string) => new ImportBackupUseCase().importContent(content),
   wipeAll: () => backupRepository.wipeAll(),
 };

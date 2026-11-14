@@ -5,15 +5,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { toast } from "sonner";
 import { db } from "@/infrastructure/dexie/db";
 import { applicationCommands } from "@/lib/applicationCommands";
-import { configurePresentationQueries } from "@/application/queries/presentationQueryService";
-import { dexiePresentationReads } from "@/infrastructure/dexie/presentationReadPort";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { translate } from "@/lib/i18n";
 import Profile from "./Profile";
 
 const t = (key: string) => translate("en", key);
 beforeEach(async () => {
-  await db.delete(); await db.open(); configurePresentationQueries(dexiePresentationReads);
+  await db.delete(); await db.open();
   await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [1], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, introSeen: true, createdAt: 1 });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });

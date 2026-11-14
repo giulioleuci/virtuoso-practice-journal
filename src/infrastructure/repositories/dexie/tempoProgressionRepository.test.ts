@@ -10,7 +10,7 @@ const owner = { kind: "routine" as const, id: 1 };
 const context = { itemId: 1, layers: [], techniques: [] };
 const rule = { enabled: true, successes: 3, window: 5, minConfidence: 4, increase: { kind: "fixed" as const, value: 2, noteVal: "quarter" as const } };
 const at = new Date(2026, 9, 22, 12).getTime();
-const useCase = new TempoProgressionUseCase(repository, () => at);
+const useCase = new TempoProgressionUseCase(() => at);
 beforeEach(async () => {
   await db.delete(); await db.open();
   await db.subjects.add({ id: 1, name: "Piano", type: "instrument", createdAt: 1 });

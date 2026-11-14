@@ -18,7 +18,7 @@ describe("buildSessionSnapshot", () => {
     const itemId = await db.library.add({ subjectId, kind: "exercise", title: "Reading", createdAt: 1 });
     const segmentId = await db.segments.add({ itemId, label: "Pickup", barStart: 0, barEnd: 8, position: 0, layers: [], createdAt: 1 });
     const plan = [{ segmentId, bpm: 88, noteVal: "quarter" as const, layers: [], techniques: [] }];
-    const id = await new LogSessionUseCase(sessionRepository).execute({ subjectId, itemId, linkType: "item", title: "Reading", plan }, { date: "2026-10-17", marks: marksFromPlan(plan).map(mark => ({ ...mark, bpm: 56, noteVal: "eighth", confidence: 4 })) });
+    const id = await new LogSessionUseCase().execute({ subjectId, itemId, linkType: "item", title: "Reading", plan }, { date: "2026-10-17", marks: marksFromPlan(plan).map(mark => ({ ...mark, bpm: 56, noteVal: "eighth", confidence: 4 })) });
     await db.segments.update(segmentId, { label: "Renamed", barStart: 1, barEnd: 16 });
     const session = (await db.sessions.get(id))!;
     expect(session.snapshot?.segments).toEqual([{ id: String(segmentId), label: "Pickup", barStart: 0, barEnd: 8 }]);
