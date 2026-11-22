@@ -127,6 +127,10 @@ it("offers to discard a draft only once there is something to discard", async ()
 it("stores an untitled free session as a free session, not as the button label", async () => {
   show(true);
   await rate();
+  const tempo = screen.getByText(t("session.addTempo"));
+  expect(tempo.closest("details")).not.toHaveAttribute("open");
+  const confidence = screen.getAllByRole("group", { name: t("session.confidenceLabel") })[0];
+  expect(confidence.compareDocumentPosition(tempo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await waitFor(async () => {
     const save = screen.queryByRole("button", { name: t("session.saveSession") });
     if (save) fireEvent.click(save);

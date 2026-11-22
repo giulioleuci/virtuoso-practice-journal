@@ -52,6 +52,7 @@ import { pickQuote } from "@/lib/quotes";
 import { liveLessonPath } from "@/lib/liveLesson";
 import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
 import { cn } from "@/lib/utils";
+import { isNative } from "@/lib/platform";
 import { toast } from "sonner";
 
 
@@ -230,9 +231,9 @@ export default function Diary() {
       <PageHeader
         title={isToday ? t("diary.hello", { name: profile?.name ?? "Musician" }) : t("diary.dayTasks")}
         actions={<>
-          <Link to="/metronome" aria-label={t("practice.metronome")} title={t("practice.metronome")} className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-input bg-card text-muted-foreground hover:bg-secondary/40 hover:text-foreground"><MetronomeIcon className="h-5 w-5" aria-hidden /></Link>
-          <Button variant="outline" size="icon" className="h-11 w-11 bg-card text-muted-foreground" onClick={() => setTunerOpen(true)} aria-label={t("tuner.title")} title={t("tuner.title")}><AudioLines className="h-5 w-5" aria-hidden /></Button>
-          <SessionFAB short />
+          <Button asChild variant="outline" className="min-h-12"><Link to="/metronome"><MetronomeIcon aria-hidden />{t("practice.metronome")}</Link></Button>
+          <Button variant="outline" className="min-h-12" onClick={() => setTunerOpen(true)}><AudioLines aria-hidden />{t("tuner.title")}</Button>
+          {(tasks?.length !== 0 || allSessions?.length !== 0) && <SessionFAB />}
         </>}
       />
       {todayLessons.length > 0 && (
@@ -248,6 +249,9 @@ export default function Diary() {
 
       <div className="grid gap-8 min-[1151px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-8">
+          {isToday && isNative() && allSessions?.length === 1 && profile?.reminderEnabled === false && (
+            <Button variant="outline" asChild><Link to="/profile#settings-preferences">{t("diary.setupReminder")}</Link></Button>
+          )}
           {pendingCount > 0 && (
             <Link to="/lessons/assignments" className="flex items-center gap-3 rounded-lg bg-warning-subtle px-3 py-3 text-sm font-medium text-warning hover:underline underline-offset-4">
               <LessonIcon className="h-4 w-4 shrink-0" />
@@ -298,7 +302,7 @@ export default function Diary() {
                 <EmptyState
                   title={t("diary.firstTitle")}
                   hint={t("diary.firstHint")}
-                  cta={{ label: t("rate.logResults"), icon: SessionIcon, onClick: () => navigate("/log") }}
+                  cta={{ label: t("diary.logSession"), icon: SessionIcon, onClick: () => navigate("/log") }}
                   secondary={{ label: t("diary.beginTask"), onClick: () => navigate("/tasks/new", { state: { date } }) }}
                 />
               ) : (

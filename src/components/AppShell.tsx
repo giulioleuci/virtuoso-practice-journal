@@ -82,7 +82,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
 
   const mobileLink = (active: boolean) =>
     cn(
-      "relative flex min-w-0 flex-1 flex-col items-center justify-end gap-1 pb-2 pt-3 text-xs transition-colors",
+      "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors",
       active ? "text-primary font-semibold" : "text-muted-foreground active:text-foreground"
     );
 
@@ -187,7 +187,6 @@ export default function AppShell({ profile }: { profile: Profile }) {
         // inert (React 18 lacks the prop) also drops the hidden links from the tab order, which aria-hidden did not.
         {...(navHidden ? { inert: "" } : {})}
       >
-        {/* pb-3 keeps the label clear of the raised Today button below it */}
         {backToLesson && (
           <Link to={backToLesson} className="flex min-h-11 items-center gap-2 px-3 pb-3 pt-1 text-sm font-medium text-primary">
             <NotebookPen className="h-4 w-4 shrink-0" />
@@ -199,16 +198,10 @@ export default function AppShell({ profile }: { profile: Profile }) {
             const active = isActive(to, also);
             return (
               <Link key={to} to={to} aria-current={active ? "page" : undefined} className={cn(mobileLink(active), "group")}>
-                {to === "/" ? (
-                  <span className="absolute bottom-7 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-raised ring-[5px] ring-card transition-colors group-hover:bg-primary/90 group-active:bg-primary/90">
-                    <Icon className="h-6 w-6" strokeWidth={active ? 2.3 : 1.75} />
-                  </span>
-                ) : (
-                  <span className="relative">
-                    <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.3 : 1.75} />
-                    {!!badge && <span aria-hidden className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />}
-                  </span>
-                )}
+                <span className="relative">
+                  <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.3 : 1.75} />
+                  {!!badge && <span aria-hidden className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />}
+                </span>
                 <span>{short ?? label}</span>
                 {!!badge && <span className="sr-only">{t("diary.homework", { count: badge })}</span>}
               </Link>

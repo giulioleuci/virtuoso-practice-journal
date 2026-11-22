@@ -59,13 +59,15 @@ export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, laye
             {m && (
               <>
                 {showErrors && missing.length > 0 && <p className="text-xs font-medium text-destructive">{t("rating.missing", { fields: missing.map((key) => (key === "confidence" ? t("session.confidenceLabel") : t(`rating.${key}`))).join(", ") })}</p>}
-                {showTempo && (
-                  <div className="grid gap-2 border-y border-border py-4 first:border-t-0 first:pt-0 min-[600px]:has-[>p]:grid-cols-[minmax(0,.6fr)_minmax(0,1fr)] min-[600px]:has-[>p]:items-center min-[600px]:has-[>p]:gap-x-6">
-                    {m.targetBpm !== undefined && <p className="text-xs tabular-nums text-muted-foreground">{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</p>}
-                    <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
-                  </div>
-                )}
-                <RatingFields mark={m} onChange={(p) => patch(id, p)} requireRatings={requireRatings} showErrors={showErrors} />
+                <RatingFields mark={m} onChange={(p) => patch(id, p)} requireRatings={requireRatings} showErrors={showErrors}>
+                  {showTempo && (
+                    <details open={m.bpm !== undefined || m.targetBpm !== undefined} className="border-t border-border">
+                      <summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t(m.bpm === undefined && m.targetBpm === undefined ? "session.addTempo" : "session.bpmReached")}</summary>
+                      {m.targetBpm !== undefined && <p className="mb-2 text-xs tabular-nums text-muted-foreground">{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</p>}
+                      <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
+                    </details>
+                  )}
+                </RatingFields>
                 {others.length > 0 && missingRatings(m).length === 0 && (
                   <div className="space-y-1">
                     <Button type="button" size="sm" variant="outline" onClick={() => applyToOthers(m)}>{t("rating.applyToOthers")}</Button>

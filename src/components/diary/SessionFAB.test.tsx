@@ -6,6 +6,6 @@ import { SessionFAB } from "./SessionFAB";
 
 afterEach(cleanup);
 it("is named by the text it shows (label in name)", () => {
-  render(<MemoryRouter><I18nProvider initial="de"><SessionFAB short /></I18nProvider></MemoryRouter>);
+  render(<MemoryRouter><I18nProvider initial="de"><SessionFAB /></I18nProvider></MemoryRouter>);
   expect(screen.getByRole("link", { name: "Einheit erfassen" })).toHaveAttribute("href", "/log");
 });

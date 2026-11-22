@@ -53,13 +53,14 @@ it("adding a note creates the lesson and lists the note", async () => {
   expect(readLiveLesson()).toBeUndefined();
 });
 
-it("Enter adds the line, Shift+Enter keeps typing", async () => {
+it("Enter keeps typing a note until Add is tapped", async () => {
   renderPage();
   const notes = await noteInput();
   fireEvent.change(notes, { target: { value: "Line one" } });
   expect(fireEvent.keyDown(notes, { key: "Enter", shiftKey: true })).toBe(true); // not prevented: the browser inserts the newline
   expect(notes).toHaveValue("Line one");
-  expect(fireEvent.keyDown(notes, { key: "Enter" })).toBe(false);
+  expect(fireEvent.keyDown(notes, { key: "Enter" })).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: t("lessonLive.addNote") }));
   expect(await screen.findByText("Line one")).toBeInTheDocument();
   expect(notes).toHaveValue("");
   expect(screen.getByText(`${t("toast.added")}: Line one`)).toHaveAttribute("role", "status");

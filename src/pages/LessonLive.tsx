@@ -121,7 +121,7 @@ export default function LessonLive() {
       <div className="space-y-3.5">
         <LessonEntryField key={`${scope}-homework`} id="lesson-live-homework" draftScope={`${scope}-homework`} label={t("lessonLive.homework")} placeholder={t("homework.textPlaceholder")} addLabel={t("homework.add")}
           onAdd={async (text) => lessonsService.addAssignment(await lessonId(), text)} />
-        <LessonEntryField key={`${scope}-notes`} id="lesson-live-notes" draftScope={`${scope}-notes`} label={t("lessonLive.notes")} placeholder={t("lessonLive.notePlaceholder")} addLabel={t("lessonLive.addNote")}
+        <LessonEntryField multiline key={`${scope}-notes`} id="lesson-live-notes" draftScope={`${scope}-notes`} label={t("lessonLive.notes")} placeholder={t("lessonLive.notePlaceholder")} addLabel={t("lessonLive.addNote")}
           onAdd={async (text) => lessonsService.addNote(await lessonId(), text)} />
       </div>
       {(homework.length > 0 || notes.length > 0) && (
@@ -130,7 +130,7 @@ export default function LessonLive() {
             onEdit={(id, text) => lessonsService.updateAssignment(Number(id), text)}
             onRemove={(id) => lessonsService.removeAssignment(Number(id))}
             onRestore={(assignment) => lessonsService.reinsertAssignment(assignment)} />
-          <LessonEntryList title={t("lessonLive.notes")} entries={notes} addFieldId="lesson-live-notes"
+          <LessonEntryList multiline title={t("lessonLive.notes")} entries={notes} addFieldId="lesson-live-notes"
             onEdit={async (id, text) => lessonsService.updateNote(await lessonId(), String(id), text)}
             onRemove={async (id) => lessonsService.removeNote(await lessonId(), String(id))}
             onRestore={async (note, index) => lessonsService.reinsertNote(await lessonId(), note, index)} />

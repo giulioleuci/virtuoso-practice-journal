@@ -9,8 +9,10 @@ const EXIT_PROMPT_WINDOW_MS = 2000;
  * possible, and otherwise require a second press within 2s before exiting.
  * No-op outside of a native Android shell.
  */
-export function useAndroidBackButton(exitPromptText: string): void {
+export function useAndroidBackButton(exitPromptText: string, backStep?: () => boolean): void {
   const lastPressRef = useRef(0);
+  const step = useRef(backStep);
+  step.current = backStep;
   useEffect(() => {
     if (!isNative() || !isAndroid()) return;
     let cancelled = false;
@@ -25,6 +27,16 @@ export function useAndroidBackButton(exitPromptText: string): void {
       }
       if (cancelled) return;
       const handle = await App.addListener("backButton", ({ canGoBack }) => {
+        const viewport = window.visualViewport;
+        if (viewport && window.innerHeight - viewport.height - viewport.offsetTop > 80 && document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+          return;
+        }
+        if (document.querySelector('[data-state="open"]:is([role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"])')) {
+          (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+          return;
+        }
+        if (step.current?.()) return;
         if (canGoBack) {
           window.history.back();
           return;

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Piano, BookOpen, Check, X, Plus, Bell } from "lucide-react";
+import { Piano, BookOpen, Check, X, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Lang, SubjectType } from "@/domain/entities/common";
 import { profileService } from "@/lib/services";
-import { isNative } from "@/lib/platform";
+import { useAndroidBackButton } from "@/hooks/useAndroidBackButton";
 import { SUPPORTED_LANGS, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -12,8 +12,7 @@ interface DraftSubject { name: string; type: SubjectType }
 
 const INSTRUMENT_KEYS = ["piano", "guitar", "flute", "ensemble", "violin", "singing"] as const;
 const THEORY_KEYS = ["harmony", "earTraining", "solfeggio", "history"] as const;
-// Reminders are OS notifications, which only the Android app can schedule: the web flow ends at subjects.
-const LAST_STEP = isNative() ? 3 : 2;
+const LAST_STEP = 2;
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
   const { t, setLang, lang } = useI18n();
@@ -22,9 +21,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [chosen, setChosen] = useState<DraftSubject[]>([]);
   const [customInstrument, setCustomInstrument] = useState("");
   const [customTheory, setCustomTheory] = useState("");
-  const [reminderTime, setReminderTime] = useState("18:00");
-  const [reminderFreq, setReminderFreq] = useState<"daily" | "weekdays" | "custom">("daily");
-  const [reminderDays, setReminderDays] = useState<number[]>([1, 2, 3, 4, 5]);
+  useAndroidBackButton(t("toast.pressBackAgainToExit"), () => {
+    if (step === 0) return false;
+    setStep(step - 1);
+    return true;
+  });
 
   // Each new step announces itself: focus its question (the name step focuses its field instead).
   const heading = useRef<HTMLHeadingElement>(null);
@@ -33,8 +34,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     if (firstRender.current) { firstRender.current = false; return; }
     if (step !== 1) heading.current?.focus();
   }, [step]);
-
-  const DAYS = useMemo(() => [0,1,2,3,4,5,6].map((i) => t(`weekday.${i}`)), [t]);
 
   const PRESET_INSTRUMENTS = useMemo(
     () => INSTRUMENT_KEYS.map((k) => ({ name: t(`preset.${k}`), type: "instrument" as SubjectType })),
@@ -60,36 +59,25 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     reset();
   };
 
-  const toggleDay = (d: number) =>
-    setReminderDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort()));
-
   // A double tap on Begin must not create the subjects twice.
   const saving = useRef(false);
-  const finish = async (opts?: { remindersDisabled?: boolean }) => {
+  const finish = async () => {
     if (saving.current) return;
     saving.current = true;
-    const remindersDisabled = !!opts?.remindersDisabled;
     await profileService.initialize({
       subjects: chosen,
       name: name.trim() || "Musician",
       lang,
-      reminderTime,
-      reminderFreq,
-      reminderDays: reminderFreq === "custom" ? reminderDays : reminderFreq === "weekdays" ? [1,2,3,4,5] : [0,1,2,3,4,5,6],
-      reminderEnabled: isNative() && !remindersDisabled,
+      reminderTime: "18:00",
+      reminderFreq: "daily",
+      reminderDays: [0,1,2,3,4,5,6],
+      reminderEnabled: false,
       lateRecoveryDays: 3,
       graceDay: true,
       groupByPhase: false,
       onboarded: true,
     }).catch((error) => { saving.current = false; throw error; });
     onDone();
-  };
-
-  const canNext = () => {
-    if (step === 0) return true;
-    if (step === 1) return name.trim().length > 0;
-    if (step === 2) return chosen.length > 0;
-    return true;
   };
 
   return (
@@ -131,7 +119,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         {step === 1 && (
           <section>
             <h2 id="onb-name" className="font-serif text-4xl mb-8">{t("onb.name")}</h2>
-            <form onSubmit={(e) => { e.preventDefault(); if (canNext()) setStep(2); }}>
+            <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
             <Input
               aria-labelledby="onb-name"
               value={name}
@@ -183,71 +171,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           </section>
         )}
 
-        {step === 3 && (
-          <section>
-            <h2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 flex items-center gap-2 focus-visible:outline-none">
-              <Bell className="h-7 w-7 text-primary" /> {t("onb.reminder")}
-            </h2>
-            <p className="text-muted-foreground mb-8">{t("onb.reminder.sub")}</p>
-
-            <div className="paper-card p-6 mb-4">
-              <input
-                type="time"
-                aria-label={t("onb.reminder")}
-                value={reminderTime}
-                onChange={(e) => setReminderTime(e.target.value)}
-                className="font-serif text-5xl bg-transparent border-0 outline-none w-full text-center tabular-nums"
-              />
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 mb-4">
-              {(["daily","weekdays","custom"] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={reminderFreq === f}
-                  onClick={() => setReminderFreq(f)}
-                  className={cn(
-                    "paper-card py-3 text-sm font-medium transition-all",
-                    reminderFreq === f ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
-                  )}
-                >
-                  {t(`onb.freq.${f}`)}
-                </button>
-              ))}
-            </div>
-
-            {reminderFreq === "custom" && (
-              <div className="grid grid-cols-7 gap-1">
-                {DAYS.map((d, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-pressed={reminderDays.includes(i)}
-                    onClick={() => toggleDay(i)}
-                    className={cn(
-                      "h-11 min-w-0 rounded-lg font-medium transition-colors",
-                      reminderDays.includes(i)
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card border border-border text-muted-foreground"
-                    )}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="mt-6 flex justify-center">
-              <button
-                type="button"
-                onClick={() => finish({ remindersDisabled: true })}
-                className="min-h-11 px-2 text-xs text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
-              >
-                {t("onb.reminder.none")}
-              </button>
-            </div>
-          </section>
-        )}
       </main>
 
       <footer className="fixed bottom-0 inset-x-0 px-6 pt-4 bg-background/80 backdrop-blur border-t border-border" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
@@ -258,11 +181,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             </Button>
           )}
           {step < LAST_STEP ? (
-            <Button onClick={() => setStep(step + 1)} disabled={!canNext()} className="flex-1">
-              {t("onb.continue")}
+            <Button onClick={() => setStep(step + 1)} className="flex-1">
+              {t(step === 1 && !name.trim() ? "onb.skipName" : "onb.continue")}
             </Button>
           ) : (
-            <Button onClick={() => finish()} disabled={!canNext()} className="flex-1">
+            <Button onClick={() => finish()} disabled={!chosen.length} className="flex-1">
               {t("onb.finish")}
             </Button>
           )}

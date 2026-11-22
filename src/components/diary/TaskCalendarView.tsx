@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { subjectColorCss } from "@/lib/subjectColors";
@@ -107,13 +107,14 @@ export function TaskCalendarView({ subjects }: Props) {
           if (!dateStr) return <div key={idx} className="min-h-[52px] border-b border-r border-border min-[700px]:min-h-[96px]" />;
           const list = tasksByDate.get(dateStr) ?? [];
           const isSelected = dateStr === selectedDate;
+          const allDone = list.length > 0 && list.every(task => task.done);
           return (
             <button
               key={dateStr}
               type="button"
               onClick={() => setSelectedDate(dateStr)}
               aria-pressed={isSelected}
-              aria-label={`${formatDate(dateStr, lang, "long")}: ${t("calendar.tasksOnDay", { count: list.length })}`}
+              aria-label={`${formatDate(dateStr, lang, "long")}: ${t("calendar.tasksOnDay", { count: list.length })}${allDone ? ", " + t("common.done") : ""}`}
               className={cn(
                 "flex min-h-[52px] flex-col items-stretch gap-0.5 border-b border-r border-border p-1.5 text-left transition-colors min-[700px]:min-h-[96px]",
                 isSelected ? "bg-primary/10" : "hover:bg-secondary/40",
@@ -129,7 +130,9 @@ export function TaskCalendarView({ subjects }: Props) {
                 ))}
                 {list.length > 2 && <span className="px-1 text-[0.6875rem] text-muted-foreground">{t("calendar.moreN", { count: list.length - 2 })}</span>}
               </span>
-              {list.length > 0 && <span className={cn("mt-auto h-1 w-1 rounded-full min-[700px]:hidden", list.some((x) => !x.done) ? "bg-primary" : "bg-muted-foreground/40")} />}
+              {list.length > 0 && <span aria-hidden className="mt-auto flex items-center gap-1 font-numeric text-xs text-muted-foreground min-[700px]:hidden">
+                {allDone && <Check className="size-3 text-success" />}{list.length}
+              </span>}
             </button>
           );
         })}
@@ -149,7 +152,7 @@ export function TaskCalendarView({ subjects }: Props) {
             {selectedTasks.map((task) => (
               <li key={task.id} className="flex items-center gap-3 py-3">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subjectOf(task)?.color, subjectOf(task)?.type, subjectOf(task)?.customColor) }} title={subjectOf(task)?.name} role="img" aria-label={subjectOf(task)?.name} />
-                <Link to={`/tasks/edit/${task.id}`} className={cn("min-w-0 flex-1 truncate text-sm font-medium hover:underline underline-offset-4", task.done && "text-muted-foreground line-through")}>
+                <Link to={`/tasks/edit/${task.id}`} className={cn("min-w-0 flex-1 line-clamp-2 break-words text-sm font-medium hover:underline underline-offset-4", task.done && "text-muted-foreground line-through")}>
                   {task.title}
                 </Link>
               </li>

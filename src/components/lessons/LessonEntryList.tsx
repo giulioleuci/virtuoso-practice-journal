@@ -8,7 +8,7 @@ import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { Button } from "@/components/ui/button";
 import { Textarea, type TextareaProps } from "@/components/ui/textarea";
 
-/** Text stays in view while typing: grows with its content up to 40% of the screen, Enter submits, Shift+Enter breaks the line. */
+/** Text stays in view while typing: grows with its content up to 40% of the screen, notes retain line breaks. */
 function GrowField({ className, onKeyDown, ...props }: TextareaProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // field-sizing does the growing where supported; older Android WebViews get the height from scrollHeight.
@@ -24,7 +24,7 @@ function GrowField({ className, onKeyDown, ...props }: TextareaProps) {
     <Textarea ref={ref} rows={1} {...props}
       className={cn("min-h-11 max-h-[40vh] resize-none py-2.5 text-base leading-snug caret-primary [field-sizing:content] focus-visible:ring-[3px] md:text-[0.8125rem]", className)}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
+        if (props.enterKeyHint !== "enter" && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
         onKeyDown?.(e);
       }} />
   );
@@ -34,8 +34,8 @@ type EntryId = string | number;
 // Add and edit keep the text in the field, so the message can say so; a failed delete or undo uses the generic one.
 const notSaved = (t: (key: string) => string) => toast.error(t("lessonLive.notSaved"));
 
-/** Add field of a live lesson list: Enter adds the line, unsent text survives a reload under `draftScope`. */
-export function LessonEntryField({ id, label, placeholder, addLabel, draftScope, onAdd }: { id: string; label: string; placeholder: string; addLabel: string; draftScope: string; onAdd(text: string): Promise<unknown> }) {
+/** Add field of a live lesson list: unsent text survives a reload under `draftScope`. */
+export function LessonEntryField({ id, label, placeholder, addLabel, draftScope, multiline, onAdd }: { id: string; label: string; placeholder: string; addLabel: string; draftScope: string; multiline?: boolean; onAdd(text: string): Promise<unknown> }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(() => readLessonDraft(draftScope));
   const latest = useRef(draft);
@@ -55,7 +55,7 @@ export function LessonEntryField({ id, label, placeholder, addLabel, draftScope,
     <div>
       <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
       <form className="mt-1.5 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <GrowField id={id} value={draft} onChange={(e) => type(e.target.value)} placeholder={placeholder} enterKeyHint="send" className="min-w-0 flex-1" />
+        <GrowField id={id} value={draft} onChange={(e) => type(e.target.value)} placeholder={placeholder} enterKeyHint={multiline ? "enter" : "send"} className="min-w-0 flex-1" />
         <Button type="submit" variant="outline" className="min-h-11 shrink-0" disabled={!draft.trim()} aria-label={addLabel}><Plus aria-hidden="true" /></Button>
       </form>
       <p role="status" className="sr-only">{added}</p>
@@ -65,6 +65,7 @@ export function LessonEntryField({ id, label, placeholder, addLabel, draftScope,
 
 interface ListProps<T extends { id: EntryId; text: string }> {
   title: string;
+  multiline?: boolean;
   /** The list's add field: focus goes there when the last row is deleted. */
   addFieldId: string;
   entries: T[];
@@ -74,10 +75,10 @@ interface ListProps<T extends { id: EntryId; text: string }> {
   onRestore(entry: T, index: number): Promise<unknown>;
 }
 
-const iconBtn = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground";
+const iconBtn = "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground";
 
 /** Entries of a live lesson list (homework or notes), newest first: edit in place, delete with undo. */
-export function LessonEntryList<T extends { id: EntryId; text: string }>({ title, addFieldId, entries, onEdit, onRemove, onRestore }: ListProps<T>) {
+export function LessonEntryList<T extends { id: EntryId; text: string }>({ title, multiline, addFieldId, entries, onEdit, onRemove, onRestore }: ListProps<T>) {
   const { t } = useI18n();
   const errorId = useId();
   const returnFocus = useRef<EntryId>();
@@ -102,7 +103,7 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
           <li key={entry.id}>
             {editing?.id === entry.id ? (
               <form className="flex flex-wrap gap-2 py-2" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
-                <GrowField autoFocus value={editing.text} aria-invalid={editing.invalid} aria-describedby={editing.invalid ? errorId : undefined} aria-label={`${t("common.edit")}: ${entry.text}`} disabled={savingEdit} enterKeyHint="done"
+                <GrowField autoFocus value={editing.text} aria-invalid={editing.invalid} aria-describedby={editing.invalid ? errorId : undefined} aria-label={`${t("common.edit")}: ${entry.text}`} disabled={savingEdit} enterKeyHint={multiline ? "enter" : "done"}
                   onChange={(e) => setEditing({ id: entry.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") closeEdit(); }} className="min-w-0 basis-full aria-[invalid=true]:border-destructive" />
                 <Button type="button" variant="outline" className="ml-auto min-h-11" disabled={savingEdit} onClick={closeEdit}>{t("common.cancel")}</Button>
                 <Button type="submit" className="min-h-11" disabled={savingEdit}>{t("common.save")}</Button>

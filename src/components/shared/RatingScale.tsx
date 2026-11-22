@@ -31,19 +31,19 @@ export function RatingScale({ label, question, labels, value, onChange, unanswer
           const n = i + 1;
           return (
             <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-              className={cn("grid h-11 w-11 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
+              className={cn("grid h-12 w-12 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
               <Star className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
             </button>
           );
         })}
       </div>
-      <div className={cn("flex items-center justify-between gap-2", !compact && "min-h-11", compact && value === undefined && "hidden")}>
+      <div className={cn("flex items-center justify-between gap-2", !compact && "min-h-12", compact && value === undefined && "hidden")}>
         {!compact && <p aria-live="polite" className={cn("text-xs", value === undefined && required && showError ? "font-medium text-destructive" : "text-muted-foreground")}>
           {value === undefined ? `${required ? `${unanswered} · ` : ""}${scaleHint}` : labels[value - 1]}
         </p>}
         {value !== undefined && (
           <button type="button" aria-label={`${clearLabel}: ${label}`} onClick={() => onChange(undefined)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">
+            className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">
             <X className="h-3.5 w-3.5" aria-hidden />{clearLabel}
           </button>
         )}

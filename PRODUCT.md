@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+android
 
 ## Stack
 Existing codebase: React 18 + TypeScript + Vite + Tailwind/shadcn, Dexie (IndexedDB), Capacitor wrapper for an Android APK. Mobile web, not a native design language.

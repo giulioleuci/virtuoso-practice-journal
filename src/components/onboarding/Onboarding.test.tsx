@@ -36,8 +36,7 @@ it("names the button that removes a custom subject", () => {
 it("cannot finish without a subject, since a session needs one", () => {
   render(<I18nProvider><Onboarding onDone={() => {}} /></I18nProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Clara" } });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Skip name" }));
   expect(screen.getByRole("button", { name: "Begin" })).toBeDisabled();
 });
 
