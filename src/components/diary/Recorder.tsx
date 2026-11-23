@@ -104,7 +104,7 @@ export function Recorder({ sections, onClip, compact, segmentId: fixedSegmentId,
 }
 
 /** Native player for one local clip; starting it pauses every other clip, so two takes can be compared back to back. */
-export function ClipPlayer({ uid, label }: { uid: string; label: string }) {
+function ClipPlayer({ uid, label }: { uid: string; label: string }) {
   const { t } = useI18n();
   const [src, setSrc] = useState<string | null | undefined>();
   const ref = useRef<HTMLAudioElement>(null);

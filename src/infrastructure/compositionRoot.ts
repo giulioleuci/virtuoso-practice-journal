@@ -17,11 +17,7 @@ export const application = {
   sessions: { log: new LogSessionUseCase() },
   audio: browserAudio,
   recordings: recordingRepository,
-  routines: {
-    create: (...args: Parameters<typeof studyRoutineRepository.create>) => studyRoutineRepository.create(...args),
-    update: (...args: Parameters<typeof studyRoutineRepository.update>) => studyRoutineRepository.update(...args),
-    regenerate: (...args: Parameters<typeof studyRoutineRepository.regenerateFromDate>) => studyRoutineRepository.regenerateFromDate(...args),
-  },
+  routines: { create: studyRoutineRepository.create, update: studyRoutineRepository.update, regenerate: studyRoutineRepository.regenerateFromDate },
   schedule: {
     extend: async () => { const day = today(); await taskRepository.extendSeries(day); await studyRoutineRepository.extend(day); },
   },

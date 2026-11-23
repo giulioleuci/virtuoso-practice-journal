@@ -4,7 +4,6 @@ import { cleanup,fireEvent,render,screen,waitFor } from "@testing-library/react"
 import { afterEach,expect,it,vi } from "vitest";
 import { MemoryRouter,Route,Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext,translate } from "@/lib/i18n";
 import EditTaskPage from "./EditTaskPage";
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});

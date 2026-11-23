@@ -4,7 +4,6 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { PracticeMode } from "./PracticeMode";
 import { today } from "@/lib/date";

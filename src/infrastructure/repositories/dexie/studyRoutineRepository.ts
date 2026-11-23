@@ -1,6 +1,5 @@
 import { taskRepository } from "./taskRepository";
 import { tempoProgressionRepository } from "./tempoProgressionRepository";
-import { tempoRuleSchema } from "@/lib/schemas";
 import { db } from "@/infrastructure/dexie/db";
 import type { Task } from "@/domain/entities/task";
 import type {
@@ -238,7 +237,7 @@ export const studyRoutineRepository = {
       await db.studyRoutines.update(id,fields);
     });
     const routine = await db.studyRoutines.get(id);
-    if (routine) await this.regenerateFromDate(routine, today());
+    if (routine) await studyRoutineRepository.regenerateFromDate(routine, today());
   },
   async remove(id: number) {
     const future = await db.tasks.where("studyRoutineId").equals(id).filter((task) => !task.done && task.date >= today()).toArray();

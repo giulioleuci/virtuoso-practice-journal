@@ -2,13 +2,12 @@ import { tempoProgressionRepository } from "./tempoProgressionRepository";
 import { inheritTempoProgressions, tempoOwner } from "@/domain/logic/tempoProgression";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { db } from "@/infrastructure/dexie/db";
-import type { Task, TaskRecurrence } from "@/domain/entities/task";
+import type { Task } from "@/domain/entities/task";
 import type { NewTaskInput } from "@/domain/entities/task";
 import { planCovered } from "@/domain/logic/plan";
 import { now, today } from "@/lib/date";
 import { windowedRecurrenceDates } from "@/lib/recurrence";
 
-export type { NewTaskInput } from "@/domain/entities/task";
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 async function removeMany(ids: number[]) {
   if (!ids.length) return { soft: 0, hard: 0 };

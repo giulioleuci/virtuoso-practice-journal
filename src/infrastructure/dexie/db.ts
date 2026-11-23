@@ -12,12 +12,11 @@ import type { Recording, Session } from "@/domain/entities/session";
 import type { Lesson, LessonFrequency, LessonRecurrence } from "@/domain/entities/lesson";
 import type { Collection, CollectionItem } from "@/domain/entities/collection";
 import type { HelpRequest } from "@/domain/entities/helpRequest";
-import type { StudyPoolEntry, StudyGroup, StudyRoutine } from "@/domain/entities/studyRoutine";
+import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { PerformanceEvent, PerformanceItem } from "@/domain/entities/performance";
 
-export type { HelpRequest, StudyPoolEntry, StudyGroup, StudyRoutine };
 
-export class VirtuosoDB extends Dexie {
+class VirtuosoDB extends Dexie {
   declare tempoProgressions: Table<import("@/domain/entities/tempoProgression").TempoProgression, number, Draft<import("@/domain/entities/tempoProgression").TempoProgression>>;
   declare profile: Table<Profile, string>;
   declare subjects: Table<Subject, number, Draft<Subject>>;

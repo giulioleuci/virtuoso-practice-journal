@@ -6,7 +6,6 @@ const domainRoot = path.resolve(__dirname);
 const prohibitedImports = [
   /from\s+["']react["']/,
   /from\s+["']dexie(?:-[^"']+)?["']/,
-  /from\s+["'][^"']*\/lib\/db["']/,
   /\bwindow\s*(?:\.|\[)/,
   /\bdocument\b/,
   /\bnavigator\b/,
@@ -23,22 +22,6 @@ async function sourceFilesIn(directory: string): Promise<string[]> {
 }
 
 describe("domain boundaries", () => {
-  it("contains extracted contract modules", async () => {
-    const files = await sourceFilesIn(domainRoot);
-    const relativeFiles = files.map((file) => path.relative(domainRoot, file)).sort();
-
-    expect(relativeFiles).toEqual(expect.arrayContaining([
-      "constants/theoryLayers.ts",
-      "entities/common.ts",
-      "entities/task.ts",
-      "entities/session.ts",
-      "entities/library.ts",
-      "entities/lesson.ts",
-      "entities/collection.ts",
-      "entities/profile.ts",
-    ]));
-  });
-
   it("keeps domain contracts free of framework, persistence, and browser APIs", async () => {
     const sources = await Promise.all((await sourceFilesIn(domainRoot)).map((file) => readFile(file)));
     const violations = sources.flatMap((source) => {

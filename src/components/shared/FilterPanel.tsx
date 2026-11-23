@@ -66,7 +66,7 @@ export function FilterPanel({ children, sorting, active = false, search, filters
   );
 }
 
-export function SearchField({ value, onChange, placeholder }: SearchProps) {
+function SearchField({ value, onChange, placeholder }: SearchProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLInputElement>(null);
   const clear = () => { onChange(""); ref.current?.focus(); };

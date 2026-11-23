@@ -11,10 +11,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
-import { studyRoutinesService } from "@/lib/services/studyRoutines";
+import { studyRoutinesService } from "@/lib/services";
 import { planSegmentIds } from "@/domain/logic/plan";
 import type { StudyRoutineConfig } from "@/lib/schemas";
-import { generateRoutineTasks } from "@/lib/domain/studyRoutineGenerator";
 import { studyRoutineRepository } from "@/infrastructure/repositories/dexie/studyRoutineRepository";
 
 // Monday 2026-05-18 12:00 UTC
@@ -556,7 +555,6 @@ describe("studyRoutinesService.update", () => {
     expect(before.every((t) => t.itemId === item1)).toBe(true);
 
     // Update the pool to use item2 instead
-    const routine = await db.studyRoutines.get(routineId);
     await studyRoutinesService.update(routineId, {
       groups: [{ id: "g1", name: "Group", pool: [{ type: "item", id: item2 }] }],
     });

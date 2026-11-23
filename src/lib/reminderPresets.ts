@@ -30,7 +30,7 @@ export function getReminderBodies(lang: Lang, preset: ReminderPresetId): string[
   return out;
 }
 
-export function pickReminderBody(lang: Lang, preset: ReminderPresetId): string {
+function pickReminderBody(lang: Lang, preset: ReminderPresetId): string {
   const pool = getReminderBodies(lang, preset);
   if (pool.length === 0) return translate(lang, "profile.reminderBody");
   return pool[Math.floor(Math.random() * pool.length)];
@@ -42,7 +42,7 @@ export interface ReminderContext {
 }
 
 /** Gather "today's progress" snapshot for context-aware reminders. */
-export async function gatherReminderContext(): Promise<ReminderContext> {
+async function gatherReminderContext(): Promise<ReminderContext> {
   const today = todayISO();
   const [tasks, sessions] = await Promise.all([
     db.tasks.where("date").equals(today).toArray(),
@@ -53,7 +53,7 @@ export async function gatherReminderContext(): Promise<ReminderContext> {
   return { taskCount, streak };
 }
 
-export function buildContextSuffix(lang: Lang, ctx: ReminderContext): string {
+function buildContextSuffix(lang: Lang, ctx: ReminderContext): string {
   const parts: string[] = [];
   if (ctx.taskCount > 0) {
     parts.push(translate(lang, "profile.reminderContextTasks", { count: ctx.taskCount }));

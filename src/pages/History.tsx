@@ -64,7 +64,6 @@ export default function History() {
     return (sessions ?? []).filter((s) => {
       if (from && s.date < from) return false;
       if (to && s.date > to) return false;
-      const task = taskOf(s);
       if (subjectFilter !== "all" && s.subjectId !== Number(subjectFilter)) return false;
       if (kindFilter !== "all") {
         const it = s.itemId ? itemById.get(s.itemId) : undefined;
@@ -72,7 +71,7 @@ export default function History() {
       }
       return true;
     });
-  }, [sessions, from, to, subjectFilter, kindFilter, taskOf, itemById]);
+  }, [sessions, from, to, subjectFilter, kindFilter, itemById]);
 
   const groups = useMemo(() => {
     const map = new Map<string, { key: string; sortKey: string; label: string; sub?: string; sessions: Session[]; subjectIds: number[] }>();

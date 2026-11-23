@@ -12,7 +12,7 @@ export function csvCell(value: unknown): string {
 }
 
 /** UTF-8 with BOM and CRLF, so spreadsheets open accents correctly. */
-export const toCsv = (columns: readonly string[], rows: Record<string, unknown>[]): string =>
+const toCsv = (columns: readonly string[], rows: Record<string, unknown>[]): string =>
   `\uFEFF${[columns.join(","), ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(","))].join("\r\n")}\r\n`;
 
 export const SESSION_COLUMNS = ["session_id", "task_id", "date", "subject_id", "subject", "content_type", "item_id", "collection_id", "title", "item_title", "collection", "not_studied_segment_ids", "notes"] as const;

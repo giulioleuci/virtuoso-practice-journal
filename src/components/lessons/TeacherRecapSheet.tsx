@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLibrary, useAllTasks, useHelpRequests, useSubjects } from "@/presentation/hooks/useEntities";
+import { useLibrary, useHelpRequests, useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
 import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { helpRequestsService } from "@/lib/services";
@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, HelpCircle, MessageSquareQuote, ChevronRight, History as HistoryIcon } from "lucide-react";
+import { CheckCircle2, HelpCircle, MessageSquareQuote, ChevronRight } from "lucide-react";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -31,8 +31,6 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   const helpRequests = useHelpRequests();
   const items = useLibrary();
   const subjects = useSubjects();
-  const tasks = useAllTasks();
-  const taskById = useMemo(() => new Map((tasks ?? []).map((task) => [task.id, task])), [tasks]);
 
   const [tab, setTab] = useState<Tab>("open");
   const [answeringId, setAnsweringId] = useState<number | null>(null);
@@ -138,7 +136,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
         <TabsContent value={tab}>
 
         <div className="mt-4 space-y-4">
-          {helpRequests === undefined || items === undefined || subjects === undefined || tasks === undefined ? <div className="paper-skeleton h-24" /> : list.length === 0 ? (
+          {helpRequests === undefined || items === undefined || subjects === undefined ? <div className="paper-skeleton h-24" /> : list.length === 0 ? (
             <EmptyState title={tab === "open" ? t("recap.noOpenQuestions") : t("recap.noAnswers")} />
           ) : (
             <>
@@ -184,7 +182,6 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                           )}
                           <ul className="space-y-3">
                             {b.reqs.map((r) => {
-                              const task = r.taskId ? taskById.get(r.taskId) : undefined;
                               const isAnswering = answeringId === r.id;
                               return (
                                 <li key={r.id} className="rounded-lg border border-border/50 bg-background/40 overflow-hidden">

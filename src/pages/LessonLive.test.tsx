@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { db } from "@/infrastructure/dexie/db";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nContext, translate } from "@/lib/i18n";
 import { readLiveLesson, setLiveLesson } from "@/lib/liveLesson";
 import { lessonsService } from "@/lib/services";

@@ -5,8 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
-import { collectionsService } from "@/lib/services/collections";
+import { collectionsService } from "@/lib/services";
 import CollectionPage from "./CollectionPage";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
 

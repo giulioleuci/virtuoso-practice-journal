@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Compass } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/shared/PageHeader";
 /** Unknown address: shown inside the shell so navigation stays available. */
 const NotFound = () => {
   const { t } = useI18n();
-  const { pathname } = useLocation();
   return (
     <div className="pb-24">
       <PageHeader title={t("notFound.heading")}  />

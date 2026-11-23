@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
-import { collectionsService } from "@/lib/services/collections";
+import { collectionsService } from "@/lib/services";
 
 beforeEach(async () => {
   await db.delete();

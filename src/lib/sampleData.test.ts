@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
 import { seedSampleData } from "./sampleData";
 import { seedGuitarSampleData } from "./sampleDataGuitar";
-import { backupService } from "./services/backup";
+import { applicationCommands } from "@/lib/applicationCommands";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import type { Session } from "@/domain/entities/session";
@@ -106,9 +106,9 @@ describe("study sample data", () => {
       expect(await db.lessons.count()).toBe(0);
     }
     for (const link of await db.performanceItems.toArray()) expect(isPerformable(items.find(i => i.id === link.itemId)!.kind)).toBe(true);
-    const backup = await backupService.exportAll();
+    const backup = await applicationCommands.backups.export.createContent();
     expect(JSON.parse(backup).version).toBe(6);
-    await backupService.importAll(backup);
+    await applicationCommands.backups.import.importContent(backup);
     expect(await db.library.toArray()).toEqual(items);
   });
 });

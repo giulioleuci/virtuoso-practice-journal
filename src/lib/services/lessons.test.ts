@@ -84,7 +84,6 @@ describe("lessonsService.log", () => {
       "Work on dynamics",
     ]);
 
-    const lesson = await db.lessons.get(lessonId);
     const assignments = await db.assignments.where("lessonId").equals(lessonId).toArray();
     expect(assignments).toHaveLength(2);
     expect(assignments.map((a) => a.text).sort()).toEqual(["Practice scales", "Work on dynamics"]);

@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PerformanceEventSheet } from "@/components/library/PerformanceEventSheet";
-import { performancesService, repertoireService } from "@/lib/services/performances";
+import { performancesService, repertoireService } from "@/lib/services";
 import { toast } from "sonner";
 
 type Tab = "repertoire" | "performances";

@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nContext, translate } from "@/lib/i18n";
 import { db } from "@/infrastructure/dexie/db";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { NewLibraryItemSheet } from "./NewLibraryItemSheet";
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("it", key, vars);

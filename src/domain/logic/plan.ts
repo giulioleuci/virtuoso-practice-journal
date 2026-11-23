@@ -47,7 +47,7 @@ export const sharesSection = (plan: SegmentEntry[], marks: SegmentMark[]): boole
 interface PlanDefaults { targetBpm?: number; noteVal?: NoteVal; layers?: string[]; techniqueIds?: number[] }
 
 /** Entry seeded from the tempo/layers/techniques stored on a library item or section. */
-export const seedEntry = (defaults?: PlanDefaults, segmentId?: number): SegmentEntry => ({
+const seedEntry = (defaults?: PlanDefaults, segmentId?: number): SegmentEntry => ({
   segmentId,
   bpm: defaults?.targetBpm,
   noteVal: defaults?.noteVal,

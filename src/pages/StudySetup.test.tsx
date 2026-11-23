@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { subjectsService } from "@/lib/services";
 import StudySetup from "./StudySetup";
 

@@ -3,7 +3,6 @@ import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
 import { buildSessionSnapshot, buildLessonSnapshot } from "./snapshots";
 import { LogSessionUseCase } from "@/application/useCases/logSession";
-import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
 import { marksFromPlan } from "@/domain/logic/plan";
 import { practiceCsv } from "@/application/useCases/exportCsv";
 

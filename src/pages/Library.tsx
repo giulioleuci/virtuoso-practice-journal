@@ -9,7 +9,7 @@ import { NOTE_GLYPH, LIBRARY_KINDS } from "@/lib/constants";
 import { today } from "@/lib/date";
 import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, Play, Star, BookmarkCheck } from "lucide-react";
 import { isPerformable } from "@/domain/logic/repertoireReview";
-import { repertoireService } from "@/lib/services/performances";
+import { repertoireService } from "@/lib/services";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

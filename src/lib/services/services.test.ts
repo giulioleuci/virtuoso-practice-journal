@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tasksService } from "./tasks";
+import { tasksService } from ".";
 
 describe("tasksService surface", () => {
   it("exposes the expected methods", () => {

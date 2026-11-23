@@ -7,7 +7,7 @@ export const COLOR_KEYS: ColorKey[] = [
 ];
 
 /** Default color by subject type for new subjects without an assigned color. */
-export const DEFAULT_COLOR_BY_TYPE: Record<SubjectType, ColorKey> = {
+const DEFAULT_COLOR_BY_TYPE: Record<SubjectType, ColorKey> = {
   instrument: "terracotta",
   theory: "blue",
   composition: "gold",

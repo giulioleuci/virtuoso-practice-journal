@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
-  Download, Upload, Trash2, FlaskConical, Pencil,
+  Download, Upload, Trash2, Pencil,
   Bell, Languages, BookMarked, User, Info, FileSpreadsheet,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";

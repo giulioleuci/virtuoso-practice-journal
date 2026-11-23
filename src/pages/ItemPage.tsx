@@ -5,10 +5,9 @@ import type { Session } from "@/domain/entities/session";
 import { meanConfidence, topBpm } from "@/domain/logic/sessionMetrics";
 import { sessionLabel, tempoLabel } from "@/lib/format";
 import { formatDate, today } from "@/lib/date";
-import { subjectColorCss } from "@/lib/subjectColors";
 import { useI18n } from "@/lib/i18n";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import { useAllCollections, useCollectionLinksByItem, useItem, useSegmentsByItem, useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
+import { useAllCollections, useCollectionLinksByItem, useItem, useSegmentsByItem, useTechniques } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -33,7 +32,6 @@ export default function ItemPage() {
 
   const item = useItem(itemId);
   const segments = useSegmentsByItem(itemId) ?? [];
-  const subjects = useSubjects();
   const techniques = useTechniques();
   const collections = useAllCollections();
   const links = useCollectionLinksByItem(itemId);
@@ -49,7 +47,6 @@ export default function ItemPage() {
   if (item === undefined || sessions === undefined) return <div className="paper-skeleton h-40 w-full" />;
   if (!item || item.deletedAt) return <EmptyState title={t("item.notFound")} cta={{ label: t("item.back"), onClick: () => navigate("/library") }} />;
 
-  const subject = subjects?.find((s) => s.id === item.subjectId);
   const openQuestions = (help ?? []).filter((h) => !h.resolved).length;
   const itemCollections = (links ?? []).map((l) => collections?.find((c) => c.id === l.collectionId)).filter((c) => !!c);
   const techNames = (item.techniqueIds ?? []).map((tid) => techniques?.find((x) => x.id === tid)?.name).filter(Boolean) as string[];

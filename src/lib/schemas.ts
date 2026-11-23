@@ -8,9 +8,9 @@ import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
 export const noteValSchema = z.enum(NOTE_VALUES);
 const clickSchema = z.enum(CLICK_LEVELS);
 export const bpmSchema = z.number().int().min(BPM_MIN).max(BPM_MAX);
-export const ratingSchema = z.number().int().min(1).max(5);
+const ratingSchema = z.number().int().min(1).max(5);
 
-export const tempoStepSchema = z.discriminatedUnion("kind", [
+const tempoStepSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("fixed"), value: z.number().int().positive().finite(), noteVal: noteValSchema }),
   z.object({ kind: z.literal("percent"), value: z.number().positive().finite() }),
 ]);
@@ -20,7 +20,7 @@ export const tempoRuleSchema = z.object({
   decrease: z.object({ failures: z.number().int().positive(), step: tempoStepSchema }).optional(),
 }).refine(v => v.window === undefined || v.window >= v.successes, { path: ["window"], message: "Window must be at least the required successes" })
   .refine(v => v.decrease?.step.kind !== "percent" || v.decrease.step.value < 100, { path: ["decrease"], message: "Decrease must be below 100%" });
-export const tempoProgressionRefSchema = z.object({ id: z.number().int().positive(), cycle: z.number().int().positive(), minConfidence: ratingSchema });
+const tempoProgressionRefSchema = z.object({ id: z.number().int().positive(), cycle: z.number().int().positive(), minConfidence: ratingSchema });
 export const tempoProgressionSchema = z.object({
   id: z.number().int().positive(), owner: z.object({ kind: z.enum(["routine", "recurrence"]), id: z.number().int().positive() }),
   context: z.object({ itemId: z.number().int().positive(), segmentId: z.number().int().positive().optional(), layers: z.array(z.string()), techniques: z.array(z.number().int().positive()) }),
@@ -84,7 +84,7 @@ export const taskInputSchema = z.object({
   { message: "Invalid link: collection excludes item; segments require an item" },
 );
 
-export const colorKeySchema = z.enum(["terracotta", "sage", "gold", "blue", "plum", "coral", "amber", "teal", "indigo", "slate"]);
+const colorKeySchema = z.enum(["terracotta", "sage", "gold", "blue", "plum", "coral", "amber", "teal", "indigo", "slate"]);
 export const libraryKindSchema = z.enum(["piece", "study", "technique", "exercise", "theory"]);
 
 export const collectionKindSchema = z.enum(["manual", "collection"]);

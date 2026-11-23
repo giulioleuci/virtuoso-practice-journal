@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDate, parseDayKey, today } from "@/lib/date";
+import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import type { PieceEvidence } from "@/domain/logic/readiness";
-import { performancesService } from "@/lib/services/performances";
+import { performancesService } from "@/lib/services";
 import { useReadiness } from "@/presentation/hooks/useReadiness";
 import { usePerformanceEvents, usePerformanceLinks } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,6 @@ export default function EventPage() {
     return item ? [{ item, ev: evidenceFor(item) }] : [];
   });
   rows.sort((a, b) => (b.ev.toDo.length + b.ev.lowConfidence.length) - (a.ev.toDo.length + a.ev.lowConfidence.length));
-  const daysLeft = Math.round((parseDayKey(event.date).getTime() - parseDayKey(today()).getTime()) / 86_400_000);
 
   const remove = async () => {
     if (deleting) return;

@@ -1,5 +1,5 @@
 import { db } from "@/infrastructure/dexie/db";
-import { backupService } from "./services/backup";
+import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
 /**
  * Second fixture set: Italian guitar + harmony student, library only.
@@ -9,7 +9,7 @@ import { backupService } from "./services/backup";
 const NOTES_IT = ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
 
 export async function seedGuitarSampleData() {
-  await backupService.wipeAll();
+  await backupRepository.wipeAll();
   const now = Date.now();
   const D = 86400000;
 

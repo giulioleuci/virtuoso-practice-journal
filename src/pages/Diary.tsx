@@ -25,7 +25,6 @@ import { Tuner } from "@/components/diary/Tuner";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { Archive, CalendarPlus, Check, CheckSquare, MessageSquareQuote, Trash2, AudioLines } from "lucide-react";
 import { SessionFAB } from "@/components/diary/SessionFAB";
@@ -276,7 +275,7 @@ export default function Diary() {
                 )}
               </span>
             </div>
-            {!!totalCount && <Progress value={(doneCount / totalCount) * 100} className="h-1.5 [&>div]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
+            {!!totalCount && <progress value={doneCount} max={totalCount} className="block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
 
             {(!!totalCount || subjectFilterOptions.length > 1) && (
               <FilterPanel filters={selectedSubjectId === null ? [] : [{ key: "subject", label: `${t("common.subject")}: ${subjectMap.get(selectedSubjectId)?.name ?? selectedSubjectId}`, onRemove: () => setSelectedSubjectId(null) }]} onReset={() => setSelectedSubjectId(null)} resultCount={filteredTasks?.length}

@@ -5,7 +5,7 @@ import type { TempoProgression, TempoProgressionRule } from "@/domain/entities/t
  * No Dexie access — the repository resolves pool entries and collects practice
  * stats from the DB, then hands the resolved inputs here to produce the tasks.
  */
-import type { StudyPoolEntry, StudyRoutine } from "@/infrastructure/dexie/db";
+import type { StudyPoolEntry, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { Task } from "@/domain/entities/task";
 import type { SegmentEntry } from "@/domain/entities/common";
 import { emptyEntry, planSegmentIds } from "@/domain/logic/plan";
@@ -43,7 +43,7 @@ export interface PoolStat {
 }
 
 /** Days without practice after which an entry counts as fully "stale". */
-export const STALE_DAYS = 14;
+const STALE_DAYS = 14;
 
 /** Stable identity key for a pool entry. */
 export function poolEntryKey(entry: StudyPoolEntry): string {
@@ -101,7 +101,7 @@ export function adaptiveWeight(
 }
 
 /** Build the weight map a draw uses, from practice stats. */
-export function buildWeights(
+function buildWeights(
   keys: string[],
   stats: Map<string, PoolStat> | null | undefined,
   adaptivity: Adaptivity,

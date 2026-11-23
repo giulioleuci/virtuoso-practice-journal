@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { toast } from "sonner";
 import { db } from "@/infrastructure/dexie/db";
 import { applicationCommands } from "@/lib/applicationCommands";
-import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { translate } from "@/lib/i18n";
 import Profile from "./Profile";

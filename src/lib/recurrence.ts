@@ -42,7 +42,7 @@ export function expandTaskRecurrence(rec: TaskRecurrence): string[] {
 }
 
 /** Recurrence and routine occurrences are written only this far ahead; app open tops them up. */
-export const SCHEDULE_WINDOW_DAYS = 14;
+const SCHEDULE_WINDOW_DAYS = 14;
 
 /** Last day (inclusive) written for a series starting at `startDate`, seen from `today`. */
 export function scheduleWindowEnd(startDate: string, today: string): string {

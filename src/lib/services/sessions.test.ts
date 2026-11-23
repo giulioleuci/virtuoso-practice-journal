@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
-import { sessionsService } from "@/lib/services/sessions";
-import { tasksService } from "@/lib/services/tasks";
+import { sessionsService, tasksService } from "@/lib/services";
+import { applicationCommands } from "@/lib/applicationCommands";
 
 beforeEach(async () => {
   await db.delete();
@@ -31,17 +31,16 @@ async function seedTask(date = "2025-03-01") {
 }
 
 // ---------------------------------------------------------------------------
-// logWithCompletion
 // ---------------------------------------------------------------------------
 
-describe("sessionsService.logWithCompletion", () => {
+describe("applicationCommands.sessions.log", () => {
   it("creates a session, marks the task done, in one transaction", async () => {
     const taskId = await seedTask();
     const task = (await db.tasks.get(taskId))!;
 
     expect(task.done).toBe(false);
 
-    const sessionId = await sessionsService.logWithCompletion(task, {
+    const sessionId = await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [{ ...rated, confidence: 4 }],
     });
@@ -59,7 +58,7 @@ describe("sessionsService.logWithCompletion", () => {
     const taskId = await seedTask();
     const task = (await db.tasks.get(taskId))!;
 
-    await sessionsService.logWithCompletion(task, {
+    await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
       helpText: "How should I finger this?",
@@ -76,7 +75,7 @@ describe("sessionsService.logWithCompletion", () => {
     const taskId = await seedTask();
     const task = (await db.tasks.get(taskId))!;
 
-    await sessionsService.logWithCompletion(task, {
+    await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
     });
@@ -88,7 +87,7 @@ describe("sessionsService.logWithCompletion", () => {
     const taskId = await seedTask();
     const task = (await db.tasks.get(taskId))!;
 
-    const sessionId = await sessionsService.logWithCompletion(task, {
+    const sessionId = await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [{ ...rated, layers: ["slow"], techniques: [3], confidence: 4 }],
     });
@@ -107,7 +106,7 @@ describe("sessionsService.deleteWithTaskReset", () => {
     const taskId = await seedTask();
     const task = (await db.tasks.get(taskId))!;
 
-    const sessionId = await sessionsService.logWithCompletion(task, {
+    const sessionId = await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
     });
@@ -124,11 +123,11 @@ describe("sessionsService.deleteWithTaskReset", () => {
     const taskId = await seedTask();
     const task = (await db.tasks.get(taskId))!;
 
-    const sid1 = await sessionsService.logWithCompletion(task, {
+    const sid1 = await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
     });
-    const sid2 = await sessionsService.logWithCompletion(task, {
+    const sid2 = await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
     });
@@ -149,11 +148,11 @@ describe("sessionsService.deleteByTaskAndDate", () => {
     const taskId = await seedTask("2025-03-01");
     const task = (await db.tasks.get(taskId))!;
 
-    await sessionsService.logWithCompletion(task, {
+    await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
     });
-    await sessionsService.logWithCompletion(task, {
+    await applicationCommands.sessions.log.execute(task, {
       date: "2025-03-01",
       marks: [rated],
     });

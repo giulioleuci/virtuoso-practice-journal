@@ -5,7 +5,7 @@ import type { NoteVal, SegmentEntry, SegmentMark } from "@/domain/entities/commo
 import { sessionContext } from "@/domain/logic/sessionContext";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
 import { buildSessionSnapshot, buildLessonSnapshot } from "./domain/snapshots";
-import { backupService } from "./services/backup";
+import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { lessonsService } from "./services";
 import { dayKey, parseDayKey, addDays } from "./date";
 import { sessionTempoIndexes } from "@/domain/entities/session";
@@ -18,7 +18,7 @@ const rand = (seed: number) => {
 };
 
 export async function seedSampleData() {
-  await backupService.wipeAll();
+  await backupRepository.wipeAll();
   const now = Date.now();
   const todayDate = new Date(now); todayDate.setHours(0, 0, 0, 0);
   const timestamp = (offset: number, hours = 0) => Math.min(addDays(new Date(now), offset).getTime() + hours * 3600000, now);
@@ -200,13 +200,13 @@ targetBpm: 84, noteVal: "quarter",
   }
 
 
-  const arpeggios = (await db.library.add({
+  await db.library.add({
     subjectId: pianoId, kind: "technique",
     title: "Dominant 7th arpeggios — all keys",
     startBpm: 70, targetBpm: 120, noteVal: "sixteenth",
     techniqueIds: [tArpeggios],
     createdAt: timestamp(-110),
-  })) as number;
+  });
 
   // Theory (4)
   const secDom = (await db.library.add({
@@ -216,26 +216,26 @@ targetBpm: 84, noteVal: "quarter",
     createdAt: timestamp(-50),
   })) as number;
 
-  const modMix = (await db.library.add({
+  await db.library.add({
     subjectId: harmonyId, kind: "theory",
     title: "Modal mixture & Neapolitan",
     techniqueIds: [tChorale],
     createdAt: timestamp(-30),
-  })) as number;
+  });
 
-  const speciesCpt = (await db.library.add({
+  await db.library.add({
     subjectId: harmonyId, kind: "theory",
     title: "Species counterpoint — first & second species",
     techniqueIds: [tCounter, tChorale],
     createdAt: timestamp(-45),
-  })) as number;
+  });
 
-  const augSixth = (await db.library.add({
+  await db.library.add({
     subjectId: harmonyId, kind: "theory",
     title: "Augmented sixth chords (It / Fr / Ger)",
     techniqueIds: [tChorale, tModulation],
     createdAt: timestamp(-20),
-  })) as number;
+  });
 
   // ---------- Collections (4) ----------
   const colNocturnesOp9 = (await db.collections.add({

@@ -4,7 +4,7 @@ import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
 import Dexie from "dexie";
 import { isPerformable } from "@/domain/logic/repertoireReview";
-import { meanConfidence, topBpm, topMark } from "@/domain/logic/sessionMetrics";
+import { topBpm, topMark } from "@/domain/logic/sessionMetrics";
 import type { Assignment } from "@/domain/entities/lesson";
 import { db } from "./db";
 

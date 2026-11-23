@@ -1,10 +1,10 @@
-export { tasksService } from "./tasks";
-export { sessionsService } from "./sessions";
+export { taskRepository as tasksService } from "@/infrastructure/repositories/dexie/taskRepository";
+export { sessionRepository as sessionsService } from "@/infrastructure/repositories/dexie/sessionRepository";
 export { libraryRepository as libraryService } from "@/infrastructure/repositories/dexie/libraryRepository";
 export { collectionsService } from "./collections";
-export { studyRoutinesService } from "./studyRoutines";
+export { studyRoutineRepository as studyRoutinesService } from "@/infrastructure/repositories/dexie/studyRoutineRepository";
 export { profileRepository as profileService } from "@/infrastructure/repositories/dexie/profileRepository";
 export { subjectRepository as subjectsService } from "@/infrastructure/repositories/dexie/subjectRepository";
 export { lessonRepository as lessonsService } from "@/infrastructure/repositories/dexie/lessonRepository";
 export { helpRequestRepository as helpRequestsService } from "@/infrastructure/repositories/dexie/helpRequestRepository";
-export { backupService } from "./backup";
+export { performanceRepository as performancesService, repertoireRepository as repertoireService } from "@/infrastructure/repositories/dexie/performanceRepository";

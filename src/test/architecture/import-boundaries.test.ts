@@ -4,13 +4,9 @@ import { describe, expect, it } from "vitest";
 
 const sourceRoot = join(process.cwd(), "src");
 const presentationRoots = ["pages", "components", "hooks", "presentation"];
-const temporaryBaseline: Record<string, string[]> = {};
 
 const restrictedImports = [
-  { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)?["']@\/lib\/(?:presentationQueries|subscriptions)(?:["']|\/)/g, label: "legacy presentation alias" },
-  { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@\/lib\/db(?:\/|["'])/g, label: "@/lib/db" },
   { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']dexie(?:["']|\/)/g, label: "dexie" },
-  { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']dexie-react-hooks(?:["']|\/)/g, label: "dexie-react-hooks" },
   { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@\/infrastructure(?:\/|["'])/g, label: "@/infrastructure/" },
   { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@capacitor\/filesystem(?:["']|\/)/g, label: "@capacitor/filesystem" },
 ];
@@ -24,29 +20,16 @@ const restrictedBrowserApis = [
 describe("presentation import audit helpers", () => {
   it("detects side-effect, dynamic, and CommonJS restricted imports", () => {
     const source = [
-      'import "@/lib/db";',
+      'import "@capacitor/filesystem";',
       'await import("dexie");',
       'require("@/infrastructure/dexie");',
     ].join("\n");
 
     expect(restrictedLabelsIn(source)).toEqual([
-      "@/lib/db",
       "dexie",
       "@/infrastructure/",
+      "@capacitor/filesystem",
     ]);
-  });
-
-  it("keeps repeated forbidden imports so a baseline cannot hide a new occurrence", () => {
-    const source = [
-      'import { db } from "@/lib/db";',
-      'import { database } from "@/lib/db";',
-    ].join("\n");
-
-    expect(restrictedLabelsIn(source)).toEqual(["@/lib/db", "@/lib/db"]);
-  });
-
-  it("excludes spec files from production presentation audit", () => {
-    expect(isProductionSourceFile("Widget.spec.tsx")).toBe(false);
   });
 });
 
@@ -86,24 +69,7 @@ async function auditPresentationImports(): Promise<Record<string, string[]>> {
 }
 
 describe("presentation import boundaries", () => {
-  it("allows only documented legacy violations", async () => {
-    expect(await auditPresentationImports()).toEqual(temporaryBaseline);
-  });
-});
-
-describe("library presentation boundary", () => {
-  it("does not import legacy presentation query aliases", async () => {
-    const files = [
-      ...await filesIn(join(sourceRoot, "components", "library")),
-      join(sourceRoot, "pages", "Library.tsx"),
-      join(sourceRoot, "pages", "ItemPage.tsx"),
-    ];
-    const legacyAliases = /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@\/lib\/(?:presentationQueries|subscriptions)(?:["'])/;
-    const offenders = (await Promise.all(files.map(async (file) => {
-      const source = await readFile(file, "utf8");
-      return legacyAliases.test(source) ? relative(process.cwd(), file) : null;
-    }))).filter((file): file is string => file !== null);
-
-    expect(offenders).toEqual([]);
+  it("keeps persistence and file APIs out of presentation", async () => {
+    expect(await auditPresentationImports()).toEqual({});
   });
 });

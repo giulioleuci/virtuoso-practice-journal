@@ -1,28 +1,29 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
-import { backupService } from "./backup";
+import { applicationCommands } from "@/lib/applicationCommands";
+import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
 beforeEach(async () => {
   await db.delete();
   await db.open();
 });
 
-describe("backupService export / import", () => {
+describe("backup export / import", () => {
   it("round-trips every table", async () => {
     const subjectId = (await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 })) as number;
     await db.library.add({ subjectId, kind: "piece", title: "Sonata", createdAt: 2 });
 
-    const json = await backupService.exportAll();
+    const json = await applicationCommands.backups.export.createContent();
     const parsed = JSON.parse(json);
     expect(parsed.version).toBe(6);
     expect(parsed.data.subjects).toHaveLength(1);
     expect(parsed.data.library).toHaveLength(1);
 
-    await backupService.wipeAll();
+    await backupRepository.wipeAll();
     expect(await db.subjects.count()).toBe(0);
 
-    await backupService.importAll(json);
+    await applicationCommands.backups.import.importContent(json);
     const subjects = await db.subjects.toArray();
     const items = await db.library.toArray();
     expect(subjects).toHaveLength(1);
@@ -32,12 +33,12 @@ describe("backupService export / import", () => {
   });
 
   it("rejects payloads with the wrong shape", async () => {
-    await expect(backupService.importAll("not json")).rejects.toThrow();
-    await expect(backupService.importAll(JSON.stringify({ data: { subjects: "no" } }))).rejects.toThrow();
+    await expect(applicationCommands.backups.import.importContent("not json")).rejects.toThrow();
+    await expect(applicationCommands.backups.import.importContent(JSON.stringify({ data: { subjects: "no" } }))).rejects.toThrow();
   });
 
   it("restores the default aspects from old theory backups", async () => {
-    await backupService.importAll(JSON.stringify({ version: 4, data: { subjects: [
+    await applicationCommands.backups.import.importContent(JSON.stringify({ version: 4, data: { subjects: [
       { id: 1, name: "Harmony", type: "theory", layers: [], createdAt: 1 },
       { id: 2, name: "History", type: "theory", createdAt: 1 },
     ] } }));
@@ -51,9 +52,9 @@ describe("backupService export / import", () => {
       { name: "Harmony", type: "theory", layers: [], createdAt: 1 },
       { name: "History", type: "theory", layers: ["Historical context"], createdAt: 1 },
     ]);
-    const backup = await backupService.exportAll();
-    await backupService.wipeAll();
-    await backupService.importAll(backup);
+    const backup = await applicationCommands.backups.export.createContent();
+    await backupRepository.wipeAll();
+    await applicationCommands.backups.import.importContent(backup);
     expect((await db.subjects.toArray()).map(subject => subject.layers)).toEqual([[], ["Historical context"]]);
   });
 
@@ -63,7 +64,7 @@ describe("backupService export / import", () => {
       version: 4,
       data: { subjects: [{ id: 1, name: "New", type: "theory", createdAt: 9 }] },
     });
-    await backupService.importAll(json);
+    await applicationCommands.backups.import.importContent(json);
     const subjects = await db.subjects.toArray();
     expect(subjects).toHaveLength(1);
     expect(subjects[0].name).toBe("New");
@@ -90,9 +91,9 @@ describe("backupService export / import", () => {
       createdAt: 4,
     });
 
-    const json = await backupService.exportAll();
-    await backupService.wipeAll();
-    await backupService.importAll(json);
+    const json = await applicationCommands.backups.export.createContent();
+    await backupRepository.wipeAll();
+    await applicationCommands.backups.import.importContent(json);
 
     const [restored] = await db.sessions.toArray();
     expect(restored?.marks.find((m) => m.segmentId === 10)?.bpm).toBe(96);
@@ -104,13 +105,13 @@ describe("backupService export / import", () => {
   it("rejects v3 and missing versions without touching existing data", async () => {
     await db.subjects.add({ name: "Existing", type: "instrument", createdAt: 1 });
     for (const version of [3, undefined]) {
-      await expect(backupService.importAll(JSON.stringify({ version, data: {} }))).rejects.toThrow();
+      await expect(applicationCommands.backups.import.importContent(JSON.stringify({ version, data: {} }))).rejects.toThrow();
       expect((await db.subjects.toArray())[0]?.name).toBe("Existing");
     }
   });
 
   it("rejects unsupported future versions", async () => {
     const json = JSON.stringify({ version: 99, data: {} });
-    await expect(backupService.importAll(json)).rejects.toThrow(/version/i);
+    await expect(applicationCommands.backups.import.importContent(json)).rejects.toThrow(/version/i);
   });
 });

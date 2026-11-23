@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
 import { libraryService } from "@/lib/services";
-import { collectionsService } from "@/lib/services/collections";
-import { backupService } from "@/lib/services/backup";
+import { collectionsService } from "@/lib/services";
+import { applicationCommands } from "@/lib/applicationCommands";
 import { performanceRepository } from "@/infrastructure/repositories/dexie/performanceRepository";
 
 describe("stable material identities", () => {
@@ -23,7 +23,7 @@ describe("stable material identities", () => {
     await db.sessions.add({ subjectId, itemId, linkType: "item", date: "2026-10-17", marks: [{ layers: [], techniques: [], confidence: 4 }], createdAt: 1 });
     await libraryService.remove(itemId);
     const links = await db.performanceItems.toArray();
-    await backupService.importAll(await backupService.exportAll());
+    await applicationCommands.backups.import.importContent(await applicationCommands.backups.export.createContent());
     expect(await db.performanceItems.toArray()).toEqual(links);
     expect((await db.library.get(itemId))?.deletedAt).toBeTypeOf("number");
   });
@@ -36,7 +36,7 @@ describe("stable material identities", () => {
     const sessionId = await db.sessions.add({ subjectId, itemId: id, linkType: "item", date: "2026-10-17", marks: [{ layers: [], techniques: [], confidence: 4 }], snapshot: { taskTitle: "Study", subjectName: "Piano", segments: [{ id: String(segment.id), label: "A" }] }, createdAt: 1 });
     await libraryService.upsert({ ...item, id }, []);
     expect((await db.segments.get(segment.id))?.deletedAt).toBeTypeOf("number");
-    await backupService.importAll(await backupService.exportAll());
+    await applicationCommands.backups.import.importContent(await applicationCommands.backups.export.createContent());
     expect((await db.sessions.get(sessionId))?.snapshot?.segments?.[0].label).toBe("A");
   });
 
@@ -47,7 +47,7 @@ describe("stable material identities", () => {
     const taskId = await db.tasks.add({ subjectId, itemId, title: "Reading", date: "2026-10-17", plan: [], done: true, createdAt: 1 });
     const sessionId = await db.sessions.add({ taskId, subjectId, itemId, linkType: "item", date: "2026-10-17", marks: [{ layers: [], techniques: [], confidence: 4 }], createdAt: 1 });
     await libraryService.upsert({ ...(await db.library.get(itemId))!, subjectId: other });
-    await backupService.importAll(await backupService.exportAll());
+    await applicationCommands.backups.import.importContent(await applicationCommands.backups.export.createContent());
     expect((await db.tasks.get(taskId))?.subjectId).toBe(subjectId);
     expect((await db.sessions.get(sessionId))?.subjectId).toBe(subjectId);
   });
