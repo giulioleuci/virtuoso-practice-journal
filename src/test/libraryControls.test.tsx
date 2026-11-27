@@ -293,6 +293,24 @@ describe("routine builder", () => {
     expect(within(screen.getByRole("tablist", { name: t("routine.assignTo") })).getByRole("tab", { selected: true })).toHaveTextContent("Scale");
   });
 
+  it("saves a custom order for the selected routine sections", async () => {
+    mocks.segments = [{ id: 11, itemId: 1, label: "Prima" }, { id: 12, itemId: 1, label: "Seconda" }];
+    const pool = [{ type: "segment" as const, id: 11 }, { type: "segment" as const, id: 12 }];
+    show(<RoutineBuilder initial={routine({ pool })} onDone={() => {}} onCancel={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
+    const order = screen.getByRole("combobox", { name: t("tasks.subtaskOrder") });
+    expect(order).toHaveValue("alphabetical");
+    fireEvent.change(order, { target: { value: "custom" } });
+    const move = screen.getByRole("button", { name: `${t("segments.moveUp")}: Alfa — Seconda` });
+    move.focus();
+    fireEvent.click(move);
+    expect(move).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
+      subtaskOrder: "custom", groups: [expect.anything(), expect.objectContaining({ pool: [...pool].reverse() })],
+    })));
+  });
+
   it("shows when a group is merged into one task and warns once per group, as a warning", () => {
     show(<RoutineBuilder initial={routine({ combine: true })} onDone={() => {}} onCancel={() => {}} />);
     expect(screen.getByText(t("routine.mergedTag"))).toBeInTheDocument();

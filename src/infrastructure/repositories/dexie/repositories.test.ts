@@ -178,6 +178,29 @@ describe("Dexie repositories", () => {
     expect(await db.tasks.where("studyRoutineId").equals(id).count()).toBe(1);
   });
 
+  it("favours sections below their library tempo after a combined practice session", async () => {
+    const subject = await subjectId();
+    const itemId = await db.library.add({ subjectId: subject, kind: "piece", title: "Sonata", targetBpm: 120, noteVal: "quarter", createdAt: 1 });
+    const far = await db.segments.add({ itemId, label: "A", position: 0, layers: [], createdAt: 1 });
+    const near = await db.segments.add({ itemId, label: "B", position: 1, targetBpm: 60, noteVal: "quarter", layers: [], createdAt: 1 });
+    await db.sessions.add({ date: "2026-05-17", createdAt: 1, marks: [
+      { ...ratedMark(far), bpm: 120, noteVal: "eighth", targetBpm: 120, targetNoteVal: "eighth" },
+      { ...ratedMark(near), bpm: 120, noteVal: "eighth" },
+    ] });
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.55);
+    try {
+      const id = await studyRoutineRepository.create({
+        subjectId: subject,
+        groups: [{ id: "g", name: "G", pool: [{ type: "segment", id: far }, { type: "segment", id: near }] }],
+        matrix: { "1": { g: 1 } }, weeksAhead: 1, repetitionCap: 1, adaptivity: "balanced", startDate: "2026-05-18",
+      });
+      const [task] = await db.tasks.where("studyRoutineId").equals(id).toArray();
+      expect(task.plan.map(entry => entry.segmentId)).toEqual([far]);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
   it("regeneration keeps customized future tasks and does not duplicate their slot", async () => {
     const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
     const itemId = await db.library.add({ subjectId, kind: "piece", title: "Sonata", createdAt: 1 });
@@ -219,6 +242,16 @@ describe("taskRepository.extendSeries", () => {
     expect((await dates(root)).at(-1)).toBe("2026-11-18");
     expect((await db.tasks.get(root))!.materializedUntil).toBe("2026-11-18");
     expect(await taskRepository.extendSeries("2026-11-04")).toBe(0);
+  });
+
+  it("uses the order saved from a child when materializing the next occurrences", async () => {
+    const subject = await subjectId();
+    const plan = [1, 2].map(segmentId => ({ segmentId, layers: [], techniques: [] }));
+    const root = await taskRepository.create({ title: "Scales", subjectId: subject, date: daily.startDate, plan, recurrence: daily });
+    const [child] = await rows(root);
+    await taskRepository.update(child.id!, { subtaskOrder: "custom" }, [2, 1]);
+    await taskRepository.extendSeries("2026-11-04");
+    expect((await rows(root)).at(-1)).toMatchObject({ date: "2026-11-18", subtaskOrder: "custom", plan: [...plan].reverse() });
   });
 
   it("does not duplicate rows when two top-ups run at once", async () => {

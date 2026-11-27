@@ -8,6 +8,7 @@ import type { ClickLevel } from "@/domain/constants/clickLevels";
 import type { TempoContext, TempoOwner, TempoProgression, TempoProgressionRef } from "@/domain/entities/tempoProgression";
 import type { TempoProgressionPreview, TempoProgressionView } from "@/application/useCases/tempoProgression";
 import { resolveTempoContext, tempoContextKey, tempoOwner } from "@/domain/logic/tempoProgression";
+import { orderSubtasks, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
@@ -18,14 +19,15 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { BpmCoupler } from "@/components/library/BpmCoupler";
 
 export function BpmSuggestion({ task, sourceSession, onInitialized }: { task: Task; sourceSession?: Session; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const entries = sourceSession?.marks ?? task.plan;
   const segments = usePresentationRead<Segment[]>("segments.ids", [entries.flatMap(e => e.segmentId === undefined ? [] : [e.segmentId])]);
   const [expanded,setExpanded] = useState<string>();
   const owner = tempoOwner(task);
   if (!owner) return null;
   const target = sourceSession ? { ...task, itemId: sourceSession.subjectId === undefined ? sourceSession.itemId ?? task.itemId : sourceSession.itemId } : task;
-  const contexts = entries.map(entry => resolveTempoContext(target,entry,segments ?? []));
+  const contexts = orderSubtasks(entries, sourceSession ? undefined : scheduledSubtaskOrder(task), segments, lang)
+    .map(entry => resolveTempoContext(target,entry,segments ?? []));
   return <details className="min-w-0 space-y-4 border-y border-border py-2">
     <summary className="min-h-11 cursor-pointer py-2 font-serif text-xl font-semibold">{t("tempo.title")}</summary>
     {contexts.some(c => !c) && <p className="text-sm text-muted-foreground">{t("tempo.unavailable")}</p>}

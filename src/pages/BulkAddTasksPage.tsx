@@ -14,6 +14,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { FilterPanel } from "@/components/shared/FilterPanel";
 import { WhenFields, nativeSelect } from "@/components/diary/WhenFields";
+import { SubtaskOrderSelect } from "@/components/diary/SubtaskOrderFields";
+import type { SubtaskOrder } from "@/domain/entities/task";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { syncPlan } from "@/domain/logic/plan";
@@ -40,6 +42,7 @@ export default function BulkAddTasksPage() {
   const [when, setWhen] = useState<When>("today");
   const [custom, setCustom] = useState(today());
   const [repeat, setRepeat] = useState<RepeatPreset>("none");
+  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("alphabetical");
   const [busy, setBusy] = useState(false);
 
   const subject = subjectId ?? subjects?.[0]?.id;
@@ -82,7 +85,10 @@ export default function BulkAddTasksPage() {
     setBusy(true);
     try {
       for (const item of selected) {
-        const segs = (allSegments ?? []).filter((s) => s.itemId === item.id && segKeys.has(`${item.id}:${s.id}`));
+        const sections = (allSegments ?? []).filter(s => s.itemId === item.id);
+        const segs = recurrence && subtaskOrder === "custom"
+          ? [...segKeys].flatMap(key => sections.find(s => key === `${item.id}:${s.id}`) ?? [])
+          : sections.filter(s => segKeys.has(`${item.id}:${s.id}`));
         const first = segs[0];
         await tasksService.create({
           date,
@@ -92,6 +98,7 @@ export default function BulkAddTasksPage() {
           title: segs.length === 1 ? `${item.title} — ${first.label}` : item.title,
           plan: syncPlan([], segs, item),
           recurrence,
+          ...(recurrence && { subtaskOrder }),
         });
       }
       toast.success(t("bulk.done", { count: dates.length * selected.length }));
@@ -202,7 +209,10 @@ export default function BulkAddTasksPage() {
 
         <section className="mt-7 flex flex-wrap items-end gap-x-7 gap-y-4 border-t border-border pt-6">
           <WhenFields when={when} custom={custom} repeat={repeat} onWhen={setWhen} onCustom={setCustom} onRepeat={setRepeat} />
-          {repeat !== "none" && <p className="basis-full text-xs text-muted-foreground">{t("quick.repeatHelp")}</p>}
+          {repeat !== "none" && <>
+            <SubtaskOrderSelect value={subtaskOrder} onChange={setSubtaskOrder} />
+            <p className="basis-full text-xs text-muted-foreground">{t("quick.repeatHelp")}{subtaskOrder === "custom" && ` ${t("bulk.customSubtaskOrderHint")}`}</p>
+          </>}
         </section>
 
         <div className="mt-8 flex justify-end gap-2 border-t border-border pt-5">

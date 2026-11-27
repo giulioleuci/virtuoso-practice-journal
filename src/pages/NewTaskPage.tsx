@@ -4,7 +4,7 @@ import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
 import { useEffect, useMemo, useState } from "react";
 import { useCollection, useItem, useLessons, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { TaskImportance, TaskLinkType } from "@/domain/entities/task";
+import type { SubtaskOrder, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { nextLessonDate } from "@/lib/domain/lessonSchedule";
 import { useI18n } from "@/lib/i18n";
 import { today } from "@/lib/date";
@@ -63,6 +63,7 @@ export default function NewTaskPage() {
   // Once the musician types a title, picking material or sections no longer rewrites it.
   const [titleTouched, setTitleTouched] = useState(false);
   const [executionNotes, setExecutionNotes] = useState("");
+  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("alphabetical");
 
   const [rec, setRecState] = useState<RecurrenceState>({
     enabled: false,
@@ -169,6 +170,7 @@ export default function NewTaskPage() {
         ...baseTask,
         date: recurrence ? recurrence.startDate : rec.startDate,
         recurrence,
+        ...(recurrence && { subtaskOrder }),
         tempoRule: recurrence ? tempoRule : undefined,
       });
       if (prefill?.assignmentId) {
@@ -242,7 +244,8 @@ export default function NewTaskPage() {
 
         {plan.length > 0 && (
           <div className={sectionCls}>
-            <PlanEditor plan={plan} onChange={setPlan} sections={selectedSegments} subject={selectedSubject} />
+            <PlanEditor plan={plan} onChange={setPlan} sections={selectedSegments} subject={selectedSubject}
+              order={rec.enabled ? subtaskOrder : undefined} onOrderChange={setSubtaskOrder} />
           </div>
         )}
 

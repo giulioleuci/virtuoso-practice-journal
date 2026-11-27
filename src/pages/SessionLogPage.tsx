@@ -8,7 +8,7 @@ import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLaye
 import type { SegmentMark, Subject } from "@/domain/entities/common";
 import type { LibraryItem, Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
-import { syncPlan, emptyEntry, marksFromHistory, marksFromPlan, planSegmentIds, restartFrom } from "@/domain/logic/plan";
+import { syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import type { AudioDraft } from "@/domain/entities/audio";
 import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
@@ -163,7 +163,7 @@ function useSubjectOptions(subject: Subject | undefined) {
 // ── Task session ───────────────────────────────────────────────────
 
 function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const goBack = useGoBack();
   const navigate = useNavigate();
   const savedId = useRef<number>();
@@ -187,7 +187,8 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const answeredCount = usePresentationRead<number>("helpRequests.answeredCount", [task.itemId]) ?? 0;
   const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
   // Every planned section keeps a row even if the library segment was deleted; newly ticked rows start from the plan.
-  const rows = planSegmentIds(task.plan).map((id) => ({ id, label: sections?.find((s) => s.id === id)?.label ?? "—" }));
+  const rows = planSegmentIds(orderSubtasks(task.plan, scheduledSubtaskOrder(task), sections, lang))
+    .map((id) => ({ id, label: sections?.find((s) => s.id === id)?.label ?? "—" }));
   const history = usePresentationRead<SegmentMark[]>("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), task.date]);
   const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [m.segmentId, m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
   const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { savedId.current = await applicationCommands.sessions.log.execute(task, input); });

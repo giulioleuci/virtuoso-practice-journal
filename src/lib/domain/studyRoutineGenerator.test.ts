@@ -158,7 +158,13 @@ describe("adaptive weighting", () => {
   });
 
   it("flattens every weight in uniform mode", () => {
-    expect(adaptiveWeight({ confidence: 1, sessions: 2 }, "uniform", "2026-05-18")).toBe(1);
+    expect(adaptiveWeight({ confidence: 1, sessions: 2, tempoShortfall: 0.6 }, "uniform", "2026-05-18")).toBe(1);
+  });
+
+  it("raises weight with the distance below target at equal confidence and recency", () => {
+    const weight = (tempoShortfall: number) => adaptiveWeight({ confidence: 4, sessions: 2, tempoShortfall }, "balanced", "2026-05-18");
+    expect(weight(0.6)).toBeGreaterThan(weight(0.2));
+    expect(weight(0.2)).toBeGreaterThan(weight(0));
   });
 
   it("amplifies differences in aggressive mode", () => {
@@ -213,6 +219,22 @@ describe("combined groups", () => {
     expect(planSegmentIds(tasks[0].plan).sort()).toEqual([10, 11, 20, 21]);
   });
   it("keeps one task per item when off", () => expect(run(false)).toHaveLength(2));
+
+  it("keeps the custom pool order for the drawn sections", () => {
+    const draws = [0.6, 0.1];
+    const tasks = generateRoutineTasks({
+      routine: routine({
+        subtaskOrder: "custom",
+        groups: [{ id: "g1", name: "Scale", pool: [], combine: true }],
+        matrix: { "1": { g1: 2 } }, adaptivity: "balanced",
+      }),
+      groupItems: new Map([["g1", [seg(1, 11), seg(2, 20), seg(3, 31)]]]),
+      fromDate: "2026-05-18", createdAt: 0, rng: () => draws.shift()!,
+    });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].subtaskOrder).toBe("custom");
+    expect(planSegmentIds(tasks[0].plan)).toEqual([11, 20]);
+  });
 });
 
 describe("collectRoutineWarnings", () => {

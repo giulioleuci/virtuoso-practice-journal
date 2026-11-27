@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
@@ -13,7 +13,7 @@ import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
 import type { TempoProgressionView } from "@/application/useCases/tempoProgression";
-import { entryFor, marksFromPlan, planSegmentIds } from "@/domain/logic/plan";
+import { entryFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { taskDraftScope } from "@/lib/sessionDrafts";
@@ -44,7 +44,7 @@ const DEFAULT_BPM = 60;
 const segmentTitle = ({ label, barStart, barEnd }: Segment) => (barStart === undefined || barEnd === undefined ? label : `${label} (${barStart}-${barEnd})`);
 
 export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const item = usePresentationRead<LibraryItem | undefined>("library.item", [task.itemId]);
   const segments = usePresentationRead<Segment[]>("segments.ids", [planSegmentIds(task.plan)]);
   const collection = usePresentationRead<Collection | undefined>("collections.one", [task.collectionId]);
@@ -57,7 +57,15 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
 
   // One mark per section: the metronome shows and edits the tempo of the current one.
   const { draft, update, storageFailed, restored } = useSessionDraft(taskDraftScope(task), { marks: marksFromPlan(task.plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined })), notes: "", clips: [], needHelp: false, helpText: "" });
-  const marks = draft.marks.length ? draft.marks : marksFromPlan(task.plan);
+  const order = scheduledSubtaskOrder(task);
+  const marks = useMemo(() => {
+    const entries = draft.marks.length ? draft.marks : marksFromPlan(task.plan);
+    if (order === "custom") {
+      const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
+      return [...entries].sort((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
+    }
+    return orderSubtasks(entries, order, segments, lang);
+  }, [draft.marks, task.plan, order, segments, lang]);
   const { clips } = draft;
   const setMarks = (value: SegmentMark[]) => update({ marks: value });
   const setClips = (value: AudioDraft[] | ((all: AudioDraft[]) => AudioDraft[])) => update({ clips: typeof value === "function" ? value(clips) : value });

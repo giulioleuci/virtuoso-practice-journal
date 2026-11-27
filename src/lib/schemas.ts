@@ -1,7 +1,7 @@
 import type { StudyAdaptivity, StudyGroup } from "@/domain/entities/studyRoutine";
 /** Centralized Zod schemas shared across forms. */
 import { z } from "zod";
-import { TASK_IMPORTANCE } from "@/domain/entities/task";
+import { TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
 import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
 
@@ -62,6 +62,7 @@ export const newSessionInputSchema = sessionInputSchema.extend({
 });
 
 export const taskLinkTypeSchema = z.enum(["free", "item", "collection"]);
+export const subtaskOrderSchema = z.enum(["alphabetical", "custom"]);
 
 export const taskInputSchema = z.object({
   title: z.string().trim().min(1).max(140),
@@ -71,6 +72,7 @@ export const taskInputSchema = z.object({
   itemId: z.number().int().positive().optional(),
   collectionId: z.number().int().positive().optional(),
   plan: z.array(segmentEntrySchema),
+  subtaskOrder: subtaskOrderSchema.optional(),
   executionNotes: z.string().trim().max(2000).optional(),
   importance: z.enum(TASK_IMPORTANCE).optional(),
 }).refine(
@@ -159,6 +161,7 @@ export interface StudyRoutineConfig {
   matrix: Record<string, Record<string, number>>;
   weeksAhead: number;
   repetitionCap: number;
+  subtaskOrder?: SubtaskOrder;
   useSpacedRepetition?: boolean;
   adaptivity?: StudyAdaptivity;
   avoidBackToBack?: boolean;

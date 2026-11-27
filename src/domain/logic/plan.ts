@@ -1,10 +1,22 @@
 import type { NoteVal, SegmentEntry, SegmentMark } from "../entities/common";
 import type { Session } from "../entities/session";
-import type { Task } from "../entities/task";
+import type { SubtaskOrder, Task } from "../entities/task";
+import type { Segment } from "../entities/library";
 
 export const emptyEntry = (segmentId?: number): SegmentEntry => ({ segmentId, layers: [], techniques: [] });
 
 export const planSegmentIds = (plan: SegmentEntry[]): number[] => plan.flatMap((e) => (e.segmentId === undefined ? [] : [e.segmentId]));
+
+export const scheduledSubtaskOrder = (task: Task): SubtaskOrder | undefined =>
+  task.recurrence || task.recurrenceTaskId !== undefined || task.studyRoutineId !== undefined
+    ? task.subtaskOrder ?? "alphabetical"
+    : undefined;
+
+export function orderSubtasks<E extends { segmentId?: number }>(entries: E[], order: SubtaskOrder | undefined, sections: Segment[] | undefined, locale: string): E[] {
+  if (order !== "alphabetical" || entries.length < 2 || !sections?.length) return entries;
+  const labels = new Map(sections.map(section => [section.id, section.label]));
+  return [...entries].sort((a, b) => (labels.get(a.segmentId) ?? "").localeCompare(labels.get(b.segmentId) ?? "", locale, { numeric: true, sensitivity: "base" }));
+}
 
 export const entryFor = <E extends { segmentId?: number }>(entries: E[], segmentId?: number): E | undefined => entries.find((e) => e.segmentId === segmentId);
 

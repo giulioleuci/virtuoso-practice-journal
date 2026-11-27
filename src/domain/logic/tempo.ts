@@ -1,10 +1,20 @@
 import { BPM_MAX, BPM_MIN, NOTE_VALUES, type NoteVal } from "../constants/noteValues";
-import type { Tempo, TempoStep } from "../entities/common";
+import type { SegmentMark, Tempo, TempoStep } from "../entities/common";
 
 const weights: Record<NoteVal, number> = { whole: 16, half: 8, quarter: 4, eighth: 2, sixteenth: 1, "dotted-half": 12, "dotted-quarter": 6, "dotted-eighth": 3 };
 export const normalizedTempo = (tempo: Tempo): number => tempo.bpm * weights[tempo.noteVal];
 export const convertTempo = (tempo: Tempo, noteVal: NoteVal): number => normalizedTempo(tempo) / weights[noteVal];
 export const compareTempos = (a: Tempo, b: Tempo): number => Math.sign(normalizedTempo(a) - normalizedTempo(b));
+
+export function tempoShortfall(mark: SegmentMark, goal?: Tempo): number | undefined {
+  if (mark.bpm === undefined || mark.noteVal === undefined) return undefined;
+  const target = goal ?? (mark.targetBpm !== undefined && mark.targetNoteVal !== undefined
+    ? { bpm: mark.targetBpm, noteVal: mark.targetNoteVal } : undefined);
+  if (!target) return undefined;
+  const expected = normalizedTempo(target);
+  const reached = normalizedTempo({ bpm: mark.bpm, noteVal: mark.noteVal });
+  return expected > 0 && reached > 0 ? Math.max(0, 1 - reached / expected) : undefined;
+}
 
 export function stepTempo(current: Tempo, step: TempoStep, direction: "increase" | "decrease"): Tempo | undefined {
   const sign = direction === "increase" ? 1 : -1;

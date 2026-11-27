@@ -14,6 +14,7 @@ export const TASK_IMPORTANCE = ["preparation", "warmup", "technique", "high", "m
 export type TaskImportance = typeof TASK_IMPORTANCE[number];
 
 export type TaskLinkType = "free" | "item" | "collection";
+export type SubtaskOrder = "alphabetical" | "custom";
 
 export interface Task {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
@@ -28,6 +29,7 @@ export interface Task {
   importance?: TaskImportance;
   /** Per-section targets; one entry without `segmentId` when the task has no sections. */
   plan: SegmentEntry[];
+  subtaskOrder?: SubtaskOrder;
   done: boolean;
   /** Edited by hand after a routine generated it; regeneration keeps it. */
   customized?: boolean;

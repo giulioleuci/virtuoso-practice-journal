@@ -4,7 +4,7 @@ import { tempoRuleSchema } from "@/lib/schemas";
 import { db } from "@/infrastructure/dexie/db";
 import type { Task } from "@/domain/entities/task";
 import type { NewTaskInput } from "@/domain/entities/task";
-import { planCovered } from "@/domain/logic/plan";
+import { planCovered, planSegmentIds } from "@/domain/logic/plan";
 import { now, today } from "@/lib/date";
 import { windowedRecurrenceDates } from "@/lib/recurrence";
 
@@ -38,7 +38,7 @@ async function extendOne(rootId: number, todayKey: string) {
     const createdAt = now();
     const have = new Set(live.map((t) => t.date)); // a touched row left past the window must not be doubled
     await db.tasks.bulkAdd(dates.filter((date) => !have.has(date)).map((date) => {
-      const task = { ...template, date, done: false, recurrenceTaskId: rootId, createdAt } as Task;
+      const task = { ...template, date, done: false, recurrenceTaskId: rootId, subtaskOrder: root.subtaskOrder, createdAt } as Task;
       return data ? inheritTempoProgressions(task, data.states, data.rule, data.segments) : task;
     }));
     await db.tasks.update(rootId, { materializedUntil: dates.at(-1) });
@@ -72,7 +72,7 @@ export const taskRepository = {
     for (const id of await db.tasks.filter((t) => !!t.recurrence).primaryKeys() as number[]) added += await extendOne(id, todayKey);
     return added;
   },
-  async update(id: number, patch: Partial<Task>) {
+  async update(id: number, patch: Partial<Task>, subtaskSequence?: number[]) {
     await db.transaction("rw", [db.tasks, db.sessions, db.tempoProgressions, db.studyRoutines, db.segments, db.library], async () => {
       const current = await db.tasks.get(id);
       if ("tempoRule" in patch) {
@@ -84,6 +84,15 @@ export const taskRepository = {
       // Importance is a series trait: later undone, untouched occurrences follow it.
       const root = current?.recurrenceTaskId ?? (current?.recurrence ? id : undefined);
       if (current && root !== undefined && fields.importance !== undefined) await db.tasks.where("recurrenceTaskId").equals(root).filter(t => t.date > current.date && !t.done && !t.customized).modify({ importance: fields.importance });
+      if (current && root !== undefined && fields.subtaskOrder !== undefined) {
+        const rank = new Map((subtaskSequence ?? planSegmentIds(fields.plan ?? current.plan)).map((segmentId, index) => [segmentId, index]));
+        await db.tasks.where("id").equals(root).or("recurrenceTaskId").equals(root).modify(task => {
+          task.subtaskOrder = fields.subtaskOrder;
+          if (fields.subtaskOrder === "custom") {
+            task.plan.sort((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
+          }
+        });
+      }
       // Sections added to an already logged plan need their own coverage.
       if (!patch.plan) return;
       const sessions = await db.sessions.where("taskId").equals(id).toArray();

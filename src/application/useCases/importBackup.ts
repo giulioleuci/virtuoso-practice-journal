@@ -11,7 +11,7 @@ import type { BackupData } from "@/domain/entities/backup";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
-import { collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
+import { collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
 
 const SUPPORTED_VERSIONS = [4, 5, 6];
 const id = z.number().int().positive();
@@ -67,7 +67,7 @@ export class ImportBackupUseCase {
     const tasks = (data.tasks ?? []).map(value => ({ ...row.extend({ done: z.boolean(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional(), studyRoutineId: id.optional(), recurrenceTaskId: id.optional(), recurrence: z.object({ kind: z.enum(["weekdays", "interval"]), startDate: day }).passthrough().optional() }).parse(value), ...taskInputSchema.parse(value) }));
     const sessions = (data.sessions ?? []).map(value => { const session = sessionRow.parse(value); return { ...session, ...sessionTempoIndexes(session.marks as SegmentMark[]) }; });
     const states = (data.tempoProgressions ?? []).map(value => tempoProgressionSchema.parse(value) as TempoProgression);
-    const routines = (data.studyRoutines ?? []).map(value => row.extend({ subjectId: id, groups: z.array(studyGroupSchema), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional() }).parse(value));
+    const routines = (data.studyRoutines ?? []).map(value => row.extend({ subjectId: id, groups: z.array(studyGroupSchema), subtaskOrder: subtaskOrderSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional() }).parse(value));
     const events = (data.performances ?? []).map(value => row.extend({ name: z.string().trim().min(1), kind: z.enum(["concert", "exam", "audition"]), subjectId: id.optional(), date: day }).parse(value));
     const programs = (data.performanceItems ?? []).map(value => row.extend({ eventId: id, itemId: id }).parse(value));
     const recordings = z.array(recordingRow).parse(data.recordings ?? []);

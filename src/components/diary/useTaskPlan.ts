@@ -19,7 +19,11 @@ export function useTaskPlan(initial: SegmentEntry[], link: { linkType: TaskLinkT
     lastLink.current = key;
     setPlan((prev) => {
       const base = sameLink ? prev : [];
-      const next = syncPlan(base, selected, link.linkType === "item" ? item ?? undefined : undefined)
+      // A combined routine task is free-linked even though it has sections from several items.
+      if (sameLink && link.linkType === "free" && link.segmentIds.length) return prev;
+      const ids = new Set(base.map(entry => entry.segmentId));
+      const ordered = [...base.flatMap(entry => selected.find(section => section.id === entry.segmentId) ?? []), ...selected.filter(section => !ids.has(section.id))];
+      const next = syncPlan(base, ordered, link.linkType === "item" ? item ?? undefined : undefined)
         .map((e) => (subject?.type === "theory" && !e.layers.length && !entryFor(base, e.segmentId) ? { ...e, layers: [...getSubjectLayers(subject)] } : e));
       return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
     });

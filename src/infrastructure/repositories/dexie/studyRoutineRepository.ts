@@ -11,6 +11,8 @@ import type {
 import { addDays, dayKey, getDefaultWeekStartsOn, now, parseDayKey, startOfWeek, endOfWeek, today } from "@/lib/date";
 import { syncPlan } from "@/domain/logic/plan";
 import { meanConfidence } from "@/domain/logic/sessionMetrics";
+import { tempoShortfall } from "@/domain/logic/tempo";
+import type { SegmentMark, Tempo } from "@/domain/entities/common";
 import {
   decayedAverage,
   generateRoutineTasks,
@@ -30,6 +32,7 @@ async function resolvePoolEntries(entries: StudyPoolEntry[]): Promise<Map<string
     ids("collection").length ? db.collections.where("id").anyOf(ids("collection")).toArray() : [],
   ]);
   const itemSegments = ids("item").length ? await db.segments.where("itemId").anyOf(ids("item")).filter((segment) => !segment.deletedAt).toArray() : [];
+  itemSegments.sort((a, b) => a.position - b.position);
   const parentIds = [...new Set(segments.map((segment) => segment.itemId))];
   const parents = parentIds.length ? await db.library.where("id").anyOf(parentIds).toArray() : [];
   const parentById = new Map(parents.map(item => [item.id, item]));
@@ -61,38 +64,58 @@ async function resolvePoolEntries(entries: StudyPoolEntry[]): Promise<Map<string
 
 const RECENT_SESSIONS = 8;
 
-function statFrom(rows: { confidence?: number; date: string; createdAt: number }[]): StudyPoolStat {
+type PracticeRow = { confidence?: number; shortfall?: number; date: string; createdAt: number };
+
+function statFrom(rows: PracticeRow[]): StudyPoolStat {
   const sorted = [...rows].sort((a, b) => b.createdAt - a.createdAt);
   const values = sorted.map((row) => row.confidence).filter((value): value is number => value !== undefined).slice(0, RECENT_SESSIONS);
   return {
     confidence: decayedAverage(values),
+    tempoShortfall: sorted.reduce<PracticeRow | undefined>((latest, row) =>
+      row.shortfall !== undefined && (!latest || row.date > latest.date) ? row : latest, undefined)?.shortfall,
     lastPracticed: sorted[0]?.date,
     sessions: sorted.length,
   };
 }
 
 /**
- * Practice history per pool entry: recency-weighted confidence plus the last
- * practice date. Reads sessions and tasks once, not once per entry.
+ * Practice history per pool entry. Reads sessions and the library once.
  */
 async function computeStats(entries: StudyPoolEntry[]): Promise<Map<string, StudyPoolStat>> {
   const unique = [...new Map(entries.map((entry) => [poolEntryKey(entry), entry])).values()];
   const stats = new Map<string, StudyPoolStat>();
   if (!unique.length) return stats;
 
-  const sessions = await db.sessions.toArray();
+  const [sessions, segments, items] = await Promise.all([db.sessions.toArray(), db.segments.filter(s => !s.deletedAt).toArray(), db.library.filter(i => !i.deletedAt).toArray()]);
+  const segmentById = new Map(segments.map(segment => [segment.id, segment]));
+  const itemById = new Map(items.map(item => [item.id, item]));
+  const goal = (value?: { targetBpm?: number; noteVal?: Tempo["noteVal"] }): Tempo | undefined =>
+    value?.targetBpm !== undefined && value.noteVal !== undefined ? { bpm: value.targetBpm, noteVal: value.noteVal } : undefined;
 
-  const byItem = new Map<number, { confidence?: number; date: string; createdAt: number }[]>();
-  const byCollection = new Map<number, { confidence?: number; date: string; createdAt: number }[]>();
-  const bySegment = new Map<number, { confidence?: number; date: string; createdAt: number }[]>();
+  const byItem = new Map<number, PracticeRow[]>();
+  const byCollection = new Map<number, PracticeRow[]>();
+  const bySegment = new Map<number, PracticeRow[]>();
 
   for (const session of sessions) {
-    const row = { confidence: meanConfidence(session.marks), date: session.date, createdAt: session.createdAt };
-    if (session.itemId !== undefined) byItem.set(session.itemId, [...(byItem.get(session.itemId) ?? []), row]);
-    if (session.collectionId !== undefined) byCollection.set(session.collectionId, [...(byCollection.get(session.collectionId) ?? []), row]);
-    for (const mark of session.marks) {
-      if (mark.segmentId === undefined) continue;
-      bySegment.set(mark.segmentId, [...(bySegment.get(mark.segmentId) ?? []), { confidence: mark.confidence, date: session.date, createdAt: session.createdAt }]);
+    const date = { date: session.date, createdAt: session.createdAt };
+    const marks = session.marks.map(mark => {
+      const segment = segmentById.get(mark.segmentId);
+      const itemId = segment?.itemId ?? session.itemId;
+      return { mark, itemId, shortfall: tempoShortfall(mark, goal(segment) ?? goal(itemById.get(itemId))) };
+    });
+    const toRow = (entries: { mark: SegmentMark; shortfall?: number }[]): PracticeRow => ({
+      ...date,
+      confidence: meanConfidence(entries.map(entry => entry.mark)),
+      shortfall: entries.reduce<number | undefined>((max, entry) =>
+        entry.shortfall === undefined ? max : Math.max(max ?? 0, entry.shortfall), undefined),
+    });
+    const itemIds = new Set(marks.map(entry => entry.itemId));
+    for (const itemId of itemIds) {
+      if (itemId !== undefined) byItem.set(itemId, [...(byItem.get(itemId) ?? []), toRow(marks.filter(entry => entry.itemId === itemId))]);
+    }
+    if (session.collectionId !== undefined) byCollection.set(session.collectionId, [...(byCollection.get(session.collectionId) ?? []), toRow(marks)]);
+    for (const { mark, shortfall } of marks) {
+      if (mark.segmentId !== undefined) bySegment.set(mark.segmentId, [...(bySegment.get(mark.segmentId) ?? []), { confidence: mark.confidence, shortfall, ...date }]);
     }
   }
 
@@ -155,7 +178,10 @@ async function generate(routine: StudyRoutine, fromDate: string, toDate: string,
   const tasks = generateRoutineTasks({
     routine,
     groupItems,
-    stats: routineAdaptivity(routine) === "uniform" ? null : await computeStats(entries),
+    stats: routineAdaptivity(routine) === "uniform" ? null : await computeStats([
+      ...entries,
+      ...[...pool.values()].flatMap(item => (item.sections ?? []).flatMap(section => (section.segmentIds ?? []).map(id => ({ type: "segment" as const, id })))),
+    ]),
     fromDate,
     toDate,
     lastUsed,
@@ -235,6 +261,9 @@ export const studyRoutineRepository = {
       if ("tempoRule" in patch) await tempoProgressionRepository.configure({ kind: "routine", id },patch.tempoRule,now());
       const { tempoRule: _rule, tempoRuleRevision: _revision, ...fields } = patch;
       await db.studyRoutines.update(id,fields);
+      if (fields.subtaskOrder !== undefined) {
+        await db.tasks.where("studyRoutineId").equals(id).filter(task => !task.done && task.date >= today()).modify({ subtaskOrder: fields.subtaskOrder });
+      }
     });
     const routine = await db.studyRoutines.get(id);
     if (routine) await studyRoutineRepository.regenerateFromDate(routine, today());

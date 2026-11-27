@@ -5,7 +5,7 @@ import type { TempoProgression, TempoProgressionRule } from "@/domain/entities/t
  * No Dexie access — the repository resolves pool entries and collects practice
  * stats from the DB, then hands the resolved inputs here to produce the tasks.
  */
-import type { StudyPoolEntry, StudyRoutine } from "@/domain/entities/studyRoutine";
+import type { StudyPoolEntry, StudyPoolStat, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { Task } from "@/domain/entities/task";
 import type { SegmentEntry } from "@/domain/entities/common";
 import { emptyEntry, planSegmentIds } from "@/domain/logic/plan";
@@ -29,21 +29,13 @@ export interface ResolvedPoolItem {
   sections?: ResolvedPoolItem[];
 }
 
-/** How strongly the draw is skewed towards the items you feel least sure about. */
+/** How strongly the draw is skewed towards entries that need more practice. */
 export type Adaptivity = "uniform" | "balanced" | "aggressive";
-
-/** Practice history for one pool entry, as collected by the repository. */
-export interface PoolStat {
-  /** Recency-weighted average confidence 1-5, or null when there is no history. */
-  confidence: number | null;
-  /** Local `YYYY-MM-DD` key of the last logged session, when known. */
-  lastPracticed?: string;
-  /** Number of sessions that fed the average. */
-  sessions: number;
-}
 
 /** Days without practice after which an entry counts as fully "stale". */
 const STALE_DAYS = 14;
+// A full gap spans the same four weight points as the confidence scale.
+const MAX_TEMPO_WEIGHT = 4;
 
 /** Stable identity key for a pool entry. */
 export function poolEntryKey(entry: StudyPoolEntry): string {
@@ -82,11 +74,10 @@ function daysBetween(from: string, to: string): number {
 }
 
 /**
- * Sampling weight for one pool entry: low confidence and long time since the
- * last session both raise it. "uniform" flattens everything to 1.
+ * Low confidence, time since practice and a tempo below target raise the draw weight.
  */
 export function adaptiveWeight(
-  stat: PoolStat | undefined,
+  stat: StudyPoolStat | undefined,
   adaptivity: Adaptivity,
   todayKey: string,
 ): number {
@@ -96,14 +87,14 @@ export function adaptiveWeight(
   const base = confidence === null ? 5 : Math.max(1, Math.min(5, 6 - confidence));
   const days = stat?.lastPracticed ? daysBetween(stat.lastPracticed, todayKey) : STALE_DAYS;
   const recency = Math.min(days / STALE_DAYS, 1) * 2;
-  const raw = base + recency;
+  const raw = base + recency + MAX_TEMPO_WEIGHT * (stat?.tempoShortfall ?? 0);
   return adaptivity === "aggressive" ? raw * raw : raw;
 }
 
 /** Build the weight map a draw uses, from practice stats. */
 function buildWeights(
   keys: string[],
-  stats: Map<string, PoolStat> | null | undefined,
+  stats: Map<string, StudyPoolStat> | null | undefined,
   adaptivity: Adaptivity,
   todayKey: string,
 ): Map<string, number> {
@@ -209,7 +200,7 @@ export interface GenerateRoutineTasksOptions {
   tempoRule?: TempoProgressionRule;
   routine: StudyRoutine;
   groupItems: Map<string, ResolvedPoolItem[]>;
-  stats?: Map<string, PoolStat> | null;
+  stats?: Map<string, StudyPoolStat> | null;
   fromDate: string;
   createdAt: number;
   /** Exclusive end of generation; defaults to fromDate + weeksAhead weeks. */
@@ -291,10 +282,11 @@ export function generateRoutineTasks({
 
         const toSelect = Math.min(count, pickFrom.length);
         const weights = buildWeights(pickFrom.map((item) => item.key), stats, adaptivity, dateStr);
-        const selected =
+        const drawn =
           adaptivity === "uniform"
             ? uniformSampleWithoutReplacement(pickFrom, toSelect, rng)
             : weightedSampleWithoutReplacement(pickFrom, toSelect, weights, rng);
+        const selected = routine.subtaskOrder === "custom" ? pickFrom.filter(item => drawn.includes(item)) : drawn;
 
         // A "combine" group spanning several library items becomes one task; sections of different items sit in one plan.
         const group = routine.groups.find((g) => g.id === groupId);
@@ -353,7 +345,7 @@ export function generateRoutineTasks({
 
   const pool = [...groupItems.values()].flatMap(items => items.flatMap(item => [item, ...(item.sections ?? [])]));
   const segments = pool.flatMap(item => item.itemId === undefined ? [] : (item.segmentIds ?? item.plan?.flatMap(e => e.segmentId === undefined ? [] : [e.segmentId]) ?? []).map(id => ({ id, itemId: item.itemId! })));
-  return tasks.map(task => inheritTempoProgressions(task,tempoProgressions,tempoRule,segments)).sort((a, b) => a.date.localeCompare(b.date) || routineTaskOrder(a, routine) - routineTaskOrder(b, routine));
+  return tasks.map(task => inheritTempoProgressions({ ...task, subtaskOrder: routine.subtaskOrder },tempoProgressions,tempoRule,segments)).sort((a, b) => a.date.localeCompare(b.date) || routineTaskOrder(a, routine) - routineTaskOrder(b, routine));
 }
 
 /** Schedule problems worth showing before a routine is saved. */

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, ListChecks, Minus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { LibraryItem } from "@/domain/entities/library";
+import type { SubtaskOrder } from "@/domain/entities/task";
 import type { StudyGroup, StudyPoolEntry, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { StudyRoutineConfig } from "@/lib/schemas";
 import { LIBRARY_KINDS } from "@/lib/constants";
@@ -34,6 +35,7 @@ import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { FloatingActions } from "@/components/shared/FloatingActions";
 
 import { ImportanceSelect } from "./ImportanceSelect";
+import { SubtaskMoveButtons, SubtaskOrderSelect } from "./SubtaskOrderFields";
 import { nativeSelect } from "./WhenFields";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0]; // Monday first
@@ -70,6 +72,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const [matrix, setMatrix] = useState<Matrix>(initial?.matrix ?? {});
   const [weeks, setWeeks] = useState(initial?.weeksAhead ?? 4);
   const [capInput, setCap] = useState<number | undefined>(initial?.repetitionCap);
+  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>(initial?.subtaskOrder ?? "alphabetical");
   const [adaptivity, setAdaptivity] = useState<Adaptivity>(initial ? routineAdaptivity(initial) : "uniform");
   const [uniformOpen, setUniformOpen] = useState(false);
   const [avoidBackToBack, setAvoidBackToBack] = useState(initial?.avoidBackToBack ?? true);
@@ -215,7 +218,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
     if (tempoRule) tempoRuleSchema.parse(tempoRule);
     const clean: Matrix = {};
     for (const d of activeDays) clean[String(d)] = rowOf(d);
-    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, adaptivity, avoidBackToBack, startDate, tempoRule });
+    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule });
     if (ok) {
       toast.success(t(isEdit ? "toast.routineUpdated" : "toast.routineCreated"));
       onDone();
@@ -295,7 +298,8 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
           <>
             <section className="mt-7 border-t border-border pt-6">
               <h2 className="mb-3 font-serif text-2xl font-semibold">{t("routine.materials")}</h2>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">{t("routine.assignTo")}</p>
+              <SubtaskOrderSelect value={subtaskOrder} onChange={setSubtaskOrder} />
+              <p className="mb-2 mt-4 text-xs font-medium text-muted-foreground">{t("routine.assignTo")}</p>
               <div role="tablist" aria-label={t("routine.assignTo")} className="mb-4 flex flex-wrap gap-1.5">
                 {groups.map((g) => (
                   <button key={g.id} type="button" role="tab" aria-selected={g.id === active?.id} onClick={() => { setActiveGroupId(g.id); setOnlySelected(false); }} className={chip(g.id === active?.id)}>
@@ -303,6 +307,24 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
                   </button>
                 ))}
               </div>
+              {subtaskOrder === "custom" && active.pool.length > 1 && (
+                <ol aria-label={t("tasks.subtaskOrder")} className="mb-4 divide-y divide-border rounded-md border border-border px-3">
+                  {active.pool.map((entry, index) => {
+                    const section = entry.type === "segment" ? allSegments?.find(s => s.id === entry.id) : undefined;
+                    const item = library?.find(i => i.id === (section?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
+                    const label = (entry.type === "collection" ? collections?.find(c => c.id === entry.id)?.name : [item?.title, section?.label].filter(Boolean).join(" — ")) || "—";
+                    return <li key={poolEntryKey(entry)} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="min-w-0 break-words">{label}</span>
+                      <SubtaskMoveButtons label={label} index={index} count={active.pool.length} onMove={to => setGroups(current => current.map(group => {
+                        if (group.id !== active.id) return group;
+                        const pool = [...group.pool];
+                        [pool[index], pool[to]] = [pool[to], pool[index]];
+                        return { ...group, pool };
+                      }))} />
+                    </li>;
+                  })}
+                </ol>
+              )}
               {selectedCollection && <div className="mb-3 space-y-2 border-b border-border pb-3">
                 <Button type="button" variant="ghost" className="h-11" onClick={() => { setCollectionId(undefined); setKindFilter("collection"); setOpenSections(null); pager.reset(); }}>{t("filters.backToCollections")}</Button>
                 <label className="flex min-h-11 items-center gap-3 text-sm font-medium">

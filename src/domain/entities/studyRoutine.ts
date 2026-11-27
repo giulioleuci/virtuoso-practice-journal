@@ -1,3 +1,5 @@
+import type { SubtaskOrder } from "./task";
+
 export type StudyPoolEntry =
   | { type: "item"; id: number }
   | { type: "segment"; id: number }
@@ -15,13 +17,15 @@ export interface StudyGroup {
   importance?: import("./task").TaskImportance;
 }
 
-/** How strongly the draw favours the entries you feel least sure about. */
+/** How strongly the draw favours entries that need more practice. */
 export type StudyAdaptivity = "uniform" | "balanced" | "aggressive";
 
 /** Practice history for one pool entry. */
 export interface StudyPoolStat {
   /** Recency-weighted average confidence 1-5, or null when there is no history. */
   confidence: number | null;
+  /** Fraction of the target tempo still to reach, from the last comparable session. */
+  tempoShortfall?: number;
   /** Local `YYYY-MM-DD` key of the last logged session, when known. */
   lastPracticed?: string;
   sessions: number;
@@ -38,6 +42,7 @@ export interface StudyRoutine {
   matrix: Record<string, Record<string, number>>;
   weeksAhead: number;
   repetitionCap: number;
+  subtaskOrder?: SubtaskOrder;
   /** @deprecated Legacy boolean flag; superseded by `adaptivity`. */
   useSpacedRepetition?: boolean;
   adaptivity?: StudyAdaptivity;

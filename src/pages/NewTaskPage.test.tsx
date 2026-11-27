@@ -91,6 +91,31 @@ it("names the repeat switch and every weekday, with their state", async () => {
   expect(monday).toHaveClass("h-11");
 });
 
+it("shows legacy series sections alphabetically and saves a custom order for every occurrence", async () => {
+  const plan = [...segmentIds].reverse().map(segmentId => ({ segmentId, layers: [], techniques: [] }));
+  const task = { subjectId, itemId, linkType: "item" as const, title: "Ballata", date: "2026-10-20", plan, done: false, createdAt: 1 };
+  const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
+  const child = await db.tasks.add({ ...task, date: "2026-10-21", recurrenceTaskId: root });
+  show(`/tasks/edit/${child}`);
+  const order = await screen.findByRole("combobox", { name: t("tasks.subtaskOrder") });
+  await screen.findByRole("heading", { name: "A", level: 3 });
+  const headings = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
+  expect(order).toHaveValue("alphabetical");
+  expect(headings()).toEqual(["A", "B"]);
+
+  fireEvent.change(order, { target: { value: "custom" } });
+  expect(headings()).toEqual(["B", "A"]);
+  fireEvent.click(screen.getByRole("button", { name: `${t("segments.moveDown")}: B` }));
+  expect(headings()).toEqual(["A", "B"]);
+  fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
+  await waitFor(async () => expect((await db.tasks.toArray()).map(task => ({
+    order: task.subtaskOrder, sections: task.plan.map(entry => entry.segmentId), customized: task.customized,
+  }))).toEqual([
+    { order: "custom", sections: segmentIds, customized: undefined },
+    { order: "custom", sections: segmentIds, customized: undefined },
+  ]));
+});
+
 it("says that editing one day of a series leaves the other days alone", async () => {
   const first = await db.tasks.add({ subjectId, title: "Scale", date: "2026-10-20", plan: [], done: false, createdAt: 1, recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-10-20", occurrences: 3 } } as never);
   const id = await db.tasks.add({ subjectId, title: "Scale", date: "2026-10-21", plan: [], done: false, createdAt: 1, recurrenceTaskId: first } as never);
