@@ -25,7 +25,6 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FormErrors, StateNotice } from "@/components/shared/StateNotice";
 import { FloatingActions } from "@/components/shared/FloatingActions";
-import { ChevronLeft } from "lucide-react";
 
 export default function EditTaskPage() {
   const { t } = useI18n();
@@ -135,7 +134,6 @@ function EditTaskForm({ task }: { task: Task }) {
     <div className="pb-24">
       <PageHeader
         title={t("tasks.editTask")}
-        actions={<Button variant="outline" onClick={handleCancel}><ChevronLeft />{t("common.back")}</Button>}
       />
 
       {(task.recurrence || task.recurrenceTaskId) && (

@@ -19,8 +19,9 @@ interface SearchProps {
 }
 
 /** A controlled toolbar: pages own their criteria and filtering logic. */
-export function FilterPanel({ children, sorting, active = false, search, filters = [], onReset, resultCount }: {
+export function FilterPanel({ children, sorting, lead, active = false, search, filters = [], onReset, resultCount }: {
   children?: ReactNode;
+  lead?: ReactNode;
   sorting?: ReactNode;
   active?: boolean;
   search?: SearchProps;
@@ -34,9 +35,10 @@ export function FilterPanel({ children, sorting, active = false, search, filters
   const focusToolbar = () => toolbar.current?.querySelector<HTMLElement>('input[type="search"],button[aria-haspopup]')?.focus();
   const hasCriteria = active || filters.length > 0 || !!search?.value;
   return (
-    <div ref={toolbar} className="my-4 min-w-0 space-y-2" data-pdf-ignore="true">
-      <div className="flex items-center gap-1.5">
+    <div ref={toolbar} className={`min-w-0 space-y-2 ${lead ? "mb-2" : search ? "my-4" : "my-2"}`} data-pdf-ignore="true">
+      <div className={`flex items-center gap-1.5 ${search || lead ? "" : "justify-end"}`}>
         {search && <SearchField {...search} />}
+        {lead && <div className="flex min-w-0 flex-1 items-center gap-x-3 text-[0.8125rem] text-muted-foreground">{lead}</div>}
         {[
           { key: "filters" as const, label: t("common.filters"), content: children, Icon: SlidersHorizontal },
           { key: "sort" as const, label: t("link.sortBy"), content: sorting, Icon: ArrowUpDown },
@@ -72,7 +74,7 @@ function SearchField({ value, onChange, placeholder }: SearchProps) {
   const clear = () => { onChange(""); ref.current?.focus(); };
   return <div className="relative min-w-0 flex-1">
     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-    <Input ref={ref} type="search" value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => { if (e.key === "Escape" && value) { e.preventDefault(); e.stopPropagation(); clear(); } }} placeholder={placeholder ?? t("common.search")} aria-label={placeholder ?? t("common.search")} className="h-11 pl-10 pr-12 [&::-webkit-search-cancel-button]:appearance-none" />
+    <Input ref={ref} type="search" value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => { if (e.key === "Escape" && value) { e.preventDefault(); e.stopPropagation(); clear(); } }} placeholder={placeholder ?? t("common.search")} aria-label={placeholder ?? t("common.search")} className={`h-11 pl-10 [&::-webkit-search-cancel-button]:appearance-none ${value ? "pr-12" : "pr-3"}`} />
     {value && <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-11 w-11" aria-label={t("filters.clearSearch")} onClick={clear}><X aria-hidden="true" /></Button>}
   </div>;
 }

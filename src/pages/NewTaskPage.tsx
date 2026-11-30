@@ -27,7 +27,6 @@ import { FloatingActions } from "@/components/shared/FloatingActions";
 
 import { tasksService, lessonsService } from "@/lib/services";
 import { toast } from "sonner";
-import { ChevronLeft } from "lucide-react";
 
 interface LocationState {
   date?: string;
@@ -190,7 +189,6 @@ export default function NewTaskPage() {
     <div className="pb-24">
       <PageHeader
         title={t("tasks.newTask")}
-        actions={<Button variant="outline" onClick={handleCancel}><ChevronLeft />{t("common.back")}</Button>}
       />
 
       <form
@@ -215,17 +213,6 @@ export default function NewTaskPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
-            <Input id="task-title" value={title} onChange={(e) => { setTitleTouched(true); setTitle(e.target.value); }} placeholder={t("tasks.taskTitle")}
-              aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
-          </div>
-          {!rec.enabled && (
-            <div className="grid min-w-0 gap-1.5">
-              <Label htmlFor="task-date" className={labelCls}>{t("common.date")}</Label>
-              <Input id="task-date" type="date" required value={rec.startDate} onChange={(e) => setRec({ startDate: e.target.value })} />
-            </div>
-          )}
         </div>
 
         <div className={sectionCls}>
@@ -240,6 +227,20 @@ export default function NewTaskPage() {
             collectionId={collectionId}
             setCollectionId={setCollectionId}
           />
+        </div>
+
+        <div className={`${sectionCls} grid min-w-0 gap-4 sm:grid-cols-2`}>
+          <div className="grid min-w-0 gap-1.5">
+            <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
+            <Input id="task-title" value={title} onChange={(e) => { setTitleTouched(true); setTitle(e.target.value); }} placeholder={t("tasks.taskTitle")}
+              aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
+          </div>
+          {!rec.enabled && (
+            <div className="grid min-w-0 gap-1.5">
+              <Label htmlFor="task-date" className={labelCls}>{t("common.date")}</Label>
+              <Input id="task-date" type="date" required value={rec.startDate} onChange={(e) => setRec({ startDate: e.target.value })} />
+            </div>
+          )}
         </div>
 
         {plan.length > 0 && (

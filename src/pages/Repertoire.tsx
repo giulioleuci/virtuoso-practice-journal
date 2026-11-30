@@ -87,7 +87,7 @@ export default function Repertoire() {
       />
 
       <Tabs value={tab} onValueChange={value => { setTab(value as Tab); setSearch(""); }}>
-      <TabsList aria-label={t("repertoire.title")} className="mb-5 flex h-auto flex-wrap justify-start gap-x-4 rounded-none border-b border-border bg-transparent p-0">
+      <TabsList aria-label={t("repertoire.title")} className="mb-5 no-scrollbar flex h-auto flex-nowrap justify-start overflow-x-auto gap-x-4 rounded-none border-b border-border bg-transparent p-0">
         {(["repertoire", "performances"] as Tab[]).map((key) => (
           <TabsTrigger
             key={key}

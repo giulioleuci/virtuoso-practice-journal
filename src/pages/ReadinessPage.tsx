@@ -30,7 +30,7 @@ export default function ReadinessPage() {
   const ordered = useMemo(() => sessionsOf(itemId).slice().sort((a, b) => b.date.localeCompare(a.date)), [sessionsOf, itemId]);
 
   if (!ready || help === undefined || events === undefined || links === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!item || item.deletedAt || !events.some(event => event.id === eventId) || !links.some(link => link.eventId === eventId && link.itemId === itemId)) return <EmptyState title={t("readiness.notFound")} cta={{ label: t("event.back"), onClick: () => navigate("/library/repertoire?tab=performances") }} />;
+  if (!item || item.deletedAt || !events.some(event => event.id === eventId) || !links.some(link => link.eventId === eventId && link.itemId === itemId)) return <EmptyState title={t("readiness.notFound")} cta={{ label: t("event.back"), icon: ChevronLeft, onClick: () => navigate("/library/repertoire?tab=performances") }} />;
 
   const ev = evidenceFor(item);
   const coverage = (e: PieceEvidence) => [

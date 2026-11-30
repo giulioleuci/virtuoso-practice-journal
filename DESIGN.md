@@ -279,6 +279,9 @@ Route arrivals focus the main content and set a localized page title. Hash navig
 ### Chips
 - **Removable chip:** secondary button, at least 44px tall, label then a small X; the whole chip removes it. Used by the filter toolbar and the multi-select picker.
 
+### Action hierarchy on phones
+One filled terracotta button per screen region: Today's Log session, a form's save. Row-level actions repeated down a list (plan, move to today) are outline, with the shortest verb that stays clear; the full action name lives in the accessible label. Secondary tools (metronome, tuner) are 48px icon buttons beside the primary. A header Back button is dropped where the floating bar already has Cancel. Batch actions appear only once something is selected.
+
 ### Floating action bar
 Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 14px radius, raised shadow. App-wide pattern for forms.
 

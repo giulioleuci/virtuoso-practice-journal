@@ -18,7 +18,7 @@ import { Pager } from "@/components/shared/Pager";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { nativeSelect } from "@/components/diary/WhenFields";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 8;
 const DAYS_AHEAD = 7;
 
 /** Inline planner for one homework: tick days to create a task each, or link an existing task. */
@@ -139,7 +139,7 @@ export default function Assignments() {
                     <p className="text-sm leading-snug [overflow-wrap:anywhere]">{a.text}</p>
                     {lesson && <p className="mt-1 text-xs text-muted-foreground">{formatDate(lesson.date, lang)}</p>}
                   </div>
-                  <Button size="sm" className="min-h-11" disabled={planningBusy} variant={planning === a.id ? "secondary" : "default"} aria-expanded={planning === a.id} onClick={() => setPlanning(planning === a.id ? null : a.id)}>
+                  <Button size="sm" className="min-h-11" disabled={planningBusy} variant={planning === a.id ? "secondary" : "outline"} aria-expanded={planning === a.id} onClick={() => setPlanning(planning === a.id ? null : a.id)}>
                     <Link2 /> {t("assignments.makeTask")}
                   </Button>
                   <Button

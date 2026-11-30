@@ -171,13 +171,7 @@ export default function Library() {
         <div className="min-w-0">
           <h3 className="font-serif text-xl font-semibold leading-tight break-words">
             <Link to={`/library/item/${it.id}`} className="hover:underline underline-offset-4">{it.title}</Link>
-          <Button size="icon" variant="ghost" className="ml-1.5 inline-flex h-11 w-11 align-middle" aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onClick={async () => {
-            try { await libraryService.upsert({ ...it, isFavorite: !it.isFavorite }); }
-            catch { toast.error(t("quick.failed")); }
-          }}>
-            <Star className={cn(it.isFavorite && "fill-current text-primary")} />
-          </Button>
-            {it.inRepertoire && <BookmarkCheck className="ml-1.5 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
+            {it.inRepertoire && <BookmarkCheck className="ml-2 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
             <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject?.color, subject?.type, subject?.customColor) }} title={subject?.name} role="img" aria-label={subject?.name} />
@@ -191,14 +185,21 @@ export default function Library() {
           </div>
         </div>
         {hasSparkline && <div className="hidden opacity-80 min-[700px]:block"><BpmSparkline itemId={it.id!} /></div>}
-        <div className="flex flex-wrap items-center justify-end gap-1">
-
+        <div className="flex items-center gap-1 max-[699px]:[&>button:first-child]:mr-auto">
           <Button
             size="sm"
+            variant="outline"
             className="min-h-11 sm:min-h-0"
+            aria-label={`${t("library.practiceThis")}: ${it.title}`}
             onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId: it.id, itemTitle: it.title, itemSubjectId: it.subjectId } } })}
           >
-            <Play /> {t("library.practiceThis")}
+            <Play /> {t("library.plan")}
+          </Button>
+          <Button size="icon" variant="ghost" className="h-11 w-11 text-muted-foreground" aria-pressed={!!it.isFavorite} aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onClick={async () => {
+            try { await libraryService.upsert({ ...it, isFavorite: !it.isFavorite }); }
+            catch { toast.error(t("quick.failed")); }
+          }}>
+            <Star className={cn(it.isFavorite && "fill-current text-primary")} />
           </Button>
           <button
             onClick={() => setHelpItem(it)}

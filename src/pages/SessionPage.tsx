@@ -123,7 +123,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
       <p className="-mt-4 mb-6 text-sm tabular-nums text-muted-foreground">{formatDate(session.date, lang, "long")}</p>
 
       {editing ? (
-        <form onSubmit={save} className="max-w-[820px] rounded-lg bg-card p-6 shadow-soft">
+        <form onSubmit={save} className="max-w-[820px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
           <div className="mb-6 grid gap-1.5 sm:max-w-xs">
             <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
             <Input type="date" required aria-label={t("common.date")} value={date} onChange={(e) => setDate(e.target.value)} />

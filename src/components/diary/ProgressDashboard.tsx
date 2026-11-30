@@ -50,11 +50,10 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
 
   return (
     <section className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="font-serif text-2xl">{t("progress.title")}</h3>
-        <p className="text-sm text-muted-foreground">{t("progress.subtitle")}</p>
-      </div>
-      <FilterPanel filters={[
+      <FilterPanel lead={<div className="space-y-1">
+        <h3 className="font-serif text-2xl text-foreground">{t("progress.title")}</h3>
+        <p className="text-sm">{t("progress.subtitle")}</p>
+      </div>} filters={[
         ...(subjectId != null ? [{ key: "subject", label: `${t("common.subject")}: ${subjects?.find(s => s.id === subjectId)?.name ?? subjectId}`, onRemove: () => pickSubject(undefined) }] : []),
         ...(itemId != null ? [{ key: "item", label: library?.find(i => i.id === itemId)?.title ?? String(itemId), onRemove: () => { setItemId(undefined); setSegmentId(undefined); } }] : []),
         ...(segmentId != null ? [{ key: "segment", label: segments?.find(s => s.id === segmentId)?.label ?? String(segmentId), onRemove: () => setSegmentId(undefined) }] : []),

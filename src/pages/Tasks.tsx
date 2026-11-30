@@ -73,7 +73,8 @@ export default function Tasks() {
 
   const filtered = useMemo(() => {
     let arr = (tasks ?? []).filter((task) => tab !== "series" || !!task.recurrence);
-    if (upcomingOnly) arr = arr.filter((task) => task.date >= today());
+    // a series root is dated at its start, so "from today" would hide every running series
+    if (upcomingOnly) arr = arr.filter((task) => task.recurrence || task.date >= today());
     if (filter === "active") arr = arr.filter((task) => !task.done);
     if (filter === "done") arr = arr.filter((task) => task.done);
     if (subjectFilter !== "all") arr = arr.filter((task) => task.subjectId === Number(subjectFilter));
@@ -183,7 +184,7 @@ export default function Tasks() {
         title={t("nav.plan")}
 
         actions={<>
-          {tab !== "routines" && <Button asChild variant="outline"><Link to="/tasks/bulk">{t("bulk.title")}</Link></Button>}
+          {tab !== "routines" && <Button asChild variant="outline"><Link to="/tasks/bulk">{t("plan.fromLibrary")}</Link></Button>}
           <Button onClick={() => navigate(tab === "routines" ? "/tasks/routines/new" : "/tasks/new")}>
             <Plus /> {tab === "routines" ? t("plan.newRoutine") : t("tasks.newTask")}
           </Button>
@@ -261,7 +262,7 @@ export default function Tasks() {
               {pageItems.map((task) => (
                 <li key={task.id} className="flex items-center gap-3 py-3.5">
                   <div className="min-w-0 flex-1">
-                    <Link to={`/tasks/edit/${task.id}`} className={`break-words text-base font-medium leading-snug hover:underline underline-offset-4 ${task.done ? "text-muted-foreground line-through" : ""}`}>
+                    <Link to={`/tasks/edit/${task.id}`} aria-label={t("plan.editTask", { title: task.title })} className={`block break-words text-base font-medium leading-snug hover:underline underline-offset-4 ${task.done ? "text-muted-foreground line-through" : ""}`}>
                       {task.title}
                     </Link>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
@@ -272,7 +273,6 @@ export default function Tasks() {
                       {firstTempo(task.plan) && <span>{NOTE_GLYPH[firstTempo(task.plan)!.noteVal ?? "quarter"]} = {firstTempo(task.plan)!.bpm}</span>}
                     </div>
                   </div>
-                  <Button size="icon" variant="ghost" className="h-11 w-11" aria-label={t("plan.editTask", { title: task.title })} onClick={() => navigate(`/tasks/edit/${task.id}`)}><Pencil /></Button>
                   <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={t("plan.deleteTask", { title: task.title })} onClick={() => askDelete(task)}><Trash2 /></Button>
                 </li>
               ))}

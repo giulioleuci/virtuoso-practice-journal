@@ -45,7 +45,7 @@ export default function ItemPage() {
   const lastTempo = sorted.find(s => s.marks.some(m => m.bpm))?.marks;
 
   if (item === undefined || sessions === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!item || item.deletedAt) return <EmptyState title={t("item.notFound")} cta={{ label: t("item.back"), onClick: () => navigate("/library") }} />;
+  if (!item || item.deletedAt) return <EmptyState title={t("item.notFound")} cta={{ label: t("item.back"), icon: ChevronLeft, onClick: () => navigate("/library") }} />;
 
   const openQuestions = (help ?? []).filter((h) => !h.resolved).length;
   const itemCollections = (links ?? []).map((l) => collections?.find((c) => c.id === l.collectionId)).filter((c) => !!c);
@@ -91,7 +91,7 @@ export default function ItemPage() {
       </div>
 
       <Tabs value={tab} onValueChange={value => setTab(value as Tab)}>
-      <TabsList aria-label={item.title} className="mb-6 flex h-auto flex-wrap justify-start gap-x-4 rounded-none border-b border-border bg-transparent p-0">
+      <TabsList aria-label={item.title} className="mb-6 no-scrollbar flex h-auto flex-nowrap justify-start overflow-x-auto gap-x-4 rounded-none border-b border-border bg-transparent p-0">
         {TABS.map((id2) => {
           const count = id2 === "segments" ? segments.length : id2 === "sessions" ? sorted.length : id2 === "questions" ? openQuestions : 0;
           return (
@@ -149,7 +149,7 @@ export default function ItemPage() {
         <section>
           <SectionHeader title={t("item.segmentsTitle")} action={<Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("item.manageSegments")}</Button>} />
           {segments.length === 0 ? (
-            <EmptyState title={t("item.noSegments")} hint={t("item.noSegmentsHint")} cta={{ label: t("item.manageSegments"), onClick: () => setEditOpen(true) }} />
+            <EmptyState title={t("item.noSegments")} hint={t("item.noSegmentsHint")} cta={{ label: t("item.manageSegments"), icon: Pencil, onClick: () => setEditOpen(true) }} />
           ) : (
             <ul className="divide-y divide-border border-t border-border">
               {segments.map((s) => (
@@ -176,7 +176,7 @@ export default function ItemPage() {
       {tab === "sessions" && (
         <section>
           <SectionHeader title={t("item.pathTitle")} action={studyBtn} />
-          {sorted.length ? sessionRows(sorted) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} cta={{ label: t("library.practiceThis"), onClick: () => study() }} />}
+          {sorted.length ? sessionRows(sorted) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} cta={{ label: t("library.practiceThis"), icon: Play, onClick: () => study() }} />}
         </section>
       )}
 

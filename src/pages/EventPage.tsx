@@ -37,7 +37,7 @@ export default function EventPage() {
 
   if (events === undefined || links === undefined || !ready) return <div className="paper-skeleton h-40 w-full" />;
   const event = events.find((e) => e.id === eventId);
-  if (!event) return <EmptyState title={t("event.notFound")} cta={{ label: t("event.back"), onClick: () => navigate("/library/repertoire?tab=performances") }} />;
+  if (!event) return <EmptyState title={t("event.notFound")} cta={{ label: t("event.back"), icon: ChevronLeft, onClick: () => navigate("/library/repertoire?tab=performances") }} />;
 
   const programme = links.filter((l) => l.eventId === eventId);
   const rows = programme.flatMap((l) => {
@@ -77,7 +77,7 @@ export default function EventPage() {
         <SectionHeader title={t("event.programme")} />
         <p className="mb-4 max-w-[72ch] text-sm text-muted-foreground">{t("event.programmeHint")}</p>
         {rows.length === 0 ? (
-          <EmptyState title={t("event.emptyProgramme")} hint={t("event.emptyProgrammeHint")} cta={{ label: t("event.editProgramme"), onClick: () => setEditOpen(true) }} />
+          <EmptyState title={t("event.emptyProgramme")} hint={t("event.emptyProgrammeHint")} cta={{ label: t("event.editProgramme"), icon: Pencil, onClick: () => setEditOpen(true) }} />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {rows.map(({ item, ev }) => (

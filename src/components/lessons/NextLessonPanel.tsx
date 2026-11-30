@@ -46,7 +46,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
   };
   const open = homework.length;
   return (
-    <section className="rounded-lg bg-card p-6 shadow-soft" aria-label={t("lessons.nextLesson")}>
+    <section className="rounded-lg bg-card p-4 shadow-soft sm:p-6" aria-label={t("lessons.nextLesson")}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -59,7 +59,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
             {subject?.name ?? t("diary.otherSubject")} · {formatDate(date, lang, "weekdayShort")}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}
           </p>
         </div>
-        <Button variant="outline" onClick={onLog}><NotebookPen />{t("lessons.log")}</Button>
+        <Button onClick={onLog}><NotebookPen />{t("lessons.log")}</Button>
       </div>
       <HomeworkInput recurrence={recurrence} date={date} className="mt-4 flex gap-2 border-t border-border pt-4" />
       <details className="group mt-4 border-t border-border pt-3" open={open + questions.length > 0 && open + questions.length <= 6}>

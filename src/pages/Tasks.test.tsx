@@ -17,5 +17,12 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("offers adding several materials at once from the library", async () => {
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter><Tasks /></MemoryRouter></I18nContext.Provider>);
-  expect(await screen.findByRole("link", { name: t("bulk.title") })).toHaveAttribute("href", "/tasks/bulk");
+  expect(await screen.findByRole("link", { name: t("plan.fromLibrary") })).toHaveAttribute("href", "/tasks/bulk");
+});
+
+it("keeps a running series visible under the default from-today filter", async () => {
+  const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
+  await db.tasks.add({ subjectId, title: "Daily scales", date: "2020-01-01", plan: [], done: false, createdAt: 1, recurrence: { kind: "interval", everyXDays: 1 } } as never);
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter><Tasks /></MemoryRouter></I18nContext.Provider>);
+  expect(await screen.findByText("Daily scales")).toBeInTheDocument();
 });

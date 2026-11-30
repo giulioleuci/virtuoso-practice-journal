@@ -1,8 +1,6 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useStudyRoutine } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RoutineBuilder } from "@/components/diary/RoutineBuilder";
@@ -20,8 +18,6 @@ export default function RoutinePage() {
     <div className="pb-24">
       <PageHeader
         title={t(id ? "routine.editTitle" : "routine.newTitle")}
-
-        actions={<Button asChild variant="outline"><Link to="/tasks?tab=routines"><ChevronLeft />{t("routine.back")}</Link></Button>}
       />
       {id === undefined ? (
         <RoutineBuilder onDone={toRoutines} onCancel={toRoutines} />

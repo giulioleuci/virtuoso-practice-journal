@@ -176,6 +176,7 @@ export default function History() {
                 <div className="flex items-start justify-between gap-2 flex-1 min-w-0 text-left">
                   <div className="min-w-0 flex-1">
                     <div className="font-serif text-lg break-words flex items-center gap-2 flex-wrap">
+                      {g.label}
                       {g.subjectIds.map((sid) => {
                         const subj = subjectMap.get(sid) as Subject | undefined;
                         return (
@@ -189,7 +190,6 @@ export default function History() {
                           />
                         );
                       })}
-                      {g.label}
                     </div>
                     {g.sub && <div className="text-xs text-muted-foreground break-words">{g.sub}</div>}
                   </div>

@@ -61,7 +61,7 @@ export default function CollectionPage() {
   const pager = usePagination(filtered, 5);
 
   if (collection === undefined || library === undefined || links === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!collection || collection.deletedAt) return <EmptyState title={t("collection.notFound")} cta={{ label: t("collection.all"), onClick: () => navigate("/library/collections") }} />;
+  if (!collection || collection.deletedAt) return <EmptyState title={t("collection.notFound")} cta={{ label: t("collection.all"), icon: ChevronLeft, onClick: () => navigate("/library/collections") }} />;
 
   const subjectDot = (subjectId: number) => {
     const s = subjects?.find((x) => x.id === subjectId);

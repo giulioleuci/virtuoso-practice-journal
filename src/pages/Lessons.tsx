@@ -39,7 +39,7 @@ export default function Lessons() {
             <HelpCircle /> {t("lessons.recap")}
             {openHelpCount ? <span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openHelpCount}</span> : null}
           </Button>
-          <Button onClick={() => openRec()}><Plus /> {t("lessons.addRecurrence")}</Button>
+          <Button variant="outline" onClick={() => openRec()}><Plus /> {t("lessons.addRecurrence")}</Button>
         </>}
       />
 

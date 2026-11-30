@@ -230,9 +230,9 @@ export default function Diary() {
       <PageHeader
         title={isToday ? t("diary.hello", { name: profile?.name ?? "Musician" }) : t("diary.dayTasks")}
         actions={<>
-          <Button asChild variant="outline" className="min-h-12"><Link to="/metronome"><MetronomeIcon aria-hidden />{t("practice.metronome")}</Link></Button>
-          <Button variant="outline" className="min-h-12" onClick={() => setTunerOpen(true)}><AudioLines aria-hidden />{t("tuner.title")}</Button>
           {(tasks?.length !== 0 || allSessions?.length !== 0) && <SessionFAB />}
+          <Button asChild variant="outline" size="icon" className="h-12 w-12" title={t("practice.metronome")}><Link to="/metronome" aria-label={t("practice.metronome")}><MetronomeIcon aria-hidden /></Link></Button>
+          <Button variant="outline" size="icon" className="h-12 w-12" title={t("tuner.title")} aria-label={t("tuner.title")} onClick={() => setTunerOpen(true)}><AudioLines aria-hidden /></Button>
         </>}
       />
       {todayLessons.length > 0 && (
@@ -247,7 +247,7 @@ export default function Diary() {
       </div>
 
       <div className="grid gap-8 min-[1151px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-8">
+        <div className="min-w-0 space-y-6">
           {isToday && isNative() && allSessions?.length === 1 && profile?.reminderEnabled === false && (
             <Button variant="outline" asChild><Link to="/profile#settings-preferences">{t("diary.setupReminder")}</Link></Button>
           )}
@@ -264,32 +264,31 @@ export default function Diary() {
           )}
 
           <section>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
-              {!!totalCount && <span className="tabular-nums">{t("diary.doneSummary", { done: doneCount, total: totalCount })}</span>}
-              <span className="flex flex-wrap items-center gap-1">
+            {(() => {
+              const lead = <>
+                {!!totalCount && <span className="tabular-nums">{t("diary.doneSummary", { done: doneCount, total: totalCount })}</span>}
                 {!isToday && <Button size="sm" variant="ghost" className="max-sm:min-h-11" onClick={() => selectDay(todayKey)}>{t("diary.backToToday")}</Button>}
                 {!!totalCount && (
-                  <Button size="sm" variant="ghost" className="max-sm:min-h-11" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                  <Button size="sm" variant="ghost" className="ml-auto max-sm:min-h-11" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
                     {selecting ? <Check /> : <CheckSquare />} {selecting ? t("diary.selectDone") : t("common.select")}
                   </Button>
                 )}
-              </span>
-            </div>
-            {!!totalCount && <progress value={doneCount} max={totalCount} className="block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
-
-            {(!!totalCount || subjectFilterOptions.length > 1) && (
-              <FilterPanel filters={selectedSubjectId === null ? [] : [{ key: "subject", label: `${t("common.subject")}: ${subjectMap.get(selectedSubjectId)?.name ?? selectedSubjectId}`, onRemove: () => setSelectedSubjectId(null) }]} onReset={() => setSelectedSubjectId(null)} resultCount={filteredTasks?.length}
-                sorting={!!totalCount && <FilterSelect label={t("diary.sortTasks")} value={taskOrder} onChange={setTaskOrder} options={[
-                  { value: "routine", label: t("diary.sortRoutine") },
-                  { value: "title", label: t("diary.sortTitle") },
-                  { value: "created", label: t("diary.sortCreated") },
-                ]} />}>
-                {subjectFilterOptions.length > 1 && <FilterSelect label={t("common.subject")} value={selectedSubjectId === null ? "all" : String(selectedSubjectId)} onChange={value => setSelectedSubjectId(value === "all" ? null : Number(value))} options={[
-                  { value: "all", label: `${t("diary.allSubjects")} (${tasks?.length ?? 0})` },
-                  ...subjectFilterOptions.map(s => ({ value: String(s.id), label: `${s.name} (${tasks?.filter(task => task.subjectId === s.id).length ?? 0})` })),
-                ]} />}
-              </FilterPanel>
-            )}
+              </>;
+              return (!!totalCount || subjectFilterOptions.length > 1) ? (
+                <FilterPanel lead={lead} filters={selectedSubjectId === null ? [] : [{ key: "subject", label: `${t("common.subject")}: ${subjectMap.get(selectedSubjectId)?.name ?? selectedSubjectId}`, onRemove: () => setSelectedSubjectId(null) }]} onReset={() => setSelectedSubjectId(null)} resultCount={filteredTasks?.length}
+                  sorting={!!totalCount && <FilterSelect label={t("diary.sortTasks")} value={taskOrder} onChange={setTaskOrder} options={[
+                    { value: "routine", label: t("diary.sortRoutine") },
+                    { value: "title", label: t("diary.sortTitle") },
+                    { value: "created", label: t("diary.sortCreated") },
+                  ]} />}>
+                  {subjectFilterOptions.length > 1 && <FilterSelect label={t("common.subject")} value={selectedSubjectId === null ? "all" : String(selectedSubjectId)} onChange={value => setSelectedSubjectId(value === "all" ? null : Number(value))} options={[
+                    { value: "all", label: `${t("diary.allSubjects")} (${tasks?.length ?? 0})` },
+                    ...subjectFilterOptions.map(s => ({ value: String(s.id), label: `${s.name} (${tasks?.filter(task => task.subjectId === s.id).length ?? 0})` })),
+                  ]} />}
+                </FilterPanel>
+              ) : !isToday && <div className="mb-2 flex items-center text-[0.8125rem] text-muted-foreground">{lead}</div>;
+            })()}
+            {!!totalCount && <progress value={doneCount} max={totalCount} className="mb-3 block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
 
             {tasks === undefined ? (
               <div className="space-y-2">
@@ -333,7 +332,7 @@ export default function Diary() {
                           const last = sess[sess.length - 1];
                           const left = !task.done && sess.length ? remainingSegmentIds(task.plan, sess).length : 0;
                           return (
-                            <li key={task.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-3 py-5">
+                            <li key={task.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-4">
                               {selecting ? (
                                 <Checkbox
                                   className="mt-1 h-5 w-5"
@@ -466,6 +465,7 @@ export default function Diary() {
                             </div>
                             <Button
                               size="sm"
+                              variant="outline"
                               className="min-h-11 sm:min-h-0"
                               aria-label={t("diary.moveToToday")}
                               onClick={async () => {
@@ -694,7 +694,7 @@ function LessonTodayBanner({
   const path = liveLessonPath({ recurrenceId: rec.id, date: today() });
   const resume = useLiveLesson() === path;
   return (
-    <div className="rounded-lg bg-info-subtle p-6 shadow-soft">
+    <div className="rounded-lg bg-info-subtle p-4 shadow-soft sm:p-6">
       <h2 className="font-sans text-sm font-semibold text-info">
         {rec.teacher ? t("diary.lessonTodayWith", { teacher: rec.teacher }) : t("diary.lessonToday")}
       </h2>

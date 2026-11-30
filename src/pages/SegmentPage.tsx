@@ -21,7 +21,7 @@ export default function SegmentPage() {
   const segment = segments?.find((s) => s.id === segmentId);
 
   if (item === undefined || segments === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!item || item.deletedAt || !segment) return <EmptyState title={t("segment.notFound")} cta={{ label: t("item.back"), onClick: () => navigate("/library") }} />;
+  if (!item || item.deletedAt || !segment) return <EmptyState title={t("segment.notFound")} cta={{ label: t("item.back"), icon: ChevronLeft, onClick: () => navigate("/library") }} />;
 
   const bpm = segment.targetBpm ?? item.targetBpm;
   const noteVal = segment.targetBpm !== undefined ? segment.noteVal : item.noteVal;

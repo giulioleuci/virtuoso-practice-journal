@@ -63,8 +63,8 @@ export function StatsDashboard({ from, to, sessions: sessionsProp }: Props = {})
       <div>
         <p className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">{heatLabel}</p>
         <div className="flex gap-[3px]" aria-hidden="true">
-          {heatmap.map((column, index) => <div key={index} className="flex flex-col gap-[3px]">
-            {column.map((cell, row) => <div key={cell?.key ?? row} title={cell ? `${formatDate(cell.key, lang, "medium")} · ${Math.max(0, cell.count)} ${t("stats.sessions")}` : undefined} className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: heatColor(cell?.count ?? -1) }} />)}
+          {heatmap.map((column, index) => <div key={index} className="flex min-w-0 flex-1 flex-col gap-[3px]">
+            {column.map((cell, row) => <div key={cell?.key ?? row} title={cell ? `${formatDate(cell.key, lang, "medium")} · ${Math.max(0, cell.count)} ${t("stats.sessions")}` : undefined} className="h-4 w-full rounded-[2px]" style={{ backgroundColor: heatColor(cell?.count ?? -1) }} />)}
           </div>)}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{t("stats.heatmapHint")}</p>
