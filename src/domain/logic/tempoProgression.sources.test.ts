@@ -28,7 +28,7 @@ const state: TempoProgression = { id: 5, owner: { kind: "routine", id: 7 }, cont
 const obs = (sessionId: number, bpm: number, confidence: number): TempoObservation => ({ sessionId, date: `2030-01-0${sessionId}`, createdAt: sessionId, context: ctx10, mark: { segmentId: 10, bpm, noteVal: "quarter", confidence, layers: [], techniques: [], targetBpm: 80, targetNoteVal: "quarter", progression: { id: 5, cycle: 1, minConfidence: 4 } } });
 
 describe("suggestions", () => {
-  it("suggests +10% after 2 confident sessions at target", () => expect(evaluateTempoProgression(rule, state, [obs(1, 80, 4), obs(2, 82, 5)], "2030-01-01").suggestion).toEqual({ direction: "increase", tempo: { bpm: 88, noteVal: "quarter" }, reason: "successes" }));
+  it("suggests +10% from the latest success when no library target exists", () => expect(evaluateTempoProgression(rule, state, [obs(1, 80, 4), obs(2, 82, 5)], "2030-01-01").suggestion).toEqual({ direction: "increase", tempo: { bpm: 90, noteVal: "quarter" }, reason: "successes" }));
   it("no suggestion after only one success", () => expect(evaluateTempoProgression(rule, state, [obs(1, 80, 5)], "2030-01-01").suggestion).toBeUndefined());
   it("suggests -10% after 2 failures", () => expect(evaluateTempoProgression(rule, state, [obs(1, 80, 2), obs(2, 70, 5)], "2030-01-01").suggestion).toMatchObject({ direction: "decrease", tempo: { bpm: 72 } }));
   it("disabled rule never suggests", () => expect(evaluateTempoProgression({ ...rule, enabled: false }, state, [obs(1, 80, 5), obs(2, 80, 5)], "2030-01-01").suggestion).toBeUndefined());

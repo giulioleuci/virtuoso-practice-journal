@@ -29,11 +29,11 @@ export class TempoProgressionUseCase {
     const target = targetTempo(targetOf(data, context));
     const ladder = rule.releaseClick ? { click: state?.click } : undefined;
     if (!state) {
-      const start = evaluateInitialProgression(rule, context, data.observations);
+      const start = evaluateInitialProgression(rule, context, data.observations, target);
       if (start) return { rule, initial: start.source, working: start.tempo, evaluation: capAtTarget(start.evaluation, start.tempo, target, ladder) };
       return { rule, initial: initialTempo(context, await tx.history(context), rule.minConfidence) };
     }
-    const evaluation = capAtTarget(evaluateTempoProgression(rule,state,data.observations,dayKey(new Date(state.startedAt))),state.tempo,target,ladder);
+    const evaluation = capAtTarget(evaluateTempoProgression(rule,state,data.observations,dayKey(new Date(state.startedAt)),target),state.tempo,target,ladder);
     const released = state.click === "none" && (rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes) >= rule.successes;
     return { state, rule, working: state.tempo, evaluation, released, evidence: target && targetEvidence(state, data.observations, target) };
   }

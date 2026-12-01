@@ -16,12 +16,18 @@ it("keeps optional M absent, validates drafts and preserves the last valid disab
   fireEvent.click(screen.getByRole("switch", { name: /progressione del tempo/i }));
   expect(screen.getByLabelText(/finestra di sessioni/i)).toHaveValue(null);
   expect(screen.getByText(/richiede successi consecutivi/i)).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/tipo di aumento/i), { target: { value: "percent" } });
+  expect(screen.getByLabelText(/valore dell’aumento.*%/i)).toHaveValue(2);
+  const base = screen.getByLabelText(/calcola l’aumento su/i);
+  expect(base).toHaveValue("gap");
+  fireEvent.change(base, { target: { value: "target" } });
   fireEvent.click(screen.getByRole("switch", { name: /riduzione facoltativa/i }));
   fireEvent.change(screen.getByLabelText(/tipo di riduzione/i), { target: { value: "percent" } });
   fireEvent.change(screen.getByLabelText(/valore della riduzione/i), { target: { value: "5" } });
   fireEvent.change(screen.getByLabelText(/insuccessi consecutivi/i), { target: { value: "2" } });
   fireEvent.click(screen.getByRole("button", { name: "Salva" }));
   expect(saved?.window).toBeUndefined();
+  expect(saved?.increase).toEqual({ kind: "percent", value: 2, base: "target" });
   expect(saved?.decrease).toEqual({ failures: 2, step: { kind: "percent", value: 5 } });
   fireEvent.change(screen.getByLabelText(/finestra di sessioni/i), { target: { value: "1" } });
   expect(screen.getByRole("button", { name: "Salva" })).toBeDisabled();

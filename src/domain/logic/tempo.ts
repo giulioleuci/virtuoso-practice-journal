@@ -16,12 +16,14 @@ export function tempoShortfall(mark: SegmentMark, goal?: Tempo): number | undefi
   return expected > 0 && reached > 0 ? Math.max(0, 1 - reached / expected) : undefined;
 }
 
-export function stepTempo(current: Tempo, step: TempoStep, direction: "increase" | "decrease"): Tempo | undefined {
+export function stepTempo(current: Tempo, step: TempoStep, direction: "increase" | "decrease", percent?: { baseBpm: number; ceiling?: Tempo }): Tempo | undefined {
   const sign = direction === "increase" ? 1 : -1;
   let speed: number;
   if (step.kind === "percent") {
-    let bpm = Math.round(current.bpm * (1 + sign * step.value / 100));
-    if (bpm === current.bpm) bpm += sign;
+    let bpm = Math.round(current.bpm + sign * (step.value / 100) * (percent?.baseBpm ?? current.bpm));
+    if (direction === "increase") bpm = Math.max(bpm, Math.floor(current.bpm) + 1);
+    else if (bpm === current.bpm) bpm--;
+    if (percent?.ceiling && bpm >= convertTempo(percent.ceiling, current.noteVal)) return percent.ceiling;
     if (bpm <= 0) return undefined;
     speed = normalizedTempo({ bpm, noteVal: current.noteVal });
   } else speed = normalizedTempo(current) + sign * normalizedTempo({ bpm: step.value, noteVal: step.noteVal });

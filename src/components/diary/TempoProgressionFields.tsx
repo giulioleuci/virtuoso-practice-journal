@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { NoteVal, TempoStep } from "@/domain/entities/common";
-import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
+import { TEMPO_INCREASE_BASES, type TempoIncreaseBase, type TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { NOTE_VALUES } from "@/domain/constants/noteValues";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { useI18n } from "@/lib/i18n";
@@ -8,24 +8,25 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { nativeSelect } from "./WhenFields";
 
-type Draft = { successes: string; window: string; confidence: string; increaseKind: "fixed" | "percent"; increaseValue: string; increaseNote: NoteVal; decrease: boolean; failures: string; decreaseKind: "fixed" | "percent"; decreaseValue: string; decreaseNote: NoteVal; releaseClick: boolean };
+type Draft = { successes: string; window: string; confidence: string; increaseKind: "fixed" | "percent"; increaseValue: string; increaseBase: TempoIncreaseBase; increaseNote: NoteVal; decrease: boolean; failures: string; decreaseKind: "fixed" | "percent"; decreaseValue: string; decreaseNote: NoteVal; releaseClick: boolean };
 export function TempoProgressionFields({ value, onChange, onValidityChange, disabled }: { value?: TempoProgressionRule; onChange: (value: TempoProgressionRule | undefined) => void; onValidityChange: (valid: boolean) => void; disabled?: boolean }) {
   const { t } = useI18n(), id = useId();
   const [enabled,setEnabled] = useState(value?.enabled ?? false);
-  const [draft,setDraft] = useState<Draft>({ successes: String(value?.successes ?? 3), window: value?.window === undefined ? "" : String(value.window), confidence: String(value?.minConfidence ?? 4), increaseKind: value?.increase.kind ?? "fixed", increaseValue: String(value?.increase.value ?? 2), increaseNote: value?.increase.kind === "fixed" ? value.increase.noteVal : "quarter", decrease: !!value?.decrease, failures: String(value?.decrease?.failures ?? 2), decreaseKind: value?.decrease?.step.kind ?? "percent", decreaseValue: String(value?.decrease?.step.value ?? 5), decreaseNote: value?.decrease?.step.kind === "fixed" ? value.decrease.step.noteVal : "quarter", releaseClick: !!value?.releaseClick });
+  const [draft,setDraft] = useState<Draft>({ successes: String(value?.successes ?? 3), window: value?.window === undefined ? "" : String(value.window), confidence: String(value?.minConfidence ?? 4), increaseKind: value?.increase.kind ?? "fixed", increaseValue: String(value?.increase.value ?? 2), increaseBase: value?.increase.base ?? "gap", increaseNote: value?.increase.kind === "fixed" ? value.increase.noteVal : "quarter", decrease: !!value?.decrease, failures: String(value?.decrease?.failures ?? 2), decreaseKind: value?.decrease?.step.kind ?? "percent", decreaseValue: String(value?.decrease?.step.value ?? 5), decreaseNote: value?.decrease?.step.kind === "fixed" ? value.decrease.step.noteVal : "quarter", releaseClick: !!value?.releaseClick });
   const parse = (d: Draft) => {
     const step = (kind: "fixed" | "percent", amount: string, noteVal: NoteVal): TempoStep => kind === "fixed" ? { kind,value: Number(amount),noteVal } : { kind,value: Number(amount) };
-    return tempoRuleSchema.safeParse({ enabled: true, releaseClick: d.releaseClick || undefined, successes: Number(d.successes), window: d.window === "" ? undefined : Number(d.window), minConfidence: Number(d.confidence), increase: step(d.increaseKind,d.increaseValue,d.increaseNote), decrease: d.decrease ? { failures: Number(d.failures), step: step(d.decreaseKind,d.decreaseValue,d.decreaseNote) } : undefined });
+    return tempoRuleSchema.safeParse({ enabled: true, releaseClick: d.releaseClick || undefined, successes: Number(d.successes), window: d.window === "" ? undefined : Number(d.window), minConfidence: Number(d.confidence), increase: { ...step(d.increaseKind,d.increaseValue,d.increaseNote), base: d.increaseKind === "percent" ? d.increaseBase : undefined }, decrease: d.decrease ? { failures: Number(d.failures), step: step(d.decreaseKind,d.decreaseValue,d.decreaseNote) } : undefined });
   };
   const valid = !enabled || parse(draft).success;
   useEffect(() => { onValidityChange(valid); }, [valid,onValidityChange]);
   const change = (patch: Partial<Draft>) => { const next = { ...draft,...patch }; setDraft(next); const parsed = parse(next); if (parsed.success) onChange({ ...parsed.data,enabled } as TempoProgressionRule); };
-  const number = (key: "successes" | "window" | "confidence" | "failures" | "increaseValue" | "decreaseValue", label: string, min: number, max?: number, step = "1") => <label className="grid min-w-0 gap-1.5 text-sm">{t(`tempo.${label}`)}<Input type="number" inputMode={step === "any" ? "decimal" : "numeric"} min={min} max={max} step={step} value={draft[key]} onChange={e => change({ [key]: e.target.value })} /></label>;
+  const number = (key: "successes" | "window" | "confidence" | "failures" | "increaseValue" | "decreaseValue", label: string, min: number, max?: number, step = "1", suffix?: string) => <label className="grid min-w-0 gap-1.5 text-sm">{t(`tempo.${label}`)}<span className="flex items-center gap-2"><Input className="min-w-0" type="number" inputMode={step === "any" ? "decimal" : "numeric"} min={min} max={max} step={step} value={draft[key]} onChange={e => change({ [key]: e.target.value })} />{suffix && <span>{suffix}</span>}</span></label>;
   const stepFields = (prefix: "increase" | "decrease") => {
     const kind = prefix === "increase" ? draft.increaseKind : draft.decreaseKind;
     return <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1.5 text-sm">{t(`tempo.${prefix}Kind`)}<select className={nativeSelect} value={kind} onChange={e => change({ [`${prefix}Kind`]: e.target.value })}><option value="fixed">{t("tempo.fixed")}</option><option value="percent">{t("tempo.percent")}</option></select></label>
-      {number(`${prefix}Value`,`${prefix}Value`,0, prefix === "decrease" && kind === "percent" ? 99.999 : undefined,kind === "percent" ? "any" : "1")}
+      {number(`${prefix}Value`,`${prefix}Value`,0, prefix === "decrease" && kind === "percent" ? 99.999 : undefined,kind === "percent" ? "any" : "1", kind === "percent" ? "%" : undefined)}
+      {prefix === "increase" && kind === "percent" && <label className="grid gap-1.5 text-sm">{t("tempo.increaseBase")}<select className={nativeSelect} value={draft.increaseBase} onChange={e => change({ increaseBase: e.target.value as TempoIncreaseBase })}>{TEMPO_INCREASE_BASES.map(base => <option key={base} value={base}>{t(`tempo.base.${base}`)}</option>)}</select></label>}
       {kind === "fixed" && <label className="grid gap-1.5 text-sm">{t(`tempo.${prefix}Note`)}<select className={nativeSelect} value={draft[`${prefix}Note`]} onChange={e => change({ [`${prefix}Note`]: e.target.value })}>{NOTE_VALUES.map(note => <option key={note} value={note}>{t(`note.${note}`)}</option>)}</select></label>}
     </div>;
   };

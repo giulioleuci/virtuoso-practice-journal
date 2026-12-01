@@ -3,6 +3,7 @@ import type { StudyAdaptivity, StudyGroup } from "@/domain/entities/studyRoutine
 import { z } from "zod";
 import { TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
+import { TEMPO_INCREASE_BASES } from "@/domain/entities/tempoProgression";
 import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
 
 export const noteValSchema = z.enum(NOTE_VALUES);
@@ -10,13 +11,15 @@ const clickSchema = z.enum(CLICK_LEVELS);
 export const bpmSchema = z.number().int().min(BPM_MIN).max(BPM_MAX);
 const ratingSchema = z.number().int().min(1).max(5);
 
-const tempoStepSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("fixed"), value: z.number().int().positive().finite(), noteVal: noteValSchema }),
-  z.object({ kind: z.literal("percent"), value: z.number().positive().finite() }),
-]);
+const fixedTempoStep = z.object({ kind: z.literal("fixed"), value: z.number().int().positive().finite(), noteVal: noteValSchema });
+const percentTempoStep = z.object({ kind: z.literal("percent"), value: z.number().positive().finite() });
+const tempoStepSchema = z.discriminatedUnion("kind", [fixedTempoStep, percentTempoStep]);
 export const tempoRuleSchema = z.object({
   enabled: z.boolean(), releaseClick: z.boolean().optional(), successes: z.number().int().positive(), window: z.number().int().positive().optional(),
-  minConfidence: ratingSchema, increase: tempoStepSchema,
+  minConfidence: ratingSchema, increase: z.discriminatedUnion("kind", [
+    fixedTempoStep,
+    percentTempoStep.extend({ base: z.enum(TEMPO_INCREASE_BASES).optional() }),
+  ]),
   decrease: z.object({ failures: z.number().int().positive(), step: tempoStepSchema }).optional(),
 }).refine(v => v.window === undefined || v.window >= v.successes, { path: ["window"], message: "Window must be at least the required successes" })
   .refine(v => v.decrease?.step.kind !== "percent" || v.decrease.step.value < 100, { path: ["decrease"], message: "Decrease must be below 100%" });

@@ -80,3 +80,26 @@ it("writes the click level into future plans", () => {
   expect(plan("bar2").click).toBe("bar2");
   expect(plan().click).toBeUndefined();
 });
+
+it.each([
+  [undefined, 82],
+  ["gap", 82],
+  ["target", 90],
+  ["reached", 88],
+] as const)("uses the selected percentage base (%s) and converts note values", (base, bpm) => {
+  const performance = observation(1);
+  performance.mark.bpm = 160;
+  const config: TempoProgressionRule = { ...rule, successes: 1, increase: { kind: "percent", value: 10, base } };
+  expect(tempoRuleSchema.parse(config).increase).toEqual(config.increase);
+  const result = evaluateTempoProgression(config, state, [performance], performance.date, { bpm: 50, noteVal: "half" });
+  expect(result.suggestion?.tempo).toEqual({ bpm, noteVal: "quarter" });
+});
+
+it("uses the reached tempo without a target and caps large increases with a target", () => {
+  const performance = observation(1);
+  const config: TempoProgressionRule = { ...rule, successes: 1, increase: { kind: "percent", value: 10, base: "gap" } };
+  expect(evaluate([performance], config).suggestion?.tempo.bpm).toBe(77);
+  config.increase.value = 100_000;
+  const target = { bpm: 75, noteVal: "quarter" } as const;
+  expect(evaluateTempoProgression(config, state, [performance], performance.date, target).suggestion?.tempo).toEqual(target);
+});

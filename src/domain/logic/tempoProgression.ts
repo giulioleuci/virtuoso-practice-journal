@@ -5,7 +5,7 @@ import type { TempoContext, TempoEvaluation, TempoObservation, TempoOwner, Tempo
 import { BPM_MAX, BPM_MIN, NOTE_VALUES } from "../constants/noteValues";
 import type { ClickLevel } from "../constants/clickLevels";
 import { clickRank, stepClick } from "./click";
-import { compareTempos, stepTempo } from "./tempo";
+import { compareTempos, convertTempo, stepTempo } from "./tempo";
 
 export const tempoContextKey = (c: TempoContext): string => JSON.stringify([c.itemId, c.segmentId ?? null, [...new Set(c.layers)].sort(), [...new Set(c.techniques)].sort((a,b) => a-b)]);
 export function resolveTempoContext(task: Task, entry: SegmentEntry, segments: readonly Pick<Segment, "id" | "itemId">[]): TempoContext | undefined {
@@ -22,26 +22,26 @@ const ordered = (observations: readonly TempoObservation[]): TempoObservation[] 
 export const initialTempo = (context: TempoContext, observations: readonly TempoObservation[], minConfidence: number): TempoObservation | undefined => ordered(observations).filter(o => qualified(o, context, minConfidence)).at(-1);
 export const targetEvidence = (state: TempoProgression, observations: readonly TempoObservation[], target: Tempo): TempoObservation | undefined => ordered(observations).filter(o => o.mark.progression?.id === state.id && qualified(o, state.context, o.mark.progression.minConfidence) && compareTempos(o.mark as Tempo, target) >= 0).at(-1);
 
-export function evaluateTempoProgression(rule: TempoProgressionRule, state: TempoProgression, observations: readonly TempoObservation[], cycleStartDate: string): TempoEvaluation {
+export function evaluateTempoProgression(rule: TempoProgressionRule, state: TempoProgression, observations: readonly TempoObservation[], cycleStartDate: string, target?: Tempo): TempoEvaluation {
   return evaluate(rule, state, observations, o =>
-    o.mark.progression?.id === state.id && o.mark.progression.cycle === state.cycle && o.date >= cycleStartDate && matchesTarget(o.mark, state.tempo));
+    o.mark.progression?.id === state.id && o.mark.progression.cycle === state.cycle && o.date >= cycleStartDate && matchesTarget(o.mark, state.tempo), target);
 }
 
-export function evaluateInitialProgression(rule: TempoProgressionRule, context: TempoContext, observations: readonly TempoObservation[]) {
+export function evaluateInitialProgression(rule: TempoProgressionRule, context: TempoContext, observations: readonly TempoObservation[], target?: Tempo) {
   const untracked = observations.filter(o => !o.mark.progression);
   const source = initialTempo(context, untracked, rule.minConfidence);
   if (!source) return undefined;
   const tempo = { bpm: source.mark.bpm!, noteVal: source.mark.noteVal! };
   // A confident performance is evidence at the starting tempo even when the plan aimed higher.
   const evaluation = evaluate(rule, { context, tempo }, untracked, ({ mark }) =>
-    matchesTarget(mark, tempo) || (mark.confidence! >= rule.minConfidence && compareTempos(mark as Tempo, tempo) >= 0));
+    matchesTarget(mark, tempo) || (mark.confidence! >= rule.minConfidence && compareTempos(mark as Tempo, tempo) >= 0), target);
   return { source, tempo, evaluation };
 }
 
 const matchesTarget = (mark: TempoObservation["mark"], tempo: Tempo) =>
   validTempo(mark.targetBpm, mark.targetNoteVal) && compareTempos({ bpm: mark.targetBpm!, noteVal: mark.targetNoteVal! }, tempo) === 0;
 
-function evaluate(rule: TempoProgressionRule, state: Pick<TempoProgression, "context" | "tempo" | "click">, observations: readonly TempoObservation[], eligible: (observation: TempoObservation) => boolean): TempoEvaluation {
+function evaluate(rule: TempoProgressionRule, state: Pick<TempoProgression, "context" | "tempo" | "click">, observations: readonly TempoObservation[], eligible: (observation: TempoObservation) => boolean, target: Tempo | undefined): TempoEvaluation {
   const result: TempoEvaluation = { evaluated: 0, successes: 0, trailingSuccesses: 0, trailingFailures: 0 };
   if (!rule.enabled) return result;
   const seen = new Set<number>();
@@ -59,7 +59,21 @@ function evaluate(rule: TempoProgressionRule, state: Pick<TempoProgression, "con
   const increase = (rule.window === undefined ? result.trailingSuccesses : result.successes) >= rule.successes;
   if (reduce || increase) {
     const direction = reduce ? "decrease" : "increase";
-    const tempo = stepTempo(state.tempo, reduce ? rule.decrease!.step : rule.increase, direction);
+    const step = reduce ? rule.decrease!.step : rule.increase;
+    let tempo: Tempo | undefined;
+    if (!reduce && step.kind === "percent") {
+      const mark = evaluable[successes.lastIndexOf(true)].mark;
+      const noteVal = state.tempo.noteVal;
+      const reached = { bpm: convertTempo(mark as Tempo, noteVal), noteVal };
+      const targetBpm = target && convertTempo(target, reached.noteVal);
+      let baseBpm = reached.bpm;
+      if (targetBpm !== undefined && rule.increase.base !== "reached") {
+        baseBpm = rule.increase.base === "target" ? targetBpm : Math.max(0, targetBpm - reached.bpm);
+      }
+      tempo = stepTempo(reached, step, direction, { baseBpm, ceiling: target });
+    } else {
+      tempo = stepTempo(state.tempo, step, direction);
+    }
     // On the ladder a failure steps the click back, never the tempo.
     if (reduce && clickRank(state.click) > 0) result.suggestion = { direction, tempo: state.tempo, click: stepClick(state.click, "down", result.beatsPerBar), reason: "failures" };
     else if (tempo) result.suggestion = { direction, tempo, reason: reduce ? "failures" : "successes" };
