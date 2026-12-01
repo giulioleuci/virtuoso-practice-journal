@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-imports -- Integration test verifies the real preview and persistence boundary. */
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
@@ -82,4 +82,31 @@ it("shows a historical initial source and writes only after explicit preview con
   await waitFor(() => expect(initialized).toHaveBeenCalledOnce());
   expect((await db.tasks.get(1))!.plan[0]).toMatchObject({ bpm: 68,noteVal: "eighth",progression: { cycle: 1,minConfidence: 4 } });
   expect((await db.sessions.get(1))!.marks[0].bpm).toBe(68);
+});
+
+it("shows a suggestion from untracked routine sessions without requiring initialization", async () => {
+  await db.delete(); await db.open();
+  await db.library.add({ id: 1, title: "Scale", subjectId: 1, kind: "exercise", targetBpm: 100, noteVal: "quarter", createdAt: 1 });
+  await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1, tempoRule: { enabled: true, successes: 2, minConfidence: 4, increase: { kind: "fixed", value: 1, noteVal: "quarter" } } });
+  const task: Task = { id: 1, title: "Scale", subjectId: 1, itemId: 1, studyRoutineId: 1, date: today(), plan: [{ bpm: 100, noteVal: "quarter", layers: [], techniques: [] }], done: true, createdAt: 1 };
+  await db.tasks.bulkAdd([task, { ...task, id: 2, done: false }]);
+  const marks = [{ bpm: 73, noteVal: "quarter" as const, targetBpm: 100, targetNoteVal: "quarter" as const, confidence: 5, layers: [], techniques: [] }];
+  const sourceSession = { id: 1, taskId: 1, itemId: 1, subjectId: 1, date: today(), marks, createdAt: 1 };
+  await db.sessions.add(sourceSession);
+  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><BpmSuggestion task={task} sourceSession={sourceSession} /></I18nContext.Provider>);
+  await screen.findByText(/Latest result:/);
+  expect(screen.queryByText(new RegExp(`^${t("tempo.increase")}`))).not.toBeInTheDocument();
+  await act(async () => { await db.sessions.add({ ...sourceSession, id: 2, createdAt: 2 }); });
+  await screen.findByText(new RegExp(`^${t("tempo.increase")}`));
+  const review = await screen.findByRole("button", { name: t("tempo.review") });
+  expect(review.closest("details")).toHaveAttribute("open");
+  expect(review.parentElement).toHaveTextContent(new RegExp(`${t("tempo.increase")}.*74`));
+  expect(await db.tempoProgressions.count()).toBe(0);
+  expect((await db.tasks.get(2))!.plan[0].bpm).toBe(100);
+  fireEvent.click(review);
+  fireEvent.click(await screen.findByRole("button", { name: t("tempo.apply", { count: 1 }) }));
+  await screen.findByText(t("tempo.applied"));
+  expect((await db.tasks.get(2))!.plan[0]).toMatchObject({ bpm: 74, progression: { cycle: 1 } });
+  expect((await db.sessions.get(2))!.marks).toEqual(marks);
 });

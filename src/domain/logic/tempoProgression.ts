@@ -23,12 +23,30 @@ export const initialTempo = (context: TempoContext, observations: readonly Tempo
 export const targetEvidence = (state: TempoProgression, observations: readonly TempoObservation[], target: Tempo): TempoObservation | undefined => ordered(observations).filter(o => o.mark.progression?.id === state.id && qualified(o, state.context, o.mark.progression.minConfidence) && compareTempos(o.mark as Tempo, target) >= 0).at(-1);
 
 export function evaluateTempoProgression(rule: TempoProgressionRule, state: TempoProgression, observations: readonly TempoObservation[], cycleStartDate: string): TempoEvaluation {
+  return evaluate(rule, state, observations, o =>
+    o.mark.progression?.id === state.id && o.mark.progression.cycle === state.cycle && o.date >= cycleStartDate && matchesTarget(o.mark, state.tempo));
+}
+
+export function evaluateInitialProgression(rule: TempoProgressionRule, context: TempoContext, observations: readonly TempoObservation[]) {
+  const untracked = observations.filter(o => !o.mark.progression);
+  const source = initialTempo(context, untracked, rule.minConfidence);
+  if (!source) return undefined;
+  const tempo = { bpm: source.mark.bpm!, noteVal: source.mark.noteVal! };
+  // A confident performance is evidence at the starting tempo even when the plan aimed higher.
+  const evaluation = evaluate(rule, { context, tempo }, untracked, ({ mark }) =>
+    matchesTarget(mark, tempo) || (mark.confidence! >= rule.minConfidence && compareTempos(mark as Tempo, tempo) >= 0));
+  return { source, tempo, evaluation };
+}
+
+const matchesTarget = (mark: TempoObservation["mark"], tempo: Tempo) =>
+  validTempo(mark.targetBpm, mark.targetNoteVal) && compareTempos({ bpm: mark.targetBpm!, noteVal: mark.targetNoteVal! }, tempo) === 0;
+
+function evaluate(rule: TempoProgressionRule, state: Pick<TempoProgression, "context" | "tempo" | "click">, observations: readonly TempoObservation[], eligible: (observation: TempoObservation) => boolean): TempoEvaluation {
   const result: TempoEvaluation = { evaluated: 0, successes: 0, trailingSuccesses: 0, trailingFailures: 0 };
   if (!rule.enabled) return result;
   const seen = new Set<number>();
   const evaluable = ordered(observations).filter(o => {
-    const ref = o.mark.progression;
-    if (seen.has(o.sessionId) || ref?.id !== state.id || ref.cycle !== state.cycle || o.date < cycleStartDate || !qualified(o, state.context, 1) || !validTempo(o.mark.targetBpm, o.mark.targetNoteVal) || compareTempos({ bpm: o.mark.targetBpm!, noteVal: o.mark.targetNoteVal! }, state.tempo) !== 0) return false;
+    if (seen.has(o.sessionId) || !qualified(o, state.context, 1) || !eligible(o)) return false;
     seen.add(o.sessionId); return true;
   });
   const successes = evaluable.map(o => o.mark.confidence! >= rule.minConfidence && compareTempos(o.mark as Tempo, state.tempo) >= 0 && clickRank(o.mark.click) >= clickRank(state.click));

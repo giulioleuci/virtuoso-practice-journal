@@ -44,6 +44,6 @@ Absolute BPM values are integers from 1 to 400; musical comparisons use exact BP
 
 Optional rules belong to a routine or recurrence root. Contexts separate material/section, layers and techniques. Success requires the planned working tempo and minimum confidence; rules choose consecutive successes or N within the last M evaluable sessions, with optional reduction after consecutive failures. Reduction takes priority. Missing data is neutral.
 
-Initialization proposes the latest compatible qualified historical result and requires explicit confirmation. Each accepted change or effective rule edit starts a new persisted cycle. Session references preserve their original cycle and historical confidence threshold, including drafts saved later. Target evidence survives cycle changes and does not cap working tempo.
+Before the first persisted cycle, the latest qualified result in the routine or series supplies the starting tempo. Compatible historical sessions can produce a suggestion immediately. Each accepted change or effective rule edit starts a new persisted cycle. Session references preserve their original cycle and historical confidence threshold, including drafts saved later. Target evidence survives cycle changes.
 
 Every change is previewed and explicitly accepted in one transaction. Changed previews require confirmation again; studied, closed, past, source and customized activities are protected. New compatible occurrences inherit only confirmed tempos. Counts derive from sessions, never persisted counters.
