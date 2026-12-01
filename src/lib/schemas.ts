@@ -172,7 +172,7 @@ export interface StudyRoutineConfig {
 }
 
 /** Tiny helper: returns string[] of error messages (empty = valid). */
-export function flattenErrors<T>(res: z.SafeParseReturnType<unknown, T>): string[] {
+export function flattenErrors<T>(res: z.ZodSafeParseResult<T>): string[] {
   if (res.success) return [];
   return res.error.issues.map((i) => `${i.path.join(".") || "value"}: ${i.message}`);
 }

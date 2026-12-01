@@ -89,13 +89,13 @@ describe("flattenErrors", () => {
 
   it("returns 'value: message' for top-level primitive errors", () => {
     const errs = flattenErrors(bpmSchema.safeParse(0));
-    expect(errs).toContain("value: Number must be greater than or equal to 1");
+    expect(errs).toContain("value: Too small: expected number to be >=1");
   });
 
   it("returns 'field: message' for object property errors", () => {
     const schema = z.object({ title: z.string().min(5) });
     const errs = flattenErrors(schema.safeParse({ title: "abc" }));
-    expect(errs).toContain("title: String must contain at least 5 character(s)");
+    expect(errs).toContain("title: Too small: expected string to have >=5 characters");
   });
 
   it("returns 'a.b: message' for nested object errors", () => {
@@ -105,7 +105,7 @@ describe("flattenErrors", () => {
       }),
     });
     const errs = flattenErrors(schema.safeParse({ nested: { count: 0 } }));
-    expect(errs).toContain("nested.count: Number must be greater than or equal to 1");
+    expect(errs).toContain("nested.count: Too small: expected number to be >=1");
   });
 
   it("returns multiple error messages when multiple validations fail", () => {

@@ -2,7 +2,7 @@
 # build-apk.sh — Build a debug APK for Virtuoso on Linux
 #
 # Prerequisites (must be installed and on PATH before running):
-#   • Node.js 18+  (https://nodejs.org)
+#   • Node.js 20.19+ (https://nodejs.org) — `cap sync` fetches Node 22 via npx (Capacitor CLI 8 needs it)
 #   • Java JDK 21 (https://adoptium.net) — Gradle 8.14 + Capacitor 8 do not run on newer JDKs;
 #     the script picks a JDK 21 automatically (JAVA_HOME, or /usr/lib/jvm/*21*)
 #   • Android SDK with:
@@ -37,7 +37,7 @@ command -v npm   >/dev/null 2>&1 || die "npm not found. Install Node.js from htt
 
 NODE_VER=$(node -e "process.stdout.write(process.version.replace('v',''))")
 NODE_MAJOR=$(echo "$NODE_VER" | cut -d. -f1)
-[[ "$NODE_MAJOR" -ge 18 ]] || die "Node.js 18+ required (found v$NODE_VER)"
+[[ "$NODE_MAJOR" -ge 20 ]] || die "Node.js 20.19+ required (found v$NODE_VER)"
 
 # Gradle 8.14 + Capacitor 8 need JDK 21; a newer default java (e.g. 25) fails the build.
 java_major() { "$1" -version 2>&1 | awk -F'"' 'NR==1{print $2}' | cut -d. -f1; }
@@ -87,9 +87,9 @@ if [[ -f "public/icons/icon_app.png" ]]; then
   mkdir -p assets
   cp "public/icons/icon_app.png" "assets/icon-only.png"
   cp "public/icons/icon_app.png" "assets/icon.png"
-  
-  info "Generating native Android icons (using Node 22 via npx)…"
-  npx -p node@22 capacitor-assets generate --android
+
+  info "Generating native Android icons…"
+  npx capacitor-assets generate --android
   ok "Native Android icons generated"
 fi
 
