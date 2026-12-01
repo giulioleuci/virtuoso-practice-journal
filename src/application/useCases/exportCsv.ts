@@ -41,11 +41,9 @@ export function practiceCsv(sessions: Session[], from?: string, to?: string): { 
   };
 }
 
-export class ExportCsvUseCase {
-  // ponytail: two separate saves (two downloads / two share sheets on Android); zip them only if users ask.
-  async execute(from?: string, to?: string): Promise<void> {
-    const csv = practiceCsv(await sessionRepository.list(), from, to);
-    await backupFiles.save("sessioni.csv", csv.sessions);
-    await backupFiles.save("risultati.csv", csv.results);
-  }
+// ponytail: two separate saves (two downloads / two share sheets on Android); zip them only if users ask.
+export async function exportCsv(from?: string, to?: string): Promise<void> {
+  const csv = practiceCsv(await sessionRepository.list(), from, to);
+  await backupFiles.save("sessioni.csv", csv.sessions);
+  await backupFiles.save("risultati.csv", csv.results);
 }

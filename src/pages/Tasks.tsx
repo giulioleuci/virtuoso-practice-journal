@@ -7,7 +7,7 @@ import { formatDate, today } from "@/lib/date";
 import type { Lang } from "@/domain/entities/common";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
-import { NOTE_GLYPH } from "@/lib/constants";
+import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { subjectColorCss } from "@/lib/subjectColors";
 
 

@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useItem, useProfile } from "@/presentation/hooks/useEntities";
 import type { Lang } from "@/domain/entities/common";
-import type { Session } from "@/domain/entities/session";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useI18n } from "@/lib/i18n";
 import { BpmTimelineChart } from "./BpmTimelineChart";
@@ -82,7 +81,7 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
   const { t, lang } = useI18n();
   const item = useItem(itemId);
   const profile = useProfile();
-  const sessions = usePresentationRead<Session[]>("sessions.segmentHistory", [itemId]);
+  const sessions = usePresentationRead("sessions.segmentHistory", [itemId]);
 
   const isTheory = item?.kind === "theory";
 

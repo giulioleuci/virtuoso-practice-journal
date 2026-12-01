@@ -6,13 +6,11 @@ import { ChevronLeft, MessageSquareQuote } from "lucide-react";
 import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import type { SegmentMark, Subject } from "@/domain/entities/common";
-import type { LibraryItem, Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
 import { syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import type { AudioDraft } from "@/domain/entities/audio";
 import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
-import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { applicationCommands, presentationReads } from "@/lib/applicationCommands";
 import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
@@ -69,7 +67,7 @@ const markErrors = (notes: string, marks: SegmentMark[], t: ReturnType<typeof us
 
 /** Adaptive routines re-plan after a log; the outcome is reported on its own, so a planning failure never touches the saved session. */
 async function refreshRoutine(routineId: number, fromDate: string, t: ReturnType<typeof useI18n>["t"], openPlan: () => void): Promise<void> {
-  const routine = await presentationReads.read<StudyRoutine | undefined>("routines.one", [routineId]);
+  const routine = await presentationReads.read("routines.one", [routineId]);
   if (!routine || routineAdaptivity(routine) === "uniform") return;
   try {
     await applicationCommands.routines.regenerate(routine, fromDate);
@@ -181,15 +179,15 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     catch { toast.error(t("errors.couldNotSave")); }
   };
   const [showAnswers, setShowAnswers] = useState(false);
-  const subject = usePresentationRead<Subject | undefined>("subjects.one", [task.subjectId]);
-  const item = usePresentationRead<LibraryItem | undefined>("library.item", [task.itemId]);
-  const sections = usePresentationRead<Segment[]>("segments.ids", [planSegmentIds(task.plan)]);
-  const answeredCount = usePresentationRead<number>("helpRequests.answeredCount", [task.itemId]) ?? 0;
+  const subject = usePresentationRead("subjects.one", [task.subjectId]);
+  const item = usePresentationRead("library.item", [task.itemId]);
+  const sections = usePresentationRead("segments.ids", [planSegmentIds(task.plan)]);
+  const answeredCount = usePresentationRead("helpRequests.answeredCount", [task.itemId]) ?? 0;
   const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
   // Every planned section keeps a row even if the library segment was deleted; newly ticked rows start from the plan.
   const rows = planSegmentIds(orderSubtasks(task.plan, scheduledSubtaskOrder(task), sections, lang))
     .map((id) => ({ id, label: sections?.find((s) => s.id === id)?.label ?? "—" }));
-  const history = usePresentationRead<SegmentMark[]>("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), task.date]);
+  const history = usePresentationRead("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), task.date]);
   const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [m.segmentId, m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
   const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { savedId.current = await applicationCommands.sessions.log.execute(task, input); });
 
@@ -281,9 +279,9 @@ function FreeSessionForm() {
 
   const subject = subjects?.find((s) => s.id === (subjectId ?? subjects?.[0]?.id));
   const subjId = subject?.id;
-  const pieces = usePresentationRead<LibraryItem[]>("library.subject", [subjId]);
+  const pieces = usePresentationRead("library.subject", [subjId]);
   const item = pieces?.find((i) => i.id === itemId);
-  const itemSegments = usePresentationRead<Segment[]>("library.segments", [itemId]);
+  const itemSegments = usePresentationRead("library.segments", [itemId]);
   const seededSelection = useRef({ itemId, ready: restored });
   useEffect(() => {
     if (seededSelection.current.ready && seededSelection.current.itemId === itemId) return;
@@ -291,7 +289,7 @@ function FreeSessionForm() {
     seededSelection.current = { itemId, ready: true };
     update({ marks: itemSegments?.length ? [] : marksFromPlan(syncPlan([], [], item)) });
   }, [itemId, item, itemSegments, update]);
-  const history = usePresentationRead<SegmentMark[]>("sessions.lastMarks", [undefined, itemId, itemSegments?.map((s) => s.id), todayKey]);
+  const history = usePresentationRead("sessions.lastMarks", [undefined, itemId, itemSegments?.map((s) => s.id), todayKey]);
   const withHistory = (plan: ReturnType<typeof syncPlan>) => marksFromHistory(plan, new Map(history?.map((m) => [m.segmentId, m])));
   const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
   const minDate = useMemo(() => { const d = new Date(todayKey); d.setDate(d.getDate() - (profile?.lateRecoveryDays ?? 3)); return d.toISOString().slice(0, 10); }, [todayKey, profile?.lateRecoveryDays]);

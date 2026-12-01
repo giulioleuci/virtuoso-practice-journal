@@ -89,7 +89,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const [onlySelectedSegs, setOnlySelectedSegs] = useState(false);
 
   const subject = subjectId ?? subjects?.[0]?.id;
-  const library = usePresentationRead<LibraryItem[]>("library.subject", [subject]);
+  const library = usePresentationRead("library.subject", [subject]);
   const suggestedName = t("routine.suggestedName", { subject: subjects?.find((s) => s.id === subject)?.name ?? "" });
 
   const command = useMemo(

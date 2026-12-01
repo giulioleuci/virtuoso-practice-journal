@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { helpRequestsService } from "@/lib/services";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,7 @@ interface Props {
 /** Question list and composer for one library item (used in the item page and in the sheet). */
 export function ItemQuestions({ itemId, prefix = "" }: { itemId: number; prefix?: string }) {
   const { t, lang } = useI18n();
-  const reqs = usePresentationRead<HelpRequest[]>("helpRequests.item", [itemId]);
+  const reqs = usePresentationRead("helpRequests.item", [itemId]);
 
   const [draft, setDraft] = useState("");
   const [answers, setAnswers] = useState<Record<number, string>>({});

@@ -1,6 +1,4 @@
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import type { LibraryItem } from "@/domain/entities/library";
-import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { MessageSquareQuote, BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -40,9 +38,9 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
       setSaving(false);
     }
   };
-  const item = usePresentationRead<LibraryItem | undefined>("library.item", [itemId]);
+  const item = usePresentationRead("library.item", [itemId]);
   const label = itemTitle ?? item?.title ?? "";
-  const answered = usePresentationRead<HelpRequest[]>("helpRequests.answeredItem", [itemId])
+  const answered = usePresentationRead("helpRequests.answeredItem", [itemId])
     ?.slice()
     .sort((a, b) => (b.answeredAt ?? 0) - (a.answeredAt ?? 0));
 

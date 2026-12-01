@@ -8,7 +8,7 @@ import type { Task } from "@/domain/entities/task";
 import type { SessionTarget } from "@/domain/entities/session";
 import { planCovered, planSegmentIds } from "@/domain/logic/plan";
 import { now } from "@/lib/date";
-export async function buildDexieSessionSnapshot(task: SessionTarget) {
+export async function buildSessionSnapshot(task: SessionTarget) {
   const segmentIds = planSegmentIds(task.plan);
   const techniqueIds = [...new Set(task.plan.flatMap((entry) => entry.techniques))];
   const [subject, item, segments, techniques, collection] = await Promise.all([
@@ -53,7 +53,7 @@ const logTransaction = {
 export const sessionRepository = {
   list: () => db.sessions.toArray(), byTask: (taskId: number) => db.sessions.where("taskId").equals(taskId).toArray(),
   async log(task: Task, date: string, input: Omit<Session, "id" | "taskId" | "snapshot" | "createdAt">) {
-    const snapshot = await buildDexieSessionSnapshot(task);
+    const snapshot = await buildSessionSnapshot(task);
     return this.transaction(tx => tx.createSession({ taskId: task.id!,...sessionContext(task),...input,date,snapshot,createdAt: now() }));
   },
   async update(id: number, patch: Partial<Session>) {
@@ -65,7 +65,7 @@ export const sessionRepository = {
     });
   },
   remove: async (id: number) => { await db.sessions.delete(id); },
-  buildSnapshot: buildDexieSessionSnapshot,
+  buildSnapshot: buildSessionSnapshot,
   transaction<T>(operation: (transaction: typeof logTransaction) => Promise<T>) {
     return db.transaction("rw", [db.tasks, db.sessions, db.helpRequests, db.recordings, db.tempoProgressions], async () => await operation(logTransaction));
   },

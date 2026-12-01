@@ -1,7 +1,7 @@
 import { db } from "@/infrastructure/dexie/db";
 import { audioDb } from "@/infrastructure/dexie/audioDb";
 import { addDays, dayKey } from "./date";
-import { buildSessionSnapshot } from "./domain/snapshots";
+import { buildSessionSnapshot } from "@/infrastructure/repositories/dexie/sessionRepository";
 import { sessionContext } from "@/domain/logic/sessionContext";
 import { sessionTempoIndexes, type Session } from "@/domain/entities/session";
 import type { SegmentMark } from "@/domain/entities/common";

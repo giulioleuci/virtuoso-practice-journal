@@ -4,7 +4,8 @@ import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { NoteVal, SegmentEntry, SegmentMark } from "@/domain/entities/common";
 import { sessionContext } from "@/domain/logic/sessionContext";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
-import { buildSessionSnapshot, buildLessonSnapshot } from "./domain/snapshots";
+import { buildSessionSnapshot } from "@/infrastructure/repositories/dexie/sessionRepository";
+import { buildLessonSnapshot } from "@/infrastructure/repositories/dexie/lessonRepository";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { lessonsService } from "./services";
 import { dayKey, parseDayKey, addDays } from "./date";
@@ -724,7 +725,7 @@ targetBpm: 84, noteVal: "quarter",
     if (historicalTask?.id === undefined) throw new Error("Missing Hanon fixture history");
     const historicalPlan = hanonPlan.map(entry => ({ ...entry }));
     await db.tasks.update(historicalTask.id, { recurrenceTaskId: hanonTpl, plan: historicalPlan });
-    const snapshot = await buildSessionSnapshot({ ...historicalTask, recurrenceTaskId: hanonTpl, plan: historicalPlan });
+    const snapshot = await buildSessionSnapshot({ ...historicalTask, plan: historicalPlan });
     await db.sessions.where("taskId").equals(historicalTask.id).modify({
       marks: historicalPlan.map((entry): SegmentMark => ({ ...entry, targetBpm: 104, targetNoteVal: "sixteenth", confidence: age === 2 ? 4 : 5 })),
       snapshot,

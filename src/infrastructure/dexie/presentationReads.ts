@@ -1,11 +1,10 @@
 import { latestMarks } from "@/domain/logic/plan";
-import { convertTempo } from "@/domain/logic/tempo";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
+import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
+import type { Session } from "@/domain/entities/session";
 import Dexie from "dexie";
 import { isPerformable } from "@/domain/logic/repertoireReview";
-import { topBpm, topMark } from "@/domain/logic/sessionMetrics";
-import type { Assignment } from "@/domain/entities/lesson";
 import { db } from "./db";
 
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
@@ -26,116 +25,103 @@ function ensureMutationHook() {
   });
 }
 
-/** Dexie implementation of named presentation read DTO operations. */
+/** Named live reads; a missing id/date argument yields an empty result instead of a Dexie key error. */
+const reads = {
+  "tempo.progression": (owner: TempoOwner, context: TempoContext) => new TempoProgressionUseCase().view(owner, context),
+  "subjects.active": () => db.subjects.filter(active).toArray(),
+  "subjects.one": async (id?: number) => id === undefined ? undefined : db.subjects.get(id),
+  "techniques.active": () => db.techniques.filter(active).toArray(),
+  "library.active": () => db.library.filter(active).toArray(),
+  "library.performable": () => db.library.filter(row => active(row) && isPerformable(row.kind)).toArray(),
+  "repertoire.active": () => db.library.filter((row) => active(row) && isPerformable(row.kind) && !!row.inRepertoire).toArray(),
+  "library.byKind": async (kind?: LibraryKind) => kind ? db.library.where("kind").equals(kind).filter(active).toArray() : [],
+  "library.item": async (id?: number) => id === undefined ? undefined : db.library.get(id),
+  "library.segments": async (itemId?: number) => itemId === undefined ? [] : db.segments.where("itemId").equals(itemId).filter(active).sortBy("position"),
+  "library.subject": async (subjectId?: number) => subjectId === undefined ? [] : db.library.where("subjectId").equals(subjectId).filter(active).toArray(),
+  "segments.active": () => db.segments.filter(active).toArray(),
+  "segments.ids": async (ids: readonly number[]) => ids?.length ? db.segments.where("id").anyOf(ids.filter((id) => typeof id === "number")).toArray() : [],
+  "performances.active": () => db.performances.filter(active).toArray(),
+  "performances.links": () => db.performanceItems.toArray(),
+  "tasks.active": () => db.tasks.filter(active).toArray(),
+  "tasks.all": () => db.tasks.toArray(),
+  "tasks.one": async (id?: number) => id === undefined ? null : (await db.tasks.get(id)) ?? null,
+  "tasks.item": async (itemId?: number) => itemId === undefined ? [] : db.tasks.where("itemId").equals(itemId).toArray(),
+  "tasks.range": async (from?: string, to?: string) => from && to ? db.tasks.where("date").between(from, to, true, true).filter(active).toArray() : [],
+  "tasks.diaryDate": async (date?: string) => {
+    if (!date) return { tasks: [], sessionsByTask: {} as Record<number, Session[]> };
+    const tasks = await db.tasks.where("date").equals(date).filter(active).toArray();
+    const ids = tasks.flatMap((task) => task.id === undefined ? [] : [task.id]);
+    const sessions = ids.length ? await db.sessions.where("taskId").anyOf(ids).toArray() : [];
+    const sessionsByTask: Record<number, Session[]> = {};
+    for (const session of sessions) if (session.taskId !== undefined) (sessionsByTask[session.taskId] ??= []).push(session);
+    return { tasks, sessionsByTask };
+  },
+  "tasks.carryover": async (from?: string, to?: string) => from && to
+    ? db.tasks.where("date").between(from, to, true, false).filter((task) => active(task) && !task.done && !task.skipped).toArray()
+    : [],
+  "tasks.ignored": async (from?: string, to?: string) => from && to
+    ? db.tasks.where("date").between(from, to, true, false).filter((task) => active(task) && !!task.skipped && !task.done).toArray()
+    : [],
+  "sessions.all": () => db.sessions.toArray(),
+  "sessions.range": (from?: string, to?: string) => {
+    if (from && to) return db.sessions.where("date").between(from, to, true, true).toArray();
+    if (from) return db.sessions.where("date").aboveOrEqual(from).toArray();
+    if (to) return db.sessions.where("date").belowOrEqual(to).toArray();
+    return db.sessions.toArray();
+  },
+  "sessions.lastForTask": async (taskId?: number, itemId?: number, before?: string) => {
+    if (!before) return null;
+    const rows = itemId !== undefined ? db.sessions.where("itemId").equals(itemId) : taskId !== undefined ? db.sessions.where("taskId").equals(taskId) : null;
+    const sessions = rows ? await rows.and((session) => session.date < before).sortBy("date") : [];
+    return sessions.at(-1) ?? null;
+  },
+  // Newest earlier mark per section across every session that touched it: routines draw different sections each day, so the last session of an item rarely holds them all.
+  "sessions.lastMarks": async (taskId: number | undefined, itemId: number | undefined, segmentIds: readonly number[] | undefined, before: string) => {
+    if (!before) return [];
+    const ids = segmentIds ?? [];
+    const found = await Promise.all([
+      taskId !== undefined ? db.sessions.where("taskId").equals(taskId).toArray() : [],
+      itemId !== undefined ? db.sessions.where("itemId").equals(itemId).toArray() : [],
+      ids.length ? db.sessions.where("tempoSegmentIds").anyOf(ids).toArray() : [],
+    ]);
+    return [...latestMarks([...new Map(found.flat().map((s) => [s.id, s])).values()].filter((s) => s.date < before)).values()];
+  },
+  "sessions.segmentHistory": async (itemId?: number) => itemId === undefined ? [] : db.sessions.where("itemId").equals(itemId).toArray(),
+  "recordings.session": async (sessionId?: number) => sessionId === undefined ? [] : db.recordings.where("sessionId").equals(sessionId).toArray(),
+  "recordings.item": async (itemId?: number) => {
+    if (itemId === undefined) return [];
+    const ids = await db.sessions.where("itemId").equals(itemId).primaryKeys();
+    return ids.length ? db.recordings.where("sessionId").anyOf(ids).toArray() : [];
+  },
+  "profile.current": async () => (await db.profile.get("me")) ?? null,
+  "routines.active": () => db.studyRoutines.filter(active).toArray(),
+  "routines.one": async (id?: number) => id === undefined ? null : (await db.studyRoutines.get(id)) ?? null,
+  "recurrences.active": () => db.recurrences.filter(active).toArray(),
+  "lessons.all": () => db.lessons.orderBy("date").reverse().toArray(),
+  "assignments.all": () => db.assignments.toArray(),
+  "assignments.lesson": async (lessonId?: number) => lessonId === undefined ? [] : db.assignments.where("lessonId").equals(lessonId).toArray(),
+  "helpRequests.all": () => db.helpRequests.toArray(),
+  "helpRequests.openCount": () => db.helpRequests.filter((request) => !request.resolved).count(),
+  "helpRequests.item": async (itemId?: number) => itemId === undefined ? [] : db.helpRequests.where("itemId").equals(itemId).toArray(),
+  "helpRequests.answeredItem": async (itemId?: number) => itemId === undefined ? [] : db.helpRequests.where("itemId").equals(itemId).filter((request) => !!request.answer).toArray(),
+  "helpRequests.answeredCount": async (itemId?: number) => itemId === undefined ? 0 : db.helpRequests.where("itemId").equals(itemId).filter((request) => !!request.answer).count(),
+  "helpRequests.answeredItemIds": async () => new Set((await db.helpRequests.filter((request) => !!request.answer && !!request.itemId).toArray()).map((request) => request.itemId!)),
+  "collections.active": (kind?: CollectionKind) => db.collections.filter((row) => active(row) && (!kind || row.kind === kind)).toArray(),
+  "collections.all": () => db.collections.toArray(),
+  "collections.one": async (id?: number) => id === undefined ? undefined : db.collections.get(id),
+  "collections.items": async (collectionId?: number) => collectionId === undefined ? [] : db.collectionItems.where("collectionId").equals(collectionId).sortBy("position"),
+  "collectionLinks.all": () => db.collectionItems.toArray(),
+  "collectionLinks.item": async (itemId?: number) => itemId === undefined ? [] : db.collectionItems.where("itemId").equals(itemId).toArray(),
+};
+
+type Reads = typeof reads;
+export type ReadOperation = keyof Reads;
+export type ReadParameters<K extends ReadOperation> = Parameters<Reads[K]>;
+export type ReadResult<K extends ReadOperation> = Awaited<ReturnType<Reads[K]>>;
+
 export const presentationReads = {
-  async read<T>(operation: string, parameters: readonly unknown[] = []): Promise<T> {
-    const [first, second] = parameters;
-    switch (operation) {
-      case "tempo.progression": return new TempoProgressionUseCase().view(first as TempoOwner, second as TempoContext) as Promise<T>;
-      case "subjects.active": return db.subjects.filter(active).toArray() as unknown as Promise<T>;
-      case "techniques.active": return db.techniques.filter(active).toArray() as unknown as Promise<T>;
-      case "library.active": return db.library.filter(active).toArray() as unknown as Promise<T>;
-      case "library.performable": return db.library.filter(row => active(row) && isPerformable(row.kind)).toArray() as unknown as Promise<T>;
-      case "repertoire.active": return db.library.filter((row) => active(row) && isPerformable(row.kind) && !!row.inRepertoire).toArray() as unknown as Promise<T>;
-      case "performances.active": return db.performances.filter(active).toArray() as unknown as Promise<T>;
-      case "performances.links": return db.performanceItems.toArray() as unknown as Promise<T>;
-      case "library.byKind": return (typeof first === "string" ? db.library.where("kind").equals(first).filter(active).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "library.item": return (typeof first === "number" ? db.library.get(first) : Promise.resolve(undefined)) as unknown as Promise<T>;
-      case "library.segments": return (typeof first === "number" ? db.segments.where("itemId").equals(first).filter(active).sortBy("position") : Promise.resolve([])) as unknown as Promise<T>;
-      case "segments.active": return db.segments.filter(active).toArray() as unknown as Promise<T>;
-      case "tasks.active": return db.tasks.filter(active).toArray() as unknown as Promise<T>;
-      case "tasks.all": return db.tasks.toArray() as unknown as Promise<T>;
-      case "tasks.item": return (typeof first === "number" ? db.tasks.where("itemId").equals(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "tasks.date": return (typeof first === "string" ? db.tasks.where("date").equals(first).filter(active).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "tasks.range": return (typeof first === "string" && typeof second === "string" ? db.tasks.where("date").between(first, second, true, true).filter(active).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "tasks.one": return (typeof first === "number" ? db.tasks.get(first).then((task) => task ?? null) : Promise.resolve(null)) as unknown as Promise<T>;
-      case "tasks.diaryDate": return (async () => {
-        if (typeof first !== "string") return { tasks: [], sessionsByTask: {} };
-        const tasks = await db.tasks.where("date").equals(first).filter(active).toArray();
-        const ids = tasks.flatMap((task) => task.id === undefined ? [] : [task.id]);
-        const sessions = ids.length ? await db.sessions.where("taskId").anyOf(ids).toArray() : [];
-        const sessionsByTask: Record<number, typeof sessions> = {};
-        for (const session of sessions) if (session.taskId !== undefined) (sessionsByTask[session.taskId] ??= []).push(session);
-        return { tasks, sessionsByTask };
-      })() as unknown as Promise<T>;
-      case "tasks.carryover": return (typeof first === "string" && typeof second === "string"
-        ? db.tasks.where("date").between(first, second, true, false).filter((task) => active(task) && !task.done && !task.skipped).toArray()
-        : Promise.resolve([])) as unknown as Promise<T>;
-      case "tasks.ignored": return (typeof first === "string" && typeof second === "string"
-        ? db.tasks.where("date").between(first, second, true, false).filter((task) => active(task) && !!task.skipped && !task.done).toArray()
-        : Promise.resolve([])) as unknown as Promise<T>;
-      case "sessions.all": return db.sessions.toArray() as unknown as Promise<T>;
-      case "sessions.range": return (async () => {
-        if (typeof first === "string" && typeof second === "string") return db.sessions.where("date").between(first, second, true, true).toArray();
-        if (typeof first === "string") return db.sessions.where("date").aboveOrEqual(first).toArray();
-        if (typeof second === "string") return db.sessions.where("date").belowOrEqual(second).toArray();
-        return db.sessions.toArray();
-      })() as unknown as Promise<T>;
-      case "sessions.lastForTask": return (async () => {
-        const [taskId, itemId, before] = parameters;
-        if (typeof before !== "string") return null;
-        const rows = typeof itemId === "number" ? db.sessions.where("itemId").equals(itemId) : typeof taskId === "number" ? db.sessions.where("taskId").equals(taskId) : null;
-        const sessions = rows ? await rows.and((session) => session.date < before).sortBy("date") : [];
-        return sessions.at(-1) ?? null;
-      })() as unknown as Promise<T>;
-      // Newest earlier mark per section across every session that touched it: routines draw different sections each day, so the last session of an item rarely holds them all.
-      case "sessions.lastMarks": return (async () => {
-        const [taskId, itemId, segmentIds, before] = parameters;
-        if (typeof before !== "string") return [];
-        const ids = Array.isArray(segmentIds) ? segmentIds as number[] : [];
-        const found = await Promise.all([
-          typeof taskId === "number" ? db.sessions.where("taskId").equals(taskId).toArray() : [],
-          typeof itemId === "number" ? db.sessions.where("itemId").equals(itemId).toArray() : [],
-          ids.length ? db.sessions.where("tempoSegmentIds").anyOf(ids).toArray() : [],
-        ]);
-        return [...latestMarks([...new Map(found.flat().map((s) => [s.id, s])).values()].filter((s) => s.date < before)).values()];
-      })() as unknown as Promise<T>;
-      case "sessions.recentBpms": return (async () => {
-        const [itemId, before] = parameters;
-        if (typeof itemId !== "number" || typeof before !== "string") return [];
-        const sessions = await db.sessions.where("itemId").equals(itemId).and((session) => session.date < before && topBpm(session.marks) !== undefined).sortBy("date");
-        const recent = sessions.slice(-3);
-        return recent.flatMap(session => { const mark=topMark(session.marks); return mark?.bpm !== undefined && mark.noteVal ? [convertTempo({ bpm: mark.bpm,noteVal: mark.noteVal },"quarter")] : []; });
-      })() as unknown as Promise<T>;
-      case "sessions.segmentHistory": return (typeof first === "number" ? db.sessions.where("itemId").equals(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "recordings.session": return (typeof first === "number" ? db.recordings.where("sessionId").equals(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "recordings.item": return (async () => {
-        if (typeof first !== "number") return [];
-        const ids = await db.sessions.where("itemId").equals(first).primaryKeys();
-        return ids.length ? db.recordings.where("sessionId").anyOf(ids).toArray() : [];
-      })() as unknown as Promise<T>;
-      case "subjects.one": return (typeof first === "number" ? db.subjects.get(first) : Promise.resolve(undefined)) as unknown as Promise<T>;
-      case "subjects.isTheory": return (typeof first === "number" ? db.subjects.get(first).then((subject) => subject?.type === "theory") : Promise.resolve(false)) as unknown as Promise<T>;
-      case "profile.current": return db.profile.get("me").then((profile) => profile ?? null) as unknown as Promise<T>;
-      case "routines.active": return db.studyRoutines.filter(active).toArray() as unknown as Promise<T>;
-      case "recurrences.active": return db.recurrences.filter(active).toArray() as unknown as Promise<T>;
-      case "assignments.pending": return db.assignments.filter((assignment) => !assignment.taskIds.length && !assignment.ignored).toArray() as unknown as Promise<T>;
-      case "helpRequests.answeredCount": return (typeof first === "number" ? db.helpRequests.where("itemId").equals(first).filter((request) => !!request.answer).count() : Promise.resolve(0)) as unknown as Promise<T>;
-      case "helpRequests.item": return (typeof first === "number" ? db.helpRequests.where("itemId").equals(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "helpRequests.answeredItem": return (typeof first === "number" ? db.helpRequests.where("itemId").equals(first).filter((request) => !!request.answer).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "helpRequests.answeredItemIds": return db.helpRequests.filter((request) => !!request.answer && !!request.itemId).toArray().then((requests) => new Set(requests.map((request) => request.itemId!))) as unknown as Promise<T>;
-      case "lessons.all": return db.lessons.orderBy("date").reverse().toArray() as unknown as Promise<T>;
-      case "assignments.all": return db.assignments.toArray() as unknown as Promise<T>;
-      case "assignments.lesson": return (typeof first === "number" ? db.assignments.where("lessonId").equals(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "helpRequests.all": return db.helpRequests.toArray() as unknown as Promise<T>;
-      case "helpRequests.openCount": return db.helpRequests.filter((request) => !request.resolved).count() as unknown as Promise<T>;
-      case "collections.active": return db.collections.filter((row) => active(row) && (!first || row.kind === first)).toArray() as unknown as Promise<T>;
-      case "collections.all": return db.collections.toArray() as unknown as Promise<T>;
-      case "collections.items": return (typeof first === "number" ? db.collectionItems.where("collectionId").equals(first).sortBy("position") : Promise.resolve([])) as unknown as Promise<T>;
-      case "collections.one": return (typeof first === "number" ? db.collections.get(first) : Promise.resolve(undefined)) as unknown as Promise<T>;
-      case "collectionLinks.all": return db.collectionItems.toArray() as unknown as Promise<T>;
-      case "collectionLinks.item": return (typeof first === "number" ? db.collectionItems.where("itemId").equals(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "segments.ids": return (Array.isArray(first) && first.every((id) => typeof id === "number") ? db.segments.where("id").anyOf(first).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "library.subject": return (typeof first === "number" ? db.library.where("subjectId").equals(first).filter(active).toArray() : Promise.resolve([])) as unknown as Promise<T>;
-      case "routines.one": return (typeof first === "number" ? db.studyRoutines.get(first).then((routine) => routine ?? null) : Promise.resolve(null)) as unknown as Promise<T>;
-      default: throw new Error(`Unknown presentation read operation: ${operation}`);
-    }
-  },
-  assignmentsForLesson(lessonId?: number): Promise<Assignment[]> {
-    return this.read("assignments.lesson", [lessonId]);
-  },
-  openHelpRequestCount(): Promise<number> {
-    return this.read("helpRequests.openCount");
+  read<K extends ReadOperation>(operation: K, parameters?: ReadParameters<K>): Promise<ReadResult<K>> {
+    return (reads[operation] as (...args: unknown[]) => Promise<ReadResult<K>>)(...(parameters ?? []));
   },
   subscribe(listener: () => void) {
     // One shared, lightweight mutation listener instead of re-reading every table per hook.

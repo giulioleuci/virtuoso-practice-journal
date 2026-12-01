@@ -4,10 +4,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
-import { RATING_KEYS, type SegmentMark, type Subject } from "@/domain/entities/common";
-import type { LibraryItem } from "@/domain/entities/library";
-import type { Recording, Session } from "@/domain/entities/session";
-import type { Task } from "@/domain/entities/task";
+import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
+import type { Session } from "@/domain/entities/session";
 import { emptyEntry } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { formatDate } from "@/lib/date";
@@ -55,12 +53,12 @@ function EmptyStateNotFound() {
 function SessionView({ session, latest }: { session: Session; latest: boolean }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const task = usePresentationRead<Task | undefined>("tasks.one", [session.taskId]);
-  const item = usePresentationRead<LibraryItem | undefined>("library.item", [session.itemId]);
-  const subject = usePresentationRead<Subject | undefined>("subjects.one", [session.subjectId]);
+  const task = usePresentationRead("tasks.one", [session.taskId]);
+  const item = usePresentationRead("library.item", [session.itemId]);
+  const subject = usePresentationRead("subjects.one", [session.subjectId]);
   const techniques = useTechniques();
-  const recordings = usePresentationRead<Recording[]>("recordings.session", [session.id]) ?? [];
-  const sameContent = usePresentationRead<Recording[]>("recordings.item", [session.itemId]) ?? [];
+  const recordings = usePresentationRead("recordings.session", [session.id]) ?? [];
+  const sameContent = usePresentationRead("recordings.item", [session.itemId]) ?? [];
   const others = sameContent.filter((r) => r.sessionId !== session.id);
   const isTheory = subject?.type === "theory";
 

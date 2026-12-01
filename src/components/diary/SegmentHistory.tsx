@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import type { NoteVal } from "@/domain/entities/common";
-import type { Session } from "@/domain/entities/session";
 import { formatDate } from "@/lib/date";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -19,7 +18,7 @@ import { SectionHeader } from "@/components/shared/SectionHeader";
 export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: { itemId: number; segmentId: number; targetBpm?: number; targetNoteVal?: NoteVal }) {
   const { t, lang } = useI18n();
   const techniques = useTechniques();
-  const all = usePresentationRead<Session[]>("sessions.segmentHistory", [itemId]);
+  const all = usePresentationRead("sessions.segmentHistory", [itemId]);
   const sessions = useMemo(
     () => (all ?? []).filter((s) => s.marks.some((m) => m.segmentId === segmentId)).sort((a, b) => b.date.localeCompare(a.date)),
     [all, segmentId],

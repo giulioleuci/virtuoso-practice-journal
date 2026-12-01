@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { SegmentMark } from "@/domain/entities/common";
-import type { Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
 import { confidenceLabel, sessionLabel, tempoLabel } from "@/lib/format";
@@ -37,7 +36,7 @@ export function LastSessionStrip({ task, compact = false, onRestart }: Props) {
   const { t } = useI18n();
   const todayKey = today();
 
-  const lastSession = usePresentationRead<Session | null>("sessions.lastForTask", [task.id, task.itemId, todayKey]);
+  const lastSession = usePresentationRead("sessions.lastForTask", [task.id, task.itemId, todayKey]);
   const segmentBreakdown = useMemo(() => {
     const segs = lastSession?.snapshot?.segments;
     if (!segs?.length || !lastSession) return null;

@@ -3,7 +3,6 @@ import { useActiveTasks, useAssignments, useSessions, useStudyRoutines, useSubje
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { Task } from "@/domain/entities/task";
-import type { Session } from "@/domain/entities/session";
 import type { Profile } from "@/domain/entities/profile";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
@@ -66,7 +65,7 @@ export default function Diary() {
   const isToday = date === todayKey;
   const selectDay = (d: string) => setParams(d === todayKey ? {} : { date: d }, { replace: true });
 
-  const diary = usePresentationRead<{ tasks: Task[]; sessionsByTask: Record<number, Session[]> }>("tasks.diaryDate", [date]);
+  const diary = usePresentationRead("tasks.diaryDate", [date]);
   const { tasks, sessionsByTask } = diary ?? { tasks: undefined, sessionsByTask: {} };
   // Same rule as the nav badge and Lessons: homework whose tasks were all deleted is pending again.
   const pendingCount = assignmentsToPlan(useAssignments(), useActiveTasks()).length;
@@ -90,7 +89,7 @@ export default function Diary() {
   }, [studyRoutines]);
 
   // Today's lessons from recurrences (with the matching slot for the day)
-  const recurrences = usePresentationRead<LessonRecurrence[]>("recurrences.active");
+  const recurrences = usePresentationRead("recurrences.active");
   const todayLessons = useMemo(() => {
     const out: { rec: LessonRecurrence; slot: ReturnType<typeof slotForDate> }[] = [];
     for (const r of recurrences ?? []) {
@@ -114,7 +113,7 @@ export default function Diary() {
     return dayKey(d);
   }, [carryoverDays]);
 
-  const carryoverTasksRaw = usePresentationRead<Task[]>("tasks.carryover", [carryoverFrom, todayKey]);
+  const carryoverTasksRaw = usePresentationRead("tasks.carryover", [carryoverFrom, todayKey]);
   const carryoverTasks = useMemo(() => carryoverTasksRaw ? [...carryoverTasksRaw].sort((a, b) => b.date.localeCompare(a.date)) : carryoverTasksRaw, [carryoverTasksRaw]);
 
   const [practiceTask, setPracticeTask] = useState<Task | null>(null);
@@ -127,7 +126,7 @@ export default function Diary() {
     setParams((p) => { p.delete("practice"); return p; }, { replace: true });
   }, [requested, setParams]);
   const [answersFor, setAnswersFor] = useState<{ itemId: number; title: string } | null>(null);
-  const answeredItemIds = usePresentationRead<Set<number>>("helpRequests.answeredItemIds") ?? new Set<number>();
+  const answeredItemIds = usePresentationRead("helpRequests.answeredItemIds") ?? new Set<number>();
   const [confirmUncomplete, setConfirmUncomplete] = useState<Task | null>(null);
   const [carryPage, setCarryPage] = useState(0);
   const [selectedCarryIds, setSelectedCarryIds] = useState<number[]>([]);
@@ -142,7 +141,7 @@ export default function Diary() {
   const CARRY_PAGE_SIZE = 4;
   const IGNORED_PAGE_SIZE = 5;
 
-  const ignoredTasks = usePresentationRead<Task[]>("tasks.ignored", [carryoverFrom, todayKey]);
+  const ignoredTasks = usePresentationRead("tasks.ignored", [carryoverFrom, todayKey]);
 
   const doneCount = tasks?.filter((x) => x.done).length ?? 0;
   const totalCount = tasks?.length ?? 0;

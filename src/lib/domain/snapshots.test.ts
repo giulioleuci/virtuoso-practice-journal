@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "@/infrastructure/dexie/db";
-import { buildSessionSnapshot, buildLessonSnapshot } from "./snapshots";
+import { buildSessionSnapshot } from "@/infrastructure/repositories/dexie/sessionRepository";
+import { buildLessonSnapshot } from "@/infrastructure/repositories/dexie/lessonRepository";
 import { LogSessionUseCase } from "@/application/useCases/logSession";
 import { marksFromPlan } from "@/domain/logic/plan";
 import { practiceCsv } from "@/application/useCases/exportCsv";
@@ -36,9 +37,8 @@ describe("buildSessionSnapshot", () => {
     const tech = (await db.techniques.add({ subjectId, name: "Spiccato", createdAt: 5 })) as number;
 
     const snap = await buildSessionSnapshot({
-      title: "Caprice", date: "2025-01-01", subjectId, itemId,
+      title: "Caprice", subjectId, itemId,
       plan: [seg1, seg2].map((segmentId) => ({ segmentId, bpm: 120, noteVal: "eighth" as const, layers: ["slow"], techniques: [tech] })),
-      done: false, createdAt: 0,
     });
 
     expect(snap.subjectName).toBe("Violin");
@@ -50,8 +50,8 @@ describe("buildSessionSnapshot", () => {
 
   it("falls back to em-dash when subject is missing", async () => {
     const snap = await buildSessionSnapshot({
-      title: "Mystery", date: "2025-01-01", subjectId: 9999,
-      plan: [], done: false, createdAt: 0,
+      title: "Mystery", subjectId: 9999,
+      plan: [],
     });
     expect(snap.subjectName).toBe("—");
     expect(snap.itemTitle).toBeUndefined();
@@ -64,8 +64,8 @@ describe("buildSessionSnapshot", () => {
       kind: "collection", name: "Études Op. 10", createdAt: 1, updatedAt: 1,
     })) as number;
     const snap = await buildSessionSnapshot({
-      title: "Op. 10 No. 1", date: "2025-01-01", subjectId, collectionId,
-      plan: [], done: false, createdAt: 0,
+      title: "Op. 10 No. 1", subjectId, collectionId,
+      plan: [],
     });
     expect(snap.collectionName).toBe("Études Op. 10");
   });

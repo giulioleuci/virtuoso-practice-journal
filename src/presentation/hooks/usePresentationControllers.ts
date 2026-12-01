@@ -25,30 +25,5 @@ export function useSessionSubmission<Input>(command: Command<Input>) {
     }
   }, [command]);
 
-  const reset = useCallback(() => setError(null), []);
-  return { submitting, error, submit, reset };
-}
-
-export function useBackupCommands(commands: { exportBackup: () => Promise<unknown>; importBackup: () => Promise<unknown> }) {
-  const [progress, setProgress] = useState<"idle" | "exporting" | "importing">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async (progress: "exporting" | "importing", command: () => Promise<unknown>) => {
-    setProgress(progress);
-    setError(null);
-    try {
-      return { ok: true as const, value: await command() };
-    } catch (error) {
-      const message = messageOf(error);
-      setError(message);
-      return { ok: false as const, error: message };
-    } finally {
-      setProgress("idle");
-    }
-  }, []);
-  return {
-    progress,
-    error,
-    exportBackup: useCallback(() => run("exporting", commands.exportBackup), [commands.exportBackup, run]),
-    importBackup: useCallback(() => run("importing", commands.importBackup), [commands.importBackup, run]),
-  };
+  return { submitting, error, submit };
 }

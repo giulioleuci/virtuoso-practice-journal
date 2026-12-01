@@ -19,7 +19,7 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const tasks = useActiveTasks();
-  const routines = usePresentationRead<import("@/domain/entities/studyRoutine").StudyRoutine[]>("routines.active");
+  const routines = usePresentationRead("routines.active");
   const [picked, setPicked] = useState<(number | undefined)[] | null>(null);
   const [extras, setExtras] = useState(false);
   const next = useMemo(() => followUpTasks(

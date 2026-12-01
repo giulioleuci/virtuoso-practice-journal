@@ -1,7 +1,6 @@
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { useTasksByItem } from "@/presentation/hooks/useEntities";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import type { Session } from "@/domain/entities/session";
 import { useMemo } from "react";
 import { convertTempo } from "@/domain/logic/tempo";
 import { topMark } from "@/domain/logic/sessionMetrics";
@@ -19,7 +18,7 @@ interface Props {
 export function BpmSparkline({ itemId, weeks = 8 }: Props) {
   const { t } = useI18n();
   const tasks = useTasksByItem(itemId);
-  const sessions = usePresentationRead<Session[]>("sessions.segmentHistory", [itemId]);
+  const sessions = usePresentationRead("sessions.segmentHistory", [itemId]);
 
   const { points, max, min } = useMemo(() => {
     const today = new Date();

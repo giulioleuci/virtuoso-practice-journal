@@ -13,7 +13,7 @@ interface Props {
 
 export function StatsDashboard({ from, to, sessions: sessionsProp }: Props = {}) {
   const { t, lang } = useI18n();
-  const liveSessions = usePresentationRead<Session[]>("sessions.all");
+  const liveSessions = usePresentationRead("sessions.all");
   const sessions = sessionsProp ?? liveSessions;
   const hasRange = !!(from || to);
   const { daily, spark, heatmap, totalWeek, rangeCount } = useMemo(() => {

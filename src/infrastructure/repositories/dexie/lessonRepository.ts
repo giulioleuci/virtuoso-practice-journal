@@ -1,7 +1,7 @@
 import { db } from "@/infrastructure/dexie/db";
 import { lessonNotes, type Assignment, type Lesson, type LessonNote, type LessonRecurrence } from "@/domain/entities/lesson";
 import { now } from "@/lib/date";
-export async function buildDexieLessonSnapshot(subjectId: number, recurrence: LessonRecurrence | null | undefined, piecePlayedIds: number[] = []) { const [subject, pieces] = await Promise.all([db.subjects.get(subjectId), piecePlayedIds.length ? db.library.where("id").anyOf(piecePlayedIds).toArray() : []]); return { snapshot: { subjectName: subject?.name ?? "—", teacher: recurrence?.teacher, frequency: recurrence?.schedules?.[0]?.frequency }, piecesPlayedTitles: pieces.map((piece) => piece.title) }; }
+export async function buildLessonSnapshot(subjectId: number, recurrence?: LessonRecurrence | null, piecePlayedIds: number[] = []) { const [subject, pieces] = await Promise.all([db.subjects.get(subjectId), piecePlayedIds.length ? db.library.where("id").anyOf(piecePlayedIds).toArray() : []]); return { snapshot: { subjectName: subject?.name ?? "—", teacher: recurrence?.teacher, frequency: recurrence?.schedules?.[0]?.frequency }, piecesPlayedTitles: pieces.map((piece) => piece.title) }; }
 const findSlot = (subjectId: number, recurrenceId: number | undefined, date: string) => db.lessons.where("date").equals(date).and((lesson) => lesson.subjectId === subjectId && lesson.recurrenceId === recurrenceId).first();
 export const lessonRepository = {
   list: () => db.lessons.toArray(), get: (id: number) => db.lessons.get(id), listRecurrences: () => db.recurrences.toArray(),
@@ -10,7 +10,7 @@ export const lessonRepository = {
     return db.transaction("rw", db.lessons, db.subjects, db.library, async () => {
       const existing = await findSlot(subjectId, recurrence?.id, date);
       if (existing) return existing.id!;
-      const { snapshot, piecesPlayedTitles } = await buildDexieLessonSnapshot(subjectId, recurrence);
+      const { snapshot, piecesPlayedTitles } = await buildLessonSnapshot(subjectId, recurrence);
       return db.lessons.add({ recurrenceId: recurrence?.id, subjectId, date, piecesPlayed: [], snapshot, piecesPlayedTitles, createdAt: now() }) as Promise<number>;
     });
   },

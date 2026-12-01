@@ -9,7 +9,7 @@ import { PracticeMode } from "./PracticeMode";
 import { today } from "@/lib/date";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
 import type { Task } from "@/domain/entities/task";
-import { NOTE_GLYPH } from "@/lib/constants";
+import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
 it("shows each subtask's last safety and its own BPM suggestion", async () => {

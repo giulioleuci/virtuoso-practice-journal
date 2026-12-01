@@ -6,7 +6,6 @@ import { seedGuitarSampleData } from "./sampleDataGuitar";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { presentationReads } from "@/infrastructure/dexie/presentationReads";
-import type { Session } from "@/domain/entities/session";
 
 describe("study sample data", () => {
   it("seeds the requested guitar technique sections and harmony topics", async () => {
@@ -96,7 +95,7 @@ describe("study sample data", () => {
       expect(study).toBeDefined();
       expect(await db.performanceItems.where("itemId").equals(study.id!).count()).toBeGreaterThan(0);
       expect(links.filter(link => link.itemId === study.id).length).toBeGreaterThan(1);
-      const history = await presentationReads.read<Session[]>("sessions.segmentHistory", [study.id]);
+      const history = await presentationReads.read("sessions.segmentHistory", [study.id]);
       expect(history.length).toBeGreaterThan(0);
       expect(new Set(history.map(s => s.id)).size).toBe(history.length);
       expect(history).toEqual(await db.sessions.where("itemId").equals(study.id!).toArray());

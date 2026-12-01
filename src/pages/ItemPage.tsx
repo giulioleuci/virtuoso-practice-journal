@@ -35,8 +35,8 @@ export default function ItemPage() {
   const techniques = useTechniques();
   const collections = useAllCollections();
   const links = useCollectionLinksByItem(itemId);
-  const sessions = usePresentationRead<Session[]>("sessions.segmentHistory", [itemId]);
-  const help = usePresentationRead<{ id?: number; resolved?: boolean }[]>("helpRequests.item", [itemId]);
+  const sessions = usePresentationRead("sessions.segmentHistory", [itemId]);
+  const help = usePresentationRead("helpRequests.item", [itemId]);
 
   const [editOpen, setEditOpen] = useState(false);
 

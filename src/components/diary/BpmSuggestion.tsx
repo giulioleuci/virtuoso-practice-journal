@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import type { LibraryItem, Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
 import type { Session } from "@/domain/entities/session";
 import type { Tempo } from "@/domain/entities/common";
 import type { ClickLevel } from "@/domain/constants/clickLevels";
 import type { TempoContext, TempoOwner, TempoProgression, TempoProgressionRef } from "@/domain/entities/tempoProgression";
-import type { TempoProgressionPreview, TempoProgressionView } from "@/application/useCases/tempoProgression";
+import type { TempoProgressionPreview } from "@/application/useCases/tempoProgression";
 import { resolveTempoContext, tempoContextKey, tempoOwner } from "@/domain/logic/tempoProgression";
 import { orderSubtasks, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
@@ -21,7 +20,7 @@ import { BpmCoupler } from "@/components/library/BpmCoupler";
 export function BpmSuggestion({ task, sourceSession, onInitialized }: { task: Task; sourceSession?: Session; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void }) {
   const { t, lang } = useI18n();
   const entries = sourceSession?.marks ?? task.plan;
-  const segments = usePresentationRead<Segment[]>("segments.ids", [entries.flatMap(e => e.segmentId === undefined ? [] : [e.segmentId])]);
+  const segments = usePresentationRead("segments.ids", [entries.flatMap(e => e.segmentId === undefined ? [] : [e.segmentId])]);
   const [expanded,setExpanded] = useState<string>();
   const details = useRef<HTMLDetailsElement>(null);
   const revealed = useRef(false);
@@ -45,9 +44,9 @@ export function BpmSuggestion({ task, sourceSession, onInitialized }: { task: Ta
 }
 function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,reveal,expanded,onExpand,onClose }: { task: Task; owner: TempoOwner; context: TempoContext; sourceTaskId?: number; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void; reveal: () => void; expanded: boolean; onExpand: () => void; onClose: () => void }) {
   const { t,lang } = useI18n();
-  const view = usePresentationRead<TempoProgressionView>("tempo.progression", [owner,context]);
-  const item = usePresentationRead<LibraryItem | undefined>("library.item", [context.itemId]);
-  const sections = usePresentationRead<Segment[]>("segments.ids", [context.segmentId === undefined ? [] : [context.segmentId]]);
+  const view = usePresentationRead("tempo.progression", [owner,context]);
+  const item = usePresentationRead("library.item", [context.itemId]);
+  const sections = usePresentationRead("segments.ids", [context.segmentId === undefined ? [] : [context.segmentId]]);
   const [initial,setInitial] = useState<Partial<Tempo>>();
   const [preview,setPreview] = useState<TempoProgressionPreview | null>(null);
   const [busy,setBusy] = useState(false);

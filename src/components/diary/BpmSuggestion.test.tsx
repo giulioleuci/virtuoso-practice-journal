@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
-import { NOTE_GLYPH } from "@/lib/constants";
+import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import type { Task } from "@/domain/entities/task";
 import { BpmSuggestion } from "./BpmSuggestion";
 import { PracticeMode } from "./PracticeMode";

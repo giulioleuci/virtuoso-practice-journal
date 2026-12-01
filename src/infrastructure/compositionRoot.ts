@@ -1,6 +1,6 @@
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import { LogSessionUseCase } from "@/application/useCases/logSession";
-import { ExportCsvUseCase } from "@/application/useCases/exportCsv";
+import { exportCsv } from "@/application/useCases/exportCsv";
 import { ExportBackupUseCase } from "@/application/useCases/exportBackup";
 import { ImportBackupUseCase } from "@/application/useCases/importBackup";
 import { browserAudio } from "./audio/browserAudio";
@@ -23,7 +23,7 @@ export const application = {
   },
   backups: {
     export: new ExportBackupUseCase(),
-    csv: new ExportCsvUseCase(),
+    csv: exportCsv,
     import: new ImportBackupUseCase(),
     wipe: async () => { await backupRepository.wipeAll(); await browserAudio.wipe(); clearSessionDrafts(); clearLiveLesson(); },
   },

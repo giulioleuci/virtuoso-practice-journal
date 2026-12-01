@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { presentationReads } from "@/lib/applicationCommands";
+import type { ReadOperation, ReadParameters, ReadResult } from "@/lib/applicationCommands";
 
 /** In-memory last-known results so revisited pages render instantly (stale-while-revalidate). */
 export const presentationCache = new Map<string, unknown>();
 
 /** Live named read: re-reads whenever stored data changes. */
-export function usePresentationRead<T>(operation: string, parameters: readonly unknown[] = []): T | undefined {
-  const parameterKey = JSON.stringify(parameters);
+export function usePresentationRead<K extends ReadOperation>(operation: K, parameters?: ReadParameters<K>): ReadResult<K> | undefined {
+  type T = ReadResult<K>;
+  const parameterKey = JSON.stringify(parameters ?? []);
   const cacheKey = `${operation}|${parameterKey}`;
   const [state, setState] = useState<{ key: string; value: T | undefined }>(() => ({
     key: cacheKey,
@@ -17,7 +19,7 @@ export function usePresentationRead<T>(operation: string, parameters: readonly u
     let latest = 0;
     const load = () => {
       const request = ++latest;
-      presentationReads.read<T>(operation, parameters).then(value => {
+      presentationReads.read(operation, parameters).then(value => {
         if (!active || request !== latest) return;
         presentationCache.set(cacheKey,value);
         setState({ key: cacheKey,value });

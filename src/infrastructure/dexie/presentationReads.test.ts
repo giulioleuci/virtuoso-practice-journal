@@ -9,11 +9,6 @@ beforeEach(async () => {
 });
 
 describe("dexie presentation reads", () => {
-  it("converts recent figures to declared quarter notes and removes the implicit suggester", async () => {
-    await db.sessions.bulkAdd(["quarter", "eighth", "quarter"].map((noteVal, index) => ({ id: index + 1, itemId: 7, date: `2026-10-0${index + 1}`, createdAt: 1, marks: [{ bpm: 80, noteVal: noteVal as "quarter" | "eighth", confidence: 5, layers: [], techniques: [] }] })));
-    await expect(presentationReads.read("sessions.bpmSuggestion", [7, "2026-10-17", "quarter"])).rejects.toThrow("Unknown presentation read operation");
-    expect(await presentationReads.read("sessions.recentBpms", [7, "2026-10-17"])).toEqual([80,40,80]);
-  });
   it("offers studies and pieces to programs and filters repertoire by both eligibility and flag", async () => {
     await db.library.bulkAdd([
       { subjectId: 1, kind: "piece", title: "Piece", createdAt: 1 },
@@ -21,8 +16,8 @@ describe("dexie presentation reads", () => {
       { subjectId: 1, kind: "exercise", title: "Exercise", inRepertoire: true, createdAt: 1 },
       { subjectId: 1, kind: "study", title: "Archived", deletedAt: 2, createdAt: 1 },
     ]);
-    expect((await presentationReads.read<{ title: string }[]>("library.performable")).map(i => i.title)).toEqual(["Piece", "Study"]);
-    expect((await presentationReads.read<{ title: string }[]>("repertoire.active")).map(i => i.title)).toEqual(["Study"]);
+    expect((await presentationReads.read("library.performable")).map(i => i.title)).toEqual(["Piece", "Study"]);
+    expect((await presentationReads.read("repertoire.active")).map(i => i.title)).toEqual(["Study"]);
   });
   it("returns collection links for one library item", async () => {
     await db.collectionItems.bulkAdd([
@@ -31,7 +26,7 @@ describe("dexie presentation reads", () => {
       { position: 0, collectionId: 1, itemId: 8, createdAt: 1 },
     ]);
 
-    const result = await presentationReads.read<{ collectionId: number; itemId: number }[]>("collectionLinks.item", [7]);
+    const result = await presentationReads.read("collectionLinks.item", [7]);
 
     expect(result.map(({ collectionId, itemId }) => ({ collectionId, itemId }))).toEqual([
       { collectionId: 1, itemId: 7 },
@@ -44,7 +39,7 @@ describe("dexie presentation reads", () => {
     await db.tasks.add({ subjectId: 1, title: "Deleted", date: "2026-07-20", plan: [], done: false, createdAt: 1, deletedAt: 2 });
     await db.sessions.add({ taskId, date: "2026-07-20", marks: [], createdAt: 1 });
 
-    const result = await presentationReads.read<{ tasks: { id?: number }[]; sessionsByTask: Record<number, { taskId: number }[]> }>("tasks.diaryDate", ["2026-07-20"]);
+    const result = await presentationReads.read("tasks.diaryDate", ["2026-07-20"]);
 
     expect(result.tasks.map((task) => task.id)).toEqual([taskId]);
     expect(result.sessionsByTask[taskId]).toHaveLength(1);
@@ -62,8 +57,8 @@ describe("dexie presentation reads", () => {
     ]);
 
     const [assignments, openCount] = await Promise.all([
-      presentationReads.read<{ text: string }[]>("assignments.lesson", [lessonId]),
-      presentationReads.read<number>("helpRequests.openCount"),
+      presentationReads.read("assignments.lesson", [lessonId]),
+      presentationReads.read("helpRequests.openCount"),
     ]);
 
     expect(assignments.map((assignment) => assignment.text)).toEqual(["Keep wrist loose"]);
@@ -71,11 +66,11 @@ describe("dexie presentation reads", () => {
   });
 
   it("returns null for profile.current when profile is not present, and the profile when it is present", async () => {
-    const initialResult = await presentationReads.read<unknown>("profile.current");
+    const initialResult = await presentationReads.read("profile.current");
     expect(initialResult).toBeNull();
 
     await db.profile.put({ id: "me", name: "Ada", onboarded: true, introSeen: true, lang: "en", createdAt: 1, reminderTime: "18:00", reminderFreq: "daily", reminderDays: [], lateRecoveryDays: 2, graceDay: false, groupByPhase: false });
-    const updatedResult = await presentationReads.read<{ name: string }>("profile.current");
+    const updatedResult = await presentationReads.read("profile.current");
     expect(updatedResult).not.toBeNull();
     expect(updatedResult.name).toBe("Ada");
   });

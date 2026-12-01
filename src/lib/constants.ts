@@ -1,7 +1,6 @@
 import { BookOpen, Music2, Activity, Brain } from "lucide-react";
 import type { LibraryKind } from "@/domain/entities/common";
 
-export { NOTE_GLYPH } from "@/domain/constants/noteValues";
 
 export const LIBRARY_KINDS: { key: LibraryKind; icon: typeof BookOpen; tKey: string; tint: string }[] = [
   { key: "piece", icon: Music2, tKey: "library.kind.piece", tint: "hsl(var(--key-terracotta))" },

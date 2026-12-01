@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import type { Session } from "@/domain/entities/session";
-import type { Task } from "@/domain/entities/task";
-import type { Subject } from "@/domain/entities/common";
-import type { LibraryItem, Segment } from "@/domain/entities/library";
 
 import { weeklyProgress, type ProgressWeek } from "@/domain/logic/progress";
 import { useI18n } from "@/lib/i18n";
@@ -18,13 +14,13 @@ export interface ProgressFilterLabels { subject?: string; item?: string; segment
 
 export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string; to?: string; onFiltersChange?: (f: ProgressFilterLabels) => void }) {
   const { t } = useI18n();
-  const sessions = usePresentationRead<Session[]>("sessions.all");
-  const tasks = usePresentationRead<Task[]>("tasks.all");
-  const subjects = usePresentationRead<Subject[]>("subjects.active");
+  const sessions = usePresentationRead("sessions.all");
+  const tasks = usePresentationRead("tasks.all");
+  const subjects = usePresentationRead("subjects.active");
   const [subjectId, setSubjectId] = useState<number | undefined>();
   const [weeks, setWeeks] = useState<number>(12);
-  const library = usePresentationRead<LibraryItem[]>("library.active");
-  const segments = usePresentationRead<Segment[]>("segments.active");
+  const library = usePresentationRead("library.active");
+  const segments = usePresentationRead("segments.active");
   const [itemId, setItemId] = useState<number | undefined>();
   const [segmentId, setSegmentId] = useState<number | undefined>();
   const items = useMemo(() => (library ?? []).filter((i) => subjectId == null || i.subjectId === subjectId).sort((a, b) => a.title.localeCompare(b.title)), [library, subjectId]);

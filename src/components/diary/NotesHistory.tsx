@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { NotebookText } from "lucide-react";
-import type { Session } from "@/domain/entities/session";
 import { usePagination } from "@/hooks/usePagination";
 import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
@@ -12,7 +11,7 @@ import { Pager } from "@/components/shared/Pager";
 /** Icon button that opens the paged history of session and section notes of a library item; renders nothing without notes. */
 export function NotesHistory({ itemId }: { itemId?: number }) {
   const { t, lang } = useI18n();
-  const all = usePresentationRead<Session[]>("sessions.segmentHistory", [itemId]);
+  const all = usePresentationRead("sessions.segmentHistory", [itemId]);
   const sessions = useMemo(
     () => (all ?? []).filter((s) => s.notes || s.marks.some((m) => m.notes)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt),
     [all],

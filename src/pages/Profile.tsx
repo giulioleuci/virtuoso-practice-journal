@@ -1,14 +1,13 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { profileService } from "@/lib/services";
-import type { ImportSummary } from "@/application/useCases/importBackup";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { ensureNotificationPermission, isNative } from "@/lib/platform";
 import { DEFAULT_ALERT_TIME, DEFAULT_MISSED_AFTER } from "@/lib/domain/taskAlerts";
 import { getDefaultWeekStartsOn } from "@/lib/date";
 import { useI18n, SUPPORTED_LANGS } from "@/lib/i18n";
 import { useProfile } from "@/presentation/hooks/useEntities";
-import { useBackupCommands, useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
+import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
 import { REMINDER_PRESETS, getReminderBodies, type ReminderPreset } from "@/lib/reminderPresets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +39,7 @@ export default function Profile() {
   const [seeding, setSeeding] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [wiping, setWiping] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
   const { submit: saveProfile, submitting: saving, error: saveError } = useSessionSubmission(profileService.update);
 
   const runSeed = async (set: "full" | "guitar") => {
@@ -61,11 +61,6 @@ export default function Profile() {
       toast.error(t("profile.sampleFailed"));
     }
   };
-  const backup = useBackupCommands({
-    exportBackup: () => applicationCommands.backups.export.execute(),
-    importBackup: () => applicationCommands.backups.import.execute(),
-  });
-
   if (!profile) return <div className="paper-skeleton h-40" />;
 
   const update = async (patch: Partial<typeof profile>) => {
@@ -82,14 +77,18 @@ export default function Profile() {
   };
 
   const onExport = async () => {
-    const result = await backup.exportBackup();
-    if (result.ok) toast.success(t("toast.exported"));
-    else toast.error(result.error || t("errors.couldNotSave"));
+    setBackupBusy(true);
+    try {
+      await applicationCommands.backups.export.execute();
+      toast.success(t("toast.exported"));
+    } catch (error) {
+      toast.error((error as Error).message || t("errors.couldNotSave"));
+    } finally { setBackupBusy(false); }
   };
 
   const onExportCsv = async () => {
     try {
-      await applicationCommands.backups.csv.execute(csvFrom || undefined, csvTo || undefined);
+      await applicationCommands.backups.csv(csvFrom || undefined, csvTo || undefined);
       toast.success(t("toast.csvExported"));
     } catch (error) {
       toast.error((error as Error).message || t("errors.couldNotSave"));
@@ -97,12 +96,16 @@ export default function Profile() {
   };
 
   const onImport = async () => {
-    if (backup.progress !== "idle") return;
-    const result = await backup.importBackup();
-    setImportOpen(false);
-    const summary = result.ok ? (result.value as ImportSummary | null) : null;
-    if (summary) toast.success(summary.recordings ? t("toast.importedClips", { available: summary.available, missing: summary.recordings - summary.available }) : t("toast.imported"));
-    else if (!result.ok) toast.error(t("errors.invalidFile"));
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+      const summary = await applicationCommands.backups.import.execute();
+      setImportOpen(false);
+      if (summary) toast.success(summary.recordings ? t("toast.importedClips", { available: summary.available, missing: summary.recordings - summary.available }) : t("toast.imported"));
+    } catch {
+      setImportOpen(false);
+      toast.error(t("errors.invalidFile"));
+    } finally { setBackupBusy(false); }
   };
 
   const remindersOn = profile.reminderEnabled !== false;
@@ -442,13 +445,13 @@ export default function Profile() {
           <h2 className="font-serif text-2xl font-semibold ">{t("profile.data")}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Button variant="outline" onClick={onExport} disabled={backup.progress !== "idle"} className="w-full">
+                <Button variant="outline" onClick={onExport} disabled={backupBusy} className="w-full">
                   <Download className="h-4 w-4 mr-2" />{t("profile.exportData")}
                 </Button>
                 <p className="text-xs text-muted-foreground">{t("profile.exportDataHint")}</p>
               </div>
               <div className="space-y-1.5">
-                <Button variant="outline" onClick={() => setImportOpen(true)} disabled={backup.progress !== "idle"} className="w-full">
+                <Button variant="outline" onClick={() => setImportOpen(true)} disabled={backupBusy} className="w-full">
                   <Upload className="h-4 w-4 mr-2" />{t("profile.import")}
                 </Button>
                 <p className="text-xs text-muted-foreground">{t("profile.importHint")}</p>
@@ -566,10 +569,10 @@ export default function Profile() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={importOpen} onOpenChange={value => { if (backup.progress === "idle") setImportOpen(value); }}>
+      <AlertDialog open={importOpen} onOpenChange={value => { if (!backupBusy) setImportOpen(value); }}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>{t("profile.import")}</AlertDialogTitle><AlertDialogDescription>{t("profile.importWarning")}</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel disabled={backup.progress !== "idle"}>{t("common.cancel")}</AlertDialogCancel><AlertDialogAction disabled={backup.progress !== "idle"} onClick={event => { event.preventDefault(); void onImport(); }}>{t("profile.import")}</AlertDialogAction></AlertDialogFooter>
+          <AlertDialogFooter><AlertDialogCancel disabled={backupBusy}>{t("common.cancel")}</AlertDialogCancel><AlertDialogAction disabled={backupBusy} onClick={event => { event.preventDefault(); void onImport(); }}>{t("profile.import")}</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 

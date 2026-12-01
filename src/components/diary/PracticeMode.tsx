@@ -6,20 +6,18 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import { BPM_MIN, BPM_MAX, COMPOUND_NOTES, SIMPLE_NOTES } from "@/domain/constants/noteValues";
 import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
 import type { SegmentMark } from "@/domain/entities/common";
-import type { Collection } from "@/domain/entities/collection";
-import type { LibraryItem, Segment } from "@/domain/entities/library";
+import type { Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
 import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
-import type { TempoProgressionView } from "@/application/useCases/tempoProgression";
 import { entryFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { taskDraftScope } from "@/lib/sessionDrafts";
 import { useI18n } from "@/lib/i18n";
 import { today } from "@/lib/date";
-import { NOTE_GLYPH } from "@/lib/constants";
+import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
@@ -45,11 +43,11 @@ const segmentTitle = ({ label, barStart, barEnd }: Segment) => (barStart === und
 
 export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
   const { t, lang } = useI18n();
-  const item = usePresentationRead<LibraryItem | undefined>("library.item", [task.itemId]);
-  const segments = usePresentationRead<Segment[]>("segments.ids", [planSegmentIds(task.plan)]);
-  const collection = usePresentationRead<Collection | undefined>("collections.one", [task.collectionId]);
+  const item = usePresentationRead("library.item", [task.itemId]);
+  const segments = usePresentationRead("segments.ids", [planSegmentIds(task.plan)]);
+  const collection = usePresentationRead("collections.one", [task.collectionId]);
   const techniques = useTechniques();
-  const lastMarks = usePresentationRead<SegmentMark[]>("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), today()]);
+  const lastMarks = usePresentationRead("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), today()]);
 
   // Screen wake lock so the device doesn't sleep mid-practice
   useWakeLock(true);
@@ -315,7 +313,7 @@ function TempoHint({ task, mark, segments, onPick, onPresence }: { task: Task; m
 
 function TempoHintButton({ owner, context, onPick, onPresence }: { owner: TempoOwner; context: TempoContext; onPick: (patch: Partial<SegmentMark>) => void; onPresence: (present: boolean) => void }) {
   const { t } = useI18n();
-  const view = usePresentationRead<TempoProgressionView>("tempo.progression", [owner, context]);
+  const view = usePresentationRead("tempo.progression", [owner, context]);
   const suggestion = view?.evaluation?.suggestion;
   useEffect(() => { onPresence(!!suggestion); return () => onPresence(false); }, [suggestion, onPresence]);
   if (!suggestion) return null;

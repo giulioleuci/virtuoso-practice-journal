@@ -6,7 +6,7 @@ import { useCollectionLinks, useLibrary } from "@/presentation/hooks/useEntities
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { LibraryKind } from "@/domain/entities/common";
 import type { Collection, CollectionItem } from "@/domain/entities/collection";
-import type { LibraryItem, Segment } from "@/domain/entities/library";
+import type { LibraryItem } from "@/domain/entities/library";
 import type { TaskLinkType } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
 import { Label } from "@/components/ui/label";
@@ -42,9 +42,9 @@ export function LinkTargetFields({
 }: Props) {
   const { t } = useI18n();
   const library = useLibrary();
-  const allCollections = usePresentationRead<Collection[]>("collections.active");
+  const allCollections = usePresentationRead("collections.active");
   const allCollectionItems = useCollectionLinks();
-  const segments = usePresentationRead<Segment[]>("library.segments", [itemId]);
+  const segments = usePresentationRead("library.segments", [itemId]);
 
 
   return (

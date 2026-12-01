@@ -9,7 +9,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 export const isNative = (): boolean => Capacitor.isNativePlatform();
-export const platform = (): string => Capacitor.getPlatform();
 export const isAndroid = (): boolean => Capacitor.getPlatform() === "android";
 
 const Print = registerPlugin<{ printHtml(o: { html: string; name: string }): Promise<void> }>("Print");
