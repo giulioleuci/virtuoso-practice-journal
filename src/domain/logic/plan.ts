@@ -86,6 +86,12 @@ export const marksFromPlan = (plan: SegmentEntry[]): SegmentMark[] => (plan.leng
   ...(e.repetitions?.length && { repetitions: e.repetitions.map(row => ({ ...row, targetCount: row.count, count: 0 })) }),
 }));
 
+/** A saved draft's marks against the task's plan now: kept while each still names one of its subtasks (some may be left out),
+ *  else rebuilt from the plan, keeping the marks it still holds, so sections merged or studied whole stop asking one by one. */
+export function alignMarks(plan: SegmentEntry[], marks: SegmentMark[], fresh = marksFromPlan(plan)): SegmentMark[] {
+  return marks.every((m) => entryFor(fresh, m)) ? marks : fresh.map((f) => entryFor(marks, f) ?? f);
+}
+
 /** Plan entries updated from `marks` only where the user picked it; a missing reached tempo keeps the planned one. Ratings never carry. */
 export const carryMarksToPlan = (plan: SegmentEntry[], marks: SegmentMark[], picks: { tempo: Set<number | undefined>; extras: boolean }): SegmentEntry[] =>
   plan.map((e) => {

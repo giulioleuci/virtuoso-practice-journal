@@ -13,13 +13,13 @@ import { SUBTASK_ORDERS, type SubtaskOrder, type Task } from "@/domain/entities/
 import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
-import { entryFor, entryKey, entryLabel, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { alignMarks, entryFor, entryKey, entryLabel, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "./SubtaskOrderFields";
 import { toast } from "sonner";
-import { useProfile, useTechniques } from "@/presentation/hooks/useEntities";
+import { useProfile, useTask, useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
-import { draftHasContent, taskDraftScope } from "@/lib/sessionDrafts";
+import { taskDraftScope } from "@/lib/sessionDrafts";
 import { useI18n } from "@/lib/i18n";
 import { today } from "@/lib/date";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
@@ -47,7 +47,9 @@ interface Props {
 
 const DEFAULT_BPM = 60;
 
-export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
+export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
+  // Live: merging sections or going whole from here changes the subtasks at once.
+  const task = useTask(opened.id) ?? opened;
   const { t, lang } = useI18n();
   const subject = usePresentationRead("subjects.one", [task.subjectId]);
   const item = usePresentationRead("library.item", [task.itemId]);
@@ -61,10 +63,12 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
 
 
   // One mark per section: the metronome shows and edits the tempo of the current one.
-  const { draft, update, storageFailed, restored } = useSessionDraft(taskDraftScope(task), { marks: marksFromPlan(task.plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined })), notes: "", clips: [], needHelp: false, helpText: "" });
+  const unseeded = (plan: Task["plan"]) => marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined }));
+  const { draft, update, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: unseeded(task.plan), notes: "", clips: [], needHelp: false, helpText: "" });
   const [order, setOrder] = useState(() => scheduledSubtaskOrder(task));
   const arrange = (by: SubtaskOrder) => {
-    const entries = draft.marks.length ? draft.marks : marksFromPlan(task.plan);
+    // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
+    const entries = draft.marks.length ? alignMarks(task.plan, draft.marks, unseeded(task.plan)) : marksFromPlan(task.plan);
     if (by === "custom") {
       const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
       return [...entries].sort((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
@@ -107,12 +111,14 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
 
   // Seed the starting tempo once the history loads: each section's last reached tempo and note
   // value win; otherwise half the target in the target's note value; otherwise 60 ♩.
-  const seededRef = useRef(false);
+  // Seeds again when the subtasks change (merged or whole piece); a tempo already set stays.
+  const planKey = task.plan.map(entryKey).join(",");
+  const seededRef = useRef<string>();
   useEffect(() => {
-    if (seededRef.current || lastMarks === undefined) return;
-    seededRef.current = true;
+    if (seededRef.current === planKey || lastMarks === undefined) return;
+    seededRef.current = planKey;
     update({ marks: marks.map((m) => {
-      if (restored && m.bpm !== undefined) return m;
+      if (m.bpm !== undefined) return m;
       const prev = entryFor(lastMarks, m);
       // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
       const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
@@ -120,7 +126,7 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
       if (m.targetBpm) return { ...m2, bpm: Math.max(30, Math.round(m.targetBpm / 2)), noteVal: m.targetNoteVal ?? "quarter" };
       return { ...m2, bpm: DEFAULT_BPM, noteVal: m.targetNoteVal ?? "quarter" };
     }) });
-  }, [lastMarks, marks, restored, update]);
+  }, [lastMarks, marks, planKey, update]);
 
   // Metronome
   const [muted, setMuted] = useState(false);
@@ -200,7 +206,7 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
           </div>
         </div>
 
-        <PieceHints taskId={task.id} className="" onApplied={(plan) => { if (!draftHasContent(draft)) { setMarks(marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined }))); go(0); } }} />
+        <PieceHints taskId={task.id} className="" onApplied={() => go(0)} />
 
         {(marks.length > 1 || !!sectionName) && (
           <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>

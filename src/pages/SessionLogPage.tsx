@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import type { SegmentMark, Subject } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
-import { entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { alignMarks, entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import type { AudioDraft } from "@/domain/entities/audio";
 import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
@@ -171,7 +171,9 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const fromPractice = useSearchParams()[0].get("from") === "practice";
   const practiceUrl = `/?practice=${task.id}`;
   const { draft, update, clear, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: initialMarks(task), notes: "", clips: [], needHelp: false, helpText: "" }, prefill);
-  const { marks, notes, clips, needHelp, helpText, helpSegmentId } = draft;
+  const { notes, clips, needHelp, helpText, helpSegmentId } = draft;
+  // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
+  const marks = alignMarks(task.plan, draft.marks);
   const latestMarks = useRef(marks); latestMarks.current = marks;
   const changeMarks = (marks: SegmentMark[]) => update({ marks });
   const [attempted, setAttempted] = useState(false);
@@ -232,7 +234,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           </button>
         )}
         <form onSubmit={save} className={`${panel} min-w-0`}>
-          <PieceHints taskId={task.id} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />
+          <PieceHints taskId={task.id} />
           {(item ? item.kind !== "theory" : !isTheory) && <div className="mb-5"><BpmSuggestion task={task} onInitialized={(state,reference) => {
             changeMarks(latestMarks.current.map(mark => {
               const context = resolveTempoContext(task,mark,sections ?? []);

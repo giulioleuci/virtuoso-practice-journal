@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SegmentMark } from "../entities/common";
-import { carryMarksToPlan, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergePairKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
+import { alignMarks, carryMarksToPlan, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergePairKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
 import type { Segment } from "../entities/library";
 import { wholePieceReady } from "./tempo";
 import { oneEntryPerSection } from "@/lib/schemas";
@@ -164,5 +164,19 @@ describe("grouped subtasks", () => {
   it("lets a section belong to one subtask only", () => {
     expect(oneEntryPerSection([q(1, 60, { with: [2] }), q(3, 60)])).toBe(true);
     expect(oneEntryPerSection([q(1, 60, { with: [2] }), q(2, 60)])).toBe(false);
+  });
+});
+
+describe("alignMarks", () => {
+  const rated = (segmentId: number | undefined) => ({ ...e(segmentId, 60), confidence: 3 });
+  it("keeps a draft whose subtasks are all still planned, even a subset", () => {
+    const marks = [rated(1)];
+    expect(alignMarks([e(1, 60), e(2, 60)], marks)).toBe(marks);
+  });
+  it("follows a plan that went whole or merged sections, keeping what still matches", () => {
+    expect(alignMarks([e(undefined, 80)], [rated(1), rated(2)])).toEqual([expect.objectContaining({ segmentId: undefined, targetBpm: 80 })]);
+    const merged = [{ ...e(1, 60), with: [2] }, e(3, 60)];
+    const out = alignMarks(merged, [rated(1), rated(2), rated(3)]);
+    expect(out.map((m) => [m.segmentId, m.with, m.confidence])).toEqual([[1, [2], undefined], [3, undefined, 3]]);
   });
 });
