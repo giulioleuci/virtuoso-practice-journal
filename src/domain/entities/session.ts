@@ -57,5 +57,7 @@ export type SessionTarget = Pick<import("./task").Task, "subjectId" | "linkType"
 
 export type SessionLogInput = Pick<Session, "date" | "notes" | "marks"> & {
   helpText?: string;
+  /** Section of the target item the question is about. */
+  helpSegmentId?: number;
   clips?: import("./audio").AudioDraft[];
 };

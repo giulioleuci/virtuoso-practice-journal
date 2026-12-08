@@ -34,6 +34,11 @@ export const useTasksInRange = (from?: string, to?: string) => useRead("tasks.ra
 export const useTasksByItem = (itemId?: number) => useRead("tasks.item", [itemId]);
 export const useSegmentsByItem = (itemId?: number) => useRead("library.segments", [itemId]);
 export const useSegmentsByIds = (ids: readonly number[]) => useRead("segments.ids", [ids]);
+/** Labels of the sections that teacher questions point to, by section id (deleted sections included, for history). */
+export const useQuestionSections = (requests?: readonly { segmentId?: number }[]) => {
+  const segments = useSegmentsByIds([...new Set((requests ?? []).flatMap((request) => request.segmentId === undefined ? [] : [request.segmentId]))]);
+  return new Map((segments ?? []).map((segment) => [segment.id, segment.label]));
+};
 export const useStudyRoutine = (id?: number) => useRead("routines.one", [id]);
 export const usePerformanceEvents = () => useRead("performances.active");
 export const usePerformanceLinks = () => useRead("performances.links");

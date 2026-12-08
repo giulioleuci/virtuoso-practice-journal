@@ -1,4 +1,5 @@
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
+import { useQuestionSections } from "@/presentation/hooks/useEntities";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { MessageSquareQuote, BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -43,6 +44,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
   const answered = usePresentationRead("helpRequests.answeredItem", [itemId])
     ?.slice()
     .sort((a, b) => (b.answeredAt ?? 0) - (a.answeredAt ?? 0));
+  const sectionOf = useQuestionSections(answered);
 
   return (
     <Sheet open={open} onOpenChange={(value) => { if (!value) setEditing(null); onOpenChange(value); }}>
@@ -79,6 +81,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
                   <div className="text-xs uppercase tracking-wider text-muted-foreground">
                     {t("teacherAnswers.question")}
                   </div>
+                  {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <p className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</p>}
                   <p className="text-sm leading-snug whitespace-pre-wrap break-words">
                     {r.question}
                   </p>

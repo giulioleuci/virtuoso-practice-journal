@@ -47,7 +47,7 @@ describe("practice mode data recall", () => {
     await waitFor(() => expect(tempo()).toMatch(/76$/));
     expect(screen.getByText(/^Last \S+ = /)).toHaveTextContent("76");
     expect(screen.getByText("Last Safety 4 ★")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: t("practice.noteLabel") })).getByRole("button", { name: "Eighth note" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: `${t("practice.noteLabel")}: Eighth note` })).toBeInTheDocument();
   });
 
   it("uses the newest earlier session and ignores one logged today", async () => {
@@ -71,7 +71,7 @@ describe("practice mode data recall", () => {
     await db.segments.bulkAdd([{ id: 1, itemId: 1, label: "Intro", order: 0, createdAt: 1 }, { id: 2, itemId: 1, label: "Coda", order: 1, createdAt: 1 }] as never);
     open({ ...baseTask, plan: [{ ...entry, segmentId: 1 }, { ...entry, segmentId: 2 }] });
     await waitFor(() => expect(tempo()).toMatch(/70$/));
-    fireEvent.click(await screen.findByRole("button", { name: "Coda" }));
+    fireEvent.click(await screen.findByRole("button", { name: t("practice.nextSection") }));
     await waitFor(() => expect(tempo()).toMatch(/90$/));
     fireEvent.click(screen.getByRole("button", { name: "Intro" }));
     expect(tempo()).toMatch(/70$/);
@@ -81,7 +81,7 @@ describe("practice mode data recall", () => {
     await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, segmentId: 1, bpm: 70, confidence: 4 }], createdAt: 1 });
     await db.segments.bulkAdd([{ id: 1, itemId: 1, label: "Intro", order: 0, createdAt: 1 }, { id: 2, itemId: 1, label: "Coda", order: 1, createdAt: 1 }] as never);
     open({ ...baseTask, plan: [{ ...entry, segmentId: 1 }, { ...entry, segmentId: 2, bpm: 120, noteVal: "quarter" }] });
-    fireEvent.click(await screen.findByRole("button", { name: "Coda" }));
+    fireEvent.click(await screen.findByRole("button", { name: t("practice.nextSection") }));
     await waitFor(() => expect(tempo()).toMatch(/60$/));
   });
 
@@ -130,9 +130,9 @@ describe("practice mode data recall", () => {
     const finish = vi.fn();
     open(baseTask, finish);
     await waitFor(() => expect(tempo()).toMatch(/72$/));
-    const skip = screen.getByRole("button", { name: t("practice.skipTempo") });
-    fireEvent.click(skip);
-    expect(skip).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(screen.getByRole("button", { name: t("common.more") }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: t("practice.skipTempo") }));
+    expect(await screen.findByRole("button", { name: t("practice.skipTempo") })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
     expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: undefined, noteVal: undefined, confidence: 3 })], clips: [] });
     expect(JSON.parse(localStorage.getItem(draftKey)!).marks[0].bpm).toBe(72);

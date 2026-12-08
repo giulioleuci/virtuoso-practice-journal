@@ -35,8 +35,10 @@ import { MarksEditor } from "@/components/diary/MarksEditor";
 import { ClipDrafts } from "@/components/diary/Recorder";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
+import { WholePieceHint } from "@/components/diary/WholePieceHint";
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
+import { QuestionSectionSelect } from "@/components/library/ItemHelpSheet";
 
 type Prefill = { marks?: SegmentMark[]; notes?: string; clips?: AudioDraft[] };
 const marksDraftKey = (taskId: number) => `virtuoso-marks-${taskId}`;
@@ -125,7 +127,7 @@ function Footer({ onCancel, busy, recording }: { onCancel: () => void; busy: boo
   );
 }
 
-function HelpQuestion({ on, onToggle, text, onText, itemTitle }: { on: boolean; onToggle: (v: boolean) => void; text: string; onText: (v: string) => void; itemTitle?: string }) {
+function HelpQuestion({ on, onToggle, text, onText, itemTitle, itemId, segmentId, onSegment }: { on: boolean; onToggle: (v: boolean) => void; text: string; onText: (v: string) => void; itemTitle?: string; itemId?: number; segmentId?: number; onSegment: (segmentId: number | undefined) => void }) {
   const { t } = useI18n();
   return (
     <div className={section}>
@@ -139,6 +141,7 @@ function HelpQuestion({ on, onToggle, text, onText, itemTitle }: { on: boolean; 
       {on && (
         <div className="mt-3 space-y-2">
           <Textarea value={text} maxLength={1000} onChange={(e) => onText(e.target.value)} placeholder={t("help.questionPlaceholder")} rows={3} aria-label={t("help.questionPlaceholder")} />
+          <QuestionSectionSelect itemId={itemId} value={segmentId} onChange={onSegment} />
           <p className="text-xs text-muted-foreground">{itemTitle ? t("logPage.helpLinked", { title: itemTitle }) : t("logPage.helpNoItem")}</p>
         </div>
       )}
@@ -168,7 +171,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const fromPractice = useSearchParams()[0].get("from") === "practice";
   const practiceUrl = `/?practice=${task.id}`;
   const { draft, update, clear, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: initialMarks(task), notes: "", clips: [], needHelp: false, helpText: "" }, prefill);
-  const { marks, notes, clips, needHelp, helpText } = draft;
+  const { marks, notes, clips, needHelp, helpText, helpSegmentId } = draft;
   const latestMarks = useRef(marks); latestMarks.current = marks;
   const changeMarks = (marks: SegmentMark[]) => update({ marks });
   const [attempted, setAttempted] = useState(false);
@@ -203,7 +206,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     if (errors.length) return focusFirstInvalid();
     if (recording || submission.submitting || !task.id) return;
     const logged = marks;
-    const ok = await submission.submit({ input: { date: task.date, notes, marks: logged, helpText: needHelp ? helpText.trim() : undefined, clips } });
+    const ok = await submission.submit({ input: { date: task.date, notes, marks: logged, helpText: needHelp ? helpText.trim() : undefined, helpSegmentId, clips } });
     if (!ok) return void toast.error(submission.error ?? t("errors.couldNotSave"));
     if (task.studyRoutineId) void refreshRoutine(task.studyRoutineId, task.date, t, () => navigate("/tasks?tab=routines"));
     clear();
@@ -228,6 +231,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           </button>
         )}
         <form onSubmit={save} className={`${panel} min-w-0`}>
+          {item && item.kind !== "theory" && <WholePieceHint task={task} item={item} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />}
           {(item ? item.kind !== "theory" : !isTheory) && <div className="mb-5"><BpmSuggestion task={task} onInitialized={(state,reference) => {
             changeMarks(latestMarks.current.map(mark => {
               const context = resolveTempoContext(task,mark,sections ?? []);
@@ -236,7 +240,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           }} /></div>}
 
           <LastSessionStrip task={task} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} />
-          <div className="mt-4"><MarksEditor marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} /></div>
+          <div className="mt-4"><MarksEditor marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} /></div>
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></div>
 
@@ -245,7 +249,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
             <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
           </div>
 
-          <HelpQuestion on={needHelp} onToggle={(needHelp) => update({ needHelp })} text={helpText} onText={(helpText) => update({ helpText })} itemTitle={item?.title} />
+          <HelpQuestion on={needHelp} onToggle={(needHelp) => update({ needHelp })} text={helpText} onText={(helpText) => update({ helpText })} itemTitle={item?.title} itemId={task.itemId} segmentId={helpSegmentId} onSegment={(helpSegmentId) => update({ helpSegmentId })} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
           <Footer onCancel={leave} busy={submission.submitting} recording={recording} />
         </form>
@@ -267,7 +271,7 @@ function FreeSessionForm() {
   const profile = useProfile();
   const todayKey = today();
   const { draft, update, clear, storageFailed, restored } = useSessionDraft("free", { marks: initialMarks(), notes: "", clips: [], needHelp: false, helpText: "", title: "", date: todayKey });
-  const { subjectId, itemId, marks, notes, clips, needHelp, helpText, title = "", date = todayKey } = draft;
+  const { subjectId, itemId, marks, notes, clips, needHelp, helpText, helpSegmentId, title = "", date = todayKey } = draft;
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
   const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
@@ -311,7 +315,7 @@ function FreeSessionForm() {
     setBusy(true);
     try {
       const target: SessionTarget = { subjectId: subjId, linkType: itemId ? "item" : "free", itemId, title: item?.title ?? (title.trim() || t("logPage.free")), plan: [] };
-      const id = await applicationCommands.sessions.log.execute(target, { date, notes, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, clips });
+      const id = await applicationCommands.sessions.log.execute(target, { date, notes, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, helpSegmentId, clips });
       clear();
       toast.success(t("toast.sessionLogged"), { description: target.title, action: { label: t("toast.openSession"), onClick: () => navigate(`/sessions/${id}`) } });
       goBack();
@@ -335,14 +339,14 @@ function FreeSessionForm() {
             {(subjects?.length ?? 0) > 1 && (
               <label className="grid gap-1.5 text-xs font-medium">
                 {t("common.subject")}
-                <Select value={String(subjId ?? "")} onValueChange={(value) => update({ subjectId: Number(value), itemId: undefined })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
+                <Select value={String(subjId ?? "")} onValueChange={(value) => update({ subjectId: Number(value), itemId: undefined, helpSegmentId: undefined })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
                   {subjects?.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
                 </SelectContent></Select>
               </label>
             )}
             <label className="grid gap-1.5 text-xs font-medium">
               {t("logPage.itemOptional")}
-              <Select value={itemId === undefined ? "__none" : String(itemId)} onValueChange={(value) => update({ itemId: value === "__none" ? undefined : Number(value) })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
+              <Select value={itemId === undefined ? "__none" : String(itemId)} onValueChange={(value) => update({ itemId: value === "__none" ? undefined : Number(value), helpSegmentId: undefined })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
                 <SelectItem value="__none">{t("common.none")}</SelectItem>
                 {pieces?.map((i) => <SelectItem key={i.id} value={String(i.id)}>{i.title}</SelectItem>)}
               </SelectContent></Select>
@@ -356,7 +360,7 @@ function FreeSessionForm() {
           </div>
 
           <div className={section}>
-            <MarksEditor marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
+            <MarksEditor marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
           </div>
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></div>
@@ -366,7 +370,7 @@ function FreeSessionForm() {
             <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
           </div>
 
-          <HelpQuestion on={needHelp} onToggle={(needHelp) => update({ needHelp })} text={helpText} onText={(helpText) => update({ helpText })} itemTitle={item?.title} />
+          <HelpQuestion on={needHelp} onToggle={(needHelp) => update({ needHelp })} text={helpText} onText={(helpText) => update({ helpText })} itemTitle={item?.title} itemId={itemId} segmentId={helpSegmentId} onSegment={(helpSegmentId) => update({ helpSegmentId })} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
           <Footer onCancel={leave} busy={busy} recording={recording} />
         </form>

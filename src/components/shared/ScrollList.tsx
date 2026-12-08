@@ -20,7 +20,7 @@ export function ScrollList({ children, className }: { children: ReactNode; class
   }, [children]);
   return <div className="min-h-0">
     <div aria-hidden="true" data-scroll-cue="above" className={cn((edges.above || edges.below) ? "flex h-5 items-center justify-center text-primary" : "hidden", !edges.above && "invisible")}><ChevronUp className="h-4 w-4" /></div>
-    <div ref={viewport} tabIndex={0} onScroll={measure} className={cn("max-h-[min(16rem,40dvh,calc(var(--radix-popover-content-available-height,100dvh)_-_4rem))] overflow-y-auto overscroll-contain", className)}>
+    <div ref={viewport} tabIndex={0} onScroll={measure} className={cn("max-h-[min(16rem,40dvh,calc(var(--radix-popover-content-available-height,100dvh)_-_4rem))] overflow-y-auto overflow-x-hidden overscroll-contain", className)}>
       <div ref={content}>{children}</div>
     </div>
     <div aria-hidden="true" data-scroll-cue="below" className={cn((edges.above || edges.below) ? "flex h-5 items-center justify-center text-primary" : "hidden", !edges.below && "invisible")}><ChevronDown className="h-4 w-4" /></div>

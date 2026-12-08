@@ -164,3 +164,19 @@ describe("subjectsService.removeTechnique", () => {
     expect(await db.techniques.get(id2)).toBeDefined();
   });
 });
+
+it("changes each subject’s modifier list without rewriting recorded practice", async () => {
+  const piano = await subjectsService.create("Piano", "instrument");
+  const guitar = await subjectsService.create("Guitar", "instrument");
+  await subjectsService.setPracticeModifiers(piano, ["Dotted", "Slow"]);
+  const sessionId = await db.sessions.add({
+    subjectId: piano, date: "2026-03-08", createdAt: 1,
+    marks: [{ layers: [], techniques: [], repetitions: [{ id: "opening", fragment: "Bars 1–2", count: 4, modifiers: ["Dotted"] }] }],
+  });
+  await expect(subjectsService.setPracticeModifiers(piano, ["Slow", " slow "])).rejects.toThrow();
+  expect((await db.subjects.get(piano))?.practiceModifiers).toEqual(["Dotted", "Slow"]);
+  await subjectsService.setPracticeModifiers(piano, ["Triplets"]);
+  expect((await db.subjects.get(piano))?.practiceModifiers).toEqual(["Triplets"]);
+  expect((await db.subjects.get(guitar))?.practiceModifiers).toBeUndefined();
+  expect((await db.sessions.get(sessionId))?.marks[0].repetitions?.[0].modifiers).toEqual(["Dotted"]);
+});

@@ -48,7 +48,7 @@ const logTransaction = {
   createRecording: async (recording: Omit<Recording, "id">) => { await db.recordings.add(recording); },
   /** Re-derives `done` from the cumulative section coverage of the task's sessions. */
   syncTaskDone,
-  createHelpRequest: async (request: { sessionId: number; taskId?: number; itemId?: number; question: string; createdAt: number }) => { await db.helpRequests.add({ ...request, resolved: false }); },
+  createHelpRequest: async (request: { sessionId: number; taskId?: number; itemId?: number; segmentId?: number; question: string; createdAt: number }) => { await db.helpRequests.add({ ...request, resolved: false }); },
 };
 export const sessionRepository = {
   list: () => db.sessions.toArray(), byTask: (taskId: number) => db.sessions.where("taskId").equals(taskId).toArray(),

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
 import { TEMPO_INCREASE_BASES } from "@/domain/entities/tempoProgression";
-import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
+import { CLICK_LEVELS, METERS } from "@/domain/constants/clickLevels";
 
 export const noteValSchema = z.enum(NOTE_VALUES);
 const clickSchema = z.enum(CLICK_LEVELS);
@@ -31,7 +31,24 @@ export const tempoProgressionSchema = z.object({
   cycle: z.number().int().positive(), startedAt: z.number().finite().nonnegative(), ruleRevision: z.number().int().positive(),
 });
 
+const modifierNameSchema = z.string().trim().min(1).max(120);
+export const practiceModifiersSchema = z.array(modifierNameSchema).refine(
+  names => new Set(names.map(name => name.toLowerCase())).size === names.length,
+);
+const repetitionCountSchema = z.number().int().nonnegative();
+const repetitionSchema = z.object({
+  id: z.string().min(1),
+  fragment: z.string().trim().max(120),
+  count: repetitionCountSchema,
+  bpm: bpmSchema.optional(),
+  noteVal: noteValSchema.optional(),
+  modifiers: practiceModifiersSchema,
+});
+const repetitionList = <T extends { id: string }>(rows: T[]) => new Set(rows.map(row => row.id)).size === rows.length;
+const plannedRepetitionsSchema = z.array(repetitionSchema.extend({ count: repetitionCountSchema.positive() })).refine(repetitionList);
+
 export const segmentEntrySchema = z.object({
+  repetitions: plannedRepetitionsSchema.optional(),
   progression: tempoProgressionRefSchema.optional(),
   segmentId: z.number().int().positive().optional(),
   bpm: bpmSchema.optional(),
@@ -42,6 +59,7 @@ export const segmentEntrySchema = z.object({
 });
 
 export const segmentMarkSchema = segmentEntrySchema.extend({
+  repetitions: z.array(repetitionSchema.extend({ targetCount: repetitionCountSchema.positive().optional() })).refine(repetitionList).optional(),
   confidence: ratingSchema.optional(),
   mood: ratingSchema.optional(),
   focus: ratingSchema.optional(),
@@ -49,6 +67,9 @@ export const segmentMarkSchema = segmentEntrySchema.extend({
   targetBpm: bpmSchema.optional(),
   targetNoteVal: noteValSchema.optional(),
   beatsPerBar: z.number().int().min(1).max(12).optional(),
+  meter: z.enum(METERS).optional(),
+  subdivisionPulse: z.boolean().optional(),
+  subdivisionClicks: z.boolean().optional(),
 });
 
 const oneEntryPerSection = (marks: { segmentId?: number }[]) => new Set(marks.map((m) => m.segmentId ?? "whole")).size === marks.length;
@@ -142,13 +163,22 @@ export const collectionInputSchema = z.object({
 });
 export type CollectionInput = z.infer<typeof collectionInputSchema>;
 
+export const sectionRepetitionsSchema = z.array(z.object({
+  segmentId: z.number().int().positive().optional(),
+  repetitions: plannedRepetitionsSchema.optional(),
+})).refine(entries => new Set(entries.map(entry => entry.segmentId)).size === entries.length);
+const poolEntrySchema = z.object({
+  id: z.number().int().positive(),
+  repetitions: sectionRepetitionsSchema.optional(),
+});
+
 export const studyGroupSchema = z.object({
   id: z.string(),
   name: z.string().trim().min(1).max(80),
   pool: z.array(z.discriminatedUnion("type", [
-    z.object({ type: z.literal("item"), id: z.number().int().positive() }),
-    z.object({ type: z.literal("segment"), id: z.number().int().positive() }),
-    z.object({ type: z.literal("collection"), id: z.number().int().positive() }),
+    poolEntrySchema.extend({ type: z.literal("item") }),
+    poolEntrySchema.extend({ type: z.literal("segment") }),
+    poolEntrySchema.extend({ type: z.literal("collection") }),
   ])),
   repetitionCap: z.number().int().min(1).optional(),
   combine: z.boolean().optional(),

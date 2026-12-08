@@ -1,3 +1,5 @@
+import type { Meter } from "@/domain/constants/clickLevels";
+import { meterGroups } from "@/domain/logic/click";
 import type { NoteVal, SegmentEntry, SegmentMark } from "@/domain/entities/common";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { firstTempo } from "@/domain/logic/plan";
@@ -21,4 +23,10 @@ export function sessionLabel(marks: SegmentMark[]): string {
   tempos.push(...marks.filter(m => m.bpm !== undefined && m.noteVal === undefined).map(m => tempoLabel(undefined,m.bpm!)));
   const confidence = meanConfidence(marks);
   return [...tempos, confidence ? confidenceLabel(confidence) : undefined].filter(Boolean).join(" · ");
+}
+
+/** "Simple · 2", "Compound · 3", "2+3 · 5" (groups · subdivisions per bar); short gives "Simple", "Compound", "2+3" for tight triggers. */
+export function meterLabel(meter: Meter, t: (key: string) => string, short = false): string {
+  if (meter === "simple" || meter === "compound") return short ? t(`meter.${meter}`) : `${t(`meter.${meter}`)} · ${meter === "simple" ? 2 : 3}`;
+  return short ? meter : `${meter} · ${meterGroups(meter).reduce((a, b) => a + b, 0)}`;
 }

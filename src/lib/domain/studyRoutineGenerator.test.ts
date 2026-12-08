@@ -12,7 +12,7 @@ import {
   collectRoutineWarnings,
   type ResolvedPoolItem,
 } from "@/lib/domain/studyRoutineGenerator";
-import { planSegmentIds } from "@/domain/logic/plan";
+import { emptyEntry, planSegmentIds } from "@/domain/logic/plan";
 import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 
 const item = (id: number, title = `i${id}`): ResolvedPoolItem => ({
@@ -83,6 +83,21 @@ describe("generateRoutineTasks", () => {
     ]), stats: null, fromDate: "2026-05-18", createdAt: 0, rng: () => 0 });
     expect(tasks.filter(t => t.date === "2026-05-18").map(t => t.itemId)).toEqual([1, 3]);
     expect(tasks.filter(t => t.date === "2026-05-19").map(t => t.itemId)).toEqual([2, 1, 3]);
+  });
+
+  it.each([1, 2])("carries fragment goals whether the item is drawn whole or split (%s slots)", slots => {
+    const repetitions = [{ id: "cadence", fragment: "Last two beats", count: 4, bpm: 50, modifiers: ["Slow", "Triplets"] }];
+    const source = { ...item(1), plan: [emptyEntry()], sections: [11, 12].map(id => ({
+      ...item(1), key: `segment:${id}`, type: "segment" as const, segmentIds: [id], plan: [emptyEntry(id)],
+    })) };
+    const r = routine({
+      groups: [{ id: "g1", name: "G", pool: [{ type: "item", id: 1, repetitions: [{ segmentId: 12, repetitions }] }] }],
+      matrix: { "1": { g1: slots } },
+    });
+    const tasks = generateRoutineTasks({ routine: r, groupItems: new Map([["g1", [source]]]), fromDate: r.startDate, createdAt: 0 });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].plan).toEqual([emptyEntry(11), { ...emptyEntry(12), repetitions }]);
+    expect(source.sections[1].plan).toEqual([emptyEntry(12)]);
   });
 
   it("emits one task on the matrix day within the horizon", () => {

@@ -9,6 +9,7 @@ export interface SessionDraft {
   clips: AudioDraft[];
   needHelp: boolean;
   helpText: string;
+  helpSegmentId?: number;
   subjectId?: number;
   itemId?: number;
   title?: string;
@@ -21,6 +22,7 @@ const draftSchema = z.object({
   clips: z.array(z.object({ uid: z.string(), mimeType: z.string(), durationMs: z.number().nonnegative(), segmentId: z.number().optional(), title: z.string().optional() })),
   needHelp: z.boolean(),
   helpText: z.string(),
+  helpSegmentId: z.number().optional(),
   subjectId: z.number().optional(),
   itemId: z.number().optional(),
   title: z.string().optional(),
@@ -28,7 +30,7 @@ const draftSchema = z.object({
 });
 /** Whether the musician has entered anything worth discarding: ratings, notes, recordings, a question or a title. Tempos, layers and techniques seeded from the plan do not count. */
 export const draftHasContent = (d: SessionDraft): boolean =>
-  !!(d.notes.trim() || d.clips.length || d.needHelp || d.title?.trim() || d.marks.some((m) => m.confidence || m.mood || m.focus || m.notes?.trim()));
+  !!(d.notes.trim() || d.clips.length || d.needHelp || d.title?.trim() || d.marks.some((m) => m.confidence || m.mood || m.focus || m.notes?.trim() || m.repetitions?.some(row => row.count || row.targetCount === undefined)));
 export const sessionDraftKey = (scope: string) => `virtuoso-session-${scope}`;
 export const taskDraftScope = (task: { id?: number; createdAt: number }) => `task-${task.id}-${task.createdAt}`;
 

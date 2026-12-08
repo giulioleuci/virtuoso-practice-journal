@@ -11,6 +11,7 @@ import { lessonsService } from "./services";
 import { dayKey, parseDayKey, addDays } from "./date";
 import { sessionTempoIndexes } from "@/domain/entities/session";
 import { seedPianoScenarios } from "./pianoFixtureScenarios";
+import { firstThemeRepetitions, practiceModifiers } from "./repetitionFixtures";
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 // Deterministic pseudo-random in [0,1) from a seed (so re-seeding is stable).
 const rand = (seed: number) => {
@@ -52,7 +53,7 @@ export async function seedSampleData() {
 
   // ---------- Subjects ----------
   const pianoId = (await db.subjects.add({
-    name: "Piano", type: "instrument",
+    name: "Piano", type: "instrument", practiceModifiers,
     layers: ["RH", "LH", "Both", "Slow", "In rhythm", "Memorized"],
     createdAt: timestamp(-200),
   })) as number;
@@ -492,6 +493,7 @@ targetBpm: 84, noteVal: "quarter",
   const sessionMarks = (entries: SegmentEntry[], trend: number, seed: number, bias: (k: number) => number = () => 0): SegmentMark[] =>
     entries.map((e, k) => ({
       ...e,
+      repetitions: e.repetitions?.map(row => ({ ...row, targetCount: row.count, count: row.count - k })),
       targetBpm: e.bpm,
       targetNoteVal: e.noteVal,
       bpm: e.bpm ? clamp(Math.round(e.bpm - 6 + bias(k) / 2 + rand(seed + k * 17) * 10), 20, 400) : undefined,
@@ -532,7 +534,7 @@ targetBpm: 84, noteVal: "quarter",
     if (i % 2 === 0) {
       pastTasks.push({
         date: d, subjectId: pianoId, linkType: "item", itemId: chopinBallade,
-        title: "Ballade — first theme", plan: plan(["RH","LH","Slow"], [tVoicing, tLegato], 66, "quarter", [balladeA]),
+        title: "Ballade — first theme", plan: plan(["RH","LH","Slow"], [tVoicing, tLegato], 66, "quarter", [balladeA]).map(entry => ({ ...entry, repetitions: firstThemeRepetitions })),
         done: true, createdAt: timestamp(-i),
       });
     }
@@ -775,7 +777,7 @@ targetBpm: 84, noteVal: "quarter",
   }
 
   // Ballade — every other day
-  const balladePlan = plan(["RH","LH","Slow"], [tVoicing, tLegato], 70, "quarter", [balladeA]);
+  const balladePlan = plan(["RH","LH","Slow"], [tVoicing, tLegato], 70, "quarter", [balladeA]).map(entry => ({ ...entry, repetitions: firstThemeRepetitions }));
   const balladeTpl = (await db.tasks.add({
     date: todayKey, subjectId: pianoId, linkType: "item", itemId: chopinBallade,
     title: "Ballade — first theme (slow, voicing)", plan: balladePlan,
@@ -879,7 +881,9 @@ targetBpm: 84, noteVal: "quarter",
     const majorsGroup = {
       id: "majors_" + now.toString(36),
       name: "Scale maggiori",
-      pool: majorSegmentIds.map((id) => ({ type: "segment" as const, id })),
+      pool: majorSegmentIds.map((id) => ({ type: "segment" as const, id, repetitions: [{ segmentId: id, repetitions: [
+        { id: "scale-turn", fragment: "Cambio di direzione", bpm: 52, noteVal: "quarter" as const, count: 5, modifiers: [practiceModifiers[1], practiceModifiers[2]] },
+      ] }] })),
     };
     const minorsGroup = {
       id: "minors_" + now.toString(36),

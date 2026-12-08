@@ -267,7 +267,27 @@ export function generateRoutineTasks({
         const count = groupCounts[groupId] ?? 0;
         if (count <= 0) continue;
         let items = groupItems.get(groupId) ?? [];
-        if (count > items.length) items = items.flatMap((item) => item.sections?.length ? item.sections : [item]);
+        const group = routine.groups.find((g) => g.id === groupId);
+        const plans = new Map(group?.pool.filter(entry => entry.repetitions?.length).map(entry => [poolEntryKey(entry), entry.repetitions!]));
+        const split = count > items.length;
+        items = items.flatMap(item => {
+          const config = plans.get(item.key);
+          const withRepetitions = (entry: SegmentEntry): SegmentEntry => {
+            const repetitions = config?.find(row => row.segmentId === entry.segmentId)?.repetitions;
+            return repetitions?.length ? { ...entry, repetitions } : entry;
+          };
+          const sections = config ? item.sections?.map(section => ({
+            ...section, plan: section.plan?.map(withRepetitions),
+          })) : item.sections;
+          if (split && sections?.length) return sections;
+          if (!config) return [item];
+
+          const sectionPlan = sections?.flatMap(section => section.plan ?? []);
+          const plan = sectionPlan?.some(entry => entry.repetitions?.length)
+            ? sectionPlan
+            : (item.plan ?? [emptyEntry()]).map(withRepetitions);
+          return [{ ...item, sections, plan }];
+        });
         if (!items.length) continue;
 
         const cap = capForGroup(groupId);
@@ -289,7 +309,6 @@ export function generateRoutineTasks({
         const selected = routine.subtaskOrder === "custom" ? pickFrom.filter(item => drawn.includes(item)) : drawn;
 
         // A "combine" group spanning several library items becomes one task; sections of different items sit in one plan.
-        const group = routine.groups.find((g) => g.id === groupId);
         for (const item of selected) importanceOf.set(item, group?.importance);
         const merge = group?.combine ? selected.filter((i) => i.type !== "collection") : [];
         if (group && new Set(merge.map((i) => i.itemId)).size > 1) {

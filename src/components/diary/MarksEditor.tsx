@@ -8,12 +8,13 @@ import { BpmCoupler } from "@/components/library/BpmCoupler";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { Button } from "@/components/ui/button";
+import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Switch } from "@/components/ui/switch";
 
 interface Option<T extends string | number> { value: T; label: string }
 
 /** One row per section: tempo and confidence first, optional context and skills on demand. */
-export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, layerOptions, techniqueOptions, isTheory, showTempo = !isTheory, requireRatings = true, showErrors = false }: {
+export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, layerOptions, techniqueOptions, modifiers, isTheory, showTempo = !isTheory, requireRatings = true, showErrors = false }: {
   marks: SegmentMark[];
   onChange: (marks: SegmentMark[]) => void;
   /** Sections on offer; empty or missing means one whole-scope entry. */
@@ -22,6 +23,7 @@ export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, laye
   seed?: (segmentId: number) => SegmentMark;
   layerOptions: Option<string>[];
   techniqueOptions: Option<number>[];
+  modifiers?: string[];
   isTheory: boolean;
   showTempo?: boolean;
   /** New sessions need confidence; edits of older records do not. */
@@ -74,6 +76,7 @@ export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, laye
                     {replaces > 0 && <p className="text-xs text-muted-foreground">{t("rating.applyReplaces", { count: replaces })}</p>}
                   </div>
                 )}
+                <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={repetitions => patch(id, { repetitions })} />
                 <details open={isTheory} className="border-t border-border pt-3">
                   <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
                     {t("session.editWorkedOn", { layers: m.layers.length, techniques: m.techniques.length })}

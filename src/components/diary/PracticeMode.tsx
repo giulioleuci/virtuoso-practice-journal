@@ -5,6 +5,7 @@ import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { BPM_MIN, BPM_MAX, COMPOUND_NOTES, SIMPLE_NOTES } from "@/domain/constants/noteValues";
 import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
+import { barBeats } from "@/domain/logic/click";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
 import type { Task } from "@/domain/entities/task";
@@ -12,7 +13,7 @@ import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
 import { entryFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
-import { useTechniques } from "@/presentation/hooks/useEntities";
+import { useProfile, useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { taskDraftScope } from "@/lib/sessionDrafts";
 import { useI18n } from "@/lib/i18n";
@@ -22,12 +23,15 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, Volume2, VolumeX, MessageSquareQuote, CircleHelp, ChevronLeft, ChevronRight, Dot, TimerOff, ArrowUp, ArrowDown } from "lucide-react";
+import { X, Volume2, VolumeX, MessageSquareQuote, CircleHelp, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
-import { NotesHistory } from "./NotesHistory";
+import { NotesHistory, useNoteSessions } from "./NotesHistory";
 import { FloatingActions } from "@/components/shared/FloatingActions";
-import { BeatDots, Pendulum } from "./Metronome";
+import { BeatDots, BeatsMenu, MenuTrigger, MeterMenu, Pendulum } from "./Metronome";
+import { RepetitionsEditor } from "./RepetitionsEditor";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMetronome } from "@/hooks/useMetronome";
 
 interface Props {
@@ -43,6 +47,7 @@ const segmentTitle = ({ label, barStart, barEnd }: Segment) => (barStart === und
 
 export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
   const { t, lang } = useI18n();
+  const subject = usePresentationRead("subjects.one", [task.subjectId]);
   const item = usePresentationRead("library.item", [task.itemId]);
   const segments = usePresentationRead("segments.ids", [planSegmentIds(task.plan)]);
   const collection = usePresentationRead("collections.one", [task.collectionId]);
@@ -70,6 +75,12 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
   const [current, setCurrent] = useState(0);
   useEffect(() => { document.querySelector("[data-seg-current]")?.scrollIntoView?.({ inline: "center", block: "nearest" }); }, [current]);
   const [asking, setAsking] = useState(false);
+  const noteSessions = useNoteSessions(task.itemId);
+  const [readingNotes, setReadingNotes] = useState(false);
+  // Each section opens on its fragments when it has some; otherwise on the tab that closes it.
+  const tabFor = (i: number) => (marks[i]?.repetitions?.length ? "reps" : "outcome");
+  const [tab, setTab] = useState(() => tabFor(0));
+  const go = (i: number) => { setCurrent(i); setTab(tabFor(i)); };
   const [hasHint, setHasHint] = useState(false);
   const [recording, setRecording] = useState(false);
   const returnFocus = useRef(document.activeElement as HTMLElement | null);
@@ -93,7 +104,7 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
       if (restored && m.bpm !== undefined) return m;
       const prev = entryFor(lastMarks, m.segmentId);
       // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
-      const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar };
+      const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
       if (prev?.bpm !== undefined) return { ...m2, bpm: prev.bpm, noteVal: prev.noteVal ?? m.targetNoteVal ?? "quarter" };
       if (m.targetBpm) return { ...m2, bpm: Math.max(30, Math.round(m.targetBpm / 2)), noteVal: m.targetNoteVal ?? "quarter" };
       return { ...m2, bpm: DEFAULT_BPM, noteVal: m.targetNoteVal ?? "quarter" };
@@ -102,10 +113,14 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
 
   // Metronome
   const [muted, setMuted] = useState(false);
-  const beatsPerBar = mark.beatsPerBar ?? 1;
+  const meter = mark.meter ?? "simple";
+  const beatsPerBar = barBeats(meter, mark.beatsPerBar ?? 1);
   const click = mark.click ?? "all";
-  const [showDottedNotes, setShowDottedNotes] = useState(false);
-  const { on: meterOn, pulse, toggle } = useMetronome({ bpm, beatsPerBar, muted, click });
+  // Each section keeps its own subdivision choices; until it has one, the profile default applies.
+  const profile = useProfile();
+  const subdivisionPulse = mark.subdivisionPulse ?? profile?.metronomeSubdivisionPulse ?? false;
+  const subdivisionClicks = mark.subdivisionClicks ?? profile?.metronomeSubdivisionClicks ?? false;
+  const { on: meterOn, pulse, toggle } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks });
   // Without a click nothing sounds, so a running metronome stops when the level goes silent.
   const pick = (patch: Partial<SegmentMark>) => { if (patch.click === "none" && meterOn) toggle(); patchMark(patch); };
 
@@ -121,6 +136,11 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
   const last = lastMarks && entryFor(lastMarks, mark.segmentId);
   const targetGlyph = NOTE_GLYPH[mark.targetNoteVal ?? "quarter"];
 
+  const tabClass = "-mb-px min-h-11 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
+  const toggleSkipTempo = () => { if (!skipTempo && meterOn) toggle(); setSkipTempo((v) => !v); };
+  const sectionName = segmentOf(mark.segmentId);
+  const reps = mark.repetitions?.reduce((total, row) => total + row.count, 0) ?? 0;
+
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogPortal>
@@ -130,8 +150,8 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
         <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
         {storageFailed && <p role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</p>}
 
-        {/* Piece context folds behind the title; the target tempo stays in the metronome. */}
-        <div className="flex items-start justify-between gap-3">
+        {/* Piece context folds behind the title; secondary actions live in one menu. */}
+        <div className="flex items-start justify-between gap-2">
           <details className="group min-w-0 flex-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 [&::-webkit-details-marker]:hidden">
               <h2 className="min-w-0 break-words font-serif text-lg font-semibold leading-tight">{task.title}</h2>
@@ -144,25 +164,29 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
                 <p className="text-xs text-muted-foreground">{[...mark.layers, ...focusTechniques].join(", ")}</p>
               )}
               {task.executionNotes && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{task.executionNotes}</p>}
-              {onShowAnswers && (
-                <button onClick={onShowAnswers} className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-                  <MessageSquareQuote className="h-4 w-4" />
-                  {t("teacherAnswers.openLabel")}
-                </button>
-              )}
             </div>
           </details>
           <div className="flex shrink-0">
-            {task.itemId !== undefined && <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" onClick={() => setAsking(true)} aria-label={t("practice.askTeacher")}><CircleHelp /></Button>}
-            <NotesHistory itemId={task.itemId} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={t("common.more")}><MoreVertical /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">
+                {onShowAnswers && <DropdownMenuItem onSelect={onShowAnswers}><MessageSquareQuote className="mr-2 h-4 w-4" />{t("teacherAnswers.openLabel")}</DropdownMenuItem>}
+                {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
+                {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
+                <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" onClick={onClose} aria-label={t("practice.close")}><X /></Button>
           </div>
         </div>
-        {(marks.length > 1 || !!segmentOf(mark.segmentId)) && (
+
+        {(marks.length > 1 || !!sectionName) && (
           <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
             {marks.map((m, i) => (
               <li key={m.segmentId ?? i} className="shrink-0">
-                <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => setCurrent(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
+                <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
                   <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m.segmentId)}</span>
                 </button>
               </li>
@@ -170,51 +194,53 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
           </ol>
         )}
 
-        <section className="grid min-w-0 gap-x-8 gap-y-2.5 rounded-lg bg-card p-3.5 shadow-soft min-[700px]:p-7 min-[900px]:grid-cols-2 short-landscape:grid-cols-2 short-landscape:p-4" aria-label={t("practice.metronome")}>
-          <div className="col-span-full flex flex-wrap items-center justify-between gap-2">
-            <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
+        <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
+        <section className="grid min-w-0 gap-2.5 rounded-lg bg-card p-3.5 shadow-soft min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Button type="button" size="icon" variant={skipTempo ? "secondary" : "outline"} className="h-11 w-11" aria-pressed={skipTempo} title={t("practice.skipTempo")} aria-label={t("practice.skipTempo")} onClick={() => { if (!skipTempo && meterOn) toggle(); setSkipTempo((v) => !v); }}><TimerOff /></Button>
-              {!skipTempo && click !== "none" && <>
+              <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
+              {task.itemId !== undefined && <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setAsking(true)} aria-label={t("practice.askTeacher")}><CircleHelp /></Button>}
+            </div>
+            {skipTempo ? (
+              <Button type="button" variant="secondary" className="min-h-11 whitespace-normal" aria-pressed onClick={toggleSkipTempo}><TimerOff />{t("practice.skipTempo")}</Button>
+            ) : click !== "none" && (
+              <div className="flex items-center gap-2">
                 <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setMuted((m) => !m)} aria-label={muted ? t("practice.unmute") : t("practice.mute")}>
                   {muted ? <VolumeX /> : <Volume2 />}
                 </Button>
-                <Button className="min-h-11" onClick={() => { if (!meterOn && mark.bpm === undefined) patchMark({ bpm }); toggle(); }} aria-pressed={meterOn}>
+                <Button className="min-h-11 min-w-24" onClick={() => { if (!meterOn && mark.bpm === undefined) patchMark({ bpm }); toggle(); }} aria-pressed={meterOn}>
                   {meterOn ? t("practice.stop") : t("practice.start")}
                 </Button>
-              </>}
-            </div>
+              </div>
+            )}
           </div>
 
           {marks.length > 1 && (
-            <div className="col-span-full flex items-center justify-between gap-2 border-t border-border pt-1">
-              <Button type="button" size="icon" variant="ghost" className="h-11 w-11" disabled={current === 0} onClick={() => setCurrent(current - 1)} aria-label={t("practice.prevSection")}><ChevronLeft /></Button>
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-1">
+              <Button type="button" size="icon" variant="ghost" className="h-11 w-11" disabled={current === 0} onClick={() => go(current - 1)} aria-label={t("practice.prevSection")}><ChevronLeft /></Button>
               <p className="min-w-0 flex-1 text-center text-sm tabular-nums text-muted-foreground">{t("session.segmentIndicator", { current: String(current + 1), total: String(marks.length) })}</p>
-              <Button type="button" size="icon" variant="ghost" className="h-11 w-11" disabled={current === marks.length - 1} onClick={() => setCurrent(current + 1)} aria-label={t("practice.nextSection")}><ChevronRight /></Button>
+              <Button type="button" size="icon" variant="ghost" className="h-11 w-11" disabled={current === marks.length - 1} onClick={() => go(current + 1)} aria-label={t("practice.nextSection")}><ChevronRight /></Button>
             </div>
           )}
 
           {!skipTempo && <>
-          <div className="grid min-w-0 gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center justify-between gap-1.5">
               <div className="flex gap-1">
                 {[-5, -1].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-10 min-w-10 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
                 ))}
               </div>
-              <div className="min-w-0 text-center" aria-live="off">
-                <p className={cn("flex items-center justify-center gap-1.5 font-numeric text-[2.75rem] leading-none min-[700px]:text-[4.5rem] tabular-nums", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{bpm}</p>
-              </div>
+              <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[3.25rem] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{bpm}</p>
               <div className="flex gap-1">
                 {[1, 5].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-10 min-w-10 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
                 ))}
               </div>
             </div>
             <Slider value={[bpm]} min={BPM_MIN} max={BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
-            <div className="grid grid-cols-[auto_6rem_minmax(0,1fr)] items-end gap-2 border-b border-border">
+            <div className="grid grid-cols-[auto_6rem_minmax(0,1fr)] items-end gap-2">
               <BeatDots on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} />
-              <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} />
+              <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
               <p className="flex min-w-0 flex-col items-end self-center font-numeric text-xs tabular-nums text-muted-foreground">
                 {!!mark.targetBpm && <span>{t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}</span>}
                 <span className="flex flex-wrap justify-end gap-x-3">
@@ -224,70 +250,62 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
                 <TempoHint task={task} mark={mark} segments={segments} onPick={pick} onPresence={setHasHint} />
               </p>
             </div>
-          </div>
 
-          <details className="group min-w-0 self-start border-b border-border min-[900px]:border-b-0">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
-              <span className="flex flex-wrap gap-x-4">
-                <span>{t("practice.beatsPerBar")} <span className="font-medium tabular-nums text-foreground">{beatsPerBar}</span></span>
-                <span>{t("practice.noteLabel")} <span className="text-base leading-none text-foreground">{NOTE_GLYPH[noteVal ?? "quarter"]}</span></span>
-                <span>{t("practice.clickLevel")} <span className="font-medium text-foreground">{t(`click.${click}`)}</span></span>
-              </span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
-            </summary>
-            <div className="grid gap-1 pb-2">
-              <div role="group" aria-label={t("practice.beatsPerBar")} className="flex flex-wrap items-center justify-between gap-x-2">
-                <span className="text-xs text-muted-foreground">{t("practice.beatsPerBar")}</span>
-                <div className="flex gap-0.5">
-                  {[1, 2, 3, 4, 6].map((n) => (
-                    <button key={n} type="button" aria-pressed={beatsPerBar === n} onClick={() => patchMark({ beatsPerBar: n })}
-                      className={cn("h-11 w-11 rounded-lg text-sm tabular-nums", beatsPerBar === n ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/40")}>
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div role="group" aria-label={t("practice.clickLevel")} className="grid gap-1">
-                <span className="text-xs text-muted-foreground">{t("practice.clickLevel")}</span>
-                <div className="flex flex-wrap gap-0.5">
-                  {CLICK_LEVELS.filter((l) => l !== "1-3" || beatsPerBar === 4 || click === "1-3").map((l) => (
-                    <button key={l} type="button" aria-pressed={click === l} onClick={() => pick({ click: l })}
-                      className={cn("min-h-11 rounded-lg px-3 text-xs", click === l ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:bg-secondary/40")}>
-                      {t(`click.${l}`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div role="group" aria-label={t("practice.noteLabel")} className="flex flex-wrap items-center justify-between gap-x-2">
-                <span className="text-xs text-muted-foreground">{t("practice.noteLabel")}</span>
-                <div className="flex gap-0.5">
-                  {(showDottedNotes ? COMPOUND_NOTES : SIMPLE_NOTES).map((nv) => (
-                    <button key={nv} type="button" aria-pressed={noteVal === nv} onClick={() => setNoteVal(nv)} title={t(`note.${nv}`)} aria-label={t(`note.${nv}`)}
-                      className={cn("h-11 min-w-11 rounded-lg px-1 text-base leading-none", noteVal === nv ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/40")}>
-                      {NOTE_GLYPH[nv]}
-                    </button>
-                  ))}
-                  <button type="button" aria-pressed={showDottedNotes} onClick={() => setShowDottedNotes((value) => !value)} title={t("note.dotted")} aria-label={t("note.dotted")}
-                    className={cn("ml-1 inline-flex h-11 w-11 items-center justify-center rounded-lg", showDottedNotes ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/40")}>
-                    <Dot aria-hidden="true" className="h-6 w-6" />
-                  </button>
-                </div>
-              </div>
+            {/* Meter: four compact menus, each showing its current choice; subdivision aids live inside the subdivision menu. */}
+            <div className="grid grid-cols-4 gap-1 border-t border-border pt-2">
+              <BeatsMenu value={beatsPerBar} onChange={(n) => patchMark({ beatsPerBar: n })} disabled={meter.includes("+")} />
+              <MeterMenu meter={meter} onMeter={(m) => patchMark({ meter: m })} pulse={subdivisionPulse} onPulse={(v) => patchMark({ subdivisionPulse: v })} clicks={subdivisionClicks} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <MenuTrigger label={t("practice.noteLabel")} value={NOTE_GLYPH[noteVal ?? "quarter"]} valueClassName="text-base leading-none" aria-label={`${t("practice.noteLabel")}: ${t(`note.${noteVal ?? "quarter"}`)}`} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" className="min-w-52">
+                  <DropdownMenuRadioGroup value={noteVal ?? "quarter"} onValueChange={(v) => setNoteVal(v as SegmentMark["noteVal"])}>
+                    {SIMPLE_NOTES.map((nv) => <DropdownMenuRadioItem key={nv} value={nv}><span aria-hidden="true" className="w-5 text-base leading-none">{NOTE_GLYPH[nv]}</span>{t(`note.${nv}`)}</DropdownMenuRadioItem>)}
+                    <DropdownMenuSeparator />
+                    {COMPOUND_NOTES.map((nv) => <DropdownMenuRadioItem key={nv} value={nv}><span aria-hidden="true" className="w-5 text-base leading-none">{NOTE_GLYPH[nv]}</span>{t(`note.${nv}`)}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <MenuTrigger label={t("practice.clickLevel")} value={t(`click.${click}`)} aria-label={`${t("practice.clickLevel")}: ${t(`click.${click}`)}`} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuRadioGroup value={click} onValueChange={(v) => pick({ click: v as SegmentMark["click"] })}>
+                    {CLICK_LEVELS.filter((l) => l !== "1-3" || beatsPerBar === 4 || click === "1-3").map((l) => <DropdownMenuRadioItem key={l} value={l}>{t(`click.${l}`)}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-          </details>
           </>}
-
-          <div className="col-span-full pt-2.5">
-            <RatingFields compact mark={mark} onChange={patchMark} />
-          </div>
-
-          {clips.length > 0 && (
-            <div className="col-span-full space-y-3 border-t border-border pt-3">
-              <h3 className="font-sans text-sm font-medium">{t("audio.title")}</h3>
-              <ClipDraftList clips={clips} onChange={setClips} sections={segments?.map((s) => ({ id: s.id, label: s.label })) ?? []} />
-            </div>
-          )}
         </section>
+
+        {/* Study fragments and the section's outcome share one slot: counting while playing, rating after. */}
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+          <TabsList className="flex h-auto w-full justify-start gap-x-6 rounded-none border-b border-border bg-transparent p-0">
+            <TabsTrigger value="reps" className={tabClass}>
+              {t("reps.title")}{!!mark.repetitions?.length && <span className="font-numeric tabular-nums text-muted-foreground">{reps}</span>}
+            </TabsTrigger>
+            <TabsTrigger value="outcome" className={tabClass}>
+              {t("practice.outcome")}{mark.confidence !== undefined && <span className="font-numeric tabular-nums text-muted-foreground">{mark.confidence}★</span>}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="reps" className="mt-1">
+            <RepetitionsEditor key={mark.segmentId ?? "whole"} mode="practice" rows={mark.repetitions} modifiers={subject?.practiceModifiers}
+              noteVal={noteVal ?? mark.targetNoteVal} onChange={repetitions => patchMark({ repetitions })} />
+          </TabsContent>
+          <TabsContent value="outcome" className="mt-3 space-y-4">
+            <RatingFields compact mark={mark} onChange={patchMark} />
+            {clips.length > 0 && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <h3 className="font-sans text-sm font-medium">{t("audio.title")}</h3>
+                <ClipDraftList clips={clips} onChange={setClips} sections={segments?.map((s) => ({ id: s.id, label: s.label })) ?? []} />
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+        </div>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
         <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal short-landscape:static short-landscape:mt-4">
@@ -295,7 +313,8 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
           <Button disabled={recording} onClick={finish}>{t("practice.finishLog")}</Button>
         </FloatingActions>
       </div>
-      {task.itemId !== undefined && <ItemHelpSheet open={asking} onOpenChange={setAsking} itemId={task.itemId} itemTitle={item?.title ?? task.title} prefix={segmentOf(mark.segmentId) ? `${segmentOf(mark.segmentId)}: ` : ""} />}
+      {task.itemId !== undefined && <ItemHelpSheet open={asking} onOpenChange={setAsking} itemId={task.itemId} itemTitle={item?.title ?? task.title} segmentId={mark.segmentId} />}
+      {!!noteSessions.length && <NotesHistory sessions={noteSessions} open={readingNotes} onOpenChange={setReadingNotes} />}
     </DialogPrimitive.Content>
     </DialogPortal>
     </Dialog>

@@ -21,7 +21,10 @@ export function orderSubtasks<E extends { segmentId?: number }>(entries: E[], or
 export const entryFor = <E extends { segmentId?: number }>(entries: E[], segmentId?: number): E | undefined => entries.find((e) => e.segmentId === segmentId);
 
 /** Marks a session would leave for a plan (a plan with no sections gives one whole-task mark), prefilled with the plan targets. */
-export const marksFromPlan = (plan: SegmentEntry[]): SegmentMark[] => (plan.length ? plan : [emptyEntry()]).map((e) => ({ ...e, targetBpm: e.bpm, targetNoteVal: e.noteVal }));
+export const marksFromPlan = (plan: SegmentEntry[]): SegmentMark[] => (plan.length ? plan : [emptyEntry()]).map((e) => ({
+  ...e, targetBpm: e.bpm, targetNoteVal: e.noteVal,
+  ...(e.repetitions?.length && { repetitions: e.repetitions.map(row => ({ ...row, targetCount: row.count, count: 0 })) }),
+}));
 
 /** Plan entries updated from `marks` only where the user picked it; a missing reached tempo keeps the planned one. Ratings never carry. */
 export const carryMarksToPlan = (plan: SegmentEntry[], marks: SegmentMark[], picks: { tempo: Set<number | undefined>; extras: boolean }): SegmentEntry[] =>
@@ -30,7 +33,7 @@ export const carryMarksToPlan = (plan: SegmentEntry[], marks: SegmentMark[], pic
     if (!m) return e;
     const tempo = picks.tempo.has(e.segmentId) && m.bpm !== undefined;
     return {
-      progression: e.progression,
+      ...e,
       click: e.click,
       segmentId: e.segmentId,
       bpm: tempo ? m.bpm : e.bpm,

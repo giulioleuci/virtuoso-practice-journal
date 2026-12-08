@@ -105,9 +105,20 @@ describe("study sample data", () => {
       expect(await db.lessons.count()).toBe(0);
     }
     for (const link of await db.performanceItems.toArray()) expect(isPerformable(items.find(i => i.id === link.itemId)!.kind)).toBe(true);
+    const planned = (await db.tasks.toArray()).flatMap(task => task.plan.flatMap(entry => entry.repetitions ?? []));
+    const logged = (await db.sessions.toArray()).flatMap(session => session.marks.flatMap(mark => mark.repetitions ?? []));
+    const catalogs = (await db.subjects.toArray()).flatMap(subject => subject.practiceModifiers ?? []);
+    expect(catalogs).toEqual(expect.arrayContaining(["Rallentato", expect.stringContaining("croma puntata"), expect.stringContaining("semicrome in terzina")]));
+    if (name === "complete") {
+      expect(planned).toEqual(expect.arrayContaining([expect.objectContaining({ fragment: "Battute 9–12" }), expect.objectContaining({ fragment: "Cambio di direzione" })]));
+      expect(logged.some(row => row.count > 0 && row.targetCount !== undefined)).toBe(true);
+    }
     const backup = await applicationCommands.backups.export.createContent();
     expect(JSON.parse(backup).version).toBe(6);
     await applicationCommands.backups.import.importContent(backup);
     expect(await db.library.toArray()).toEqual(items);
+    expect((await db.tasks.toArray()).flatMap(task => task.plan.flatMap(entry => entry.repetitions ?? []))).toEqual(planned);
+    expect((await db.sessions.toArray()).flatMap(session => session.marks.flatMap(mark => mark.repetitions ?? []))).toEqual(logged);
+    expect((await db.subjects.toArray()).flatMap(subject => subject.practiceModifiers ?? [])).toEqual(catalogs);
   });
 });

@@ -1,5 +1,5 @@
 import type { NoteVal } from "../constants/noteValues";
-import type { ClickLevel } from "../constants/clickLevels";
+import type { ClickLevel, Meter } from "../constants/clickLevels";
 
 export type { NoteVal };
 export type Tempo = { bpm: number; noteVal: NoteVal };
@@ -11,8 +11,20 @@ export type CollectionKind = "manual" | "collection";
 export type ColorKey = "terracotta" | "sage" | "gold" | "blue" | "plum" | "coral" | "amber" | "teal" | "indigo" | "slate";
 export type ReminderFreq = "daily" | "weekdays" | "custom";
 
+export interface PracticeRepetition {
+  id: string;
+  /** Empty for the whole section. Otherwise a musician-entered label, e.g. bars 12–14, left hand. */
+  fragment: string;
+  count: number;
+  bpm?: number;
+  noteVal?: NoteVal;
+  modifiers: string[];
+  targetCount?: number;
+}
+
 /** What is planned (task) or what was done (session) on one section; `segmentId` is empty for a whole-task entry. */
 export interface SegmentEntry {
+  repetitions?: PracticeRepetition[];
   progression?: import("./tempoProgression").TempoProgressionRef;
   segmentId?: number;
   bpm?: number;
@@ -36,6 +48,11 @@ export interface SegmentMark extends SegmentEntry {
   targetNoteVal?: NoteVal;
   /** Beats per bar the section was practiced in (1-12). */
   beatsPerBar?: number;
+  /** Beat subdivision the section was practiced in; absent = simple. */
+  meter?: Meter;
+  /** Section's own metronome choices; absent = the profile default. */
+  subdivisionPulse?: boolean;
+  subdivisionClicks?: boolean;
 }
 
 /** The three per-section ratings in display order; each is an integer 1-5. */
@@ -47,6 +64,7 @@ export interface Subject {
   name: string;
   type: SubjectType;
   layers?: string[];
+  practiceModifiers?: string[];
   color?: ColorKey;
   customColor?: string;
   createdAt: number;

@@ -103,10 +103,10 @@ export function SubjectsEditor() {
               }}
             />
             <SubjectGroup
-              title={t("onb.subjects.theory")}
+              title={t(subjects.some(s => s.type === "composition" || s.type === "other") ? "reps.otherSubjects" : "onb.subjects.theory")}
               addLabel={t("onb.subjects.addTheory")}
               type="theory"
-              items={subjects.filter((s) => s.type === "theory")}
+              items={subjects.filter((s) => s.type !== "instrument")}
               techniques={techniques}
               all={subjects}
               onOpen={() => {
@@ -206,12 +206,14 @@ function InlineEdit({
   onSave,
   onCancel,
   adding = false,
+  maxLength,
 }: {
   value?: string;
   label: string;
   onSave: (value: string) => Promise<void>;
   onCancel: () => void;
   adding?: boolean;
+  maxLength?: number;
 }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
@@ -242,6 +244,7 @@ function InlineEdit({
         autoFocus
         aria-label={label}
         value={draft}
+        maxLength={maxLength}
         disabled={saving}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -342,12 +345,14 @@ function SubjectDetail({
   const { t } = useI18n();
   const [editingName, setEditingName] = useState(false);
   const [addingLayer, setAddingLayer] = useState(false);
+  const [addingModifier, setAddingModifier] = useState(false);
   const [addingTechnique, setAddingTechnique] = useState(false);
   const [section, setSection] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const layers = getSubjectLayers(subject);
+  const modifiers = subject.practiceModifiers ?? [];
   const layerLabel = (layer: string) => getSubjectLayerLabel(subject, layer, t);
   const dotColor = subjectColorCss(subject.color, subject.type, subject.customColor);
   const id = subject.id!;
@@ -514,6 +519,23 @@ function SubjectDetail({
                 {t("subjects.addTechnique")}
               </Button>
             )}
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="modifiers">
+          <AccordionTrigger className="min-h-[76px] gap-4 text-left hover:no-underline">
+            <span className="text-base">{t("reps.modifiers")} <span className="ml-2 font-numeric text-sm text-muted-foreground">{modifiers.length}</span></span>
+          </AccordionTrigger>
+          <AccordionContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">{t("reps.modifierHint")}</p>
+            <ul>
+              {modifiers.map(name => <OptionRow key={name} label={name} disabled={saving}
+                onSave={value => subjectsService.setPracticeModifiers(id, modifiers.map(modifier => modifier === name ? value : modifier))}
+                onRemove={() => void update(() => subjectsService.setPracticeModifiers(id, modifiers.filter(modifier => modifier !== name)))} />)}
+            </ul>
+            {addingModifier ? <InlineEdit label={t("reps.addModifier")} adding maxLength={120} onCancel={() => setAddingModifier(false)} onSave={async name => {
+              await subjectsService.setPracticeModifiers(id, [...modifiers, name]);
+              setAddingModifier(false);
+            }} /> : <Button variant="outline" className="min-h-12" onClick={() => setAddingModifier(true)}><Plus />{t("reps.addModifier")}</Button>}
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="appearance">

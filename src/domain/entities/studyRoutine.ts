@@ -1,9 +1,10 @@
 import type { SubtaskOrder } from "./task";
 
-export type StudyPoolEntry =
+export type StudyPoolEntry = (
   | { type: "item"; id: number }
   | { type: "segment"; id: number }
-  | { type: "collection"; id: number };
+  | { type: "collection"; id: number }
+) & { repetitions?: Pick<import("./common").SegmentEntry, "segmentId" | "repetitions">[] };
 
 export interface StudyGroup {
   id: string;

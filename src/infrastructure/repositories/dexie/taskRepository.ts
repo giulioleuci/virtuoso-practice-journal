@@ -1,10 +1,10 @@
 import { tempoProgressionRepository } from "./tempoProgressionRepository";
 import { inheritTempoProgressions, tempoOwner } from "@/domain/logic/tempoProgression";
-import { tempoRuleSchema } from "@/lib/schemas";
+import { sectionRepetitionsSchema, tempoRuleSchema } from "@/lib/schemas";
 import { db } from "@/infrastructure/dexie/db";
 import type { Task } from "@/domain/entities/task";
 import type { NewTaskInput } from "@/domain/entities/task";
-import { planCovered, planSegmentIds } from "@/domain/logic/plan";
+import { entryFor, planCovered, planSegmentIds, syncPlan } from "@/domain/logic/plan";
 import { now, today } from "@/lib/date";
 import { windowedRecurrenceDates } from "@/lib/recurrence";
 
@@ -22,6 +22,13 @@ async function removeMany(ids: number[]) {
   });
   return { soft: softIds.length, hard: hardIds.length };
 }
+function applySeriesRepetitions(plan: Task["plan"], config: NonNullable<Task["seriesRepetitions"]>): Task["plan"] {
+  return plan.map(entry => {
+    const saved = entryFor(config, entry.segmentId);
+    return saved ? { ...entry, repetitions: saved.repetitions } : entry;
+  });
+}
+
 /** Writes the next stretch of one recurring series; idempotent per `materializedUntil`. */
 async function extendOne(rootId: number, todayKey: string) {
   return db.transaction("rw", [db.tasks, db.tempoProgressions, db.studyRoutines, db.sessions, db.segments, db.library], async () => {
@@ -32,13 +39,14 @@ async function extendOne(rootId: number, todayKey: string) {
     const dates = windowedRecurrenceDates(root.recurrence, root.materializedUntil ?? live.at(-1)?.date, todayKey);
     if (!dates.length) return 0;
     const source = live.filter((t) => !t.customized).at(-1) ?? live.at(-1) ?? root;
-    const { id: _id, date: _date, done: _done, skipped: _skipped, executionNotes: _notes, customized: _customized, recurrence: _rec, tempoRule: _rule, tempoRuleRevision: _revision, materializedUntil: _until, deletedAt: _deleted, ...template } = source;
+    const { id: _id, date: _date, done: _done, skipped: _skipped, executionNotes: _notes, customized: _customized, recurrence: _rec, seriesRepetitions: _repetitions, tempoRule: _rule, tempoRuleRevision: _revision, materializedUntil: _until, deletedAt: _deleted, ...template } = source;
     const owner = tempoOwner({ ...template, recurrenceTaskId: rootId } as Task);
     const data = owner ? await tempoProgressionRepository.read(owner) : undefined;
     const createdAt = now();
     const have = new Set(live.map((t) => t.date)); // a touched row left past the window must not be doubled
     await db.tasks.bulkAdd(dates.filter((date) => !have.has(date)).map((date) => {
       const task = { ...template, date, done: false, recurrenceTaskId: rootId, subtaskOrder: root.subtaskOrder, createdAt } as Task;
+      if (root.seriesRepetitions && task.subjectId === root.subjectId && task.itemId === root.itemId && task.collectionId === root.collectionId) task.plan = applySeriesRepetitions(task.plan, root.seriesRepetitions);
       return data ? inheritTempoProgressions(task, data.states, data.rule, data.segments) : task;
     }));
     await db.tasks.update(rootId, { materializedUntil: dates.at(-1) });
@@ -51,6 +59,7 @@ export const taskRepository = {
   byDate: (date: string) => db.tasks.where("date").equals(date).filter(active).toArray(),
   async create(input: NewTaskInput) {
     const ts = now(); const { recurrence, ...rest } = input;
+    if (rest.plan.some(entry => entry.repetitions?.length)) sectionRepetitionsSchema.parse(rest.plan);
     if (rest.tempoRule) { tempoRuleSchema.parse(rest.tempoRule); if (!recurrence) throw new Error("Tempo rule requires recurrence"); rest.tempoRuleRevision = 1; }
     const { tempoRule: _rule, tempoRuleRevision: _revision, ...child } = rest;
     if (!recurrence) {
@@ -72,9 +81,10 @@ export const taskRepository = {
     for (const id of await db.tasks.filter((t) => !!t.recurrence).primaryKeys() as number[]) added += await extendOne(id, todayKey);
     return added;
   },
-  async update(id: number, patch: Partial<Task>, subtaskSequence?: number[]) {
+  async update(id: number, patch: Partial<Task>, subtaskSequence?: number[], repeatInSeries = false) {
     await db.transaction("rw", [db.tasks, db.sessions, db.tempoProgressions, db.studyRoutines, db.segments, db.library], async () => {
       const current = await db.tasks.get(id);
+      if (patch.plan?.some(entry => entry.repetitions?.length)) sectionRepetitionsSchema.parse(patch.plan);
       if ("tempoRule" in patch) {
         if (!current || (!current.recurrence && current.recurrenceTaskId === undefined)) throw new Error("Tempo rule requires recurrence");
         await tempoProgressionRepository.configure({ kind: "recurrence", id: current.recurrenceTaskId ?? id },patch.tempoRule,now());
@@ -84,6 +94,24 @@ export const taskRepository = {
       // Importance is a series trait: later undone, untouched occurrences follow it.
       const root = current?.recurrenceTaskId ?? (current?.recurrence ? id : undefined);
       if (current && root !== undefined && fields.importance !== undefined) await db.tasks.where("recurrenceTaskId").equals(root).filter(t => t.date > current.date && !t.done && !t.customized).modify({ importance: fields.importance });
+      if (repeatInSeries && current && root !== undefined && fields.plan) {
+        const owner = await db.tasks.get(root);
+        if (!owner || owner.subjectId !== current.subjectId || owner.itemId !== current.itemId || owner.collectionId !== current.collectionId ||
+            (fields.subjectId ?? current.subjectId) !== current.subjectId || fields.itemId !== current.itemId || fields.collectionId !== current.collectionId) throw new Error("Series target changed");
+        const config = sectionRepetitionsSchema.parse(fields.plan.map(({ segmentId, repetitions }) => ({ segmentId, repetitions })));
+        const combined = [...(owner.seriesRepetitions ?? []).filter(entry => !entryFor(config, entry.segmentId)), ...config];
+        await db.tasks.update(root, { seriesRepetitions: combined });
+        const future = await db.tasks.where("recurrenceTaskId").equals(root).filter(task =>
+          task.id !== id && task.date >= today() && task.date > current.date && !task.deletedAt && !task.done && !task.customized &&
+          task.subjectId === current.subjectId && task.itemId === current.itemId && task.collectionId === current.collectionId
+        ).toArray();
+        const studied = new Set(future.length ? await db.sessions.where("taskId").anyOf(future.map(task => task.id!)).uniqueKeys() : []);
+        // The edited sections become the series' sections: kept ones keep each occurrence's own targets, new ones take the edit.
+        const plan = fields.plan;
+        await db.tasks.bulkUpdate(future.filter(task => !studied.has(task.id!)).map(task => ({
+          key: task.id!, changes: { plan: applySeriesRepetitions(plan.map(entry => entryFor(task.plan, entry.segmentId) ?? entry), config) },
+        })));
+      }
       if (current && root !== undefined && fields.subtaskOrder !== undefined) {
         const rank = new Map((subtaskSequence ?? planSegmentIds(fields.plan ?? current.plan)).map((segmentId, index) => [segmentId, index]));
         await db.tasks.where("id").equals(root).or("recurrenceTaskId").equals(root).modify(task => {
@@ -97,6 +125,43 @@ export const taskRepository = {
       if (!patch.plan) return;
       const sessions = await db.sessions.where("taskId").equals(id).toArray();
       if (sessions.length) await db.tasks.update(id, { done: planCovered(patch.plan, sessions) });
+    });
+  },
+  /** Whole-item practice instead of sections for `id` and the open, unstudied tasks on its item from its date on; routines draw the
+   *  whole item from now on. Returns the new plan of `id`, or undefined when `id` itself was left (already studied). */
+  async studyWhole(id: number) {
+    return db.transaction("rw", [db.tasks, db.sessions, db.library, db.segments, db.studyRoutines, db.tempoProgressions], async () => {
+      const task = await db.tasks.get(id);
+      const item = task?.itemId === undefined ? undefined : await db.library.get(task.itemId);
+      if (!task || !item) throw new Error("Task has no library item");
+      const candidates = (await db.tasks.where("itemId").equals(item.id!).filter(t => !t.done && !t.deletedAt && planSegmentIds(t.plan).length > 0 &&
+        (t.id === id || (t.date >= task.date && t.date >= today()))).toArray()).sort((a, b) => Number(b.id === id) - Number(a.id === id) || a.date.localeCompare(b.date));
+      const studied = new Set(candidates.length ? await db.sessions.where("taskId").anyOf(candidates.map(t => t.id!)).uniqueKeys() : []);
+      // Sections of one item drawn on the same day of the same series or routine collapse into one whole-item task.
+      const slots = new Set<string>(), extra: number[] = [];
+      let own: Task["plan"] | undefined;
+      for (const t of candidates.filter(t => !studied.has(t.id!))) {
+        const slot = `${t.date}|${t.recurrenceTaskId ?? (t.recurrence ? t.id : "")}|${t.studyRoutineId ?? ""}`;
+        if (slots.has(slot)) { extra.push(t.id!); continue; }
+        slots.add(slot);
+        let next: Task = { ...t, plan: syncPlan([], [], item) };
+        const owner = tempoOwner(next);
+        if (owner) { const data = await tempoProgressionRepository.read(owner); next = inheritTempoProgressions(next, data.states, data.rule, data.segments); }
+        await db.tasks.update(t.id!, { plan: next.plan });
+        if (t.id === id) own = next.plan;
+      }
+      await removeMany(extra);
+      const sections = new Set(await db.segments.where("itemId").equals(item.id!).primaryKeys() as number[]);
+      for (const routineId of new Set(candidates.flatMap(t => t.studyRoutineId ?? []))) {
+        const routine = await db.studyRoutines.get(routineId);
+        if (!routine) continue;
+        // ponytail: a group asking for more entries a day than its pool holds still splits the item into sections; lower its count if that happens.
+        await db.studyRoutines.update(routineId, { groups: routine.groups.map(group => {
+          const pool = group.pool.filter(entry => !(entry.type === "segment" && sections.has(entry.id)));
+          return pool.length === group.pool.length ? group : { ...group, pool: pool.some(entry => entry.type === "item" && entry.id === item.id) ? pool : [...pool, { type: "item" as const, id: item.id! }] };
+        }) });
+      }
+      return own;
     });
   },
   toggleDone: async (id: number, done: boolean) => { await db.tasks.update(id, { done }); },
@@ -116,7 +181,7 @@ export const taskRepository = {
         source = inheritTempoProgressions(current,data.states,data.rule,data.segments);
       }
       const { id, date: _date, done: _done, skipped: _skipped, ...rest } = source;
-      const newId = await db.tasks.add({ ...rest, date: toDate, recurrenceTaskId: source.recurrenceTaskId ?? (source.recurrence ? id : undefined), recurrence: undefined, tempoRule: undefined, tempoRuleRevision: undefined, done: false, createdAt: now() }) as number;
+      const newId = await db.tasks.add({ ...rest, date: toDate, recurrenceTaskId: source.recurrenceTaskId ?? (source.recurrence ? id : undefined), recurrence: undefined, seriesRepetitions: undefined, tempoRule: undefined, tempoRuleRevision: undefined, done: false, createdAt: now() }) as number;
       if (id !== undefined) await db.tasks.update(id, { skipped: true });
       return newId;
     });

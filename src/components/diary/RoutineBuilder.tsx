@@ -36,6 +36,7 @@ import { FloatingActions } from "@/components/shared/FloatingActions";
 
 import { ImportanceSelect } from "./ImportanceSelect";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "./SubtaskOrderFields";
+import { RepetitionsEditor } from "./RepetitionsEditor";
 import { nativeSelect } from "./WhenFields";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0]; // Monday first
@@ -325,6 +326,35 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
                   })}
                 </ol>
               )}
+              {active.pool.length > 0 && <details className="mb-4 border-y border-border">
+                <summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t("reps.routine")}</summary>
+                <div className="divide-y divide-border">
+                  {active.pool.map(entry => {
+                    const section = entry.type === "segment" ? allSegments?.find(s => s.id === entry.id) : undefined;
+                    const item = library?.find(i => i.id === (section?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
+                    const label = entry.type === "collection" ? collections?.find(c => c.id === entry.id)?.name : [item?.title, section?.label].filter(Boolean).join(" — ");
+                    if (!label) return null;
+                    const sections = entry.type === "item" ? segmentsByItem.get(entry.id) : section ? [section] : undefined;
+                    return <details key={poolEntryKey(entry)}>
+                      <summary className="min-h-12 cursor-pointer py-3 text-sm [overflow-wrap:anywhere]">{label}</summary>
+                      {(sections?.length ? sections : [undefined]).map(segment => (
+                        <div key={segment?.id ?? "whole"} className="mb-3">
+                          {entry.type === "item" && segment && <p className="py-2 text-sm font-medium [overflow-wrap:anywhere]">{segment.label}</p>}
+                          <RepetitionsEditor rows={entry.repetitions?.find(row => row.segmentId === segment?.id)?.repetitions}
+                            modifiers={subjects?.find(s => s.id === subject)?.practiceModifiers} noteVal={segment?.noteVal ?? item?.noteVal}
+                            onChange={repetitions => setGroups(current => current.map(group => group.id !== active.id ? group : {
+                              ...group, pool: group.pool.map(currentEntry => poolEntryKey(currentEntry) !== poolEntryKey(entry) ? currentEntry : {
+                                ...currentEntry,
+                                repetitions: [...(currentEntry.repetitions ?? []).filter(row => row.segmentId !== segment?.id),
+                                  ...(repetitions.length ? [{ segmentId: segment?.id, repetitions }] : [])],
+                              }),
+                            }))} />
+                        </div>
+                      ))}
+                    </details>;
+                  })}
+                </div>
+              </details>}
               {selectedCollection && <div className="mb-3 space-y-2 border-b border-border pb-3">
                 <Button type="button" variant="ghost" className="h-11" onClick={() => { setCollectionId(undefined); setKindFilter("collection"); setOpenSections(null); pager.reset(); }}>{t("filters.backToCollections")}</Button>
                 <label className="flex min-h-11 items-center gap-3 text-sm font-medium">

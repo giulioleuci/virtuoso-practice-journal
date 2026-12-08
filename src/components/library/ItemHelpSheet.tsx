@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
+import { useQuestionSections, useSegmentsByItem } from "@/presentation/hooks/useEntities";
+import { nativeSelect } from "@/components/diary/WhenFields";
 import { helpRequestsService } from "@/lib/services";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -17,16 +19,34 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   itemId: number;
   itemTitle: string;
-  /** Prepended to each new question, e.g. the section it is about. */
-  prefix?: string;
+  /** Section preselected for a new question, e.g. the one being practiced. */
+  segmentId?: number;
+}
+
+/** Optional section a question is about; renders nothing for an item without sections. */
+export function QuestionSectionSelect({ itemId, value, onChange }: { itemId?: number; value?: number; onChange: (segmentId: number | undefined) => void }) {
+  const { t } = useI18n();
+  const segments = useSegmentsByItem(itemId);
+  if (!segments?.length) return null;
+  return (
+    <label className="grid gap-1 text-sm">
+      {t("help.section")}
+      <select className={nativeSelect} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}>
+        <option value="">{t("progress.allSegments")}</option>
+        {segments.map((segment) => <option key={segment.id} value={segment.id}>{segment.label}</option>)}
+      </select>
+    </label>
+  );
 }
 
 /** Question list and composer for one library item (used in the item page and in the sheet). */
-export function ItemQuestions({ itemId, prefix = "" }: { itemId: number; prefix?: string }) {
+export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: number; segmentId?: number }) {
   const { t, lang } = useI18n();
   const reqs = usePresentationRead("helpRequests.item", [itemId]);
+  const sectionOf = useQuestionSections(reqs);
 
   const [draft, setDraft] = useState("");
+  const [segmentId, setSegmentId] = useState(initialSegment);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
@@ -35,7 +55,7 @@ export function ItemQuestions({ itemId, prefix = "" }: { itemId: number; prefix?
     if (!draft.trim() || pending) return;
     setPending(true);
     try {
-      await helpRequestsService.add(itemId, prefix + draft.trim());
+      await helpRequestsService.add(itemId, draft.trim(), segmentId);
       setDraft("");
       toast.success(t("help.questionSaved"));
     } catch { toast.error(t("quick.failed")); }
@@ -81,6 +101,7 @@ export function ItemQuestions({ itemId, prefix = "" }: { itemId: number; prefix?
               placeholder={t("help.questionPlaceholder")}
               className="resize-none text-sm"
             />
+            <QuestionSectionSelect itemId={itemId} value={segmentId} onChange={setSegmentId} />
             <Button
               onClick={addQuestion}
               disabled={pending || !draft.trim()}
@@ -110,8 +131,11 @@ export function ItemQuestions({ itemId, prefix = "" }: { itemId: number; prefix?
                         ) : (
                           <HelpCircle className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
                         )}
-                        <span className="flex-1 text-sm leading-snug group-data-[state=closed]:line-clamp-2 group-data-[state=open]:whitespace-pre-wrap group-data-[state=open]:break-words">
-                          {r.question}
+                        <span className="flex-1 min-w-0">
+                          {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <span className="block text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</span>}
+                          <span className="block text-sm leading-snug group-data-[state=closed]:line-clamp-2 group-data-[state=open]:whitespace-pre-wrap group-data-[state=open]:break-words">
+                            {r.question}
+                          </span>
                         </span>
                       </div>
                     </AccordionTrigger>
@@ -204,7 +228,7 @@ export function ItemQuestions({ itemId, prefix = "" }: { itemId: number; prefix?
   );
 }
 
-export function ItemHelpSheet({ open, onOpenChange, itemId, itemTitle, prefix }: Props) {
+export function ItemHelpSheet({ open, onOpenChange, itemId, itemTitle, segmentId }: Props) {
   const { t } = useI18n();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -218,7 +242,7 @@ export function ItemHelpSheet({ open, onOpenChange, itemId, itemTitle, prefix }:
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] mt-4">
-          {open && <ItemQuestions itemId={itemId} prefix={prefix} />}
+          {open && <ItemQuestions itemId={itemId} segmentId={segmentId} />}
         </div>
       </SheetContent>
     </Sheet>

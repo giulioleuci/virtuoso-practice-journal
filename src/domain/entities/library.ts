@@ -18,6 +18,8 @@ export interface LibraryItem {
   inRepertoire?: boolean;
   /** Epoch ms when the item entered the repertoire. */
   repertoireAddedAt?: number;
+  /** The musician declined the "study the whole piece" suggestion; it is not offered again. */
+  wholeHintDismissed?: boolean;
   createdAt: number;
   deletedAt?: number;
 }

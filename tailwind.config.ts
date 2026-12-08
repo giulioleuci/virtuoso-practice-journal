@@ -95,6 +95,13 @@ export default {
         "fade-in": { from: { opacity: "0", transform: "translateY(4px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         // Opacity only, so the beat stays visible under reduced motion.
         "beat-flash": { from: { opacity: "1" }, to: { opacity: "0.35" } },
+        // Metronome hand: one turn per beat; the duration is set inline from the tempo.
+        turn: { from: { transform: "rotate(0deg)" }, to: { transform: "rotate(360deg)" } },
+        // Dial ring on each beat: the bar's first beat swells slightly in the accent colour, the others only darken.
+        "dial-accent": { from: { stroke: "hsl(var(--primary))", strokeWidth: "2.5", transform: "scale(1.06)" }, to: { stroke: "hsl(var(--border))", strokeWidth: "1.5", transform: "scale(1)" } },
+        "dial-beat": { from: { stroke: "hsl(var(--muted-foreground) / 0.55)" }, to: { stroke: "hsl(var(--border))" } },
+        // Subdivision overlay: starts transparent (no backwards fill), flashes faintly, fades out.
+        "dial-subdivision": { from: { opacity: "0.3" }, to: { opacity: "0" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -102,6 +109,10 @@ export default {
         "fade-in": "fade-in 0.4s ease-out",
         "page-in": "fade-in 0.15s ease-out",
         "beat-flash": "beat-flash 0.3s ease-out forwards",
+        turn: "turn 1s linear forwards",
+        "dial-accent": "dial-accent 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "dial-beat": "dial-beat 0.3s ease-out forwards",
+        "dial-subdivision": "dial-subdivision 0.25s ease-out forwards",
       },
     },
   },

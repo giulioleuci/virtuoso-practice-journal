@@ -2,7 +2,8 @@ import { db } from "@/infrastructure/dexie/db";
 import type { Draft } from "@/domain/entities/common";
 import type { LibraryItem, Segment, SegmentInput } from "@/domain/entities/library";
 import { isPerformable } from "@/domain/logic/repertoireReview";
-import { now } from "@/lib/date";
+import { now, today } from "@/lib/date";
+import { syncPlan } from "@/domain/logic/plan";
 import { libraryItemInputSchema, segmentInputSchema } from "@/lib/schemas";
 import { collectionRepository } from "./collectionRepository";
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
@@ -27,7 +28,7 @@ export const libraryRepository = {
     const data = libraryItemInputSchema.parse(item);
     const inputs = segments?.map(segment => ({ ...segment, ...segmentInputSchema.parse(segment) }));
     const ts = now();
-    return db.transaction("rw", [db.library, db.segments, db.subjects, db.techniques, db.tasks, db.sessions, db.recordings, db.collections, db.collectionItems, db.performanceItems], async () => {
+    return db.transaction("rw", [db.library, db.segments, db.subjects, db.techniques, db.tasks, db.sessions, db.recordings, db.collections, db.collectionItems, db.performanceItems, db.helpRequests], async () => {
       const subject = await db.subjects.get(data.subjectId);
       if (!subject || !active(subject)) throw new Error("library.error.subject");
       const existing = item.id === undefined ? [] : await db.segments.where("itemId").equals(item.id).toArray();
@@ -45,15 +46,23 @@ export const libraryRepository = {
         const retained = new Set(ids);
         const removed = existing.filter(segment => !retained.has(segment.id));
         if (removed.length) {
-          const [tasks, sessions, recordings] = await Promise.all([db.tasks.where("itemId").equals(id).toArray(), db.sessions.toArray(), db.recordings.toArray()]);
+          const [tasks, sessions, recordings, questions] = await Promise.all([db.tasks.where("itemId").equals(id).toArray(), db.sessions.toArray(), db.recordings.toArray(), db.helpRequests.where("itemId").equals(id).toArray()]);
           const referenced = new Set([
             ...tasks.flatMap(task => task.plan.map(entry => entry.segmentId)),
             ...sessions.flatMap(session => [...session.marks.map(mark => mark.segmentId), ...(session.notStudied ?? []), ...(session.snapshot?.segments ?? []).map(segment => Number(segment.id))]),
             ...recordings.map(recording => recording.segmentId),
+            ...questions.map(question => question.segmentId),
           ]);
           for (const segment of removed) {
             if (referenced.has(segment.id)) await db.segments.update(segment.id, { deletedAt: segment.deletedAt ?? ts });
             else await db.segments.delete(segment.id);
+          }
+          // Open tasks from today on drop the removed sections; a plan left empty studies the whole item.
+          const gone = new Set(removed.map(segment => segment.id)), studied = new Set(sessions.map(session => session.taskId));
+          const stale = (segmentId?: number) => segmentId !== undefined && gone.has(segmentId);
+          for (const task of tasks.filter(task => !task.done && !task.deletedAt && task.date >= today() && !studied.has(task.id) && task.plan.some(entry => stale(entry.segmentId)))) {
+            const plan = task.plan.filter(entry => !stale(entry.segmentId));
+            await db.tasks.update(task.id!, { plan: plan.length ? plan : syncPlan([], [], data) });
           }
         }
         for (const segment of inputs) await db.segments.put({ ...segment, itemId: id, createdAt: segment.id === undefined ? ts : byId.get(segment.id)!.createdAt, deletedAt: undefined });
@@ -64,6 +73,7 @@ export const libraryRepository = {
   },
   async remove(id: number) { if (await hasSessions(id)) { await db.library.update(id, { deletedAt: now() }); return "soft" as const; } await hardDelete(id); return "hard" as const; },
   hasSessions, hardDelete,
+  dismissWholeHint: async (id: number) => { await db.library.update(id, { wholeHintDismissed: true }); },
   async restore(item: LibraryItem, segments: Segment[]) {
     return db.transaction("rw", db.library, db.segments, async () => {
       const id = await db.library.put({ ...item, deletedAt: undefined }) as number;

@@ -26,6 +26,9 @@ export interface Profile {
   graceDay: boolean;
   groupByPhase: boolean;
   hideHeroQuote?: boolean;
+  /** Metronome defaults; a section practiced with its own choice keeps it. */
+  metronomeSubdivisionPulse?: boolean;
+  metronomeSubdivisionClicks?: boolean;
   weekStartsOn?: number;
   onboarded: boolean;
   introSeen?: boolean;

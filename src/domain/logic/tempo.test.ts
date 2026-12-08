@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NOTE_VALUES } from "../constants/noteValues";
-import { compareTempos, convertTempo, normalizedTempo, stepTempo } from "./tempo";
+import { compareTempos, convertTempo, normalizedTempo, stepTempo, wholePieceReady } from "./tempo";
 
 describe("musical tempos", () => {
   it("uses exact weights and converts without rounding or mutating", () => {
@@ -21,4 +21,15 @@ describe("musical tempos", () => {
     expect(stepTempo({ bpm: 400, noteVal: "whole" }, { kind: "fixed", value: 1, noteVal: "whole" }, "increase")).toBeUndefined();
     expect(stepTempo({ bpm: 400, noteVal: "quarter" }, { kind: "percent", value: 100 }, "increase")).toEqual({ bpm: 200, noteVal: "whole" });
   });
+});
+
+it("suggests the whole piece only when every section reached its target at the confidence threshold", () => {
+  const mark = (segmentId: number, bpm: number, confidence: number) => ({ segmentId, bpm, noteVal: "quarter" as const, confidence, layers: [], techniques: [] });
+  const sections = [{ id: 1, targetBpm: 120, noteVal: "eighth" as const }, { id: 2 }];
+  const item = { targetBpm: 80, noteVal: "quarter" as const };
+  expect(wholePieceReady(sections, item, [mark(1, 60, 4), mark(2, 80, 5)], 4)).toBe(true);
+  expect(wholePieceReady(sections, item, [mark(1, 60, 3), mark(2, 80, 5)], 4)).toBe(false);
+  expect(wholePieceReady(sections, item, [mark(1, 59, 5), mark(2, 80, 5)], 4)).toBe(false);
+  expect(wholePieceReady(sections, item, [mark(1, 60, 5)], 4)).toBe(false);
+  expect(wholePieceReady([], item, [], 4)).toBe(false);
 });

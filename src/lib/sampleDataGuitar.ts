@@ -1,3 +1,4 @@
+import { practiceModifiers } from "./repetitionFixtures";
 import { db } from "@/infrastructure/dexie/db";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
@@ -37,6 +38,7 @@ export async function seedGuitarSampleData() {
   // ---------- Materie ----------
   const chitarraId = (await db.subjects.add({
     name: "Chitarra",
+    practiceModifiers,
     type: "instrument",
     layers: ["Mano destra", "Mano sinistra", "Insieme", "Lento", "A tempo", "A memoria"],
     createdAt: now - 60 * D,

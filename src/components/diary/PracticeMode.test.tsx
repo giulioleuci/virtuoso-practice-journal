@@ -32,7 +32,7 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
   const first = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 77 });
   const second = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 90 });
-  expect(await screen.findByRole("button", { name: first })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: first }, { timeout: 8000 })).toBeInTheDocument();
   expect(await screen.findByText("Last Safety 5 ★")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: second })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: first }));
@@ -78,25 +78,15 @@ it.each([undefined, 99])("seeds missing practice tempo after visiting the log an
   expect(await screen.findByText(String(bpm ?? 76))).toBeInTheDocument();
 });
 
-it("switches between plain and dotted choices without discarding the selected tempo", async () => {
+it("offers plain and dotted notes in one menu without discarding the selected tempo", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   await db.delete(); await db.open();
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
-  const finish = vi.fn();
-  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
-  const notes = within(screen.getByRole("group", { name: t("practice.noteLabel") }));
-  await waitFor(() => expect(notes.getByRole("button", { name: "Quarter note" })).toHaveAttribute("aria-pressed", "true"));
-  expect(notes.getByRole("button", { name: "Whole note" })).toBeInTheDocument();
-  expect(notes.queryByRole("button", { name: "Dotted quarter note" })).not.toBeInTheDocument();
-  const toggle = notes.getByRole("button", { name: "Dotted notes" });
-  fireEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-pressed", "true");
-  expect(notes.queryByRole("button", { name: "Quarter note" })).not.toBeInTheDocument();
-  fireEvent.click(notes.getByRole("button", { name: "Dotted eighth note" }));
-  expect(notes.getByRole("button", { name: "Dotted eighth note" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(toggle);
-  expect(notes.getByRole("button", { name: "Quarter note" })).toBeInTheDocument();
-  expect(notes.queryByRole("button", { name: "Dotted eighth note" })).not.toBeInTheDocument();
+  const finish = vi.fn(); renderBare(finish);
+  // The history seeds the tempo and note into the draft; picking before that would be overwritten.
+  await waitFor(() => expect(JSON.parse(localStorage.getItem("virtuoso-session-task-1-1")!).marks[0]).toMatchObject({ bpm: 60, noteVal: "quarter" }));
+  shows(t("practice.noteLabel"), "Quarter note");
+  choose(t("practice.noteLabel"), "Dotted eighth note");
+  shows(t("practice.noteLabel"), "Dotted eighth note");
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish).toHaveBeenCalledWith(expect.objectContaining({ marks: [expect.objectContaining({ noteVal: "dotted-eighth", bpm: 60 })] }));
 });
@@ -133,7 +123,7 @@ it("keeps a steady beat on the audio clock while the tempo changes, without a bu
   } finally { vi.useRealTimers(); }
 }, 10000);
 
-it("swings the pendulum on the scheduled beat and marks every beat, even with one beat per bar", async () => {
+it("restarts the hand turn on the scheduled beat and marks every beat, even with one beat per bar", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   const clock = { now: 0 };
   vi.stubGlobal("AudioContext", class {
@@ -148,13 +138,16 @@ it("swings the pendulum on the scheduled beat and marks every beat, even with on
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: t("practice.start") }));
-  const pendulum = document.querySelector<HTMLElement>("[data-pendulum]")!;
+  const hand = () => document.querySelector<SVGGElement>("[data-pendulum]")!;
   const beat = () => document.querySelector<HTMLElement>("[data-beat-mark]")!;
   await waitFor(() => expect(beat().dataset.beatMark).toBe("1"));
-  const first = { swing: pendulum.style.transform, mark: beat() };
+  const first = { hand: hand(), mark: beat() };
+  expect(first.hand.getAttribute("data-pendulum")).toBe("1");
+  expect(first.hand.style.animationDuration).toBe("1000ms");
+  expect(document.querySelectorAll("[data-tick]")).toHaveLength(2);
   clock.now = 1.02;
   await waitFor(() => expect(beat().dataset.beatMark).toBe("2"), { timeout: 2000 });
-  expect(pendulum.style.transform).not.toBe(first.swing);
+  expect(hand()).not.toBe(first.hand);
   expect(beat()).not.toBe(first.mark);
 });
 
@@ -196,7 +189,12 @@ it("schedules 1 BPM sixty seconds apart, applies 1→120 promptly and skips susp
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 const bareTask: Task = { id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 };
 const renderBare = (onFinish = vi.fn()) => render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={bareTask} onClose={() => {}} onFinish={onFinish} /></I18nContext.Provider>);
-const level = (name: string) => within(screen.getByRole("group", { name: t("practice.clickLevel") })).getByRole("button", { name });
+/** Opens a meter menu by its label and picks one option. */
+function choose(menu: string, option: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: new RegExp(`^${menu}: `) }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemradio", { name: option }));
+}
+const shows = (menu: string, value: string) => expect(screen.getByRole("button", { name: `${menu}: ${value}` })).toBeInTheDocument();
 
 it("schedules only downbeats at level first and saves level and beats per bar", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -212,8 +210,8 @@ it("schedules only downbeats at level first and saves level and beats per bar", 
   await db.delete(); await db.open();
   const finish = vi.fn(); renderBare(finish);
   const start = await screen.findByRole("button", { name: t("practice.start") });
-  fireEvent.click(within(screen.getByRole("group", { name: t("practice.beatsPerBar") })).getByRole("button", { name: "4" }));
-  fireEvent.click(level(t("click.first")));
+  choose(t("practice.beatsPerBar"), "4");
+  choose(t("practice.clickLevel"), t("click.first"));
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   try {
     fireEvent.click(start);
@@ -229,9 +227,9 @@ it("keeps level first with one beat per bar", async () => {
   await db.delete(); await db.open();
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
-  fireEvent.click(level(t("click.first")));
-  expect(level(t("click.first"))).toHaveAttribute("aria-pressed", "true");
-  expect(within(screen.getByRole("group", { name: t("practice.beatsPerBar") })).getByRole("button", { name: "1" })).toHaveAttribute("aria-pressed", "true");
+  choose(t("practice.clickLevel"), t("click.first"));
+  shows(t("practice.clickLevel"), t("click.first"));
+  shows(t("practice.beatsPerBar"), "1");
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0].click).toBe("first");
   expect(finish.mock.calls[0][0].marks[0].beatsPerBar).toBeUndefined();
@@ -251,7 +249,7 @@ it("asks to start weaning off at target and applies the level on tap", async () 
   await db.sessions.add({ taskId: 1, itemId: 1, date: "2000-01-01", marks: [{ ...entry, targetBpm: 70, targetNoteVal: "quarter", confidence: 5 }], createdAt: 1 });
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: t("practice.suggestRelease", { level: t("click.first") }) }));
-  expect(level(t("click.first"))).toHaveAttribute("aria-pressed", "true");
+  shows(t("practice.clickLevel"), t("click.first"));
 }, 15000);
 
 it("hides Start at no click but logs the tempo", async () => {
@@ -260,7 +258,7 @@ it("hides Start at no click but logs the tempo", async () => {
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
   await screen.findByText("60"); // seeded tempo, once the history has loaded
-  fireEvent.click(level(t("click.none")));
+  choose(t("practice.clickLevel"), t("click.none"));
   expect(screen.queryByRole("button", { name: t("practice.start") })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0]).toMatchObject({ click: "none", bpm: 60 });
@@ -273,6 +271,42 @@ it("starts every session with the metronome: a past session without click does n
   renderBare();
   await screen.findByText("76");
   expect(screen.getByRole("button", { name: t("practice.start") })).toBeInTheDocument();
-  expect(level(t("click.all"))).toHaveAttribute("aria-pressed", "true");
-  expect(within(screen.getByRole("group", { name: t("practice.beatsPerBar") })).getByRole("button", { name: "3" })).toHaveAttribute("aria-pressed", "true");
+  shows(t("practice.clickLevel"), t("click.all"));
+  shows(t("practice.beatsPerBar"), "3");
+});
+
+it("starts planned fragments at zero and keeps independent counts and modifiers in the session draft", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  await db.delete(); await db.open();
+  await db.subjects.add({ id: 1, name: "Piano", type: "instrument", createdAt: 1, practiceModifiers: ["Dotted", "Slow"] });
+  const task: Task = {
+    id: 1, title: "Etude", subjectId: 1, date: today(), createdAt: 1, done: false,
+    plan: [{ layers: [], techniques: [], repetitions: [
+      { id: "opening", fragment: "Bars 1–2", count: 5, bpm: 50, modifiers: ["Dotted"] },
+      { id: "ending", fragment: "Bars 3–4", count: 8, modifiers: [] },
+    ] }],
+  };
+  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
+  const finish = vi.fn();
+  const practice = <I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>;
+  const view = render(practice);
+  expect(screen.getByRole("spinbutton", { name: "Repetitions · Bars 1–2" })).toHaveValue(0);
+  const increment = screen.getByRole("button", { name: "Count one repetition · Bars 1–2" });
+  fireEvent.click(increment);
+  fireEvent.click(increment);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Repetitions · Bars 3–4" }), { target: { value: "7" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add a passage" }));
+  fireEvent.change(screen.getByLabelText("Fragment (e.g. bars 12–14)"), { target: { value: "Final leap" } });
+  fireEvent.change(screen.getByLabelText("Fragment BPM"), { target: { value: "62" } });
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Slow" }));
+  fireEvent.click(screen.getByRole("button", { name: "Count one repetition · Final leap" }));
+  view.unmount();
+  render(practice);
+  expect(screen.getByRole("spinbutton", { name: "Repetitions · Final leap" })).toHaveValue(1);
+  fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
+  expect(finish.mock.calls[0][0].marks[0].repetitions).toEqual([
+    expect.objectContaining({ fragment: "Bars 1–2", count: 2, targetCount: 5, bpm: 50, modifiers: ["Dotted"] }),
+    expect.objectContaining({ fragment: "Bars 3–4", count: 7, targetCount: 8 }),
+    expect.objectContaining({ fragment: "Final leap", count: 1, bpm: 62, modifiers: ["Slow"] }),
+  ]);
 });

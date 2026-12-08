@@ -9,7 +9,7 @@ import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 
 const mocks = vi.hoisted(() => ({ answer: vi.fn(), remove: vi.fn(), range: vi.fn(() => []) }));
 const request = { id: 1, itemId: 2, question: "Quale diteggiatura?", answer: "1-2-3", resolved: true, createdAt: 1 };
-vi.mock("@/presentation/hooks/useEntities", () => ({ useTasksInRange: mocks.range }));
+vi.mock("@/presentation/hooks/useEntities", () => ({ useTasksInRange: mocks.range, useQuestionSections: () => new Map(), useSegmentsByItem: () => [] }));
 vi.mock("@/presentation/hooks/usePresentationQuery", () => ({
   usePresentationRead: (key: string) => key === "library.item" ? { title: "Studio" } : [request],
 }));

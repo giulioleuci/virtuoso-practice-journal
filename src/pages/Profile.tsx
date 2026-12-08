@@ -439,6 +439,12 @@ export default function Profile() {
                 onCheckedChange={(v) => update({ hideHeroQuote: v })}
               />
             </Row>
+            <Row label={t("practice.subdivisionPulse")}>
+              <Switch aria-label={t("practice.subdivisionPulse")} checked={profile.metronomeSubdivisionPulse === true} onCheckedChange={(v) => update({ metronomeSubdivisionPulse: v })} />
+            </Row>
+            <Row label={t("practice.subdivisionClicks")}>
+              <Switch aria-label={t("practice.subdivisionClicks")} checked={profile.metronomeSubdivisionClicks === true} onCheckedChange={(v) => update({ metronomeSubdivisionClicks: v })} />
+            </Row>
           </section>
 
         <section id="settings-data" className="scroll-mt-6 space-y-3 ">

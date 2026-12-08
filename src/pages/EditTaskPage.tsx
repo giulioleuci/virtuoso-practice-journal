@@ -9,6 +9,7 @@ import { planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,6 +54,7 @@ function EditTaskForm({ task }: { task: Task }) {
   const root = useTask(task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined));
   const [tempoRule,setTempoRule] = useState<TempoProgressionRule | undefined>(task.tempoRule);
   const [planChanged,setPlanChanged] = useState(false);
+  const [repeatInSeries, setRepeatInSeries] = useState(false);
   const [reordered, setReordered] = useState(false);
   const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>();
   const [tempoChanged,setTempoChanged] = useState(false);
@@ -74,6 +76,8 @@ function EditTaskForm({ task }: { task: Task }) {
   const sections = useSegmentsByIds(segmentIds);
   const [plan, setPlan] = useTaskPlan(task.plan, { linkType, itemId, segmentIds }, item, sections, selectedSubject);
   const series = Boolean(task.recurrence || task.recurrenceTaskId !== undefined);
+  const canRepeatInSeries = !!root && root.subjectId === subjectId && root.itemId === itemId && root.collectionId === collectionId &&
+    task.subjectId === subjectId && task.itemId === itemId && task.collectionId === collectionId;
 
   const errors = useMemo(() => {
     const e: string[] = [];
@@ -108,7 +112,7 @@ function EditTaskForm({ task }: { task: Task }) {
       itemId !== task.itemId || collectionId !== task.collectionId ||
       JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan)) || executionNotes.trim() !== (task.executionNotes ?? "") || importance !== (task.importance ?? "medium");
     const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
-    await tasksService.update(task.id, (tempoChanged || seriesOrder !== undefined) && !manualChanged ? {
+    await tasksService.update(task.id, (tempoChanged || seriesOrder !== undefined) && !manualChanged && !(canRepeatInSeries && repeatInSeries) ? {
       ...(tempoChanged && { tempoRule }),
       ...(seriesOrder && { subtaskOrder: seriesOrder }),
     } : {
@@ -120,8 +124,9 @@ function EditTaskForm({ task }: { task: Task }) {
       collectionId: linkType === "collection" ? collectionId : undefined,
       title: title.trim(), date, plan, importance,
       executionNotes: executionNotes.trim() || undefined,
-      ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged ? { customized: true } : {}),
-    }, reordered ? planSegmentIds(plan) : undefined);
+      // A change applied to the series is not a one-off: the occurrence stays a template for the dates still to be written.
+      ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged && !(canRepeatInSeries && repeatInSeries) ? { customized: true } : {}),
+    }, reordered ? planSegmentIds(plan) : undefined, canRepeatInSeries && repeatInSeries);
     toast.success(t("toast.taskUpdated"));
     handleCancel();
     } catch { setSaveError(t("errors.couldNotSave")); } finally { setSaving(false); }
@@ -187,6 +192,10 @@ function EditTaskForm({ task }: { task: Task }) {
             <PlanEditor plan={plan} onChange={next => { setPlanChanged(true); setPlan(next); }} sections={sections} subject={selectedSubject}
               order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
               onReorder={next => { setReordered(true); setPlan(next); }} />
+            {canRepeatInSeries && <label className="mt-4 flex min-h-12 cursor-pointer items-center gap-3 border-t border-border py-3 text-sm">
+              <Checkbox checked={repeatInSeries} onCheckedChange={value => setRepeatInSeries(value === true)} />
+              {t("reps.applySeries")}
+            </label>}
           </div>
         )}
 

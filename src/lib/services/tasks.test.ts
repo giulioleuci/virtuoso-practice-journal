@@ -527,6 +527,42 @@ describe("tasksService.create — rolling window", () => {
   afterEach(() => vi.useRealTimers());
   const at = (day: string) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(`${day}T12:00:00`)); };
 
+  it("applies repetitions to untouched future occurrences and to the extended series", async () => {
+    at("2026-10-28");
+    const plan = [{ bpm: 80, layers: [], techniques: [], repetitions: [{ id: "opening", fragment: "Bars 1–2", count: 3, modifiers: ["Dotted"] }] }];
+    const root = await tasksService.create({ title: "Etude", subjectId: await seedSubject(), plan, date: "2026-10-28",
+      recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-10-28" } });
+    const children = await db.tasks.where("recurrenceTaskId").equals(root).sortBy("date");
+    await db.tasks.update(children[1].id!, { customized: true });
+    await db.sessions.add({ taskId: children[2].id!, date: children[2].date, marks: [], createdAt: 0 });
+    const next = [{ ...plan[0], bpm: 90, repetitions: [{ ...plan[0].repetitions[0], count: 5 }] }];
+    await tasksService.update(children[0].id!, { plan: next, customized: true }, undefined, true);
+    expect((await db.tasks.get(root))?.plan).toEqual(plan);
+    expect((await db.tasks.get(children[1].id!))?.plan).toEqual(plan);
+    expect((await db.tasks.get(children[2].id!))?.plan).toEqual(plan);
+    expect((await db.tasks.get(children[3].id!))?.plan[0]).toMatchObject({ bpm: 80, repetitions: next[0].repetitions });
+    await tasksService.extendSeries("2026-11-07");
+    const extended = await db.tasks.where("recurrenceTaskId").equals(root).sortBy("date");
+    expect(extended.length).toBeGreaterThan(children.length);
+    expect(extended.at(-1)?.plan[0]).toMatchObject({ bpm: 80, repetitions: next[0].repetitions });
+  });
+
+  it("turns a sectioned series into whole-piece practice from the edited occurrence on, including dates written later", async () => {
+    at("2026-10-28");
+    const subjectId = await seedSubject();
+    const sections = [{ segmentId: 1, bpm: 60, layers: [], techniques: [] }, { segmentId: 2, bpm: 70, layers: [], techniques: [] }];
+    const root = await tasksService.create({ title: "Sonata", subjectId, linkType: "item", itemId: 5, plan: sections, date: "2026-10-28",
+      recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-10-28" } });
+    const children = await db.tasks.where("recurrenceTaskId").equals(root).sortBy("date");
+    const whole = [{ bpm: 90, layers: [], techniques: [] }];
+    await tasksService.update(children[1].id!, { plan: whole, itemId: 5 }, undefined, true);
+    expect((await db.tasks.get(children[0].id!))?.plan).toEqual(sections);
+    expect((await db.tasks.get(children[1].id!))?.customized).toBeUndefined();
+    expect((await db.tasks.get(children[2].id!))?.plan).toEqual(whole);
+    await tasksService.extendSeries("2026-11-07");
+    expect((await db.tasks.where("recurrenceTaskId").equals(root).sortBy("date")).at(-1)?.plan).toEqual(whole);
+  });
+
   it("writes only a 14-day window of a long recurrence and stamps the root", async () => {
     at("2026-10-28");
     const id = await tasksService.create({ title: "Scales", subjectId: await seedSubject(), plan: [], date: "2026-10-28", recurrence: { kind: "weekdays", days: [0, 1, 2, 3, 4, 5, 6], startDate: "2026-10-28", endDate: "2027-06-30" } });
@@ -542,5 +578,25 @@ describe("tasksService.create — rolling window", () => {
     expect(await db.tasks.count()).toBe(15);
     await tasksService.create({ title: "B", subjectId, plan: [], date: "2026-07-20", recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-07-20", occurrences: 10_000 } });
     expect(await db.tasks.count()).toBe(30);
+  });
+});
+
+describe("tasksService.studyWhole", () => {
+  it("switches the task and later open tasks of the item to the whole piece, collapses same-day sections and updates the routine pool", async () => {
+    const subjectId = await seedSubject();
+    const itemId = await db.library.add({ subjectId, kind: "piece", title: "Sonata", targetBpm: 100, noteVal: "quarter", createdAt: 1 }) as number;
+    const [a, b] = await db.segments.bulkAdd([{ itemId, label: "A", position: 0, layers: [], createdAt: 1 }, { itemId, label: "B", position: 1, layers: [], createdAt: 1 }] as never, { allKeys: true }) as number[];
+    const routineId = await db.studyRoutines.add({ subjectId, groups: [{ id: "g", name: "G", pool: [{ type: "segment", id: a }, { type: "segment", id: b }, { type: "item", id: 99 }] }], matrix: {}, weeksAhead: 1, repetitionCap: 7, startDate: "2999-01-01", createdAt: 1 } as never) as number;
+    const entry = (segmentId: number) => ({ segmentId, layers: [], techniques: [] });
+    const add = (date: string, segmentId: number, extra = {}) => db.tasks.add({ subjectId, linkType: "item", itemId, title: "Sonata", date, plan: [entry(segmentId)], done: false, createdAt: 1, studyRoutineId: routineId, ...extra }) as Promise<number>;
+    const current = await add("2999-01-01", a), sameDay = await add("2999-01-01", b), later = await add("2999-01-02", b), studied = await add("2999-01-03", a), done = await add("2999-01-04", a, { done: true });
+    await db.sessions.add({ taskId: studied, itemId, date: "2026-10-17", marks: [], createdAt: 1 });
+    const whole = [{ segmentId: undefined, bpm: 100, noteVal: "quarter", layers: [], techniques: [] }];
+    expect(await tasksService.studyWhole(current)).toEqual(whole);
+    expect((await db.tasks.get(later))?.plan).toEqual(whole);
+    expect(await db.tasks.get(sameDay)).toBeUndefined();
+    expect((await db.tasks.get(studied))?.plan).toEqual([entry(a)]);
+    expect((await db.tasks.get(done))?.plan).toEqual([entry(a)]);
+    expect((await db.studyRoutines.get(routineId))?.groups[0].pool).toEqual([{ type: "item", id: 99 }, { type: "item", id: itemId }]);
   });
 });

@@ -126,7 +126,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
             <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
             <Input type="date" required aria-label={t("common.date")} value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <MarksEditor marks={marks} onChange={setMarks} sections={sections} seed={(id) => emptyEntry(id)} layerOptions={layerOptions} techniqueOptions={techniqueOptions} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} requireRatings={false} />
+          <MarksEditor marks={marks} onChange={setMarks} sections={sections} seed={(id) => emptyEntry(id)} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} requireRatings={false} />
           <div className="mt-6 space-y-2 border-t border-border pt-6">
             <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
             <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("session.notesPlaceholder")} />
@@ -154,6 +154,19 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
                         <span key={key}>{key === "confidence" ? `${t("session.confidenceLabel")} ${confidenceLabel(m[key]!)}` : `${t(`rating.${key}`)} ${m[key]}`}</span>
                       ))}
                     </div>
+                    {!!m.repetitions?.length && <ul aria-label={t("reps.title")} className="divide-y divide-border">
+                      {m.repetitions.map(row => <li key={row.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                          <p>{row.fragment || t("reps.whole")}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {[...row.modifiers, row.bpm === undefined ? undefined : tempoLabel(row.noteVal ?? m.noteVal, row.bpm)].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-numeric tabular-nums" aria-label={`${row.count} ${t("reps.count")}${row.targetCount === undefined ? "" : ` · ${t("reps.goal", { n: row.targetCount })}`}`}>
+                          {row.count}{row.targetCount === undefined ? "" : ` / ${row.targetCount}`}
+                        </span>
+                      </li>)}
+                    </ul>}
                     {(!!m.layers.length || !!m.techniques.length) && (
                       <div className="text-xs text-muted-foreground">
                         {[...m.layers.map(layerLabel), ...m.techniques.flatMap((tid) => techName(tid) ?? [])].join(" · ")}

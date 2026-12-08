@@ -1,4 +1,4 @@
-import { CLICK_LEVELS, type ClickLevel } from "../constants/clickLevels";
+import { CLICK_LEVELS, type ClickLevel, type Meter } from "../constants/clickLevels";
 
 export const clickRank = (level: ClickLevel | undefined): number => level ? CLICK_LEVELS.indexOf(level) : 0;
 
@@ -24,3 +24,16 @@ export function stepClick(level: ClickLevel | undefined, direction: "up" | "down
   if (direction === "up") return UP[l];
   return l === "first" ? (beatsPerBar === 4 ? "1-3" : "all") : DOWN[l];
 }
+
+/** Subdivisions of each beat in the meter's cycle: one beat for simple/compound, one per group for irregular bars. */
+export const meterGroups = (meter: Meter = "simple"): number[] => meter === "simple" ? [2] : meter === "compound" ? [3] : meter.split("+").map(Number);
+
+/** An irregular meter fixes the bar to its groups; otherwise the chosen beats per bar apply. */
+export const barBeats = (meter: Meter | undefined, beatsPerBar: number): number => meter && meter.includes("+") ? meterGroups(meter).length : beatsPerBar;
+
+/** Subdivisions of beat `beat` (0-based). */
+export const beatSubdivisions = (meter: Meter | undefined, beat: number): number => { const groups = meterGroups(meter); return groups[((beat % groups.length) + groups.length) % groups.length]; };
+
+/** Seconds of beat `beat`. BPM counts beats; in irregular bars it counts the two-subdivision beat, so a group of three lasts one and a half. */
+export const beatSeconds = (meter: Meter | undefined, beat: number, bpm: number): number =>
+  beatSubdivisions(meter, beat) * 60 / bpm / (meter === "compound" ? 3 : 2);

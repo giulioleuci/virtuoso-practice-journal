@@ -1,6 +1,7 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { ColorKey, Subject } from "@/domain/entities/common";
 import { now } from "@/lib/date";
+import { practiceModifiersSchema } from "@/lib/schemas";
 import { getSubjectLayers } from "@/lib/domain/subjectLayers";
 
 export const subjectRepository = {
@@ -11,6 +12,10 @@ export const subjectRepository = {
   addTechnique: (subjectId: number, name: string) => db.techniques.add({ subjectId, name, createdAt: now() }) as Promise<number>,
   removeTechnique: async (id: number) => { await db.techniques.delete(id); },
   rename: async (subjectId: number, name: string) => { await db.subjects.update(subjectId, { name }); },
+  async setPracticeModifiers(subjectId: number, names: string[]) {
+    const practiceModifiers = practiceModifiersSchema.parse(names);
+    if (!await db.subjects.update(subjectId, { practiceModifiers })) throw new Error("Missing subject");
+  },
   setColor: async (subjectId: number, color: ColorKey) => { await db.subjects.update(subjectId, { color, customColor: undefined }); },
   setCustomColor: async (subjectId: number, customColor: string | undefined) => { await db.subjects.update(subjectId, { customColor }); },
   async renameLayer(subjectId: number, oldName: string, newName: string) { const subject = await db.subjects.get(subjectId); if (subject) await db.subjects.update(subjectId, { layers: getSubjectLayers(subject).map((value) => value === oldName ? newName : value) }); },

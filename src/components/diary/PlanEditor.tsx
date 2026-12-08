@@ -10,6 +10,7 @@ import { BpmCoupler } from "@/components/library/BpmCoupler";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import { orderSubtasks } from "@/domain/logic/plan";
 import type { SubtaskOrder } from "@/domain/entities/task";
+import { RepetitionsEditor } from "./RepetitionsEditor";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "./SubtaskOrderFields";
 
 /** Tempo, layers and techniques planned for each selected section of a task. */
@@ -28,7 +29,7 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
     <div className="space-y-6">
       {order && onOrderChange && <SubtaskOrderSelect value={order} onChange={onOrderChange} />}
       {plan.length > 1 && (
-        <Button type="button" size="sm" variant="outline" onClick={() => onChange(plan.map((e) => ({ ...ordered[0], segmentId: e.segmentId })))}>
+        <Button type="button" size="sm" variant="outline" onClick={() => onChange(plan.map((e) => ({ ...ordered[0], segmentId: e.segmentId, repetitions: e.repetitions })))}>
           <Copy />{t("tasks.copyFirstToAll")}
         </Button>
       )}
@@ -47,6 +48,7 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
             <BpmCoupler bpm={entry.bpm} noteVal={entry.noteVal} onChange={({ bpm, noteVal }) => patch(entry, { bpm, noteVal })} label={t("tasks.targetTempo")} />
             <MultiChipPicker label={t("tasks.layersToPractice")} options={layerOptions} value={entry.layers} onChange={(layers) => patch(entry, { layers })} emptyHint={t("tasks.defineLayersHint")} />
             <MultiChipPicker label={t("tasks.techniquesToFocus")} options={techniqueOptions} value={entry.techniques} onChange={(techniques) => patch(entry, { techniques })} emptyHint={t("tasks.addTechniquesHint")} />
+            <RepetitionsEditor rows={entry.repetitions} modifiers={subject?.practiceModifiers} noteVal={entry.noteVal} onChange={repetitions => patch(entry, { repetitions })} />
           </section>
         );
       })}

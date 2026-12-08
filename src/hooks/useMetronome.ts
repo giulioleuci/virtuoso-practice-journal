@@ -1,20 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import type { ClickLevel } from "@/domain/constants/clickLevels";
-import { audible } from "@/domain/logic/click";
+import type { ClickLevel, Meter } from "@/domain/constants/clickLevels";
+import { audible, barBeats, beatSeconds, beatSubdivisions } from "@/domain/logic/click";
 
-interface Settings { bpm: number; beatsPerBar: number; muted: boolean; click?: ClickLevel }
+interface Settings { bpm: number; beatsPerBar: number; muted: boolean; click?: ClickLevel; meter?: Meter; subdivisionClicks?: boolean }
 
-const click = (ctx: AudioContext, when: number, accent: boolean) => {
+type Sound = "accent" | "beat" | "subdivision";
+const SOUNDS: Record<Sound, { type: OscillatorType; hz: number; gain: number; decay: number }> = {
+  accent: { type: "square", hz: 1600, gain: 0.5, decay: 0.06 },
+  beat: { type: "square", hz: 1100, gain: 0.32, decay: 0.06 },
+  // Soft, rounder tick so subdivisions never compete with the beat.
+  subdivision: { type: "sine", hz: 2400, gain: 0.12, decay: 0.03 },
+};
+
+const click = (ctx: AudioContext, when: number, sound: Sound) => {
+  const { type, hz, gain: peak, decay } = SOUNDS[sound];
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.frequency.value = accent ? 1600 : 1100;
-  osc.type = "square";
+  osc.frequency.value = hz;
+  osc.type = type;
   gain.gain.setValueAtTime(0.0001, when);
-  gain.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.32, when + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+  gain.gain.exponentialRampToValueAtTime(peak, when + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + decay);
   osc.connect(gain).connect(ctx.destination);
   osc.start(when);
-  osc.stop(when + 0.07);
+  osc.stop(when + decay + 0.01);
 };
 
 /** Click engine: beats are scheduled ahead on the audio clock; timers only wake the scheduler, so a busy main thread
@@ -44,26 +53,37 @@ export function useMetronome(settings: Settings) {
     let next = ctx.currentTime + 0.05;
     let last = next - 60 / live.current.bpm;
     let scheduledBpm = live.current.bpm;
+    let scheduledMeter = live.current.meter;
     const pulses: number[] = [];
     const schedule = () => {
-      const { bpm, beatsPerBar, muted, click: level } = live.current;
-      if (bpm !== scheduledBpm) {
-        next = Math.max(last + 60 / bpm, ctx.currentTime);
+      const { bpm, muted, click: level, meter } = live.current;
+      const beatsPerBar = barBeats(meter, live.current.beatsPerBar);
+      if (meter !== scheduledMeter) {
+        // The beat in flight keeps the length it was scheduled with; the new meter starts on its next downbeat.
+        beat = Math.ceil(beat / beatsPerBar) * beatsPerBar;
+        scheduledMeter = meter;
+        scheduledBpm = bpm;
+      } else if (bpm !== scheduledBpm) {
+        next = Math.max(last + beatSeconds(meter, beat - 1, bpm), ctx.currentTime);
         scheduledBpm = bpm;
       }
-      // Skip missed beats in constant time after suspension.
-      if (next < ctx.currentTime) {
-        const missed = Math.ceil((ctx.currentTime - next) / (60 / bpm));
-        next += missed * 60 / bpm; beat += missed;
-      }
+      // Skip missed beats after suspension; durations differ per beat in irregular bars, so step one at a time.
+      const lateStart = next;
+      while (next < ctx.currentTime) { next += beatSeconds(meter, beat, bpm); beat += 1; }
+      if (next !== lateStart) last = next - beatSeconds(meter, beat - 1, bpm);
       const horizon = ctx.currentTime + (document.hidden ? 1.5 : 0.1);
       while (next < horizon) {
-        if (!muted && audible(beat, beatsPerBar, level)) click(ctx, next, beat % beatsPerBar === 0);
+        if (!muted && audible(beat, beatsPerBar, level)) {
+          click(ctx, next, beat % beatsPerBar === 0 ? "accent" : "beat");
+          // Subdivisions follow their beat: a silenced beat keeps its subdivisions silent too.
+          const parts = beatSubdivisions(meter, beat), length = beatSeconds(meter, beat, bpm);
+          if (live.current.subdivisionClicks) for (let k = 1; k < parts; k++) click(ctx, next + k * length / parts, "subdivision");
+        }
         const shown = beat + 1;
         pulses.push(window.setTimeout(() => setPulse(shown), Math.max(0, (next - ctx.currentTime) * 1000)));
-        beat += 1;
         last = next;
-        next += 60 / live.current.bpm;
+        next += beatSeconds(meter, beat, bpm);
+        beat += 1;
       }
     };
     schedule();

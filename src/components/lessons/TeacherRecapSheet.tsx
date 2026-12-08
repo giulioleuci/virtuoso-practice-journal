@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLibrary, useHelpRequests, useSubjects } from "@/presentation/hooks/useEntities";
+import { useLibrary, useHelpRequests, useQuestionSections, useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
 import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { helpRequestsService } from "@/lib/services";
@@ -29,6 +29,7 @@ type Tab = "open" | "answered";
 export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   const { t, lang } = useI18n();
   const helpRequests = useHelpRequests();
+  const sectionOf = useQuestionSections(helpRequests);
   const items = useLibrary();
   const subjects = useSubjects();
 
@@ -192,9 +193,12 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                     ) : (
                                       <HelpCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                     )}
-                                    <p className="min-w-0 flex-1 text-sm leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                      {r.question}
-                                    </p>
+                                    <div className="min-w-0 flex-1">
+                                      {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <p className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</p>}
+                                      <p className="text-sm leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                        {r.question}
+                                      </p>
+                                    </div>
                                   </div>
 
                                   {/* Answer */}

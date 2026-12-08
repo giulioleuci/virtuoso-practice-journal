@@ -72,6 +72,33 @@ describe("stable material identities", () => {
     expect((await db.recordings.toArray())[0].segmentId).toBe(segment.id);
   });
 
+  it("drops removed sections from open tasks from today on, falling back to the whole item, and leaves studied or past ones", async () => {
+    const subjectId = await seedSubject();
+    const item = { subjectId, kind: "piece" as const, title: "Sonata", targetBpm: 100, noteVal: "quarter" as const, createdAt: 1 };
+    const id = await libraryService.upsert(item, [{ label: "A", position: 0, layers: [] }, { label: "B", position: 1, layers: [] }]);
+    const [a, b] = await db.segments.where("itemId").equals(id).sortBy("position");
+    const entry = (segmentId: number) => ({ segmentId, layers: [], techniques: [] });
+    const task = (date: string, plan: ReturnType<typeof entry>[]) => db.tasks.add({ subjectId, itemId: id, title: "Sonata", date, plan, done: false, createdAt: 1 }) as Promise<number>;
+    const [both, onlyB, past, studied] = [await task("2999-01-01", [entry(a.id), entry(b.id)]), await task("2999-01-02", [entry(b.id)]), await task("2000-01-01", [entry(b.id)]), await task("2999-01-03", [entry(b.id)])];
+    await db.sessions.add({ taskId: studied, itemId: id, date: "2026-10-17", marks: [], createdAt: 1 });
+    await libraryService.upsert({ ...item, id }, [a]);
+    expect((await db.tasks.get(both))?.plan).toEqual([entry(a.id)]);
+    expect((await db.tasks.get(onlyB))?.plan).toEqual([{ segmentId: undefined, bpm: 100, noteVal: "quarter", layers: [], techniques: [] }]);
+    expect((await db.tasks.get(past))?.plan).toEqual([entry(b.id)]);
+    expect((await db.tasks.get(studied))?.plan).toEqual([entry(b.id)]);
+  });
+
+  it("keeps a section a teacher question points to, soft-deleted, when the section is removed", async () => {
+    const subjectId = await seedSubject();
+    const item = { subjectId, kind: "piece" as const, title: "Sonata", createdAt: 1 };
+    const id = await libraryService.upsert(item, [{ label: "Coda", position: 0, layers: [] }]);
+    const [segment] = await db.segments.where("itemId").equals(id).toArray();
+    const sessionId = await applicationCommands.sessions.log.execute({ subjectId, itemId: id, title: "Sonata", plan: [] }, { date: "2026-10-17", marks: [{ layers: [], techniques: [], confidence: 3 }], helpText: "Fingering?", helpSegmentId: segment.id });
+    expect(await db.helpRequests.where("sessionId").equals(sessionId).first()).toMatchObject({ itemId: id, segmentId: segment.id, question: "Fingering?" });
+    await libraryService.upsert({ ...item, id }, []);
+    expect((await db.segments.get(segment.id))?.deletedAt).toBeTypeOf("number");
+  });
+
   it("rejects foreign and duplicate segment IDs without partial updates", async () => {
     const subjectId = await seedSubject();
     const item = { subjectId, kind: "study" as const, title: "Original", createdAt: 1 };

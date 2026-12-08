@@ -11,7 +11,7 @@ import type { BackupData } from "@/domain/entities/backup";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
-import { collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
+import { sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
 
 const SUPPORTED_VERSIONS = [4, 5, 6];
 const id = z.number().int().positive();
@@ -51,7 +51,7 @@ export class ImportBackupUseCase {
       }
     }
     const subjects = (data.subjects ?? []).map(value => {
-      const subject = row.extend({ name: z.string().min(1), type: z.enum(["instrument", "theory", "composition", "other"]), layers: z.array(z.string()).optional() }).parse(value);
+      const subject = row.extend({ name: z.string().min(1), type: z.enum(["instrument", "theory", "composition", "other"]), layers: z.array(z.string()).optional(), practiceModifiers: practiceModifiersSchema.optional() }).parse(value);
       if (subject.type === "theory" && (subject.layers === undefined || (parsed.version === 4 && !subject.layers.length))) subject.layers = [...THEORY_LAYERS];
       return subject;
     });
@@ -64,7 +64,7 @@ export class ImportBackupUseCase {
     const segments = (data.segments ?? []).map(value => ({ ...row.extend({ itemId: id }).parse(value), ...segmentInputSchema.parse(value) }));
     const collections = (data.collections ?? []).map(value => ({ ...row.extend({ updatedAt: z.number() }).parse(value), ...collectionInputSchema.parse(value) }));
     const links = (data.collectionItems ?? []).map(value => ({ ...row.extend({ collectionId: id, itemId: id, position: z.number().int().nonnegative() }).parse(value), ...collectionLinkInputSchema.parse(value) }));
-    const tasks = (data.tasks ?? []).map(value => ({ ...row.extend({ done: z.boolean(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional(), studyRoutineId: id.optional(), recurrenceTaskId: id.optional(), recurrence: z.object({ kind: z.enum(["weekdays", "interval"]), startDate: day }).passthrough().optional() }).parse(value), ...taskInputSchema.parse(value) }));
+    const tasks = (data.tasks ?? []).map(value => ({ ...row.extend({ done: z.boolean(), seriesRepetitions: sectionRepetitionsSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional(), studyRoutineId: id.optional(), recurrenceTaskId: id.optional(), recurrence: z.object({ kind: z.enum(["weekdays", "interval"]), startDate: day }).passthrough().optional() }).parse(value), ...taskInputSchema.parse(value) }));
     const sessions = (data.sessions ?? []).map(value => { const session = sessionRow.parse(value); return { ...session, ...sessionTempoIndexes(session.marks as SegmentMark[]) }; });
     const states = (data.tempoProgressions ?? []).map(value => tempoProgressionSchema.parse(value) as TempoProgression);
     const routines = (data.studyRoutines ?? []).map(value => row.extend({ subjectId: id, groups: z.array(studyGroupSchema), subtaskOrder: subtaskOrderSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional() }).parse(value));
@@ -143,6 +143,11 @@ export class ImportBackupUseCase {
         if (entry.type === "item") requireReference(itemById.get(entry.id)?.subjectId === routine.subjectId, "routine material");
         if (entry.type === "segment") requireReference(itemById.get(segmentById.get(entry.id)?.itemId)?.subjectId === routine.subjectId, "routine section");
         if (entry.type === "collection") requireReference(collectionIds.has(entry.id), "routine collection");
+        for (const section of entry.repetitions ?? []) {
+          const valid = entry.type === "segment" ? section.segmentId === entry.id
+            : section.segmentId === undefined || (entry.type === "item" && segmentById.get(section.segmentId)?.itemId === entry.id);
+          requireReference(valid, "routine repetition section");
+        }
       }
     }
     const stateById = new Map(states.map(state => [state.id, state]));
@@ -171,6 +176,10 @@ export class ImportBackupUseCase {
         const itemId = entry.segmentId === undefined ? record.itemId : segmentById.get(entry.segmentId)?.itemId;
         requireReference(!!state && entry.progression.cycle <= state.cycle && itemId === state.context.itemId && entry.segmentId === state.context.segmentId, "progression reference");
       }
+    }
+    for (const value of data.helpRequests ?? []) {
+      const question = z.object({ itemId: id.optional(), segmentId: id.optional() }).passthrough().parse(value);
+      if (question.segmentId !== undefined) requireReference(question.itemId !== undefined && segmentById.get(question.segmentId)?.itemId === question.itemId, "question section");
     }
     for (const [table, rows] of Object.entries({ subjects, techniques, library: items, segments, collections, collectionItems: links, tasks, sessions, performances: events, performanceItems: programs, recordings, studyRoutines: routines, tempoProgressions: states })) if (table in data) data[table] = rows;
     await backupRepository.importAll(data);

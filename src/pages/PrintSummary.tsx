@@ -5,16 +5,21 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useLibrary, useAssignments, useLessons, useProfile, useSegments, useSessionsInRange, useSubjects } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
-import { addDays, dayKey, endOfWeek, formatDate, getDefaultWeekStartsOn, parseDayKey, startOfWeek } from "@/lib/date";
+import { addDays, dayKey, formatDate, parseDayKey } from "@/lib/date";
 import { tempoLabel } from "@/lib/format";
 import type { NoteVal } from "@/domain/entities/common";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { isAndroid, printHtml } from "@/lib/platform";
 import { topMark } from "@/domain/logic/sessionMetrics";
 
-/** Print-optimised weekly summary for the teacher (Save as PDF via the print dialog). */
+const PRESET_DAYS = { week: 7, fortnight: 14, month: 30 } as const;
+type Preset = keyof typeof PRESET_DAYS | "custom";
+
+/** Print-optimised practice summary for the teacher over a chosen period (Save as PDF via the print dialog). */
 export default function PrintSummary() {
   const { t, lang } = useI18n();
   const pageRef = useRef<HTMLDivElement>(null);
@@ -26,19 +31,32 @@ export default function PrintSummary() {
   const subjectName = subjects?.find((s) => s.id === subjectId)?.name;
 
   const now = new Date();
-  const weekStart = profile?.weekStartsOn ?? getDefaultWeekStartsOn(lang);
+  const today = dayKey(now);
   const lessons = useLessons();
+  const [preset, setPreset] = useState<Preset>("week");
+  const [custom, setCustom] = useState({ from: dayKey(addDays(now, -6)), to: today });
   const [sinceLesson, setSinceLesson] = useState(true);
-  // Day after the last past lesson (of the subject, if filtered) up to today; no such lesson: the calendar week.
-  const lastLesson = (lessons ?? []).filter((l) => l.date < dayKey(now) && (subjectId === undefined || l.subjectId === subjectId)).reduce<string | undefined>((max, l) => (!max || l.date > max ? l.date : max), undefined);
-  const lessonRange = sinceLesson && lastLesson ? lastLesson : undefined;
-  const from = lessonRange ? dayKey(addDays(parseDayKey(lessonRange), 1)) : dayKey(startOfWeek(now, weekStart));
-  const to = lessonRange ? dayKey(now) : dayKey(endOfWeek(now, weekStart));
+  // Period filter; a custom range typed backwards is read as swapped.
+  const [rangeFrom, to] = preset === "custom"
+    ? [custom.from, custom.to].sort()
+    : [dayKey(addDays(now, 1 - PRESET_DAYS[preset])), today];
+  // Last past lesson (of the subject, if filtered) before the period end; it can only shorten the period, never widen it.
+  const cutoff = to < today ? to : today;
+  const lastLesson = sinceLesson
+    ? (lessons ?? []).filter((l) => l.date < cutoff && (subjectId === undefined || l.subjectId === subjectId)).reduce<string | undefined>((max, l) => (!max || l.date > max ? l.date : max), undefined)
+    : undefined;
+  const limited = lastLesson !== undefined && lastLesson >= rangeFrom;
+  const from = limited ? dayKey(addDays(parseDayKey(lastLesson), 1)) : rangeFrom;
+  const lessonFrom = limited ? lastLesson : rangeFrom;
   const rangeDays = Math.round((parseDayKey(to).getTime() - parseDayKey(from).getTime()) / 864e5) + 1;
 
-  const sessions = useSessionsInRange(from, to);
-  // Previous week: the seven days before the summary range, for the +BPM comparison.
-  const prevSessions = useSessionsInRange(dayKey(addDays(parseDayKey(from), -7)), dayKey(addDays(parseDayKey(from), -1)));
+  const loaded = useSessionsInRange(from, to);
+  // Keep the previous period on screen while a new one loads, so the filters never unmount mid-edit.
+  const lastSessions = useRef(loaded);
+  if (loaded) lastSessions.current = loaded;
+  const sessions = loaded ?? lastSessions.current;
+  // Previous period: as many days as the summary range, right before it, for the +BPM comparison.
+  const prevSessions = useSessionsInRange(dayKey(addDays(parseDayKey(from), -rangeDays)), dayKey(addDays(parseDayKey(from), -1)));
   const segments = useSegments();
   const items = useLibrary();
   const assignments = useAssignments();
@@ -57,7 +75,7 @@ export default function PrintSummary() {
       session.itemId !== undefined ? `item:${session.itemId}` : session.taskId !== undefined ? `task:${session.taskId}` : `free:${session.subjectId}:${title}`;
     const better = (m: { bpm?: number; noteVal?: NoteVal }, best?: Tempo): best is Tempo =>
       m.bpm !== undefined && m.noteVal !== undefined && (!best || compareTempos({ bpm: m.bpm, noteVal: m.noteVal }, best) > 0);
-    // Previous-week max per piece and per section.
+    // Previous-period max per piece and per section.
     const prevMax = new Map<string, Tempo>();
     for (const session of prevSessions ?? []) {
       if (subjectId !== undefined && session.subjectId !== subjectId) continue;
@@ -97,7 +115,7 @@ export default function PrintSummary() {
       }
       map.set(key, current);
     }
-    // Delta vs previous week's max, expressed in the target note value (falls back to the reached one).
+    // Delta vs previous period's max, expressed in the target note value (falls back to the reached one).
     const delta = (cur: Tempo | undefined, prev: Tempo | undefined, target?: NoteVal) => {
       if (!cur || !prev) return undefined;
       const unit = target ?? cur.noteVal;
@@ -111,8 +129,8 @@ export default function PrintSummary() {
   }, [list, prevSessions, segments, subjectId, itemById, t]);
 
   const weekLessonIds = useMemo(
-    () => new Set((lessons ?? []).filter((lesson) => lesson.date >= (lessonRange ?? from) && lesson.date <= to).map((lesson) => lesson.id)),
-    [lessons, from, to, lessonRange],
+    () => new Set((lessons ?? []).filter((lesson) => lesson.date >= lessonFrom && lesson.date <= to).map((lesson) => lesson.id)),
+    [lessons, lessonFrom, to],
   );
   const weekAssignments = useMemo(
     () =>
@@ -145,18 +163,38 @@ export default function PrintSummary() {
 
   return (
     <div ref={pageRef} className="print-summary min-h-screen bg-background text-foreground px-5 py-6 [overflow-wrap:anywhere] max-w-3xl mx-auto">
-      <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Link to="/history" className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground min-h-[44px]">
-          <ArrowLeft className="h-4 w-4" /> {t("common.back")}
-        </Link>
-        <button
-          type="button"
-          onClick={print}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground px-4 min-h-[44px] text-sm font-medium sm:order-3 sm:w-auto"
-        >
-          <Printer className="h-4 w-4" /> {t("print.print")}
-        </button>
-        <label className="flex min-h-[44px] w-full items-center gap-3 border-t border-border text-sm sm:w-auto sm:border-t-0">
+      <div className="no-print mb-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/history" className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground min-h-[44px]">
+            <ArrowLeft className="h-4 w-4" /> {t("common.back")}
+          </Link>
+          <button
+            type="button"
+            onClick={print}
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground px-4 min-h-[44px] text-sm font-medium"
+          >
+            <Printer className="h-4 w-4" /> {t("print.print")}
+          </button>
+        </div>
+        <Tabs value={preset} onValueChange={(value) => setPreset(value as Preset)}>
+          <TabsList aria-label={t("print.period")} className="grid h-auto grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1 sm:grid-cols-4">
+            {(["week", "fortnight", "month", "custom"] as Preset[]).map((key) => (
+              <TabsTrigger key={key} value={key} className="min-h-11 whitespace-normal rounded-lg text-xs font-medium">{t(`print.range.${key}`)}</TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        {preset === "custom" && (
+          <div className="grid grid-cols-2 gap-3">
+            {(["from", "to"] as const).map((key) => (
+              <label key={key} className="space-y-1 text-xs text-muted-foreground">
+                {t(`common.${key}`)}
+                <Input type="date" value={custom[key]} max={key === "from" ? custom.to || undefined : undefined} min={key === "to" ? custom.from || undefined : undefined}
+                  onChange={(e) => e.target.value && setCustom({ ...custom, [key]: e.target.value })} className="min-h-11 text-sm text-foreground" />
+              </label>
+            ))}
+          </div>
+        )}
+        <label className="flex min-h-[44px] items-center gap-3 border-t border-border text-sm">
           <Switch checked={sinceLesson} onCheckedChange={setSinceLesson} /> {t("print.sinceLesson")}
         </label>
       </div>
