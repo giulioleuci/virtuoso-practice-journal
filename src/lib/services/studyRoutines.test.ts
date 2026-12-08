@@ -736,7 +736,7 @@ describe("studyRoutinesService.mergeSections", () => {
     // Every day draws the whole pool.
     const daily = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [String(d), { g1: 3 }]));
     const id = await studyRoutinesService.create(makeConfig(subjectId, pool, { matrix: daily, repetitionCap: 7, weeksAhead: 1 }));
-    await studyRoutinesService.mergeSections(id, pool[0], pool[1], "2026-05-19");
+    await studyRoutinesService.mergeSections(id, [pool[0], pool[1]], "2026-05-19");
     expect((await db.studyRoutines.get(id))?.groups[0].pool).toEqual([{ type: "segment", id: a, with: [b] }, { type: "segment", id: c }]);
     const plans = async (date: string) => (await db.tasks.where("date").equals(date).toArray()).map(t => t.plan.map(e => [e.segmentId, e.with]));
     // Sections of one piece drawn on one day share a task.

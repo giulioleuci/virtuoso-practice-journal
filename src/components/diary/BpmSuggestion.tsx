@@ -7,7 +7,7 @@ import type { ClickLevel } from "@/domain/constants/clickLevels";
 import type { TempoContext, TempoOwner, TempoProgression, TempoProgressionRef } from "@/domain/entities/tempoProgression";
 import type { TempoProgressionPreview } from "@/application/useCases/tempoProgression";
 import { resolveTempoContext, tempoContextKey, tempoOwner } from "@/domain/logic/tempoProgression";
-import { orderSubtasks, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryLabel, members, orderSubtasks, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
@@ -46,7 +46,7 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   const { t,lang } = useI18n();
   const view = usePresentationRead("tempo.progression", [owner,context]);
   const item = usePresentationRead("library.item", [context.itemId]);
-  const sections = usePresentationRead("segments.ids", [context.segmentId === undefined ? [] : [context.segmentId]]);
+  const sections = usePresentationRead("segments.ids", [members(context)]);
   const [initial,setInitial] = useState<Partial<Tempo>>();
   const [preview,setPreview] = useState<TempoProgressionPreview | null>(null);
   const [busy,setBusy] = useState(false);
@@ -88,7 +88,7 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   const click = view.state?.click;
   const counts = evaluation && t("tempo.counts", { successes: view.rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes,evaluated: view.rule.window === undefined ? evaluation.evaluated : Math.min(view.rule.window,evaluation.evaluated),required: view.rule.successes }) + (view.rule.window === undefined ? "" : ` · ${t("tempo.windowSize",{ count: view.rule.window })}`);
   return <div className="min-w-0 space-y-3 text-sm">
-    <h3 className="break-words font-sans font-medium">{item?.title ?? task.title}{context.segmentId !== undefined && ` · ${sections?.[0]?.label ?? "—"}`}</h3>
+    <h3 className="break-words font-sans font-medium">{item?.title ?? task.title}{context.segmentId !== undefined && ` · ${entryLabel(context, sections) ?? "—"}`}</h3>
     {!!context.layers.length && <p className="break-words text-muted-foreground">{context.layers.join(", ")}</p>}
     {working ? <>
       <p className="font-numeric tabular-nums">{t("tempo.working")}: {label(working)}{click && click !== "all" && ` · ${clickName(click)}`}</p>

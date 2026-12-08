@@ -166,18 +166,18 @@ export const taskRepository = {
   },
   /** Subtasks `a` and `b` (entry keys) studied as one from task `id` on: `id` and the open, unstudied tasks on its item from its date
    *  that plan both. Routine tasks are left alone (their pools draw sections one by one). Returns the new plan of `id`, if it changed. */
-  async mergeSubtasks(id: number, a: string, b: string) {
+  async mergeSubtasks(id: number, keys: string[]) {
     return db.transaction("rw", [db.tasks, db.sessions, db.library, db.segments, db.studyRoutines, db.tempoProgressions], async () => {
       const task = await db.tasks.get(id);
       if (task?.itemId === undefined) throw new Error("Task has no library item");
-      const holds = (t: Task) => t.plan.some(e => entryKey(e) === a) && t.plan.some(e => entryKey(e) === b);
+      const holds = (t: Task) => keys.every(key => t.plan.some(e => entryKey(e) === key));
       const candidates = await db.tasks.where("itemId").equals(task.itemId).filter(t => !t.done && !t.deletedAt && t.studyRoutineId === undefined && holds(t) &&
         (t.id === id || (t.date >= task.date && t.date >= today()))).toArray();
       const studied = new Set(candidates.length ? await db.sessions.where("taskId").anyOf(candidates.map(t => t.id!)).uniqueKeys() : []);
       let own: Task["plan"] | undefined;
       for (const t of candidates.filter(t => !studied.has(t.id!))) {
-        const first = t.plan.find(e => entryKey(e) === a)!, second = t.plan.find(e => entryKey(e) === b)!;
-        let next: Task = { ...t, plan: t.plan.flatMap(e => e === first ? [mergeEntries(first, second)] : e === second ? [] : [e]) };
+        const parts = keys.map(key => t.plan.find(e => entryKey(e) === key)!);
+        let next: Task = { ...t, plan: t.plan.flatMap(e => e === parts[0] ? [parts.reduce((a, b) => mergeEntries(a, b))] : parts.includes(e) ? [] : [e]) };
         const owner = tempoOwner(next);
         if (owner) { const data = await tempoProgressionRepository.read(owner); next = inheritTempoProgressions(next, data.states, data.rule, data.segments); }
         await db.tasks.update(t.id!, { plan: next.plan });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SegmentMark } from "../entities/common";
-import { alignMarks, carryMarksToPlan, lastMarkFor, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergePairKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
+import { alignMarks, carryMarksToPlan, lastMarkFor, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergeKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
 import type { Segment } from "../entities/library";
 import { wholePieceReady } from "./tempo";
 import { oneEntryPerSection } from "@/lib/schemas";
@@ -144,15 +144,21 @@ describe("grouped subtasks", () => {
     expect(syncPlan(plan, [sections[0], sections[2]]).map(x => [x.segmentId, x.with])).toEqual([[1, undefined], [3, undefined]]);
   });
 
-  it("offers the first pair next to each other in the score that both hold the target, unless turned down", () => {
+  it("offers the longest run next to each other in the score that all hold the target, unless turned down", () => {
     const hit = (segmentId: number, extra = {}) => q(segmentId, 100, { confidence: 4, ...extra });
     const plan = [q(1, 100), q(2, 100), q(3, 100)];
     expect(mergeCandidate(plan, sections, [hit(1), hit(3)], 4)).toBeUndefined();
-    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4)?.map(x => x.segmentId)).toEqual([1, 2]);
-    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4, [mergePairKey(plan[0], plan[1])])?.map(x => x.segmentId)).toEqual([2, 3]);
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2)], 4)?.map(x => x.segmentId)).toEqual([1, 2]);
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4)?.map(x => x.segmentId)).toEqual([1, 2, 3]);
+    // A pair turned down does not hide the longer run; a run turned down hides every run inside it.
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4, [mergeKey([plan[0], plan[1]])])?.map(x => x.segmentId)).toEqual([1, 2, 3]);
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4, [mergeKey(plan)])).toBeUndefined();
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4, [mergeKey(plan), "3|4"])).toBeUndefined();
     expect(mergeCandidate(plan, sections, [hit(1), hit(2, { confidence: 3 })], 4)).toBeUndefined();
     const grouped = [q(1, 100, { with: [2] }), q(3, 100)];
     expect(mergeCandidate(grouped, sections, [hit(1, { with: [2] }), hit(3)], 4)?.map(x => x.segmentId)).toEqual([1, 3]);
+    expect(mergeCandidate(grouped, sections, [hit(1), hit(2), hit(3)], 4)?.map(x => x.segmentId)).toEqual([1, 3]);
+    expect(mergeCandidate(grouped, sections, [hit(1), hit(2, { confidence: 3 }), hit(3)], 4)).toBeUndefined();
   });
 
   it("counts a group's result for each of its sections towards the whole piece", () => {

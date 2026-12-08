@@ -1237,9 +1237,9 @@
   "tasks.joinNextLabel": "Studia {{a}} e {{b}} insieme",
   "tasks.splitGroup": "Studia separate",
   "tasks.splitGroupLabel": "Studia {{label}} sezione per sezione",
-  "mergeHint.text": "Tengono entrambe il tempo obiettivo con sicurezza {{stars}} o più. Studiarle insieme da qui in poi?",
+  "mergeHint.text": "Ognuna tiene il tempo obiettivo con sicurezza {{stars}} o più. Studiarle insieme da qui in poi?",
   "mergeHint.apply": "Insieme da qui in poi",
-  "mergeHint.applied": "Da questa attività in poi {{a}} e {{b}} si studiano insieme.",
-  "mergeHint.appliedNext": "Dalla prossima attività {{a}} e {{b}} si studiano insieme.",
+  "mergeHint.applied": "Da questa attività in poi {{names}} si studiano insieme.",
+  "mergeHint.appliedNext": "Dalla prossima attività {{names}} si studiano insieme.",
   "tasks.joinHint": "L'icona di collegamento su una sezione la unisce alla precedente, per studiarle insieme."
 }

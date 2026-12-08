@@ -5,6 +5,11 @@ const weights: Record<NoteVal, number> = { whole: 16, half: 8, quarter: 4, eight
 export const normalizedTempo = (tempo: Tempo): number => tempo.bpm * weights[tempo.noteVal];
 export const convertTempo = (tempo: Tempo, noteVal: NoteVal): number => normalizedTempo(tempo) / weights[noteVal];
 export const compareTempos = (a: Tempo, b: Tempo): number => Math.sign(normalizedTempo(a) - normalizedTempo(b));
+/** The slowest of `items` (earliest on ties): a missing note value counts as a quarter, a missing tempo as never slowest. */
+export const slowest = <T>(items: readonly T[], tempoOf: (item: T) => Partial<Tempo> = (item) => item as Partial<Tempo>): T => {
+  const speed = (item: T) => { const { bpm, noteVal = "quarter" } = tempoOf(item); return bpm === undefined ? Infinity : normalizedTempo({ bpm, noteVal }); };
+  return items.reduce((a, b) => (speed(b) < speed(a) ? b : a));
+};
 
 export function tempoShortfall(mark: SegmentMark, goal?: Tempo): number | undefined {
   if (mark.bpm === undefined || mark.noteVal === undefined) return undefined;

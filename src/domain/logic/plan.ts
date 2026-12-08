@@ -2,7 +2,7 @@ import type { NoteVal, SegmentEntry, SegmentMark } from "../entities/common";
 import type { Session } from "../entities/session";
 import type { SubtaskOrder, Task } from "../entities/task";
 import type { Segment } from "../entities/library";
-import { normalizedTempo, tempoShortfall } from "./tempo";
+import { slowest, tempoShortfall } from "./tempo";
 
 export const emptyEntry = (segmentId?: number): SegmentEntry => ({ segmentId, layers: [], techniques: [] });
 
@@ -52,12 +52,6 @@ export function orderSubtasks<E extends EntryRef>(entries: E[], order: SubtaskOr
 
 export const entryFor = <E extends EntryRef>(entries: E[], ref: EntryRef): E | undefined => entries.find((e) => entryKey(e) === entryKey(ref));
 
-const slower = (a: SegmentEntry, b: SegmentEntry): Pick<SegmentEntry, "bpm" | "noteVal"> => {
-  const speed = (e: SegmentEntry) => (e.bpm === undefined || e.noteVal === undefined ? Infinity : normalizedTempo({ bpm: e.bpm, noteVal: e.noteVal }));
-  const pick = speed(b) < speed(a) ? b : a;
-  return { bpm: pick.bpm, noteVal: pick.noteVal };
-};
-
 /** For a subtask with no result of its own: for each section it covers (every section, for the whole piece) the latest result
  *  covering it alone or in a smaller group, given `results` oldest first. */
 export function partResults<T>(e: EntryRef, results: readonly T[], ref: (r: T) => EntryRef): T[] {
@@ -69,10 +63,9 @@ export function partResults<T>(e: EntryRef, results: readonly T[], ref: (r: T) =
 
 /** One result for `e` from its sections' results: the slowest tempo reached and the lowest confidence. */
 export function inheritMark(e: EntryRef, parts: SegmentMark[]): SegmentMark {
-  const speed = (m: SegmentMark) => (m.bpm === undefined ? Infinity : normalizedTempo({ bpm: m.bpm, noteVal: m.noteVal ?? "quarter" }));
-  const { repetitions: _r, progression: _p, notes: _n, ...slowest } = parts.reduce((a, b) => (speed(b) < speed(a) ? b : a));
+  const { repetitions: _r, progression: _p, notes: _n, ...slow } = slowest(parts);
   const confidences = parts.flatMap((m) => m.confidence ?? []);
-  return { ...slowest, segmentId: e.segmentId, with: e.with, confidence: confidences.length ? Math.min(...confidences) : undefined };
+  return { ...slow, segmentId: e.segmentId, with: e.with, confidence: confidences.length ? Math.min(...confidences) : undefined };
 }
 
 /** A subtask's latest result; sections merged into it, or the whole piece, not yet studied as such inherit from their sections. */
@@ -83,27 +76,30 @@ export function lastMarkFor(latest: SegmentMark[], e: EntryRef): SegmentMark | u
   return parts.length ? inheritMark(e, parts) : undefined;
 }
 
-export const mergePairKey = (a: EntryRef, b: EntryRef) => `${entryKey(a)}|${entryKey(b)}`;
+/** A merge offer's identity: its subtasks in score order. A turned-down offer also covers every shorter run inside it. */
+export const mergeKey = (entries: EntryRef[]) => entries.map(entryKey).join("|");
 
-/** First two subtasks that sit next to each other in the score and whose latest results hold their planned target at
- *  `minConfidence` or more and that were not turned down: the merge to offer, earlier one first. */
-export function mergeCandidate(plan: SegmentEntry[], sections: readonly Segment[], latest: SegmentMark[], minConfidence: number, dismissed: readonly string[] = []): [SegmentEntry, SegmentEntry] | undefined {
+/** The longest run (earliest on ties) of two or more subtasks next to each other in the score whose latest results all hold their
+ *  planned target at `minConfidence` or more and that was not turned down: the merge to offer, in score order. */
+export function mergeCandidate(plan: SegmentEntry[], sections: readonly Segment[], latest: SegmentMark[], minConfidence: number, dismissed: readonly string[] = []): SegmentEntry[] | undefined {
   const score = [...sections].sort((a, b) => a.position - b.position).map((s) => s.id);
   const span = (e: SegmentEntry) => members(e).map((id) => score.indexOf(id)).sort((a, b) => a - b);
+  // Sections merged by hand and not yet studied together count with their sections' slowest tempo and lowest confidence.
   const ready = (e: SegmentEntry) => {
-    const m = entryFor(latest, e);
+    const m = lastMarkFor(latest, e);
     return !!m && (m.confidence ?? 0) >= minConfidence && tempoShortfall(m, e.bpm !== undefined && e.noteVal !== undefined ? { bpm: e.bpm, noteVal: e.noteVal } : undefined) === 0;
   };
   const placed = plan.filter((e) => e.segmentId !== undefined && !span(e).includes(-1)).sort((a, b) => span(a)[0] - span(b)[0]);
-  for (let i = 0; i + 1 < placed.length; i++) {
-    const [a, b] = [placed[i], placed[i + 1]];
-    if (span(a).at(-1)! + 1 === span(b)[0] && !dismissed.includes(mergePairKey(a, b)) && ready(a) && ready(b)) return [a, b];
+  const runs: SegmentEntry[][] = [];
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length && span(placed[j - 1]).at(-1)! + 1 === span(placed[j])[0] && ready(placed[j - 1]) && ready(placed[j]); j++) runs.push(placed.slice(i, j + 1));
   }
+  return runs.sort((a, b) => b.length - a.length).find((run) => !dismissed.some((d) => `|${d}|`.includes(`|${mergeKey(run)}|`)));
 }
 
 /** One subtask studying `a` and `b` together at the slower of their planned tempos; per-section repetitions and progressions start over. */
 export const mergeEntries = (a: SegmentEntry, b: SegmentEntry): SegmentEntry => ({
-  segmentId: a.segmentId, with: [...members(a), ...members(b)].slice(1), ...slower(a, b), click: a.click,
+  segmentId: a.segmentId, with: [...members(a), ...members(b)].slice(1), bpm: slowest([a, b]).bpm, noteVal: slowest([a, b]).noteVal, click: a.click,
   layers: [...new Set([...a.layers, ...b.layers])], techniques: [...new Set([...a.techniques, ...b.techniques])],
 });
 

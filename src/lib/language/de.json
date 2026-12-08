@@ -1237,9 +1237,9 @@
   "tasks.joinNextLabel": "{{a}} und {{b}} zusammen üben",
   "tasks.splitGroup": "Einzeln üben",
   "tasks.splitGroupLabel": "{{label}} Abschnitt für Abschnitt üben",
-  "mergeHint.text": "Beide halten ihr Zieltempo mit Sicherheit {{stars}} oder mehr. Ab jetzt zusammen üben?",
+  "mergeHint.text": "Jeder Teil hält sein Zieltempo mit Sicherheit {{stars}} oder mehr. Ab jetzt zusammen üben?",
   "mergeHint.apply": "Ab jetzt zusammen",
-  "mergeHint.applied": "Ab dieser Aktivität werden {{a}} und {{b}} zusammen geübt.",
-  "mergeHint.appliedNext": "Ab der nächsten Aktivität werden {{a}} und {{b}} zusammen geübt.",
+  "mergeHint.applied": "Ab dieser Aktivität werden {{names}} zusammen geübt.",
+  "mergeHint.appliedNext": "Ab der nächsten Aktivität werden {{names}} zusammen geübt.",
   "tasks.joinHint": "Das Verknüpfungssymbol an einem Abschnitt verbindet ihn mit dem vorherigen, um beide zusammen zu üben."
 }

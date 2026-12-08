@@ -611,9 +611,13 @@ describe("tasksService.mergeSubtasks", () => {
     const current = await add("2999-01-01"), later = await add("2999-01-02"), studied = await add("2999-01-03"), routine = await add("2999-01-04", { studyRoutineId: 1 });
     await db.sessions.add({ taskId: studied, itemId, date: "2026-10-17", marks: [], createdAt: 1 });
     const merged = [{ segmentId: a, with: [b], bpm: 80, noteVal: "quarter", layers: ["rh", "lh"], techniques: [] }, entry(c, 70)];
-    expect(await tasksService.mergeSubtasks(current, `${a}`, `${b}`)).toEqual(merged);
+    expect(await tasksService.mergeSubtasks(current, [`${a}`, `${b}`])).toEqual(merged);
     expect((await db.tasks.get(later))?.plan).toEqual(merged);
     expect((await db.tasks.get(studied))?.plan).toHaveLength(3);
     expect((await db.tasks.get(routine))?.plan).toHaveLength(3);
+    // Three or more at once, at the slowest planned tempo.
+    expect(await tasksService.mergeSubtasks(later, [`${a}+${b}`, `${c}`])).toEqual([{ segmentId: a, with: [b, c], bpm: 70, noteVal: "quarter", layers: ["rh", "lh"], techniques: [] }]);
+    const three = await add("2999-01-05");
+    expect(await tasksService.mergeSubtasks(three, [`${a}`, `${b}`, `${c}`])).toEqual([{ segmentId: a, with: [b, c], bpm: 70, noteVal: "quarter", layers: ["rh", "lh"], techniques: [] }]);
   });
 });

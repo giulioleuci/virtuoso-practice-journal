@@ -276,14 +276,14 @@ export const studyRoutineRepository = {
     const routine = await db.studyRoutines.get(id);
     if (routine) await studyRoutineRepository.regenerateFromDate(routine, today());
   },
-  /** Sections `a` and `b` drawn as one subtask in every group of routine `id` that holds both; tasks from `fromDate` on are drawn again. */
-  async mergeSections(id: number, a: PoolSection, b: PoolSection, fromDate: string) {
+  /** `parts` drawn as one subtask in every group of routine `id` that holds them all; tasks from `fromDate` on are drawn again. */
+  async mergeSections(id: number, parts: PoolSection[], fromDate: string) {
     const routine = await db.studyRoutines.get(id);
     if (!routine) throw new Error("Routine is missing");
-    const [ka, kb] = [poolEntryKey(a), poolEntryKey(b)];
-    const merged: PoolSection = { type: "segment", id: a.id, with: [...members({ segmentId: a.id, with: a.with }), ...members({ segmentId: b.id, with: b.with })].slice(1) };
-    const groups = routine.groups.map(group => group.pool.some(e => poolEntryKey(e) === ka) && group.pool.some(e => poolEntryKey(e) === kb)
-      ? { ...group, pool: group.pool.flatMap(e => poolEntryKey(e) === ka ? [merged] : poolEntryKey(e) === kb ? [] : [e]) } : group);
+    const keys = parts.map(poolEntryKey);
+    const merged: PoolSection = { type: "segment", id: parts[0].id, with: parts.flatMap(p => members({ segmentId: p.id, with: p.with })).slice(1) };
+    const groups = routine.groups.map(group => keys.every(key => group.pool.some(e => poolEntryKey(e) === key))
+      ? { ...group, pool: group.pool.flatMap(e => poolEntryKey(e) === keys[0] ? [merged] : keys.includes(poolEntryKey(e)) ? [] : [e]) } : group);
     await db.studyRoutines.update(id, { groups });
     await studyRoutineRepository.regenerateFromDate({ ...routine, groups }, fromDate);
   },

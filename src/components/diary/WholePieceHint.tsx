@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { Task } from "@/domain/entities/task";
 import type { LibraryItem } from "@/domain/entities/library";
-import { entryKey, entryLabel, mergeCandidate, mergePairKey, planSegmentIds } from "@/domain/logic/plan";
+import { entryKey, entryLabel, mergeCandidate, mergeKey, planSegmentIds } from "@/domain/logic/plan";
 import { wholePieceReady } from "@/domain/logic/tempo";
 import { libraryService, studyRoutinesService, tasksService } from "@/lib/services";
 import { poolEntryKey } from "@/lib/domain/studyRoutineGenerator";
@@ -50,11 +50,11 @@ export function WholePieceHint({ task, item, onApplied, className }: HintProps) 
   );
 }
 
-/** Once two subtasks next to each other in the score both hold their target at the confidence threshold, offers to practice them as one
- *  from this task on (a routine: in its pool, from the next day on); turning a pair down is remembered on the piece. Gives way to the
- *  whole-piece offer. */
+/** Once two or more subtasks next to each other in the score all hold their target at the confidence threshold, offers to practice the
+ *  longest such run as one from this task on (a routine: in its pool, from the next day on); turning an offer down is remembered on the
+ *  piece. Gives way to the whole-piece offer. */
 export function MergeHint({ task, item, onApplied, className }: HintProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);
   const routine = usePresentationRead("routines.one", [task.studyRoutineId]);
@@ -65,32 +65,32 @@ export function MergeHint({ task, item, onApplied, className }: HintProps) {
   const mine = new Set(task.plan.map(entry => `segment:${entryKey(entry)}`));
   const plans = routine ? routine.groups.filter(group => group.pool.some(entry => mine.has(poolEntryKey(entry))))
     .map(group => group.pool.flatMap(entry => entry.type === "segment" ? [{ segmentId: entry.id, with: entry.with, layers: [], techniques: [] }] : [])) : [task.plan];
-  const pair = plans.map(plan => mergeCandidate(plan, sections, latest, minConfidence, item.mergeHintsDismissed)).find(Boolean);
-  if (!pair) return null;
-  const [first, second] = pair;
-  const names = { a: entryLabel(first, sections) ?? "", b: entryLabel(second, sections) ?? "" };
-  const run = async (action: () => Promise<void>) => {
+  const run = plans.map(plan => mergeCandidate(plan, sections, latest, minConfidence, item.mergeHintsDismissed)).find(Boolean);
+  if (!run) return null;
+  const labels = run.map(entry => entryLabel(entry, sections) ?? "");
+  const names = { names: new Intl.ListFormat(lang, { type: "conjunction" }).format(labels) };
+  const act = async (action: () => Promise<void>) => {
     setBusy(true);
     try { await action(); } catch { toast.error(t("errors.couldNotSave")); } finally { setBusy(false); }
   };
   return (
     <StateNotice tone="success" className={className}>
-      <p className="font-medium">{names.a} + {names.b}</p>
+      <p className="font-medium">{labels.join(" + ")}</p>
       <p className="mt-1">{t("mergeHint.text", { stars: minConfidence })}</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void run(async () => {
+        <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void act(async () => {
           if (routine) {
             const pool = (e: Task["plan"][number]) => ({ type: "segment" as const, id: e.segmentId!, with: e.with });
             const from = dayKey(addDays(parseDayKey([today(), task.date].sort()[1]), 1));
-            await studyRoutinesService.mergeSections(routine.id, pool(first), pool(second), from);
+            await studyRoutinesService.mergeSections(routine.id, run.map(pool), from);
             toast.success(t("mergeHint.appliedNext", names));
             return;
           }
-          const plan = await tasksService.mergeSubtasks(task.id!, entryKey(first), entryKey(second));
+          const plan = await tasksService.mergeSubtasks(task.id!, run.map(entryKey));
           if (plan) onApplied?.(plan);
           toast.success(t("mergeHint.applied", names));
         })}>{t("mergeHint.apply")}</Button>
-        <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => void run(() => libraryService.dismissMergeHint(item.id!, mergePairKey(first, second)))}>{t("wholeHint.ignore")}</Button>
+        <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => void act(() => libraryService.dismissMergeHint(item.id!, mergeKey(run)))}>{t("wholeHint.ignore")}</Button>
       </div>
     </StateNotice>
   );
