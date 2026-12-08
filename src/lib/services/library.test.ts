@@ -88,6 +88,19 @@ describe("stable material identities", () => {
     expect((await db.tasks.get(studied))?.plan).toEqual([entry(b.id)]);
   });
 
+  it("takes a removed section out of a group, keeping the rest, and keeps it soft-deleted while a grouped result names it", async () => {
+    const subjectId = await seedSubject();
+    const item = { subjectId, kind: "piece" as const, title: "Sonata", createdAt: 1 };
+    const id = await libraryService.upsert(item, ["A", "B", "C"].map((label, position) => ({ label, position, layers: [] })));
+    const [a, b, c] = await db.segments.where("itemId").equals(id).sortBy("position");
+    const group = (segmentId: number, ...rest: number[]) => ({ segmentId, with: rest, layers: [], techniques: [] });
+    const open = await db.tasks.add({ subjectId, itemId: id, title: "Sonata", date: "2999-01-01", plan: [group(a.id, b.id, c.id)], done: false, createdAt: 1 }) as number;
+    await db.sessions.add({ itemId: id, date: "2026-10-17", marks: [group(a.id, b.id)], createdAt: 1 });
+    await libraryService.upsert({ ...item, id }, [b, c]);
+    expect((await db.tasks.get(open))?.plan).toEqual([group(b.id, c.id)]);
+    expect((await db.segments.get(a.id))?.deletedAt).toBeTypeOf("number");
+  });
+
   it("keeps a section a teacher question points to, soft-deleted, when the section is removed", async () => {
     const subjectId = await seedSubject();
     const item = { subjectId, kind: "piece" as const, title: "Sonata", createdAt: 1 };

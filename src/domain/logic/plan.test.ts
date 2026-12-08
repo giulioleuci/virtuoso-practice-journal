@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { SegmentMark } from "../entities/common";
-import { carryMarksToPlan, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, planFromHistory, restartFrom, sharesSection, syncPlan, tempoProposal } from "./plan";
+import { carryMarksToPlan, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergePairKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
+import type { Segment } from "../entities/library";
+import { wholePieceReady } from "./tempo";
+import { oneEntryPerSection } from "@/lib/schemas";
 
 const e = (segmentId: number | undefined, bpm: number) => ({ segmentId, bpm, layers: [], techniques: [] });
 
@@ -101,7 +104,65 @@ describe("planFromHistory", () => {
 describe("marksFromHistory", () => {
   it("starts from the last tempo but keeps the plan's tempo as target", () => {
     const plan = [{ segmentId: 1, bpm: 100, noteVal: "quarter" as const, layers: [], techniques: [] }];
-    const latest = new Map([[1, { segmentId: 1, bpm: 72, noteVal: "eighth" as const, layers: [], techniques: [] }]]);
+    const latest = new Map([["1", { segmentId: 1, bpm: 72, noteVal: "eighth" as const, layers: [], techniques: [] }]]);
     expect(marksFromHistory(plan, latest)[0]).toMatchObject({ bpm: 72, noteVal: "eighth", targetBpm: 100, targetNoteVal: "quarter" });
+  });
+});
+
+describe("grouped subtasks", () => {
+  const sec = (id: number, label: string, position: number, barStart?: number, barEnd?: number): Segment => ({ id, itemId: 1, label, position, barStart, barEnd, layers: [], createdAt: 1 });
+  const sections = [sec(1, "C", 0, 1, 8), sec(2, "A", 1, 9, 16), sec(3, "B", 2, 17, 32)];
+  const q = (segmentId: number, bpm: number, extra = {}) => ({ segmentId, bpm, noteVal: "quarter" as const, layers: [], techniques: [], ...extra });
+
+  it("orders by the piece, by name, or furthest from target first with unplayed subtasks leading", () => {
+    const plan = [q(3, 60), q(2, 60), q(1, 60)];
+    expect(orderSubtasks(plan, "library", sections, "en").map(x => x.segmentId)).toEqual([1, 2, 3]);
+    expect(orderSubtasks(plan, "alphabetical", sections, "en").map(x => x.segmentId)).toEqual([2, 3, 1]);
+    const latest = [q(1, 90, { targetBpm: 100, targetNoteVal: "quarter" }), q(2, 50, { targetBpm: 100, targetNoteVal: "quarter" })];
+    expect(orderSubtasks(plan, "furthest", sections, "en", latest).map(x => x.segmentId)).toEqual([3, 2, 1]);
+    expect(orderSubtasks(plan, "custom", sections, "en")).toBe(plan);
+  });
+
+  it("tells a group from its sections, whatever order its members were stored in", () => {
+    const group = q(1, 70, { with: [2] });
+    expect(entryFor([q(1, 60), group], { segmentId: 2, with: [1] })).toBe(group);
+    expect(entryFor([group], { segmentId: 1 })).toBeUndefined();
+    const latest = latestMarks([{ date: "2026-01-01", createdAt: 1, marks: [q(1, 60)] }, { date: "2026-01-02", createdAt: 1, marks: [group] }]);
+    expect([...latest.keys()]).toEqual(["1", "1+2"]);
+    expect(entryLabel(q(1, 60, { with: [3] }), sections)).toBe("C + B (1-32)");
+  });
+
+  it("merges keeping the first targets and splits back keeping the group's", () => {
+    const merged = mergeEntries(q(1, 80, { layers: ["rh"], repetitions: [{ count: 2 }] }), q(2, 60, { with: [3], layers: ["lh"] }));
+    expect(merged).toEqual({ segmentId: 1, with: [2, 3], bpm: 80, noteVal: "quarter", click: undefined, layers: ["rh", "lh"], techniques: [] });
+    expect(splitEntry(merged).map(x => [x.segmentId, x.bpm, x.with])).toEqual([[1, 80, undefined], [2, 80, undefined], [3, 80, undefined]]);
+  });
+
+  it("keeps a group while all its sections stay selected", () => {
+    const plan = [q(1, 70, { with: [2] }), q(3, 60)];
+    expect(syncPlan(plan, sections)).toEqual(plan);
+    expect(syncPlan(plan, [sections[0], sections[2]]).map(x => [x.segmentId, x.with])).toEqual([[1, undefined], [3, undefined]]);
+  });
+
+  it("offers the first pair next to each other in the score that both hold the target, unless turned down", () => {
+    const hit = (segmentId: number, extra = {}) => q(segmentId, 100, { confidence: 4, ...extra });
+    const plan = [q(1, 100), q(2, 100), q(3, 100)];
+    expect(mergeCandidate(plan, sections, [hit(1), hit(3)], 4)).toBeUndefined();
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4)?.map(x => x.segmentId)).toEqual([1, 2]);
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2), hit(3)], 4, [mergePairKey(plan[0], plan[1])])?.map(x => x.segmentId)).toEqual([2, 3]);
+    expect(mergeCandidate(plan, sections, [hit(1), hit(2, { confidence: 3 })], 4)).toBeUndefined();
+    const grouped = [q(1, 100, { with: [2] }), q(3, 100)];
+    expect(mergeCandidate(grouped, sections, [hit(1, { with: [2] }), hit(3)], 4)?.map(x => x.segmentId)).toEqual([1, 3]);
+  });
+
+  it("counts a group's result for each of its sections towards the whole piece", () => {
+    const goal = { targetBpm: 100, noteVal: "quarter" as const };
+    const marks = [q(1, 100, { with: [2], confidence: 4 }), q(3, 100, { confidence: 4 })];
+    expect(wholePieceReady(sections.map(s => ({ ...s, ...goal })), goal, marks, 4)).toBe(true);
+  });
+
+  it("lets a section belong to one subtask only", () => {
+    expect(oneEntryPerSection([q(1, 60, { with: [2] }), q(3, 60)])).toBe(true);
+    expect(oneEntryPerSection([q(1, 60, { with: [2] }), q(2, 60)])).toBe(false);
   });
 });

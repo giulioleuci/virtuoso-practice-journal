@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { covers } from "@/domain/logic/plan";
 import { Link } from "react-router-dom";
 import type { NoteVal } from "@/domain/entities/common";
 import { formatDate } from "@/lib/date";
@@ -20,7 +21,7 @@ export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: 
   const techniques = useTechniques();
   const all = usePresentationRead("sessions.segmentHistory", [itemId]);
   const sessions = useMemo(
-    () => (all ?? []).filter((s) => s.marks.some((m) => m.segmentId === segmentId)).sort((a, b) => b.date.localeCompare(a.date)),
+    () => (all ?? []).filter((s) => s.marks.some((m) => covers(m, segmentId))).sort((a, b) => b.date.localeCompare(a.date)),
     [all, segmentId],
   );
 
@@ -28,7 +29,7 @@ export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: 
 
   return (
     <div className="space-y-8">
-      {sessions.some((s) => s.marks.some((m) => m.segmentId === segmentId && m.bpm)) && (
+      {sessions.some((s) => s.marks.some((m) => covers(m, segmentId) && m.bpm)) && (
         <section>
           <SectionHeader title={t("segment.tempo")} />
           <BpmTimelineChart sessions={sessions} segmentId={segmentId} targetBpm={targetBpm} targetNoteVal={targetNoteVal} />
@@ -42,7 +43,7 @@ export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: 
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {sessions.map((s) => {
-              const m = s.marks.find((mark) => mark.segmentId === segmentId)!;
+              const m = s.marks.find((mark) => covers(mark, segmentId))!;
               const historical = s.snapshot?.segments?.find(segment => segment.id === String(segmentId));
               return (
                 <li key={s.id} className="py-3.5">

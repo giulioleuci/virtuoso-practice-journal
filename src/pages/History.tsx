@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { planSegmentIds } from "@/domain/logic/plan";
 import { useAllCollections, useLibrary, useSegments, useAllTasks, useSessionsInRange, useSubjects } from "@/presentation/hooks/useEntities";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -79,7 +80,7 @@ export default function History() {
       const task = taskOf(s);
       const item = s.itemId ? itemById.get(s.itemId) : undefined;
       const collection = s.collectionId ? collectionById.get(s.collectionId) : undefined;
-      const segIds = s.marks.flatMap((m) => (m.segmentId === undefined ? [] : [m.segmentId]));
+      const segIds = planSegmentIds(s.marks);
       // A deleted material is no longer among the active items: its snapshot keeps the name.
       const itemTitle = item?.title ?? s.snapshot?.itemTitle;
       const place = (key: string, label: string, sub?: string) => {

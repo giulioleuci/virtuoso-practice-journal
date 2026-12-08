@@ -42,7 +42,7 @@ export default function BulkAddTasksPage() {
   const [when, setWhen] = useState<When>("today");
   const [custom, setCustom] = useState(today());
   const [repeat, setRepeat] = useState<RepeatPreset>("none");
-  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("alphabetical");
+  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("library");
   const [busy, setBusy] = useState(false);
 
   const subject = subjectId ?? subjects?.[0]?.id;

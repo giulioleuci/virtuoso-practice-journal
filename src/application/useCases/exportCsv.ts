@@ -1,4 +1,5 @@
 import type { Session } from "@/domain/entities/session";
+import { snapshotLabel } from "@/domain/logic/plan";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
 
@@ -23,7 +24,6 @@ export function practiceCsv(sessions: Session[], from?: string, to?: string): { 
   const picked = sessions
     .filter((s) => (!from || s.date >= from) && (!to || s.date <= to))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
-  const label = (s: Session, segmentId?: number) => s.snapshot?.segments?.find((seg) => seg.id === String(segmentId))?.label;
   return {
     sessions: toCsv(SESSION_COLUMNS, picked.map((s) => ({
       session_id: s.id, task_id: s.taskId, date: s.date, subject_id: s.subjectId, subject: s.snapshot?.subjectName,
@@ -31,7 +31,7 @@ export function practiceCsv(sessions: Session[], from?: string, to?: string): { 
       item_title: s.snapshot?.itemTitle, collection: s.snapshot?.collectionName, not_studied_segment_ids: s.notStudied, notes: s.notes,
     }))),
     results: toCsv(RESULT_COLUMNS, picked.flatMap((s) => s.marks.map((m) => ({
-      session_id: s.id, scope: m.segmentId === undefined ? "whole" : "segment", segment_id: m.segmentId, segment_label: label(s, m.segmentId),
+      session_id: s.id, scope: m.segmentId === undefined ? "whole" : "segment", segment_id: m.segmentId, segment_label: snapshotLabel(m, s.snapshot?.segments),
       bpm: m.bpm, note_value: m.bpm ? m.noteVal : undefined,
       bar_start: s.snapshot?.segments?.find(seg => seg.id === String(m.segmentId))?.barStart,
       bar_end: s.snapshot?.segments?.find(seg => seg.id === String(m.segmentId))?.barEnd,

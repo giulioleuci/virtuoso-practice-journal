@@ -1,7 +1,7 @@
 import type { ClickLevel } from "../constants/clickLevels";
 import type { SegmentEntry, SegmentMark, Tempo, TempoStep } from "./common";
 export type TempoOwner = { kind: "routine" | "recurrence"; id: number };
-export type TempoContext = { itemId: number; segmentId?: number; layers: string[]; techniques: number[] };
+export type TempoContext = { itemId: number; segmentId?: number; /** Sections studied together with `segmentId`. */ with?: number[]; layers: string[]; techniques: number[] };
 export const TEMPO_INCREASE_BASES = ["gap", "target", "reached"] as const;
 export type TempoIncreaseBase = typeof TEMPO_INCREASE_BASES[number];
 export type TempoProgressionRule = { enabled: boolean; /** Offer to wean off the metronome once the target tempo holds; absent = keep the click. */ releaseClick?: boolean; successes: number; window?: number; minConfidence: number; increase: TempoStep & { base?: TempoIncreaseBase }; decrease?: { failures: number; step: TempoStep } };

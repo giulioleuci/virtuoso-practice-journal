@@ -1,13 +1,10 @@
 import { segmentMarkSchema } from "@/lib/schemas";
 import type { SegmentMark } from "@/domain/entities/common";
-import { sessionContext } from "@/domain/logic/sessionContext";
 import { db } from "@/infrastructure/dexie/db";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { sessionTempoIndexes, type Recording, type Session } from "@/domain/entities/session";
-import type { Task } from "@/domain/entities/task";
 import type { SessionTarget } from "@/domain/entities/session";
 import { planCovered, planSegmentIds } from "@/domain/logic/plan";
-import { now } from "@/lib/date";
 export async function buildSessionSnapshot(task: SessionTarget) {
   const segmentIds = planSegmentIds(task.plan);
   const techniqueIds = [...new Set(task.plan.flatMap((entry) => entry.techniques))];
@@ -50,12 +47,19 @@ const logTransaction = {
   syncTaskDone,
   createHelpRequest: async (request: { sessionId: number; taskId?: number; itemId?: number; segmentId?: number; question: string; createdAt: number }) => { await db.helpRequests.add({ ...request, resolved: false }); },
 };
+async function deleteSessions(ids: () => number[] | Promise<number[]>, taskId?: number) {
+  const clips = await db.transaction("rw", db.tasks, db.sessions, db.recordings, async () => {
+    const keys = await ids();
+    const rows = await db.recordings.where("sessionId").anyOf(keys).toArray();
+    await db.recordings.bulkDelete(rows.flatMap((row) => (row.id === undefined ? [] : [row.id])));
+    await db.sessions.bulkDelete(keys);
+    if (taskId !== undefined) await syncTaskDone(taskId);
+    return rows;
+  });
+  await browserAudio.discard(clips.map((clip) => clip.uid));
+}
 export const sessionRepository = {
-  list: () => db.sessions.toArray(), byTask: (taskId: number) => db.sessions.where("taskId").equals(taskId).toArray(),
-  async log(task: Task, date: string, input: Omit<Session, "id" | "taskId" | "snapshot" | "createdAt">) {
-    const snapshot = await buildSessionSnapshot(task);
-    return this.transaction(tx => tx.createSession({ taskId: task.id!,...sessionContext(task),...input,date,snapshot,createdAt: now() }));
-  },
+  list: () => db.sessions.toArray(),
   async update(id: number, patch: Partial<Session>) {
     await db.transaction("rw", [db.tasks, db.sessions, db.tempoProgressions], async () => {
       if (patch.marks) await validateProgressionReferences(patch.marks);
@@ -64,20 +68,12 @@ export const sessionRepository = {
       if (patch.marks && taskId !== undefined) await syncTaskDone(taskId);
     });
   },
-  remove: async (id: number) => { await db.sessions.delete(id); },
   buildSnapshot: buildSessionSnapshot,
   transaction<T>(operation: (transaction: typeof logTransaction) => Promise<T>) {
     return db.transaction("rw", [db.tasks, db.sessions, db.helpRequests, db.recordings, db.tempoProgressions], async () => await operation(logTransaction));
   },
-  async deleteWithTaskReset(id: number, taskId?: number) {
-    const clips = await db.transaction("rw", db.tasks, db.sessions, db.recordings, async () => {
-      const rows = await db.recordings.where("sessionId").equals(id).toArray();
-      await db.recordings.bulkDelete(rows.flatMap((row) => (row.id === undefined ? [] : [row.id])));
-      await db.sessions.delete(id);
-      if (taskId !== undefined) await syncTaskDone(taskId);
-      return rows;
-    });
-    await browserAudio.discard(clips.map((clip) => clip.uid));
-  },
-  async deleteByTaskAndDate(taskId: number, date: string) { await db.transaction("rw", db.tasks, db.sessions, async () => { const rows = await db.sessions.where("taskId").equals(taskId).and((session) => session.date === date).toArray(); await db.sessions.bulkDelete(rows.map((row) => row.id)); await db.tasks.update(taskId, { done: false }); }); },
+  /** Deletes one session and its clips; the task's completion follows the sessions left. */
+  deleteWithTaskReset: (id: number, taskId?: number) => deleteSessions(() => [id], taskId),
+  /** Reopens a task: all its sessions and their clips go. */
+  deleteByTask: (taskId: number) => deleteSessions(() => db.sessions.where("taskId").equals(taskId).primaryKeys() as Promise<number[]>, taskId),
 };

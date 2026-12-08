@@ -1230,5 +1230,16 @@
   "wholeHint.apply": "Pieza entera desde aquí",
   "wholeHint.ignore": "Ignorar",
   "wholeHint.applied": "Esta actividad y las siguientes ahora estudian la pieza entera.",
-  "reps.otherSubjects": "Teoría y otras materias"
+  "reps.otherSubjects": "Teoría y otras materias",
+  "tasks.subtaskOrderLibrary": "Orden de la pieza",
+  "tasks.subtaskOrderFurthest": "Primero las más lejos del objetivo",
+  "tasks.joinNext": "Estudiar juntas",
+  "tasks.joinNextLabel": "Estudiar {{a}} y {{b}} juntas",
+  "tasks.splitGroup": "Estudiar por separado",
+  "tasks.splitGroupLabel": "Estudiar {{label}} sección por sección",
+  "mergeHint.text": "Ambas mantienen su tempo objetivo con seguridad {{stars}} o más. ¿Estudiarlas juntas desde aquí?",
+  "mergeHint.apply": "Juntas desde aquí",
+  "mergeHint.applied": "Desde esta actividad, {{a}} y {{b}} se estudian juntas.",
+  "mergeHint.appliedNext": "Desde la próxima actividad, {{a}} y {{b}} se estudian juntas.",
+  "tasks.joinHint": "El icono de enlace en una sección la une a la anterior para estudiarlas juntas."
 }

@@ -600,3 +600,20 @@ describe("tasksService.studyWhole", () => {
     expect((await db.studyRoutines.get(routineId))?.groups[0].pool).toEqual([{ type: "item", id: 99 }, { type: "item", id: itemId }]);
   });
 });
+
+describe("tasksService.mergeSubtasks", () => {
+  it("joins two subtasks in the task and later open, unstudied tasks of the item, leaving routine tasks alone", async () => {
+    const subjectId = await seedSubject();
+    const itemId = await db.library.add({ subjectId, kind: "piece", title: "Sonata", createdAt: 1 }) as number;
+    const [a, b, c] = await db.segments.bulkAdd([0, 1, 2].map(position => ({ itemId, label: "ABC"[position], position, layers: [], createdAt: 1 })) as never, { allKeys: true }) as number[];
+    const entry = (segmentId: number, bpm: number, layers: string[] = []) => ({ segmentId, bpm, noteVal: "quarter" as const, layers, techniques: [] });
+    const add = (date: string, extra = {}) => db.tasks.add({ subjectId, linkType: "item", itemId, title: "Sonata", date, plan: [entry(a, 90, ["rh"]), entry(b, 80, ["lh"]), entry(c, 70)], done: false, createdAt: 1, ...extra }) as Promise<number>;
+    const current = await add("2999-01-01"), later = await add("2999-01-02"), studied = await add("2999-01-03"), routine = await add("2999-01-04", { studyRoutineId: 1 });
+    await db.sessions.add({ taskId: studied, itemId, date: "2026-10-17", marks: [], createdAt: 1 });
+    const merged = [{ segmentId: a, with: [b], bpm: 90, noteVal: "quarter", layers: ["rh", "lh"], techniques: [] }, entry(c, 70)];
+    expect(await tasksService.mergeSubtasks(current, `${a}`, `${b}`)).toEqual(merged);
+    expect((await db.tasks.get(later))?.plan).toEqual(merged);
+    expect((await db.tasks.get(studied))?.plan).toHaveLength(3);
+    expect((await db.tasks.get(routine))?.plan).toHaveLength(3);
+  });
+});

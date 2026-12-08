@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/date";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
@@ -11,7 +12,7 @@ export class ExportBackupUseCase {
   async execute(): Promise<void> {
     const exportedAt = this.clock();
     const content = await this.createContent(exportedAt);
-    const filename = `virtuoso-backup-${new Date(exportedAt).toISOString().slice(0, 10)}.json`;
+    const filename = `virtuoso-backup-${dayKey(new Date(exportedAt))}.json`;
     await backupFiles.save(filename, content);
   }
 }

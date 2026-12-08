@@ -7,12 +7,12 @@ import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import type { SegmentMark, Subject } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
-import { syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import type { AudioDraft } from "@/domain/entities/audio";
 import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
 import { applicationCommands, presentationReads } from "@/lib/applicationCommands";
-import { today } from "@/lib/date";
+import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { flattenErrors, newSessionInputSchema, segmentMarkSchema } from "@/lib/schemas";
 import { taskDraftScope, draftHasContent } from "@/lib/sessionDrafts";
@@ -35,7 +35,7 @@ import { MarksEditor } from "@/components/diary/MarksEditor";
 import { ClipDrafts } from "@/components/diary/Recorder";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
-import { WholePieceHint } from "@/components/diary/WholePieceHint";
+import { MergeHint, WholePieceHint } from "@/components/diary/WholePieceHint";
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { QuestionSectionSelect } from "@/components/library/ItemHelpSheet";
@@ -188,10 +188,11 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const answeredCount = usePresentationRead("helpRequests.answeredCount", [task.itemId]) ?? 0;
   const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
   // Every planned section keeps a row even if the library segment was deleted; newly ticked rows start from the plan.
-  const rows = planSegmentIds(orderSubtasks(task.plan, scheduledSubtaskOrder(task), sections, lang))
-    .map((id) => ({ id, label: sections?.find((s) => s.id === id)?.label ?? "—" }));
+  // One row per subtask, keyed by its first section: within a plan every section belongs to one subtask.
   const history = usePresentationRead("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), task.date]);
-  const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [m.segmentId, m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
+  const rows = orderSubtasks(task.plan, scheduledSubtaskOrder(task), sections, lang, history)
+    .flatMap((e) => (e.segmentId === undefined ? [] : [{ id: e.segmentId, label: entryLabel(e, sections) ?? "—" }]));
+  const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [entryKey(m), m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
   const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { savedId.current = await applicationCommands.sessions.log.execute(task, input); });
 
   const errors = useMemo(() => {
@@ -231,7 +232,10 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           </button>
         )}
         <form onSubmit={save} className={`${panel} min-w-0`}>
-          {item && item.kind !== "theory" && <WholePieceHint task={task} item={item} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />}
+          {item && item.kind !== "theory" && <>
+            <WholePieceHint task={task} item={item} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />
+            <MergeHint task={task} item={item} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />
+          </>}
           {(item ? item.kind !== "theory" : !isTheory) && <div className="mb-5"><BpmSuggestion task={task} onInitialized={(state,reference) => {
             changeMarks(latestMarks.current.map(mark => {
               const context = resolveTempoContext(task,mark,sections ?? []);
@@ -294,9 +298,9 @@ function FreeSessionForm() {
     update({ marks: itemSegments?.length ? [] : marksFromPlan(syncPlan([], [], item)) });
   }, [itemId, item, itemSegments, update]);
   const history = usePresentationRead("sessions.lastMarks", [undefined, itemId, itemSegments?.map((s) => s.id), todayKey]);
-  const withHistory = (plan: ReturnType<typeof syncPlan>) => marksFromHistory(plan, new Map(history?.map((m) => [m.segmentId, m])));
+  const withHistory = (plan: ReturnType<typeof syncPlan>) => marksFromHistory(plan, new Map(history?.map((m) => [entryKey(m), m])));
   const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
-  const minDate = useMemo(() => { const d = new Date(todayKey); d.setDate(d.getDate() - (profile?.lateRecoveryDays ?? 3)); return d.toISOString().slice(0, 10); }, [todayKey, profile?.lateRecoveryDays]);
+  const minDate = useMemo(() => dayKey(addDays(parseDayKey(todayKey), -(profile?.lateRecoveryDays ?? 3))), [todayKey, profile?.lateRecoveryDays]);
 
   const errors = useMemo(() => {
     const e = markErrors(notes, marks, t);

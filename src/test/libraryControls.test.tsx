@@ -299,7 +299,7 @@ describe("routine builder", () => {
     show(<RoutineBuilder initial={routine({ pool })} onDone={() => {}} onCancel={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
     const order = screen.getByRole("combobox", { name: t("tasks.subtaskOrder") });
-    expect(order).toHaveValue("alphabetical");
+    expect(order).toHaveValue("library");
     fireEvent.change(order, { target: { value: "custom" } });
     const move = screen.getByRole("button", { name: `${t("segments.moveUp")}: Alfa — Seconda` });
     move.focus();
@@ -308,6 +308,31 @@ describe("routine builder", () => {
     fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
       subtaskOrder: "custom", groups: [expect.anything(), expect.objectContaining({ pool: [...pool].reverse() })],
+    })));
+  });
+
+  it("joins two sections of one piece into one pool entry and splits it back", async () => {
+    mocks.segments = [{ id: 11, itemId: 1, label: "Prima", position: 0 }, { id: 12, itemId: 1, label: "Seconda", position: 1 }];
+    show(<RoutineBuilder initial={routine({ pool: [{ type: "segment", id: 12 }, { type: "segment", id: 11 }] })} onDone={() => {}} onCancel={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
+    fireEvent.click(screen.getByRole("button", { name: t("tasks.joinNextLabel", { a: "Alfa — Prima", b: "Alfa — Seconda" }) }));
+    expect(screen.getByRole("button", { name: t("tasks.splitGroupLabel", { label: "Alfa — Prima + Seconda" }) })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
+      groups: [expect.anything(), expect.objectContaining({ pool: [{ type: "segment", id: 11, with: [12] }] })],
+    })));
+  });
+
+  it("names a grouped pool entry after its sections and splits it when one section is unpicked", async () => {
+    mocks.segments = [{ id: 11, itemId: 1, label: "Prima" }, { id: 12, itemId: 1, label: "Seconda" }];
+    show(<RoutineBuilder initial={routine({ pool: [{ type: "segment", id: 11, with: [12] }] })} onDone={() => {}} onCancel={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
+    expect(screen.getByRole("button", { name: t("tasks.splitGroupLabel", { label: "Alfa — Prima + Seconda" }) })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`Alfa: ${t("routine.sectionsCount", { on: 2, n: 2 })}`) }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Seconda" }));
+    fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
+      groups: [expect.anything(), expect.objectContaining({ pool: [{ type: "segment", id: 11 }] })],
     })));
   });
 

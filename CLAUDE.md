@@ -34,7 +34,6 @@ You have access to the `codebase-memory-mcp` tool, which maintains a compiled Kn
 
 - **React 18 + TypeScript + Vite** — SPA with React Router v6 for client-side routing
 - **Dexie (IndexedDB)** — all persistence; no backend
-- **TanStack Query** — set up in `App.tsx` but Dexie live hooks are the primary data layer
 - **shadcn/ui + Tailwind CSS** — UI components in `src/components/ui/`; custom theme colors (terracotta, sage, gold, blue, plum) with Cormorant Garamond / Inter / Manrope fonts
 - **React Hook Form + Zod** — forms and validation; schemas in `src/lib/schemas.ts`
 
@@ -64,7 +63,7 @@ All tables are defined in `src/infrastructure/dexie/db.ts`; v13 reshaped tasks/s
 
 ### Service Layer (`src/lib/services/`)
 
-Business logic is extracted from components into service modules (`collections.ts`, `sessions.ts`, `tasks.ts`; the rest re-export repositories from `index.ts`). These are the place to add DB operations — not inside page components.
+`index.ts` re-exports the Dexie repositories (`src/infrastructure/repositories/dexie/`) under service names; `collections.ts` adds collection logic. Use cases live in `src/application/useCases/`. These are the place to add DB operations — not inside page components.
 
 ### Live Queries (`src/presentation/hooks/useEntities.ts`)
 

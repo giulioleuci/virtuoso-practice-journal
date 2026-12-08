@@ -19,12 +19,11 @@ export function tempoShortfall(mark: SegmentMark, goal?: Tempo): number | undefi
 type TempoGoal = { targetBpm?: number; noteVal?: NoteVal };
 const goalOf = (value: TempoGoal): Tempo | undefined => value.targetBpm !== undefined && value.noteVal !== undefined ? { bpm: value.targetBpm, noteVal: value.noteVal } : undefined;
 
-/** Every section's latest result holds its target tempo (the section's, else the item's, else the one planned then) at `minConfidence` or more. */
+/** Every section has a latest result, alone or in a group, holding its target tempo (the section's, else the item's, else the one
+ *  planned then) at `minConfidence` or more. */
 export const wholePieceReady = (sections: (TempoGoal & { id: number })[], item: TempoGoal, latest: SegmentMark[], minConfidence: number): boolean =>
-  sections.length > 0 && sections.every(section => {
-    const mark = latest.find(m => m.segmentId === section.id);
-    return !!mark && (mark.confidence ?? 0) >= minConfidence && tempoShortfall(mark, goalOf(section) ?? goalOf(item)) === 0;
-  });
+  sections.length > 0 && sections.every(section => latest.some(mark =>
+    (mark.segmentId === section.id || !!mark.with?.includes(section.id)) && (mark.confidence ?? 0) >= minConfidence && tempoShortfall(mark, goalOf(section) ?? goalOf(item)) === 0));
 
 export function stepTempo(current: Tempo, step: TempoStep, direction: "increase" | "decrease", percent?: { baseBpm: number; ceiling?: Tempo }): Tempo | undefined {
   const sign = direction === "increase" ? 1 : -1;

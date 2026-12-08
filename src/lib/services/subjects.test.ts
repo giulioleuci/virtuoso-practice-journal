@@ -43,7 +43,7 @@ describe("subjectsService.create", () => {
 // ---------------------------------------------------------------------------
 
 describe("subjectsService.remove", () => {
-  it("deletes the subject and all its techniques atomically", async () => {
+  it("archives the subject and all its techniques atomically", async () => {
     const subjectId = await subjectsService.create("Violin", "instrument");
     await subjectsService.addTechnique(subjectId, "Spiccato");
     await subjectsService.addTechnique(subjectId, "Legato");
@@ -52,18 +52,18 @@ describe("subjectsService.remove", () => {
 
     await subjectsService.remove(subjectId);
 
-    expect(await db.subjects.get(subjectId)).toBeUndefined();
-    expect(await db.techniques.where("subjectId").equals(subjectId).count()).toBe(0);
+    expect((await db.subjects.get(subjectId))?.deletedAt).toBeDefined();
+    expect((await db.techniques.where("subjectId").equals(subjectId).toArray()).every((row) => row.deletedAt)).toBe(true);
   });
 
-  it("does not delete techniques from other subjects", async () => {
+  it("does not archive techniques from other subjects", async () => {
     const id1 = await subjectsService.create("Piano", "instrument");
     const id2 = await subjectsService.create("Guitar", "instrument");
     await subjectsService.addTechnique(id2, "Fingerpicking");
 
     await subjectsService.remove(id1);
 
-    expect(await db.techniques.count()).toBe(1);
+    expect(await db.techniques.filter((row) => !row.deletedAt).count()).toBe(1);
   });
 });
 
@@ -147,12 +147,16 @@ describe("subjectsService.addTechnique", () => {
 });
 
 describe("subjectsService.removeTechnique", () => {
-  it("hard-deletes the technique by id", async () => {
+  it("archives the technique and unlinks it from materials and sections", async () => {
     const subjectId = await subjectsService.create("Piano", "instrument");
     const techId = await subjectsService.addTechnique(subjectId, "Staccato");
+    const itemId = await db.library.add({ subjectId, kind: "piece", title: "X", techniqueIds: [techId], createdAt: 1 } as never);
+    const segmentId = await db.segments.add({ itemId, label: "A", position: 0, layers: [], techniqueIds: [techId], createdAt: 1 } as never);
 
     await subjectsService.removeTechnique(techId);
-    expect(await db.techniques.get(techId)).toBeUndefined();
+    expect((await db.techniques.get(techId))?.deletedAt).toBeDefined();
+    expect((await db.library.get(itemId))?.techniqueIds).toEqual([]);
+    expect((await db.segments.get(segmentId))?.techniqueIds).toEqual([]);
   });
 
   it("does not affect other techniques", async () => {

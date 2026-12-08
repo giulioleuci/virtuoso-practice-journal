@@ -4,7 +4,7 @@ import { sectionRepetitionsSchema, tempoRuleSchema } from "@/lib/schemas";
 import { db } from "@/infrastructure/dexie/db";
 import type { Task } from "@/domain/entities/task";
 import type { NewTaskInput } from "@/domain/entities/task";
-import { entryFor, planCovered, planSegmentIds, syncPlan } from "@/domain/logic/plan";
+import { entryFor, entryKey, mergeEntries, planCovered, planSegmentIds, syncPlan } from "@/domain/logic/plan";
 import { now, today } from "@/lib/date";
 import { windowedRecurrenceDates } from "@/lib/recurrence";
 
@@ -24,7 +24,7 @@ async function removeMany(ids: number[]) {
 }
 function applySeriesRepetitions(plan: Task["plan"], config: NonNullable<Task["seriesRepetitions"]>): Task["plan"] {
   return plan.map(entry => {
-    const saved = entryFor(config, entry.segmentId);
+    const saved = entryFor(config, entry);
     return saved ? { ...entry, repetitions: saved.repetitions } : entry;
   });
 }
@@ -99,7 +99,7 @@ export const taskRepository = {
         if (!owner || owner.subjectId !== current.subjectId || owner.itemId !== current.itemId || owner.collectionId !== current.collectionId ||
             (fields.subjectId ?? current.subjectId) !== current.subjectId || fields.itemId !== current.itemId || fields.collectionId !== current.collectionId) throw new Error("Series target changed");
         const config = sectionRepetitionsSchema.parse(fields.plan.map(({ segmentId, repetitions }) => ({ segmentId, repetitions })));
-        const combined = [...(owner.seriesRepetitions ?? []).filter(entry => !entryFor(config, entry.segmentId)), ...config];
+        const combined = [...(owner.seriesRepetitions ?? []).filter(entry => !entryFor(config, entry)), ...config];
         await db.tasks.update(root, { seriesRepetitions: combined });
         const future = await db.tasks.where("recurrenceTaskId").equals(root).filter(task =>
           task.id !== id && task.date >= today() && task.date > current.date && !task.deletedAt && !task.done && !task.customized &&
@@ -109,7 +109,7 @@ export const taskRepository = {
         // The edited sections become the series' sections: kept ones keep each occurrence's own targets, new ones take the edit.
         const plan = fields.plan;
         await db.tasks.bulkUpdate(future.filter(task => !studied.has(task.id!)).map(task => ({
-          key: task.id!, changes: { plan: applySeriesRepetitions(plan.map(entry => entryFor(task.plan, entry.segmentId) ?? entry), config) },
+          key: task.id!, changes: { plan: applySeriesRepetitions(plan.map(entry => entryFor(task.plan, entry) ?? entry), config) },
         })));
       }
       if (current && root !== undefined && fields.subtaskOrder !== undefined) {
@@ -160,6 +160,28 @@ export const taskRepository = {
           const pool = group.pool.filter(entry => !(entry.type === "segment" && sections.has(entry.id)));
           return pool.length === group.pool.length ? group : { ...group, pool: pool.some(entry => entry.type === "item" && entry.id === item.id) ? pool : [...pool, { type: "item" as const, id: item.id! }] };
         }) });
+      }
+      return own;
+    });
+  },
+  /** Subtasks `a` and `b` (entry keys) studied as one from task `id` on: `id` and the open, unstudied tasks on its item from its date
+   *  that plan both. Routine tasks are left alone (their pools draw sections one by one). Returns the new plan of `id`, if it changed. */
+  async mergeSubtasks(id: number, a: string, b: string) {
+    return db.transaction("rw", [db.tasks, db.sessions, db.library, db.segments, db.studyRoutines, db.tempoProgressions], async () => {
+      const task = await db.tasks.get(id);
+      if (task?.itemId === undefined) throw new Error("Task has no library item");
+      const holds = (t: Task) => t.plan.some(e => entryKey(e) === a) && t.plan.some(e => entryKey(e) === b);
+      const candidates = await db.tasks.where("itemId").equals(task.itemId).filter(t => !t.done && !t.deletedAt && t.studyRoutineId === undefined && holds(t) &&
+        (t.id === id || (t.date >= task.date && t.date >= today()))).toArray();
+      const studied = new Set(candidates.length ? await db.sessions.where("taskId").anyOf(candidates.map(t => t.id!)).uniqueKeys() : []);
+      let own: Task["plan"] | undefined;
+      for (const t of candidates.filter(t => !studied.has(t.id!))) {
+        const first = t.plan.find(e => entryKey(e) === a)!, second = t.plan.find(e => entryKey(e) === b)!;
+        let next: Task = { ...t, plan: t.plan.flatMap(e => e === first ? [mergeEntries(first, second)] : e === second ? [] : [e]) };
+        const owner = tempoOwner(next);
+        if (owner) { const data = await tempoProgressionRepository.read(owner); next = inheritTempoProgressions(next, data.states, data.rule, data.segments); }
+        await db.tasks.update(t.id!, { plan: next.plan });
+        if (t.id === id) own = next.plan;
       }
       return own;
     });

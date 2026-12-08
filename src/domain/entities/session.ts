@@ -49,7 +49,7 @@ export interface Recording {
 
 export const sessionTempoIndexes = (marks: SegmentMark[]) => ({
   tempoProgressionIds: [...new Set(marks.flatMap(m => m.progression ? [m.progression.id] : []))].sort((a,b) => a-b),
-  tempoSegmentIds: [...new Set(marks.flatMap(m => m.segmentId === undefined ? [] : [m.segmentId]))].sort((a,b) => a-b),
+  tempoSegmentIds: [...new Set(marks.flatMap(m => m.segmentId === undefined ? [] : [m.segmentId, ...(m.with ?? [])]))].sort((a,b) => a-b),
 });
 
 /** What a session is about: the task it was opened from (`id` set) or a free choice of subject and content. */

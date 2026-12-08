@@ -24,7 +24,7 @@ export function useTaskPlan(initial: SegmentEntry[], link: { linkType: TaskLinkT
       const ids = new Set(base.map(entry => entry.segmentId));
       const ordered = [...base.flatMap(entry => selected.find(section => section.id === entry.segmentId) ?? []), ...selected.filter(section => !ids.has(section.id))];
       const next = syncPlan(base, ordered, link.linkType === "item" ? item ?? undefined : undefined)
-        .map((e) => (subject?.type === "theory" && !e.layers.length && !entryFor(base, e.segmentId) ? { ...e, layers: [...getSubjectLayers(subject)] } : e));
+        .map((e) => (subject?.type === "theory" && !e.layers.length && !entryFor(base, e) ? { ...e, layers: [...getSubjectLayers(subject)] } : e));
       return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,4 +1,5 @@
 import { convertTempo } from "@/domain/logic/tempo";
+import { covers } from "@/domain/logic/plan";
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { NoteVal } from "@/domain/entities/common";
@@ -31,7 +32,7 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
         .slice()
         .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
         .flatMap((session) => {
-          const marks = segmentId === undefined ? session.marks : session.marks.filter((m) => m.segmentId === segmentId);
+          const marks = segmentId === undefined ? session.marks : session.marks.filter((m) => covers(m, segmentId));
           return [...new Set(marks.filter(m => m.bpm !== undefined && m.noteVal !== undefined).map(m => m.noteVal!))].flatMap(figure => {
             const top = topMark(marks.filter(m => m.noteVal === figure));
             return top?.bpm ? [{ date: session.date, bpm: convertTempo({ bpm: top.bpm,noteVal: top.noteVal! },commonNote), originalBpm: top.bpm, noteVal: top.noteVal, confidence: meanConfidence(marks), label: formatDate(session.date, lang, "dayMonth"), session }] : [];

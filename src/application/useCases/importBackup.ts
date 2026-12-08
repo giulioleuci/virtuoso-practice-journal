@@ -11,7 +11,8 @@ import type { BackupData } from "@/domain/entities/backup";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
-import { sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
+import { entryKey, members } from "@/domain/logic/plan";
+import { oneEntryPerSection, sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
 
 const SUPPORTED_VERSIONS = [4, 5, 6];
 const id = z.number().int().positive();
@@ -22,7 +23,7 @@ const snapshotSegment = z.object({ id: z.string().regex(/^\d+$/), label: z.strin
   .refine(v => (v.barStart === undefined && v.barEnd === undefined) || (v.barStart !== undefined && v.barEnd !== undefined && v.barEnd >= v.barStart));
 const sessionRow = row.extend({
   taskId: id.optional(), subjectId: id.optional(), itemId: id.optional(), collectionId: id.optional(), linkType: taskLinkTypeSchema.optional(), date: day,
-  marks: z.array(segmentMarkSchema).refine(marks => new Set(marks.map(mark => mark.segmentId)).size === marks.length),
+  marks: z.array(segmentMarkSchema).refine(oneEntryPerSection),
   notStudied: z.array(id).optional(),
   snapshot: z.object({ taskTitle: z.string(), subjectName: z.string(), segments: z.array(snapshotSegment).optional() }).passthrough().optional(),
 });
@@ -85,7 +86,8 @@ export class ImportBackupUseCase {
     };
     const checkEntries = (entries: z.infer<typeof segmentEntrySchema>[], itemId: number | undefined, subjectId: number | undefined) => {
       for (const entry of entries) {
-        if (entry.segmentId !== undefined) requireReference(segmentById.has(entry.segmentId) && (itemId === undefined ? itemById.get(segmentById.get(entry.segmentId)?.itemId)?.subjectId === subjectId : segmentById.get(entry.segmentId)?.itemId === itemId), `segment ${entry.segmentId}`);
+        for (const segmentId of members(entry)) requireReference(segmentById.has(segmentId) && (itemId === undefined ? itemById.get(segmentById.get(segmentId)?.itemId)?.subjectId === subjectId : segmentById.get(segmentId)?.itemId === itemId), `segment ${segmentId}`);
+        if (entry.with) requireReference(new Set(members(entry).map(id => segmentById.get(id)?.itemId)).size === 1, "grouped sections of one item");
         checkTechniques(entry.techniques, subjectId);
       }
     };
@@ -141,7 +143,7 @@ export class ImportBackupUseCase {
       requireReference(subjectIds.has(routine.subjectId), "routine subject");
       for (const entry of routine.groups.flatMap(group => group.pool)) {
         if (entry.type === "item") requireReference(itemById.get(entry.id)?.subjectId === routine.subjectId, "routine material");
-        if (entry.type === "segment") requireReference(itemById.get(segmentById.get(entry.id)?.itemId)?.subjectId === routine.subjectId, "routine section");
+        if (entry.type === "segment") for (const id of members({ segmentId: entry.id, with: entry.with })) requireReference(segmentById.get(id)?.itemId === segmentById.get(entry.id)?.itemId && itemById.get(segmentById.get(id)?.itemId)?.subjectId === routine.subjectId, "routine section");
         if (entry.type === "collection") requireReference(collectionIds.has(entry.id), "routine collection");
         for (const section of entry.repetitions ?? []) {
           const valid = entry.type === "segment" ? section.segmentId === entry.id
@@ -156,7 +158,7 @@ export class ImportBackupUseCase {
       const root = state.owner.kind === "routine" ? routines.find(r => r.id === state.owner.id) : tasks.find(t => t.id === state.owner.id && t.recurrence && t.recurrenceTaskId === undefined);
       requireReference(!!root && state.ruleRevision <= (root.tempoRuleRevision ?? 0), "progression owner/revision");
       requireReference(itemById.has(state.context.itemId), "progression material");
-      if (state.context.segmentId !== undefined) requireReference(segmentById.get(state.context.segmentId)?.itemId === state.context.itemId, "progression section");
+      for (const segmentId of members(state.context)) requireReference(segmentById.get(segmentId)?.itemId === state.context.itemId, "progression section");
       checkTechniques(state.context.techniques, itemById.get(state.context.itemId)?.subjectId);
       requireReference(state.contextKey === tempoContextKey(state.context), "progression context key");
       const identity = JSON.stringify([state.owner,state.contextKey]);
@@ -174,7 +176,7 @@ export class ImportBackupUseCase {
       for (const entry of record.entries) if (entry.progression) {
         const state = stateById.get(entry.progression.id);
         const itemId = entry.segmentId === undefined ? record.itemId : segmentById.get(entry.segmentId)?.itemId;
-        requireReference(!!state && entry.progression.cycle <= state.cycle && itemId === state.context.itemId && entry.segmentId === state.context.segmentId, "progression reference");
+        requireReference(!!state && entry.progression.cycle <= state.cycle && itemId === state.context.itemId && entryKey(entry) === entryKey(state.context), "progression reference");
       }
     }
     for (const value of data.helpRequests ?? []) {

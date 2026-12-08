@@ -91,7 +91,7 @@ it("names the repeat switch and every weekday, with their state", async () => {
   expect(monday).toHaveClass("h-11");
 });
 
-it("shows legacy series sections alphabetically and saves a custom order for every occurrence", async () => {
+it("shows legacy series sections in piece order and saves a custom order for every occurrence", async () => {
   const plan = [...segmentIds].reverse().map(segmentId => ({ segmentId, layers: [], techniques: [] }));
   const task = { subjectId, itemId, linkType: "item" as const, title: "Ballata", date: "2026-10-20", plan, done: false, createdAt: 1 };
   const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
@@ -100,7 +100,7 @@ it("shows legacy series sections alphabetically and saves a custom order for eve
   const order = await screen.findByRole("combobox", { name: t("tasks.subtaskOrder") });
   await screen.findByRole("heading", { name: "A", level: 3 });
   const headings = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
-  expect(order).toHaveValue("alphabetical");
+  expect(order).toHaveValue("library");
   expect(headings()).toEqual(["A", "B"]);
 
   fireEvent.change(order, { target: { value: "custom" } });
@@ -114,6 +114,21 @@ it("shows legacy series sections alphabetically and saves a custom order for eve
     { order: "custom", sections: segmentIds, customized: undefined },
     { order: "custom", sections: segmentIds, customized: undefined },
   ]));
+});
+
+it("joining sections in a series day proposes it for the following days and saves it for them", async () => {
+  const plan = segmentIds.map(segmentId => ({ segmentId, layers: [], techniques: [] }));
+  const task = { subjectId, itemId, linkType: "item" as const, title: "Ballata", date: "2999-10-20", plan, done: false, createdAt: 1 };
+  const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
+  const child = await db.tasks.add({ ...task, date: "2999-10-21", recurrenceTaskId: root });
+  const later = await db.tasks.add({ ...task, date: "2999-10-22", recurrenceTaskId: root });
+  show(`/tasks/edit/${child}`);
+  const series = await screen.findByRole("checkbox", { name: t("reps.applySeries") });
+  expect(series).not.toBeChecked();
+  fireEvent.click(await screen.findByRole("button", { name: t("tasks.joinNextLabel", { a: "A", b: "B" }) }));
+  expect(series).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
+  await waitFor(async () => expect((await db.tasks.get(later))?.plan).toEqual([{ segmentId: segmentIds[0], with: [segmentIds[1]], layers: [], techniques: [] }]));
 });
 
 it("says that editing one day of a series leaves the other days alone", async () => {

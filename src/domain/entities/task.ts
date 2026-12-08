@@ -14,7 +14,8 @@ export const TASK_IMPORTANCE = ["preparation", "warmup", "technique", "high", "m
 export type TaskImportance = typeof TASK_IMPORTANCE[number];
 
 export type TaskLinkType = "free" | "item" | "collection";
-export type SubtaskOrder = "alphabetical" | "custom";
+export const SUBTASK_ORDERS = ["library", "furthest", "alphabetical", "custom"] as const;
+export type SubtaskOrder = typeof SUBTASK_ORDERS[number];
 
 export interface Task {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;

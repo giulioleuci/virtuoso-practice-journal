@@ -2,7 +2,7 @@ import type { SubtaskOrder } from "./task";
 
 export type StudyPoolEntry = (
   | { type: "item"; id: number }
-  | { type: "segment"; id: number }
+  | { type: "segment"; id: number; /** Other sections drawn together with `id` as one subtask. */ with?: number[] }
   | { type: "collection"; id: number }
 ) & { repetitions?: Pick<import("./common").SegmentEntry, "segmentId" | "repetitions">[] };
 

@@ -20,6 +20,8 @@ export interface LibraryItem {
   repertoireAddedAt?: number;
   /** The musician declined the "study the whole piece" suggestion; it is not offered again. */
   wholeHintDismissed?: boolean;
+  /** Pairs of subtasks (`entryKey|entryKey`) the musician chose not to merge. */
+  mergeHintsDismissed?: string[];
   createdAt: number;
   deletedAt?: number;
 }

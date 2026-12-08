@@ -5,6 +5,7 @@ import type { TempoOwnerData } from "@/domain/entities/tempoProgression";
 import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
 import { capAtTarget, evaluateInitialProgression, evaluateTempoProgression, initialTempo, planTempoUpdates, targetEvidence, tempoContextKey } from "@/domain/logic/tempoProgression";
 import { bpmSchema, noteValSchema } from "@/lib/schemas";
+import { members } from "@/domain/logic/plan";
 import { dayKey } from "@/lib/date";
 export type TempoChangeRequest = { owner: TempoOwner; context: TempoContext; initialTempo?: Tempo; sourceTaskId?: number };
 export type TempoProgressionView = { state?: TempoProgression; rule?: TempoProgressionRule; initial?: TempoObservation; working?: Tempo; evaluation?: TempoEvaluation; evidence?: TempoObservation; released?: boolean };
@@ -40,7 +41,7 @@ export class TempoProgressionUseCase {
   private async prepare(request: TempoChangeRequest, tx: TempoProgressionRead): Promise<TempoProgressionPreview | null> {
     const data = await tx.read(request.owner);
     if (!data.rule?.enabled) return null;
-    if (!data.items.some(i => i.id === request.context.itemId) || (request.context.segmentId !== undefined && !data.segments.some(s => s.id === request.context.segmentId && s.itemId === request.context.itemId))) throw new Error("Invalid tempo context");
+    if (!data.items.some(i => i.id === request.context.itemId) || members(request.context).some(id => !data.segments.some(s => s.id === id && s.itemId === request.context.itemId))) throw new Error("Invalid tempo context");
     const { state, initial, working, evaluation } = await this.readView(data, request.context, tx);
     const suggestion = state || !request.initialTempo ? evaluation?.suggestion : undefined;
     const current = state?.tempo ?? (suggestion ? working : undefined);

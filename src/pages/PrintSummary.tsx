@@ -1,4 +1,5 @@
 import { compareTempos, convertTempo } from "@/domain/logic/tempo";
+import { entryKey, members } from "@/domain/logic/plan";
 import type { Tempo } from "@/domain/entities/common";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -83,14 +84,14 @@ export default function PrintSummary() {
       for (const m of session.marks) {
         if (m.bpm === undefined || !m.noteVal) continue;
         const tempo = { bpm: m.bpm, noteVal: m.noteVal };
-        for (const k of [key, m.segmentId !== undefined ? `${key}#${m.segmentId}` : undefined]) {
+        for (const k of [key, m.segmentId !== undefined ? `${key}#${entryKey(m)}` : undefined]) {
           if (k && (!prevMax.has(k) || compareTempos(tempo, prevMax.get(k)!) > 0)) prevMax.set(k, tempo);
         }
       }
     }
     const segName = new Map((segments ?? []).map((seg) => [seg.id, seg.label]));
-    type Frag = { id: number; name: string; count: number; top?: Tempo; target?: NoteVal; delta?: number };
-    type Piece = { key: string; title: string; composer?: string; count: number; topBpm: number; noteVal?: NoteVal; target?: NoteVal; fragments: Map<number, Frag> };
+    type Frag = { id: string; name: string; count: number; top?: Tempo; target?: NoteVal; delta?: number };
+    type Piece = { key: string; title: string; composer?: string; count: number; topBpm: number; noteVal?: NoteVal; target?: NoteVal; fragments: Map<string, Frag> };
     const map = new Map<string, Piece>();
     for (const session of list) {
       const item = session.itemId !== undefined ? itemById.get(session.itemId) : undefined;
@@ -104,14 +105,16 @@ export default function PrintSummary() {
         current.noteVal = top.noteVal;
       }
       current.target ??= top?.targetNoteVal;
-      const seen = new Set<number>();
+      const seen = new Set<string>();
+      // A group is its own fragment, named after its sections.
       for (const m of session.marks) {
         if (m.segmentId === undefined) continue;
-        const frag = current.fragments.get(m.segmentId) ?? { id: m.segmentId, name: segName.get(m.segmentId) ?? t("history.untitled"), count: 0 };
-        if (!seen.has(m.segmentId)) { frag.count += 1; seen.add(m.segmentId); }
+        const id = entryKey(m);
+        const frag = current.fragments.get(id) ?? { id, name: members(m).map((s) => segName.get(s) ?? t("history.untitled")).join(" + "), count: 0 };
+        if (!seen.has(id)) { frag.count += 1; seen.add(id); }
         if (better(m, frag.top)) frag.top = { bpm: m.bpm!, noteVal: m.noteVal! };
         frag.target ??= m.targetNoteVal;
-        current.fragments.set(m.segmentId, frag);
+        current.fragments.set(id, frag);
       }
       map.set(key, current);
     }

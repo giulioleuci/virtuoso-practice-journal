@@ -9,7 +9,7 @@ import type {
   StudyRoutineInput,
 } from "@/domain/entities/studyRoutine";
 import { addDays, dayKey, getDefaultWeekStartsOn, now, parseDayKey, startOfWeek, endOfWeek, today } from "@/lib/date";
-import { syncPlan } from "@/domain/logic/plan";
+import { entryKey, members, syncPlan } from "@/domain/logic/plan";
 import { meanConfidence } from "@/domain/logic/sessionMetrics";
 import { tempoShortfall } from "@/domain/logic/tempo";
 import type { SegmentMark, Tempo } from "@/domain/entities/common";
@@ -23,9 +23,11 @@ import {
   type ResolvedPoolItem,
 } from "@/lib/domain/studyRoutineGenerator";
 
+type PoolSection = Extract<StudyPoolEntry, { type: "segment" }>;
+
 async function resolvePoolEntries(entries: StudyPoolEntry[]): Promise<Map<string, ResolvedPoolItem>> {
   const unique = [...new Map(entries.map((entry) => [poolEntryKey(entry), entry])).values()];
-  const ids = (type: StudyPoolEntry["type"]) => unique.filter((entry) => entry.type === type).map((entry) => entry.id);
+  const ids = (type: StudyPoolEntry["type"]) => unique.flatMap((entry) => entry.type !== type ? [] : entry.type === "segment" ? members({ segmentId: entry.id, with: entry.with }) : [entry.id]);
   const [items, segments, collections] = await Promise.all([
     ids("item").length ? db.library.where("id").anyOf(ids("item")).toArray() : [],
     ids("segment").length ? db.segments.where("id").anyOf(ids("segment")).toArray() : [],
@@ -48,11 +50,15 @@ async function resolvePoolEntries(entries: StudyPoolEntry[]): Promise<Map<string
         result.set(key, { key, type: "item", title: item.title, itemId: item.id, linkType: "item", plan: syncPlan([], [], item), sections });
       }
     } else if (entry.type === "segment") {
-      const segment = segments.find((row) => row.id === entry.id);
+      // A group draws as one subtask; it is dropped while any of its sections is gone.
+      const parts = members({ segmentId: entry.id, with: entry.with }).map((id) => segments.find((row) => row.id === id));
+      const segment = parts[0];
       const parent = segment && parentById.get(segment.itemId);
-      if (segment && !segment.deletedAt && parent && !parent.deletedAt) {
+      if (parts.every((part) => part && !part.deletedAt && part.itemId === segment!.itemId) && segment && parent && !parent.deletedAt) {
         const title = parent.title;
-        result.set(key, { key, type: "segment", title: `${title} — ${segment.label}`, parentTitle: title, itemId: segment.itemId, segmentIds: [segment.id], plan: syncPlan([], [segment], parent), linkType: "item" });
+        const [first] = syncPlan([], [segment], parent);
+        result.set(key, { key, type: "segment", title: `${title} — ${parts.map((part) => part!.label).join(" + ")}`, parentTitle: title, itemId: segment.itemId,
+          segmentIds: parts.map((part) => part!.id), plan: [entry.with?.length ? { ...first, with: [...entry.with] } : first], linkType: "item" });
       }
     } else {
       const collection = collections.find((row) => row.id === entry.id);
@@ -94,7 +100,7 @@ async function computeStats(entries: StudyPoolEntry[]): Promise<Map<string, Stud
 
   const byItem = new Map<number, PracticeRow[]>();
   const byCollection = new Map<number, PracticeRow[]>();
-  const bySegment = new Map<number, PracticeRow[]>();
+  const bySegment = new Map<string, PracticeRow[]>();
 
   for (const session of sessions) {
     const date = { date: session.date, createdAt: session.createdAt };
@@ -115,7 +121,7 @@ async function computeStats(entries: StudyPoolEntry[]): Promise<Map<string, Stud
     }
     if (session.collectionId !== undefined) byCollection.set(session.collectionId, [...(byCollection.get(session.collectionId) ?? []), toRow(marks)]);
     for (const { mark, shortfall } of marks) {
-      if (mark.segmentId !== undefined) bySegment.set(mark.segmentId, [...(bySegment.get(mark.segmentId) ?? []), { confidence: mark.confidence, shortfall, ...date }]);
+      if (mark.segmentId !== undefined) bySegment.set(entryKey(mark), [...(bySegment.get(entryKey(mark)) ?? []), { confidence: mark.confidence, shortfall, ...date }]);
     }
   }
 
@@ -129,7 +135,7 @@ async function computeStats(entries: StudyPoolEntry[]): Promise<Map<string, Stud
     if (entry.type === "item") {
       stats.set(key, statFrom(byItem.get(entry.id) ?? []));
     } else if (entry.type === "segment") {
-      stats.set(key, statFrom(bySegment.get(entry.id) ?? []));
+      stats.set(key, statFrom(bySegment.get(entryKey({ segmentId: entry.id, with: entry.with })) ?? []));
     } else {
       // A collection inherits the history of its own tasks plus that of its pieces.
       const memberRows = members
@@ -265,8 +271,21 @@ export const studyRoutineRepository = {
         await db.tasks.where("studyRoutineId").equals(id).filter(task => !task.done && task.date >= today()).modify({ subtaskOrder: fields.subtaskOrder });
       }
     });
+    // A new order alone (chosen while practicing) reorders the open tasks above; it must not redraw them.
+    if (Object.keys(patch).every(key => key === "subtaskOrder")) return;
     const routine = await db.studyRoutines.get(id);
     if (routine) await studyRoutineRepository.regenerateFromDate(routine, today());
+  },
+  /** Sections `a` and `b` drawn as one subtask in every group of routine `id` that holds both; tasks from `fromDate` on are drawn again. */
+  async mergeSections(id: number, a: PoolSection, b: PoolSection, fromDate: string) {
+    const routine = await db.studyRoutines.get(id);
+    if (!routine) throw new Error("Routine is missing");
+    const [ka, kb] = [poolEntryKey(a), poolEntryKey(b)];
+    const merged: PoolSection = { type: "segment", id: a.id, with: [...members({ segmentId: a.id, with: a.with }), ...members({ segmentId: b.id, with: b.with })].slice(1) };
+    const groups = routine.groups.map(group => group.pool.some(e => poolEntryKey(e) === ka) && group.pool.some(e => poolEntryKey(e) === kb)
+      ? { ...group, pool: group.pool.flatMap(e => poolEntryKey(e) === ka ? [merged] : poolEntryKey(e) === kb ? [] : [e]) } : group);
+    await db.studyRoutines.update(id, { groups });
+    await studyRoutineRepository.regenerateFromDate({ ...routine, groups }, fromDate);
   },
   async remove(id: number) {
     const future = await db.tasks.where("studyRoutineId").equals(id).filter((task) => !task.done && task.date >= today()).toArray();

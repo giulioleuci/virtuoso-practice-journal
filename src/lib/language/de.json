@@ -1230,5 +1230,16 @@
   "wholeHint.apply": "Ab hier das ganze Stück",
   "wholeHint.ignore": "Ignorieren",
   "wholeHint.applied": "Diese und die folgenden Aufgaben üben jetzt das ganze Stück.",
-  "reps.otherSubjects": "Theorie und weitere Fächer"
+  "reps.otherSubjects": "Theorie und weitere Fächer",
+  "tasks.subtaskOrderLibrary": "Reihenfolge im Stück",
+  "tasks.subtaskOrderFurthest": "Am weitesten vom Ziel zuerst",
+  "tasks.joinNext": "Zusammen üben",
+  "tasks.joinNextLabel": "{{a}} und {{b}} zusammen üben",
+  "tasks.splitGroup": "Einzeln üben",
+  "tasks.splitGroupLabel": "{{label}} Abschnitt für Abschnitt üben",
+  "mergeHint.text": "Beide halten ihr Zieltempo mit Sicherheit {{stars}} oder mehr. Ab jetzt zusammen üben?",
+  "mergeHint.apply": "Ab jetzt zusammen",
+  "mergeHint.applied": "Ab dieser Aktivität werden {{a}} und {{b}} zusammen geübt.",
+  "mergeHint.appliedNext": "Ab der nächsten Aktivität werden {{a}} und {{b}} zusammen geübt.",
+  "tasks.joinHint": "Das Verknüpfungssymbol an einem Abschnitt verbindet ihn mit dem vorherigen, um beide zusammen zu üben."
 }

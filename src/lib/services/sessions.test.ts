@@ -140,11 +140,11 @@ describe("sessionsService.deleteWithTaskReset", () => {
 });
 
 // ---------------------------------------------------------------------------
-// deleteByTaskAndDate
+// deleteByTask
 // ---------------------------------------------------------------------------
 
-describe("sessionsService.deleteByTaskAndDate", () => {
-  it("deletes all sessions for the task on the given date and marks task not done", async () => {
+describe("sessionsService.deleteByTask", () => {
+  it("deletes all sessions of the task with their clips and marks the task not done", async () => {
     const taskId = await seedTask("2025-03-01");
     const task = (await db.tasks.get(taskId))!;
 
@@ -152,14 +152,16 @@ describe("sessionsService.deleteByTaskAndDate", () => {
       date: "2025-03-01",
       marks: [rated],
     });
-    await applicationCommands.sessions.log.execute(task, {
-      date: "2025-03-01",
+    const late = await applicationCommands.sessions.log.execute(task, {
+      date: "2025-03-02",
       marks: [rated],
     });
+    await db.recordings.add({ uid: crypto.randomUUID(), sessionId: late, date: "2025-03-02", mimeType: "audio/webm", durationMs: 5, createdAt: 1 });
 
-    await sessionsService.deleteByTaskAndDate(taskId, "2025-03-01");
+    await sessionsService.deleteByTask(taskId);
 
     expect(await db.sessions.count()).toBe(0);
+    expect(await db.recordings.count()).toBe(0);
     expect((await db.tasks.get(taskId))!.done).toBe(false);
   });
 });

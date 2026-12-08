@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
 import { tempoProgressionRepository as repository } from "./tempoProgressionRepository";
-import { sessionRepository } from "./sessionRepository";
+import { LogSessionUseCase } from "@/application/useCases/logSession";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import { inheritTempoProgressions, tempoContextKey } from "@/domain/logic/tempoProgression";
 import type { SegmentEntry, SegmentMark } from "@/domain/entities/common";
@@ -29,7 +29,7 @@ const start = async (context: TempoContext, bpm = 70, owner = routine, sourceTas
 const study = async (taskId: number, date: string, marks: Array<Partial<SegmentMark>>) => {
   const task = (await db.tasks.get(taskId))!;
   const full = marks.map(m => { const e = task.plan.find(p => p.segmentId === m.segmentId) ?? task.plan[0]; return { ...e, targetBpm: e.bpm, targetNoteVal: e.noteVal, confidence: 5, ...m } as SegmentMark; });
-  return sessionRepository.log(task, date, { marks: full } as never);
+  return new LogSessionUseCase().execute(task, { date, marks: full });
 };
 const suggestion = async (context: TempoContext, owner = routine) => (await useCase.view(owner, context)).evaluation?.suggestion;
 

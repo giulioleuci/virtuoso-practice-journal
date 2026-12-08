@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useNavigate, useParams } from "react-router-dom";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
-import { planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryKey, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
@@ -189,7 +189,11 @@ function EditTaskForm({ task }: { task: Task }) {
 
         {plan.length > 0 && (
           <div className={sectionCls}>
-            <PlanEditor plan={plan} onChange={next => { setPlanChanged(true); setPlan(next); }} sections={sections} subject={selectedSubject}
+            {/* Practicing sections together is a series decision: joining or splitting proposes it for the following activities too. */}
+            <PlanEditor plan={plan} onChange={next => {
+              if (next.map(entryKey).sort().join() !== plan.map(entryKey).sort().join()) setRepeatInSeries(true);
+              setPlanChanged(true); setPlan(next);
+            }} sections={sections} subject={selectedSubject}
               order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
               onReorder={next => { setReordered(true); setPlan(next); }} />
             {canRepeatInSeries && <label className="mt-4 flex min-h-12 cursor-pointer items-center gap-3 border-t border-border py-3 text-sm">

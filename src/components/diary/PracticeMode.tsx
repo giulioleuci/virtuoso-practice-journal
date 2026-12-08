@@ -8,11 +8,14 @@ import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
 import { barBeats } from "@/domain/logic/click";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
-import type { Task } from "@/domain/entities/task";
+import { SUBTASK_ORDERS, type SubtaskOrder, type Task } from "@/domain/entities/task";
 import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
-import { entryFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryFor, entryKey, entryLabel, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { studyRoutinesService, tasksService } from "@/lib/services";
+import { subtaskOrderLabel } from "./SubtaskOrderFields";
+import { toast } from "sonner";
 import { useProfile, useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { taskDraftScope } from "@/lib/sessionDrafts";
@@ -43,8 +46,6 @@ interface Props {
 
 const DEFAULT_BPM = 60;
 
-const segmentTitle = ({ label, barStart, barEnd }: Segment) => (barStart === undefined || barEnd === undefined ? label : `${label} (${barStart}-${barEnd})`);
-
 export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
   const { t, lang } = useI18n();
   const subject = usePresentationRead("subjects.one", [task.subjectId]);
@@ -60,15 +61,17 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
 
   // One mark per section: the metronome shows and edits the tempo of the current one.
   const { draft, update, storageFailed, restored } = useSessionDraft(taskDraftScope(task), { marks: marksFromPlan(task.plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined })), notes: "", clips: [], needHelp: false, helpText: "" });
-  const order = scheduledSubtaskOrder(task);
-  const marks = useMemo(() => {
+  const [order, setOrder] = useState(() => scheduledSubtaskOrder(task));
+  const arrange = (by: SubtaskOrder) => {
     const entries = draft.marks.length ? draft.marks : marksFromPlan(task.plan);
-    if (order === "custom") {
+    if (by === "custom") {
       const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
       return [...entries].sort((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
     }
-    return orderSubtasks(entries, order, segments, lang);
-  }, [draft.marks, task.plan, order, segments, lang]);
+    return orderSubtasks(entries, by, segments, lang, lastMarks);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const marks = useMemo(() => arrange(order), [draft.marks, task.plan, order, segments, lang, lastMarks]);
   const { clips } = draft;
   const setMarks = (value: SegmentMark[]) => update({ marks: value });
   const setClips = (value: AudioDraft[] | ((all: AudioDraft[]) => AudioDraft[])) => update({ clips: typeof value === "function" ? value(clips) : value });
@@ -91,7 +94,14 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
   const patchMark = (patch: Partial<SegmentMark>) => setMarks(marks.map((m, i) => (i === current ? { ...m, ...patch } : m)));
   const setBpm = (next: number | ((b: number) => number)) => patchMark({ bpm: typeof next === "function" ? next(bpm) : next });
   const setNoteVal = (nv: SegmentMark["noteVal"]) => patchMark({ noteVal: nv });
-  const segmentOf = (id: number | undefined) => { const sg = segments?.find((x) => x.id === id); return sg && segmentTitle(sg); };
+  const segmentOf = (m: SegmentMark) => entryLabel(m, segments);
+  // A new order stays on the subtask being practiced and becomes the series' or routine's order.
+  const chooseOrder = (next: SubtaskOrder) => {
+    const at = arrange(next).findIndex((m) => entryKey(m) === entryKey(mark));
+    setOrder(next); setCurrent(Math.max(0, at));
+    const saved = task.studyRoutineId !== undefined ? studyRoutinesService.update(task.studyRoutineId, { subtaskOrder: next }) : tasksService.update(task.id!, { subtaskOrder: next });
+    saved.catch(() => toast.error(t("errors.couldNotSave")));
+  };
   const focusTechniques = mark.techniques.map((id) => techniques?.find((x) => x.id === id)?.name).filter(Boolean) as string[];
 
   // Seed the starting tempo once the history loads: each section's last reached tempo and note
@@ -102,7 +112,7 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
     seededRef.current = true;
     update({ marks: marks.map((m) => {
       if (restored && m.bpm !== undefined) return m;
-      const prev = entryFor(lastMarks, m.segmentId);
+      const prev = entryFor(lastMarks, m);
       // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
       const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
       if (prev?.bpm !== undefined) return { ...m2, bpm: prev.bpm, noteVal: prev.noteVal ?? m.targetNoteVal ?? "quarter" };
@@ -133,12 +143,12 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
   };
 
 
-  const last = lastMarks && entryFor(lastMarks, mark.segmentId);
+  const last = lastMarks && entryFor(lastMarks, mark);
   const targetGlyph = NOTE_GLYPH[mark.targetNoteVal ?? "quarter"];
 
   const tabClass = "-mb-px min-h-11 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
   const toggleSkipTempo = () => { if (!skipTempo && meterOn) toggle(); setSkipTempo((v) => !v); };
-  const sectionName = segmentOf(mark.segmentId);
+  const sectionName = segmentOf(mark);
   const reps = mark.repetitions?.reduce((total, row) => total + row.count, 0) ?? 0;
 
   return (
@@ -176,6 +186,13 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
                 {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
                 {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
                 <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
+                {marks.length > 1 && <>
+                  <DropdownMenuSeparator />
+                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("tasks.subtaskOrder")}</p>
+                  <DropdownMenuRadioGroup aria-label={t("tasks.subtaskOrder")} value={order} onValueChange={(v) => chooseOrder(SUBTASK_ORDERS.find((o) => o === v) ?? "library")}>
+                    {SUBTASK_ORDERS.map((o) => <DropdownMenuRadioItem key={o} value={o}>{t(subtaskOrderLabel[o])}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </>}
               </DropdownMenuContent>
             </DropdownMenu>
             <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" onClick={onClose} aria-label={t("practice.close")}><X /></Button>
@@ -185,9 +202,9 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
         {(marks.length > 1 || !!sectionName) && (
           <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
             {marks.map((m, i) => (
-              <li key={m.segmentId ?? i} className="shrink-0">
+              <li key={entryKey(m)} className="shrink-0">
                 <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
-                  <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m.segmentId)}</span>
+                  <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</span>
                 </button>
               </li>
             ))}
@@ -292,7 +309,7 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
             </TabsTrigger>
           </TabsList>
           <TabsContent value="reps" className="mt-1">
-            <RepetitionsEditor key={mark.segmentId ?? "whole"} mode="practice" rows={mark.repetitions} modifiers={subject?.practiceModifiers}
+            <RepetitionsEditor key={entryKey(mark)} mode="practice" rows={mark.repetitions} modifiers={subject?.practiceModifiers}
               noteVal={noteVal ?? mark.targetNoteVal} onChange={repetitions => patchMark({ repetitions })} />
           </TabsContent>
           <TabsContent value="outcome" className="mt-3 space-y-4">

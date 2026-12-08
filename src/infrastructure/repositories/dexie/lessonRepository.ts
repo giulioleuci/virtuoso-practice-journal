@@ -1,5 +1,5 @@
 import { db } from "@/infrastructure/dexie/db";
-import { lessonNotes, type Assignment, type Lesson, type LessonNote, type LessonRecurrence } from "@/domain/entities/lesson";
+import { lessonNotes, type Assignment, type LessonNote, type LessonRecurrence } from "@/domain/entities/lesson";
 import { now } from "@/lib/date";
 export async function buildLessonSnapshot(subjectId: number, recurrence?: LessonRecurrence | null, piecePlayedIds: number[] = []) { const [subject, pieces] = await Promise.all([db.subjects.get(subjectId), piecePlayedIds.length ? db.library.where("id").anyOf(piecePlayedIds).toArray() : []]); return { snapshot: { subjectName: subject?.name ?? "—", teacher: recurrence?.teacher, frequency: recurrence?.schedules?.[0]?.frequency }, piecesPlayedTitles: pieces.map((piece) => piece.title) }; }
 const findSlot = (subjectId: number, recurrenceId: number | undefined, date: string) => db.lessons.where("date").equals(date).and((lesson) => lesson.subjectId === subjectId && lesson.recurrenceId === recurrenceId).first();
@@ -37,8 +37,6 @@ export const lessonRepository = {
   removeAssignment: async (id: number) => { await db.assignments.delete(id); },
   reinsertAssignment: async (assignment: Assignment) => { await db.assignments.put(assignment); },
   async deleteLesson(id: number) { await db.transaction("rw", db.lessons, db.assignments, async () => { await db.assignments.where("lessonId").equals(id).delete(); await db.lessons.delete(id); }); },
-  update: async (id: number, patch: Partial<Lesson>) => { await db.lessons.update(id, patch); },
-  remove: async (id: number) => { await db.transaction("rw", db.lessons, db.assignments, async () => { await db.assignments.where("lessonId").equals(id).delete(); await db.lessons.delete(id); }); },
   assignmentsForLesson: (lessonId: number) => db.assignments.where("lessonId").equals(lessonId).toArray(),
   ignoreAssignment: async (id: number) => { await db.assignments.update(id, { ignored: true }); },
   restoreAssignment: async (id: number) => { await db.assignments.update(id, { ignored: false }); },

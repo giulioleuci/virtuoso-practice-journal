@@ -1,7 +1,7 @@
 import { compareTempos,convertTempo } from "./tempo";
 import { RATING_KEYS, type SegmentEntry } from "../entities/common";
 import type { Session } from "../entities/session";
-import { entryFor } from "./plan";
+import { covers, entryFor } from "./plan";
 import { meanRating } from "./sessionMetrics";
 
 export interface ProgressWeek {
@@ -56,7 +56,7 @@ export function weeklyProgress(
     if (f.itemId != null && s.itemId !== f.itemId) continue;
     if (f.from && s.date < f.from) continue;
     if (f.to && s.date > f.to) continue;
-    const marks = f.segmentId != null ? s.marks.filter((m) => m.segmentId === f.segmentId) : s.marks;
+    const marks = f.segmentId != null ? s.marks.filter((m) => covers(m, f.segmentId!)) : s.marks;
     if (f.segmentId != null && !marks.length) continue;
     const a = acc.get(mondayKey(s.date));
     if (!a) continue;
@@ -67,7 +67,7 @@ export function weeklyProgress(
       if (!m.bpm || !m.noteVal) continue;
       const reached = { bpm: m.bpm,noteVal: m.noteVal };
       a.bpm = Math.max(a.bpm ?? 0,convertTempo(reached,"quarter"));
-      const planned = entryFor(task?.plan ?? [],m.segmentId);
+      const planned = entryFor(task?.plan ?? [],m);
       const target = m.targetBpm !== undefined && m.targetNoteVal !== undefined ? { bpm: m.targetBpm,noteVal: m.targetNoteVal } : m.targetBpm === undefined && m.targetNoteVal === undefined && planned?.bpm !== undefined && planned.noteVal !== undefined ? { bpm: planned.bpm,noteVal: planned.noteVal } : undefined;
       if (target) { a.tracked++; if (compareTempos(reached,target) >= 0) a.hit++; }
     }

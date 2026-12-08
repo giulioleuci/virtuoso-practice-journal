@@ -169,8 +169,8 @@ describe("study subjects", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(await db.subjects.get(pianoId)).toBeDefined();
     fireEvent.click(within(dialog).getByRole("button", { name: t("common.delete") }));
-    await waitFor(async () => expect(await db.subjects.get(pianoId)).toBeUndefined());
+    await waitFor(async () => expect((await db.subjects.get(pianoId))?.deletedAt).toBeDefined());
     expect(await screen.findByRole("link", { name: /Armonia/ })).toBeInTheDocument();
-    expect(await db.techniques.count()).toBe(0);
+    expect(await db.techniques.filter((row) => !row.deletedAt).count()).toBe(0);
   });
 });

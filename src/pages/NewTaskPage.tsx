@@ -62,7 +62,7 @@ export default function NewTaskPage() {
   // Once the musician types a title, picking material or sections no longer rewrites it.
   const [titleTouched, setTitleTouched] = useState(false);
   const [executionNotes, setExecutionNotes] = useState("");
-  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("alphabetical");
+  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("library");
 
   const [rec, setRecState] = useState<RecurrenceState>({
     enabled: false,

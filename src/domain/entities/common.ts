@@ -27,6 +27,8 @@ export interface SegmentEntry {
   repetitions?: PracticeRepetition[];
   progression?: import("./tempoProgression").TempoProgressionRef;
   segmentId?: number;
+  /** Other sections studied together with `segmentId` as one subtask. */
+  with?: number[];
   bpm?: number;
   noteVal?: NoteVal;
   /** Plan = planned click level, mark = level actually played; absent means every beat. */

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import type { Session } from "@/domain/entities/session";
-import { carryMarksToPlan, entryFor, followUpTasks, tempoProposal } from "@/domain/logic/plan";
+import { carryMarksToPlan, entryFor, followUpTasks, members, planSegmentIds, tempoProposal } from "@/domain/logic/plan";
 import { formatDate } from "@/lib/date";
 import { tempoLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -31,7 +31,7 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
 
   const heading = <h2 id="next-task" className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("nextTask.title")}</h2>;
   if (!next) {
-    const segmentIds = session.marks.flatMap((m) => (m.segmentId === undefined ? [] : [m.segmentId]));
+    const segmentIds = planSegmentIds(session.marks);
     return (
       <section aria-labelledby="next-task" className="space-y-2">
         {heading}
@@ -45,7 +45,7 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
 
   // Pre-select only real progress: a faster tempo in the same figure. A slower or re-figured result stays opt-in.
   const faster = (id: number | undefined) => {
-    const e = next.plan.find((x) => x.segmentId === id); const m = entryFor(session.marks, id);
+    const e = next.plan.find((x) => x.segmentId === id); const m = e && entryFor(session.marks, e);
     return !!e?.bpm && !!e.noteVal && !!m?.bpm && !!m.noteVal && compareTempos({ bpm: m.bpm,noteVal: m.noteVal },{ bpm: e.bpm,noteVal: e.noteVal }) > 0;
   };
   const owner = tempoOwner(next);
@@ -53,7 +53,7 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const managed = (_id: number | undefined) => !!rule?.enabled;
   const tempo = new Set((picked ?? tempoProposal(next.plan, session.marks).filter(id => !managed(id) && faster(id))).filter(id => !managed(id)));
   const labels = new Map((session.snapshot?.segments ?? []).map((s) => [Number(s.id), s.label]));
-  const rows = next.plan.flatMap((e) => { const m = entryFor(session.marks, e.segmentId); return m ? [{ e, m }] : []; });
+  const rows = next.plan.flatMap((e) => { const m = entryFor(session.marks, e); return m ? [{ e, m }] : []; });
   const toggle = (segmentId: number | undefined, on: boolean) => setPicked([...tempo].filter((id) => id !== segmentId).concat(on ? [segmentId] : []));
   const apply = async () => {
     const before = { plan: next.plan, customized: next.customized };
@@ -68,7 +68,7 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
       <ul className="divide-y divide-border border-t border-border">
         {rows.map(({ e, m }) => (
           <li key={e.segmentId ?? "whole"} className="space-y-1 py-3 text-sm">
-            {e.segmentId !== undefined && <div className="font-medium">{labels.get(e.segmentId) ?? "—"}</div>}
+            {e.segmentId !== undefined && <div className="font-medium">{members(e).map((id) => labels.get(id) ?? "—").join(" + ")}</div>}
             <div className="tabular-nums text-muted-foreground">
               {t("nextTask.planned")}: {e.bpm ? tempoLabel(e.noteVal, e.bpm) : "—"} · {t("nextTask.reached")}: {m.bpm ? tempoLabel(m.noteVal, m.bpm) : "—"}
             </div>

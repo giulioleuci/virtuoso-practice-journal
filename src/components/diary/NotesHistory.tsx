@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { snapshotLabel } from "@/domain/logic/plan";
 import { usePagination } from "@/hooks/usePagination";
 import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
@@ -30,7 +31,7 @@ export function NotesHistory({ sessions, open, onOpenChange }: { sessions: Retur
               <p className="text-sm font-medium tabular-nums">{formatDate(s.date, lang, "weekdayShort")}</p>
               {s.notes && <p className="whitespace-pre-line break-words text-sm">{s.notes}</p>}
               {s.marks.filter((m) => m.notes).map((m, i) => {
-                const label = s.snapshot?.segments?.find((sg) => sg.id === String(m.segmentId))?.label;
+                const label = snapshotLabel(m, s.snapshot?.segments);
                 return (
                   <p key={m.segmentId ?? i} className="whitespace-pre-line break-words text-xs text-muted-foreground">
                     {label && <span className="font-medium text-foreground">{label}: </span>}{m.notes}

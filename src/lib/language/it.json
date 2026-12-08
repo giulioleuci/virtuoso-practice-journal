@@ -1230,5 +1230,16 @@
   "wholeHint.apply": "Brano intero da qui in poi",
   "wholeHint.ignore": "Ignora",
   "wholeHint.applied": "Questa attività e le successive ora studiano il brano intero.",
-  "reps.otherSubjects": "Teoria e altre materie"
+  "reps.otherSubjects": "Teoria e altre materie",
+  "tasks.subtaskOrderLibrary": "Ordine del brano",
+  "tasks.subtaskOrderFurthest": "Prima le più lontane dall'obiettivo",
+  "tasks.joinNext": "Studia insieme",
+  "tasks.joinNextLabel": "Studia {{a}} e {{b}} insieme",
+  "tasks.splitGroup": "Studia separate",
+  "tasks.splitGroupLabel": "Studia {{label}} sezione per sezione",
+  "mergeHint.text": "Tengono entrambe il tempo obiettivo con sicurezza {{stars}} o più. Studiarle insieme da qui in poi?",
+  "mergeHint.apply": "Insieme da qui in poi",
+  "mergeHint.applied": "Da questa attività in poi {{a}} e {{b}} si studiano insieme.",
+  "mergeHint.appliedNext": "Dalla prossima attività {{a}} e {{b}} si studiano insieme.",
+  "tasks.joinHint": "L'icona di collegamento su una sezione la unisce alla precedente, per studiarle insieme."
 }

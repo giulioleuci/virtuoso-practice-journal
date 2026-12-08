@@ -6,13 +6,15 @@ import { BPM_MAX, BPM_MIN, NOTE_VALUES } from "../constants/noteValues";
 import type { ClickLevel } from "../constants/clickLevels";
 import { clickRank, stepClick } from "./click";
 import { compareTempos, convertTempo, stepTempo } from "./tempo";
+import { entryKey } from "./plan";
 
-export const tempoContextKey = (c: TempoContext): string => JSON.stringify([c.itemId, c.segmentId ?? null, [...new Set(c.layers)].sort(), [...new Set(c.techniques)].sort((a,b) => a-b)]);
+// A group appends its sections, so keys stored before groups existed stay valid.
+export const tempoContextKey = (c: TempoContext): string => JSON.stringify([c.itemId, c.segmentId ?? null, [...new Set(c.layers)].sort(), [...new Set(c.techniques)].sort((a,b) => a-b), ...(c.with?.length ? [[...c.with].sort((a,b) => a-b)] : [])]);
 export function resolveTempoContext(task: Task, entry: SegmentEntry, segments: readonly Pick<Segment, "id" | "itemId">[]): TempoContext | undefined {
   const segment = entry.segmentId === undefined ? undefined : segments.find(s => s.id === entry.segmentId);
   const itemId = segment?.itemId ?? (entry.segmentId === undefined ? task.itemId : undefined);
   if (itemId === undefined || (segment && task.itemId !== undefined && segment.itemId !== task.itemId)) return undefined;
-  return { itemId, segmentId: entry.segmentId, layers: [...entry.layers], techniques: [...entry.techniques] };
+  return { itemId, segmentId: entry.segmentId, ...(entry.with?.length && { with: [...entry.with] }), layers: [...entry.layers], techniques: [...entry.techniques] };
 }
 export const tempoOwner = (task: Task): TempoOwner | undefined => task.studyRoutineId !== undefined ? { kind: "routine", id: task.studyRoutineId } : task.recurrenceTaskId !== undefined ? { kind: "recurrence", id: task.recurrenceTaskId } : task.recurrence && task.id !== undefined ? { kind: "recurrence", id: task.id } : undefined;
 export const belongsToOwner = (task: Task, owner: TempoOwner): boolean => { const actual = tempoOwner(task); return actual?.kind === owner.kind && actual.id === owner.id; };
@@ -99,7 +101,7 @@ export function planTempoUpdates(input: { owner: TempoOwner; context: TempoConte
     if (task.id === undefined || !belongsToOwner(task, input.owner)) continue;
     const matches = (entry: SegmentEntry) => { const c = resolveTempoContext(task, entry, input.segments); return c !== undefined && tempoContextKey(c) === tempoContextKey(input.context); };
     if (!task.plan.some(matches)) continue;
-    const studied = task.plan.some(e => matches(e) && input.observations.some(o => o.taskId === task.id && o.mark.segmentId === e.segmentId));
+    const studied = task.plan.some(e => matches(e) && input.observations.some(o => o.taskId === task.id && entryKey(o.mark) === entryKey(e)));
     const reason = task.id === input.sourceTaskId ? "source" : task.deletedAt !== undefined || task.done || task.skipped ? "closed" : task.customized ? "customized" : task.date < input.fromDate ? "past" : studied ? "studied" : undefined;
     if (reason) excluded.push({ taskId: task.id, reason });
     else updates.push({ taskId: task.id, date: task.date, plan: task.plan.map(e => matches(e) ? { ...e, ...input.tempo, click: input.click, progression: input.reference } : e) });

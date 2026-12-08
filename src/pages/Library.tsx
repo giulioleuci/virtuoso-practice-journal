@@ -131,10 +131,10 @@ export default function Library() {
     }
     // No sessions → low-risk hard delete: skip dialog, offer undo
     const savedItem = { ...it };
-    const savedSegments = (allSegments ?? []).filter((s) => s.itemId === it.id).map((s) => ({ ...s }));
+    let removed: Awaited<ReturnType<typeof libraryService.hardDelete>>;
     await deleteWithUndo({
-      remove: () => libraryService.hardDelete(it.id),
-      restore: () => libraryService.restore(savedItem, savedSegments),
+      remove: async () => { removed = await libraryService.hardDelete(it.id); },
+      restore: () => libraryService.restore(savedItem, removed),
       message: t("toast.deleted"),
       undoLabel: t("common.undo"),
       onError: () => toast.error(t("quick.failed")),

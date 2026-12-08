@@ -2,23 +2,83 @@ import type { NoteVal, SegmentEntry, SegmentMark } from "../entities/common";
 import type { Session } from "../entities/session";
 import type { SubtaskOrder, Task } from "../entities/task";
 import type { Segment } from "../entities/library";
+import { tempoShortfall } from "./tempo";
 
 export const emptyEntry = (segmentId?: number): SegmentEntry => ({ segmentId, layers: [], techniques: [] });
 
-export const planSegmentIds = (plan: SegmentEntry[]): number[] => plan.flatMap((e) => (e.segmentId === undefined ? [] : [e.segmentId]));
+type EntryRef = Pick<SegmentEntry, "segmentId" | "with">;
 
-export const scheduledSubtaskOrder = (task: Task): SubtaskOrder | undefined =>
-  task.recurrence || task.recurrenceTaskId !== undefined || task.studyRoutineId !== undefined
-    ? task.subtaskOrder ?? "alphabetical"
-    : undefined;
+/** Every section a subtask covers: its own and the ones studied together with it. */
+export const members = (e: EntryRef): number[] => (e.segmentId === undefined ? [] : [e.segmentId, ...(e.with ?? [])]);
 
-export function orderSubtasks<E extends { segmentId?: number }>(entries: E[], order: SubtaskOrder | undefined, sections: Segment[] | undefined, locale: string): E[] {
-  if (order !== "alphabetical" || entries.length < 2 || !sections?.length) return entries;
-  const labels = new Map(sections.map(section => [section.id, section.label]));
-  return [...entries].sort((a, b) => (labels.get(a.segmentId) ?? "").localeCompare(labels.get(b.segmentId) ?? "", locale, { numeric: true, sensitivity: "base" }));
+/** A subtask's identity across plans and sessions: the set of sections it covers. */
+export const entryKey = (e: EntryRef): string => members(e).sort((a, b) => a - b).join("+") || "whole";
+
+export const planSegmentIds = (plan: EntryRef[]): number[] => plan.flatMap(members);
+
+/** Sections in library order, for ordering and labelling subtasks. */
+const byPosition = (sections: readonly Segment[], ids: number[]) =>
+  ids.flatMap((id) => sections.find((s) => s.id === id) ?? []).sort((a, b) => a.position - b.position);
+
+/** "A + B (1-32)": the grouped sections' labels in library order and the bar span they cover. */
+export function entryLabel(e: EntryRef, sections: readonly Segment[] | undefined): string | undefined {
+  const parts = byPosition(sections ?? [], members(e));
+  if (!parts.length) return undefined;
+  const starts = parts.map((s) => s.barStart), ends = parts.map((s) => s.barEnd);
+  const bars = starts.every((b) => b !== undefined) && ends.every((b) => b !== undefined) ? ` (${Math.min(...(starts as number[]))}-${Math.max(...(ends as number[]))})` : "";
+  return parts.map((s) => s.label).join(" + ") + bars;
 }
 
-export const entryFor = <E extends { segmentId?: number }>(entries: E[], segmentId?: number): E | undefined => entries.find((e) => e.segmentId === segmentId);
+/** A logged subtask's name from the sections stored with its session: "A + B" for a group. */
+export const snapshotLabel = (e: EntryRef, segments: readonly { id: string; label: string }[] | undefined): string | undefined =>
+  members(e).map((id) => segments?.find((s) => s.id === String(id))?.label).filter(Boolean).join(" + ") || undefined;
+
+/** Whether a result covers `segmentId`, alone or within a group. */
+export const covers = (e: EntryRef, segmentId: number): boolean => members(e).includes(segmentId);
+
+/** Order of a task's subtasks: its own choice, else the order of the piece. */
+export const scheduledSubtaskOrder = (task: Task): SubtaskOrder => task.subtaskOrder ?? "library";
+
+/** Subtasks sorted by `order`; "furthest" puts the largest gap to the target first (never played counts as furthest), ties in library order. */
+export function orderSubtasks<E extends EntryRef>(entries: E[], order: SubtaskOrder | undefined, sections: Segment[] | undefined, locale: string, latest: SegmentMark[] = []): E[] {
+  if (!order || order === "custom" || entries.length < 2 || !sections?.length) return entries;
+  const first = (e: E) => byPosition(sections, members(e))[0];
+  if (order === "alphabetical") return [...entries].sort((a, b) => (first(a)?.label ?? "").localeCompare(first(b)?.label ?? "", locale, { numeric: true, sensitivity: "base" }));
+  const library = [...entries].sort((a, b) => (first(a)?.position ?? Infinity) - (first(b)?.position ?? Infinity));
+  if (order === "library") return library;
+  const gap = (e: E) => { const last = entryFor(latest, e); return last ? tempoShortfall(last) ?? 0 : 1; };
+  return library.sort((a, b) => gap(b) - gap(a));
+}
+
+export const entryFor = <E extends EntryRef>(entries: E[], ref: EntryRef): E | undefined => entries.find((e) => entryKey(e) === entryKey(ref));
+
+export const mergePairKey = (a: EntryRef, b: EntryRef) => `${entryKey(a)}|${entryKey(b)}`;
+
+/** First two subtasks that sit next to each other in the score and whose latest results hold their planned target at
+ *  `minConfidence` or more and that were not turned down: the merge to offer, earlier one first. */
+export function mergeCandidate(plan: SegmentEntry[], sections: readonly Segment[], latest: SegmentMark[], minConfidence: number, dismissed: readonly string[] = []): [SegmentEntry, SegmentEntry] | undefined {
+  const score = [...sections].sort((a, b) => a.position - b.position).map((s) => s.id);
+  const span = (e: SegmentEntry) => members(e).map((id) => score.indexOf(id)).sort((a, b) => a - b);
+  const ready = (e: SegmentEntry) => {
+    const m = entryFor(latest, e);
+    return !!m && (m.confidence ?? 0) >= minConfidence && tempoShortfall(m, e.bpm !== undefined && e.noteVal !== undefined ? { bpm: e.bpm, noteVal: e.noteVal } : undefined) === 0;
+  };
+  const placed = plan.filter((e) => e.segmentId !== undefined && !span(e).includes(-1)).sort((a, b) => span(a)[0] - span(b)[0]);
+  for (let i = 0; i + 1 < placed.length; i++) {
+    const [a, b] = [placed[i], placed[i + 1]];
+    if (span(a).at(-1)! + 1 === span(b)[0] && !dismissed.includes(mergePairKey(a, b)) && ready(a) && ready(b)) return [a, b];
+  }
+}
+
+/** One subtask studying `a` and `b` together, keeping `a`'s targets; per-section repetitions and progressions start over. */
+export const mergeEntries = (a: SegmentEntry, b: SegmentEntry): SegmentEntry => ({
+  segmentId: a.segmentId, with: [...members(a), ...members(b)].slice(1), bpm: a.bpm, noteVal: a.noteVal, click: a.click,
+  layers: [...new Set([...a.layers, ...b.layers])], techniques: [...new Set([...a.techniques, ...b.techniques])],
+});
+
+/** A grouped subtask back into one subtask per section, each keeping the group's targets. */
+export const splitEntry = ({ repetitions: _r, progression: _p, with: _w, ...e }: SegmentEntry): SegmentEntry[] =>
+  members({ segmentId: e.segmentId, with: _w }).map((segmentId) => ({ ...e, segmentId, layers: [...e.layers], techniques: [...e.techniques] }));
 
 /** Marks a session would leave for a plan (a plan with no sections gives one whole-task mark), prefilled with the plan targets. */
 export const marksFromPlan = (plan: SegmentEntry[]): SegmentMark[] => (plan.length ? plan : [emptyEntry()]).map((e) => ({
@@ -29,7 +89,7 @@ export const marksFromPlan = (plan: SegmentEntry[]): SegmentMark[] => (plan.leng
 /** Plan entries updated from `marks` only where the user picked it; a missing reached tempo keeps the planned one. Ratings never carry. */
 export const carryMarksToPlan = (plan: SegmentEntry[], marks: SegmentMark[], picks: { tempo: Set<number | undefined>; extras: boolean }): SegmentEntry[] =>
   plan.map((e) => {
-    const m = entryFor(marks, e.segmentId);
+    const m = entryFor(marks, e);
     if (!m) return e;
     const tempo = picks.tempo.has(e.segmentId) && m.bpm !== undefined;
     return {
@@ -46,18 +106,18 @@ export const carryMarksToPlan = (plan: SegmentEntry[], marks: SegmentMark[], pic
 /** Sections where a tempo was reached that differs from the plan: the default proposal of "update next task". */
 export const tempoProposal = (plan: SegmentEntry[], marks: SegmentMark[]): (number | undefined)[] =>
   plan.flatMap((e) => {
-    const m = entryFor(marks, e.segmentId);
+    const m = entryFor(marks, e);
     return m?.bpm !== undefined && (m.bpm !== e.bpm || (m.noteVal ?? e.noteVal) !== e.noteVal) ? [e.segmentId] : [];
   });
 
 /** Current marks restarted from a previous result's tempo, layers and techniques; ratings are never copied. */
 export const restartFrom = (marks: SegmentMark[], previous: SegmentMark[]): SegmentMark[] =>
   marks.map((m) => {
-    const p = entryFor(previous, m.segmentId);
+    const p = entryFor(previous, m);
     return p ? { ...m, bpm: p.bpm, noteVal: p.noteVal, layers: [...p.layers], techniques: [...p.techniques] } : m;
   });
 
-export const sharesSection = (plan: SegmentEntry[], marks: SegmentMark[]): boolean => plan.some((e) => entryFor(marks, e.segmentId));
+export const sharesSection = (plan: SegmentEntry[], marks: SegmentMark[]): boolean => plan.some((e) => entryFor(marks, e));
 
 interface PlanDefaults { targetBpm?: number; noteVal?: NoteVal; layers?: string[]; techniqueIds?: number[] }
 
@@ -70,14 +130,20 @@ const seedEntry = (defaults?: PlanDefaults, segmentId?: number): SegmentEntry =>
   techniques: [...(defaults?.techniqueIds ?? [])],
 });
 
-/** Plan for a link selection: keeps entries already edited for sections still selected, seeds the new ones. */
-export const syncPlan = (plan: SegmentEntry[], segments: (PlanDefaults & { id: number })[], item?: PlanDefaults): SegmentEntry[] =>
-  segments.length
-    ? segments.map((s) => {
-      const tempo = s.targetBpm !== undefined && s.noteVal !== undefined ? s : item;
-      return entryFor(plan, s.id) ?? seedEntry({ ...s, targetBpm: tempo?.targetBpm, noteVal: tempo?.noteVal }, s.id);
-    })
-    : [entryFor(plan, undefined) ?? seedEntry(item)];
+/** Plan for a link selection: keeps entries already edited for sections still selected, seeds the new ones.
+ *  A group survives while every one of its sections stays selected. */
+export function syncPlan(plan: SegmentEntry[], segments: (PlanDefaults & { id: number })[], item?: PlanDefaults): SegmentEntry[] {
+  if (!segments.length) return [entryFor(plan, {}) ?? seedEntry(item)];
+  const selected = new Set(segments.map((s) => s.id));
+  const groups = plan.filter((e) => e.with?.length && members(e).every((id) => selected.has(id)));
+  const grouped = new Set(groups.flatMap(members));
+  return segments.flatMap((s) => {
+    const group = groups.find((e) => e.segmentId === s.id);
+    if (group || grouped.has(s.id)) return group ? [group] : [];
+    const tempo = s.targetBpm !== undefined && s.noteVal !== undefined ? s : item;
+    return [entryFor(plan, { segmentId: s.id }) ?? seedEntry({ ...s, targetBpm: tempo?.targetBpm, noteVal: tempo?.noteVal }, s.id)];
+  });
+}
 
 /** First entry with a target tempo, for one-line task summaries. */
 export const firstTempo = (plan: SegmentEntry[]): SegmentEntry | undefined => plan.find((e) => e.bpm);
@@ -97,30 +163,30 @@ export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" |
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Newest mark with a tempo per section (`undefined` key: whole-task marks) over `sessions`; later sessions win. */
-export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[]): Map<number | undefined, SegmentMark> => {
-  const latest = new Map<number | undefined, SegmentMark>();
+/** Newest mark with a tempo per subtask (keyed by `entryKey`) over `sessions`; later sessions win. */
+export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[]): Map<string, SegmentMark> => {
+  const latest = new Map<string, SegmentMark>();
   [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
-    .forEach((s) => s.marks.forEach((m) => { if (m.bpm !== undefined) latest.set(m.segmentId, m); }));
+    .forEach((s) => s.marks.forEach((m) => { if (m.bpm !== undefined) latest.set(entryKey(m), m); }));
   return latest;
 };
 
 /** Plan sections restarted from their last reached tempo; sections under a tempo progression keep the engine's tempo. */
-export const planFromHistory = (plan: SegmentEntry[], latest: Map<number | undefined, SegmentMark>): SegmentEntry[] =>
+export const planFromHistory = (plan: SegmentEntry[], latest: Map<string, SegmentMark>): SegmentEntry[] =>
   plan.map((e) => {
-    const m = e.progression || e.segmentId === undefined ? undefined : latest.get(e.segmentId);
+    const m = e.progression || e.segmentId === undefined ? undefined : latest.get(entryKey(e));
     return m ? { ...e, bpm: m.bpm, noteVal: m.noteVal ?? e.noteVal } : e;
   });
 
 /** Marks from `plan` whose starting tempo follows `planFromHistory` while the target stays the plan's. */
-export const marksFromHistory = (plan: SegmentEntry[], latest: Map<number | undefined, SegmentMark>): SegmentMark[] => {
+export const marksFromHistory = (plan: SegmentEntry[], latest: Map<string, SegmentMark>): SegmentMark[] => {
   const start = planFromHistory(plan, latest);
   return marksFromPlan(plan).map((m, i) => (start[i] ? { ...m, bpm: start[i].bpm, noteVal: start[i].noteVal } : m));
 };
 
 /** Planned sections that none of `sessions` has a result for. */
 export const remainingSegmentIds = (plan: SegmentEntry[], sessions: Pick<Session, "marks">[]): number[] => {
-  const studied = new Set(sessions.flatMap((s) => s.marks.map((m) => m.segmentId)));
+  const studied = new Set(sessions.flatMap((s) => planSegmentIds(s.marks)));
   return planSegmentIds(plan).filter((id) => !studied.has(id));
 };
 

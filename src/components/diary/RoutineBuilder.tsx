@@ -2,7 +2,7 @@ import { TempoProgressionFields } from "./TempoProgressionFields";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, ListChecks, Minus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Link2, ListChecks, Minus, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import type { LibraryItem } from "@/domain/entities/library";
 import type { SubtaskOrder } from "@/domain/entities/task";
@@ -11,6 +11,7 @@ import type { StudyRoutineConfig } from "@/lib/schemas";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { collectRoutineWarnings, poolEntryKey, routineAdaptivity, type Adaptivity } from "@/lib/domain/studyRoutineGenerator";
+import { members } from "@/domain/logic/plan";
 import { formatDate, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,8 @@ const MAX_PER_CELL = 10;
 const genId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 type Matrix = Record<string, Record<string, number>>;
 
+const POOL_PAGE = 12;
+
 const chip = (on: boolean) =>
   cn(
     "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs min-[700px]:min-h-9 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
@@ -73,7 +76,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const [matrix, setMatrix] = useState<Matrix>(initial?.matrix ?? {});
   const [weeks, setWeeks] = useState(initial?.weeksAhead ?? 4);
   const [capInput, setCap] = useState<number | undefined>(initial?.repetitionCap);
-  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>(initial?.subtaskOrder ?? "alphabetical");
+  const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>(initial?.subtaskOrder ?? "library");
   const [adaptivity, setAdaptivity] = useState<Adaptivity>(initial ? routineAdaptivity(initial) : "uniform");
   const [uniformOpen, setUniformOpen] = useState(false);
   const [avoidBackToBack, setAvoidBackToBack] = useState(initial?.avoidBackToBack ?? true);
@@ -84,6 +87,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const [kindFilter, setKindFilter] = useState<string>("all");
   const [openSections, setOpenSections] = useState<number | null>(null);
   const [segmentPage, setSegmentPage] = useState(0);
+  const [poolPage, setPoolPage] = useState(0);
   const [onlySelected, setOnlySelected] = useState(false);
   // "Selected only" shows the rows picked when it was switched on, so unticking one does not make it vanish under the finger.
   const [pinned, setPinned] = useState<Set<string>>(new Set());
@@ -142,14 +146,19 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const pager = usePagination(rows, 8);
 
   // ── groups & pools ──────────────────────────────────────────────
-  const has = (g: StudyGroup, e: StudyPoolEntry) => g.pool.some((x) => poolEntryKey(x) === poolEntryKey(e));
+  // A section drawn within a group counts as picked; unpicking it splits the group and keeps its other sections.
+  const covers = (x: StudyPoolEntry, e: StudyPoolEntry) => poolEntryKey(x) === poolEntryKey(e) ||
+    (e.type === "segment" && !e.with && x.type === "segment" && members({ segmentId: x.id, with: x.with }).includes(e.id));
+  const has = (g: StudyGroup, e: StudyPoolEntry) => g.pool.some((x) => covers(x, e));
   const setEntries = (groupId: string, entries: StudyPoolEntry[], on: boolean) =>
     setGroups((prev) =>
       prev.map((g) => {
         if (g.id !== groupId) return g;
-        const keys = new Set(entries.map(poolEntryKey));
-        const rest = g.pool.filter((x) => !keys.has(poolEntryKey(x)));
-        return { ...g, pool: on ? [...rest, ...entries] : rest };
+        if (on) return { ...g, pool: [...g.pool, ...entries.filter((e) => !has(g, e))] };
+        return { ...g, pool: g.pool.flatMap((x) => {
+          if (!entries.some((e) => covers(x, e))) return [x];
+          return x.type === "segment" && x.with ? members({ segmentId: x.id, with: x.with }).filter((id) => !entries.some((e) => e.type === "segment" && e.id === id)).map((id) => ({ type: "segment" as const, id })) : [];
+        }) };
       }),
     );
   const moveGroup = (id: string, by: -1 | 1) => {
@@ -303,36 +312,100 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
               <p className="mb-2 mt-4 text-xs font-medium text-muted-foreground">{t("routine.assignTo")}</p>
               <div role="tablist" aria-label={t("routine.assignTo")} className="mb-4 flex flex-wrap gap-1.5">
                 {groups.map((g) => (
-                  <button key={g.id} type="button" role="tab" aria-selected={g.id === active?.id} onClick={() => { setActiveGroupId(g.id); setOnlySelected(false); }} className={chip(g.id === active?.id)}>
+                  <button key={g.id} type="button" role="tab" aria-selected={g.id === active?.id} onClick={() => { setActiveGroupId(g.id); setOnlySelected(false); setPoolPage(0); }} className={chip(g.id === active?.id)}>
                     {g.name || t("routine.groupFallback")}<span className="font-numeric tabular-nums opacity-70">{g.pool.length}</span>
                   </button>
                 ))}
               </div>
-              {subtaskOrder === "custom" && active.pool.length > 1 && (
-                <ol aria-label={t("tasks.subtaskOrder")} className="mb-4 divide-y divide-border rounded-md border border-border px-3">
-                  {active.pool.map((entry, index) => {
-                    const section = entry.type === "segment" ? allSegments?.find(s => s.id === entry.id) : undefined;
-                    const item = library?.find(i => i.id === (section?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
-                    const label = (entry.type === "collection" ? collections?.find(c => c.id === entry.id)?.name : [item?.title, section?.label].filter(Boolean).join(" — ")) || "—";
-                    return <li key={poolEntryKey(entry)} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="min-w-0 break-words">{label}</span>
-                      <SubtaskMoveButtons label={label} index={index} count={active.pool.length} onMove={to => setGroups(current => current.map(group => {
-                        if (group.id !== active.id) return group;
-                        const pool = [...group.pool];
-                        [pool[index], pool[to]] = [pool[to], pool[index]];
-                        return { ...group, pool };
-                      }))} />
-                    </li>;
-                  })}
-                </ol>
-              )}
+              {(() => {
+                // Outside a custom order the list follows the score, so neighbours here are neighbours in the piece.
+                const custom = subtaskOrder === "custom";
+                const sectionsOf = (e: StudyPoolEntry) => e.type === "segment" ? members({ segmentId: e.id, with: e.with }) : [];
+                const head = (e: StudyPoolEntry) => allSegments?.find(s => s.id === sectionsOf(e)[0]);
+                const shown = custom ? active.pool : [...active.pool].sort((a, b) =>
+                  (head(a)?.itemId ?? 0) - (head(b)?.itemId ?? 0) || (head(a)?.position ?? 0) - (head(b)?.position ?? 0));
+                const joinable = (a: StudyPoolEntry | undefined, b: StudyPoolEntry) => !!a && !!head(a) && head(a)?.itemId === head(b)?.itemId;
+                if (!(custom && active.pool.length > 1) && !shown.some((e, i) => joinable(shown[i - 1], e) || sectionsOf(e).length > 1)) return null;
+                const editPool = (edit: (pool: StudyPoolEntry[]) => StudyPoolEntry[]) => setGroups(current => current.map(group => group.id !== active.id ? group : { ...group, pool: edit(group.pool) }));
+                const same = (x: StudyPoolEntry) => (e: StudyPoolEntry) => poolEntryKey(e) === poolEntryKey(x);
+                const join = (a: StudyPoolEntry, b: StudyPoolEntry) => editPool(pool => pool.flatMap(e =>
+                  same(a)(e) ? [{ type: "segment" as const, id: sectionsOf(a)[0], with: [...sectionsOf(a), ...sectionsOf(b)].slice(1) }] : same(b)(e) ? [] : [e]));
+                const split = (g: StudyPoolEntry) => editPool(pool => pool.flatMap(e => same(g)(e) ? sectionsOf(g).map(id => ({ type: "segment" as const, id })) : [e]));
+                const itemOf = (entry: StudyPoolEntry) => library?.find(i => i.id === (head(entry)?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
+                const sectionLabel = (entry: StudyPoolEntry) => sectionsOf(entry).map(id => allSegments?.find(s => s.id === id)?.label ?? "—").join(" + ");
+                const labelOf = (entry: StudyPoolEntry) =>
+                  (entry.type === "collection" ? collections?.find(c => c.id === entry.id)?.name : [itemOf(entry)?.title, entry.type === "segment" ? sectionLabel(entry) : undefined].filter(Boolean).join(" — ")) || "—";
+                const pages = Math.ceil(shown.length / POOL_PAGE), page = Math.min(poolPage, pages - 1), from = page * POOL_PAGE;
+                // Icon controls keep one line per section: the link joins a section with the one before it (also across a page break).
+                const link = (index: number) => {
+                  const entry = shown[index], previous = shown[index - 1];
+                  return joinable(previous, entry) && (
+                    <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground" title={t("tasks.joinNext")} aria-label={t("tasks.joinNextLabel", { a: labelOf(previous!), b: labelOf(entry) })} onClick={() => join(previous!, entry)}>
+                      <Link2 />
+                    </Button>
+                  );
+                };
+                const unlink = (entry: StudyPoolEntry) => sectionsOf(entry).length > 1 && (
+                  <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground" title={t("tasks.splitGroup")} aria-label={t("tasks.splitGroupLabel", { label: labelOf(entry) })} onClick={() => split(entry)}>
+                    <Unlink />
+                  </Button>
+                );
+                const piece = (index: number) => {
+                  const entry = shown[index], previous = shown[index - 1];
+                  return entry.type === "segment" && (index === from || !previous || head(previous)?.itemId !== head(entry)?.itemId) ? itemOf(entry)?.title : undefined;
+                };
+                const pager = <Pager page={page} totalPages={pages} onChange={setPoolPage} className="pt-0" />;
+                if (custom) return (
+                  <div className="mb-4">
+                    <ol aria-label={t("tasks.subtaskOrder")} className="divide-y divide-border rounded-md border border-border px-3">
+                      {shown.slice(from, from + POOL_PAGE).map((entry, offset) => {
+                        const index = from + offset, label = labelOf(entry);
+                        const title = piece(index);
+                        return <li key={poolEntryKey(entry)} className="flex flex-wrap items-center gap-x-1 text-sm">
+                          {title && <p className="basis-full pt-2 text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">{title}</p>}
+                          <span className="min-w-0 flex-1 break-words py-2">{entry.type === "segment" ? sectionLabel(entry) : label}</span>
+                          {/* The link keeps its column, so a row without one leaves the slot empty. */}
+                          {unlink(entry)}{link(index) || <span aria-hidden="true" className="w-11 shrink-0" />}
+                          {active.pool.length > 1 && <SubtaskMoveButtons label={label} index={index} count={active.pool.length} onMove={to => editPool(pool => {
+                            const next = [...pool];
+                            [next[index], next[to]] = [next[to], next[index]];
+                            return next;
+                          })} />}
+                        </li>;
+                      })}
+                    </ol>
+                    {pager}
+                  </div>
+                );
+                // Grouping is occasional, so the sections fold away; inside, each piece's sections wrap as chips.
+                return (
+                  <details className="mb-4 border-b border-border">
+                    <summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t("practice.segmentsLabel")} <span className="font-numeric tabular-nums text-muted-foreground">{active.pool.length}</span></summary>
+                    <p className="pb-2 text-xs text-muted-foreground">{t("tasks.joinHint")}</p>
+                    <ol aria-label={t("practice.segmentsLabel")} className="flex flex-wrap items-center pb-3">
+                      {shown.slice(from, from + POOL_PAGE).map((entry, offset) => {
+                        const index = from + offset, title = piece(index);
+                        return <li key={poolEntryKey(entry)} className={cn("flex items-center", title && "basis-full flex-wrap")}>
+                          {title && <p className="basis-full pb-1 pt-2 text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">{title}</p>}
+                          {link(index)}
+                          <span className="inline-flex min-h-11 items-center rounded-full border border-border bg-card pl-3 text-[0.8125rem] font-medium [overflow-wrap:anywhere] [&:not(:has(button))]:pr-3">
+                            {entry.type === "segment" ? sectionLabel(entry) : labelOf(entry)}{unlink(entry)}
+                          </span>
+                        </li>;
+                      })}
+                    </ol>
+                    {pager}
+                  </details>
+                );
+              })()}
               {active.pool.length > 0 && <details className="mb-4 border-y border-border">
                 <summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t("reps.routine")}</summary>
                 <div className="divide-y divide-border">
                   {active.pool.map(entry => {
                     const section = entry.type === "segment" ? allSegments?.find(s => s.id === entry.id) : undefined;
                     const item = library?.find(i => i.id === (section?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
-                    const label = entry.type === "collection" ? collections?.find(c => c.id === entry.id)?.name : [item?.title, section?.label].filter(Boolean).join(" — ");
+                    const sectionLabel = entry.type === "segment" ? members({ segmentId: entry.id, with: entry.with }).map(id => allSegments?.find(s => s.id === id)?.label ?? "—").join(" + ") : undefined;
+                    const label = entry.type === "collection" ? collections?.find(c => c.id === entry.id)?.name : [item?.title, sectionLabel].filter(Boolean).join(" — ");
                     if (!label) return null;
                     const sections = entry.type === "item" ? segmentsByItem.get(entry.id) : section ? [section] : undefined;
                     return <details key={poolEntryKey(entry)}>

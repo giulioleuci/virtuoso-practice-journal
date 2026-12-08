@@ -8,7 +8,7 @@ import type { TempoProgression, TempoProgressionRule } from "@/domain/entities/t
 import type { StudyPoolEntry, StudyPoolStat, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { Task } from "@/domain/entities/task";
 import type { SegmentEntry } from "@/domain/entities/common";
-import { emptyEntry, planSegmentIds } from "@/domain/logic/plan";
+import { emptyEntry, entryKey, planSegmentIds } from "@/domain/logic/plan";
 import { parseDayKey, dayKey, addDays, weekKey } from "@/lib/date";
 import { scheduleWindowEnd } from "@/lib/recurrence";
 import { importanceRank, routineTaskOrder } from "./taskOrder";
@@ -39,7 +39,7 @@ const MAX_TEMPO_WEIGHT = 4;
 
 /** Stable identity key for a pool entry. */
 export function poolEntryKey(entry: StudyPoolEntry): string {
-  return `${entry.type}:${entry.id}`;
+  return entry.type === "segment" && entry.with?.length ? `segment:${entryKey({ segmentId: entry.id, with: entry.with })}` : `${entry.type}:${entry.id}`;
 }
 
 /** Map an average confidence (1-5, or null for no history) to a sampling weight. */
@@ -191,7 +191,7 @@ export const routineWindowEnd = (routine: Pick<StudyRoutine, "startDate" | "week
 export function taskPoolKeys(task: Pick<Task, "collectionId" | "itemId" | "plan">): string[] {
   if (task.collectionId) return [`collection:${task.collectionId}`];
   const ids = planSegmentIds(task.plan);
-  if (ids.length) return ids.map((id) => `segment:${id}`);
+  if (ids.length) return task.plan.flatMap((e) => (e.segmentId === undefined ? [] : [`segment:${entryKey(e)}`]));
   return task.itemId ? [`item:${task.itemId}`] : [];
 }
 

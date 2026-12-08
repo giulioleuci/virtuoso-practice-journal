@@ -1,4 +1,5 @@
 import { compareTempos } from "./tempo";
+import { covers } from "./plan";
 /** What the practice log shows about a repertoire piece: coverage, latest results and their dates. Deliberately no score. */
 import type { NoteVal } from "../entities/common";
 import type { LibraryItem, Segment } from "../entities/library";
@@ -40,7 +41,7 @@ export function pieceEvidence(item: Pick<LibraryItem, "targetBpm">, segments: Pi
   const evidenceFor = (segmentId: number | undefined, label: string): SectionEvidence => {
     const row: SectionEvidence = { segmentId, label };
     for (const s of ordered) for (const m of s.marks) {
-      if (segmentId !== undefined && m.segmentId !== segmentId) continue;
+      if (segmentId !== undefined && !covers(m, segmentId)) continue;
       row.lastStudied = s.date;
       if (m.confidence !== undefined) row.lastConfidence = { value: m.confidence, date: s.date };
       if (m.bpm) row.lastTempo = { bpm: m.bpm, noteVal: m.noteVal, date: s.date };

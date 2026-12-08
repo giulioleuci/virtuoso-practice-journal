@@ -115,3 +115,31 @@ describe("backup export / import", () => {
     await expect(applicationCommands.backups.import.importContent(json)).rejects.toThrow(/version/i);
   });
 });
+
+describe("deletes keep the backup restorable", () => {
+  const roundTrip = async () => applicationCommands.backups.import.importContent(await applicationCommands.backups.export.createContent());
+
+  it("after deleting a subject, a technique and an unstudied item used by a routine", async () => {
+    const { subjectsService, libraryService } = await import("@/lib/services");
+    const piano = await subjectsService.create("Piano", "instrument");
+    const legato = await subjectsService.addTechnique(piano, "Legato");
+    const kept = await libraryService.upsert({ subjectId: piano, kind: "piece", title: "Kept", techniqueIds: [legato], createdAt: 1 });
+    const gone = await libraryService.upsert({ subjectId: piano, kind: "piece", title: "Gone", createdAt: 1 }, [{ label: "A", position: 0, layers: [], techniqueIds: [] }]);
+    const [section] = await db.segments.where("itemId").equals(gone).primaryKeys();
+    const routine = await db.studyRoutines.add({ subjectId: piano, startDate: "2026-01-05", matrix: {}, groups: [{ id: "g", name: "G", pool: [{ type: "item", id: gone }, { type: "segment", id: section as number }, { type: "item", id: kept }] }], createdAt: 1 } as never);
+
+    await subjectsService.removeTechnique(legato);
+    const removed = await libraryService.hardDelete(gone);
+    expect((await db.studyRoutines.get(routine))!.groups[0].pool).toEqual([{ type: "item", id: kept }]);
+    await expect(roundTrip()).resolves.toBeTruthy();
+
+    await libraryService.restore({ id: gone, subjectId: piano, kind: "piece", title: "Gone", createdAt: 1 }, removed);
+    expect((await db.studyRoutines.get(routine))!.groups[0].pool).toHaveLength(3);
+    expect(await db.segments.get(section)).toBeDefined();
+
+    const harmony = await subjectsService.create("Harmony", "theory");
+    await libraryService.upsert({ subjectId: harmony, kind: "theory", title: "Chorales", createdAt: 1 });
+    await subjectsService.remove(harmony);
+    await expect(roundTrip()).resolves.toBeTruthy();
+  });
+});

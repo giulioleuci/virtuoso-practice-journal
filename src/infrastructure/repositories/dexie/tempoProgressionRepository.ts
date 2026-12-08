@@ -5,11 +5,12 @@ import type { Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
 import { planTempoUpdates, resolveTempoContext, tempoContextKey } from "@/domain/logic/tempoProgression";
 import { tempoRuleSchema } from "@/lib/schemas";
+import { members, planSegmentIds } from "@/domain/logic/plan";
 import { dayKey } from "@/lib/date";
 
 const tables = () => [db.tempoProgressions, db.studyRoutines, db.tasks, db.sessions, db.segments, db.library];
 async function observations(sessions: Session[], tasks: Task[]): Promise<TempoObservation[]> {
-  const ids = [...new Set(sessions.flatMap(s => s.marks.flatMap(m => m.segmentId === undefined ? [] : [m.segmentId])))];
+  const ids = [...new Set(sessions.flatMap(s => planSegmentIds(s.marks)))];
   const segments = ids.length ? await db.segments.where("id").anyOf(ids).toArray() : [];
   return sessions.flatMap(session => session.marks.flatMap(mark => {
     const task = tasks.find(t => t.id === session.taskId);
@@ -29,7 +30,7 @@ async function read(owner: TempoOwner): Promise<TempoOwnerData> {
     ...(states.length ? await db.sessions.where("tempoProgressionIds").anyOf(states.map(s => s.id)).toArray() : []),
     ...(taskIds.length ? await db.sessions.where("taskId").anyOf(taskIds).toArray() : []),
   ].map(s => [s.id,s])).values()];
-  const segmentIds = [...new Set([...tasks.flatMap(t => t.plan.flatMap(e => e.segmentId === undefined ? [] : [e.segmentId])), ...states.flatMap(s => s.context.segmentId === undefined ? [] : [s.context.segmentId])])];
+  const segmentIds = [...new Set([...tasks.flatMap(t => planSegmentIds(t.plan)), ...states.flatMap(s => members(s.context))])];
   const segments = segmentIds.length ? await db.segments.where("id").anyOf(segmentIds).toArray() : [];
   const itemIds = [...new Set([...tasks.flatMap(t => t.itemId === undefined ? [] : [t.itemId]), ...segments.map(s => s.itemId), ...states.map(s => s.context.itemId)])];
   const items = itemIds.length ? await db.library.where("id").anyOf(itemIds).toArray() : [];

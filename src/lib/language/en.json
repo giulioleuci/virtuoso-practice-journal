@@ -1230,5 +1230,16 @@
   "wholeHint.apply": "Whole piece from here on",
   "wholeHint.ignore": "Ignore",
   "wholeHint.applied": "This activity and the following ones now practice the whole piece.",
-  "reps.otherSubjects": "Theory and other subjects"
+  "reps.otherSubjects": "Theory and other subjects",
+  "tasks.subtaskOrderLibrary": "Piece order",
+  "tasks.subtaskOrderFurthest": "Furthest from target first",
+  "tasks.joinNext": "Practice together",
+  "tasks.joinNextLabel": "Practice {{a}} and {{b}} together",
+  "tasks.splitGroup": "Practice separately",
+  "tasks.splitGroupLabel": "Practice {{label}} section by section",
+  "mergeHint.text": "Both hold their target tempo with confidence {{stars}} or higher. Practice them together from here on?",
+  "mergeHint.apply": "Together from here on",
+  "mergeHint.applied": "From this activity on, {{a}} and {{b}} are practiced together.",
+  "mergeHint.appliedNext": "From the next activity on, {{a}} and {{b}} are practiced together.",
+  "tasks.joinHint": "The link icon on a section joins it with the one before, to practice them together."
 }

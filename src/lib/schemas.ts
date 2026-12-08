@@ -1,7 +1,7 @@
 import type { StudyAdaptivity, StudyGroup } from "@/domain/entities/studyRoutine";
 /** Centralized Zod schemas shared across forms. */
 import { z } from "zod";
-import { TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
+import { SUBTASK_ORDERS, TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
 import { TEMPO_INCREASE_BASES } from "@/domain/entities/tempoProgression";
 import { CLICK_LEVELS, METERS } from "@/domain/constants/clickLevels";
@@ -26,7 +26,7 @@ export const tempoRuleSchema = z.object({
 const tempoProgressionRefSchema = z.object({ id: z.number().int().positive(), cycle: z.number().int().positive(), minConfidence: ratingSchema });
 export const tempoProgressionSchema = z.object({
   id: z.number().int().positive(), owner: z.object({ kind: z.enum(["routine", "recurrence"]), id: z.number().int().positive() }),
-  context: z.object({ itemId: z.number().int().positive(), segmentId: z.number().int().positive().optional(), layers: z.array(z.string()), techniques: z.array(z.number().int().positive()) }),
+  context: z.object({ itemId: z.number().int().positive(), segmentId: z.number().int().positive().optional(), with: z.array(z.number().int().positive()).min(1).optional(), layers: z.array(z.string()), techniques: z.array(z.number().int().positive()) }),
   contextKey: z.string(), tempo: z.object({ bpm: bpmSchema, noteVal: noteValSchema }), click: clickSchema.optional(),
   cycle: z.number().int().positive(), startedAt: z.number().finite().nonnegative(), ruleRevision: z.number().int().positive(),
 });
@@ -51,6 +51,7 @@ export const segmentEntrySchema = z.object({
   repetitions: plannedRepetitionsSchema.optional(),
   progression: tempoProgressionRefSchema.optional(),
   segmentId: z.number().int().positive().optional(),
+  with: z.array(z.number().int().positive()).min(1).optional(),
   bpm: bpmSchema.optional(),
   noteVal: noteValSchema.optional(),
   click: clickSchema.optional(),
@@ -72,7 +73,11 @@ export const segmentMarkSchema = segmentEntrySchema.extend({
   subdivisionClicks: z.boolean().optional(),
 });
 
-const oneEntryPerSection = (marks: { segmentId?: number }[]) => new Set(marks.map((m) => m.segmentId ?? "whole")).size === marks.length;
+/** Every section belongs to one subtask at most, grouped or not. */
+export const oneEntryPerSection = (marks: { segmentId?: number; with?: number[] }[]) => {
+  const ids = marks.flatMap((m): (number | "whole")[] => m.segmentId === undefined ? ["whole"] : [m.segmentId, ...(m.with ?? [])]);
+  return new Set(ids).size === ids.length && marks.every((m) => m.segmentId !== undefined || !m.with);
+};
 
 /** Edits of stored sessions: historical marks may lack ratings. */
 export const sessionInputSchema = z.object({
@@ -86,7 +91,7 @@ export const newSessionInputSchema = sessionInputSchema.extend({
 });
 
 export const taskLinkTypeSchema = z.enum(["free", "item", "collection"]);
-export const subtaskOrderSchema = z.enum(["alphabetical", "custom"]);
+export const subtaskOrderSchema = z.enum(SUBTASK_ORDERS);
 
 export const taskInputSchema = z.object({
   title: z.string().trim().min(1).max(140),
@@ -95,7 +100,7 @@ export const taskInputSchema = z.object({
   linkType: taskLinkTypeSchema.optional(),
   itemId: z.number().int().positive().optional(),
   collectionId: z.number().int().positive().optional(),
-  plan: z.array(segmentEntrySchema),
+  plan: z.array(segmentEntrySchema).refine(oneEntryPerSection, "Each section appears once"),
   subtaskOrder: subtaskOrderSchema.optional(),
   executionNotes: z.string().trim().max(2000).optional(),
   importance: z.enum(TASK_IMPORTANCE).optional(),
@@ -177,7 +182,7 @@ export const studyGroupSchema = z.object({
   name: z.string().trim().min(1).max(80),
   pool: z.array(z.discriminatedUnion("type", [
     poolEntrySchema.extend({ type: z.literal("item") }),
-    poolEntrySchema.extend({ type: z.literal("segment") }),
+    poolEntrySchema.extend({ type: z.literal("segment"), with: z.array(z.number().int().positive()).min(1).optional() }),
     poolEntrySchema.extend({ type: z.literal("collection") }),
   ])),
   repetitionCap: z.number().int().min(1).optional(),

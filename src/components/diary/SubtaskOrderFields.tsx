@@ -1,17 +1,20 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { SubtaskOrder } from "@/domain/entities/task";
+import { SUBTASK_ORDERS, type SubtaskOrder } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { nativeSelect } from "./WhenFields";
+
+export const subtaskOrderLabel = {
+  library: "tasks.subtaskOrderLibrary", furthest: "tasks.subtaskOrderFurthest", alphabetical: "tasks.subtaskOrderAlphabetical", custom: "tasks.subtaskOrderCustom",
+} as const satisfies Record<SubtaskOrder, string>;
 
 export function SubtaskOrderSelect({ value, onChange }: { value: SubtaskOrder; onChange: (order: SubtaskOrder) => void }) {
   const { t } = useI18n();
   return (
     <label className="grid gap-1.5 text-xs font-medium">
       {t("tasks.subtaskOrder")}
-      <select className={nativeSelect} value={value} onChange={e => onChange(e.target.value === "custom" ? "custom" : "alphabetical")}>
-        <option value="alphabetical">{t("tasks.subtaskOrderAlphabetical")}</option>
-        <option value="custom">{t("tasks.subtaskOrderCustom")}</option>
+      <select className={nativeSelect} value={value} onChange={e => onChange(SUBTASK_ORDERS.find(order => order === e.target.value) ?? "library")}>
+        {SUBTASK_ORDERS.map(order => <option key={order} value={order}>{t(subtaskOrderLabel[order])}</option>)}
       </select>
     </label>
   );

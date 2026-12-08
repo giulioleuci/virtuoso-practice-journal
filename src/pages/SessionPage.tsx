@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
-import { emptyEntry } from "@/domain/logic/plan";
+import { emptyEntry, members } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { formatDate } from "@/lib/date";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
@@ -69,7 +69,13 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const snap = session.snapshot;
-  const sections = (snap?.segments ?? []).map((s) => ({ id: Number(s.id), label: s.barStart === undefined ? s.label : `${s.label} · ${t("segments.bars", { start: s.barStart, end: s.barEnd! })}` }));
+  const snapSections = (snap?.segments ?? []).map((s) => ({ id: Number(s.id), label: s.barStart === undefined ? s.label : `${s.label} · ${t("segments.bars", { start: s.barStart, end: s.barEnd! })}` }));
+  // A group practiced as one keeps one row, under its first section, named after all of them.
+  const grouped = new Set(session.marks.flatMap((m) => m.with ?? []));
+  const sections = snapSections.filter((s) => !grouped.has(s.id)).map((s) => {
+    const group = session.marks.find((m) => m.segmentId === s.id && m.with?.length);
+    return group ? { ...s, label: members(group).map((id) => snapSections.find((x) => x.id === id)?.label ?? "—").join(" + ") } : s;
+  });
   const layerOptions = getSubjectLayers(subject).map(l => ({ value: l, label: getSubjectLayerLabel(subject, l, t) }));
   const techniqueOptions = (techniques ?? []).filter((x) => x.subjectId === session.subjectId).map((x) => ({ value: x.id, label: x.name }));
   const techName = (tid: number) => techniques?.find((x) => x.id === tid)?.name;

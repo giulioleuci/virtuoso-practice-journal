@@ -661,7 +661,7 @@ export default function Diary() {
               onClick={async () => {
                 const task = confirmUncomplete;
                 if (!task?.id) return;
-                await sessionsService.deleteByTaskAndDate(task.id, task.date);
+                await sessionsService.deleteByTask(task.id);
                 toast.success(t("toast.taskReopened"));
                 setConfirmUncomplete(null);
               }}
