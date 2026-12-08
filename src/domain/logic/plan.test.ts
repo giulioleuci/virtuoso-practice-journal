@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SegmentMark } from "../entities/common";
-import { alignMarks, carryMarksToPlan, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergePairKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
+import { alignMarks, carryMarksToPlan, lastMarkFor, entryFor, entryLabel, followUpTasks, latestMarks, marksFromHistory, marksFromPlan, mergeCandidate, mergeEntries, mergePairKey, orderSubtasks, planFromHistory, restartFrom, sharesSection, splitEntry, syncPlan, tempoProposal } from "./plan";
 import type { Segment } from "../entities/library";
 import { wholePieceReady } from "./tempo";
 import { oneEntryPerSection } from "@/lib/schemas";
@@ -134,8 +134,8 @@ describe("grouped subtasks", () => {
 
   it("merges keeping the first targets and splits back keeping the group's", () => {
     const merged = mergeEntries(q(1, 80, { layers: ["rh"], repetitions: [{ count: 2 }] }), q(2, 60, { with: [3], layers: ["lh"] }));
-    expect(merged).toEqual({ segmentId: 1, with: [2, 3], bpm: 80, noteVal: "quarter", click: undefined, layers: ["rh", "lh"], techniques: [] });
-    expect(splitEntry(merged).map(x => [x.segmentId, x.bpm, x.with])).toEqual([[1, 80, undefined], [2, 80, undefined], [3, 80, undefined]]);
+    expect(merged).toEqual({ segmentId: 1, with: [2, 3], bpm: 60, noteVal: "quarter", click: undefined, layers: ["rh", "lh"], techniques: [] });
+    expect(splitEntry(merged).map(x => [x.segmentId, x.bpm, x.with])).toEqual([[1, 60, undefined], [2, 60, undefined], [3, 60, undefined]]);
   });
 
   it("keeps a group while all its sections stay selected", () => {
@@ -178,5 +178,20 @@ describe("alignMarks", () => {
     const merged = [{ ...e(1, 60), with: [2] }, e(3, 60)];
     const out = alignMarks(merged, [rated(1), rated(2), rated(3)]);
     expect(out.map((m) => [m.segmentId, m.with, m.confidence])).toEqual([[1, [2], undefined], [3, undefined, 3]]);
+  });
+});
+
+describe("lastMarkFor", () => {
+  const m = (segmentId: number, bpm: number, confidence: number, extra = {}) => ({ ...e(segmentId, bpm), noteVal: "quarter" as const, confidence, ...extra });
+  // Oldest first: section 2 was studied alone, then inside 1+2.
+  const latest = [m(2, 50, 2), m(3, 70, 5), m(1, 80, 4, { with: [2] })];
+  it("keeps a subtask's own result", () => {
+    expect(lastMarkFor(latest, { segmentId: 3 })).toBe(latest[1]);
+  });
+  it("gives sections merged later, or the whole piece, their parts' slowest tempo and lowest confidence", () => {
+    expect(lastMarkFor(latest, { segmentId: 1, with: [2, 3] })).toMatchObject({ segmentId: 1, with: [2, 3], bpm: 70, confidence: 4 });
+    expect(lastMarkFor(latest, {})).toMatchObject({ segmentId: undefined, bpm: 70, confidence: 4 });
+    expect(lastMarkFor([m(1, 100, 5), { ...m(2, 60, 3), noteVal: "eighth" as const }], {})).toMatchObject({ bpm: 60, noteVal: "eighth", confidence: 3 });
+    expect(lastMarkFor(latest, { segmentId: 4, with: [5] })).toBeUndefined();
   });
 });

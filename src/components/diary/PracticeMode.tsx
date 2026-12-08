@@ -13,7 +13,7 @@ import { SUBTASK_ORDERS, type SubtaskOrder, type Task } from "@/domain/entities/
 import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
-import { alignMarks, entryFor, entryKey, entryLabel, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { alignMarks, entryKey, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "./SubtaskOrderFields";
 import { toast } from "sonner";
@@ -119,7 +119,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     seededRef.current = planKey;
     update({ marks: marks.map((m) => {
       if (m.bpm !== undefined) return m;
-      const prev = entryFor(lastMarks, m);
+      const prev = lastMarkFor(lastMarks, m);
       // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
       const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
       if (prev?.bpm !== undefined) return { ...m2, bpm: prev.bpm, noteVal: prev.noteVal ?? m.targetNoteVal ?? "quarter" };
@@ -150,7 +150,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   };
 
 
-  const last = lastMarks && entryFor(lastMarks, mark);
+  const last = lastMarks && lastMarkFor(lastMarks, mark);
   const targetGlyph = NOTE_GLYPH[mark.targetNoteVal ?? "quarter"];
 
   const tabClass = "-mb-px min-h-11 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";

@@ -610,7 +610,7 @@ describe("tasksService.mergeSubtasks", () => {
     const add = (date: string, extra = {}) => db.tasks.add({ subjectId, linkType: "item", itemId, title: "Sonata", date, plan: [entry(a, 90, ["rh"]), entry(b, 80, ["lh"]), entry(c, 70)], done: false, createdAt: 1, ...extra }) as Promise<number>;
     const current = await add("2999-01-01"), later = await add("2999-01-02"), studied = await add("2999-01-03"), routine = await add("2999-01-04", { studyRoutineId: 1 });
     await db.sessions.add({ taskId: studied, itemId, date: "2026-10-17", marks: [], createdAt: 1 });
-    const merged = [{ segmentId: a, with: [b], bpm: 90, noteVal: "quarter", layers: ["rh", "lh"], techniques: [] }, entry(c, 70)];
+    const merged = [{ segmentId: a, with: [b], bpm: 80, noteVal: "quarter", layers: ["rh", "lh"], techniques: [] }, entry(c, 70)];
     expect(await tasksService.mergeSubtasks(current, `${a}`, `${b}`)).toEqual(merged);
     expect((await db.tasks.get(later))?.plan).toEqual(merged);
     expect((await db.tasks.get(studied))?.plan).toHaveLength(3);

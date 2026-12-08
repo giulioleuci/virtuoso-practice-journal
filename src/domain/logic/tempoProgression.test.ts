@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { TempoObservation, TempoProgression, TempoProgressionRule } from "../entities/tempoProgression";
 import type { ClickLevel } from "../constants/clickLevels";
-import { capAtTarget, evaluateTempoProgression, initialTempo, planTempoUpdates, resolveTempoContext, targetEvidence, tempoContextKey } from "./tempoProgression";
+import { capAtTarget, evaluateTempoProgression, inheritedStart, initialTempo, planTempoUpdates, resolveTempoContext, targetEvidence, tempoContextKey } from "./tempoProgression";
 import { tempoRuleSchema } from "@/lib/schemas";
 
 const context = { itemId: 9, segmentId: 1, layers: ["RH"], techniques: [1] };
@@ -102,4 +102,12 @@ it("uses the reached tempo without a target and caps large increases with a targ
   config.increase.value = 100_000;
   const target = { bpm: 75, noteVal: "quarter" } as const;
   expect(evaluateTempoProgression(config, state, [performance], performance.date, target).suggestion?.tempo).toEqual(target);
+});
+it("starts merged sections and the whole piece from their sections' slowest tempo and lowest confidence", () => {
+  const part = (id: number, segmentId: number, bpm: number, confidence: number): TempoObservation => ({ ...observation(id, confidence), context: { ...context, segmentId }, mark: { ...observation(id, confidence).mark, segmentId, bpm, noteVal: "quarter" } });
+  const history = [part(1, 1, 60, 5), part(2, 2, 90, 3), part(3, 1, 80, 4), { ...part(4, 7, 40, 1), context: { ...context, itemId: 8, segmentId: 7 } }];
+  const merged = { ...context, with: [2] };
+  expect(inheritedStart(merged, history)?.mark).toMatchObject({ segmentId: 1, with: [2], bpm: 80, noteVal: "quarter", confidence: 3 });
+  expect(inheritedStart({ itemId: 9, layers: [], techniques: [] }, history)?.mark).toMatchObject({ segmentId: undefined, bpm: 80, confidence: 3 });
+  expect(inheritedStart({ ...context, segmentId: 5 }, history)).toBeUndefined();
 });

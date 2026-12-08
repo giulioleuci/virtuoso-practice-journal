@@ -3,7 +3,7 @@ import type { Tempo } from "@/domain/entities/common";
 import type { TempoContext, TempoEvaluation, TempoObservation, TempoOwner, TempoPlanExclusion, TempoPlanUpdate, TempoProgression, TempoProgressionRule, TempoProgressionRef } from "@/domain/entities/tempoProgression";
 import type { TempoOwnerData } from "@/domain/entities/tempoProgression";
 import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
-import { capAtTarget, evaluateInitialProgression, evaluateTempoProgression, initialTempo, planTempoUpdates, targetEvidence, tempoContextKey } from "@/domain/logic/tempoProgression";
+import { capAtTarget, evaluateInitialProgression, evaluateTempoProgression, inheritedStart, initialTempo, planTempoUpdates, targetEvidence, tempoContextKey } from "@/domain/logic/tempoProgression";
 import { bpmSchema, noteValSchema } from "@/lib/schemas";
 import { members } from "@/domain/logic/plan";
 import { dayKey } from "@/lib/date";
@@ -32,7 +32,8 @@ export class TempoProgressionUseCase {
     if (!state) {
       const start = evaluateInitialProgression(rule, context, data.observations, target);
       if (start) return { rule, initial: start.source, working: start.tempo, evaluation: capAtTarget(start.evaluation, start.tempo, target, ladder) };
-      return { rule, initial: initialTempo(context, await tx.history(context), rule.minConfidence) };
+      const history = await tx.history(context);
+      return { rule, initial: initialTempo(context, history, rule.minConfidence) ?? inheritedStart(context, history) };
     }
     const evaluation = capAtTarget(evaluateTempoProgression(rule,state,data.observations,dayKey(new Date(state.startedAt)),target),state.tempo,target,ladder);
     const released = state.click === "none" && (rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes) >= rule.successes;

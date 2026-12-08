@@ -2,7 +2,7 @@ import type { NoteVal, SegmentEntry, SegmentMark } from "../entities/common";
 import type { Session } from "../entities/session";
 import type { SubtaskOrder, Task } from "../entities/task";
 import type { Segment } from "../entities/library";
-import { tempoShortfall } from "./tempo";
+import { normalizedTempo, tempoShortfall } from "./tempo";
 
 export const emptyEntry = (segmentId?: number): SegmentEntry => ({ segmentId, layers: [], techniques: [] });
 
@@ -46,11 +46,42 @@ export function orderSubtasks<E extends EntryRef>(entries: E[], order: SubtaskOr
   if (order === "alphabetical") return [...entries].sort((a, b) => (first(a)?.label ?? "").localeCompare(first(b)?.label ?? "", locale, { numeric: true, sensitivity: "base" }));
   const library = [...entries].sort((a, b) => (first(a)?.position ?? Infinity) - (first(b)?.position ?? Infinity));
   if (order === "library") return library;
-  const gap = (e: E) => { const last = entryFor(latest, e); return last ? tempoShortfall(last) ?? 0 : 1; };
+  const gap = (e: E) => { const last = lastMarkFor(latest, e); return last ? tempoShortfall(last) ?? 0 : 1; };
   return library.sort((a, b) => gap(b) - gap(a));
 }
 
 export const entryFor = <E extends EntryRef>(entries: E[], ref: EntryRef): E | undefined => entries.find((e) => entryKey(e) === entryKey(ref));
+
+const slower = (a: SegmentEntry, b: SegmentEntry): Pick<SegmentEntry, "bpm" | "noteVal"> => {
+  const speed = (e: SegmentEntry) => (e.bpm === undefined || e.noteVal === undefined ? Infinity : normalizedTempo({ bpm: e.bpm, noteVal: e.noteVal }));
+  const pick = speed(b) < speed(a) ? b : a;
+  return { bpm: pick.bpm, noteVal: pick.noteVal };
+};
+
+/** For a subtask with no result of its own: for each section it covers (every section, for the whole piece) the latest result
+ *  covering it alone or in a smaller group, given `results` oldest first. */
+export function partResults<T>(e: EntryRef, results: readonly T[], ref: (r: T) => EntryRef): T[] {
+  const own = members(e);
+  const inside = results.filter((r) => { const m = members(ref(r)); return m.length > 0 && (!own.length || m.every((id) => own.includes(id))); });
+  const ids = own.length ? own : inside.flatMap((r) => members(ref(r)));
+  return [...new Set(ids.flatMap((id) => inside.filter((r) => covers(ref(r), id)).at(-1) ?? []))];
+}
+
+/** One result for `e` from its sections' results: the slowest tempo reached and the lowest confidence. */
+export function inheritMark(e: EntryRef, parts: SegmentMark[]): SegmentMark {
+  const speed = (m: SegmentMark) => (m.bpm === undefined ? Infinity : normalizedTempo({ bpm: m.bpm, noteVal: m.noteVal ?? "quarter" }));
+  const { repetitions: _r, progression: _p, notes: _n, ...slowest } = parts.reduce((a, b) => (speed(b) < speed(a) ? b : a));
+  const confidences = parts.flatMap((m) => m.confidence ?? []);
+  return { ...slowest, segmentId: e.segmentId, with: e.with, confidence: confidences.length ? Math.min(...confidences) : undefined };
+}
+
+/** A subtask's latest result; sections merged into it, or the whole piece, not yet studied as such inherit from their sections. */
+export function lastMarkFor(latest: SegmentMark[], e: EntryRef): SegmentMark | undefined {
+  const own = entryFor(latest, e);
+  if (own) return own;
+  const parts = partResults(e, latest, (m) => m);
+  return parts.length ? inheritMark(e, parts) : undefined;
+}
 
 export const mergePairKey = (a: EntryRef, b: EntryRef) => `${entryKey(a)}|${entryKey(b)}`;
 
@@ -70,9 +101,9 @@ export function mergeCandidate(plan: SegmentEntry[], sections: readonly Segment[
   }
 }
 
-/** One subtask studying `a` and `b` together, keeping `a`'s targets; per-section repetitions and progressions start over. */
+/** One subtask studying `a` and `b` together at the slower of their planned tempos; per-section repetitions and progressions start over. */
 export const mergeEntries = (a: SegmentEntry, b: SegmentEntry): SegmentEntry => ({
-  segmentId: a.segmentId, with: [...members(a), ...members(b)].slice(1), bpm: a.bpm, noteVal: a.noteVal, click: a.click,
+  segmentId: a.segmentId, with: [...members(a), ...members(b)].slice(1), ...slower(a, b), click: a.click,
   layers: [...new Set([...a.layers, ...b.layers])], techniques: [...new Set([...a.techniques, ...b.techniques])],
 });
 
@@ -173,14 +204,14 @@ export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" |
 export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[]): Map<string, SegmentMark> => {
   const latest = new Map<string, SegmentMark>();
   [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
-    .forEach((s) => s.marks.forEach((m) => { if (m.bpm !== undefined) latest.set(entryKey(m), m); }));
+    .forEach((s) => s.marks.forEach((m) => { if (m.bpm !== undefined) { latest.delete(entryKey(m)); latest.set(entryKey(m), m); } })); // oldest first
   return latest;
 };
 
 /** Plan sections restarted from their last reached tempo; sections under a tempo progression keep the engine's tempo. */
 export const planFromHistory = (plan: SegmentEntry[], latest: Map<string, SegmentMark>): SegmentEntry[] =>
   plan.map((e) => {
-    const m = e.progression || e.segmentId === undefined ? undefined : latest.get(entryKey(e));
+    const m = e.progression || e.segmentId === undefined ? undefined : lastMarkFor([...latest.values()], e);
     return m ? { ...e, bpm: m.bpm, noteVal: m.noteVal ?? e.noteVal } : e;
   });
 

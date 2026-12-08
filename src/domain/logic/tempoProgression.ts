@@ -6,7 +6,7 @@ import { BPM_MAX, BPM_MIN, NOTE_VALUES } from "../constants/noteValues";
 import type { ClickLevel } from "../constants/clickLevels";
 import { clickRank, stepClick } from "./click";
 import { compareTempos, convertTempo, stepTempo } from "./tempo";
-import { entryKey } from "./plan";
+import { entryKey, inheritMark, partResults } from "./plan";
 
 // A group appends its sections, so keys stored before groups existed stay valid.
 export const tempoContextKey = (c: TempoContext): string => JSON.stringify([c.itemId, c.segmentId ?? null, [...new Set(c.layers)].sort(), [...new Set(c.techniques)].sort((a,b) => a-b), ...(c.with?.length ? [[...c.with].sort((a,b) => a-b)] : [])]);
@@ -22,6 +22,15 @@ const validTempo = (bpm: number | undefined, noteVal: unknown): boolean => Numbe
 const qualified = (o: TempoObservation, context: TempoContext, confidence: number): boolean => tempoContextKey(o.context) === tempoContextKey(context) && validTempo(o.mark.bpm, o.mark.noteVal) && Number.isInteger(o.mark.confidence) && o.mark.confidence! >= confidence && o.mark.confidence! <= 5;
 const ordered = (observations: readonly TempoObservation[]): TempoObservation[] => [...observations].sort((a,b) => a.date.localeCompare(b.date) || a.createdAt-b.createdAt || a.sessionId-b.sessionId);
 export const initialTempo = (context: TempoContext, observations: readonly TempoObservation[], minConfidence: number): TempoObservation | undefined => ordered(observations).filter(o => qualified(o, context, minConfidence)).at(-1);
+/** Sections merged into one subtask, or the whole piece, with no result of their own start from their sections' latest results:
+ *  the slowest tempo reached, at the lowest confidence. */
+export function inheritedStart(context: TempoContext, observations: readonly TempoObservation[]): TempoObservation | undefined {
+  const own = tempoContextKey(context);
+  const parts = partResults(context, ordered(observations).filter(o => o.context.itemId === context.itemId && tempoContextKey(o.context) !== own && validTempo(o.mark.bpm, o.mark.noteVal)), o => o.context);
+  if (!parts.length) return undefined;
+  const mark = inheritMark(context, parts.map(o => o.mark));
+  return { ...(parts.find(o => o.mark.bpm === mark.bpm && o.mark.noteVal === mark.noteVal) ?? parts[0]), context, mark };
+}
 export const targetEvidence = (state: TempoProgression, observations: readonly TempoObservation[], target: Tempo): TempoObservation | undefined => ordered(observations).filter(o => o.mark.progression?.id === state.id && qualified(o, state.context, o.mark.progression.minConfidence) && compareTempos(o.mark as Tempo, target) >= 0).at(-1);
 
 export function evaluateTempoProgression(rule: TempoProgressionRule, state: TempoProgression, observations: readonly TempoObservation[], cycleStartDate: string, target?: Tempo): TempoEvaluation {
@@ -31,7 +40,7 @@ export function evaluateTempoProgression(rule: TempoProgressionRule, state: Temp
 
 export function evaluateInitialProgression(rule: TempoProgressionRule, context: TempoContext, observations: readonly TempoObservation[], target?: Tempo) {
   const untracked = observations.filter(o => !o.mark.progression);
-  const source = initialTempo(context, untracked, rule.minConfidence);
+  const source = initialTempo(context, untracked, rule.minConfidence) ?? inheritedStart(context, observations);
   if (!source) return undefined;
   const tempo = { bpm: source.mark.bpm!, noteVal: source.mark.noteVal! };
   // A confident performance is evidence at the starting tempo even when the plan aimed higher.

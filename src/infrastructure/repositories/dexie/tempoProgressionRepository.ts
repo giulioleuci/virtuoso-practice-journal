@@ -3,7 +3,7 @@ import type { SegmentEntry } from "@/domain/entities/common";
 import type { TempoContext, TempoObservation, TempoOwner, TempoOwnerData, TempoProgression, TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import type { Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
-import { planTempoUpdates, resolveTempoContext, tempoContextKey } from "@/domain/logic/tempoProgression";
+import { planTempoUpdates, resolveTempoContext } from "@/domain/logic/tempoProgression";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { members, planSegmentIds } from "@/domain/logic/plan";
 import { dayKey } from "@/lib/date";
@@ -45,7 +45,8 @@ async function history(context: TempoContext): Promise<TempoObservation[]> {
     ...(tasks.length ? await db.sessions.where("taskId").anyOf(tasks.map(t => t.id!)).toArray() : []),
     ...(segments.length ? await db.sessions.where("tempoSegmentIds").anyOf(segments.map(s => s.id)).toArray() : []),
   ].map(s => [s.id,s])).values()];
-  return (await observations(sessions,tasks)).filter(o => tempoContextKey(o.context) === tempoContextKey(context));
+  // Every result on the item, not only the context's: a merged subtask or the whole piece starts from its sections' results.
+  return (await observations(sessions,tasks)).filter(o => o.context.itemId === context.itemId);
 }
 const tx = {
   read, history,
