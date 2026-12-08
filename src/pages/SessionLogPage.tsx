@@ -35,7 +35,7 @@ import { MarksEditor } from "@/components/diary/MarksEditor";
 import { ClipDrafts } from "@/components/diary/Recorder";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
-import { MergeHint, WholePieceHint } from "@/components/diary/WholePieceHint";
+import { PieceHints } from "@/components/diary/WholePieceHint";
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { QuestionSectionSelect } from "@/components/library/ItemHelpSheet";
@@ -232,10 +232,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           </button>
         )}
         <form onSubmit={save} className={`${panel} min-w-0`}>
-          {item && item.kind !== "theory" && <>
-            <WholePieceHint task={task} item={item} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />
-            <MergeHint task={task} item={item} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />
-          </>}
+          <PieceHints taskId={task.id} onApplied={(plan) => { if (!draftHasContent(draft)) changeMarks(marksFromPlan(plan)); }} />
           {(item ? item.kind !== "theory" : !isTheory) && <div className="mb-5"><BpmSuggestion task={task} onInitialized={(state,reference) => {
             changeMarks(latestMarks.current.map(mark => {
               const context = resolveTempoContext(task,mark,sections ?? []);

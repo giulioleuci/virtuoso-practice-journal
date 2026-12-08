@@ -131,6 +131,20 @@ it("joining sections in a series day proposes it for the following days and save
   await waitFor(async () => expect((await db.tasks.get(later))?.plan).toEqual([{ segmentId: segmentIds[0], with: [segmentIds[1]], layers: [], techniques: [] }]));
 });
 
+it("removing every section of a series day proposes the whole piece for the following days too", async () => {
+  const plan = segmentIds.map(segmentId => ({ segmentId, layers: [], techniques: [] }));
+  const task = { subjectId, itemId, linkType: "item" as const, title: "Ballata", date: "2999-10-20", plan, done: false, createdAt: 1 };
+  const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
+  const child = await db.tasks.add({ ...task, date: "2999-10-21", recurrenceTaskId: root });
+  const later = await db.tasks.add({ ...task, date: "2999-10-22", recurrenceTaskId: root });
+  show(`/tasks/edit/${child}`);
+  for (const label of ["A", "B"]) fireEvent.click(await screen.findByRole("button", { name: t("common.removeItem", { label }) }));
+  expect(await screen.findByRole("checkbox", { name: t("reps.applySeries") })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
+  await waitFor(async () => expect((await db.tasks.get(later))?.plan.map(entry => entry.segmentId)).toEqual([undefined]));
+  expect((await db.tasks.get(child))?.customized).toBeUndefined();
+});
+
 it("says that editing one day of a series leaves the other days alone", async () => {
   const first = await db.tasks.add({ subjectId, title: "Scale", date: "2026-10-20", plan: [], done: false, createdAt: 1, recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-10-20", occurrences: 3 } } as never);
   const id = await db.tasks.add({ subjectId, title: "Scale", date: "2026-10-21", plan: [], done: false, createdAt: 1, recurrenceTaskId: first } as never);

@@ -310,3 +310,20 @@ it("starts planned fragments at zero and keeps independent counts and modifiers 
     expect.objectContaining({ fragment: "Final leap", count: 1, bpm: 62, modifiers: ["Slow"] }),
   ]);
 });
+
+it("offers the whole piece before practicing once every section holds its target, and practices it whole", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  await db.delete(); await db.open();
+  await db.library.add({ id: 1, title: "Melancolia", subjectId: 1, kind: "piece", targetBpm: 70, noteVal: "eighth", createdAt: 1 });
+  await db.segments.bulkAdd([1, 2].map(id => ({ id, itemId: 1, label: `Section ${id}`, position: id, layers: [], createdAt: 1 })));
+  const plan = [1, 2].map(segmentId => ({ segmentId, bpm: 70, noteVal: "eighth" as const, layers: [], techniques: [] }));
+  const task: Task = { id: 1, title: "Melancolia", subjectId: 1, itemId: 1, date: today(), plan, done: false, createdAt: 1 };
+  await db.tasks.add(task);
+  await db.sessions.add({ itemId: 1, date: "2000-01-01", marks: plan.map(entry => ({ ...entry, targetBpm: 70, targetNoteVal: "eighth" as const, confidence: 4 })), createdAt: 1 });
+  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
+  fireEvent.click(await screen.findByRole("button", { name: t("wholeHint.apply") }, { timeout: 8000 }));
+  await waitFor(async () => expect((await db.tasks.get(1))!.plan.map(entry => entry.segmentId)).toEqual([undefined]));
+  await waitFor(() => expect(screen.queryByRole("button", { name: t("wholeHint.apply") })).not.toBeInTheDocument());
+  expect(screen.queryByRole("list", { name: t("practice.segmentsLabel") })).not.toBeInTheDocument();
+}, 15000);

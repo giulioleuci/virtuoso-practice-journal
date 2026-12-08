@@ -1,3 +1,4 @@
+import { PieceHints } from "@/components/diary/WholePieceHint";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
@@ -181,12 +182,14 @@ function EditTaskForm({ task }: { task: Task }) {
             itemId={itemId}
             setItemId={setItemId}
             segmentIds={segmentIds}
-            setSegmentIds={setSegmentIds}
+            // Which sections are practiced is a series decision too: changing them proposes it for the following activities.
+            setSegmentIds={ids => { if (series) setRepeatInSeries(true); setSegmentIds(ids); }}
             collectionId={collectionId}
             setCollectionId={setCollectionId}
           />
         </div>
 
+        {task.itemId !== undefined && <PieceHints taskId={task.id} className="mt-6" onApplied={next => { setSegmentIds(planSegmentIds(next)); setPlan(next); }} />}
         {plan.length > 0 && (
           <div className={sectionCls}>
             {/* Practicing sections together is a series decision: joining or splitting proposes it for the following activities too. */}

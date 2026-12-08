@@ -20,6 +20,7 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from "react-rout
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PracticeMode } from "@/components/diary/PracticeMode";
+import { PieceHints } from "@/components/diary/WholePieceHint";
 import { Tuner } from "@/components/diary/Tuner";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
@@ -369,6 +370,7 @@ export default function Diary() {
                                 </div>
                                 {task.executionNotes && <p className="line-clamp-2 text-xs italic text-muted-foreground">{task.executionNotes}</p>}
                                 {!task.done && task.itemId && <LastSessionStrip task={task} compact />}
+                                {!task.done && task.itemId && <PieceHints taskId={task.id} className="mt-2" />}
                                 {task.itemId && answeredItemIds.has(task.itemId) && (
                                   <button
                                     onClick={() => setAnswersFor({ itemId: task.itemId!, title: task.title })}

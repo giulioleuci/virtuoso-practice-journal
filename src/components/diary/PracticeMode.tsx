@@ -1,3 +1,4 @@
+import { PieceHints } from "@/components/diary/WholePieceHint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogPortal, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +19,7 @@ import { subtaskOrderLabel } from "./SubtaskOrderFields";
 import { toast } from "sonner";
 import { useProfile, useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
-import { taskDraftScope } from "@/lib/sessionDrafts";
+import { draftHasContent, taskDraftScope } from "@/lib/sessionDrafts";
 import { useI18n } from "@/lib/i18n";
 import { today } from "@/lib/date";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
@@ -198,6 +199,8 @@ export function PracticeMode({ task, onClose: closeOverlay, onFinish, onShowAnsw
             <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" onClick={onClose} aria-label={t("practice.close")}><X /></Button>
           </div>
         </div>
+
+        <PieceHints taskId={task.id} className="" onApplied={(plan) => { if (!draftHasContent(draft)) { setMarks(marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined }))); go(0); } }} />
 
         {(marks.length > 1 || !!sectionName) && (
           <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
