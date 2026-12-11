@@ -15,7 +15,7 @@ import { computeStreakFromSessions } from "@/lib/domain/streak";
 import { sortDiaryTasks, type DiaryTaskOrder } from "@/lib/domain/taskOrder";
 import { planTempoLabel, sessionLabel } from "@/lib/format";
 import { subjectColorCss } from "@/lib/subjectColors";
-import { CompleteIcon, PlayIcon, CarryOverIcon, CloseIcon, ResetIcon, HideIcon, LessonIcon, ArrowRightIcon, SessionIcon, MetronomeIcon } from "@/lib/icons";
+import { CompleteIcon, PlayIcon, CarryOverIcon, ResetIcon, HideIcon, ArrowRightIcon, SessionIcon, MetronomeIcon } from "@/lib/icons";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -26,7 +26,7 @@ import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
-import { Archive, CalendarPlus, Check, CheckSquare, MessageSquareQuote, Pencil, Trash2, AudioLines } from "lucide-react";
+import { Check, ClipboardList, CheckSquare, MessageSquareQuote, Pencil, Trash2, AudioLines } from "lucide-react";
 import { SessionFAB } from "@/components/diary/SessionFAB";
 import { CompletionBar } from "@/components/diary/CompletionBar";
 import { WeekStrip } from "@/components/diary/WeekStrip";
@@ -244,7 +244,7 @@ export default function Diary() {
           )}
           {pendingCount > 0 && (
             <Link to="/lessons/assignments" className="flex items-center gap-3 rounded-lg bg-warning-subtle px-3 py-3 text-sm font-medium text-warning hover:underline underline-offset-4">
-              <LessonIcon className="h-4 w-4 shrink-0" />
+              <ClipboardList className="h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1 tabular-nums">{t("diary.homework", { count: pendingCount })}</span>
               <ArrowRightIcon className="h-4 w-4 shrink-0" />
             </Link>
@@ -472,7 +472,7 @@ export default function Diary() {
                                 toast(t("toast.ignored"));
                               }}
                             >
-                              <CloseIcon />
+                              <HideIcon />
                             </Button>
                           </li>
                         );
@@ -576,10 +576,10 @@ export default function Diary() {
               <Check />{t("diary.bulkComplete")}
             </Button>
             <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk(async (items) => { for (const x of items) if (!x.done) await tasksService.update(x.id!, { date: tomorrow }); }, "diary.bulkMoved")}>
-              <CalendarPlus />{t("diary.bulkTomorrow")}
+              <CarryOverIcon />{t("diary.bulkTomorrow")}
             </Button>
             <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk(async (items) => { for (const x of items) await tasksService.skip(x.id!); }, "toast.ignored")}>
-              <Archive />{t("diary.bulkArchive")}
+              <HideIcon />{t("diary.bulkArchive")}
             </Button>
             <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" disabled={bulkBusy || !picked.length} onClick={() => setConfirmBulkDelete(true)}>
               <Trash2 />{t("common.delete")}

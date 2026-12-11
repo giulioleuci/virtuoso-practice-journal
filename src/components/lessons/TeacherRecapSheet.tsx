@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, HelpCircle, MessageSquareQuote, ChevronRight } from "lucide-react";
+import { CheckCircle2, MessageCircleQuestion, MessageSquareQuote, ChevronRight } from "lucide-react";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -191,7 +191,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                     {r.resolved ? (
                                       <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                                     ) : (
-                                      <HelpCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                                      <MessageCircleQuestion className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                     )}
                                     <div className="min-w-0 flex-1">
                                       {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <p className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</p>}

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
-import { ChevronRight, HelpCircle, Plus, Wand2 } from "lucide-react";
+import { ChevronRight, MessageCircleQuestion, Plus, ClipboardList } from "lucide-react";
 import { useActiveTasks, useAssignments, useOpenHelpRequestCount } from "@/presentation/hooks/useEntities";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
@@ -36,7 +36,7 @@ export default function Lessons() {
         title={t("nav.lessons")}
         actions={<>
           <Button variant="outline" onClick={() => openRecap()}>
-            <HelpCircle /> {t("lessons.recap")}
+            <MessageCircleQuestion /> {t("lessons.recap")}
             {openHelpCount ? <span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openHelpCount}</span> : null}
           </Button>
           <Button variant="outline" onClick={() => openRec()}><Plus /> {t("lessons.addRecurrence")}</Button>
@@ -45,7 +45,7 @@ export default function Lessons() {
 
       {pending > 0 && (
         <Link to="/lessons/assignments" className="mb-5 flex items-center gap-3 border-y border-primary/30 py-3 text-sm font-medium text-primary hover:bg-primary/5">
-          <Wand2 className="h-4 w-4 shrink-0" />
+          <ClipboardList className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1 break-words">{t("lessons.assignments", { count: pending })}</span>
           <ChevronRight className="h-4 w-4 shrink-0" />
         </Link>

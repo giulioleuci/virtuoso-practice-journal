@@ -10,7 +10,7 @@ import { helpRequestsService, lessonsService } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { HomeworkInput } from "@/components/lessons/HomeworkInput";
-import { CalendarClock, NotebookPen, HelpCircle, X } from "lucide-react";
+import { CalendarClock, NotebookPen, MessageCircleQuestion, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
@@ -84,7 +84,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
           <div className="space-y-2">
             <h3 className="text-xs font-semibold">{t("lessons.questionsShort")}</h3>
             {!questions.length ? <p className="text-xs text-muted-foreground">{t("recap.noOpenQuestions")}</p> : <ul className="space-y-1">{questions.map(question => <li key={question.id}><label className="flex min-h-11 items-start gap-3 py-2 text-sm"><Checkbox className="mt-0.5" checked={false} disabled={resolvingIds.includes(question.id)} onCheckedChange={() => resolve(question.id)} aria-label={t("lessons.resolveQuestion", { question: question.question })} /><span className="break-words">{question.question}</span></label></li>)}</ul>}
-            <Button variant="ghost" size="sm" className="min-h-11" onClick={onQuestions}><HelpCircle />{t("lessons.questionsShort")}</Button>
+            <Button variant="ghost" size="sm" className="min-h-11" onClick={onQuestions}><MessageCircleQuestion />{t("lessons.questionsShort")}</Button>
           </div>
         </div>
       </details>

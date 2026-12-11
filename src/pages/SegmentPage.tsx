@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Play } from "lucide-react";
+import { ChevronLeft, ListPlus } from "lucide-react";
 import { today } from "@/lib/date";
 import { tempoLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -35,7 +35,7 @@ export default function SegmentPage() {
 
         actions={
           <Button onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId, itemTitle: item.title, itemSubjectId: item.subjectId, segmentIds: [segmentId] } } })}>
-            <Play />{t("library.practiceThis")}
+            <ListPlus />{t("library.practiceThis")}
           </Button>
         }
       />

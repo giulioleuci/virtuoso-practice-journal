@@ -1,11 +1,9 @@
 import {
   createLucideIcon,
-  X,
   Check,
   Play,
   RotateCcw,
   ArrowRightCircle,
-  GraduationCap,
   ArrowRight,
   EyeOff,
   TrendingUp,
@@ -13,12 +11,10 @@ import {
 } from "lucide-react";
 
 export {
-  X as CloseIcon,
   Check as CompleteIcon,
   Play as PlayIcon,
   RotateCcw as ResetIcon,
   ArrowRightCircle as CarryOverIcon,
-  GraduationCap as LessonIcon,
   ArrowRight as ArrowRightIcon,
   EyeOff as HideIcon,
   TrendingUp as TrendIcon,

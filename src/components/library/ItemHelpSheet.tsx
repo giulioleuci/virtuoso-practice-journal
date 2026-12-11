@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { HelpCircle, MessageSquareQuote, Plus, X, CheckCircle2 } from "lucide-react";
+import { MessageCircleQuestion, MessageSquareQuote, Plus, X, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useI18n } from "@/lib/i18n";
@@ -116,7 +116,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                         {r.resolved ? (
                           <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                         ) : (
-                          <HelpCircle className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+                          <MessageCircleQuestion className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
                         )}
                         <span className="flex-1 min-w-0">
                           {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <span className="block text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</span>}

@@ -9,7 +9,7 @@ import { lessonsService, tasksService } from "@/lib/services";
 import { addDays, dayKey, formatDate, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Plus, X, ArrowLeft, Link2 } from "lucide-react";
+import { Plus, X, ChevronLeft, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { SubjectDot } from "@/components/shared/SubjectDot";
 import { cn } from "@/lib/utils";
@@ -121,7 +121,7 @@ export default function Assignments() {
   return (
     <div className="pb-24">
       <Link to="/lessons" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ArrowLeft className="h-4 w-4" /> {t("common.back")}
+        <ChevronLeft className="h-4 w-4" /> {t("common.back")}
       </Link>
       <PageHeader title={t("assignments.title")}  />
 

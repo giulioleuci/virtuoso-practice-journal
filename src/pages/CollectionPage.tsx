@@ -1,7 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ChevronLeft, Pencil, Play, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, Pencil, ListPlus, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import type { CollectionItem } from "@/domain/entities/collection";
 import { collectionLinkInputSchema } from "@/lib/schemas";
@@ -120,7 +120,7 @@ export default function CollectionPage() {
 
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <section className="mb-10">
-        <SectionHeader className="flex-wrap gap-3" title={t("collection.items")} action={included.length > 0 && <Button onClick={study}><Play />{t("collection.study")}</Button>} />
+        <SectionHeader className="flex-wrap gap-3" title={t("collection.items")} action={included.length > 0 && <Button onClick={study}><ListPlus />{t("collection.study")}</Button>} />
         {included.length === 0 ? (
           <p className="border-t border-border py-6 text-sm text-muted-foreground">{t("collection.emptyItems")}</p>
         ) : (

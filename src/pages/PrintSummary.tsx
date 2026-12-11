@@ -3,7 +3,7 @@ import { entryKey, members } from "@/domain/logic/plan";
 import type { Tempo } from "@/domain/entities/common";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ChevronLeft, Printer } from "lucide-react";
 import { useLibrary, useAssignments, useLessons, useProfile, useSegments, useSessionsInRange, useSubjects } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
 import { addDays, dayKey, formatDate, parseDayKey } from "@/lib/date";
@@ -169,7 +169,7 @@ export default function PrintSummary() {
       <div className="no-print mb-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <Link to="/history" className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground min-h-[44px]">
-            <ArrowLeft className="h-4 w-4" /> {t("common.back")}
+            <ChevronLeft className="h-4 w-4" /> {t("common.back")}
           </Link>
           <button
             type="button"

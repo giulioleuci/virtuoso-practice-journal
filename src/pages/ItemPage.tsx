@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ChevronLeft, History, Pencil, Play } from "lucide-react";
+import { ChevronLeft, History, Pencil, ListPlus } from "lucide-react";
 import type { Session } from "@/domain/entities/session";
 import { meanConfidence, topBpm } from "@/domain/logic/sessionMetrics";
 import { sessionLabel, tempoLabel } from "@/lib/format";
@@ -76,7 +76,7 @@ export default function ItemPage() {
     </ul>
   );
 
-  const studyBtn = <Button onClick={() => study()}><Play />{t("library.practiceThis")}</Button>;
+  const studyBtn = <Button onClick={() => study()}><ListPlus />{t("library.practiceThis")}</Button>;
 
   return (
     <div className="pb-24">
@@ -166,7 +166,7 @@ export default function ItemPage() {
                     </div>
                   </div>
                   <Button asChild size="icon" variant="ghost" className="h-11 w-11 shrink-0"><Link to={`/library/item/${itemId}/segment/${s.id}`} aria-label={`${t("item.segmentHistory")}: ${s.label}`} title={t("item.segmentHistory")}><History /></Link></Button>
-                  <Button size="icon" variant="outline" className="h-11 w-11 shrink-0" onClick={() => study([s.id])} aria-label={`${t("library.practiceThis")}: ${s.label}`} title={t("library.practiceThis")}><Play /></Button>
+                  <Button size="icon" variant="outline" className="h-11 w-11 shrink-0" onClick={() => study([s.id])} aria-label={`${t("library.practiceThis")}: ${s.label}`} title={t("library.practiceThis")}><ListPlus /></Button>
                 </li>
               ))}
             </ul>
@@ -177,7 +177,7 @@ export default function ItemPage() {
       {tab === "sessions" && (
         <section>
           <SectionHeader title={t("item.pathTitle")} action={studyBtn} />
-          {sorted.length ? sessionRows(sorted) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} cta={{ label: t("library.practiceThis"), icon: Play, onClick: () => study() }} />}
+          {sorted.length ? sessionRows(sorted) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} cta={{ label: t("library.practiceThis"), icon: ListPlus, onClick: () => study() }} />}
         </section>
       )}
 

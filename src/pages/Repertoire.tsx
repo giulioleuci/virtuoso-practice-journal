@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CalendarDays, ChevronLeft, MoreVertical, Music4, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Flag, ChevronLeft, MoreVertical, BookmarkCheck, Pencil, ListPlus, Plus, Trash2 } from "lucide-react";
 import { usePerformanceEvents, usePerformanceLinks, useRepertoire } from "@/presentation/hooks/useEntities";
 import { useReadiness } from "@/presentation/hooks/useReadiness";
 import type { LibraryItem } from "@/domain/entities/library";
@@ -104,7 +104,7 @@ export default function Repertoire() {
 
       {tab === "repertoire" && (
         sortedItems.length === 0 && !!items?.length ? <EmptyState title={t("common.noResults")} /> : sortedItems.length === 0 ? (
-          <EmptyState icon={Music4} title={t("repertoire.emptyTitle")} hint={t("repertoire.emptyBody")} />
+          <EmptyState icon={BookmarkCheck} title={t("repertoire.emptyTitle")} hint={t("repertoire.emptyBody")} />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {sortedItems.map((item) => {
@@ -131,7 +131,7 @@ export default function Repertoire() {
                   </div>
 
                   <Button asChild size="sm" variant="outline" className="min-h-11">
-                    <Link to="/tasks/new" state={{ date: todayKey, prefill: { itemId: item.id, itemTitle: item.title, itemSubjectId: item.subjectId } }}><Play />{t("library.practiceThis")}</Link>
+                    <Link to="/tasks/new" state={{ date: todayKey, prefill: { itemId: item.id, itemTitle: item.title, itemSubjectId: item.subjectId } }}><ListPlus />{t("library.practiceThis")}</Link>
                   </Button>
 
                   <p className="text-xs tabular-nums text-muted-foreground">
@@ -146,7 +146,7 @@ export default function Repertoire() {
 
       {tab === "performances" && (
         sortedEvents.length === 0 && !!events?.length ? <EmptyState title={t("common.noResults")} /> : sortedEvents.length === 0 ? (
-          <EmptyState icon={CalendarDays} title={t("performances.emptyTitle")} hint={t("performances.emptyBody")} cta={{ label: t("performances.new"), onClick: () => setEventSheet({ open: true, event: null }) }} />
+          <EmptyState icon={Flag} title={t("performances.emptyTitle")} hint={t("performances.emptyBody")} cta={{ label: t("performances.new"), onClick: () => setEventSheet({ open: true, event: null }) }} />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {sortedEvents.map((event) => {

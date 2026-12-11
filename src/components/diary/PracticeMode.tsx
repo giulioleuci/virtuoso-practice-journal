@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, Volume2, VolumeX, MessageSquareQuote, CircleHelp, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText } from "lucide-react";
+import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
@@ -225,7 +225,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
-              {task.itemId !== undefined && <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setAsking(true)} aria-label={t("practice.askTeacher")}><CircleHelp /></Button>}
+              {task.itemId !== undefined && <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setAsking(true)} aria-label={t("practice.askTeacher")}><MessageCircleQuestion /></Button>}
             </div>
             {skipTempo ? (
               <Button type="button" variant="secondary" className="min-h-11 whitespace-normal" aria-pressed onClick={toggleSkipTempo}><TimerOff />{t("practice.skipTempo")}</Button>

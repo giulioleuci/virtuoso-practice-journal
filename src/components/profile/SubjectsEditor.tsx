@@ -26,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Plus, Trash2, ChevronRight, MoreHorizontal, Pencil, Check } from "lucide-react";
+import { ChevronLeft, Plus, Trash2, ChevronRight, MoreVertical, Pencil, Check } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ export function SubjectsEditor() {
             onClick={back}
             className="mb-4 min-h-11 max-w-full justify-start whitespace-normal px-0 text-left text-muted-foreground"
           >
-            <ArrowLeft className="mr-2 h-4 w-4 shrink-0" aria-hidden />
+            <ChevronLeft className="mr-2 h-4 w-4 shrink-0" aria-hidden />
             {t("nav.studySetup")}
           </Button>
           {subject ? (
@@ -313,7 +313,7 @@ function OptionRow({
                 className="h-11 w-11 shrink-0"
                 aria-label={`${t("common.more")}: ${label}`}
               >
-                <MoreHorizontal className="h-5 w-5" />
+                <MoreVertical className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -385,7 +385,7 @@ function SubjectDetail({
                 className="h-11 w-11"
                 aria-label={t("subjects.actions")}
               >
-                <MoreHorizontal className="h-5 w-5" />
+                <MoreVertical className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

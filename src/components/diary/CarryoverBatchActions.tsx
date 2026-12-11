@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { tasksService } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Archive, CalendarPlus } from "lucide-react";
+import { CarryOverIcon, HideIcon } from "@/lib/icons";
 import { toast } from "sonner";
 
 export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectionChange }: {
@@ -46,10 +46,10 @@ export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectio
       </label>
       {!!selected.length && <div className="flex flex-wrap gap-2">
         <Button size="sm" className="max-sm:min-h-11" disabled={busy} onClick={() => apply(false)}>
-          <CalendarPlus className="mr-2 h-4 w-4" />{t("diary.moveSelected", { count: selected.length })}
+          <CarryOverIcon className="mr-2 h-4 w-4" />{t("diary.moveSelected", { count: selected.length })}
         </Button>
         <Button size="sm" variant="outline" className="max-sm:min-h-11" disabled={busy} onClick={() => apply(true)}>
-          <Archive className="mr-2 h-4 w-4" />{t("diary.archiveSelected")}
+          <HideIcon className="mr-2 h-4 w-4" />{t("diary.archiveSelected")}
         </Button>
       </div>}
     </div>

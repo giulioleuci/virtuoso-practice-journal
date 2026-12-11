@@ -1,7 +1,7 @@
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useQuestionSections } from "@/presentation/hooks/useEntities";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { MessageSquareQuote, BookOpen } from "lucide-react";
+import { MessageSquareQuote, BookMarked } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
@@ -54,7 +54,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
       >
         <SheetHeader className="px-4 pt-6 text-left">
           <div className="text-xs text-muted-foreground inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
-            <BookOpen className="h-3.5 w-3.5" />
+            <BookMarked className="h-3.5 w-3.5" />
             {label}
           </div>
           <SheetTitle className="font-serif text-2xl">{t("teacherAnswers.title")}</SheetTitle>

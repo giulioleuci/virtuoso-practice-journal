@@ -2,7 +2,7 @@ import { TempoProgressionFields } from "./TempoProgressionFields";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Link2, ListChecks, Minus, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Link2, CheckSquare, Minus, MoreVertical, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import type { LibraryItem } from "@/domain/entities/library";
 import type { SubtaskOrder } from "@/domain/entities/task";
@@ -284,7 +284,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
                     <Button type="button" size="icon" variant="ghost" className="h-11 w-11 aria-disabled:opacity-50" aria-disabled={i === 0} aria-label={`${t("segments.moveUp")}: ${g.name}`} onClick={() => i > 0 && moveGroup(g.id, -1)}><ArrowUp /></Button>
                     <Button type="button" size="icon" variant="ghost" className="h-11 w-11 aria-disabled:opacity-50" aria-disabled={i === groups.length - 1} aria-label={`${t("segments.moveDown")}: ${g.name}`} onClick={() => i < groups.length - 1 && moveGroup(g.id, 1)}><ArrowDown /></Button>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={t("routine.moreActions")}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={t("routine.moreActions")}><MoreVertical /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuCheckboxItem checked={!!g.combine} onCheckedChange={(on) => setGroups((prev) => prev.map((x) => (x.id === g.id ? { ...x, combine: on } : x)))}>{t("routine.combineGroup")}</DropdownMenuCheckboxItem>
                         <DropdownMenuItem disabled={!g.pool.length} onSelect={() => setGroups((prev) => prev.map((x) => (x.id === g.id ? { ...x, pool: [] } : x)))}>{t("routine.clearGroup")}</DropdownMenuItem>
@@ -446,7 +446,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant={onlySelected ? "secondary" : "outline"} aria-pressed={onlySelected} onClick={() => { if (!onlySelected) pin(); setOnlySelected(v => !v); pager.reset(); }}><Check />{t("routine.onlySelected")}</Button>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" disabled={!active || !rows.length}><ListChecks />{t("common.select")}<ChevronDown /></Button></DropdownMenuTrigger>
+                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" disabled={!active || !rows.length}><CheckSquare />{t("common.select")}<ChevronDown /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => active && setEntries(active.id, rows.map((r) => r.entry), true)}>{t("routine.selectVisible", { n: rows.length })}</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => active && setEntries(active.id, rows.map((r) => r.entry), false)}>{t("routine.clearVisible")}</DropdownMenuItem>

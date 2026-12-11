@@ -6,7 +6,7 @@ import type { CollectionKind } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
-import { Plus, Pencil, Trash2, ChevronLeft, FolderOpen, Music2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronLeft, FolderOpen, BookMarked } from "lucide-react";
 import { collectionsService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -122,10 +122,10 @@ export default function Collections() {
                 <Link to={`/library/collections/${c.id}`} className="block break-words font-serif text-xl font-semibold leading-tight hover:underline underline-offset-4">{c.name}</Link>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
                   {(c.composer || c.catalog) && <span className="italic">{[c.composer, c.catalog, c.edition].filter(Boolean).join(" · ")}</span>}
-                  <span className="inline-flex items-center gap-1"><Music2 className="h-3 w-3" /> {t("collections.materialCount", { count: countFor(c.id) })}</span>
+                  <span className="inline-flex items-center gap-1"><BookMarked className="h-3 w-3" /> {t("collections.materialCount", { count: countFor(c.id) })}</span>
                 </div>
               </div>
-              <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/collections/${c.id}`}><Music2 />{t("collection.manage")}</Link></Button>
+              <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/collections/${c.id}`}><FolderOpen />{t("collection.manage")}</Link></Button>
               <Button size="icon" variant="ghost" className="h-11 w-11" onClick={() => openEdit(c)} aria-label={`${t("common.edit")} ${c.name}`}><Pencil /></Button>
               <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" onClick={() => deleteCollection(c)} aria-label={`${t("common.delete")} ${c.name}`}><Trash2 /></Button>
             </li>

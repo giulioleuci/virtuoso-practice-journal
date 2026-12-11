@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HelpCircle, FileText } from "lucide-react";
+import { MessageCircleQuestion, FileText } from "lucide-react";
 import { useLibrary, useHelpRequests } from "@/presentation/hooks/useEntities";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useI18n } from "@/lib/i18n";
@@ -29,7 +29,7 @@ export function LessonExtraActions({ subjectId }: Props) {
     <>
       <div className="flex flex-wrap items-center gap-x-5">
         <button onClick={() => setRecapOpen(true)} className={link}>
-          <HelpCircle className="h-4 w-4" /> {t("lessons.questionsShort")}
+          <MessageCircleQuestion className="h-4 w-4" /> {t("lessons.questionsShort")}
           {openCount > 0 && (
             <span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openCount}</span>
           )}

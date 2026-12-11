@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { today } from "@/lib/date";
-import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, Play, Star, BookmarkCheck } from "lucide-react";
+import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, ListPlus, Star, BookmarkCheck } from "lucide-react";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { repertoireService } from "@/lib/services";
 
@@ -180,7 +180,7 @@ export default function Library() {
             aria-label={`${t("library.practiceThis")}: ${it.title}`}
             onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId: it.id, itemTitle: it.title, itemSubjectId: it.subjectId } } })}
           >
-            <Play /> {t("library.plan")}
+            <ListPlus /> {t("library.plan")}
           </Button>
           <Button size="icon" variant="ghost" className="h-11 w-11 text-muted-foreground" aria-pressed={!!it.isFavorite} aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onClick={async () => {
             try { await libraryService.upsert({ ...it, isFavorite: !it.isFavorite }); }

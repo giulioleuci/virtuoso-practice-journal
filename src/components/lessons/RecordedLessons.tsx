@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CheckCircle2, Pencil, Trash2, Wand2, X } from "lucide-react";
+import { CheckCircle2, Pencil, Trash2, ClipboardList, X } from "lucide-react";
 import { useActiveTasks, useAssignments, useLessons, useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
 import { lessonNotes } from "@/domain/entities/lesson";
 import { lessonsService } from "@/lib/services";
@@ -80,7 +80,7 @@ export function RecordedLessons() {
                       const linked = a.taskIds.flatMap((id) => tasks.find((tk) => tk.id === id) ?? []);
                       return (
                         <li key={a.id} className="flex items-center gap-2 text-sm">
-                          {linked.length ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" /> : <Wand2 className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                          {linked.length ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" /> : <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" />}
                           <span className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">{a.text}</span>
                           {linked.length ? (
                             <span className="max-w-[40%] truncate text-xs text-primary">→ {linked.length === 1 ? linked[0].title : t("homework.tasksLinked", { count: linked.length })}</span>

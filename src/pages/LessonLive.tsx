@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { BookOpen, Trash2 } from "lucide-react";
+import { CalendarDays, Trash2 } from "lucide-react";
 import { useAssignmentsForLesson, useLessons, useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
 import { lessonsService } from "@/lib/services";
 import { toast } from "sonner";
@@ -100,7 +100,7 @@ export default function LessonLive() {
               onChange={(e) => setTyped({ base: date, value: e.target.value })} onBlur={commitDate} onKeyDown={(e) => { if (e.key === "Enter") commitDate(); }} />
           </label>
           <LessonExtraActions subjectId={subjectId} />
-          <Button asChild variant="ghost" className="min-h-11 px-2"><Link to="/"><BookOpen className="h-4 w-4" /> {t("lessonLive.toDiary")}</Link></Button>
+          <Button asChild variant="ghost" className="min-h-11 px-2"><Link to="/"><CalendarDays className="h-4 w-4" /> {t("lessonLive.toDiary")}</Link></Button>
           <Button variant="ghost" className="min-h-11 px-2 text-destructive hover:text-destructive" onClick={() => setConfirmDiscard(true)}><Trash2 className="h-4 w-4" /> {t("lessonLive.discard")}</Button>
           <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title={t("dialog.deleteLesson")} description={t("dialog.deleteLessonDesc")} onConfirm={discard} />
         </div>
