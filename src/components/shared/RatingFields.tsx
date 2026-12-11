@@ -9,7 +9,7 @@ export function RatingFields({ mark, onChange, requireRatings = true, showErrors
   const { t } = useI18n();
   const scale = (key: "confidence" | "mood" | "focus") => {
     const labels = [1, 2, 3, 4, 5].map((n) => t(`rating.${key}.${n}`));
-    return <RatingScale key={key} label={key === "confidence" ? t("session.confidenceLabel") : t(`rating.${key}`)} question={t(`rating.${key}Question`)} labels={labels} value={mark[key]}
+    return <RatingScale key={key} label={key === "confidence" ? t("session.confidenceLabel") : t(`rating.${key}`)} labels={labels} value={mark[key]}
       onChange={(value) => onChange({ [key]: value })} unanswered={t("rating.unanswered")}
       scaleHint={t("rating.scaleHint", { low: labels[0], high: labels[4] })} clearLabel={t("rating.clear")} required={requireRatings && key === "confidence"} showError={showErrors} compact={compact} />;
   };

@@ -5,9 +5,8 @@ import { cn } from "@/lib/utils";
  * Five stars for one 1-5 rating. The meaning of the chosen star (or the scale, before any choice) is spelled out,
  * so state never relies on colour. A visible button clears the choice, for a slip of the finger or a change of mind.
  */
-export function RatingScale({ label, question, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false }: {
+export function RatingScale({ label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false }: {
   label: string;
-  question: string;
   /** Five labels; index 0 is value 1. */
   labels: string[];
   value: number | undefined;
@@ -19,13 +18,12 @@ export function RatingScale({ label, question, labels, value, onChange, unanswer
   clearLabel: string;
   required?: boolean;
   showError?: boolean;
-  /** Stars and clear button only: no question or scale text. */
+  /** Stars and clear button only: no scale text. */
   compact?: boolean;
 }) {
   return (
     <fieldset className="min-w-0 space-y-1.5">
       <legend className="text-xs font-medium text-foreground">{label}</legend>
-      {!compact && <p className="text-xs text-muted-foreground">{question}</p>}
       <div role="group" aria-label={label} className="flex gap-1" aria-invalid={required && showError && value === undefined || undefined}>
         {labels.map((text, i) => {
           const n = i + 1;

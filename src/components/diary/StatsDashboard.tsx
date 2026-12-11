@@ -67,7 +67,6 @@ export function StatsDashboard({ from, to, sessions: sessionsProp }: Props = {})
             {column.map((cell, row) => <div key={cell?.key ?? row} title={cell ? `${formatDate(cell.key, lang, "medium")} · ${Math.max(0, cell.count)} ${t("stats.sessions")}` : undefined} className="h-4 w-full rounded-[2px]" style={{ backgroundColor: heatColor(cell?.count ?? -1) }} />)}
           </div>)}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{t("stats.heatmapHint")}</p>
         <ChartData label={heatLabel} valueLabel={t("stats.sessions")} points={daily.filter(day => day.count >= 0).map(day => ({ label: formatDate(day.key, lang, "medium"), y: day.count, href: `/history?from=${day.key}&to=${day.key}` }))} />
       </div>
     </section>

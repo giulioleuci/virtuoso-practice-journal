@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { useBusyAction } from "@/hooks/useBusyAction";
 
 interface Props {
   open: boolean;
@@ -49,39 +50,25 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
   const [segmentId, setSegmentId] = useState(initialSegment);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, run] = useBusyAction();
 
-  const addQuestion = async () => {
-    if (!draft.trim() || pending) return;
-    setPending(true);
-    try {
+  const addQuestion = () => {
+    if (!draft.trim()) return;
+    void run(async () => {
       await helpRequestsService.add(itemId, draft.trim(), segmentId);
       setDraft("");
       toast.success(t("help.questionSaved"));
-    } catch { toast.error(t("quick.failed")); }
-    finally { setPending(false); }
+    });
   };
 
-  const saveAnswer = async (id: number) => {
+  const saveAnswer = (id: number) => {
     const text = (answers[id] ?? "").trim();
-    if (!text || pending) return;
-    setPending(true);
-    try {
+    if (!text) return;
+    void run(async () => {
       await helpRequestsService.answer(id, text);
       setAnswers((a) => { const c = { ...a }; delete c[id]; return c; });
       toast.success(t("toast.answerSaved"));
-    } catch { toast.error(t("quick.failed")); }
-    finally { setPending(false); }
-  };
-
-  const remove = async (id: number) => {
-    if (pending) return;
-    setPending(true);
-    try {
-      await helpRequestsService.remove(id);
-      setDeleteId(null);
-    } catch { toast.error(t("quick.failed")); }
-    finally { setPending(false); }
+    });
   };
 
   const sorted = [...(reqs ?? [])].sort((a, b) => Number(a.resolved) - Number(b.resolved) || b.createdAt - a.createdAt);
@@ -212,18 +199,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
               })}
             </Accordion>
           )}
-      <AlertDialog open={deleteId !== null} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("help.deleteQuestion")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("help.deleteQuestionDesc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction disabled={pending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={event => { event.preventDefault(); if (deleteId !== null) void remove(deleteId); }}>{t("common.delete")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={deleteId !== null} onOpenChange={(open) => { if (!open) setDeleteId(null); }} title={t("help.deleteQuestion")} description={t("help.deleteQuestionDesc")} onConfirm={() => helpRequestsService.remove(deleteId!)} />
     </div>
   );
 }

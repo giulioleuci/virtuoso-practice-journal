@@ -10,7 +10,7 @@ import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { LessonEntryField, LessonEntryList } from "@/components/lessons/LessonEntryList";
@@ -28,6 +28,7 @@ export default function LessonLive() {
   const [dateError, setDateError] = useState<string>();
   // Typed date, committed on blur or Enter: desktop pickers fire change for half-typed years (0002-, 0202-).
   const [typed, setTyped] = useState<{ base: string; value: string }>();
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   // Writes that resolve after the page is left must not touch the address or the pointer again.
   const alive = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []); // set here, not at init: StrictMode remounts
@@ -70,8 +71,7 @@ export default function LessonLive() {
   const commitDate = () => { if (/^[12]\d{3}-\d{2}-\d{2}$/.test(dateValue) && dateValue !== date) void changeDate(dateValue); else setTyped(undefined); };
   // Closes the live page and drops the lesson row (with its homework) if one was written.
   const discard = async () => {
-    try { if (lesson?.id) await lessonsService.deleteLesson(lesson.id); }
-    catch { toast.error(t("errors.couldNotSave")); return; }
+    if (lesson?.id) await lessonsService.deleteLesson(lesson.id);
     clearLiveLesson();
     toast.success(t("toast.lessonDeleted"));
     if (alive.current) navigate("/lessons", { replace: true });
@@ -101,19 +101,8 @@ export default function LessonLive() {
           </label>
           <LessonExtraActions subjectId={subjectId} />
           <Button asChild variant="ghost" className="min-h-11 px-2"><Link to="/"><BookOpen className="h-4 w-4" /> {t("lessonLive.toDiary")}</Link></Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild><Button variant="ghost" className="min-h-11 px-2 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /> {t("lessonLive.discard")}</Button></AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("dialog.deleteLesson")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("dialog.deleteLessonDesc")}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => void discard()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t("common.delete")}</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button variant="ghost" className="min-h-11 px-2 text-destructive hover:text-destructive" onClick={() => setConfirmDiscard(true)}><Trash2 className="h-4 w-4" /> {t("lessonLive.discard")}</Button>
+          <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title={t("dialog.deleteLesson")} description={t("dialog.deleteLessonDesc")} onConfirm={discard} />
         </div>
         {dateError && <p id="lesson-live-date-error" role="alert" className="text-sm text-destructive">{dateError}</p>}
       </div>

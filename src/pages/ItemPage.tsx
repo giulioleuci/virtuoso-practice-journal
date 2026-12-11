@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ChevronLeft, Pencil, Play } from "lucide-react";
+import { ChevronLeft, History, Pencil, Play } from "lucide-react";
 import type { Session } from "@/domain/entities/session";
 import { meanConfidence, topBpm } from "@/domain/logic/sessionMetrics";
 import { sessionLabel, tempoLabel } from "@/lib/format";
@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useAllCollections, useCollectionLinksByItem, useItem, useSegmentsByItem, useTechniques } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -91,13 +91,13 @@ export default function ItemPage() {
       </div>
 
       <Tabs value={tab} onValueChange={value => setTab(value as Tab)}>
-      <TabsList aria-label={item.title} className="mb-6 no-scrollbar flex h-auto flex-nowrap justify-start overflow-x-auto gap-x-4 rounded-none border-b border-border bg-transparent p-0">
+      <TabsList aria-label={item.title} className={underlineTabList}>
         {TABS.map((id2) => {
           const count = id2 === "segments" ? segments.length : id2 === "sessions" ? sorted.length : id2 === "questions" ? openQuestions : 0;
           return (
             <TabsTrigger key={id2} value={id2}
-              className="-mb-px min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">
-              {t(`item.tab.${id2}`)}{count > 0 && <span className="ml-1.5 font-numeric text-xs tabular-nums">{count}</span>}
+              className={underlineTab}>
+              {t(`item.tab.${id2}`)}{count > 0 && <span className="font-numeric text-xs tabular-nums">{count}</span>}
             </TabsTrigger>
           );
         })}
@@ -109,9 +109,10 @@ export default function ItemPage() {
           <div className="min-w-0 space-y-8">
             <section>
               <SectionHeader title={t("item.studyTitle")} action={studyBtn} />
-              <dl className="flex flex-wrap gap-x-10 gap-y-3">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 min-[700px]:flex min-[700px]:flex-wrap min-[700px]:gap-x-10">
                 <div><dt className="text-xs text-muted-foreground">{t("item.sessionsStat")}</dt><dd className="font-numeric text-xl tabular-nums">{sorted.length}</dd></div>
-                {!isTheory && <div><dt className="text-xs text-muted-foreground">{t("item.lastTempo")}</dt><dd className="font-numeric text-xl tabular-nums">{lastTempo ? sessionLabel(lastTempo.map(mark => ({ ...mark, confidence: undefined }))) : "—"}{item.targetBpm ? <span className="ml-2 text-sm text-muted-foreground">{t("library.targetTempo")}: {tempoLabel(item.noteVal, item.targetBpm)}</span> : null}</dd></div>}
+                {!isTheory && <div><dt className="text-xs text-muted-foreground">{t("item.lastTempo")}</dt><dd className="font-numeric text-xl tabular-nums">{lastTempo ? sessionLabel(lastTempo.map(mark => ({ ...mark, confidence: undefined }))) : "—"}</dd></div>}
+                {!isTheory && !!item.targetBpm && <div><dt className="text-xs text-muted-foreground">{t("library.targetTempo")}</dt><dd className="font-numeric text-xl tabular-nums">{tempoLabel(item.noteVal, item.targetBpm)}</dd></div>}
                 <div><dt className="text-xs text-muted-foreground">{t("item.lastSession")}</dt><dd className="font-numeric text-xl tabular-nums">{last ? formatDate(last.date, lang, "dayMonth") : "—"}</dd></div>
               </dl>
             </section>
@@ -153,8 +154,8 @@ export default function ItemPage() {
           ) : (
             <ul className="divide-y divide-border border-t border-border">
               {segments.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
-                  <div className="min-w-full flex-1 min-[700px]:min-w-0">
+                <li key={s.id} className="flex items-center gap-1 py-4">
+                  <div className="mr-2 min-w-0 flex-1">
                     <h3 className="text-base font-medium [overflow-wrap:anywhere]">{s.label}</h3>
                     {s.barStart !== undefined && <p className="text-xs text-muted-foreground">{t("segments.bars", { start: s.barStart, end: s.barEnd! })}</p>}
                     <div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
@@ -164,8 +165,8 @@ export default function ItemPage() {
                       {(s.techniqueIds ?? []).map((tid) => <span key={tid}>{techniques?.find((x) => x.id === tid)?.name}</span>)}
                     </div>
                   </div>
-                  <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/item/${itemId}/segment/${s.id}`}>{t("item.segmentHistory")}</Link></Button>
-                  <Button size="sm" className="min-h-11" onClick={() => study([s.id])}><Play />{t("library.practiceThis")}</Button>
+                  <Button asChild size="icon" variant="ghost" className="h-11 w-11 shrink-0"><Link to={`/library/item/${itemId}/segment/${s.id}`} aria-label={`${t("item.segmentHistory")}: ${s.label}`} title={t("item.segmentHistory")}><History /></Link></Button>
+                  <Button size="icon" variant="outline" className="h-11 w-11 shrink-0" onClick={() => study([s.id])} aria-label={`${t("library.practiceThis")}: ${s.label}`} title={t("library.practiceThis")}><Play /></Button>
                 </li>
               ))}
             </ul>

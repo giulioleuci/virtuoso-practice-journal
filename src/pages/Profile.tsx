@@ -20,7 +20,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { nativeSelect } from "@/components/diary/WhenFields";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { AudioNotice } from "@/components/diary/Recorder";
 
 const APP_VERSION = "0.3alpha";
@@ -115,9 +115,9 @@ export default function Profile() {
       <PageHeader title={t("nav.settings")}  />
       {saveError && !editingName && <p role="alert" className="mb-4 text-sm text-destructive">{t("errors.couldNotSave")}</p>}
       <div className="grid gap-5 min-[901px]:gap-8 min-[901px]:grid-cols-[210px_minmax(0,1fr)]">
-        <nav aria-label={t("settings.navLabel")} className="no-scrollbar flex gap-1 overflow-x-auto max-[900px]:border-b max-[900px]:border-border min-[901px]:sticky min-[901px]:top-6 min-[901px]:flex-col min-[901px]:self-start">
+        <nav aria-label={t("settings.navLabel")} className="grid grid-cols-2 gap-1 max-[900px]:border-b max-[900px]:border-border max-[900px]:pb-2 min-[901px]:sticky min-[901px]:top-6 min-[901px]:flex min-[901px]:flex-col min-[901px]:self-start">
           {[["preferences", t("settings.preferences")], ["practice", t("profile.settings")], ["data", t("profile.data")], ["advanced", t("profile.dev")]].map(([id, label]) => (
-            <a key={id} href={`#settings-${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 py-2 max-[900px]:whitespace-nowrap text-[0.8125rem] font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">{label}</a>
+            <a key={id} href={`#settings-${id}`} className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-3 py-2 leading-tight text-[0.8125rem] font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">{label}</a>
           ))}
         </nav>
         <div className="min-w-0 max-w-[720px] space-y-10">
@@ -454,13 +454,11 @@ export default function Profile() {
                 <Button variant="outline" onClick={onExport} disabled={backupBusy} className="w-full">
                   <Download className="h-4 w-4 mr-2" />{t("profile.exportData")}
                 </Button>
-                <p className="text-xs text-muted-foreground">{t("profile.exportDataHint")}</p>
               </div>
               <div className="space-y-1.5">
                 <Button variant="outline" onClick={() => setImportOpen(true)} disabled={backupBusy} className="w-full">
                   <Upload className="h-4 w-4 mr-2" />{t("profile.import")}
                 </Button>
-                <p className="text-xs text-muted-foreground">{t("profile.importHint")}</p>
               </div>
             </div>
             <div className="border-t border-border pt-4"><AudioNotice /></div>
@@ -575,12 +573,7 @@ export default function Profile() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={importOpen} onOpenChange={value => { if (!backupBusy) setImportOpen(value); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>{t("profile.import")}</AlertDialogTitle><AlertDialogDescription>{t("profile.importWarning")}</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel disabled={backupBusy}>{t("common.cancel")}</AlertDialogCancel><AlertDialogAction disabled={backupBusy} onClick={event => { event.preventDefault(); void onImport(); }}>{t("profile.import")}</AlertDialogAction></AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={importOpen} onOpenChange={setImportOpen} title={t("profile.import")} description={t("profile.importWarning")} confirmLabel={t("profile.import")} destructive={false} onConfirm={onImport} />
 
       <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
         <DialogContent className="sm:max-w-sm">

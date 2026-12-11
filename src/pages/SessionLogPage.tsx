@@ -15,7 +15,7 @@ import { applicationCommands, presentationReads } from "@/lib/applicationCommand
 import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { flattenErrors, newSessionInputSchema, segmentMarkSchema } from "@/lib/schemas";
-import { taskDraftScope, draftHasContent } from "@/lib/sessionDrafts";
+import { taskDraftScope, draftHasContent, type SessionDraft } from "@/lib/sessionDrafts";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { SessionDraftActions } from "@/components/diary/SessionDraftActions";
 import { routineAdaptivity } from "@/lib/domain/studyRoutineGenerator";
@@ -37,6 +37,8 @@ import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { nativeSelect } from "@/components/diary/WhenFields";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { useGoBack } from "@/hooks/useGoBack";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { QuestionSectionSelect } from "@/components/library/ItemHelpSheet";
 
@@ -103,10 +105,6 @@ function focusFirstInvalid() {
   requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="group"][aria-invalid="true"] button')?.focus());
 }
 
-function useGoBack() {
-  const navigate = useNavigate();
-  return () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
-}
 
 function BackLink({ onClick, to = "/", label }: { onClick?: () => void; to?: string; label?: string }) {
   const { t } = useI18n();
@@ -127,25 +125,32 @@ function Footer({ onCancel, busy, recording }: { onCancel: () => void; busy: boo
   );
 }
 
-function HelpQuestion({ on, onToggle, text, onText, itemTitle, itemId, segmentId, onSegment }: { on: boolean; onToggle: (v: boolean) => void; text: string; onText: (v: string) => void; itemTitle?: string; itemId?: number; segmentId?: number; onSegment: (segmentId: number | undefined) => void }) {
+/** Session notes and the optional question for the next lesson, read from and written to the draft. */
+function NotesAndHelp({ draft, update, itemTitle, itemId }: { draft: SessionDraft; update: (patch: Partial<SessionDraft>) => void; itemTitle?: string; itemId?: number }) {
   const { t } = useI18n();
   return (
-    <div className={section}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm font-medium">{t("session.needHelp")}</div>
-          <div className="text-xs text-muted-foreground">{t("session.flagLesson")}</div>
-        </div>
-        <Switch checked={on} onCheckedChange={onToggle} aria-label={t("session.needHelp")} />
+    <>
+      <div className={`${section} space-y-2`}>
+        <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
+        <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
       </div>
-      {on && (
-        <div className="mt-3 space-y-2">
-          <Textarea value={text} maxLength={1000} onChange={(e) => onText(e.target.value)} placeholder={t("help.questionPlaceholder")} rows={3} aria-label={t("help.questionPlaceholder")} />
-          <QuestionSectionSelect itemId={itemId} value={segmentId} onChange={onSegment} />
-          <p className="text-xs text-muted-foreground">{itemTitle ? t("logPage.helpLinked", { title: itemTitle }) : t("logPage.helpNoItem")}</p>
+      <div className={section}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-medium">{t("session.needHelp")}</div>
+            <div className="text-xs text-muted-foreground">{t("session.flagLesson")}</div>
+          </div>
+          <Switch checked={draft.needHelp} onCheckedChange={(needHelp) => update({ needHelp })} aria-label={t("session.needHelp")} />
         </div>
-      )}
-    </div>
+        {draft.needHelp && (
+          <div className="mt-3 space-y-2">
+            <Textarea value={draft.helpText} maxLength={1000} onChange={(e) => update({ helpText: e.target.value })} placeholder={t("help.questionPlaceholder")} rows={3} aria-label={t("help.questionPlaceholder")} />
+            <QuestionSectionSelect itemId={itemId} value={draft.helpSegmentId} onChange={(helpSegmentId) => update({ helpSegmentId })} />
+            <p className="text-xs text-muted-foreground">{itemTitle ? t("logPage.helpLinked", { title: itemTitle }) : t("logPage.helpNoItem")}</p>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -247,12 +252,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></div>
 
-          <div className={`${section} space-y-2`}>
-            <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
-            <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
-          </div>
-
-          <HelpQuestion on={needHelp} onToggle={(needHelp) => update({ needHelp })} text={helpText} onText={(helpText) => update({ helpText })} itemTitle={item?.title} itemId={task.itemId} segmentId={helpSegmentId} onSegment={(helpSegmentId) => update({ helpSegmentId })} />
+          <NotesAndHelp draft={draft} update={update} itemTitle={item?.title} itemId={task.itemId} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
           <Footer onCancel={leave} busy={submission.submitting} recording={recording} />
         </form>
@@ -342,9 +342,7 @@ function FreeSessionForm() {
             {(subjects?.length ?? 0) > 1 && (
               <label className="grid gap-1.5 text-xs font-medium">
                 {t("common.subject")}
-                <Select value={String(subjId ?? "")} onValueChange={(value) => update({ subjectId: Number(value), itemId: undefined, helpSegmentId: undefined })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
-                  {subjects?.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
-                </SelectContent></Select>
+                <SubjectSelect subjects={subjects} value={subjId} onChange={(subjectId) => update({ subjectId, itemId: undefined, helpSegmentId: undefined })} className={nativeSelect} />
               </label>
             )}
             <label className="grid gap-1.5 text-xs font-medium">
@@ -368,12 +366,7 @@ function FreeSessionForm() {
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></div>
 
-          <div className={`${section} space-y-2`}>
-            <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
-            <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
-          </div>
-
-          <HelpQuestion on={needHelp} onToggle={(needHelp) => update({ needHelp })} text={helpText} onText={(helpText) => update({ helpText })} itemTitle={item?.title} itemId={itemId} segmentId={helpSegmentId} onSegment={(helpSegmentId) => update({ helpSegmentId })} />
+          <NotesAndHelp draft={draft} update={update} itemTitle={item?.title} itemId={itemId} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
           <Footer onCancel={leave} busy={busy} recording={recording} />
         </form>

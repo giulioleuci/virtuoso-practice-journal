@@ -1,23 +1,13 @@
-import { useMemo } from "react";
+import type { Session } from "@/domain/entities/session";
 import { snapshotLabel } from "@/domain/logic/plan";
 import { usePagination } from "@/hooks/usePagination";
 import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pager } from "@/components/shared/Pager";
 
-/** Sessions of a library item that carry a session or section note, newest first. */
-export function useNoteSessions(itemId?: number) {
-  const all = usePresentationRead("sessions.segmentHistory", [itemId]);
-  return useMemo(
-    () => (all ?? []).filter((s) => s.notes || s.marks.some((m) => m.notes)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt),
-    [all],
-  );
-}
-
 /** Paged history of session and section notes, opened from the practice menu. */
-export function NotesHistory({ sessions, open, onOpenChange }: { sessions: ReturnType<typeof useNoteSessions>; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function NotesHistory({ sessions, open, onOpenChange }: { sessions: Session[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, lang } = useI18n();
   const pager = usePagination(sessions, 5);
 

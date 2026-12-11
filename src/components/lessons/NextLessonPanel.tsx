@@ -13,12 +13,13 @@ import { HomeworkInput } from "@/components/lessons/HomeworkInput";
 import { CalendarClock, NotebookPen, HelpCircle, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 
 export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions }: {
   recurrence: LessonRecurrence; date: string; subject?: Subject; onLog: () => void; onQuestions: () => void;
 }) {
   const { t, lang } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const tasks = useActiveTasks();
   const lessons = useLessons();
   const assignments = useAssignments();
@@ -50,17 +51,17 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-xs font-medium uppercase tracking-wider text-primary">{t("lessons.nextLesson")}</h2>
+            <h2 className="sr-only">{t("lessons.nextLesson")}</h2>
             <span className="text-xs text-muted-foreground">{countdown}</span>
           </div>
           <p className="mt-1 break-words font-serif text-[1.75rem] font-semibold leading-tight">{recurrence.teacher}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <CalendarClock className="h-4 w-4" />
-            {subject?.name ?? t("diary.otherSubject")} · {formatDate(date, lang, "weekdayShort")}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}
-          </p>
         </div>
         <Button onClick={onLog}><NotebookPen />{t("lessons.log")}</Button>
       </div>
+      <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground">
+        <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" />
+        {subject?.name ?? t("diary.otherSubject")} · {formatDate(date, lang, "weekdayShort")}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}
+      </p>
       <HomeworkInput recurrence={recurrence} date={date} className="mt-4 flex gap-2 border-t border-border pt-4" />
       <details className="group mt-4 border-t border-border pt-3" open={open + questions.length > 0 && open + questions.length <= 6}>
         <summary className="min-h-11 cursor-pointer py-3 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
@@ -76,7 +77,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
                 {assignment.taskIds.some(id => tasks?.some(task => task.id === id))
                   ? <span className="py-1 text-xs text-primary">{t("homework.tasksLinked", { count: assignment.taskIds.filter(id => tasks?.some(task => task.id === id)).length })}</span>
                   : <Link className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline underline-offset-4" to="/tasks/new" state={{ date: today(), prefill: { subjectId: recurrence.subjectId, title: assignment.text, assignmentId: assignment.id } }}>{t("lessons.makeTask")}</Link>}
-                <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive" aria-label={`${t("common.ignore")}: ${assignment.text}`} onClick={() => void deleteWithUndo({ remove: () => lessonsService.ignoreAssignment(assignment.id), restore: () => lessonsService.restoreAssignment(assignment.id), message: t("toast.ignored"), undoLabel: t("common.undo"), toast: (message, options) => toast.success(message, options), onError: () => toast.error(t("errors.couldNotSave")) })}><X className="h-3.5 w-3.5" /></button>
+                <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive" aria-label={`${t("common.ignore")}: ${assignment.text}`} onClick={() => void deleteWithUndo({ remove: () => lessonsService.ignoreAssignment(assignment.id), restore: () => lessonsService.restoreAssignment(assignment.id), message: t("toast.ignored") })}><X className="h-3.5 w-3.5" /></button>
               </li>)}
             </ul>}
           </div>

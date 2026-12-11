@@ -5,13 +5,14 @@ import { usePerformanceEvents, usePerformanceLinks, useRepertoire } from "@/pres
 import { useReadiness } from "@/presentation/hooks/useReadiness";
 import type { LibraryItem } from "@/domain/entities/library";
 import type { PerformanceEvent } from "@/domain/entities/performance";
-import type { PieceEvidence } from "@/domain/logic/readiness";
+
 import { useI18n } from "@/lib/i18n";
 import { formatDate, parseDayKey, today } from "@/lib/date";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { EvidenceCoverage } from "@/components/library/EvidenceCoverage";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
@@ -24,6 +25,7 @@ type Tab = "repertoire" | "performances";
 
 export default function Repertoire() {
   const { t, lang } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const todayKey = today();
 
   const items = useRepertoire();
@@ -31,10 +33,6 @@ export default function Repertoire() {
   const links = usePerformanceLinks();
   const { ready, itemsById, evidenceFor } = useReadiness();
 
-  const coverage = (ev: PieceEvidence) => [
-    ev.total ? t("evidence.rated", { rated: ev.rated, total: ev.total }) : t("evidence.whole"),
-    ev.lastStudied ? t("evidence.lastStudied", { date: formatDate(ev.lastStudied, lang, "dayMonth") }) : t("evidence.never"),
-  ].join(" · ");
 
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>(params.get("tab") === "performances" ? "performances" : "repertoire");
@@ -44,7 +42,6 @@ export default function Repertoire() {
   const [eventKind, setEventKind] = useState("all");
   const [eventSheet, setEventSheet] = useState<{ open: boolean; event: PerformanceEvent | null }>({ open: false, event: null });
   const [deletingEvent, setDeletingEvent] = useState<PerformanceEvent | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   const sortedItems = useMemo(
     () => (items ?? []).filter(i => (composer === "all" || i.composer === composer) && (!search.trim() || `${i.title} ${i.composer ?? ""} ${i.catalog ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)),
@@ -60,18 +57,12 @@ export default function Repertoire() {
 
   const removeFromRepertoire = async (item: LibraryItem) => {
     if (item.id === undefined) return;
-    await deleteWithUndo({ remove: () => repertoireService.setInRepertoire(item.id!, false), restore: () => repertoireService.setInRepertoire(item.id!, true), message: t("repertoire.removed"), undoLabel: t("common.undo"), toast: (message, options) => toast.success(message, options), onError: () => toast.error(t("quick.failed")) });
+    await deleteWithUndo({ remove: () => repertoireService.setInRepertoire(item.id!, false), restore: () => repertoireService.setInRepertoire(item.id!, true), message: t("repertoire.removed") });
   };
 
   const deleteEvent = async () => {
-    if (deletingEvent?.id === undefined || deleting) return;
-    setDeleting(true);
-    try {
-      await performancesService.removeEvent(deletingEvent.id);
-      setDeletingEvent(null);
-      toast.success(t("toast.deleted"));
-    } catch { toast.error(t("quick.failed")); }
-    finally { setDeleting(false); }
+    await performancesService.removeEvent(deletingEvent!.id!);
+    toast.success(t("toast.deleted"));
   };
 
   if (items === undefined || events === undefined || links === undefined || !ready) return <div className="paper-skeleton h-40 w-full" />;
@@ -87,12 +78,12 @@ export default function Repertoire() {
       />
 
       <Tabs value={tab} onValueChange={value => { setTab(value as Tab); setSearch(""); }}>
-      <TabsList aria-label={t("repertoire.title")} className="mb-5 no-scrollbar flex h-auto flex-nowrap justify-start overflow-x-auto gap-x-4 rounded-none border-b border-border bg-transparent p-0">
+      <TabsList aria-label={t("repertoire.title")} className={underlineTabList}>
         {(["repertoire", "performances"] as Tab[]).map((key) => (
           <TabsTrigger
             key={key}
             value={key}
-            className="-mb-px min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+            className={underlineTab}
           >
             {key === "repertoire" ? t("repertoire.tab") : t("performances.tab")}
           </TabsTrigger>
@@ -144,7 +135,7 @@ export default function Repertoire() {
                   </Button>
 
                   <p className="text-xs tabular-nums text-muted-foreground">
-                    {coverage(ev)}{ev.toDo.length ? ` · ${t("evidence.programmeToDo", { count: ev.toDo.length })}` : ""}
+                    <EvidenceCoverage evidence={ev} />{ev.toDo.length ? ` · ${t("evidence.programmeToDo", { count: ev.toDo.length })}` : ""}
                   </p>
                 </li>
               );
@@ -176,7 +167,7 @@ export default function Repertoire() {
                     </p>
                     <div className="mt-2 flex items-center gap-3 text-xs">
                       <span className="tabular-nums text-muted-foreground">
-                        {daysLeft >= 0 ? t("performances.daysLeft").replace("{days}", String(daysLeft)) : t("performances.past")}
+                        {daysLeft >= 0 ? t("performances.daysLeft", { days: daysLeft }) : t("performances.past")}
                       </span>
                       <span className="tabular-nums">{t("evidence.programmeToDo", { count: toDo })}</span>
                     </div>
@@ -208,15 +199,7 @@ export default function Repertoire() {
         event={eventSheet.event}
         programme={(links ?? []).filter((link) => link.eventId === eventSheet.event?.id).map((link) => link.itemId)}
       />
-      <AlertDialog open={deletingEvent !== null} onOpenChange={open => { if (!open && !deleting) setDeletingEvent(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>{t("event.deleteTitle")}</AlertDialogTitle><AlertDialogDescription>{t("event.deleteDesc")}</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction disabled={deleting} onClick={event => { event.preventDefault(); void deleteEvent(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t("common.delete")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={deletingEvent !== null} onOpenChange={open => { if (!open) setDeletingEvent(null); }} title={t("event.deleteTitle")} description={t("event.deleteDesc")} onConfirm={deleteEvent} />
     </div>
   );
 }

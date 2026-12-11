@@ -10,11 +10,12 @@ import { LESSON_QUOTES, pickQuote } from "@/lib/quotes";
 import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { usePagination } from "@/hooks/usePagination";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Pager } from "@/components/shared/Pager";
 import { LessonExtraActions } from "./LessonExtraActions";
-import { SubjectDot, iconBtn } from "./SubjectDot";
+import { SubjectDot } from "@/components/shared/SubjectDot";
+import { iconBtn } from "./iconBtn";
 
 const PAGE_SIZE = 5;
 const linkBtn = "inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4";
@@ -29,14 +30,10 @@ export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r:
   const subjectMap = useMemo(() => new Map((subjects ?? []).map((s) => [s.id, s])), [subjects]);
   const pager = usePagination(recurrences ?? [], PAGE_SIZE);
   const [delId, setDelId] = useState<number | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   const remove = async () => {
-    if (delId == null || deleting) return;
-    setDeleting(true);
-    try { await lessonsService.deleteRecurrence(delId); toast.success(t("toast.removed")); setDelId(null); }
-    catch { toast.error(t("errors.couldNotSave")); }
-    finally { setDeleting(false); }
+    await lessonsService.deleteRecurrence(delId!);
+    toast.success(t("toast.removed"));
   };
 
   if (recurrences === undefined || subjects === undefined) return <div className="paper-skeleton h-40 w-full" />;
@@ -75,20 +72,7 @@ export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r:
       </ul>
       <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
 
-      <AlertDialog open={delId !== null} onOpenChange={(o) => !o && !deleting && setDelId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("dialog.removeTeacher")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("dialog.removeTeacherDesc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction disabled={deleting} onClick={(event) => { event.preventDefault(); void remove(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {t("common.remove")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={delId !== null} onOpenChange={(o) => { if (!o) setDelId(null); }} title={t("dialog.removeTeacher")} description={t("dialog.removeTeacherDesc")} confirmLabel={t("common.remove")} onConfirm={remove} />
     </>
   );
 }

@@ -9,10 +9,7 @@ import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { nativeSelect } from "./WhenFields";
 
 type Section = { id: number; label: string };
@@ -21,10 +18,7 @@ type Section = { id: number; label: string };
 export function AudioNotice() {
   const { t } = useI18n();
   return (
-    <div className="space-y-1 text-xs text-muted-foreground">
-      <p>{t("audio.notice")}</p>
-      <p>{t("audio.loss")}</p>
-    </div>
+    <p className="text-xs text-muted-foreground">{t("audio.notice")}</p>
   );
 }
 
@@ -175,18 +169,7 @@ export function ClipList({ recordings, sections }: { recordings: Recording[]; se
           );
         })}
       </ul>
-      <AlertDialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("audio.delete")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("audio.deleteDesc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { if (confirm) void applicationCommands.recordings.remove(confirm); setConfirm(null); }}>{t("common.delete")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null); }} title={t("audio.delete")} description={t("audio.deleteDesc")} onConfirm={() => applicationCommands.recordings.remove(confirm!)} />
     </>
   );
 }

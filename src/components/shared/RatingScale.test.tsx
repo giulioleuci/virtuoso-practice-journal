@@ -7,7 +7,7 @@ const labels = ["Very low", "Low", "Medium", "High", "Very high"];
 
 function Harness({ required }: { required?: boolean }) {
   const [value, setValue] = useState<number | undefined>();
-  return <RatingScale label="Focus" question="How well?" labels={labels} value={value} onChange={setValue} unanswered="Not answered" scaleHint="1 = Very low · 5 = Very high" clearLabel="Clear" required={required} />;
+  return <RatingScale label="Focus" labels={labels} value={value} onChange={setValue} unanswered="Not answered" scaleHint="1 = Very low · 5 = Very high" clearLabel="Clear" required={required} />;
 }
 
 describe("RatingScale", () => {

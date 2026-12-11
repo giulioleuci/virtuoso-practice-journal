@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { useActiveTasks, useAssignments, useLessons, useSubjects } from "@/presentation/hooks/useEntities";
 import { Link, useNavigate } from "react-router-dom";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import type { Assignment } from "@/domain/entities/lesson";
 import { lessonsService, tasksService } from "@/lib/services";
 import { addDays, dayKey, formatDate, parseDayKey, today } from "@/lib/date";
@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Plus, X, ArrowLeft, Link2 } from "lucide-react";
 import { toast } from "sonner";
-import { subjectColorCss } from "@/lib/subjectColors";
+import { SubjectDot } from "@/components/shared/SubjectDot";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Pager } from "@/components/shared/Pager";
@@ -102,6 +102,7 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
 
 export default function Assignments() {
   const { t, lang } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const assignments = useAssignments();
   const lessons = useLessons();
   const subjects = useSubjects();
@@ -134,7 +135,7 @@ export default function Assignments() {
               const subject = subjects?.find((s) => s.id === lesson?.subjectId);
               return (
                 <li key={a.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-4">
-                  <span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject?.color, subject?.type, subject?.customColor) }} title={subject?.name} role="img" aria-label={subject?.name} />
+                  <SubjectDot subject={subject} className="mt-1.5" />
                   <div className="min-w-[calc(100%-8rem)] flex-1 min-[700px]:min-w-0">
                     <p className="text-sm leading-snug [overflow-wrap:anywhere]">{a.text}</p>
                     {lesson && <p className="mt-1 text-xs text-muted-foreground">{formatDate(lesson.date, lang)}</p>}
@@ -148,7 +149,7 @@ export default function Assignments() {
                     className="h-11 w-11 hover:text-destructive"
                     aria-label={`${t("common.ignore")}: ${a.text}`}
                     disabled={planningBusy}
-                    onClick={() => void deleteWithUndo({ remove: async () => { await lessonsService.ignoreAssignment(a.id); if (planning === a.id) setPlanning(null); }, restore: () => lessonsService.restoreAssignment(a.id), message: t("toast.ignored"), undoLabel: t("common.undo"), toast: (message, options) => toast.success(message, options), onError: () => toast.error(t("errors.couldNotSave")) })}
+                    onClick={() => void deleteWithUndo({ remove: async () => { await lessonsService.ignoreAssignment(a.id); if (planning === a.id) setPlanning(null); }, restore: () => lessonsService.restoreAssignment(a.id), message: t("toast.ignored") })}
                   >
                     <X />
                   </Button>

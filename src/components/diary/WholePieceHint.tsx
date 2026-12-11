@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { toast } from "sonner";
 import type { Task } from "@/domain/entities/task";
 import type { LibraryItem } from "@/domain/entities/library";
@@ -9,6 +8,7 @@ import { poolEntryKey } from "@/lib/domain/studyRoutineGenerator";
 import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
+import { useBusyAction } from "@/hooks/useBusyAction";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { Button } from "@/components/ui/button";
 
@@ -28,13 +28,9 @@ export function WholePieceHint({ task, item, onApplied, className }: HintProps) 
   const { t } = useI18n();
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusyAction();
   const minConfidence = task.plan.find(entry => entry.progression)?.progression?.minConfidence ?? 4;
   if (task.done || item.wholeHintDismissed || !planSegmentIds(task.plan).length || !sections || !latest || !wholePieceReady(sections, item, latest, minConfidence)) return null;
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
-    try { await action(); } catch { toast.error(t("errors.couldNotSave")); } finally { setBusy(false); }
-  };
   return (
     <StateNotice tone="success" className={className}>
       <p>{t("wholeHint.text", { stars: minConfidence })}</p>
@@ -58,7 +54,7 @@ export function MergeHint({ task, item, onApplied, className }: HintProps) {
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);
   const routine = usePresentationRead("routines.one", [task.studyRoutineId]);
-  const [busy, setBusy] = useState(false);
+  const [busy, act] = useBusyAction();
   const minConfidence = task.plan.find(entry => entry.progression)?.progression?.minConfidence ?? 4;
   if (task.done || !sections || !latest || (task.studyRoutineId !== undefined && !routine) || (!item.wholeHintDismissed && wholePieceReady(sections, item, latest, minConfidence))) return null;
   // A routine draws each section on its own: its pairs come from the pool groups holding this task's subtasks.
@@ -69,10 +65,6 @@ export function MergeHint({ task, item, onApplied, className }: HintProps) {
   if (!run) return null;
   const labels = run.map(entry => entryLabel(entry, sections) ?? "");
   const names = { names: new Intl.ListFormat(lang, { type: "conjunction" }).format(labels) };
-  const act = async (action: () => Promise<void>) => {
-    setBusy(true);
-    try { await action(); } catch { toast.error(t("errors.couldNotSave")); } finally { setBusy(false); }
-  };
   return (
     <StateNotice tone="success" className={className}>
       <p className="font-medium">{labels.join(" + ")}</p>

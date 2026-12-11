@@ -26,7 +26,7 @@ import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
-import { Archive, CalendarPlus, Check, CheckSquare, MessageSquareQuote, Trash2, AudioLines } from "lucide-react";
+import { Archive, CalendarPlus, Check, CheckSquare, MessageSquareQuote, Pencil, Trash2, AudioLines } from "lucide-react";
 import { SessionFAB } from "@/components/diary/SessionFAB";
 import { CompletionBar } from "@/components/diary/CompletionBar";
 import { WeekStrip } from "@/components/diary/WeekStrip";
@@ -37,16 +37,7 @@ import { FloatingActions } from "@/components/shared/FloatingActions";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 
 import { Pager } from "@/components/shared/Pager";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { pickQuote } from "@/lib/quotes";
 import { liveLessonPath } from "@/lib/liveLesson";
 import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
@@ -230,7 +221,7 @@ export default function Diary() {
       <PageHeader
         title={isToday ? t("diary.hello", { name: profile?.name ?? "Musician" }) : t("diary.dayTasks")}
         actions={<>
-          {(tasks?.length !== 0 || allSessions?.length !== 0) && <SessionFAB />}
+          {(tasks?.length !== 0 || allSessions?.length !== 0) && <SessionFAB className="leading-tight max-[699px]:min-w-0 max-[699px]:flex-1 max-[699px]:px-3" />}
           <Button asChild variant="outline" size="icon" className="h-12 w-12" title={t("practice.metronome")}><Link to="/metronome" aria-label={t("practice.metronome")}><MetronomeIcon aria-hidden /></Link></Button>
           <Button variant="outline" size="icon" className="h-12 w-12" title={t("tuner.title")} aria-label={t("tuner.title")} onClick={() => setTunerOpen(true)}><AudioLines aria-hidden /></Button>
         </>}
@@ -332,7 +323,7 @@ export default function Diary() {
                           const last = sess[sess.length - 1];
                           const left = !task.done && sess.length ? remainingSegmentIds(task.plan, sess).length : 0;
                           return (
-                            <li key={task.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-4">
+                            <li key={task.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-4">
                               {selecting ? (
                                 <Checkbox
                                   className="mt-1 h-5 w-5"
@@ -356,9 +347,9 @@ export default function Diary() {
                                 </button>
                               )}
 
-                              <div className="min-w-0 space-y-1 min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:space-y-0 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
+                              <div className="min-w-0 max-[699px]:contents max-[699px]:[&>*]:col-start-2 max-[699px]:[&>*:nth-child(n+3)]:[grid-column:2/-1] min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
                                 <div className={cn("text-left text-base font-medium leading-snug break-words", task.done && "text-muted-foreground line-through")}>
-                                  {task.done && last ? <Link to={`/sessions/${last.id}`}>{task.title}</Link> : task.title}
+                                  {task.title}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums min-[700px]:flex-col min-[700px]:items-end min-[700px]:text-right">
                                   {planTempoLabel(task.plan) && <span>{planTempoLabel(task.plan)}</span>}
@@ -383,22 +374,15 @@ export default function Diary() {
                               </div>
 
                               {!selecting && (
-                                <div className="col-start-2 flex flex-wrap items-center justify-end gap-2">
-                                {!task.done && <Button
-                                  onClick={() => setPracticeTask(task)}
-                                  aria-label={`${t("diary.startPractice")}: ${task.title}`}
-                                  className="min-h-11 px-3"
-                                >
-                                  <PlayIcon /> {t("diary.start")}
+                                <div className="col-start-3 row-span-2 row-start-1 -my-2.5 flex gap-1 min-[700px]:row-span-1">
+                                {!task.done && <Button variant="outline" size="icon" className="h-11 w-11" onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
+                                  <PlayIcon />
                                 </Button>}
-                                {task.done && <Button variant="outline" onClick={() => void reopen(task)} aria-label={`${t("diary.markNotDone")}: ${task.title}`} className="min-h-11 px-3">
-                                  <ResetIcon /> {t("dialog.reopen")}
+                                {task.done && last && <Button asChild variant="ghost" size="icon" className="h-11 w-11">
+                                  <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} title={t("common.edit")}><Pencil /></Link>
                                 </Button>}
-                                {task.done && last && <Button asChild variant="ghost" className="min-h-11 px-2">
-                                  <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`}>{t("common.edit")}</Link>
-                                </Button>}
-                                <Button asChild variant="ghost" className="min-h-11 px-2">
-                                  <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`}>{t("diary.logResults")}</Link>
+                                <Button asChild variant="ghost" size="icon" className="h-11 w-11">
+                                  <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} title={t("diary.logResults")}><SessionIcon /></Link>
                                 </Button>
                                 </div>
                               )}
@@ -628,51 +612,13 @@ export default function Diary() {
           itemTitle={answersFor.title}
         />
       )}
-      <AlertDialog open={confirmBulkDelete} onOpenChange={setConfirmBulkDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("diary.bulkDeleteTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("diary.bulkDeleteDesc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => runBulk(async (items) => { await tasksService.bulkRemove(items.map((x) => x.id!)); }, "diary.bulkRemoved")}
-            >
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog
-        open={confirmUncomplete !== null}
-        onOpenChange={(o) => {
-          if (!o) setConfirmUncomplete(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("dialog.markNotDone")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("dialog.markNotDoneDesc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={async () => {
-                const task = confirmUncomplete;
-                if (!task?.id) return;
-                await sessionsService.deleteByTask(task.id);
-                toast.success(t("toast.taskReopened"));
-                setConfirmUncomplete(null);
-              }}
-            >
-              {t("dialog.reopen")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={confirmBulkDelete} onOpenChange={setConfirmBulkDelete} title={t("diary.bulkDeleteTitle")} description={t("diary.bulkDeleteDesc")}
+        onConfirm={() => runBulk(async (items) => { await tasksService.bulkRemove(items.map((x) => x.id!)); }, "diary.bulkRemoved")} />
+      <ConfirmDialog open={confirmUncomplete !== null} onOpenChange={(o) => { if (!o) setConfirmUncomplete(null); }} title={t("dialog.markNotDone")} description={t("dialog.markNotDoneDesc")} confirmLabel={t("dialog.reopen")}
+        onConfirm={async () => {
+          await sessionsService.deleteByTask(confirmUncomplete!.id!);
+          toast.success(t("toast.taskReopened"));
+        }} />
     </div>
   );
 }

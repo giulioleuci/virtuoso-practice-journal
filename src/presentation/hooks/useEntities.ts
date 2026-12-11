@@ -1,4 +1,5 @@
 /** Named presentation DTO adapters. Persistence stays behind application ports. */
+import { useMemo } from "react";
 import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
 import { presentationReads } from "@/lib/applicationCommands";
 import { usePresentationRead as useRead, usePresentationReader } from "./usePresentationQuery";
@@ -44,3 +45,11 @@ export const usePerformanceEvents = () => useRead("performances.active");
 export const usePerformanceLinks = () => useRead("performances.links");
 export const useAssignmentsForLesson = (lessonId?: number) => useRead("assignments.lesson", [lessonId]);
 export const useOpenHelpRequestCount = () => useRead("helpRequests.openCount");
+/** Sessions of a library item that carry a session or section note, newest first. */
+export function useNoteSessions(itemId?: number) {
+  const all = useRead("sessions.segmentHistory", [itemId]);
+  return useMemo(
+    () => (all ?? []).filter((s) => s.notes || s.marks.some((m) => m.notes)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt),
+    [all],
+  );
+}

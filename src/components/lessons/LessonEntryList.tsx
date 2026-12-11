@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { readLessonDraft, writeLessonDraft } from "@/lib/liveLesson";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { Button } from "@/components/ui/button";
 import { Textarea, type TextareaProps } from "@/components/ui/textarea";
 
@@ -80,6 +80,7 @@ const iconBtn = "inline-flex h-12 w-12 shrink-0 items-center justify-center roun
 /** Entries of a live lesson list (homework or notes), newest first: edit in place, delete with undo. */
 export function LessonEntryList<T extends { id: EntryId; text: string }>({ title, multiline, addFieldId, entries, onEdit, onRemove, onRestore }: ListProps<T>) {
   const { t } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const errorId = useId();
   const returnFocus = useRef<EntryId>();
   const [editing, setEditing] = useState<{ id: EntryId; text: string; invalid?: boolean }>();
@@ -118,7 +119,7 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
                     // Focus moves to the neighbouring row, or to the add field when the last row goes, instead of falling to the page.
                     const row = e.currentTarget.closest("li");
                     ((row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector("button") ?? document.getElementById(addFieldId) ?? document.getElementById("main-content"))?.focus();
-                    void deleteWithUndo({ remove: () => onRemove(entry.id), restore: () => onRestore(entry, index), message: t("lessonLive.removed"), undoLabel: t("common.undo"), toast: (message, options) => toast.success(message, options), onError: () => toast.error(t("errors.couldNotSave")) });
+                    void deleteWithUndo({ remove: () => onRemove(entry.id), restore: () => onRestore(entry, index), message: t("lessonLive.removed") });
                   }}><Trash2 className="h-4 w-4" /></button>
               </div>
             )}

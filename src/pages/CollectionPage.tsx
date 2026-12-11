@@ -5,11 +5,11 @@ import { ArrowDown, ArrowUp, ChevronLeft, Pencil, Play, Plus, X } from "lucide-r
 import { toast } from "sonner";
 import type { CollectionItem } from "@/domain/entities/collection";
 import { collectionLinkInputSchema } from "@/lib/schemas";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import type { LibraryItem } from "@/domain/entities/library";
 import { collectionsService } from "@/lib/services";
 import { today } from "@/lib/date";
-import { subjectColorCss } from "@/lib/subjectColors";
+import { SubjectDot } from "@/components/shared/SubjectDot";
 import { useI18n } from "@/lib/i18n";
 import { useCollection, useCollectionItems, useLibrary, useSubjects } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet"
 /** One collection: its materials, and the rest of the library to add from. */
 export default function CollectionPage() {
   const { t } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const navigate = useNavigate();
   const { id } = useParams();
   const collectionId = Number(id);
@@ -63,10 +64,7 @@ export default function CollectionPage() {
   if (collection === undefined || library === undefined || links === undefined) return <div className="paper-skeleton h-40 w-full" />;
   if (!collection || collection.deletedAt) return <EmptyState title={t("collection.notFound")} cta={{ label: t("collection.all"), icon: ChevronLeft, onClick: () => navigate("/library/collections") }} />;
 
-  const subjectDot = (subjectId: number) => {
-    const s = subjects?.find((x) => x.id === subjectId);
-    return <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(s?.color, s?.type, s?.customColor) }} title={s?.name} role="img" aria-label={s?.name} />;
-  };
+  const subjectOf = (subjectId: number) => subjects?.find((s) => s.id === subjectId);
   const reportError = (e: unknown) => setError(e instanceof Error && /^(collection|library)\.error\./.test(e.message) ? t(e.message) : t("errors.couldNotSave"));
   const add = async (item: LibraryItem) => {
     setBusy(true); setError(undefined);
@@ -86,7 +84,7 @@ export default function CollectionPage() {
           const present = new Set(current.map(l => l.itemId));
           await collectionsService.reorderItems(collectionId, [...order.filter(id => present.has(id)), ...current.filter(l => !order.includes(l.itemId)).map(l => l.itemId)]);
         } catch (e) { reportError(e); }
-      }, message: t("toast.pieceRemoved"), undoLabel: t("common.undo"), toast: (message, options) => toast.success(message, options) });
+      }, message: t("toast.pieceRemoved") });
     } catch (e) { reportError(e); } finally { setBusy(false); }
   };
   const move = async (itemId: number, direction: -1 | 1) => {
@@ -132,7 +130,7 @@ export default function CollectionPage() {
               return (
               <li key={item.id} className="grid min-w-0 gap-3 py-4">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="pt-1.5">{subjectDot(item.subjectId)}</span>
+                  <span className="pt-1.5"><SubjectDot subject={subjectOf(item.subjectId)} /></span>
                   <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     <Link to={`/library/item/${item.id}`} className="break-words text-base font-medium hover:underline underline-offset-4">{item.title}</Link>
                     {item.composer && <div className="text-xs italic text-muted-foreground">{item.composer}</div>}
@@ -177,13 +175,13 @@ export default function CollectionPage() {
           <ul className="divide-y divide-border border-t border-border">
             {pager.pageItems.map((item) => (
               <li key={item.id} className="flex items-center gap-3 py-3">
-                {subjectDot(item.subjectId)}
+                <SubjectDot subject={subjectOf(item.subjectId)} />
                 <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <div className="break-words text-sm font-medium">{item.title}</div>
                   {item.composer && <div className="text-xs italic text-muted-foreground">{item.composer}</div>}
                   <p className="text-xs text-muted-foreground">{t(`library.kind.${item.kind}`)}</p>
                 </div>
-                <Button size="icon" className="h-11 w-11 shrink-0" disabled={busy} aria-label={t("collection.addNamed", { title: item.title })} onClick={() => add(item)}><Plus /></Button>
+                <Button size="icon" variant="outline" className="h-11 w-11 shrink-0" disabled={busy} aria-label={t("collection.addNamed", { title: item.title })} onClick={() => add(item)}><Plus /></Button>
               </li>
             ))}
           </ul>

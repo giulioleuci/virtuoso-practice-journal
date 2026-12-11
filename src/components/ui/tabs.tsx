@@ -5,6 +5,11 @@ import { cn } from "@/lib/utils";
 
 const Tabs = TabsPrimitive.Root;
 
+// Underline tabs: on phones the columns share the width and labels wrap between words (5 labels in every language fit 280px at 11px with 8px gaps); a left-aligned row from 700px.
+// The active state covers Radix triggers, role="tab" buttons and router NavLinks alike.
+export const underlineTabList = "mb-5 grid h-auto auto-cols-auto grid-flow-col justify-stretch gap-x-2 rounded-none border-b border-border bg-transparent p-0 min-[700px]:flex min-[700px]:justify-start min-[700px]:gap-x-6";
+export const underlineTab = "-mb-px inline-flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 rounded-none border-b-2 border-transparent bg-transparent px-0 pb-1.5 text-center text-[0.6875rem] font-medium min-[360px]:text-xs leading-tight text-muted-foreground shadow-none transition-colors hover:text-foreground min-[700px]:px-0 min-[700px]:text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none aria-selected:border-primary aria-selected:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary";
+
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
@@ -27,7 +32,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex items-center justify-center rounded-sm px-3 text-center leading-tight py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
       className,
     )}
     {...props}

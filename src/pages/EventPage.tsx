@@ -2,17 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import type { PieceEvidence } from "@/domain/logic/readiness";
+
 import { performancesService } from "@/lib/services";
 import { useReadiness } from "@/presentation/hooks/useReadiness";
 import { usePerformanceEvents, usePerformanceLinks } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { EvidenceCoverage } from "@/components/library/EvidenceCoverage";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -20,20 +17,15 @@ import { PerformanceEventSheet } from "@/components/library/PerformanceEventShee
 
 /** One concert, exam or audition: programme readiness per piece, with a link to the sources of each score. */
 export default function EventPage() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams();
   const eventId = Number(id);
   const events = usePerformanceEvents();
   const links = usePerformanceLinks();
   const { ready, itemsById, evidenceFor } = useReadiness();
-  const coverage = (ev: PieceEvidence) => [
-    ev.total ? t("evidence.rated", { rated: ev.rated, total: ev.total }) : t("evidence.whole"),
-    ev.lastStudied ? t("evidence.lastStudied", { date: formatDate(ev.lastStudied, lang, "dayMonth") }) : t("evidence.never"),
-  ].join(" · ");
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   if (events === undefined || links === undefined || !ready) return <div className="paper-skeleton h-40 w-full" />;
   const event = events.find((e) => e.id === eventId);
@@ -47,14 +39,9 @@ export default function EventPage() {
   rows.sort((a, b) => (b.ev.toDo.length + b.ev.lowConfidence.length) - (a.ev.toDo.length + a.ev.lowConfidence.length));
 
   const remove = async () => {
-    if (deleting) return;
-    setDeleting(true);
-    try {
-      await performancesService.removeEvent(eventId);
-      toast.success(t("toast.deleted"));
-      navigate("/library/repertoire?tab=performances");
-    } catch { toast.error(t("quick.failed")); }
-    finally { setDeleting(false); }
+    await performancesService.removeEvent(eventId);
+    toast.success(t("toast.deleted"));
+    navigate("/library/repertoire?tab=performances");
   };
 
   return (
@@ -87,7 +74,7 @@ export default function EventPage() {
                   {item.composer && <small className="text-xs italic text-muted-foreground">{item.composer}</small>}
                 </Link>
                 <div className="min-w-0 space-y-1 text-sm">
-                  <p className="tabular-nums">{coverage(ev)}</p>
+                  <p className="tabular-nums"><EvidenceCoverage evidence={ev} /></p>
                   {ev.toDo.length > 0 && <p className="text-muted-foreground">{t("evidence.toDo", { list: ev.toDo.join(", ") })}</p>}
                   {ev.lowConfidence.length > 0 && <p className="font-medium text-destructive">{t("evidence.lowConfidence", { list: ev.lowConfidence.map((l) => l || t("evidence.whole")).join(", ") })}</p>}
                 </div>
@@ -98,18 +85,7 @@ export default function EventPage() {
       </section>
 
       <PerformanceEventSheet open={editOpen} onOpenChange={setEditOpen} event={event} programme={programme.map((l) => l.itemId)} />
-      <AlertDialog open={confirmDelete} onOpenChange={open => { if (!deleting) setConfirmDelete(open); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("event.deleteTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("event.deleteDesc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction disabled={deleting} onClick={event => { event.preventDefault(); void remove(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t("common.delete")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title={t("event.deleteTitle")} description={t("event.deleteDesc")} onConfirm={remove} />
     </div>
   );
 }

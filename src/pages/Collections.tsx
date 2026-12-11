@@ -5,10 +5,10 @@ import type { Collection } from "@/domain/entities/collection";
 import type { CollectionKind } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
 import { Plus, Pencil, Trash2, ChevronLeft, FolderOpen, Music2 } from "lucide-react";
 import { collectionsService } from "@/lib/services";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 export default function Collections() {
   const { t } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialKind = searchParams.get("kind");
   const [active, setActive] = useState<CollectionKind>(
@@ -59,10 +60,6 @@ export default function Collections() {
       remove: () => collectionsService.remove(c.id),
       restore: () => collectionsService.restore(c, savedLinks),
       message: t("toast.collectionRemoved"),
-      undoLabel: t("common.undo"),
-      onError: () => toast.error(t("quick.failed")),
-      toast: (msg, opts) => toast.success(msg, opts),
-      duration: 5000,
     });
   };
 
@@ -83,12 +80,12 @@ export default function Collections() {
       />
 
       <Tabs value={active} onValueChange={value => { setActive(value as CollectionKind); setComposer("all"); pager.reset(); }}>
-      <TabsList aria-label={t("collections.title")} className="mb-5 flex h-auto flex-wrap justify-start gap-x-4 rounded-none border-b border-border bg-transparent p-0">
+      <TabsList aria-label={t("collections.title")} className={underlineTabList}>
         {(["manual", "collection"] as const).map(key => (
           <TabsTrigger
             key={key}
             value={key}
-            className="-mb-px min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+            className={underlineTab}
           >
             {t(`collections.kind.${key}`)}
           </TabsTrigger>

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { PieceEvidence } from "@/domain/logic/readiness";
+import { EvidenceCoverage } from "@/components/library/EvidenceCoverage";
 import { meanConfidence, topMark } from "@/domain/logic/sessionMetrics";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { formatDate } from "@/lib/date";
@@ -33,10 +33,7 @@ export default function ReadinessPage() {
   if (!item || item.deletedAt || !events.some(event => event.id === eventId) || !links.some(link => link.eventId === eventId && link.itemId === itemId)) return <EmptyState title={t("readiness.notFound")} cta={{ label: t("event.back"), icon: ChevronLeft, onClick: () => navigate("/library/repertoire?tab=performances") }} />;
 
   const ev = evidenceFor(item);
-  const coverage = (e: PieceEvidence) => [
-    e.total ? t("evidence.rated", { rated: e.rated, total: e.total }) : t("evidence.whole"),
-    e.lastStudied ? t("evidence.lastStudied", { date: formatDate(e.lastStudied, lang, "dayMonth") }) : t("evidence.never"),
-  ].join(" · ");
+
   const itemHelp = help.filter((h) => h.itemId === itemId);
 
   return (
@@ -46,7 +43,7 @@ export default function ReadinessPage() {
       </Link>
       <PageHeader title={t("readiness.title", { title: item.title })}  />
 
-      <p className="mb-8 text-sm tabular-nums text-muted-foreground">{coverage(ev)}</p>
+      <p className="mb-8 text-sm tabular-nums text-muted-foreground"><EvidenceCoverage evidence={ev} /></p>
 
       <div className="space-y-10">
         <section>
@@ -62,12 +59,12 @@ export default function ReadinessPage() {
             <ul className="divide-y divide-border border-t border-border">
               {ev.sections.map((s) => (
                 <li key={s.segmentId}>
-                  <Link to={`/library/item/${itemId}/segment/${s.segmentId}`} aria-label={t("drilldown.openSegmentSessions").replace("{label}", s.label)} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
+                  <Link to={`/library/item/${itemId}/segment/${s.segmentId}`} aria-label={t("drilldown.openSegmentSessions", { label: s.label })} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-sm font-medium">{s.label}</p>
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {s.lastConfidence
-                          ? t("drilldown.lastRated").replace("{value}", String(s.lastConfidence.value)).replace("{date}", formatDate(s.lastConfidence.date, lang, "dayMonth"))
+                          ? t("drilldown.lastRated", { value: s.lastConfidence.value, date: formatDate(s.lastConfidence.date, lang, "dayMonth") })
                           : s.lastStudied ? t("evidence.noRating") : t("evidence.never")}
                         {s.lastTempo ? ` · ${t("evidence.lastTempo", { tempo: tempoLabel(s.lastTempo.noteVal, s.lastTempo.bpm), date: formatDate(s.lastTempo.date, lang, "dayMonth") })}` : ""}
                       </p>
@@ -91,14 +88,14 @@ export default function ReadinessPage() {
         </section>
 
         <section>
-          <SectionHeader title={t("drilldown.sessions").replace("{count}", String(ordered.length))} />
+          <SectionHeader title={t("drilldown.sessions", { count: ordered.length })} />
           {ordered.length === 0 ? (
             <p className="border-t border-border py-4 text-sm text-muted-foreground">{t("drilldown.noSessions")}</p>
           ) : (
             <ul className="divide-y divide-border border-t border-border">
               {ordered.slice(0, 20).map((s) => (
                 <li key={s.id}>
-                  <Link to={`/sessions/${s.id}`} aria-label={t("drilldown.openSession").replace("{date}", formatDate(s.date, lang, "medium"))} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
+                  <Link to={`/sessions/${s.id}`} aria-label={t("drilldown.openSession", { date: formatDate(s.date, lang, "medium") })} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="tabular-nums">{formatDate(s.date, lang, "medium")}</span>
@@ -118,7 +115,7 @@ export default function ReadinessPage() {
         </section>
 
         <section>
-          <SectionHeader title={t("drilldown.helpRequests").replace("{count}", String(itemHelp.length))} />
+          <SectionHeader title={t("drilldown.helpRequests", { count: itemHelp.length })} />
           {itemHelp.length === 0 ? (
             <p className="border-t border-border py-4 text-sm text-muted-foreground">{t("drilldown.noHelpRequests")}</p>
           ) : (

@@ -1,4 +1,4 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useMemo, useState } from "react";
 import { ChevronLeft, Check, FolderOpen, ListMusic } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -121,9 +121,7 @@ export default function BulkAddTasksPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5 text-xs font-medium">
             {t("common.subject")}
-            <Select value={String(subject ?? "")} onValueChange={(value) => { setSubjectId(Number(value)); setItemIds(new Set()); setSegKeys(new Set()); }} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
-              {subjects?.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
-            </SelectContent></Select>
+            <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSegKeys(new Set()); }} className={nativeSelect} />
           </label>
           <FilterPanel search={{ value: query, onChange: setQuery, placeholder: t("bulk.searchPlaceholder") }}
             filters={repertoireOnly ? [{ key: "repertoire", label: t("repertoire.title"), onRemove: () => setRepertoireOnly(false) }] : []}

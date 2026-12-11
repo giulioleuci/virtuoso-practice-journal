@@ -292,7 +292,7 @@ export default function PrintSummary() {
       )}
 
       <footer className="mt-6 pt-3 border-t border-border text-xs text-muted-foreground">
-        {t("print.generated").replace("{date}", formatDate(dayKey(addDays(now, 0)), lang, "medium"))}
+        {t("print.generated", { date: formatDate(dayKey(addDays(now, 0)), lang, "medium") })}
       </footer>
     </div>
   );

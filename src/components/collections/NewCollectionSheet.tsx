@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { collectionsService } from "@/lib/services";
 import { collectionInputSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
@@ -168,18 +169,8 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
 
           <div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">{t("collections.labelDefaultSubject")}</Label>
-            <Select
-              value={defaultSubjectId !== undefined ? String(defaultSubjectId) : "none"}
-              onValueChange={(v) => setField("defaultSubjectId", v === "none" ? undefined : Number(v))}
-            >
-              <SelectTrigger aria-label={t("collections.labelDefaultSubject")} className="bg-card"><SelectValue placeholder={t("common.optional")} /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t("common.none")}</SelectItem>
-                {(subjects ?? []).map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SubjectSelect subjects={subjects} value={defaultSubjectId} noneLabel={t("common.none")} onChange={(id) => setField("defaultSubjectId", id)}
+              placeholder={t("common.optional")} aria-label={t("collections.labelDefaultSubject")} className="bg-card" />
           </div>
 
           <div className="space-y-2">

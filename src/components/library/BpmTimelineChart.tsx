@@ -110,8 +110,8 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
           </span>
         </div>
         <p className="text-xs text-muted-foreground tabular-nums">{tempoLabel(commonNote,active.bpm)} ·
-          {comparable ? t("drilldown.sinceStart").replace("{delta}", `${delta >= 0 ? "+" : ""}${delta}`) : ""}
-          {targetBpm && sameTargetFigure ? ` · ${t("drilldown.ofTarget").replace("{pct}", String(Math.round((active.bpm / target!) * 100)))}` : ""}
+          {comparable ? t("drilldown.sinceStart", { delta: `${delta >= 0 ? "+" : ""}${delta}` }) : ""}
+          {targetBpm && sameTargetFigure ? ` · ${t("drilldown.ofTarget", { pct: Math.round((active.bpm / target!) * 100) })}` : ""}
         </p>
         {active.confidence !== undefined && <p className="text-xs tabular-nums">{confidenceLabel(active.confidence)}</p>}
         {active.session.notes ? (

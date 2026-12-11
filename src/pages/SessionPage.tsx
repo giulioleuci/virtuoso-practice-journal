@@ -1,6 +1,7 @@
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useGoBack } from "@/hooks/useGoBack";
 import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
@@ -19,10 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FloatingActions } from "@/components/shared/FloatingActions";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -52,7 +50,7 @@ function EmptyStateNotFound() {
 
 function SessionView({ session, latest }: { session: Session; latest: boolean }) {
   const { t, lang } = useI18n();
-  const navigate = useNavigate();
+  const goBack = useGoBack("/history");
   const task = usePresentationRead("tasks.one", [session.taskId]);
   const item = usePresentationRead("library.item", [session.itemId]);
   const subject = usePresentationRead("subjects.one", [session.subjectId]);
@@ -100,8 +98,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const remove = async () => {
     await sessionsService.deleteWithTaskReset(session.id, session.taskId);
     toast.success(t("toast.sessionDeleted"));
-    if (window.history.length > 1) navigate(-1);
-    else navigate("/history");
+    goBack();
   };
 
   const itemTitle = snap?.itemTitle ?? item?.title;
@@ -220,18 +217,8 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
         </div>
       )}
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("session.delete")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("dialog.deleteSessionDesc")}{recordings.length ? ` ${t("audio.deleteSessionClips", { count: recordings.length })}` : ""}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t("common.delete")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title={t("session.delete")}
+        description={`${t("dialog.deleteSessionDesc")}${recordings.length ? ` ${t("audio.deleteSessionClips", { count: recordings.length })}` : ""}`} onConfirm={remove} />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
@@ -117,14 +118,7 @@ export function RecurrenceSheet({ open, onOpenChange, recurrence }: Props) {
         <fieldset disabled={saving} className="min-w-0 space-y-5">
           <div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">{t("common.subject")}</Label>
-            <Select value={subjectId?.toString() ?? ""} onValueChange={(v) => setSubjectId(Number(v))}>
-              <SelectTrigger aria-label={t("common.subject")}><SelectValue placeholder={t("tasks.pickSubject")} /></SelectTrigger>
-              <SelectContent>
-                {(subjects ?? []).map((s) => (
-                  <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SubjectSelect subjects={subjects} value={subjectId} onChange={setSubjectId} placeholder={t("tasks.pickSubject")} aria-label={t("common.subject")} />
           </div>
 
           <div className="space-y-2">

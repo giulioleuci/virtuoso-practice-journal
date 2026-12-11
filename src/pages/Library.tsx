@@ -14,7 +14,7 @@ import { repertoireService } from "@/lib/services";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
 
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -28,23 +28,15 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { useCollectionLinks, useCollections, useHelpRequests, useLibraryByKind, useSegments, useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
-import { subjectColorCss } from "@/lib/subjectColors";
 import { libraryService } from "@/lib/services";
-import { deleteWithUndo } from "@/presentation/utils/deleteWithUndo";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { SubjectDot } from "@/components/shared/SubjectDot";
 import { toast } from "sonner";
 
 export default function Library() {
   const { t, lang } = useI18n();
+  const deleteWithUndo = useDeleteWithUndo();
   const libraryQuote = useMemo(() => pickQuote(LIBRARY_QUOTES, lang), [lang]);
   const navigate = useNavigate();
   const [active, setActive] = useState<LibraryKind>("piece");
@@ -136,18 +128,12 @@ export default function Library() {
       remove: async () => { removed = await libraryService.hardDelete(it.id); },
       restore: () => libraryService.restore(savedItem, removed),
       message: t("toast.deleted"),
-      undoLabel: t("common.undo"),
-      onError: () => toast.error(t("quick.failed")),
-      toast: (msg, opts) => toast.success(msg, opts),
-      duration: 5000,
     });
   };
 
   const confirmDelete = async () => {
-    if (deletingId == null) return;
-    const mode = await libraryService.remove(deletingId);
+    const mode = await libraryService.remove(deletingId!);
     toast.success(mode === "soft" ? t("toast.archivedKeptInHistory") : t("toast.deleted"));
-    setDeletingId(null);
   };
 
   const toggleRepertoire = async (item: LibraryItem) => {
@@ -175,7 +161,7 @@ export default function Library() {
             {it.inRepertoire && <BookmarkCheck className="ml-2 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
-            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject?.color, subject?.type, subject?.customColor) }} title={subject?.name} role="img" aria-label={subject?.name} />
+            <SubjectDot subject={subject} />
             {it.composer && <span className="italic">{it.composer}</span>}
             {it.kind === "technique" && (it.startBpm || it.targetBpm) && <span>{it.startBpm ?? "—"} → {it.targetBpm ?? "—"} BPM</span>}
             {it.kind !== "technique" && it.targetBpm && <span>{it.noteVal ? NOTE_GLYPH[it.noteVal] : NOTE_GLYPH.quarter} = {it.targetBpm}</span>}
@@ -198,7 +184,7 @@ export default function Library() {
           </Button>
           <Button size="icon" variant="ghost" className="h-11 w-11 text-muted-foreground" aria-pressed={!!it.isFavorite} aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onClick={async () => {
             try { await libraryService.upsert({ ...it, isFavorite: !it.isFavorite }); }
-            catch { toast.error(t("quick.failed")); }
+            catch { toast.error(t("errors.couldNotSave")); }
           }}>
             <Star className={cn(it.isFavorite && "fill-current text-primary")} />
           </Button>
@@ -295,7 +281,8 @@ export default function Library() {
     );
   })();
 
-  const linkCls = "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 py-2 text-[0.8125rem] font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground";
+  // phones: three equal tiles, icon over label; from 700px a row of inline links
+  const linkCls = "flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight text-muted-foreground hover:bg-secondary/40 hover:text-foreground min-[700px]:flex-row min-[700px]:gap-1.5 min-[700px]:px-3 min-[700px]:text-[0.8125rem]";
 
   return (
     <div className="pb-24">
@@ -306,19 +293,19 @@ export default function Library() {
       />
 
       <Tabs value={active} onValueChange={value => setActive(value as LibraryKind)}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-border max-[699px]:block">
-        <TabsList aria-label={t("library.materials")} className="-mb-px flex h-auto flex-wrap justify-start gap-x-4 rounded-none bg-transparent p-0">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 min-[700px]:border-b min-[700px]:border-border max-[699px]:block">
+        <TabsList aria-label={t("library.materials")} className={cn(underlineTabList, "mb-0 min-[700px]:-mb-px min-[700px]:border-b-0")}>
           {LIBRARY_KINDS.map(({ key, tKey }) => (
             <TabsTrigger
               key={key}
               value={key}
-              className="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+              className={underlineTab}
             >
               {t(tKey)}
             </TabsTrigger>
           ))}
         </TabsList>
-        <div className="flex flex-wrap pb-1 max-[699px]:mt-3">
+        <div className="grid grid-cols-3 gap-1 pb-1 max-[699px]:mt-3 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-3 min-[700px]:flex min-[700px]:flex-wrap">
           <Link to="/library/collections" className={linkCls}><FolderOpen className="h-4 w-4" />{t("library.collections")}</Link>
           <Link to="/library/repertoire" className={linkCls}><BookmarkCheck className="h-4 w-4" />{t("repertoire.tab")}</Link>
           <Link to="/library/repertoire?tab=performances" className={linkCls}><Flag className="h-4 w-4" />{t("library.events")}</Link>
@@ -375,22 +362,7 @@ export default function Library() {
         />
       )}
 
-      <AlertDialog open={deletingId !== null} onOpenChange={(o) => !o && setDeletingId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("dialog.deleteItem")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("dialog.deleteItemDesc")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={deletingId !== null} onOpenChange={(o) => { if (!o) setDeletingId(null); }} title={t("dialog.deleteItem")} description={t("dialog.deleteItemDesc")} onConfirm={confirmDelete} />
 
     </div>
   );

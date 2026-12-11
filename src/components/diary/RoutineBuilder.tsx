@@ -18,10 +18,8 @@ import { cn } from "@/lib/utils";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
 import { useCollectionLinks, useCollections, useSegments, useSubjects } from "@/presentation/hooks/useEntities";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -262,9 +260,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
           </label>
           <label className="grid gap-1.5 text-xs font-medium">
             {t("common.subject")}
-            <Select value={String(subject ?? "")} onValueChange={(value) => changeSubject(Number(value))} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
-              {subjects?.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
-            </SelectContent></Select>
+            <SubjectSelect subjects={subjects} value={subject} onChange={changeSubject} className={nativeSelect} />
           </label>
         </div>
 
@@ -682,19 +678,10 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
         <p className="text-xs text-muted-foreground">{t("routine.previewNote")}</p>
       </aside>
 
-      <AlertDialog open={uniformOpen} onOpenChange={setUniformOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("routine.uniformize")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("routine.uniformizeDesc", { day: firstDay === undefined ? "" : dayName(firstDay) })}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <ul className="text-sm tabular-nums">{uniformChanges.map((c) => <li key={c}>{c}</li>)}</ul>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => copyDay(firstDay, activeDays)}>{t("common.confirm")}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog open={uniformOpen} onOpenChange={setUniformOpen} title={t("routine.uniformize")} description={t("routine.uniformizeDesc", { day: firstDay === undefined ? "" : dayName(firstDay) })}
+        confirmLabel={t("common.confirm")} destructive={false} onConfirm={() => copyDay(firstDay, activeDays)}>
+        <ul className="text-sm tabular-nums">{uniformChanges.map((c) => <li key={c}>{c}</li>)}</ul>
+      </ConfirmDialog>
     </div>
   );
 }

@@ -1,12 +1,9 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { SUBTASK_ORDERS, type SubtaskOrder } from "@/domain/entities/task";
+import { subtaskOrderLabel } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { nativeSelect } from "./WhenFields";
-
-export const subtaskOrderLabel = {
-  library: "tasks.subtaskOrderLibrary", furthest: "tasks.subtaskOrderFurthest", alphabetical: "tasks.subtaskOrderAlphabetical", custom: "tasks.subtaskOrderCustom",
-} as const satisfies Record<SubtaskOrder, string>;
 
 export function SubtaskOrderSelect({ value, onChange }: { value: SubtaskOrder; onChange: (order: SubtaskOrder) => void }) {
   const { t } = useI18n();

@@ -299,9 +299,10 @@ function OptionRow({
           <button
             disabled={disabled}
             onClick={() => setEditing(true)}
-            className="min-h-12 min-w-0 flex-1 [overflow-wrap:anywhere] rounded-md py-3 text-left text-base hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-2 [overflow-wrap:anywhere] rounded-md py-3 text-left text-base hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
-            {label}
+            <span className="min-w-0">{label}</span>
+            <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

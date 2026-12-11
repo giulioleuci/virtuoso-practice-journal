@@ -14,7 +14,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Pager } from "@/components/shared/Pager";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { NextLessonPanel } from "./NextLessonPanel";
-import { SubjectDot } from "./SubjectDot";
+import { SubjectDot } from "@/components/shared/SubjectDot";
 
 const PAGE_SIZE = 5;
 

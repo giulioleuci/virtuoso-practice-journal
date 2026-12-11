@@ -3,7 +3,7 @@ import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
 import { useEffect, useMemo, useState } from "react";
 import { useCollection, useItem, useLessons, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import type { SubtaskOrder, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { nextLessonDate } from "@/lib/domain/lessonSchedule";
 import { useI18n } from "@/lib/i18n";
@@ -11,12 +11,10 @@ import { today } from "@/lib/date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { PlanEditor } from "@/components/diary/PlanEditor";
-import { ImportanceSelect } from "@/components/diary/ImportanceSelect";
+import { TaskDetailsFields } from "@/components/diary/TaskDetailsFields";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { useGoBack } from "@/hooks/useGoBack";
 import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
 import { RecurrenceFields } from "@/components/diary/RecurrenceFields";
@@ -24,7 +22,6 @@ import { buildRecurrence, type RecurrenceState } from "@/components/diary/recurr
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FormErrors } from "@/components/shared/StateNotice";
 import { FloatingActions } from "@/components/shared/FloatingActions";
-
 import { tasksService, lessonsService } from "@/lib/services";
 import { toast } from "sonner";
 
@@ -44,7 +41,7 @@ interface LocationState {
 
 export default function NewTaskPage() {
   const { t } = useI18n();
-  const navigate = useNavigate();
+
   const location = useLocation();
   const state = (location.state as LocationState) ?? {};
   const date = state.date ?? today();
@@ -134,10 +131,7 @@ export default function NewTaskPage() {
     return e;
   }, [subjectId, linkType, itemId, collectionId, title, plan, rec, nextLessonDateValue, t]);
 
-  const handleCancel = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate("/");
-  };
+  const handleCancel = useGoBack();
 
   // Problems are listed only after a save attempt, then focused so the musician sees what is missing.
   const [tempoRule,setTempoRule] = useState<TempoProgressionRule>();
@@ -198,20 +192,11 @@ export default function NewTaskPage() {
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div className="grid min-w-0 gap-1.5">
             <Label htmlFor="task-subject" className={labelCls}>{t("common.subject")}</Label>
-            <Select
-              value={subjectId?.toString() ?? ""}
-              onValueChange={(v) => {
-                setSubjectId(Number(v));
-                setItemId(undefined); setSegmentIds([]); setCollectionId(undefined);
-              }}
-            >
-              <SelectTrigger id="task-subject" aria-invalid={(attempted && !subjectId) || undefined} aria-describedby={attempted && !subjectId ? "task-errors" : undefined}><SelectValue placeholder={t("tasks.pickSubject")} /></SelectTrigger>
-              <SelectContent>
-                {(subjects ?? []).map((s) => (
-                  <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SubjectSelect
+              subjects={subjects} value={subjectId} placeholder={t("tasks.pickSubject")}
+              onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }}
+              id="task-subject" aria-invalid={(attempted && !subjectId) || undefined} aria-describedby={attempted && !subjectId ? "task-errors" : undefined}
+            />
           </div>
         </div>
 
@@ -250,21 +235,7 @@ export default function NewTaskPage() {
           </div>
         )}
 
-        <div className={`${sectionCls} grid gap-1.5`}>
-          <Label htmlFor="task-importance" className={labelCls}>{t("importance.label")}</Label>
-          <ImportanceSelect id="task-importance" value={importance} onChange={setImportance} />
-        </div>
-
-        <div className={`${sectionCls} grid gap-1.5`}>
-          <Label htmlFor="task-notes" className={labelCls}>{t("tasks.executionNotes")}</Label>
-          <Textarea
-            id="task-notes"
-            value={executionNotes}
-            onChange={(e) => setExecutionNotes(e.target.value)}
-            placeholder={t("tasks.executionNotesPlaceholder")}
-            rows={3}
-          />
-        </div>
+        <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />
 
         <div className={sectionCls}>
           <RecurrenceFields state={rec} setState={setRec} nextLessonDate={nextLessonDateValue} />

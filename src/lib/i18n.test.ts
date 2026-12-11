@@ -38,6 +38,14 @@ describe("interpolation", () => {
   it("calls with no vars returns raw translation", () => {
     expect(t("common.cancel")).toBe("Cancel");
   });
+
+  it("writes every placeholder as {{name}}, the only form interpolation fills", () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const single = Object.entries(_dicts[lang]).filter(([, text]) => /(?<!\{)\{\w+\}(?!\})/.test(text));
+      expect(single.map(([key]) => `${lang}:${key}`)).toEqual([]);
+    }
+    expect(t("alerts.recurring", { count: 2 })).toBe("Recurring tasks today: 2");
+  });
 });
 
 // ---------------------------------------------------------------------------

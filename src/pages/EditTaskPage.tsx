@@ -4,7 +4,7 @@ import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
 import { useMemo, useState } from "react";
 import { useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { entryKey, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
@@ -14,12 +14,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { PlanEditor } from "@/components/diary/PlanEditor";
-import { ImportanceSelect } from "@/components/diary/ImportanceSelect";
+import { TaskDetailsFields } from "@/components/diary/TaskDetailsFields";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { useGoBack } from "@/hooks/useGoBack";
 import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
 import { toast } from "sonner";
@@ -49,7 +47,6 @@ export default function EditTaskPage() {
 
 function EditTaskForm({ task }: { task: Task }) {
   const { t, lang } = useI18n();
-  const navigate = useNavigate();
   const subjects = useSubjects();
 
   const root = useTask(task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined));
@@ -91,10 +88,7 @@ function EditTaskForm({ task }: { task: Task }) {
     return e;
   }, [subjectId, title, date, plan, linkType, itemId, collectionId, t]);
 
-  const handleCancel = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate("/tasks");
-  };
+  const handleCancel = useGoBack("/tasks");
 
   // Problems are listed only after a save attempt, then focused so the musician sees what is missing.
   const [attempted, setAttempted] = useState(false);
@@ -156,17 +150,11 @@ function EditTaskForm({ task }: { task: Task }) {
           </div>
           <div className="grid min-w-0 gap-1.5">
             <Label htmlFor="task-subject" className={labelCls}>{t("common.subject")}</Label>
-            <Select
-              value={subjectId?.toString() ?? ""}
-              onValueChange={(v) => { setSubjectId(Number(v)); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }}
-            >
-              <SelectTrigger id="task-subject" aria-invalid={(attempted && !subjectId) || undefined} aria-describedby={attempted && !subjectId ? "task-errors" : undefined}><SelectValue placeholder={t("tasks.pickSubject")} /></SelectTrigger>
-              <SelectContent>
-                {(subjects ?? []).map((s) => (
-                  <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SubjectSelect
+              subjects={subjects} value={subjectId} placeholder={t("tasks.pickSubject")}
+              onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }}
+              id="task-subject" aria-invalid={(attempted && !subjectId) || undefined} aria-describedby={attempted && !subjectId ? "task-errors" : undefined}
+            />
           </div>
           <div className="grid min-w-0 gap-1.5 sm:col-span-2">
             <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
@@ -206,21 +194,7 @@ function EditTaskForm({ task }: { task: Task }) {
           </div>
         )}
 
-        <div className={`${sectionCls} grid gap-1.5`}>
-          <Label htmlFor="task-importance" className={labelCls}>{t("importance.label")}</Label>
-          <ImportanceSelect id="task-importance" value={importance} onChange={setImportance} />
-        </div>
-
-        <div className={`${sectionCls} grid gap-1.5`}>
-          <Label htmlFor="task-notes" className={labelCls}>{t("tasks.executionNotes")}</Label>
-          <Textarea
-            id="task-notes"
-            value={executionNotes}
-            onChange={(e) => setExecutionNotes(e.target.value)}
-            placeholder={t("tasks.executionNotesPlaceholder")}
-            rows={3}
-          />
-        </div>
+        <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />
 
         {(task.recurrence || task.recurrenceTaskId) && root && <>
           <p className="mt-6 text-sm text-muted-foreground">{t("tempo.seriesRule")}</p>

@@ -25,7 +25,7 @@ export function HomeworkInput({ recurrence, date, className }: { recurrence: Les
   return (
     <form className={className ?? "flex gap-2"} onSubmit={(e) => { e.preventDefault(); void add(); }}>
       <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("homework.textPlaceholder")} aria-label={t("homework.add")} className="min-w-0 flex-1" />
-      <Button type="submit" variant="outline" className="shrink-0" disabled={saving || !draft.trim()}><Plus aria-hidden="true" />{t("common.add")}</Button>
+      <Button type="submit" variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label={t("common.add")} title={t("common.add")} disabled={saving || !draft.trim()}><Plus aria-hidden="true" /></Button>
     </form>
   );
 }

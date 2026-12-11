@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { LibraryItemKindFields } from "./LibraryItemKindFields";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { libraryItemInputSchema, segmentInputSchema } from "@/lib/schemas";
@@ -228,21 +229,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
             <Label className="text-xs font-medium text-foreground">
               {t("common.subject")}
             </Label>
-            <Select
-              value={subjectId !== undefined ? String(subjectId) : ""}
-              onValueChange={(v) => setSubjectId(Number(v))}
-            >
-              <SelectTrigger aria-label={t("common.subject")} className="bg-card">
-                <SelectValue placeholder={t("tasks.pickSubject")} />
-              </SelectTrigger>
-              <SelectContent>
-                {subjects?.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SubjectSelect subjects={subjects} value={subjectId} onChange={setSubjectId} placeholder={t("tasks.pickSubject")} aria-label={t("common.subject")} className="bg-card" />
           </div>
 
           {/* Title */}

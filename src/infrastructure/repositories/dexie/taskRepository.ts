@@ -22,6 +22,18 @@ async function removeMany(ids: number[]) {
   });
   return { soft: softIds.length, hard: hardIds.length };
 }
+/** `task` with the tempo history of its series or routine carried into its plan. */
+async function withTempoHistory(task: Task) {
+  const owner = tempoOwner(task);
+  if (!owner) return task;
+  const data = await tempoProgressionRepository.read(owner);
+  return inheritTempoProgressions(task, data.states, data.rule, data.segments);
+}
+/** `tasks` without the ones a session was already logged for. */
+async function unstudied(tasks: Task[]) {
+  const studied = new Set(tasks.length ? await db.sessions.where("taskId").anyOf(tasks.map(t => t.id!)).uniqueKeys() : []);
+  return tasks.filter(t => !studied.has(t.id!));
+}
 function applySeriesRepetitions(plan: Task["plan"], config: NonNullable<Task["seriesRepetitions"]>): Task["plan"] {
   return plan.map(entry => {
     const saved = entryFor(config, entry);
@@ -63,12 +75,10 @@ export const taskRepository = {
     if (rest.tempoRule) { tempoRuleSchema.parse(rest.tempoRule); if (!recurrence) throw new Error("Tempo rule requires recurrence"); rest.tempoRuleRevision = 1; }
     const { tempoRule: _rule, tempoRuleRevision: _revision, ...child } = rest;
     if (!recurrence) {
-      const task = { ...rest, done: false, createdAt: ts }, owner = tempoOwner(task);
-      if (!owner || task.customized) return db.tasks.add(task) as Promise<number>;
-      return db.transaction("rw", [db.tasks, db.tempoProgressions, db.studyRoutines, db.sessions, db.segments, db.library], async () => {
-        const data = await tempoProgressionRepository.read(owner);
-        return db.tasks.add(inheritTempoProgressions(task,data.states,data.rule,data.segments)) as Promise<number>;
-      });
+      const task = { ...rest, done: false, createdAt: ts };
+      if (!tempoOwner(task) || task.customized) return db.tasks.add(task) as Promise<number>;
+      return db.transaction("rw", [db.tasks, db.tempoProgressions, db.studyRoutines, db.sessions, db.segments, db.library], async () =>
+        db.tasks.add(await withTempoHistory(task)) as Promise<number>);
     }
     const dates = windowedRecurrenceDates(recurrence, undefined, today()); if (!dates.length) throw new Error("Recurrence produced no dates");
     let firstId = 0;
@@ -105,10 +115,9 @@ export const taskRepository = {
           task.id !== id && task.date >= today() && task.date > current.date && !task.deletedAt && !task.done && !task.customized &&
           task.subjectId === current.subjectId && task.itemId === current.itemId && task.collectionId === current.collectionId
         ).toArray();
-        const studied = new Set(future.length ? await db.sessions.where("taskId").anyOf(future.map(task => task.id!)).uniqueKeys() : []);
         // The edited sections become the series' sections: kept ones keep each occurrence's own targets, new ones take the edit.
         const plan = fields.plan;
-        await db.tasks.bulkUpdate(future.filter(task => !studied.has(task.id!)).map(task => ({
+        await db.tasks.bulkUpdate((await unstudied(future)).map(task => ({
           key: task.id!, changes: { plan: applySeriesRepetitions(plan.map(entry => entryFor(task.plan, entry) ?? entry), config) },
         })));
       }
@@ -136,17 +145,14 @@ export const taskRepository = {
       if (!task || !item) throw new Error("Task has no library item");
       const candidates = (await db.tasks.where("itemId").equals(item.id!).filter(t => !t.done && !t.deletedAt && planSegmentIds(t.plan).length > 0 &&
         (t.id === id || (t.date >= task.date && t.date >= today()))).toArray()).sort((a, b) => Number(b.id === id) - Number(a.id === id) || a.date.localeCompare(b.date));
-      const studied = new Set(candidates.length ? await db.sessions.where("taskId").anyOf(candidates.map(t => t.id!)).uniqueKeys() : []);
       // Sections of one item drawn on the same day of the same series or routine collapse into one whole-item task.
       const slots = new Set<string>(), extra: number[] = [];
       let own: Task["plan"] | undefined;
-      for (const t of candidates.filter(t => !studied.has(t.id!))) {
+      for (const t of await unstudied(candidates)) {
         const slot = `${t.date}|${t.recurrenceTaskId ?? (t.recurrence ? t.id : "")}|${t.studyRoutineId ?? ""}`;
         if (slots.has(slot)) { extra.push(t.id!); continue; }
         slots.add(slot);
-        let next: Task = { ...t, plan: syncPlan([], [], item) };
-        const owner = tempoOwner(next);
-        if (owner) { const data = await tempoProgressionRepository.read(owner); next = inheritTempoProgressions(next, data.states, data.rule, data.segments); }
+        const next = await withTempoHistory({ ...t, plan: syncPlan([], [], item) });
         await db.tasks.update(t.id!, { plan: next.plan });
         if (t.id === id) own = next.plan;
       }
@@ -173,13 +179,10 @@ export const taskRepository = {
       const holds = (t: Task) => keys.every(key => t.plan.some(e => entryKey(e) === key));
       const candidates = await db.tasks.where("itemId").equals(task.itemId).filter(t => !t.done && !t.deletedAt && t.studyRoutineId === undefined && holds(t) &&
         (t.id === id || (t.date >= task.date && t.date >= today()))).toArray();
-      const studied = new Set(candidates.length ? await db.sessions.where("taskId").anyOf(candidates.map(t => t.id!)).uniqueKeys() : []);
       let own: Task["plan"] | undefined;
-      for (const t of candidates.filter(t => !studied.has(t.id!))) {
+      for (const t of await unstudied(candidates)) {
         const parts = keys.map(key => t.plan.find(e => entryKey(e) === key)!);
-        let next: Task = { ...t, plan: t.plan.flatMap(e => e === parts[0] ? [parts.reduce((a, b) => mergeEntries(a, b))] : parts.includes(e) ? [] : [e]) };
-        const owner = tempoOwner(next);
-        if (owner) { const data = await tempoProgressionRepository.read(owner); next = inheritTempoProgressions(next, data.states, data.rule, data.segments); }
+        const next = await withTempoHistory({ ...t, plan: t.plan.flatMap(e => e === parts[0] ? [parts.reduce((a, b) => mergeEntries(a, b))] : parts.includes(e) ? [] : [e]) });
         await db.tasks.update(t.id!, { plan: next.plan });
         if (t.id === id) own = next.plan;
       }
@@ -196,12 +199,7 @@ export const taskRepository = {
     return db.transaction("rw", [db.tasks, db.tempoProgressions, db.studyRoutines, db.sessions, db.segments, db.library], async () => {
       const current = task.id === undefined ? task : await db.tasks.get(task.id);
       if (!current) throw new Error("Task disappeared");
-      const owner = tempoOwner(current);
-      let source = current;
-      if (owner && !current.customized) {
-        const data = await tempoProgressionRepository.read(owner);
-        source = inheritTempoProgressions(current,data.states,data.rule,data.segments);
-      }
+      const source = current.customized ? current : await withTempoHistory(current);
       const { id, date: _date, done: _done, skipped: _skipped, ...rest } = source;
       const newId = await db.tasks.add({ ...rest, date: toDate, recurrenceTaskId: source.recurrenceTaskId ?? (source.recurrence ? id : undefined), recurrence: undefined, seriesRepetitions: undefined, tempoRule: undefined, tempoRuleRevision: undefined, done: false, createdAt: now() }) as number;
       if (id !== undefined) await db.tasks.update(id, { skipped: true });
