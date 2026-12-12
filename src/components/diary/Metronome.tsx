@@ -70,11 +70,11 @@ export function Pendulum({ on, pulse, bpm, beatsPerBar, meter, subdivisionPulse,
 }
 
 /** Compact menu trigger: small label over the current choice; shared by the free metronome and practice mode. */
-export const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; value: ReactNode; valueClassName?: string }>(
-  ({ label, value, valueClassName, className, ...props }, ref) => (
+export const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; value: ReactNode; valueClassName?: string; wrap?: boolean }>(
+  ({ label, value, valueClassName, wrap, className, ...props }, ref) => (
     <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 hover:bg-secondary/40 disabled:opacity-40", className)}>
       <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{label}</span>
-      <span className={cn("flex min-w-0 max-w-full items-center gap-1 text-sm", valueClassName)}><span className="truncate">{value}</span><ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
+      <span className={cn("flex min-w-0 max-w-full items-center gap-1 text-sm", valueClassName)}><span className={wrap ? "line-clamp-2 break-words text-center leading-tight" : "truncate"}>{value}</span><ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
     </button>
   ),
 );
@@ -122,7 +122,7 @@ export function ClickMenu({ value, onChange, beatsPerBar, dropout, onDropout }: 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <MenuTrigger label={t("practice.clickLevel")} value={t(`click.${value}`)} aria-label={`${t("practice.clickLevel")}: ${t(`click.${value}`)}${dropout ? `, ${t("dropout.title")}: ${dropoutName}` : ""}`} />
+        <MenuTrigger wrap label={t("practice.clickLevel")} value={t(`click.${value}`)} aria-label={`${t("practice.clickLevel")}: ${t(`click.${value}`)}${dropout ? `, ${t("dropout.title")}: ${dropoutName}` : ""}`} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as ClickLevel)}>
