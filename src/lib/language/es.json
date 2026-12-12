@@ -1234,5 +1234,9 @@
   "mergeHint.apply": "Juntas desde aquí",
   "mergeHint.applied": "Desde esta actividad, {{names}} se estudian juntas.",
   "mergeHint.appliedNext": "Desde la próxima actividad, {{names}} se estudian juntas.",
-  "tasks.joinHint": "El icono de enlace en una sección la une a la anterior para estudiarlas juntas."
+  "tasks.joinHint": "El icono de enlace en una sección la une a la anterior para estudiarlas juntas.",
+  "click.offbeat": "Solo contratiempos",
+  "meter.sixteenths": "Semicorcheas",
+  "meter.sextuplets": "Seisillos",
+  "meter.quarterTriplet": "Tresillos de negra (3:2)"
 }

@@ -1234,5 +1234,9 @@
   "mergeHint.apply": "Together from here on",
   "mergeHint.applied": "From this activity on, {{names}} are practiced together.",
   "mergeHint.appliedNext": "From the next activity on, {{names}} are practiced together.",
-  "tasks.joinHint": "The link icon on a section joins it with the one before, to practice them together."
+  "tasks.joinHint": "The link icon on a section joins it with the one before, to practice them together.",
+  "click.offbeat": "Offbeats only",
+  "meter.sixteenths": "Sixteenths",
+  "meter.sextuplets": "Sextuplets",
+  "meter.quarterTriplet": "Quarter-note triplets (3:2)"
 }

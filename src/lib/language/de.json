@@ -1234,5 +1234,9 @@
   "mergeHint.apply": "Ab jetzt zusammen",
   "mergeHint.applied": "Ab dieser Aktivität werden {{names}} zusammen geübt.",
   "mergeHint.appliedNext": "Ab der nächsten Aktivität werden {{names}} zusammen geübt.",
-  "tasks.joinHint": "Das Verknüpfungssymbol an einem Abschnitt verbindet ihn mit dem vorherigen, um beide zusammen zu üben."
+  "tasks.joinHint": "Das Verknüpfungssymbol an einem Abschnitt verbindet ihn mit dem vorherigen, um beide zusammen zu üben.",
+  "click.offbeat": "Nur Offbeats",
+  "meter.sixteenths": "Sechzehntel",
+  "meter.sextuplets": "Sextolen",
+  "meter.quarterTriplet": "Viertelnoten-Triolen (3:2)"
 }

@@ -1234,5 +1234,9 @@
   "mergeHint.apply": "Insieme da qui in poi",
   "mergeHint.applied": "Da questa attività in poi {{names}} si studiano insieme.",
   "mergeHint.appliedNext": "Dalla prossima attività {{names}} si studiano insieme.",
-  "tasks.joinHint": "L'icona di collegamento su una sezione la unisce alla precedente, per studiarle insieme."
+  "tasks.joinHint": "L'icona di collegamento su una sezione la unisce alla precedente, per studiarle insieme.",
+  "click.offbeat": "Solo i controtempi",
+  "meter.sixteenths": "Sedicesimi",
+  "meter.sextuplets": "Sestine",
+  "meter.quarterTriplet": "Terzine di semiminime (3:2)"
 }

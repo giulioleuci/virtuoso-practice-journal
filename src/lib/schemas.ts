@@ -4,10 +4,15 @@ import { z } from "zod";
 import { SUBTASK_ORDERS, TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
 import { TEMPO_INCREASE_BASES } from "@/domain/entities/tempoProgression";
-import { CLICK_LEVELS, METERS } from "@/domain/constants/clickLevels";
+import { ACCENTS, CLICK_CHOICES, DROPOUT_STRENGTHS, METERS } from "@/domain/constants/clickLevels";
 
 export const noteValSchema = z.enum(NOTE_VALUES);
-const clickSchema = z.enum(CLICK_LEVELS);
+export const clickSchema = z.enum(CLICK_CHOICES);
+const barsSchema = z.number().int().min(1).max(16);
+export const dropoutSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("bars"), on: barsSchema, off: barsSchema }),
+  z.object({ kind: z.literal("random"), strength: z.enum(DROPOUT_STRENGTHS) }),
+]);
 export const bpmSchema = z.number().int().min(BPM_MIN).max(BPM_MAX);
 const ratingSchema = z.number().int().min(1).max(5);
 
@@ -69,6 +74,9 @@ export const segmentMarkSchema = segmentEntrySchema.extend({
   targetNoteVal: noteValSchema.optional(),
   beatsPerBar: z.number().int().min(1).max(12).optional(),
   meter: z.enum(METERS).optional(),
+  accents: z.array(z.enum(ACCENTS)).min(1).max(12).optional(),
+  dropout: dropoutSchema.optional(),
+  polyBeats: z.number().int().min(2).max(12).optional(),
   subdivisionPulse: z.boolean().optional(),
   subdivisionClicks: z.boolean().optional(),
 });

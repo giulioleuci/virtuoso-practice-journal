@@ -1,6 +1,6 @@
-import { CLICK_LEVELS, type ClickLevel, type Meter } from "../constants/clickLevels";
+import { ACCENTS, CLICK_LEVELS, type BeatAccent, type ClickLevel, type Meter } from "../constants/clickLevels";
 
-export const clickRank = (level: ClickLevel | undefined): number => level ? CLICK_LEVELS.indexOf(level) : 0;
+export const clickRank = (level: ClickLevel | undefined): number => Math.max(0, CLICK_LEVELS.indexOf(level as never)); // offbeat is not on the ladder: full support
 
 /** Does the metronome sound on this beat? `beat` is 0-based from start. */
 export function audible(beat: number, beatsPerBar: number, level: ClickLevel | undefined): boolean {
@@ -10,7 +10,7 @@ export function audible(beat: number, beatsPerBar: number, level: ClickLevel | u
     case "first": return pos === 0;
     case "bar2": return beat % (beatsPerBar * 2) === 0;
     case "bar4": return beat % (beatsPerBar * 4) === 0;
-    case "none": return false;
+    case "none": case "offbeat": return false;
     default: return true;
   }
 }
@@ -26,7 +26,8 @@ export function stepClick(level: ClickLevel | undefined, direction: "up" | "down
 }
 
 /** Subdivisions of each beat in the meter's cycle: one beat for simple/compound, one per group for irregular bars. */
-export const meterGroups = (meter: Meter = "simple"): number[] => meter === "simple" ? [2] : meter === "compound" ? [3] : meter.split("+").map(Number);
+const GROUPS: Partial<Record<Meter, number[]>> = { simple: [2], compound: [3], sixteenths: [4], sextuplets: [6], "3:2": [1] };
+export const meterGroups = (meter: Meter = "simple"): number[] => GROUPS[meter] ?? meter.split("+").map(Number);
 
 /** An irregular meter fixes the bar to its groups; otherwise the chosen beats per bar apply. */
 export const barBeats = (meter: Meter | undefined, beatsPerBar: number): number => meter && meter.includes("+") ? meterGroups(meter).length : beatsPerBar;
@@ -36,4 +37,13 @@ export const beatSubdivisions = (meter: Meter | undefined, beat: number): number
 
 /** Seconds of beat `beat`. BPM counts beats; in irregular bars it counts the two-subdivision beat, so a group of three lasts one and a half. */
 export const beatSeconds = (meter: Meter | undefined, beat: number, bpm: number): number =>
-  beatSubdivisions(meter, beat) * 60 / bpm / (meter === "compound" ? 3 : 2);
+  beatSubdivisions(meter, beat) * 60 / bpm / (meter?.includes("+") ? 2 : meterGroups(meter)[0]);
+
+/** Loudness of beat `beat`; accents that do not match the bar fall back to a strong downbeat over weak beats. */
+export const accentAt = (beat: number, beatsPerBar: number, accents?: readonly BeatAccent[]): BeatAccent =>
+  accents?.length === beatsPerBar ? accents[beat % beatsPerBar] : beat % beatsPerBar === 0 ? "strong" : "weak";
+
+export const nextAccent = (a: BeatAccent): BeatAccent => ACCENTS[(ACCENTS.indexOf(a) + 1) % ACCENTS.length];
+
+/** Beats of a count-in: whole bars, or four beats when the bar has a single beat. */
+export const countInBeats = (bars: number, beatsPerBar: number): number => bars <= 0 ? 0 : beatsPerBar === 1 ? 4 : bars * beatsPerBar;

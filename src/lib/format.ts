@@ -25,8 +25,11 @@ export function sessionLabel(marks: SegmentMark[]): string {
   return [...tempos, confidence ? confidenceLabel(confidence) : undefined].filter(Boolean).join(" · ");
 }
 
+const SIMPLE_SUBDIVISIONS: Partial<Record<Meter, number>> = { simple: 2, compound: 3, sixteenths: 4, sextuplets: 6 };
+
 /** "Simple · 2", "Compound · 3", "2+3 · 5" (groups · subdivisions per bar); short gives "Simple", "Compound", "2+3" for tight triggers. */
 export function meterLabel(meter: Meter, t: (key: string) => string, short = false): string {
-  if (meter === "simple" || meter === "compound") return short ? t(`meter.${meter}`) : `${t(`meter.${meter}`)} · ${meter === "simple" ? 2 : 3}`;
+  if (meter === "3:2") return short ? meter : t("meter.quarterTriplet");
+  if (meter in SIMPLE_SUBDIVISIONS) return short ? t(`meter.${meter}`) : `${t(`meter.${meter}`)} · ${SIMPLE_SUBDIVISIONS[meter]}`;
   return short ? meter : `${meter} · ${meterGroups(meter).reduce((a, b) => a + b, 0)}`;
 }
