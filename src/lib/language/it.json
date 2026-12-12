@@ -1300,5 +1300,15 @@
   "practice.break": "Pausa",
   "practice.blocksDone": "Tutti i blocchi completati",
   "practice.blockEndTitle": "È ora del prossimo blocco",
-  "practice.blockEndBody": "Prossimo: {{section}}."
+  "practice.blockEndBody": "Prossimo: {{section}}.",
+  "stats.perActiveDay": "Sessioni per giorno di studio",
+  "stats.bestDay": "Giorno migliore",
+  "stats.minutes": "Minuti",
+  "stats.minutesPerDay": "Minuti medi al giorno",
+  "stats.minutesPerActiveDay": "Minuti medi per giorno di studio",
+  "stats.byWeekday": "Per giorno della settimana",
+  "stats.share": "Ripartizione delle sessioni",
+  "stats.bySubject": "Per materia",
+  "stats.byItem": "Per brano",
+  "stats.other": "Altro"
 }

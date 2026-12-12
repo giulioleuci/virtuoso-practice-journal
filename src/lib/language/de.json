@@ -1300,5 +1300,15 @@
   "practice.break": "Pause",
   "practice.blocksDone": "Alle Blöcke geschafft",
   "practice.blockEndTitle": "Zeit für den nächsten Block",
-  "practice.blockEndBody": "Als Nächstes: {{section}}."
+  "practice.blockEndBody": "Als Nächstes: {{section}}.",
+  "stats.perActiveDay": "Sitzungen pro Übetag",
+  "stats.bestDay": "Bester Tag",
+  "stats.minutes": "Minuten",
+  "stats.minutesPerDay": "Ø Minuten pro Tag",
+  "stats.minutesPerActiveDay": "Ø Minuten pro Übetag",
+  "stats.byWeekday": "Nach Wochentag",
+  "stats.share": "Verteilung der Sitzungen",
+  "stats.bySubject": "Nach Fach",
+  "stats.byItem": "Nach Stück",
+  "stats.other": "Sonstige"
 }

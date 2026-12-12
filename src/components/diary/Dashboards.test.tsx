@@ -35,10 +35,21 @@ it("counts this calendar week and exposes the complete twelve-week daily history
 it("uses the final ninety days of a long selected range", async () => {
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-20T12:00:00"));
   show(<StatsDashboard from="2023-01-01" to="2026-10-20" sessions={[session(1, "2023-01-01"), session(2, "2026-10-20")]} />);
-  const summary = screen.getByText(new RegExp(`^${t("analysis.dataTable")}:`));
+  const summary = screen.getAllByText(new RegExp(`^${t("analysis.dataTable")}:`))[0];
   const details = summary.closest("details")!; details.open = true; fireEvent(details, new Event("toggle"));
   const rows = within(await screen.findByRole("table")).getAllByRole("row");
   expect(rows).toHaveLength(91);
   expect(rows[1]).toHaveTextContent(formatDate("2026-07-23", "en", "medium"));
   expect(rows.at(-1)).toHaveTextContent(formatDate("2026-10-20", "en", "medium"));
+});
+
+it("shows the busiest day, the weekday spread and the share of sessions", () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-20T12:00:00"));
+  const snapshot = { taskTitle: "Etude", subjectName: "Piano", itemTitle: "Etude 1" };
+  show(<StatsDashboard sessions={[{ ...session(1, "2026-10-18"), snapshot }, { ...session(2, "2026-10-20"), snapshot }, { ...session(3, "2026-10-20"), snapshot }]} />);
+  expect(screen.getByText(t("stats.bestDay"))).toBeInTheDocument();
+  expect(screen.getByText(t("stats.byWeekday"))).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: t("stats.bySubject") })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: t("stats.byItem") }));
+  expect(screen.getByText("Etude 1")).toBeInTheDocument();
 });

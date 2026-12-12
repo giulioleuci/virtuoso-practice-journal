@@ -1300,5 +1300,15 @@
   "practice.break": "Pausa",
   "practice.blocksDone": "Todos los bloques completados",
   "practice.blockEndTitle": "Hora del siguiente bloque",
-  "practice.blockEndBody": "Sigue: {{section}}."
+  "practice.blockEndBody": "Sigue: {{section}}.",
+  "stats.perActiveDay": "Sesiones por día de práctica",
+  "stats.bestDay": "Mejor día",
+  "stats.minutes": "Minutos",
+  "stats.minutesPerDay": "Minutos medios por día",
+  "stats.minutesPerActiveDay": "Minutos medios por día de práctica",
+  "stats.byWeekday": "Por día de la semana",
+  "stats.share": "Reparto de sesiones",
+  "stats.bySubject": "Por materia",
+  "stats.byItem": "Por pieza",
+  "stats.other": "Otros"
 }

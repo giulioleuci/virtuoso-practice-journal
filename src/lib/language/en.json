@@ -1300,5 +1300,15 @@
   "practice.break": "Break",
   "practice.blocksDone": "All blocks done",
   "practice.blockEndTitle": "Time for the next block",
-  "practice.blockEndBody": "{{section}} is next."
+  "practice.blockEndBody": "{{section}} is next.",
+  "stats.perActiveDay": "Sessions per practice day",
+  "stats.bestDay": "Best day",
+  "stats.minutes": "Minutes",
+  "stats.minutesPerDay": "Avg minutes per day",
+  "stats.minutesPerActiveDay": "Avg minutes per practice day",
+  "stats.byWeekday": "By weekday",
+  "stats.share": "Share of sessions",
+  "stats.bySubject": "By subject",
+  "stats.byItem": "By piece",
+  "stats.other": "Other"
 }
