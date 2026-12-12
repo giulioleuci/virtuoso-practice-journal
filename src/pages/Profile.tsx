@@ -442,6 +442,9 @@ export default function Profile() {
             <Row label={t("practice.subdivisionPulse")}>
               <Switch aria-label={t("practice.subdivisionPulse")} checked={profile.metronomeSubdivisionPulse === true} onCheckedChange={(v) => update({ metronomeSubdivisionPulse: v })} />
             </Row>
+            <Row label={t("profile.showSummary")}>
+              <Switch aria-label={t("profile.showSummary")} checked={profile.hideSessionSummary !== true} onCheckedChange={(v) => update({ hideSessionSummary: !v })} />
+            </Row>
             <Row label={t("profile.countIn")}>
               <Select value={String(profile.metronomeCountIn ?? 1)} onValueChange={(value) => update({ metronomeCountIn: Number(value) })}><SelectTrigger aria-label={t("profile.countIn")} className={`${nativeSelect} w-36`}><SelectValue /></SelectTrigger><SelectContent>
                 {[0, 1, 2].map((n) => <SelectItem key={n} value={String(n)}>{n ? t("profile.countInBars", { count: n }) : t("profile.countInOff")}</SelectItem>)}

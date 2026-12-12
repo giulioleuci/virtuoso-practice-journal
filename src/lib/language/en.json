@@ -1283,5 +1283,13 @@
   "session.durationHint": "Leave empty if you did not time it.",
   "reflection.improved": "What improved?",
   "reflection.nextFocus": "What will you work on next time?",
-  "reflection.lastNextFocus": "Last time you planned"
+  "reflection.lastNextFocus": "Last time you planned",
+  "summary.title": "Session saved",
+  "summary.continue": "Continue",
+  "summary.dontShow": "Don't show again",
+  "summary.ofTarget": "{{pct}}% of target",
+  "summary.targetReached": "Target reached",
+  "summary.personalBest": "Personal best",
+  "summary.first": "First time logged",
+  "profile.showSummary": "Show a summary after saving"
 }

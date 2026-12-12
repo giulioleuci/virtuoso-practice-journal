@@ -1283,5 +1283,13 @@
   "session.durationHint": "Déjalo vacío si no lo mediste.",
   "reflection.improved": "¿Qué mejoró?",
   "reflection.nextFocus": "¿En qué trabajarás la próxima vez?",
-  "reflection.lastNextFocus": "La última vez planeaste"
+  "reflection.lastNextFocus": "La última vez planeaste",
+  "summary.title": "Sesión guardada",
+  "summary.continue": "Continuar",
+  "summary.dontShow": "No volver a mostrar",
+  "summary.ofTarget": "{{pct}}% del objetivo",
+  "summary.targetReached": "Objetivo alcanzado",
+  "summary.personalBest": "Récord personal",
+  "summary.first": "Primera vez registrada",
+  "profile.showSummary": "Mostrar un resumen al guardar"
 }

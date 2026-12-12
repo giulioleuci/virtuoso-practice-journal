@@ -1283,5 +1283,13 @@
   "session.durationHint": "Lascia vuoto se non l'hai misurato.",
   "reflection.improved": "Cosa è migliorato?",
   "reflection.nextFocus": "Su cosa lavorerai la prossima volta?",
-  "reflection.lastNextFocus": "L'ultima volta avevi in programma"
+  "reflection.lastNextFocus": "L'ultima volta avevi in programma",
+  "summary.title": "Sessione salvata",
+  "summary.continue": "Continua",
+  "summary.dontShow": "Non mostrare più",
+  "summary.ofTarget": "{{pct}}% dell'obiettivo",
+  "summary.targetReached": "Obiettivo raggiunto",
+  "summary.personalBest": "Record personale",
+  "summary.first": "Prima volta registrata",
+  "profile.showSummary": "Mostra un riepilogo dopo il salvataggio"
 }

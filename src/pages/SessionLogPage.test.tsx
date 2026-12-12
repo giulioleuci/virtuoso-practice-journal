@@ -243,3 +243,22 @@ it("keeps the typed reflections on the saved session", async () => {
   fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
   await waitFor(async () => expect((await db.sessions.toArray())[0]).toMatchObject({ improved: "runs", nextFocus: "bar 12" }));
 });
+
+const tempoMark = { layers: [], techniques: [], bpm: 92, noteVal: "quarter" as const, confidence: 4 };
+it("shows a summary after saving a tempo and goes back on Continue", async () => {
+  show(false, { marks: [tempoMark] });
+  fireEvent.click(await screen.findByRole("button", { name: t("session.saveSession") }));
+  const dialog = await screen.findByRole("dialog", { name: t("summary.title") });
+  expect(within(dialog).getByText(/92/)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: t("summary.continue") }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: t("summary.title") })).not.toBeInTheDocument());
+});
+it("skips the summary when the profile hides it", async () => {
+  await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, hideSessionSummary: true, createdAt: 1 });
+  const success = vi.spyOn(toast, "success");
+  show(false, { marks: [tempoMark] });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  fireEvent.click(await screen.findByRole("button", { name: t("session.saveSession") }));
+  await waitFor(() => expect(success).toHaveBeenCalled());
+  expect(screen.queryByRole("dialog", { name: t("summary.title") })).not.toBeInTheDocument();
+});

@@ -1283,5 +1283,13 @@
   "session.durationHint": "Leer lassen, wenn du nicht mitgezählt hast.",
   "reflection.improved": "Was hat sich verbessert?",
   "reflection.nextFocus": "Woran arbeitest du nächstes Mal?",
-  "reflection.lastNextFocus": "Letztes Mal geplant"
+  "reflection.lastNextFocus": "Letztes Mal geplant",
+  "summary.title": "Sitzung gespeichert",
+  "summary.continue": "Weiter",
+  "summary.dontShow": "Nicht mehr anzeigen",
+  "summary.ofTarget": "{{pct}}% des Ziels",
+  "summary.targetReached": "Ziel erreicht",
+  "summary.personalBest": "Persönliche Bestleistung",
+  "summary.first": "Zum ersten Mal erfasst",
+  "profile.showSummary": "Nach dem Speichern eine Zusammenfassung zeigen"
 }

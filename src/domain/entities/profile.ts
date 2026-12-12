@@ -50,6 +50,8 @@ export interface Profile {
   /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */
   metronomeCountIn?: number;
   metronomePresets?: MetronomePreset[];
+  /** Skip the summary sheet shown after saving a session. */
+  hideSessionSummary?: boolean;
   weekStartsOn?: number;
   onboarded: boolean;
   introSeen?: boolean;

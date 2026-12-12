@@ -16,7 +16,10 @@ import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { flattenErrors, newSessionInputSchema, segmentMarkSchema } from "@/lib/schemas";
 import { taskDraftScope, draftHasContent, type SessionDraft } from "@/lib/sessionDrafts";
+import { SessionSummarySheet } from "@/components/diary/SessionSummarySheet";
+import { sessionSummary, type SummaryRow } from "@/domain/logic/sessionSummary";
 import { DurationField } from "@/components/diary/DurationField";
+import { profileService } from "@/lib/services";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { SessionDraftActions } from "@/components/diary/SessionDraftActions";
 import { routineAdaptivity } from "@/lib/domain/studyRoutineGenerator";
@@ -209,6 +212,9 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     .flatMap((e) => (e.segmentId === undefined ? [] : [{ id: e.segmentId, label: entryLabel(e, sections) ?? "—" }]));
   const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [entryKey(m), m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
   const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { savedId.current = await applicationCommands.sessions.log.execute(task, input); });
+  const earlierSessions = usePresentationRead("sessions.segmentHistory", [task.itemId]);
+  const profile = useProfile();
+  const [summary, setSummary] = useState<SummaryRow[]>();
 
   const errors = useMemo(() => {
     const e = markErrors(notes, marks, t);
@@ -222,17 +228,21 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     if (errors.length) return focusFirstInvalid();
     if (recording || submission.submitting || !task.id) return;
     const logged = marks;
+    const rowsToShow = sessionSummary(logged, history ?? [], earlierSessions ?? [], (m) => entryLabel(m, sections) ?? task.title);
     const ok = await submission.submit({ input: { date: task.date, notes, durationMs, improved, nextFocus, marks: logged, helpText: needHelp ? helpText.trim() : undefined, helpSegmentId, clips } });
     if (!ok) return void toast.error(submission.error ?? t("errors.couldNotSave"));
     if (task.studyRoutineId) void refreshRoutine(task.studyRoutineId, task.date, t, () => navigate("/tasks?tab=routines"));
     clear();
     try { localStorage.removeItem(marksDraftKey(task.id)); } catch { /* Session is already saved. */ }
+    if (profile?.hideSessionSummary !== true && rowsToShow.length) return setSummary(rowsToShow);
     toast.success(t("toast.sessionLogged"), { description: task.title, action: { label: t("toast.openSession"), onClick: () => navigate(`/sessions/${savedId.current}`) } });
     goBack();
   };
 
   return (
     <div className="pb-24">
+      <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={() => { setSummary(undefined); goBack(); }}
+        onOpenSession={() => navigate(`/sessions/${savedId.current}`)} onDontShow={() => { void profileService.update({ hideSessionSummary: true }); setSummary(undefined); goBack(); }} />
       <BackLink onClick={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
       <PageHeader title={t("logPage.title")}  />
       <div className="-mt-3 mb-5 space-y-1">
@@ -291,6 +301,8 @@ function FreeSessionForm() {
     catch { toast.error(t("errors.couldNotSave")); }
   };
   const [busy, setBusy] = useState(false);
+  const [summary, setSummary] = useState<SummaryRow[]>();
+  const savedId = useRef<number>();
 
   const subject = subjects?.find((s) => s.id === (subjectId ?? subjects?.[0]?.id));
   const subjId = subject?.id;
@@ -305,6 +317,7 @@ function FreeSessionForm() {
     update({ marks: itemSegments?.length ? [] : marksFromPlan(syncPlan([], [], item)) });
   }, [itemId, item, itemSegments, update]);
   const history = usePresentationRead("sessions.lastMarks", [undefined, itemId, itemSegments?.map((s) => s.id), todayKey]);
+  const earlierSessions = usePresentationRead("sessions.segmentHistory", [itemId]);
   const withHistory = (plan: ReturnType<typeof syncPlan>) => marksFromHistory(plan, new Map(history?.map((m) => [entryKey(m), m])));
   const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
   const minDate = useMemo(() => dayKey(addDays(parseDayKey(todayKey), -(profile?.lateRecoveryDays ?? 3))), [todayKey, profile?.lateRecoveryDays]);
@@ -328,6 +341,9 @@ function FreeSessionForm() {
       const target: SessionTarget = { subjectId: subjId, linkType: itemId ? "item" : "free", itemId, title: item?.title ?? (title.trim() || t("logPage.free")), plan: [] };
       const id = await applicationCommands.sessions.log.execute(target, { date, notes, durationMs, improved, nextFocus, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, helpSegmentId, clips });
       clear();
+      savedId.current = id;
+      const rowsToShow = sessionSummary(marks, history ?? [], earlierSessions ?? [], (m) => entryLabel(m, itemSegments) ?? target.title);
+      if (profile?.hideSessionSummary !== true && rowsToShow.length) return setSummary(rowsToShow);
       toast.success(t("toast.sessionLogged"), { description: target.title, action: { label: t("toast.openSession"), onClick: () => navigate(`/sessions/${id}`) } });
       goBack();
     } catch (err) {
@@ -338,6 +354,8 @@ function FreeSessionForm() {
 
   return (
     <div className="pb-24">
+      <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={() => { setSummary(undefined); goBack(); }}
+        onOpenSession={() => navigate(`/sessions/${savedId.current}`)} onDontShow={() => { void profileService.update({ hideSessionSummary: true }); setSummary(undefined); goBack(); }} />
       <BackLink onClick={leave} />
       <PageHeader title={t("logPage.free")}  />
       <div>
