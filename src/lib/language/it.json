@@ -1291,5 +1291,14 @@
   "summary.targetReached": "Obiettivo raggiunto",
   "summary.personalBest": "Record personale",
   "summary.first": "Prima volta registrata",
-  "profile.showSummary": "Mostra un riepilogo dopo il salvataggio"
+  "profile.showSummary": "Mostra un riepilogo dopo il salvataggio",
+  "tasks.blockMinutes": "Minuti (facoltativo)",
+  "practice.rounds": "Giri",
+  "practice.breaks": "Pausa tra i blocchi",
+  "practice.breakMinutes": "{{count}} min",
+  "practice.noBreak": "Nessuna",
+  "practice.break": "Pausa",
+  "practice.blocksDone": "Tutti i blocchi completati",
+  "practice.blockEndTitle": "È ora del prossimo blocco",
+  "practice.blockEndBody": "Prossimo: {{section}}."
 }

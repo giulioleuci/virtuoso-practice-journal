@@ -33,6 +33,8 @@ export interface SegmentEntry {
   noteVal?: NoteVal;
   /** Plan = planned click level, mark = level actually played; absent means every beat. */
   click?: ClickLevel;
+  /** Minutes this subtask lasts in a timed block (practice mode moves on when they are up). */
+  minutes?: number;
   layers: string[];
   techniques: number[];
 }

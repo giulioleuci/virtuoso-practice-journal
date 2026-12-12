@@ -3,6 +3,7 @@ import { Copy, Link2, Unlink } from "lucide-react";
 import type { Subject, SegmentEntry } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
+import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { useTechniques } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
@@ -60,6 +61,11 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
                 onReorder(next);
               }} />}
             </div>}
+            <label className="grid gap-1.5 text-xs font-medium">
+              {t("tasks.blockMinutes")}
+              <Input type="number" inputMode="numeric" min={1} max={180} className="w-28 font-numeric tabular-nums" value={entry.minutes ?? ""}
+                onChange={(e) => patch(entry, { minutes: e.target.value === "" ? undefined : Math.min(180, Math.max(1, Math.round(Number(e.target.value)))) })} />
+            </label>
             <BpmCoupler bpm={entry.bpm} noteVal={entry.noteVal} onChange={({ bpm, noteVal }) => patch(entry, { bpm, noteVal })} label={t("tasks.targetTempo")} />
             <MultiChipPicker label={t("tasks.layersToPractice")} options={layerOptions} value={entry.layers} onChange={(layers) => patch(entry, { layers })} emptyHint={t("tasks.defineLayersHint")} />
             <MultiChipPicker label={t("tasks.techniquesToFocus")} options={techniqueOptions} value={entry.techniques} onChange={(techniques) => patch(entry, { techniques })} emptyHint={t("tasks.addTechniquesHint")} />

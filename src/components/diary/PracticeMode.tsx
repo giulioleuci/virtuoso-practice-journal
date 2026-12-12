@@ -39,6 +39,9 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { useMetronome } from "@/hooks/useMetronome";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { formatClock } from "@/lib/format";
+import { nextPhase, type BlockPhase } from "@/domain/logic/blocks";
+import { useCountdown } from "@/hooks/useCountdown";
+import { scheduleBlockEnd } from "@/lib/platform";
 
 interface Props {
   task: Task;
@@ -91,11 +94,16 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const tabFor = (i: number) => (marks[i]?.repetitions?.length ? "reps" : "outcome");
   const [tab, setTab] = useState(() => tabFor(0));
   // A section chosen by hand counts in again; Task 13 passes false for automatic advances.
-  const go = (i: number, restartClick = true) => { setCurrent(i); setTab(tabFor(i)); if (restartClick && meterOn) restart(); };
+  const go = (i: number, restartClick = true) => {
+    setCurrent(i); setTab(tabFor(i));
+    if (!restartClick) return;
+    if (meterOn) restart();
+    if (blocksOn) begin({ kind: "block", index: i, round: phase.kind === "done" ? 0 : phase.round });
+  };
   const [hasHint, setHasHint] = useState(false);
   const [recording, setRecording] = useState(false);
   const returnFocus = useRef(document.activeElement as HTMLElement | null);
-  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) closeOverlay(); };
+  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) { void scheduleBlockEnd(undefined, "", ""); closeOverlay(); } };
   const mark = marks[current] ?? marks[0] ?? marksFromPlan(task.plan)[0];
   const bpm = mark.bpm ?? DEFAULT_BPM;
   const noteVal = mark.noteVal;
@@ -140,7 +148,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const profile = useProfile();
   const subdivisionPulse = mark.subdivisionPulse ?? profile?.metronomeSubdivisionPulse ?? false;
   const subdivisionClicks = mark.subdivisionClicks ?? profile?.metronomeSubdivisionClicks ?? false;
-  const { on: meterOn, pulse, count, toggle, restart } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: mark.accents, dropout: mark.dropout, polyBeats: mark.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
+  const { on: meterOn, pulse, count, toggle, restart, cue } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: mark.accents, dropout: mark.dropout, polyBeats: mark.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
   const lastSession = usePresentationRead("sessions.lastForTask", [task.id, task.itemId, today()]);
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) setBpm(r.bpm); };
@@ -155,10 +163,56 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const slot = Math.floor(elapsed / 15000);
   useEffect(() => { update({ durationMs: elapsedRef.current }); }, [slot, update]);
 
+  // Timed blocks: subtasks with minutes run one after another; rounds, breaks and the end cue belong to this practice session only.
+  const blocksOn = marks.some((m) => m.minutes);
+  const [phase, setPhase] = useState<BlockPhase>({ kind: "block", index: 0, round: 0 });
+  const [rounds, setRounds] = useState(1);
+  const [breakMinutes, setBreakMinutes] = useState(0);
+  const [endAt, setEndAt] = useState<number>();
+  const [frozenMs, setFrozenMs] = useState<number>();
+  const [pendingAdvance, setPendingAdvance] = useState<BlockPhase>();
+  const begin = (p: BlockPhase) => {
+    setPhase(p); setPendingAdvance(undefined);
+    const minutes = p.kind === "block" ? marks[p.index]?.minutes : p.kind === "break" ? breakMinutes : undefined;
+    const ms = minutes ? minutes * 60000 : undefined;
+    setEndAt(ms && !paused ? Date.now() + ms : undefined);
+    setFrozenMs(ms && paused ? ms : undefined);
+  };
+  const advance = (p: BlockPhase) => { go(p.kind === "done" ? current : p.index, false); begin(p); };
+  const endPhase = () => {
+    cue();
+    const next = nextPhase(phase, marks.length, rounds, breakMinutes);
+    setEndAt(undefined);
+    if (next.kind === "done") { setPhase(next); toast(t("practice.blocksDone")); return; }
+    if (next.kind === "break") { if (meterOn) toggle(); return begin(next); }
+    // The next section waits for the downbeat so the click is never cut mid-bar.
+    if (meterOn) setPendingAdvance(next); else advance(next);
+  };
+  const countdown = useCountdown(endAt, endPhase);
+  const remaining = frozenMs ?? countdown;
+  const started = useRef(false);
+  useEffect(() => { if (!started.current && blocksOn) { started.current = true; begin(phase); } });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pendingAdvance && (!meterOn || (pulse > 0 && (pulse - 1) % beatsPerBar === 0))) advance(pendingAdvance); }, [pendingAdvance, pulse, meterOn]);
+  // Hidden mid-block, the phone notifies when it ends; back in view the notification is no longer needed.
+  useEffect(() => {
+    if (endAt === undefined) return;
+    const onVisibility = () => void scheduleBlockEnd(document.visibilityState === "hidden" ? new Date(endAt) : undefined, t("practice.blockEndTitle"), t("practice.blockEndBody", { section: segmentOf(marks[(current + 1) % marks.length]) ?? "" }));
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  });
+  const togglePause = () => {
+    if (!paused && endAt !== undefined) { setFrozenMs(Math.max(0, endAt - Date.now())); setEndAt(undefined); }
+    if (paused && frozenMs !== undefined) { setEndAt(Date.now() + frozenMs); setFrozenMs(undefined); }
+    setPaused(!paused);
+  };
+  const chipTime = remaining === undefined ? formatClock(elapsed) : phase.kind === "break" ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
+
   // Read-through without the click: the ratings go on, the metronome tempo is left out of the log.
   const [skipTempo, setSkipTempo] = useState(false);
   const finish = () => {
     if (recording) return;
+    void scheduleBlockEnd(undefined, "", "");
     update({ marks, clips, durationMs: elapsed });
     onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips, durationMs: elapsed });
   };
@@ -199,8 +253,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           </details>
           <div className="flex shrink-0">
             <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums" aria-pressed={paused}
-              aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time: formatClock(elapsed) })} onClick={() => setPaused((p) => !p)}>
-              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{formatClock(elapsed)}
+              aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time: chipTime })} onClick={togglePause}>
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{chipTime}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -211,6 +265,17 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
                 {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
                 <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
+                {blocksOn && <>
+                  <DropdownMenuSeparator />
+                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.rounds")}</p>
+                  <DropdownMenuRadioGroup aria-label={t("practice.rounds")} value={String(rounds)} onValueChange={(v) => setRounds(Number(v))}>
+                    {[1, 2, 3, 4].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.breaks")}</p>
+                  <DropdownMenuRadioGroup aria-label={t("practice.breaks")} value={String(breakMinutes)} onValueChange={(v) => setBreakMinutes(Number(v))}>
+                    {[0, 1, 2, 5].map((n) => <DropdownMenuRadioItem key={n} value={String(n)}>{n ? t("practice.breakMinutes", { count: n }) : t("practice.noBreak")}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </>}
                 {marks.length > 1 && <>
                   <DropdownMenuSeparator />
                   <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("tasks.subtaskOrder")}</p>

@@ -60,6 +60,7 @@ export const segmentEntrySchema = z.object({
   bpm: bpmSchema.optional(),
   noteVal: noteValSchema.optional(),
   click: clickSchema.optional(),
+  minutes: z.number().int().min(1).max(180).optional(),
   layers: z.array(z.string()),
   techniques: z.array(z.number()),
 });

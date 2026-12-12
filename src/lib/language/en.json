@@ -1291,5 +1291,14 @@
   "summary.targetReached": "Target reached",
   "summary.personalBest": "Personal best",
   "summary.first": "First time logged",
-  "profile.showSummary": "Show a summary after saving"
+  "profile.showSummary": "Show a summary after saving",
+  "tasks.blockMinutes": "Minutes (optional)",
+  "practice.rounds": "Rounds",
+  "practice.breaks": "Break between blocks",
+  "practice.breakMinutes": "{{count}} min",
+  "practice.noBreak": "None",
+  "practice.break": "Break",
+  "practice.blocksDone": "All blocks done",
+  "practice.blockEndTitle": "Time for the next block",
+  "practice.blockEndBody": "{{section}} is next."
 }
