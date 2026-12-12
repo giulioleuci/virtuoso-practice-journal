@@ -1,22 +1,40 @@
 import { cn } from "@/lib/utils";
-import { METERS, type ClickLevel, type Meter } from "@/domain/constants/clickLevels";
+import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type DropoutStrength, type Meter } from "@/domain/constants/clickLevels";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
-import { audible, barBeats, beatSeconds, beatSubdivisions } from "@/domain/logic/click";
+import { accentAt, audible, barBeats, beatSeconds, beatSubdivisions, nextAccent } from "@/domain/logic/click";
 import { meterLabel } from "@/lib/format";
 
-export function BeatDots({ on, pulse, beatsPerBar, click }: { on: boolean; pulse: number; beatsPerBar: number; click?: ClickLevel }) {
+const BAR_HEIGHT: Record<BeatAccent, string> = { strong: "h-6", medium: "h-4", weak: "h-2", mute: "h-6 border border-dashed border-muted-foreground/60" };
+
+/** One bar per beat, its height the accent (taller = louder, dashed = silent). Tapping a beat cycles its accent when `onAccents` is set;
+ *  a second row of small dots follows the second voice. */
+export function BeatDots({ on, pulse, beatsPerBar, click, accents, onAccents, polyBeats }: { on: boolean; pulse: number; beatsPerBar: number; click?: ClickLevel; accents?: readonly BeatAccent[]; onAccents?: (accents: BeatAccent[]) => void; polyBeats?: number }) {
+  const { t } = useI18n();
+  const levels = Array.from({ length: beatsPerBar }, (_, i) => accentAt(i, beatsPerBar, accents));
   return (
-    <div className="flex flex-wrap gap-1.5 self-center" aria-hidden="true">
-      {Array.from({ length: beatsPerBar }).map((_, i) => {
-        const active = on && pulse > 0 && (pulse - 1) % beatsPerBar === i && audible(pulse - 1, beatsPerBar, click);
-        const accent = i === 0;
-        return (
-          <span key={active ? `beat-${pulse}` : i} data-beat-mark={active ? pulse : undefined} className={cn("h-3.5 w-3.5 rounded-full border", accent ? "border-primary" : "border-muted-foreground/40", active ? cn("animate-beat-flash", accent ? "bg-primary" : "bg-foreground/70") : "bg-transparent")} />
-        );
-      })}
+    <div className="flex w-full min-w-0 flex-col gap-1 self-center" aria-hidden={onAccents ? undefined : true}>
+      <div className="flex flex-wrap">
+        {levels.map((level, i) => {
+          const active = on && pulse > 0 && (pulse - 1) % beatsPerBar === i && audible(pulse - 1, beatsPerBar, click);
+          const bar = (
+            <span key={active ? `beat-${pulse}` : i} data-beat-mark={active ? pulse : undefined}
+              className={cn("w-2.5 rounded-sm", BAR_HEIGHT[level], level === "strong" ? "bg-primary" : level !== "mute" && "bg-foreground/60", on && (active ? "animate-beat-flash" : "opacity-35"))} />
+          );
+          const cell = "flex min-h-11 min-w-7 flex-1 items-center justify-center";
+          return onAccents
+            ? <button key={i} type="button" className={cn(cell, "rounded-sm hover:bg-secondary/40")} aria-label={t("metronome.beatAccent", { beat: i + 1, accent: t(`accent.${level}`) })}
+                onClick={() => onAccents(levels.map((a, j) => j === i ? nextAccent(a) : a))}>{bar}</button>
+            : <span key={i} className={cell}>{bar}</span>;
+        })}
+      </div>
+      {!!polyBeats && (
+        <div className="flex justify-center gap-1.5" aria-hidden="true">
+          {Array.from({ length: polyBeats }, (_, i) => <span key={i} className={cn("h-2 w-2 rounded-full border border-muted-foreground/40", on && pulse > 0 && (pulse - 1) % polyBeats === i && "bg-foreground/70")} />)}
+        </div>
+      )}
     </div>
   );
 }
@@ -62,7 +80,7 @@ export const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
 );
 MenuTrigger.displayName = "MenuTrigger";
 
-export function BeatsMenu({ value, onChange, disabled }: { value: number; onChange: (beats: number) => void; disabled?: boolean }) {
+export function BeatsMenu({ value, onChange, disabled, onPattern, poly, onPoly }: { value: number; onChange: (beats: number) => void; disabled?: boolean; onPattern?: (accents: BeatAccent[]) => void; poly?: number; onPoly?: (beats?: number) => void }) {
   const { t } = useI18n();
   return (
     <DropdownMenu>
@@ -71,7 +89,51 @@ export function BeatsMenu({ value, onChange, disabled }: { value: number; onChan
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-          {[1, 2, 3, 4, 6].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
+          {BEAT_CHOICES.map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+        {onPattern && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{t("metronome.patterns")}</DropdownMenuLabel>
+          {Object.entries(ACCENT_PATTERNS).map(([name, pattern]) => <DropdownMenuItem key={name} onSelect={() => onPattern([...pattern])}>{t(`pattern.${name}`)}</DropdownMenuItem>)}
+        </>}
+        {onPoly && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{t("metronome.secondVoice")}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={String(poly ?? "off")} onValueChange={(v) => onPoly(v === "off" ? undefined : Number(v))}>
+            <DropdownMenuRadioItem value="off">{t("metronome.secondVoiceOff")}</DropdownMenuRadioItem>
+            {[2, 3, 4, 5, 7].map((n) => <DropdownMenuRadioItem key={n} value={String(n)}>{t("metronome.secondVoiceBeats", { count: n })}</DropdownMenuRadioItem>)}
+          </DropdownMenuRadioGroup>
+        </>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+const dropoutValue = (d?: Dropout) => !d ? "off" : d.kind === "random" ? `random:${d.strength}` : `bars:${d.on}:${d.off}`;
+
+/** Click ladder plus silent bars (fixed on/off cycles or random), in one menu. */
+export function ClickMenu({ value, onChange, beatsPerBar, dropout, onDropout }: { value: ClickLevel; onChange: (level: ClickLevel) => void; beatsPerBar: number; dropout?: Dropout; onDropout: (dropout?: Dropout) => void }) {
+  const { t } = useI18n();
+  const dropoutName = !dropout ? t("dropout.off") : dropout.kind === "random" ? t(`dropout.${dropout.strength}`) : t("dropout.bars", { on: dropout.on, off: dropout.off });
+  const parse = (v: string): Dropout | undefined => {
+    const [kind, a, b] = v.split(":");
+    return kind === "random" ? { kind, strength: a as DropoutStrength } : kind === "bars" ? { kind, on: Number(a), off: Number(b) } : undefined;
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <MenuTrigger label={t("practice.clickLevel")} value={t(`click.${value}`)} aria-label={`${t("practice.clickLevel")}: ${t(`click.${value}`)}${dropout ? `, ${t("dropout.title")}: ${dropoutName}` : ""}`} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as ClickLevel)}>
+          {CLICK_CHOICES.filter((l) => l !== "1-3" || beatsPerBar === 4 || value === "1-3").map((l) => <DropdownMenuRadioItem key={l} value={l}>{t(`click.${l}`)}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t("dropout.title")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={dropoutValue(dropout)} onValueChange={(v) => onDropout(parse(v))}>
+          <DropdownMenuRadioItem value="off">{t("dropout.off")}</DropdownMenuRadioItem>
+          {DROPOUT_STRENGTHS.map((s) => <DropdownMenuRadioItem key={s} value={`random:${s}`}>{t(`dropout.${s}`)}</DropdownMenuRadioItem>)}
+          {DROPOUT_BARS.map(([on, off]) => <DropdownMenuRadioItem key={`${on}${off}`} value={`bars:${on}:${off}`}>{t("dropout.bars", { on, off })}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
