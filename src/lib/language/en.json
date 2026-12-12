@@ -1371,5 +1371,20 @@
   "technique.sharps": "{{count}} ♯",
   "technique.flats": "{{count}} ♭",
   "profile.structuredTechnique": "Structured scales, arpeggios and cadences",
-  "technique.clear": "Clear"
+  "technique.clear": "Clear",
+  "routine.export": "Export",
+  "routine.import": "Import",
+  "routine.fromFile": "From file…",
+  "routine.imported": "Routine imported: {{created}} materials created, {{skipped}} skipped",
+  "routine.importInvalid": "This file is not a Virtuoso routine.",
+  "routine.importEmpty": "Nothing in this routine matches or can be created.",
+  "routine.importSubject": "Import into subject",
+  "routine.more": "More actions for {{name}}",
+  "template.technique": "Daily technique",
+  "template.reading": "Reading and rhythm",
+  "template.warmup": "Warm-up",
+  "template.scales": "Scales",
+  "template.arpeggios": "Arpeggios",
+  "template.sightReading": "Sight-reading",
+  "template.rhythm": "Rhythm exercises"
 }

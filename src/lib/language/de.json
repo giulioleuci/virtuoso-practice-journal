@@ -1371,5 +1371,20 @@
   "technique.sharps": "{{count}} ♯",
   "technique.flats": "{{count}} ♭",
   "profile.structuredTechnique": "Strukturierte Tonleitern, Arpeggien und Kadenzen",
-  "technique.clear": "Entfernen"
+  "technique.clear": "Entfernen",
+  "routine.export": "Exportieren",
+  "routine.import": "Importieren",
+  "routine.fromFile": "Aus Datei…",
+  "routine.imported": "Routine importiert: {{created}} Materialien angelegt, {{skipped}} übersprungen",
+  "routine.importInvalid": "Diese Datei ist keine Virtuoso-Routine.",
+  "routine.importEmpty": "Nichts in dieser Routine passt oder kann angelegt werden.",
+  "routine.importSubject": "In Fach importieren",
+  "routine.more": "Weitere Aktionen für {{name}}",
+  "template.technique": "Tägliche Technik",
+  "template.reading": "Lesen und Rhythmus",
+  "template.warmup": "Aufwärmen",
+  "template.scales": "Tonleitern",
+  "template.arpeggios": "Arpeggien",
+  "template.sightReading": "Vom-Blatt-Spiel",
+  "template.rhythm": "Rhythmusübungen"
 }

@@ -1371,5 +1371,20 @@
   "technique.sharps": "{{count}} ♯",
   "technique.flats": "{{count}} ♭",
   "profile.structuredTechnique": "Scale, arpeggi e cadenze strutturati",
-  "technique.clear": "Rimuovi"
+  "technique.clear": "Rimuovi",
+  "routine.export": "Esporta",
+  "routine.import": "Importa",
+  "routine.fromFile": "Da file…",
+  "routine.imported": "Routine importata: {{created}} materiali creati, {{skipped}} saltati",
+  "routine.importInvalid": "Questo file non è una routine di Virtuoso.",
+  "routine.importEmpty": "Nulla in questa routine corrisponde o può essere creato.",
+  "routine.importSubject": "Importa nella materia",
+  "routine.more": "Altre azioni per {{name}}",
+  "template.technique": "Tecnica quotidiana",
+  "template.reading": "Lettura e ritmo",
+  "template.warmup": "Riscaldamento",
+  "template.scales": "Scale",
+  "template.arpeggios": "Arpeggi",
+  "template.sightReading": "Lettura a prima vista",
+  "template.rhythm": "Esercizi di ritmo"
 }

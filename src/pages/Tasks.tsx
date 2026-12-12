@@ -8,8 +8,14 @@ import type { Lang } from "@/domain/entities/common";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
-import { Check, Pencil, Plus, RefreshCw, SearchX, Trash2 } from "lucide-react";
+import { Check, MoreVertical, Pencil, Plus, RefreshCw, SearchX, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { applicationCommands } from "@/lib/applicationCommands";
+import { ROUTINE_TEMPLATES } from "@/lib/routineTemplates";
+import type { RoutineFile } from "@/application/useCases/routineFile";
 import { underlineTab, underlineTabList } from "@/components/ui/tabs";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -143,6 +149,26 @@ export default function Tasks() {
       setRegeneratingId(null);
     }
   };
+  const [pendingFile, setPendingFile] = useState<RoutineFile>();
+  const [importSubject, setImportSubject] = useState<number>();
+  const runImport = async (file: RoutineFile, subjectId: number) => {
+    try {
+      const result = await applicationCommands.routineFiles.import(file, subjectId, today());
+      toast(t("routine.imported", result));
+      navigate(`/tasks/routines/edit/${result.routineId}`);
+    } catch (error) { toast.error(t(error instanceof Error && error.message === "routine.importEmpty" ? "routine.importEmpty" : "errors.couldNotSave")); }
+  };
+  const startImport = (file: RoutineFile) => {
+    if (!subjects?.length) return void toast.error(t("errors.pickSubject"));
+    if (subjects.length === 1) return void runImport(file, subjects[0].id);
+    setImportSubject((subjects.find((s) => s.name.trim().toLowerCase() === file.routine.subjectName.trim().toLowerCase()) ?? subjects[0]).id);
+    setPendingFile(file);
+  };
+  const importFromFile = async () => {
+    let file: RoutineFile | null;
+    try { file = await applicationCommands.routineFiles.pick(); } catch { return void toast.error(t("routine.importInvalid")); }
+    if (file) startImport(file);
+  };
   const setTab = (next: Tab) => { setParams(next === "tasks" ? {} : { tab: next }, { replace: true }); setPage(0); };
 
   return (
@@ -151,6 +177,14 @@ export default function Tasks() {
         title={t("nav.plan")}
         actions={<>
           {tab !== "routines" && <Button asChild variant="outline"><Link to="/tasks/bulk">{t("plan.fromLibrary")}</Link></Button>}
+          {tab === "routines" && <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="outline">{t("routine.import")}</Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem className="min-h-11" onSelect={() => void importFromFile()}>{t("routine.fromFile")}</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {ROUTINE_TEMPLATES.map((template) => <DropdownMenuItem key={template.id} className="min-h-11" onSelect={() => startImport(template.file(t))}>{t(`template.${template.id}`)}</DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>}
           <Button onClick={() => navigate(tab === "routines" ? "/tasks/routines/new" : "/tasks/new")}>
             <Plus /> {tab === "routines" ? t("plan.newRoutine") : t("tasks.newTask")}
           </Button>
@@ -197,7 +231,13 @@ export default function Tasks() {
                   <span className="max-[699px]:sr-only">{t("studyRoutine.regenerate")}</span>
                 </Button>
                 <Button size="icon" variant="ghost" className="h-11 w-11" aria-label={`${t("common.edit")} ${r.name ?? ""}`} onClick={() => navigate(`/tasks/routines/edit/${r.id}`)}><Pencil /></Button>
-                <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={`${t("common.delete")} ${r.name ?? ""}`} onClick={() => r.id && setDelRoutineId(r.id)}><Trash2 /></Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-11 w-11" aria-label={t("routine.more", { name: r.name ?? subjectName(r.subjectId) })}><MoreVertical /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem className="min-h-11" onSelect={() => void applicationCommands.routineFiles.export(r.id)}>{t("routine.export")}</DropdownMenuItem>
+                    <DropdownMenuItem className="min-h-11 text-destructive focus:text-destructive" onSelect={() => setDelRoutineId(r.id)}>{t("common.delete")}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </li>
             ))}
           </ul>
@@ -248,6 +288,11 @@ export default function Tasks() {
           <Pager page={page} totalPages={totalPages} onChange={setPage} />
         </>
       )}
+
+      <ResponsiveSheet open={!!pendingFile} onOpenChange={(o) => { if (!o) setPendingFile(undefined); }} title={t("routine.importSubject")}
+        footer={<Button className="min-h-11" disabled={importSubject === undefined} onClick={() => { if (pendingFile && importSubject !== undefined) { void runImport(pendingFile, importSubject); setPendingFile(undefined); } }}>{t("routine.import")}</Button>}>
+        <SubjectSelect subjects={subjects} value={importSubject} onChange={setImportSubject} aria-label={t("common.subject")} className="bg-card" />
+      </ResponsiveSheet>
 
       <ConfirmDialog open={delRoutineId !== null} onOpenChange={(o) => { if (!o) setDelRoutineId(null); }} title={t("dialog.deleteRoutine")} description={t("dialog.deleteRoutineDesc")} onConfirm={confirmDeleteRoutine} />
 
