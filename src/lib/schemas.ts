@@ -101,6 +101,9 @@ export const oneEntryPerSection = (marks: { segmentId?: number; with?: number[] 
 /** Edits of stored sessions: historical marks may lack ratings. */
 export const sessionInputSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
+  durationMs: z.number().int().min(0).max(86_400_000).optional(),
+  improved: z.string().trim().max(2000).optional(),
+  nextFocus: z.string().trim().max(2000).optional(),
   marks: z.array(segmentMarkSchema).refine(oneEntryPerSection, "Each section appears once"),
 });
 

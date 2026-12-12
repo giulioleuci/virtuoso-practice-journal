@@ -9,7 +9,7 @@ export class LogSessionUseCase {
 
   /** Saves what was studied. A target with an `id` is the task the session was opened from; without one the session is free. */
   async execute(target: SessionTarget, input: SessionLogInput): Promise<number> {
-    const checked = newSessionInputSchema.safeParse({ notes: input.notes, marks: input.marks });
+    const checked = newSessionInputSchema.safeParse({ notes: input.notes, marks: input.marks, durationMs: input.durationMs, improved: input.improved, nextFocus: input.nextFocus });
     if (!checked.success) {
       const issue = checked.error.issues[0];
       throw new Error(`Invalid session: ${issue?.path.join(".")} ${issue?.message}`);
@@ -26,6 +26,9 @@ export class LogSessionUseCase {
         ...sessionContext(target),
         date: input.date,
         notes: input.notes?.trim() || undefined,
+        durationMs: input.durationMs,
+        improved: input.improved?.trim() || undefined,
+        nextFocus: input.nextFocus?.trim() || undefined,
         marks: input.marks,
         notStudied: notStudied.length ? notStudied : undefined,
         snapshot,

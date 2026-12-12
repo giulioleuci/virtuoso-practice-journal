@@ -24,6 +24,7 @@ const snapshotSegment = z.object({ id: z.string().regex(/^\d+$/), label: z.strin
 const sessionRow = row.extend({
   taskId: id.optional(), subjectId: id.optional(), itemId: id.optional(), collectionId: id.optional(), linkType: taskLinkTypeSchema.optional(), date: day,
   marks: z.array(segmentMarkSchema).refine(oneEntryPerSection),
+  durationMs: z.number().int().min(0).max(86_400_000).optional(), improved: z.string().max(2000).optional(), nextFocus: z.string().max(2000).optional(),
   notStudied: z.array(id).optional(),
   snapshot: z.object({ taskTitle: z.string(), subjectName: z.string(), segments: z.array(snapshotSegment).optional() }).passthrough().optional(),
 });

@@ -27,9 +27,15 @@ describe("csv export", () => {
       session({ id: 8, date: "2026-11-01", subjectId: 1, linkType: "free", marks: [{ layers: [], techniques: [], confidence: 5 }] }),
     ], "2026-10-01", "2026-10-31");
 
-    expect(lines(csv.sessions)).toEqual([SESSION_COLUMNS.join(","), "7,3,2026-10-01,1,Piano,item,9,,Ballade,,,[12],ok", ""]);
+    expect(lines(csv.sessions)).toEqual([SESSION_COLUMNS.join(","), "7,3,2026-10-01,1,Piano,item,9,,Ballade,,,[12],ok,,,", ""]);
     expect(lines(csv.results)).toEqual([RESULT_COLUMNS.join(","), '7,segment,11,Intro,72,dotted-quarter,3,4,2,"[""RH""]",[4],,,,', ""]);
-    expect(csv.sessions + csv.results).not.toMatch(/duration|minute|blob:|base64|file:/i);
+    expect(csv.sessions + csv.results).not.toMatch(/blob:|base64|file:/i);
+  });
+
+  it("exports study time in minutes and the reflection", () => {
+    const csv = practiceCsv([session({ id: 1, durationMs: 125000, improved: "runs", nextFocus: "bar 12" })]);
+    expect(lines(csv.sessions)[0].endsWith("notes,duration_min,improved,next_focus")).toBe(true);
+    expect(lines(csv.sessions)[1].endsWith(",,2,runs,bar 12")).toBe(true);
   });
 
   it("exports the whole history without a period and starts with a UTF-8 BOM", () => {
