@@ -33,3 +33,9 @@ export function meterLabel(meter: Meter, t: (key: string) => string, short = fal
   if (meter in SIMPLE_SUBDIVISIONS) return short ? t(`meter.${meter}`) : `${t(`meter.${meter}`)} · ${SIMPLE_SUBDIVISIONS[meter]}`;
   return short ? meter : `${meter} · ${meterGroups(meter).reduce((a, b) => a + b, 0)}`;
 }
+
+/** "m:ss", or "h:mm:ss" from one hour. */
+export function formatClock(ms: number): string {
+  const total = Math.floor(ms / 1000), h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60, s = total % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}

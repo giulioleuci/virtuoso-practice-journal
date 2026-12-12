@@ -1276,5 +1276,9 @@
   "presets.importInvalid": "This file has no valid presets.",
   "presets.imported": "{{count}} preset imported",
   "presets.imported_plural": "{{count}} presets imported",
-  "presets.empty": "No presets yet. Save the current settings to reuse them."
+  "presets.empty": "No presets yet. Save the current settings to reuse them.",
+  "practice.pauseClock": "Pause practice timer ({{time}})",
+  "practice.resumeClock": "Resume practice timer ({{time}})",
+  "session.duration": "Practice time (minutes)",
+  "session.durationHint": "Leave empty if you did not time it."
 }

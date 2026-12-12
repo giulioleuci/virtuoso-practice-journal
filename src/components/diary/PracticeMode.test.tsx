@@ -375,3 +375,9 @@ it("sets the tempo from taps on the dial", async () => {
   expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
   now.mockRestore();
 });
+
+it("hands the practice time to the log", async () => {
+  const finish = await openEmpty();
+  fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
+  expect(finish.mock.calls[0][0].durationMs).toBeGreaterThanOrEqual(0);
+});

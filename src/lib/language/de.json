@@ -1276,5 +1276,9 @@
   "presets.importInvalid": "Diese Datei enthält keine gültigen Voreinstellungen.",
   "presets.imported": "{{count}} Voreinstellung importiert",
   "presets.imported_plural": "{{count}} Voreinstellungen importiert",
-  "presets.empty": "Noch keine Voreinstellungen. Speichere die aktuellen Einstellungen, um sie wiederzuverwenden."
+  "presets.empty": "Noch keine Voreinstellungen. Speichere die aktuellen Einstellungen, um sie wiederzuverwenden.",
+  "practice.pauseClock": "Übe-Timer pausieren ({{time}})",
+  "practice.resumeClock": "Übe-Timer fortsetzen ({{time}})",
+  "session.duration": "Übezeit (Minuten)",
+  "session.durationHint": "Leer lassen, wenn du nicht mitgezählt hast."
 }

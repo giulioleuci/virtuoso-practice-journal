@@ -1276,5 +1276,9 @@
   "presets.importInvalid": "Este archivo no tiene preajustes válidos.",
   "presets.imported": "{{count}} preajuste importado",
   "presets.imported_plural": "{{count}} preajustes importados",
-  "presets.empty": "Aún no hay preajustes. Guarda la configuración actual para reutilizarla."
+  "presets.empty": "Aún no hay preajustes. Guarda la configuración actual para reutilizarla.",
+  "practice.pauseClock": "Pausar el cronómetro ({{time}})",
+  "practice.resumeClock": "Reanudar el cronómetro ({{time}})",
+  "session.duration": "Tiempo de práctica (minutos)",
+  "session.durationHint": "Déjalo vacío si no lo mediste."
 }

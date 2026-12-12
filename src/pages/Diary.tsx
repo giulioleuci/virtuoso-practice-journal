@@ -592,8 +592,8 @@ export default function Diary() {
         <PracticeMode
           task={practiceTask}
           onClose={() => setPracticeTask(null)}
-          onFinish={({ marks, clips }) => {
-            navigate(`/log?task=${practiceTask.id}&from=practice`, { state: { prefill: { marks, clips } } });
+          onFinish={({ marks, clips, durationMs }) => {
+            navigate(`/log?task=${practiceTask.id}&from=practice`, { state: { prefill: { marks, clips, durationMs } } });
             setPracticeTask(null);
           }}
           onShowAnswers={

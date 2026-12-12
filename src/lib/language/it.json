@@ -1276,5 +1276,9 @@
   "presets.importInvalid": "Questo file non contiene preset validi.",
   "presets.imported": "{{count}} preset importato",
   "presets.imported_plural": "{{count}} preset importati",
-  "presets.empty": "Ancora nessun preset. Salva le impostazioni attuali per riusarle."
+  "presets.empty": "Ancora nessun preset. Salva le impostazioni attuali per riusarle.",
+  "practice.pauseClock": "Metti in pausa il cronometro ({{time}})",
+  "practice.resumeClock": "Riprendi il cronometro ({{time}})",
+  "session.duration": "Tempo di studio (minuti)",
+  "session.durationHint": "Lascia vuoto se non l'hai misurato."
 }

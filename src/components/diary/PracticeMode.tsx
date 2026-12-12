@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText } from "lucide-react";
+import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
@@ -37,11 +37,13 @@ import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMetronome } from "@/hooks/useMetronome";
+import { usePracticeClock } from "@/hooks/usePracticeClock";
+import { formatClock } from "@/lib/format";
 
 interface Props {
   task: Task;
   onClose: () => void;
-  onFinish: (payload: { marks: SegmentMark[]; clips: AudioDraft[] }) => void;
+  onFinish: (payload: { marks: SegmentMark[]; clips: AudioDraft[]; durationMs: number }) => void;
   onShowAnswers?: () => void;
 }
 
@@ -144,12 +146,20 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   // Without a click nothing sounds, so a running metronome stops when the level goes silent.
   const pick = (patch: Partial<SegmentMark>) => { if (patch.click === "none" && meterOn) toggle(); patchMark(patch); };
 
+  // Practice clock: counts only while visible and not paused; saved with the draft every 15 s so a reload resumes it.
+  const [paused, setPaused] = useState(false);
+  const elapsed = usePracticeClock(draft.durationMs ?? 0, paused);
+  const elapsedRef = useRef(elapsed);
+  elapsedRef.current = elapsed;
+  const slot = Math.floor(elapsed / 15000);
+  useEffect(() => { update({ durationMs: elapsedRef.current }); }, [slot, update]);
+
   // Read-through without the click: the ratings go on, the metronome tempo is left out of the log.
   const [skipTempo, setSkipTempo] = useState(false);
   const finish = () => {
     if (recording) return;
-    update({ marks, clips });
-    onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips });
+    update({ marks, clips, durationMs: elapsed });
+    onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips, durationMs: elapsed });
   };
 
 
@@ -187,6 +197,10 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             </div>
           </details>
           <div className="flex shrink-0">
+            <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums" aria-pressed={paused}
+              aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time: formatClock(elapsed) })} onClick={() => setPaused((p) => !p)}>
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{formatClock(elapsed)}
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={t("common.more")}><MoreVertical /></Button>
