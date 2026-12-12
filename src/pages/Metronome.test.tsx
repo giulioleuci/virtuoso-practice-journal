@@ -19,3 +19,33 @@ it("steps and clamps the tempo and remembers it", () => {
   for (let i = 0; i < 100; i++) fireEvent.click(decrease);
   expect(screen.getByText("1", { selector: "p" })).toBeInTheDocument();
 });
+
+const tapAt = (times: number[], press: () => void) => {
+  const now = vi.spyOn(performance, "now");
+  for (const at of times) { now.mockReturnValue(at); press(); }
+  now.mockRestore();
+};
+it("sets the tempo from four taps", () => {
+  show();
+  tapAt([0, 500, 1000, 1500], () => fireEvent.click(screen.getByRole("button", { name: t("metronome.tap") })));
+  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
+});
+it("taps with T unless typing", () => {
+  show();
+  tapAt([0, 500], () => fireEvent.keyDown(document.body, { key: "t" }));
+  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
+  const input = document.body.appendChild(document.createElement("input"));
+  tapAt([2000, 2250], () => fireEvent.keyDown(input, { key: "T" }));
+  input.remove();
+  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
+});
+it("remembers beats and accents across visits", () => {
+  const first = show();
+  fireEvent.keyDown(screen.getByRole("button", { name: new RegExp(`^${t("practice.beatsPerBar")}`) }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "3" }));
+  fireEvent.click(screen.getByRole("button", { name: "Beat 2: Weak" }));
+  first.unmount();
+  show();
+  expect(screen.getByRole("button", { name: `${t("practice.beatsPerBar")}: 3` })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Beat 2: Silent" })).toBeInTheDocument();
+});

@@ -64,6 +64,16 @@ export const segmentEntrySchema = z.object({
   techniques: z.array(z.number()),
 });
 
+const metronomeExtras = {
+  accents: z.array(z.enum(ACCENTS)).min(1).max(12).optional(),
+  dropout: dropoutSchema.optional(),
+  polyBeats: z.number().int().min(2).max(12).optional(),
+};
+
+export const metronomeConfigSchema = z.object({
+  beatsPerBar: z.number().int().min(1).max(12), meter: z.enum(METERS), click: clickSchema, ...metronomeExtras,
+});
+
 export const segmentMarkSchema = segmentEntrySchema.extend({
   repetitions: z.array(repetitionSchema.extend({ targetCount: repetitionCountSchema.positive().optional() })).refine(repetitionList).optional(),
   confidence: ratingSchema.optional(),
@@ -74,9 +84,7 @@ export const segmentMarkSchema = segmentEntrySchema.extend({
   targetNoteVal: noteValSchema.optional(),
   beatsPerBar: z.number().int().min(1).max(12).optional(),
   meter: z.enum(METERS).optional(),
-  accents: z.array(z.enum(ACCENTS)).min(1).max(12).optional(),
-  dropout: dropoutSchema.optional(),
-  polyBeats: z.number().int().min(2).max(12).optional(),
+  ...metronomeExtras,
   subdivisionPulse: z.boolean().optional(),
   subdivisionClicks: z.boolean().optional(),
 });

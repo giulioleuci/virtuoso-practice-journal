@@ -1258,5 +1258,9 @@
   "dropout.strong": "Casuali, intense",
   "dropout.bars": "{{on}} sì, {{off}} no",
   "metronome.tap": "Tocca",
-  "metronome.tapTempo": "Segna il tempo"
+  "metronome.tapTempo": "Segna il tempo",
+  "profile.countIn": "Conteggio iniziale",
+  "profile.countInOff": "Nessuno",
+  "profile.countInBars": "{{count}} battuta",
+  "profile.countInBars_plural": "{{count}} battute"
 }

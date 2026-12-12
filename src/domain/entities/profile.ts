@@ -1,4 +1,15 @@
+import type { BeatAccent, ClickLevel, Dropout, Meter } from "../constants/clickLevels";
 import type { Lang, ReminderFreq } from "./common";
+
+/** The free metronome's whole setup (tempo aside), remembered between visits and saved in presets. */
+export interface MetronomeConfig {
+  beatsPerBar: number;
+  meter: Meter;
+  click: ClickLevel;
+  accents?: BeatAccent[];
+  dropout?: Dropout;
+  polyBeats?: number;
+}
 
 export interface Profile {
   id: "me";

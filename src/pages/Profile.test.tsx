@@ -47,3 +47,10 @@ it("retains a failed name edit and exposes settings names and selected states", 
   expect(screen.getByRole("switch", { name: t("profile.reminderEnabled") })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: t("onb.freq.daily") })).toHaveAttribute("aria-pressed", "true");
 });
+
+it("saves the count-in length", async () => {
+  show();
+  fireEvent.keyDown(await screen.findByRole("combobox", { name: t("profile.countIn") }), { key: "ArrowDown" });
+  fireEvent.keyDown(screen.getByRole("option", { name: "2 bars" }), { key: "Enter" });
+  await waitFor(async () => expect((await db.profile.get("me"))?.metronomeCountIn).toBe(2));
+});

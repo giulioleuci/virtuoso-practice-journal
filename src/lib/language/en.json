@@ -1258,5 +1258,9 @@
   "dropout.strong": "Random, strong",
   "dropout.bars": "{{on}} on, {{off}} off",
   "metronome.tap": "Tap",
-  "metronome.tapTempo": "Tap tempo"
+  "metronome.tapTempo": "Tap tempo",
+  "profile.countIn": "Count-in",
+  "profile.countInOff": "None",
+  "profile.countInBars": "{{count}} bar",
+  "profile.countInBars_plural": "{{count}} bars"
 }

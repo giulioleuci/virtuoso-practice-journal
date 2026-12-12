@@ -1258,5 +1258,9 @@
   "dropout.strong": "Zufällig, stark",
   "dropout.bars": "{{on}} an, {{off}} aus",
   "metronome.tap": "Tippen",
-  "metronome.tapTempo": "Tempo tippen"
+  "metronome.tapTempo": "Tempo tippen",
+  "profile.countIn": "Einzähler",
+  "profile.countInOff": "Keiner",
+  "profile.countInBars": "{{count}} Takt",
+  "profile.countInBars_plural": "{{count}} Takte"
 }

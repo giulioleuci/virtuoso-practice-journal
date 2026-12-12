@@ -1258,5 +1258,9 @@
   "dropout.strong": "Aleatorios, intensos",
   "dropout.bars": "{{on}} sí, {{off}} no",
   "metronome.tap": "Toca",
-  "metronome.tapTempo": "Marcar tempo"
+  "metronome.tapTempo": "Marcar tempo",
+  "profile.countIn": "Cuenta previa",
+  "profile.countInOff": "Ninguna",
+  "profile.countInBars": "{{count}} compás",
+  "profile.countInBars_plural": "{{count}} compases"
 }
