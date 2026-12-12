@@ -63,7 +63,7 @@ export function PresetsSheet({ open, onOpenChange, current, onLoad }: Props) {
             {renaming?.id === p.id ? (
               <Input autoFocus aria-label={t("presets.rename")} value={renaming.value} maxLength={60} className="min-h-11"
                 onChange={(e) => setRenaming({ id: p.id, value: e.target.value })} onBlur={() => setRenaming(undefined)}
-                onKeyDown={(e) => { if (e.key === "Enter") rename(); if (e.key === "Escape") setRenaming(undefined); }} />
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) rename(); if (e.key === "Escape") setRenaming(undefined); }} />
             ) : (
               <button type="button" className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center text-left" onClick={() => { onLoad(p); onOpenChange(false); }}>
                 <span className="max-w-full truncate text-sm font-medium">{p.name}</span>

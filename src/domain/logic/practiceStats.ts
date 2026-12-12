@@ -14,7 +14,7 @@ const DAY_MS = 86_400_000;
 const dayNumber = (key: string) => Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)) / DAY_MS;
 const best = <T extends { date: string }>(byDate: Map<string, number>, make: (date: string, value: number) => T): T | undefined => {
   let top: T | undefined, topValue = 0;
-  for (const [date, value] of [...byDate].sort(([a], [b]) => a.localeCompare(b))) if (value > topValue) { top = make(date, value); topValue = value; }
+  for (const [date, value] of [...byDate].toSorted(([a], [b]) => a.localeCompare(b))) if (value > topValue) { top = make(date, value); topValue = value; }
   return top;
 };
 

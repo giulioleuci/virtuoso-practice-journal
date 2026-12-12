@@ -76,7 +76,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     const entries = draft.marks.length ? alignMarks(task.plan, draft.marks, unseeded(task.plan)) : marksFromPlan(task.plan);
     if (by === "custom") {
       const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
-      return [...entries].sort((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
+      return entries.toSorted((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
     }
     return orderSubtasks(entries, by, segments, lang, lastMarks);
   };

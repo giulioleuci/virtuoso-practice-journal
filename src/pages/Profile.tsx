@@ -135,7 +135,7 @@ export default function Profile() {
             placeholder={t("onb.name.ph")}
             onChange={(e) => setNameDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void saveName();
               }

@@ -97,7 +97,7 @@ export default function LessonLive() {
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             {t("common.date")}
             <Input type="date" name="date" required aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={dateValue} className="min-h-11 w-auto max-w-full text-foreground"
-              onChange={(e) => setTyped({ base: date, value: e.target.value })} onBlur={commitDate} onKeyDown={(e) => { if (e.key === "Enter") commitDate(); }} />
+              onChange={(e) => setTyped({ base: date, value: e.target.value })} onBlur={commitDate} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) commitDate(); }} />
           </label>
           <LessonExtraActions subjectId={subjectId} />
           <Button asChild variant="ghost" className="min-h-11 px-2"><Link to="/"><CalendarDays className="h-4 w-4" /> {t("lessonLive.toDiary")}</Link></Button>

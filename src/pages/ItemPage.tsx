@@ -40,7 +40,7 @@ export default function ItemPage() {
 
   const [editOpen, setEditOpen] = useState(false);
 
-  const sorted = useMemo(() => [...(sessions ?? [])].sort((a, b) => b.date.localeCompare(a.date)), [sessions]);
+  const sorted = useMemo(() => (sessions ?? []).toSorted((a, b) => b.date.localeCompare(a.date)), [sessions]);
   const last = sorted[0];
   const lastTempo = sorted.find(s => s.marks.some(m => m.bpm))?.marks;
 

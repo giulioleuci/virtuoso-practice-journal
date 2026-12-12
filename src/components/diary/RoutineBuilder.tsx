@@ -318,7 +318,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
                 const custom = subtaskOrder === "custom";
                 const sectionsOf = (e: StudyPoolEntry) => e.type === "segment" ? members({ segmentId: e.id, with: e.with }) : [];
                 const head = (e: StudyPoolEntry) => allSegments?.find(s => s.id === sectionsOf(e)[0]);
-                const shown = custom ? active.pool : [...active.pool].sort((a, b) =>
+                const shown = custom ? active.pool : active.pool.toSorted((a, b) =>
                   (head(a)?.itemId ?? 0) - (head(b)?.itemId ?? 0) || (head(a)?.position ?? 0) - (head(b)?.position ?? 0));
                 const joinable = (a: StudyPoolEntry | undefined, b: StudyPoolEntry) => !!a && !!head(a) && head(a)?.itemId === head(b)?.itemId;
                 if (!(custom && active.pool.length > 1) && !shown.some((e, i) => joinable(shown[i - 1], e) || sectionsOf(e).length > 1)) return null;

@@ -106,7 +106,7 @@ export default function Diary() {
   }, [carryoverDays]);
 
   const carryoverTasksRaw = usePresentationRead("tasks.carryover", [carryoverFrom, todayKey]);
-  const carryoverTasks = useMemo(() => carryoverTasksRaw ? [...carryoverTasksRaw].sort((a, b) => b.date.localeCompare(a.date)) : carryoverTasksRaw, [carryoverTasksRaw]);
+  const carryoverTasks = useMemo(() => carryoverTasksRaw ? carryoverTasksRaw.toSorted((a, b) => b.date.localeCompare(a.date)) : carryoverTasksRaw, [carryoverTasksRaw]);
 
   const [practiceTask, setPracticeTask] = useState<Task | null>(null);
   const [tunerOpen, setTunerOpen] = useState(false);

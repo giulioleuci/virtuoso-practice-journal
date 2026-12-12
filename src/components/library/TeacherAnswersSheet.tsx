@@ -42,8 +42,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
   const item = usePresentationRead("library.item", [itemId]);
   const label = itemTitle ?? item?.title ?? "";
   const answered = usePresentationRead("helpRequests.answeredItem", [itemId])
-    ?.slice()
-    .sort((a, b) => (b.answeredAt ?? 0) - (a.answeredAt ?? 0));
+    ?.toSorted((a, b) => (b.answeredAt ?? 0) - (a.answeredAt ?? 0));
   const sectionOf = useQuestionSections(answered);
 
   return (
@@ -58,7 +57,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
             {label}
           </div>
           <SheetTitle className="font-serif text-2xl">{t("teacherAnswers.title")}</SheetTitle>
-          <SheetDescription className="text-[13px]">
+          <SheetDescription className="text-[0.8125rem]">
             {t("teacherAnswers.subtitle")}
           </SheetDescription>
         </SheetHeader>

@@ -46,7 +46,7 @@ export function FilterPanel({ children, sorting, lead, active = false, search, f
           <PopoverTrigger asChild>
             <Button type="button" size="icon" variant={open === key ? "secondary" : "ghost"} className="relative h-11 w-11 shrink-0" title={label} aria-label={key === "filters" && filters.length ? `${label} (${filters.length})` : label}>
               <Icon aria-hidden="true" />
-              {key === "filters" && (filters.length > 0 ? <span aria-hidden="true" className="absolute right-0 top-0 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground tabular-nums">{filters.length}</span> : active && <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />)}
+              {key === "filters" && (filters.length > 0 ? <span aria-hidden="true" className="absolute right-0 top-0 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-4 text-primary-foreground tabular-nums">{filters.length}</span> : active && <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />)}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" aria-label={label} className={`${key === "filters" ? "w-[min(36rem,calc(100vw-2rem))]" : "w-[min(24rem,calc(100vw-2rem))]"} max-h-[min(70dvh,var(--radix-popover-content-available-height))] overflow-y-auto`}>

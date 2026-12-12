@@ -29,8 +29,7 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
   const points = useMemo(
     () =>
       sessions
-        .slice()
-        .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+        .toSorted((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
         .flatMap((session) => {
           const marks = segmentId === undefined ? session.marks : session.marks.filter((m) => covers(m, segmentId));
           return [...new Set(marks.filter(m => m.bpm !== undefined && m.noteVal !== undefined).map(m => m.noteVal!))].flatMap(figure => {

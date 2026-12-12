@@ -87,7 +87,7 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
 
   const confidencePoints = useMemo((): ChartPoint[] => {
     const points: ChartPoint[] = [];
-    for (const s of [...(sessions ?? [])].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)) {
+    for (const s of (sessions ?? []).toSorted((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)) {
       const confidence = meanConfidence(s.marks);
       if (confidence == null) continue;
       points.push({ x: points.length, y: confidence, label: formatDay(s.date, lang) });

@@ -43,8 +43,8 @@ export const scheduledSubtaskOrder = (task: Task): SubtaskOrder => task.subtaskO
 export function orderSubtasks<E extends EntryRef>(entries: E[], order: SubtaskOrder | undefined, sections: Segment[] | undefined, locale: string, latest: SegmentMark[] = []): E[] {
   if (!order || order === "custom" || entries.length < 2 || !sections?.length) return entries;
   const first = (e: E) => byPosition(sections, members(e))[0];
-  if (order === "alphabetical") return [...entries].sort((a, b) => (first(a)?.label ?? "").localeCompare(first(b)?.label ?? "", locale, { numeric: true, sensitivity: "base" }));
-  const library = [...entries].sort((a, b) => (first(a)?.position ?? Infinity) - (first(b)?.position ?? Infinity));
+  if (order === "alphabetical") return entries.toSorted((a, b) => (first(a)?.label ?? "").localeCompare(first(b)?.label ?? "", locale, { numeric: true, sensitivity: "base" }));
+  const library = entries.toSorted((a, b) => (first(a)?.position ?? Infinity) - (first(b)?.position ?? Infinity));
   if (order === "library") return library;
   const gap = (e: E) => { const last = lastMarkFor(latest, e); return last ? tempoShortfall(last) ?? 0 : 1; };
   return library.sort((a, b) => gap(b) - gap(a));
@@ -82,7 +82,7 @@ export const mergeKey = (entries: EntryRef[]) => entries.map(entryKey).join("|")
 /** The longest run (earliest on ties) of two or more subtasks next to each other in the score whose latest results all hold their
  *  planned target at `minConfidence` or more and that was not turned down: the merge to offer, in score order. */
 export function mergeCandidate(plan: SegmentEntry[], sections: readonly Segment[], latest: SegmentMark[], minConfidence: number, dismissed: readonly string[] = []): SegmentEntry[] | undefined {
-  const score = [...sections].sort((a, b) => a.position - b.position).map((s) => s.id);
+  const score = sections.toSorted((a, b) => a.position - b.position).map((s) => s.id);
   const span = (e: SegmentEntry) => members(e).map((id) => score.indexOf(id)).sort((a, b) => a - b);
   // Sections merged by hand and not yet studied together count with their sections' slowest tempo and lowest confidence.
   const ready = (e: SegmentEntry) => {
@@ -199,7 +199,7 @@ export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" |
 /** Newest mark with a tempo per subtask (keyed by `entryKey`) over `sessions`; later sessions win. */
 export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[]): Map<string, SegmentMark> => {
   const latest = new Map<string, SegmentMark>();
-  [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+  sessions.toSorted((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
     .forEach((s) => s.marks.forEach((m) => { if (m.bpm !== undefined) { latest.delete(entryKey(m)); latest.set(entryKey(m), m); } })); // oldest first
   return latest;
 };

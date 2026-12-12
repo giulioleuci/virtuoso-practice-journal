@@ -102,7 +102,7 @@ export function upcomingLessonDates(rec: LessonRecurrence, count: number, from =
       merged.add(d);
     }
   }
-  return [...merged].sort().slice(0, count);
+  return [...merged].toSorted().slice(0, count);
 }
 
 /** Find the schedule slot active on a given date, if any. */

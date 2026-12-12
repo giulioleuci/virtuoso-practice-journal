@@ -78,7 +78,7 @@ export default function Tasks() {
       const needle = q.trim().toLowerCase();
       arr = arr.filter((task) => task.title.toLowerCase().includes(needle));
     }
-    return [...arr].sort((a, b) => {
+    return arr.toSorted((a, b) => {
       if (a.done !== b.done) return a.done ? 1 : -1;
       if (a.done) return b.date.localeCompare(a.date);
       return a.date.localeCompare(b.date);

@@ -73,7 +73,7 @@ const RECENT_SESSIONS = 8;
 type PracticeRow = { confidence?: number; shortfall?: number; date: string; createdAt: number };
 
 function statFrom(rows: PracticeRow[]): StudyPoolStat {
-  const sorted = [...rows].sort((a, b) => b.createdAt - a.createdAt);
+  const sorted = rows.toSorted((a, b) => b.createdAt - a.createdAt);
   const values = sorted.map((row) => row.confidence).filter((value): value is number => value !== undefined).slice(0, RECENT_SESSIONS);
   return {
     confidence: decayedAverage(values),

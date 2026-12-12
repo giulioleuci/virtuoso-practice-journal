@@ -84,8 +84,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
   const existingMemberships = useCollectionLinksByItem(item?.id);
   const collectionOptions = useMemo(
     () => (allCollections ?? [])
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .toSorted((a, b) => a.name.localeCompare(b.name))
       .map((c) => ({ value: c.id, label: c.name })),
     [allCollections]
   );

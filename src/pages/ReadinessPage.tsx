@@ -27,7 +27,7 @@ export default function ReadinessPage() {
   const links = usePerformanceLinks();
 
   const item = itemsById.get(itemId);
-  const ordered = useMemo(() => sessionsOf(itemId).slice().sort((a, b) => b.date.localeCompare(a.date)), [sessionsOf, itemId]);
+  const ordered = useMemo(() => sessionsOf(itemId).toSorted((a, b) => b.date.localeCompare(a.date)), [sessionsOf, itemId]);
 
   if (!ready || help === undefined || events === undefined || links === undefined) return <div className="paper-skeleton h-40 w-full" />;
   if (!item || item.deletedAt || !events.some(event => event.id === eventId) || !links.some(link => link.eventId === eventId && link.itemId === itemId)) return <EmptyState title={t("readiness.notFound")} cta={{ label: t("event.back"), icon: ChevronLeft, onClick: () => navigate("/library/repertoire?tab=performances") }} />;

@@ -20,7 +20,7 @@ export function sortDiaryTasks(tasks: Task[], routines: StudyRoutine[], order: D
     const routine = byId.get(task.studyRoutineId);
     return [task, routine ? routineTaskOrder(task, routine) : Infinity];
   }));
-  return [...tasks].sort((a, b) => {
+  return tasks.toSorted((a, b) => {
     const done = Number(a.done) - Number(b.done);
     if (done) return done;
     if (order === "routine") {
