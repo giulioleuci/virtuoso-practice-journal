@@ -12,7 +12,7 @@ import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { entryKey, members } from "@/domain/logic/plan";
-import { oneEntryPerSection, sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema } from "@/lib/schemas";
+import { oneEntryPerSection, sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema, metronomePresetSchema } from "@/lib/schemas";
 
 const SUPPORTED_VERSIONS = [4, 5, 6];
 const id = z.number().int().positive();
@@ -51,6 +51,7 @@ export class ImportBackupUseCase {
         ids.add(key);
       }
     }
+    for (const value of data.profile ?? []) z.object({ metronomePresets: z.array(metronomePresetSchema).optional() }).passthrough().parse(value);
     const subjects = (data.subjects ?? []).map(value => {
       const subject = row.extend({ name: z.string().min(1), type: z.enum(["instrument", "theory", "composition", "other"]), layers: z.array(z.string()).optional(), practiceModifiers: practiceModifiersSchema.optional() }).parse(value);
       if (subject.type === "theory" && (subject.layers === undefined || (parsed.version === 4 && !subject.layers.length))) subject.layers = [...THEORY_LAYERS];

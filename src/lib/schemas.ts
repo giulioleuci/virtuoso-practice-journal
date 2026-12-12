@@ -74,6 +74,9 @@ export const metronomeConfigSchema = z.object({
   beatsPerBar: z.number().int().min(1).max(12), meter: z.enum(METERS), click: clickSchema, ...metronomeExtras,
 });
 
+export const metronomePresetSchema = metronomeConfigSchema.extend({ id: z.string().min(1).max(64), name: z.string().trim().min(1).max(60), bpm: bpmSchema });
+export const presetFileSchema = z.object({ kind: z.literal("virtuoso-metronome-presets"), version: z.literal(1), presets: z.array(metronomePresetSchema).max(100) });
+
 export const segmentMarkSchema = segmentEntrySchema.extend({
   repetitions: z.array(repetitionSchema.extend({ targetCount: repetitionCountSchema.positive().optional() })).refine(repetitionList).optional(),
   confidence: ratingSchema.optional(),

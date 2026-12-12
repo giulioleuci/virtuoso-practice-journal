@@ -77,6 +77,12 @@ describe("backup use cases", () => {
     await expect(importPicked().importContent(JSON.stringify({ version: 4, data }))).rejects.toThrow();
     expect(repository.imported).toBeUndefined();
   });
+  it("rejects a backup whose profile has an invalid preset", async () => {
+    const repository = store();
+    const bad = { id: "me", metronomePresets: [{ id: "a", name: "", bpm: 90, beatsPerBar: 4, meter: "simple", click: "all" }] };
+    await expect(importPicked().importContent(JSON.stringify({ version: 6, data: { ...valid(), profile: [bad] } }))).rejects.toThrow();
+    expect(repository.imported).toBeUndefined();
+  });
   it("preserves the repository's atomic import error", async () => {
     vi.spyOn(backupRepository, "importAll").mockRejectedValue(new Error("transaction rolled back"));
     await expect(importPicked().importContent(JSON.stringify({ version: 4, data: valid() }))).rejects.toThrow("transaction rolled back");

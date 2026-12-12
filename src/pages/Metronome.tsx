@@ -4,6 +4,8 @@ import { BPM_MAX, BPM_MIN } from "@/domain/constants/noteValues";
 import { useI18n } from "@/lib/i18n";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { Button } from "@/components/ui/button";
+import { PresetsSheet } from "@/components/diary/MetronomePresets";
+import { PresetIcon } from "@/lib/icons";
 import { Slider } from "@/components/ui/slider";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { BeatDots, BeatsMenu, ClickMenu, MeterMenu, Pendulum } from "@/components/diary/Metronome";
@@ -35,6 +37,7 @@ export default function Metronome() {
     try { localStorage.setItem("metronome.config", JSON.stringify(next)); } catch { /* private mode: the setup just isn't remembered */ }
   };
   const [muted, setMuted] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   // The free metronome edits the profile defaults that tasks start from.
   const profile = useProfile();
   const subdivisionPulse = profile?.metronomeSubdivisionPulse === true, subdivisionClicks = profile?.metronomeSubdivisionClicks === true;
@@ -64,10 +67,15 @@ export default function Metronome() {
   return (
     <div className="pb-24">
       <PageHeader title={t("practice.metronome")} actions={
-        <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? t("practice.unmute") : t("practice.mute")}>
-          {muted ? <VolumeX /> : <Volume2 />}
-        </Button>
+        <div className="flex gap-2">
+          <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setPresetsOpen(true)} aria-label={t("metronome.presets")}><PresetIcon /></Button>
+          <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? t("practice.unmute") : t("practice.mute")}>
+            {muted ? <VolumeX /> : <Volume2 />}
+          </Button>
+        </div>
       } />
+      <PresetsSheet open={presetsOpen} onOpenChange={setPresetsOpen} current={{ ...config, beatsPerBar, bpm }}
+        onLoad={({ bpm: tempo, beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }) => { change(tempo); configure({ beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }); }} />
 
       <section aria-label={t("practice.metronome")} className="mx-auto grid max-w-[34rem] gap-4 rounded-lg bg-card p-5 shadow-soft min-[700px]:p-8">
         <div className="flex flex-col items-center gap-3">

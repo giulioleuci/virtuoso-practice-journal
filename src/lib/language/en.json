@@ -1262,5 +1262,19 @@
   "profile.countIn": "Count-in",
   "profile.countInOff": "None",
   "profile.countInBars": "{{count}} bar",
-  "profile.countInBars_plural": "{{count}} bars"
+  "profile.countInBars_plural": "{{count}} bars",
+  "metronome.presets": "Presets",
+  "metronome.presetName": "{{beats}} beats · {{meter}} · {{bpm}} BPM",
+  "presets.save": "Save current",
+  "presets.name": "Preset name",
+  "presets.rename": "Rename",
+  "presets.duplicate": "Duplicate",
+  "presets.delete": "Delete",
+  "presets.deleted": "Preset deleted",
+  "presets.import": "Import",
+  "presets.export": "Export",
+  "presets.importInvalid": "This file has no valid presets.",
+  "presets.imported": "{{count}} preset imported",
+  "presets.imported_plural": "{{count}} presets imported",
+  "presets.empty": "No presets yet. Save the current settings to reuse them."
 }

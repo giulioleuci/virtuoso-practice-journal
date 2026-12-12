@@ -1262,5 +1262,19 @@
   "profile.countIn": "Einzähler",
   "profile.countInOff": "Keiner",
   "profile.countInBars": "{{count}} Takt",
-  "profile.countInBars_plural": "{{count}} Takte"
+  "profile.countInBars_plural": "{{count}} Takte",
+  "metronome.presets": "Voreinstellungen",
+  "metronome.presetName": "{{beats}} Schläge · {{meter}} · {{bpm}} BPM",
+  "presets.save": "Aktuelle speichern",
+  "presets.name": "Name der Voreinstellung",
+  "presets.rename": "Umbenennen",
+  "presets.duplicate": "Duplizieren",
+  "presets.delete": "Löschen",
+  "presets.deleted": "Voreinstellung gelöscht",
+  "presets.import": "Importieren",
+  "presets.export": "Exportieren",
+  "presets.importInvalid": "Diese Datei enthält keine gültigen Voreinstellungen.",
+  "presets.imported": "{{count}} Voreinstellung importiert",
+  "presets.imported_plural": "{{count}} Voreinstellungen importiert",
+  "presets.empty": "Noch keine Voreinstellungen. Speichere die aktuellen Einstellungen, um sie wiederzuverwenden."
 }

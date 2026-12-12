@@ -3,6 +3,7 @@ import { LogSessionUseCase } from "@/application/useCases/logSession";
 import { exportCsv } from "@/application/useCases/exportCsv";
 import { ExportBackupUseCase } from "@/application/useCases/exportBackup";
 import { ImportBackupUseCase } from "@/application/useCases/importBackup";
+import { metronomePresetFiles } from "@/application/useCases/metronomePresets";
 import { browserAudio } from "./audio/browserAudio";
 import { today } from "@/lib/date";
 import { clearSessionDrafts } from "@/lib/sessionDrafts";
@@ -21,6 +22,7 @@ export const application = {
   schedule: {
     extend: async () => { const day = today(); await taskRepository.extendSeries(day); await studyRoutineRepository.extend(day); },
   },
+  presets: metronomePresetFiles,
   backups: {
     export: new ExportBackupUseCase(),
     csv: exportCsv,

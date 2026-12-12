@@ -11,6 +11,13 @@ export interface MetronomeConfig {
   polyBeats?: number;
 }
 
+/** A saved metronome setup with its tempo, kept in the profile so backups carry it. */
+export interface MetronomePreset extends MetronomeConfig {
+  id: string;
+  name: string;
+  bpm: number;
+}
+
 export interface Profile {
   id: "me";
   name: string;
@@ -42,6 +49,7 @@ export interface Profile {
   metronomeSubdivisionClicks?: boolean;
   /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */
   metronomeCountIn?: number;
+  metronomePresets?: MetronomePreset[];
   weekStartsOn?: number;
   onboarded: boolean;
   introSeen?: boolean;

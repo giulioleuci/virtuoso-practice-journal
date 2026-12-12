@@ -1262,5 +1262,19 @@
   "profile.countIn": "Cuenta previa",
   "profile.countInOff": "Ninguna",
   "profile.countInBars": "{{count}} compás",
-  "profile.countInBars_plural": "{{count}} compases"
+  "profile.countInBars_plural": "{{count}} compases",
+  "metronome.presets": "Preajustes",
+  "metronome.presetName": "{{beats}} pulsos · {{meter}} · {{bpm}} BPM",
+  "presets.save": "Guardar actual",
+  "presets.name": "Nombre del preajuste",
+  "presets.rename": "Renombrar",
+  "presets.duplicate": "Duplicar",
+  "presets.delete": "Eliminar",
+  "presets.deleted": "Preajuste eliminado",
+  "presets.import": "Importar",
+  "presets.export": "Exportar",
+  "presets.importInvalid": "Este archivo no tiene preajustes válidos.",
+  "presets.imported": "{{count}} preajuste importado",
+  "presets.imported_plural": "{{count}} preajustes importados",
+  "presets.empty": "Aún no hay preajustes. Guarda la configuración actual para reutilizarla."
 }
