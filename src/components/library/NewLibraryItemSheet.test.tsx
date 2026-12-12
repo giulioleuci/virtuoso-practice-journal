@@ -88,7 +88,7 @@ describe("structured technique fields", () => {
   it("fills the title from the chosen scale and saves its structure", async () => {
     await show(true);
     fireEvent.click(await screen.findByRole("button", { name: en("technique.family.scale") }));
-    pick(en("technique.tonic"), "D");
+    fireEvent.click(screen.getByRole("radio", { name: "D" }));
     pick(en("technique.type"), "major");
     expect(screen.getByLabelText(en("common.title"))).toHaveValue("D major scale");
     const save = screen.getByRole("button", { name: en("library.saveToLibrary") });
