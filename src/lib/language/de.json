@@ -1310,5 +1310,7 @@
   "stats.share": "Verteilung der Sitzungen",
   "stats.bySubject": "Nach Fach",
   "stats.byItem": "Nach Stück",
-  "stats.other": "Sonstige"
+  "stats.other": "Sonstige",
+  "progress.previousPeriod": "Voriger Zeitraum",
+  "progress.nextPeriod": "Nächster Zeitraum"
 }

@@ -1310,5 +1310,7 @@
   "stats.share": "Share of sessions",
   "stats.bySubject": "By subject",
   "stats.byItem": "By piece",
-  "stats.other": "Other"
+  "stats.other": "Other",
+  "progress.previousPeriod": "Previous period",
+  "progress.nextPeriod": "Next period"
 }

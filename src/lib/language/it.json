@@ -1310,5 +1310,7 @@
   "stats.share": "Ripartizione delle sessioni",
   "stats.bySubject": "Per materia",
   "stats.byItem": "Per brano",
-  "stats.other": "Altro"
+  "stats.other": "Altro",
+  "progress.previousPeriod": "Periodo precedente",
+  "progress.nextPeriod": "Periodo successivo"
 }

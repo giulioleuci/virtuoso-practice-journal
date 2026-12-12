@@ -1310,5 +1310,7 @@
   "stats.share": "Reparto de sesiones",
   "stats.bySubject": "Por materia",
   "stats.byItem": "Por pieza",
-  "stats.other": "Otros"
+  "stats.other": "Otros",
+  "progress.previousPeriod": "Periodo anterior",
+  "progress.nextPeriod": "Periodo siguiente"
 }
