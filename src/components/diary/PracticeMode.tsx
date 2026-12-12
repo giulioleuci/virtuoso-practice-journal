@@ -141,6 +141,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const subdivisionPulse = mark.subdivisionPulse ?? profile?.metronomeSubdivisionPulse ?? false;
   const subdivisionClicks = mark.subdivisionClicks ?? profile?.metronomeSubdivisionClicks ?? false;
   const { on: meterOn, pulse, count, toggle, restart } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: mark.accents, dropout: mark.dropout, polyBeats: mark.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
+  const lastSession = usePresentationRead("sessions.lastForTask", [task.id, task.itemId, today()]);
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) setBpm(r.bpm); };
   // Without a click nothing sounds, so a running metronome stops when the level goes silent.
@@ -224,6 +225,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         </div>
 
         <PieceHints taskId={task.id} className="" onApplied={() => go(0)} />
+        {lastSession?.nextFocus && <p className="line-clamp-2 text-xs text-muted-foreground"><span>{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
 
         {(marks.length > 1 || !!sectionName) && (
           <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>

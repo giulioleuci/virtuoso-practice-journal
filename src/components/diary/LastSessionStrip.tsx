@@ -61,7 +61,9 @@ export function LastSessionStrip({ task, compact = false, onRestart }: Props) {
   }
 
   return (
-    <details className="space-y-1.5 border-y border-border py-3">
+    <div className="space-y-2 border-y border-border py-3">
+    {lastSession.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
+    <details className="space-y-1.5">
       <summary className="min-h-11 cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
         {t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(lastSession.date, t)}
       </summary>
@@ -104,5 +106,6 @@ export function LastSessionStrip({ task, compact = false, onRestart }: Props) {
       )}
 
     </details>
+    </div>
   );
 }

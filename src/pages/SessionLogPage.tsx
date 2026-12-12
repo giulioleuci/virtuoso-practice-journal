@@ -135,6 +135,12 @@ function NotesAndHelp({ draft, update, itemTitle, itemId }: { draft: SessionDraf
       <div className={`${section} space-y-2`}>
         <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
         <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
+        {(["improved", "nextFocus"] as const).map((key) => (
+          <div key={key} className="space-y-1.5">
+            <Label htmlFor={`reflection-${key}`} className="text-xs font-medium text-foreground">{t(`reflection.${key}`)}</Label>
+            <Textarea id={`reflection-${key}`} rows={2} maxLength={2000} value={draft[key] ?? ""} onChange={(e) => update({ [key]: e.target.value })} />
+          </div>
+        ))}
       </div>
       <div className={section}>
         <div className="flex items-center justify-between gap-3">
@@ -178,7 +184,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const fromPractice = useSearchParams()[0].get("from") === "practice";
   const practiceUrl = `/?practice=${task.id}`;
   const { draft, update, clear, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: initialMarks(task), notes: "", clips: [], needHelp: false, helpText: "" }, prefill);
-  const { notes, clips, needHelp, helpText, helpSegmentId, durationMs } = draft;
+  const { notes, clips, needHelp, helpText, helpSegmentId, durationMs, improved, nextFocus } = draft;
   // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
   const marks = alignMarks(task.plan, draft.marks);
   const latestMarks = useRef(marks); latestMarks.current = marks;
@@ -216,7 +222,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     if (errors.length) return focusFirstInvalid();
     if (recording || submission.submitting || !task.id) return;
     const logged = marks;
-    const ok = await submission.submit({ input: { date: task.date, notes, durationMs, marks: logged, helpText: needHelp ? helpText.trim() : undefined, helpSegmentId, clips } });
+    const ok = await submission.submit({ input: { date: task.date, notes, durationMs, improved, nextFocus, marks: logged, helpText: needHelp ? helpText.trim() : undefined, helpSegmentId, clips } });
     if (!ok) return void toast.error(submission.error ?? t("errors.couldNotSave"));
     if (task.studyRoutineId) void refreshRoutine(task.studyRoutineId, task.date, t, () => navigate("/tasks?tab=routines"));
     clear();
@@ -276,7 +282,7 @@ function FreeSessionForm() {
   const profile = useProfile();
   const todayKey = today();
   const { draft, update, clear, storageFailed, restored } = useSessionDraft("free", { marks: initialMarks(), notes: "", clips: [], needHelp: false, helpText: "", title: "", date: todayKey });
-  const { subjectId, itemId, marks, notes, durationMs, clips, needHelp, helpText, helpSegmentId, title = "", date = todayKey } = draft;
+  const { subjectId, itemId, marks, notes, durationMs, improved, nextFocus, clips, needHelp, helpText, helpSegmentId, title = "", date = todayKey } = draft;
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
   const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
@@ -320,7 +326,7 @@ function FreeSessionForm() {
     setBusy(true);
     try {
       const target: SessionTarget = { subjectId: subjId, linkType: itemId ? "item" : "free", itemId, title: item?.title ?? (title.trim() || t("logPage.free")), plan: [] };
-      const id = await applicationCommands.sessions.log.execute(target, { date, notes, durationMs, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, helpSegmentId, clips });
+      const id = await applicationCommands.sessions.log.execute(target, { date, notes, durationMs, improved, nextFocus, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, helpSegmentId, clips });
       clear();
       toast.success(t("toast.sessionLogged"), { description: target.title, action: { label: t("toast.openSession"), onClick: () => navigate(`/sessions/${id}`) } });
       goBack();

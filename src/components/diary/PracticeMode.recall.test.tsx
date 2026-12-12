@@ -47,6 +47,13 @@ describe("practice mode data recall", () => {
     expect(await screen.findByRole("button", { name: "Beat 1: Medium" })).toBeInTheDocument();
   });
 
+  it("reminds what the last session planned to work on next", async () => {
+    await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, confidence: 4 }], nextFocus: "slow the trill", createdAt: 1 });
+    open();
+    expect(await screen.findByText("slow the trill")).toBeInTheDocument();
+    expect(screen.getByText(t("reflection.lastNextFocus"), { exact: false })).toBeInTheDocument();
+  });
+
   it("recalls the last session of the task: tempo, note value and the Last label", async () => {
     await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, noteVal: "eighth", confidence: 4 }], createdAt: 1 });
     open();

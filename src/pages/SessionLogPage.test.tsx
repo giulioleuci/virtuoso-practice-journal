@@ -234,3 +234,12 @@ it("stores no duration when the minutes are cleared", async () => {
   await rate();
   expect(await savedDuration()).toBeUndefined();
 });
+
+it("keeps the typed reflections on the saved session", async () => {
+  show();
+  fireEvent.change(await screen.findByRole("textbox", { name: t("reflection.improved") }), { target: { value: "  runs  " } });
+  fireEvent.change(screen.getByRole("textbox", { name: t("reflection.nextFocus") }), { target: { value: "bar 12" } });
+  await rate();
+  fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
+  await waitFor(async () => expect((await db.sessions.toArray())[0]).toMatchObject({ improved: "runs", nextFocus: "bar 12" }));
+});

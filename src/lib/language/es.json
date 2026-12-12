@@ -1280,5 +1280,8 @@
   "practice.pauseClock": "Pausar el cronómetro ({{time}})",
   "practice.resumeClock": "Reanudar el cronómetro ({{time}})",
   "session.duration": "Tiempo de práctica (minutos)",
-  "session.durationHint": "Déjalo vacío si no lo mediste."
+  "session.durationHint": "Déjalo vacío si no lo mediste.",
+  "reflection.improved": "¿Qué mejoró?",
+  "reflection.nextFocus": "¿En qué trabajarás la próxima vez?",
+  "reflection.lastNextFocus": "La última vez planeaste"
 }

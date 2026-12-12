@@ -1280,5 +1280,8 @@
   "practice.pauseClock": "Pause practice timer ({{time}})",
   "practice.resumeClock": "Resume practice timer ({{time}})",
   "session.duration": "Practice time (minutes)",
-  "session.durationHint": "Leave empty if you did not time it."
+  "session.durationHint": "Leave empty if you did not time it.",
+  "reflection.improved": "What improved?",
+  "reflection.nextFocus": "What will you work on next time?",
+  "reflection.lastNextFocus": "Last time you planned"
 }

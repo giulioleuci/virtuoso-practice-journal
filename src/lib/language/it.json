@@ -1280,5 +1280,8 @@
   "practice.pauseClock": "Metti in pausa il cronometro ({{time}})",
   "practice.resumeClock": "Riprendi il cronometro ({{time}})",
   "session.duration": "Tempo di studio (minuti)",
-  "session.durationHint": "Lascia vuoto se non l'hai misurato."
+  "session.durationHint": "Lascia vuoto se non l'hai misurato.",
+  "reflection.improved": "Cosa è migliorato?",
+  "reflection.nextFocus": "Su cosa lavorerai la prossima volta?",
+  "reflection.lastNextFocus": "L'ultima volta avevi in programma"
 }

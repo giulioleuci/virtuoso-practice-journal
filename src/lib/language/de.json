@@ -1280,5 +1280,8 @@
   "practice.pauseClock": "Übe-Timer pausieren ({{time}})",
   "practice.resumeClock": "Übe-Timer fortsetzen ({{time}})",
   "session.duration": "Übezeit (Minuten)",
-  "session.durationHint": "Leer lassen, wenn du nicht mitgezählt hast."
+  "session.durationHint": "Leer lassen, wenn du nicht mitgezählt hast.",
+  "reflection.improved": "Was hat sich verbessert?",
+  "reflection.nextFocus": "Woran arbeitest du nächstes Mal?",
+  "reflection.lastNextFocus": "Letztes Mal geplant"
 }
