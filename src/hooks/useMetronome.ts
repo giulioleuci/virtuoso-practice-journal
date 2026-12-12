@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import type { ClickLevel, Meter } from "@/domain/constants/clickLevels";
-import { audible, barBeats, beatSeconds, beatSubdivisions } from "@/domain/logic/click";
+import type { BeatAccent, ClickLevel, Dropout, Meter } from "@/domain/constants/clickLevels";
+import { accentAt, audible, barBeats, beatSeconds, beatSubdivisions, countInBeats } from "@/domain/logic/click";
+import { dropoutDecider } from "@/domain/logic/dropout";
 
-interface Settings { bpm: number; beatsPerBar: number; muted: boolean; click?: ClickLevel; meter?: Meter; subdivisionClicks?: boolean }
+interface Settings {
+  bpm: number; beatsPerBar: number; muted: boolean; click?: ClickLevel; meter?: Meter; subdivisionClicks?: boolean;
+  accents?: readonly BeatAccent[]; dropout?: Dropout; polyBeats?: number; countIn?: number;
+}
 
-type Sound = "accent" | "beat" | "subdivision";
-const SOUNDS: Record<Sound, { type: OscillatorType; hz: number; gain: number; decay: number }> = {
-  accent: { type: "square", hz: 1600, gain: 0.5, decay: 0.06 },
-  beat: { type: "square", hz: 1100, gain: 0.32, decay: 0.06 },
+const SOUNDS = {
+  strong: { type: "square", hz: 1600, gain: 0.5, decay: 0.06 },
+  medium: { type: "square", hz: 1350, gain: 0.4, decay: 0.06 },
+  weak: { type: "square", hz: 1100, gain: 0.32, decay: 0.06 },
   // Soft, rounder tick so subdivisions never compete with the beat.
   subdivision: { type: "sine", hz: 2400, gain: 0.12, decay: 0.03 },
-};
+  poly: { type: "triangle", hz: 660, gain: 0.45, decay: 0.08 },
+  count: { type: "sine", hz: 880, gain: 0.4, decay: 0.05 },
+  cue: { type: "sine", hz: 1320, gain: 0.5, decay: 0.25 },
+} as const satisfies Record<string, { type: OscillatorType; hz: number; gain: number; decay: number }>;
+type Sound = keyof typeof SOUNDS;
 
 const click = (ctx: AudioContext, when: number, sound: Sound) => {
   const { type, hz, gain: peak, decay } = SOUNDS[sound];
@@ -31,6 +39,8 @@ const click = (ctx: AudioContext, when: number, sound: Sound) => {
 export function useMetronome(settings: Settings) {
   const [on, setOn] = useState(false);
   const [pulse, setPulse] = useState(0);
+  const [count, setCount] = useState(0);
+  const [run, setRun] = useState(0);
   const ctxRef = useRef<AudioContext | null>(null);
   // Read by the scheduler on every wake-up, so tempo, meter and mute changes apply without restarting the bar.
   const live = useRef(settings);
@@ -49,14 +59,21 @@ export function useMetronome(settings: Settings) {
   useEffect(() => {
     if (!on) return;
     const ctx = ensureCtx();
-    let beat = 0;
+    const first = live.current;
+    const countBar = barBeats(first.meter, first.beatsPerBar) === 1 ? 4 : barBeats(first.meter, first.beatsPerBar);
+    const begin = -countInBeats(first.countIn ?? 0, barBeats(first.meter, first.beatsPerBar));
+    let beat = begin;
     let next = ctx.currentTime + 0.05;
     let last = next - 60 / live.current.bpm;
     let scheduledBpm = live.current.bpm;
     let scheduledMeter = live.current.meter;
+    let dropoutKey = JSON.stringify(first.dropout);
+    let decide = dropoutDecider(first.dropout);
+    let barSilent = false;
     const pulses: number[] = [];
     const schedule = () => {
-      const { bpm, muted, click: level, meter } = live.current;
+      const { bpm, muted, click: level, meter, accents, polyBeats, subdivisionClicks, dropout } = live.current;
+      if (JSON.stringify(dropout) !== dropoutKey) { dropoutKey = JSON.stringify(dropout); decide = dropoutDecider(dropout); }
       const beatsPerBar = barBeats(meter, live.current.beatsPerBar);
       if (meter !== scheduledMeter) {
         // The beat in flight keeps the length it was scheduled with; the new meter starts on its next downbeat.
@@ -73,27 +90,46 @@ export function useMetronome(settings: Settings) {
       if (next !== lateStart) last = next - beatSeconds(meter, beat - 1, bpm);
       const horizon = ctx.currentTime + (document.hidden ? 1.5 : 0.1);
       while (next < horizon) {
-        if (!muted && audible(beat, beatsPerBar, level)) {
-          click(ctx, next, beat % beatsPerBar === 0 ? "accent" : "beat");
+        const length = beatSeconds(meter, beat, bpm);
+        const at = (fn: () => void) => pulses.push(window.setTimeout(fn, Math.max(0, (next - ctx.currentTime) * 1000)));
+        if (beat < 0) {
+          if (!muted) click(ctx, next, "count");
+          const shown = (beat - begin) % countBar + 1;
+          at(() => setCount(shown));
+        } else {
+          if (beat === 0) at(() => setCount(0));
+          if (beat % beatsPerBar === 0) barSilent = decide(beat / beatsPerBar);
+          const accent = accentAt(beat, beatsPerBar, accents);
+          const open = !muted && !barSilent;
+          const sounds = open && accent !== "mute" && audible(beat, beatsPerBar, level);
+          if (sounds) click(ctx, next, accent);
           // Subdivisions follow their beat: a silenced beat keeps its subdivisions silent too.
-          const parts = beatSubdivisions(meter, beat), length = beatSeconds(meter, beat, bpm);
-          if (live.current.subdivisionClicks) for (let k = 1; k < parts; k++) click(ctx, next + k * length / parts, "subdivision");
+          const parts = beatSubdivisions(meter, beat);
+          if (open && accent !== "mute" && (level === "offbeat" || (sounds && subdivisionClicks))) {
+            for (let k = 1; k < parts; k++) click(ctx, next + k * length / parts, level === "offbeat" ? "weak" : "subdivision");
+          }
+          if (open && meter === "3:2" && beat % 2 === 0) for (let k = 0; k < 3; k++) click(ctx, next + k * 2 * length / 3, "poly");
+          if (open && polyBeats && beat % polyBeats === 0) click(ctx, next, "poly");
+          const shown = beat + 1;
+          at(() => setPulse(shown));
         }
-        const shown = beat + 1;
-        pulses.push(window.setTimeout(() => setPulse(shown), Math.max(0, (next - ctx.currentTime) * 1000)));
         last = next;
-        next += beatSeconds(meter, beat, bpm);
+        next += length;
         beat += 1;
       }
     };
     schedule();
     const id = window.setInterval(schedule, 25);
-    return () => { clearInterval(id); pulses.forEach(clearTimeout); setPulse(0); };
-  }, [on]);
+    return () => { clearInterval(id); pulses.forEach(clearTimeout); setPulse(0); setCount(0); };
+  }, [on, run]);
 
   useEffect(() => () => { ctxRef.current?.close().catch(() => undefined); }, []);
 
   /** The audio context is created and resumed inside the tap: mobile browsers only unlock audio there. */
   const toggle = () => { if (!on) ensureCtx(); setOn((v) => !v); };
-  return { on, pulse, toggle };
+  /** Start over from the count-in (a new section chosen by hand); does nothing while stopped. */
+  const restart = () => { if (on) setRun((r) => r + 1); };
+  /** Two soft high pings to flag the end of a timed block, running or not. */
+  const cue = () => { const ctx = ensureCtx(); click(ctx, ctx.currentTime + 0.01, "cue"); click(ctx, ctx.currentTime + 0.2, "cue"); };
+  return { on, pulse, count, toggle, restart, cue };
 }

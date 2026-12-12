@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useMetronome } from "./useMetronome";
 
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 const stubAudio = (tones: { hz: number; at: number }[], clock = { now: 0 }) => vi.stubGlobal("AudioContext", class {
   state = "running"; destination = {};
@@ -60,4 +60,53 @@ it("adds soft sine ticks between beats only when subdivision clicks are on", () 
   act(() => result.current.toggle());
   expect(tones.every(t => t.type === "square")).toBe(true);
   act(() => result.current.toggle());
+});
+
+// Hidden tab: 1.5 s horizon, so a 600 BPM click (0.1 s a beat) schedules several bars at once.
+const start = (settings: Partial<Parameters<typeof useMetronome>[0]> = {}) => {
+  const tones: { hz: number; at: number }[] = [];
+  stubAudio(tones);
+  vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  const hook = renderHook(() => useMetronome({ bpm: 600, beatsPerBar: 4, muted: false, ...settings }));
+  act(() => hook.result.current.toggle());
+  return { tones, hook };
+};
+
+it("plays strong, medium, weak and silent beats as written", () => {
+  const { tones } = start({ accents: ["strong", "medium", "weak", "mute"] });
+  expect(tones.slice(0, 4).map((t) => t.hz)).toEqual([1600, 1350, 1100, 1600]);
+});
+it("sounds only the offbeats on the offbeat level", () => {
+  const { tones } = start({ click: "offbeat", subdivisionClicks: false });
+  expect(tones.every((t) => t.hz === 1100)).toBe(true);
+  expect(+tones[0].at.toFixed(2)).toBe(0.1);
+});
+it("counts in one bar first", () => {
+  const { tones } = start({ countIn: 1 });
+  expect(tones.slice(0, 5).map((t) => t.hz)).toEqual([880, 880, 880, 880, 1600]);
+});
+it("silences whole bars but keeps scheduling", () => {
+  const { tones } = start({ beatsPerBar: 2, dropout: { kind: "bars", on: 1, off: 1 } });
+  expect(tones.slice(0, 4).map((t) => +t.at.toFixed(2))).toEqual([0.05, 0.15, 0.45, 0.55]);
+});
+it("spreads three clicks over two beats in 3:2", () => {
+  const { tones } = start({ meter: "3:2", beatsPerBar: 1 });
+  expect(tones.filter((t) => t.hz === 660).slice(0, 3).map((t) => +t.at.toFixed(3))).toEqual([0.05, 0.117, 0.183]);
+});
+it("plays a second voice every N beats", () => {
+  const { tones } = start({ polyBeats: 3 });
+  expect(tones.filter((t) => t.hz === 660).slice(0, 2).map((t) => +t.at.toFixed(2))).toEqual([0.05, 0.35]);
+});
+it("counts in again after restart", () => {
+  const { tones, hook } = start({ countIn: 1 });
+  const before = tones.length;
+  act(() => hook.result.current.restart());
+  expect(tones[before].hz).toBe(880);
+});
+it("plays a cue while stopped", () => {
+  const tones: { hz: number; at: number }[] = [];
+  stubAudio(tones);
+  const { result } = renderHook(() => useMetronome({ bpm: 600, beatsPerBar: 4, muted: false }));
+  act(() => result.current.cue());
+  expect(tones.map((t) => t.hz)).toEqual([1320, 1320]);
 });
