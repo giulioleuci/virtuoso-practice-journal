@@ -1,3 +1,4 @@
+import type { TechniqueSpec } from "@/domain/constants/keys";
 import type { Meter } from "@/domain/constants/clickLevels";
 import { meterGroups } from "@/domain/logic/click";
 import type { NoteVal, SegmentEntry, SegmentMark } from "@/domain/entities/common";
@@ -32,6 +33,12 @@ export function meterLabel(meter: Meter, t: (key: string) => string, short = fal
   if (meter === "3:2") return short ? meter : t("meter.quarterTriplet");
   if (meter in SIMPLE_SUBDIVISIONS) return short ? t(`meter.${meter}`) : `${t(`meter.${meter}`)} · ${SIMPLE_SUBDIVISIONS[meter]}`;
   return short ? meter : `${meter} · ${meterGroups(meter).reduce((a, b) => a + b, 0)}`;
+}
+
+/** "D major scale", "Perfect cadence in B♭ minor": the title generated from a structured technique. */
+export function techniqueTitle(spec: TechniqueSpec, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  const tonic = t(`pitch.${spec.tonic}`), type = t(`technique.${spec.family}.${spec.type}`);
+  return t(`technique.title.${spec.family}`, spec.family === "cadence" ? { type, tonic, mode: t(spec.minor ? "technique.minorMode" : "technique.major") } : { tonic, type });
 }
 
 /** "m:ss", or "h:mm:ss" from one hour. */

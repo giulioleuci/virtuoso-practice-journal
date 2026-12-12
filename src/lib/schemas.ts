@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SUBTASK_ORDERS, TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
 import { TEMPO_INCREASE_BASES } from "@/domain/entities/tempoProgression";
+import { PITCHES, TECHNIQUE_FAMILIES, TECHNIQUE_TYPES } from "@/domain/constants/keys";
 import { ACCENTS, CLICK_CHOICES, DROPOUT_STRENGTHS, METERS } from "@/domain/constants/clickLevels";
 
 export const noteValSchema = z.enum(NOTE_VALUES);
@@ -144,6 +145,10 @@ export const libraryKindSchema = z.enum(["piece", "study", "technique", "exercis
 export const collectionKindSchema = z.enum(["manual", "collection"]);
 const completeTempo = (v: { targetBpm?: number; noteVal?: string }) => (v.targetBpm === undefined) === (v.noteVal === undefined);
 
+export const techniqueSpecSchema = z.object({
+  family: z.enum(TECHNIQUE_FAMILIES), tonic: z.enum(PITCHES), type: z.string(), minor: z.boolean().optional(), modifiers: z.array(z.string().max(60)).max(20).optional(),
+}).superRefine((spec, ctx) => { if (!TECHNIQUE_TYPES[spec.family].includes(spec.type)) ctx.addIssue({ code: "custom", path: ["type"], message: "Unknown type for this family" }); });
+
 export const libraryItemInputSchema = z.object({
   subjectId: z.number().int().positive(),
   kind: libraryKindSchema,
@@ -155,6 +160,7 @@ export const libraryItemInputSchema = z.object({
   targetBpm: bpmSchema.optional(),
   noteVal: noteValSchema.optional(),
   techniqueIds: z.array(z.number().int().positive()).optional(),
+  technique: techniqueSpecSchema.optional(),
   tags: z.array(z.string()).optional(),
   isFavorite: z.boolean().optional(),
 }).refine(completeTempo, { path: ["targetBpm"], message: "BPM and note value must be set together" });

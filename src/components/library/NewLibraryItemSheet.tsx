@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useCollectionLinksByItem, useCollections, useSegmentsByItem, useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
+import { useCollectionLinksByItem, useCollections, useProfile, useSegmentsByItem, useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
 import type { LibraryKind } from "@/domain/entities/common";
 import type { LibraryItem, SegmentInput } from "@/domain/entities/library";
+import { type TechniqueSpec } from "@/domain/constants/keys";
+import { techniqueTitle } from "@/lib/format";
+import { TechniqueSpecFields } from "./TechniqueSpecFields";
 import { useI18n } from "@/lib/i18n";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import {
@@ -50,6 +53,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
   const [editingKind, setEditingKind] = useState<LibraryKind>(item?.kind ?? kind);
 
   const subjects = useSubjects();
+  const profile = useProfile();
   const allTechniques = useTechniques();
   const existingSegments = useSegmentsByItem(item?.id);
 
@@ -67,6 +71,8 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
   const [noteVal, setNoteVal] = useState<LibraryItem["noteVal"]>();
 
   const [techniqueIds, setTechniqueIds] = useState<number[]>([]);
+  const [technique, setTechnique] = useState<TechniqueSpec | undefined>();
+  const generatedTitle = useRef<string>();
   const [segments, setSegments] = useState<SegmentInput[]>([]);
 
   const [collectionIds, setCollectionIds] = useState<number[]>([]);
@@ -122,7 +128,8 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
       setStartBpm(item.startBpm);
       setNoteVal(item.noteVal);
       setTechniqueIds(item.techniqueIds ?? []);
-
+      setTechnique(item.technique);
+      generatedTitle.current = item.technique && techniqueTitle(item.technique, t);
     }
     if (open && !isEdit) setCollectionIds(collectionId === undefined ? [] : [collectionId]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,23 +177,34 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
       setStartBpm(undefined);
       setNoteVal(undefined);
       setTechniqueIds([]);
+      setTechnique(undefined);
+      generatedTitle.current = undefined;
       setSegments([]);
       setSubjectId(undefined);
       setCollectionIds([]);
     }
   }, [open]);
 
+  const showTechnique = profile?.structuredTechnique === true && (editingKind === "technique" || editingKind === "exercise");
+  const subjectModifiers = subjects?.find((s) => s.id === subjectId)?.practiceModifiers ?? [];
+  const changeTechnique = (next: TechniqueSpec | undefined) => {
+    setTechnique(next);
+    if (!next) return;
+    const generated = techniqueTitle(next, t);
+    if (!title.trim() || title === generatedTitle.current) setTitle(generated);
+    generatedTitle.current = generated;
+  };
   const titleLabel = isEdit ? t("library.editItem") : t("library.add");
   const errors = useMemo(() => {
     const result: string[] = [];
-    const parsed = libraryItemInputSchema.safeParse({ subjectId, kind: editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds });
+    const parsed = libraryItemInputSchema.safeParse({ subjectId, kind: editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, technique: showTechnique ? technique : undefined });
     if (!parsed.success) for (const issue of parsed.error.issues) {
       const field = issue.path[0];
       result.push(t(field === "title" ? "errors.titleRequired" : field === "subjectId" ? "errors.pickSubject" : field === "targetBpm" && (targetBpm === undefined || noteVal === undefined) ? "library.error.tempoPair" : "library.error.fields"));
     }
     if (segments.some(s => !segmentInputSchema.safeParse(s).success)) result.push(t("segments.invalid"));
     return [...new Set(result)];
-  }, [subjectId, editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, segments, t]);
+  }, [subjectId, editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, technique, showTechnique, segments, t]);
   const loading = isEdit && (existingSegments === undefined || existingMemberships === undefined);
   const canSave = errors.length === 0 && !saving && !loading;
 
@@ -198,7 +216,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
       await libraryService.upsert({
         ...item, subjectId, kind: editingKind, title: title.trim(), composer: composer.trim() || undefined,
         catalog: catalog.trim() || undefined, notes: notes.trim() || undefined,
-        targetBpm, startBpm, noteVal, techniqueIds, createdAt: item?.createdAt ?? Date.now(),
+        targetBpm, startBpm, noteVal, techniqueIds, technique: showTechnique ? technique : undefined, createdAt: item?.createdAt ?? Date.now(),
       }, segments, collectionIds);
       toast.success(isEdit ? t("toast.updated") : t("toast.added"));
       onOpenChange(false);
@@ -259,6 +277,8 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
           </div>
           <label className="grid gap-1.5 text-xs font-medium">{t("library.stableNotes")}<Textarea rows={2} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} /></label>
           </details>
+
+          {showTechnique && <TechniqueSpecFields value={technique} onChange={changeTechnique} modifierOptions={subjectModifiers} />}
 
           <LibraryItemKindFields
             kind={editingKind}

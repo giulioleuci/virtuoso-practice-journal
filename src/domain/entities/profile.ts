@@ -52,6 +52,8 @@ export interface Profile {
   metronomePresets?: MetronomePreset[];
   /** Skip the summary sheet shown after saving a session. */
   hideSessionSummary?: boolean;
+  /** Offer structured scale, arpeggio and cadence fields when adding technique or exercise material. */
+  structuredTechnique?: boolean;
   weekStartsOn?: number;
   onboarded: boolean;
   introSeen?: boolean;

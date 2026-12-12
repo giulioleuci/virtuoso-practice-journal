@@ -64,3 +64,44 @@ describe("NewLibraryItemSheet", () => {
     expect(await db.segments.get(segmentId)).toMatchObject({ id: segmentId, barStart: 1, barEnd: 8 });
   });
 });
+
+describe("structured technique fields", () => {
+  const en = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
+  const show = async (structuredTechnique: boolean) => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, structuredTechnique, createdAt: 1 });
+    await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
+    render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t: en }}><NewLibraryItemSheet open onOpenChange={() => {}} kind="technique" /></I18nContext.Provider>);
+    await screen.findByLabelText(en("common.title"));
+  };
+  const pick = (name: string, option: string) => {
+    fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("option", { name: option }), { key: "Enter" });
+  };
+
+  it("hides the key fields while the setting is off", async () => {
+    await show(false);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole("button", { name: en("technique.family.scale") })).not.toBeInTheDocument();
+  });
+
+  it("fills the title from the chosen scale and saves its structure", async () => {
+    await show(true);
+    fireEvent.click(await screen.findByRole("button", { name: en("technique.family.scale") }));
+    pick(en("technique.tonic"), "D");
+    pick(en("technique.type"), "major");
+    expect(screen.getByLabelText(en("common.title"))).toHaveValue("D major scale");
+    const save = screen.getByRole("button", { name: en("library.saveToLibrary") });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(async () => expect((await db.library.toArray())[0]?.technique).toEqual({ family: "scale", tonic: "D", type: "major" }));
+    expect((await db.library.toArray())[0].title).toBe("D major scale");
+  });
+
+  it("keeps a title the musician typed", async () => {
+    await show(true);
+    fireEvent.change(screen.getByLabelText(en("common.title")), { target: { value: "My warm-up" } });
+    fireEvent.click(await screen.findByRole("button", { name: en("technique.family.scale") }));
+    expect(screen.getByLabelText(en("common.title"))).toHaveValue("My warm-up");
+  });
+});
