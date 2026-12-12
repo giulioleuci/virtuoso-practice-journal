@@ -1256,5 +1256,7 @@
   "dropout.light": "Zufällig, leicht",
   "dropout.medium": "Zufällig, mittel",
   "dropout.strong": "Zufällig, stark",
-  "dropout.bars": "{{on}} an, {{off}} aus"
+  "dropout.bars": "{{on}} an, {{off}} aus",
+  "metronome.tap": "Tippen",
+  "metronome.tapTempo": "Tempo tippen"
 }

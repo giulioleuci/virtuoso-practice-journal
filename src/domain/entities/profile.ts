@@ -29,6 +29,8 @@ export interface Profile {
   /** Metronome defaults; a section practiced with its own choice keeps it. */
   metronomeSubdivisionPulse?: boolean;
   metronomeSubdivisionClicks?: boolean;
+  /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */
+  metronomeCountIn?: number;
   weekStartsOn?: number;
   onboarded: boolean;
   introSeen?: boolean;

@@ -1256,5 +1256,7 @@
   "dropout.light": "Random, light",
   "dropout.medium": "Random, medium",
   "dropout.strong": "Random, strong",
-  "dropout.bars": "{{on}} on, {{off}} off"
+  "dropout.bars": "{{on}} on, {{off}} off",
+  "metronome.tap": "Tap",
+  "metronome.tapTempo": "Tap tempo"
 }

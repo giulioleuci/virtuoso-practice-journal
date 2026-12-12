@@ -123,6 +123,12 @@ it("keeps a steady beat on the audio clock while the tempo changes, without a bu
   } finally { vi.useRealTimers(); }
 }, 10000);
 
+/** These tests count clicks from the first beat, so they run without the default one-bar count-in. */
+const withoutCountIn = async () => {
+  await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, metronomeCountIn: 0, createdAt: 1 });
+};
+const profileLoaded = () => new Promise((resolve) => setTimeout(resolve, 100));
+
 it("restarts the hand turn on the scheduled beat and marks every beat, even with one beat per bar", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   const clock = { now: 0 };
@@ -134,10 +140,12 @@ it("restarts the hand turn on the scheduled beat and marks every beat, even with
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start() {}, stop() {} }; }
   });
-  await db.delete(); await db.open();
+  await db.delete(); await db.open(); await withoutCountIn();
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
-  fireEvent.click(await screen.findByRole("button", { name: t("practice.start") }));
+  const start = await screen.findByRole("button", { name: t("practice.start") });
+  await profileLoaded();
+  fireEvent.click(start);
   const hand = () => document.querySelector<SVGGElement>("[data-pendulum]")!;
   const beat = () => document.querySelector<HTMLElement>("[data-beat-mark]")!;
   await waitFor(() => expect(beat().dataset.beatMark).toBe("1"));
@@ -207,9 +215,10 @@ it("schedules only downbeats at level first and saves level and beats per bar", 
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when: number) => starts.push(when), stop() {} }; }
   });
-  await db.delete(); await db.open();
+  await db.delete(); await db.open(); await withoutCountIn();
   const finish = vi.fn(); renderBare(finish);
   const start = await screen.findByRole("button", { name: t("practice.start") });
+  await profileLoaded();
   choose(t("practice.beatsPerBar"), "4");
   choose(t("practice.clickLevel"), t("click.first"));
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -327,3 +336,42 @@ it("offers the whole piece before practicing once every section holds its target
   await waitFor(() => expect(screen.queryByRole("button", { name: t("wholeHint.apply") })).not.toBeInTheDocument());
   expect(screen.queryByRole("list", { name: t("practice.segmentsLabel") })).not.toBeInTheDocument();
 }, 15000);
+
+const emptyTask: Task = { id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 };
+async function openEmpty() {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  await db.delete(); await db.open();
+  const finish = vi.fn();
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={emptyTask} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
+  await screen.findByRole("button", { name: "Beat 1: Strong" });
+  return finish;
+}
+const openMenu = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+
+it("keeps a section's accents and silent bars in the finished marks", async () => {
+  const finish = await openEmpty();
+  fireEvent.click(screen.getByRole("button", { name: "Beat 1: Strong" }));
+  openMenu(/^Click/);
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "2 on, 2 off" }));
+  fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
+  expect(finish.mock.calls[0][0].marks[0]).toMatchObject({ accents: ["medium"], dropout: { kind: "bars", on: 2, off: 2 } });
+});
+
+it("clears accents when beats per bar change", async () => {
+  const finish = await openEmpty();
+  fireEvent.click(screen.getByRole("button", { name: "Beat 1: Strong" }));
+  openMenu(/^Beats/);
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "3" }));
+  fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
+  const mark = finish.mock.calls[0][0].marks[0];
+  expect(mark.accents).toBeUndefined();
+  expect(mark.beatsPerBar).toBe(3);
+});
+
+it("sets the tempo from taps on the dial", async () => {
+  await openEmpty();
+  const now = vi.spyOn(performance, "now");
+  for (const at of [0, 500, 1000, 1500]) { now.mockReturnValue(at); fireEvent.click(screen.getByRole("button", { name: t("metronome.tapTempo") })); }
+  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
+  now.mockRestore();
+});

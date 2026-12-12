@@ -1256,5 +1256,7 @@
   "dropout.light": "Casuali, leggere",
   "dropout.medium": "Casuali, medie",
   "dropout.strong": "Casuali, intense",
-  "dropout.bars": "{{on}} sì, {{off}} no"
+  "dropout.bars": "{{on}} sì, {{off}} no",
+  "metronome.tap": "Tocca",
+  "metronome.tapTempo": "Segna il tempo"
 }

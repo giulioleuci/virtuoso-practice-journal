@@ -1256,5 +1256,7 @@
   "dropout.light": "Aleatorios, ligeros",
   "dropout.medium": "Aleatorios, medios",
   "dropout.strong": "Aleatorios, intensos",
-  "dropout.bars": "{{on}} sí, {{off}} no"
+  "dropout.bars": "{{on}} sí, {{off}} no",
+  "metronome.tap": "Toca",
+  "metronome.tapTempo": "Marcar tempo"
 }

@@ -41,6 +41,12 @@ describe("practice mode data recall", () => {
     expect(screen.getByText(/^Target /)).toHaveTextContent("100");
   });
 
+  it("resumes a section's accents from its last session", async () => {
+    await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, beatsPerBar: 2, accents: ["medium", "weak"], confidence: 4 }], createdAt: 1 });
+    open();
+    expect(await screen.findByRole("button", { name: "Beat 1: Medium" })).toBeInTheDocument();
+  });
+
   it("recalls the last session of the task: tempo, note value and the Last label", async () => {
     await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, noteVal: "eighth", confidence: 4 }], createdAt: 1 });
     open();
