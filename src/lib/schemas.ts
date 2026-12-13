@@ -222,6 +222,8 @@ export type StudyGroupInput = StudyGroup;
 
 export interface StudyRoutineConfig {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
+  skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
+  skipWindow?: number;
   name: string;
   subjectId: number;
   groups: StudyGroupInput[];

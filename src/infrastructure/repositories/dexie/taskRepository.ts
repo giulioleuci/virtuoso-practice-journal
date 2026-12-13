@@ -73,7 +73,7 @@ export const taskRepository = {
     const ts = now(); const { recurrence, ...rest } = input;
     if (rest.plan.some(entry => entry.repetitions?.length)) sectionRepetitionsSchema.parse(rest.plan);
     if (rest.tempoRule) { tempoRuleSchema.parse(rest.tempoRule); if (!recurrence) throw new Error("Tempo rule requires recurrence"); rest.tempoRuleRevision = 1; }
-    const { tempoRule: _rule, tempoRuleRevision: _revision, skipLevels: _levels, ...child } = rest;
+    const { tempoRule: _rule, tempoRuleRevision: _revision, skipLevels: _levels, skipWindow: _window, ...child } = rest;
     if (!recurrence) {
       const task = { ...rest, done: false, createdAt: ts };
       if (!tempoOwner(task) || task.customized) return db.tasks.add(task) as Promise<number>;
@@ -99,9 +99,9 @@ export const taskRepository = {
         if (!current || (!current.recurrence && current.recurrenceTaskId === undefined)) throw new Error("Tempo rule requires recurrence");
         await tempoProgressionRepository.configure({ kind: "recurrence", id: current.recurrenceTaskId ?? id },patch.tempoRule,now());
       }
-      const { tempoRule: _rule, tempoRuleRevision: _revision, skipLevels, ...fields } = patch;
+      const { tempoRule: _rule, tempoRuleRevision: _revision, skipLevels, skipWindow, ...fields } = patch;
       await db.tasks.update(id, fields);
-      if ("skipLevels" in patch && current) await db.tasks.update(current.recurrenceTaskId ?? id, { skipLevels });
+      if (("skipLevels" in patch || "skipWindow" in patch) && current) await db.tasks.update(current.recurrenceTaskId ?? id, { skipLevels, skipWindow });
       // Importance is a series trait: later undone, untouched occurrences follow it.
       const root = current?.recurrenceTaskId ?? (current?.recurrence ? id : undefined);
       if (current && root !== undefined && fields.importance !== undefined) await db.tasks.where("recurrenceTaskId").equals(root).filter(t => t.date > current.date && !t.done && !t.customized).modify({ importance: fields.importance });

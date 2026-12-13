@@ -1,6 +1,7 @@
 import { TempoProgressionFields } from "./TempoProgressionFields";
 import { SkipLevelsFields } from "./SkipLevelsFields";
-import { DEFAULT_SKIP_LEVELS } from "@/domain/logic/skipAlert";
+import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
+import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
@@ -19,7 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
-import { useCollectionLinks, useCollections, useProfile, useSegments, useSubjects } from "@/presentation/hooks/useEntities";
+import { useCollectionLinks, useCollections, useSegments, useSubjects } from "@/presentation/hooks/useEntities";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { Button } from "@/components/ui/button";
@@ -69,8 +70,8 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const isEdit = !!initial;
 
   const [tempoRule,setTempoRule] = useState(initial?.tempoRule);
-  const [skipLevels,setSkipLevels] = useState(initial?.skipLevels);
-  const globalSkipLevels = useProfile()?.skipLevels ?? DEFAULT_SKIP_LEVELS;
+  const [skip,setSkip] = useState<SkipSettings>({ skipLevels: initial?.skipLevels, skipWindow: initial?.skipWindow });
+  const skipFallback = useSkipFallback();
   const [tempoValid,setTempoValid] = useState(true);
   const [name, setName] = useState(initial?.name ?? "");
   const [subjectId, setSubjectId] = useState<number | undefined>(initial?.subjectId);
@@ -230,7 +231,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
     if (tempoRule) tempoRuleSchema.parse(tempoRule);
     const clean: Matrix = {};
     for (const d of activeDays) clean[String(d)] = rowOf(d);
-    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule, skipLevels });
+    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule, skipLevels: skip.skipLevels, skipWindow: skip.skipWindow });
     if (ok) {
       toast.success(t(isEdit ? "toast.routineUpdated" : "toast.routineCreated"));
       onDone();
@@ -642,7 +643,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
         </details>
 
         <TempoProgressionFields value={tempoRule} onChange={setTempoRule} onValidityChange={setTempoValid} disabled={submitting} />
-        <SkipLevelsFields inherit value={skipLevels} onChange={setSkipLevels} fallback={globalSkipLevels} />
+        <SkipLevelsFields inherit value={skip} onChange={setSkip} fallback={skipFallback} />
         {errors.length > 0 && (
           <StateNotice className="mt-6">
             <p className="font-medium">{t("routine.errorsTitle")}</p>
