@@ -947,6 +947,8 @@
   "skip.hintSeries": "Come nelle impostazioni, salvo personalizzazione per questa.",
   "skip.custom": "Personalizza per questa",
   "skip.level": "Livello {{n}}",
+  "skip.runDays": "Salti contati (giorni)",
+  "skip.runDaysHint": "Una serie di salti conta solo se rientra in questi giorni; più vecchi non accendono l'avviso.",
   "skip.window": "Guarda indietro (giorni)",
   "skip.windowHint": "Segnala con discrezione anche i salti precedenti a un giorno eseguito. 0 lo disattiva.",
   "profile.skipLevels": "Avviso attività saltate",

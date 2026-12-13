@@ -115,11 +115,11 @@ function EditTaskForm({ task }: { task: Task }) {
     const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
     await tasksService.update(task.id, (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged && !(canRepeatInSeries && repeatInSeries) ? {
       ...(tempoChanged && { tempoRule }),
-      ...(skipEdit && { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow }),
+      ...(skipEdit && { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays }),
       ...(seriesOrder && { subtaskOrder: seriesOrder }),
     } : {
       ...(tempoChanged ? { tempoRule } : {}),
-      ...(skipEdit ? { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow } : {}),
+      ...(skipEdit ? { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays } : {}),
       ...(seriesOrder && { subtaskOrder: seriesOrder }),
       subjectId,
       linkType,

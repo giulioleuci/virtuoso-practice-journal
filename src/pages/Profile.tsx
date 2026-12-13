@@ -8,7 +8,7 @@ import { getDefaultWeekStartsOn } from "@/lib/date";
 import { useI18n, SUPPORTED_LANGS } from "@/lib/i18n";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
-import { DEFAULT_SKIP_LEVELS, DEFAULT_SKIP_WINDOW } from "@/domain/logic/skipAlert";
+import { DEFAULT_SKIP_LEVELS, DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW } from "@/domain/logic/skipAlert";
 import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
 import { REMINDER_PRESETS, getReminderBodies, type ReminderPreset } from "@/lib/reminderPresets";
 import { Button } from "@/components/ui/button";
@@ -421,7 +421,7 @@ export default function Profile() {
                 className={`${nativeSelect} w-20 tabular-nums`}
               />
             </Row>
-            <SkipLevelsFields value={{ skipLevels: profile.skipLevels ?? DEFAULT_SKIP_LEVELS, skipWindow: profile.skipWindow ?? DEFAULT_SKIP_WINDOW }} onChange={(value) => void update(value)} fallback={{ skipLevels: DEFAULT_SKIP_LEVELS, skipWindow: DEFAULT_SKIP_WINDOW }} />
+            <SkipLevelsFields value={{ skipLevels: profile.skipLevels ?? DEFAULT_SKIP_LEVELS, skipWindow: profile.skipWindow ?? DEFAULT_SKIP_WINDOW, skipRunDays: profile.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS }} onChange={(value) => void update(value)} fallback={{ skipLevels: DEFAULT_SKIP_LEVELS, skipWindow: DEFAULT_SKIP_WINDOW, skipRunDays: DEFAULT_SKIP_RUN_DAYS }} />
             <Row label={t("profile.weekStartsOn")}>
               <Select value={String(profile.weekStartsOn ?? getDefaultWeekStartsOn(lang) ?? "")} onValueChange={(value) => update({ weekStartsOn: Number(value) })} ><SelectTrigger aria-label={t("profile.weekStartsOn")} className={`${nativeSelect} w-36`}><SelectValue /></SelectTrigger><SelectContent>
                 {[0, 1, 2, 3, 4, 5, 6].map((i) => (

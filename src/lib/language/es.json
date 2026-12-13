@@ -947,6 +947,8 @@
   "skip.hintSeries": "Igual que en Ajustes, salvo que lo personalices para esta.",
   "skip.custom": "Personalizar para esta",
   "skip.level": "Nivel {{n}}",
+  "skip.runDays": "Omisiones contadas (días)",
+  "skip.runDaysHint": "Una racha de omisiones solo cuenta dentro de estos días; las más antiguas ya no activan el aviso.",
   "skip.window": "Mirar atrás (días)",
   "skip.windowHint": "También señala, con discreción, las omisiones anteriores a un día ejecutado. 0 lo desactiva.",
   "profile.skipLevels": "Aviso de tareas omitidas",

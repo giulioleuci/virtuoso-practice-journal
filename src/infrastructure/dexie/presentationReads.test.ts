@@ -102,6 +102,13 @@ describe("dexie presentation reads", () => {
       const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
       expect(alert.subtasks).toEqual({ 2: expect.objectContaining({ count: 1, partial: 0, recent: { count: 1, partial: 0 } }) });
     });
+    it("lets a run of skips lapse after its own days, 60 by default", async () => {
+      expect(await series({ "2026-10-01": false, "2026-12-13": false })).toBeUndefined();
+      await db.tasks.clear();
+      expect(await series({ "2026-10-20": false, "2026-12-13": false })).toMatchObject({ count: 1 });
+      await db.tasks.clear();
+      expect(await series({ "2026-12-01": false, "2026-12-13": false }, "2026-12-13", { skipRunDays: 5 })).toBeUndefined();
+    });
     it("flags a subtask skipped in a fully skipped occurrence though a later one was executed", async () => {
       const plan = (...ids: number[]) => ids.map((segmentId) => ({ segmentId, layers: [], techniques: [] }));
       const base = { subjectId: 1, title: "Scales", createdAt: 1 };
@@ -110,7 +117,7 @@ describe("dexie presentation reads", () => {
       const todayId = await db.tasks.add({ ...base, plan: plan(3), date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
       await db.sessions.add({ taskId: doneId, date: "2026-12-12", marks: plan(2), createdAt: 1 } as never);
       const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
-      expect(alert).toMatchObject({ count: 0, subtasks: { 1: { count: 1, inWindow: 1 } } });
+      expect(alert).toMatchObject({ count: 0, subtasks: { 1: { count: 1 } } });
       expect(diarySkip(alert)).toMatchObject({ count: 1 });
     });
   });

@@ -11,10 +11,11 @@ export function SkipLevelsFields({ value, onChange, fallback, inherit = false }:
   value: SkipSettings; onChange: (value: SkipSettings) => void; fallback: Required<SkipSettings>; inherit?: boolean;
 }) {
   const { t } = useI18n();
-  const custom = !inherit || value.skipLevels !== undefined || value.skipWindow !== undefined;
+  const custom = !inherit || value.skipLevels !== undefined || value.skipWindow !== undefined || value.skipRunDays !== undefined;
   const levels = value.skipLevels ?? fallback.skipLevels;
   const days = value.skipWindow ?? fallback.skipWindow;
-  const shown: Required<SkipSettings> = { skipLevels: levels, skipWindow: days };
+  const runDays = value.skipRunDays ?? fallback.skipRunDays;
+  const shown: Required<SkipSettings> = { skipLevels: levels, skipWindow: days, skipRunDays: runDays };
   return (
     <div className="mt-6 space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -34,6 +35,11 @@ export function SkipLevelsFields({ value, onChange, fallback, inherit = false }:
               </label>
             ))}
           </div>
+          <label className="grid gap-1.5 text-sm">{t("skip.runDays")}
+            <Input type="number" inputMode="numeric" min={1} max={365} className="w-24 tabular-nums" value={runDays}
+              onChange={(e) => { const v = e.target.valueAsNumber; if (Number.isInteger(v) && v >= 1) onChange({ ...shown, skipRunDays: v }); }} />
+            <span className="text-xs text-muted-foreground">{t("skip.runDaysHint")}</span>
+          </label>
           <label className="grid gap-1.5 text-sm">{t("skip.window")}
             <Input type="number" inputMode="numeric" min={0} max={99} className="w-24 tabular-nums" value={days}
               onChange={(e) => { const v = e.target.valueAsNumber; if (Number.isInteger(v) && v >= 0) onChange({ ...shown, skipWindow: v }); }} />

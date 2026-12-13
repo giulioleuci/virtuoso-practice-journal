@@ -52,6 +52,8 @@ export interface StudyRoutine {
   /** Own thresholds for the skipped-task notice; absent = Settings. */
   skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
   skipWindow?: number;
+  /** Days back a run of skips still counts (the loud notice). */
+  skipRunDays?: number;
   startDate: string;
   /** Last date (inclusive) whose tasks are written to the DB. */
   materializedUntil?: string;

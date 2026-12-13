@@ -45,6 +45,8 @@ export interface Profile {
   skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
   /** Days looked back for the soft "sometimes skipped" notice; absent = 7, 0 = off. */
   skipWindow?: number;
+  /** Days back a run of skips still counts (the loud notice). */
+  skipRunDays?: number;
   graceDay: boolean;
   groupByPhase: boolean;
   hideHeroQuote?: boolean;
