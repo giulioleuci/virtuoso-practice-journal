@@ -72,11 +72,11 @@ export function Recorder({ sections, onClip, compact, segmentId: fixedSegmentId,
   if (compact) {
     return recording ? (
       <div className="flex items-center gap-2">
-        <Button type="button" variant="destructive" className="min-h-11" onClick={() => void stop()}><Square />{t("audio.stop")}</Button>
+        <Button type="button" variant="destructive" className="min-h-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px]" onClick={() => void stop()}><Square />{t("audio.stop")}</Button>
         <span role="status" className="sr-only">{t("audio.recording")}</span>
       </div>
     ) : (
-      <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => void start()} aria-label={t("audio.record")}><Mic /></Button>
+      <Button type="button" size="icon" variant="outline" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={() => void start()} aria-label={t("audio.record")}><Mic /></Button>
     );
   }
   return (

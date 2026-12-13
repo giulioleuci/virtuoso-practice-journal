@@ -26,22 +26,22 @@ export function Tuner({ onClose }: { onClose: () => void }) {
     <DialogPortal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background" />
       <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4 max-[699px]:py-1 sm:px-8">
           <DialogTitle className="font-serif text-2xl">{t("tuner.title")}</DialogTitle>
-          <Button variant="ghost" size="icon" className="h-11 w-11" onClick={onClose} aria-label={t("common.close")}><X /></Button>
+          <Button variant="ghost" size="icon" className="h-11 w-11 max-[699px]:h-12 max-[699px]:min-h-[48px] max-[699px]:w-12 max-[699px]:min-w-[48px]" onClick={onClose} aria-label={t("common.close")}><X /></Button>
         </header>
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-6 sm:px-10">
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-6 max-[699px]:gap-3 max-[699px]:py-2 sm:px-10">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">{t("tuner.chromatic")}</p>
-            <div className={cn("mt-4 flex h-28 items-baseline justify-center font-numeric", tuned ? "text-success" : "text-foreground")} aria-live="off">
-              <span className="text-8xl font-medium leading-none">{reading ? names[reading.noteIndex][0] : "—"}</span>
+            <div className={cn("mt-4 flex h-28 items-baseline justify-center font-numeric max-[699px]:mt-1 max-[699px]:h-[6.5rem]", tuned ? "text-success" : "text-foreground")} aria-live="off">
+              <span className="text-8xl font-medium leading-none max-[699px]:text-[min(6rem,26vw)]">{reading ? names[reading.noteIndex][0] : "—"}</span>
               {reading && names[reading.noteIndex][1] && <span className="self-start pt-2 text-4xl">♯</span>}
               <span className="ml-1 text-2xl text-muted-foreground">{reading?.octave}</span>
             </div>
             <p className="h-6 font-numeric text-sm tabular-nums text-muted-foreground">{reading ? `${number.format(reading.frequency)} Hz` : "— Hz"}</p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 max-[699px]:space-y-2">
             <svg viewBox="0 0 400 150" className="mx-auto w-full overflow-visible" role="img" aria-label={t("tuner.meter")}>
               <path d="M 35 110 Q 200 -40 365 110" fill="none" stroke="currentColor" strokeWidth="2" className="text-border" />
               {Array.from({ length: 21 }, (_, i) => {
@@ -56,7 +56,7 @@ export function Tuner({ onClose }: { onClose: () => void }) {
             <div className="flex justify-between font-numeric text-xs text-muted-foreground" aria-hidden="true"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
             <div className="grid grid-cols-3 items-center gap-2 text-center text-sm">
               <span className={cn(reading && reading.cents < -5 ? "font-medium text-primary" : "text-muted-foreground")}>♭ {t("tuner.flat")}</span>
-              <span className={cn("flex h-12 items-center justify-center gap-1 font-numeric tabular-nums", tuned ? "text-success" : "text-foreground")}>
+              <span className={cn("flex h-12 items-center justify-center gap-1 font-numeric tabular-nums max-[699px]:h-8", tuned ? "text-success" : "text-foreground")}>
                 {tuned && <Check className="h-4 w-4" />}{cents === null ? "—" : `${cents > 0 ? "+" : ""}${cents}`} {t("tuner.cents")}
               </span>
               <span className={cn(reading && reading.cents > 5 ? "font-medium text-primary" : "text-muted-foreground")}>{t("tuner.sharp")} ♯</span>
@@ -64,11 +64,11 @@ export function Tuner({ onClose }: { onClose: () => void }) {
             <p className={cn("h-6 text-center text-sm", tuned ? "text-success" : "text-muted-foreground")}>{tuned ? t("tuner.inTune") : "A4 = 440 Hz"}</p>
           </div>
 
-          <div className="space-y-4 border-t border-border pt-6 text-center">
-            <p role="status" className="min-h-10 text-sm text-muted-foreground">{message}</p>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
-              <Button className="min-h-12 gap-2 px-6" disabled={status === "starting"} onClick={() => { reference.stop(); if (active) stop(); else void start(); }}>{active ? <MicOff /> : <Mic />}{t(active ? "tuner.stop" : "tuner.start")}</Button>
-              <Button variant={reference.playing ? "secondary" : "outline"} className="min-h-12 gap-2 px-6" disabled={status === "starting"} aria-pressed={reference.playing} onClick={() => { stop(); void reference.toggle().catch(() => toast.error(t("practice.referenceError"))); }}>
+          <div className="space-y-4 border-t border-border pt-6 text-center max-[699px]:space-y-2 max-[699px]:pt-3">
+            <p role="status" className="min-h-10 text-sm text-muted-foreground max-[699px]:min-h-6">{message}</p>
+            <div className="flex flex-col justify-center gap-3 max-[699px]:gap-2 sm:flex-row">
+              <Button className="min-h-12 gap-2 px-6 max-[699px]:min-h-[48px]" disabled={status === "starting"} onClick={() => { reference.stop(); if (active) stop(); else void start(); }}>{active ? <MicOff /> : <Mic />}{t(active ? "tuner.stop" : "tuner.start")}</Button>
+              <Button variant={reference.playing ? "secondary" : "outline"} className="min-h-12 gap-2 px-6 max-[699px]:min-h-[48px]" disabled={status === "starting"} aria-pressed={reference.playing} onClick={() => { stop(); void reference.toggle().catch(() => toast.error(t("practice.referenceError"))); }}>
                 {reference.playing ? <Square /> : <Music2 />}{t(reference.playing ? "practice.stopReference" : "practice.playReference")}
               </Button>
             </div>
