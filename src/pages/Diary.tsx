@@ -23,7 +23,7 @@ import { PracticeMode } from "@/components/diary/PracticeMode";
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { Tuner } from "@/components/diary/Tuner";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
-import { SkipBadge } from "@/components/diary/SkipBadge";
+import { SkipNotes } from "@/components/diary/SkipBadge";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
@@ -45,7 +45,6 @@ import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/platform";
 import { toast } from "sonner";
-import { diarySkip } from "@/domain/logic/skipAlert";
 
 
 /** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
@@ -381,7 +380,7 @@ export default function Diary() {
                                   {last && sessionLabel(last.marks) && <span className="text-primary">{sessionLabel(last.marks)}</span>}
                                   {left > 0 && <span>{t("diary.remaining", { count: left })}</span>}
                                 </div>
-                                {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={diarySkip(skipAlerts[task.id!])} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
+                                {!task.done && skipAlerts?.[task.id!] && <SkipNotes alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
                                 {task.executionNotes && <p className="line-clamp-2 text-xs italic text-muted-foreground">{task.executionNotes}</p>}
                                 {!task.done && task.itemId && <LastSessionStrip task={task} compact />}
                                 {!task.done && task.itemId && <PieceHints taskId={task.id} className="mt-2" />}

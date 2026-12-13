@@ -24,9 +24,9 @@ it("flags a subtask left out of the last practiced occurrence of the series", as
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   // Section 1 is current and was studied; section 2 carries the cue on its chip.
-  expect(await screen.findByRole("img", { name: t("diary.skipFull", { count: 1 }) }, { timeout: 8000 })).toBeInTheDocument();
-  expect(screen.queryByText(t("diary.skipFull", { count: 1 }))).not.toBeInTheDocument();
+  expect(await screen.findByRole("img", { name: t("diary.skipSection", { count: 1, label: "Section 2" }) }, { timeout: 8000 })).toBeInTheDocument();
+  expect(screen.queryByText(t("diary.skipSection", { count: 1, label: "Section 2" }))).not.toBeInTheDocument();
   // On the left-out subtask itself the full text shows.
   fireEvent.click(screen.getByRole("button", { name: /Section 2/ }));
-  expect(await screen.findByText(t("diary.skipFull", { count: 1 }))).toBeInTheDocument();
+  expect(await screen.findByText(t("diary.skipSection", { count: 1, label: "Section 2" }))).toBeInTheDocument();
 });
