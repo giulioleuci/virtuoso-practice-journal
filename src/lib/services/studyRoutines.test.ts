@@ -434,10 +434,8 @@ describe("studyRoutinesService.regenerateFromDate", () => {
     const newTasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     // Old tasks should be gone; new tasks should exist
     const newIds = new Set(newTasks.map((t) => t.id!));
-    // None of the original IDs should survive (all were undone and >= today)
-    for (const id of originalIds) {
-      expect(newIds.has(id)).toBe(false);
-    }
+    // Tasks after today are redrawn; today's own task is never touched.
+    for (const t of originalTasks) expect(newIds.has(t.id!)).toBe(t.date <= TODAY);
     expect(newTasks.length).toBeGreaterThan(0);
   });
 
@@ -541,14 +539,14 @@ describe("studyRoutinesService.update", () => {
     expect(routine!.weeksAhead).toBe(4);
   });
 
-  it("regenerates tasks from today after an update", async () => {
+  it("regenerates tasks from tomorrow after an update", async () => {
     const subjectId = await seedSubject();
     const item1 = await seedItem(subjectId, "Original");
     const item2 = await seedItem(subjectId, "Added");
     const routineId = await studyRoutinesService.create(
       makeConfig(subjectId, [{ type: "item", id: item1 }], {
         matrix: { "1": { g1: 1 } },
-        weeksAhead: 1,
+        weeksAhead: 2,
       }),
     );
     const before = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
@@ -560,8 +558,10 @@ describe("studyRoutinesService.update", () => {
     });
 
     const after = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
-    const undone = after.filter((t) => !t.done);
-    expect(undone.every((t) => t.itemId === item2)).toBe(true);
+    const future = after.filter((t) => t.date > TODAY);
+    expect(future.length).toBeGreaterThan(0);
+    expect(future.every((t) => t.itemId === item2)).toBe(true);
+    expect(after.filter((t) => t.date <= TODAY).every((t) => t.itemId === item1)).toBe(true);
   });
 
   it("propagates a group importance change to future tasks, sparing customized ones", async () => {

@@ -181,7 +181,7 @@ export function syncPlan(plan: SegmentEntry[], segments: (PlanDefaults & { id: n
 /** First entry with a target tempo, for one-line task summaries. */
 export const firstTempo = (plan: SegmentEntry[]): SegmentEntry | undefined => plan.find((e) => e.bpm);
 
-/** Open tasks on or after `task.date` aimed at the same target and sharing a section with `marks`, earliest first. */
+/** Open tasks after `task.date` aimed at the same target and sharing a section with `marks`, earliest first. */
 export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" | "title" | "itemId" | "collectionId" | "done" | "skipped" | "plan">>(
   task: Pick<Task, "id" | "date" | "subjectId" | "title" | "itemId" | "collectionId">,
   marks: SegmentMark[],
@@ -192,7 +192,7 @@ export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" |
       : task.collectionId !== undefined ? c.collectionId === task.collectionId
         : c.subjectId === task.subjectId && c.title === task.title;
   return tasks
-    .filter((c) => c.id !== task.id && !c.done && !c.skipped && c.date >= task.date && sameTarget(c) && sharesSection(c.plan, marks))
+    .filter((c) => c.id !== task.id && !c.done && !c.skipped && c.date > task.date && sameTarget(c) && sharesSection(c.plan, marks))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 

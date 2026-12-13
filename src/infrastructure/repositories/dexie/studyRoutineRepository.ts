@@ -216,8 +216,11 @@ function serialized<T>(id: number, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function regenerate(routine: StudyRoutine, fromDate: string) {
+async function regenerate(routine: StudyRoutine, requestedFrom: string) {
   return db.transaction("rw", db.tables, async () => {
+  // Re-planning only ever touches the future: never today, never the past.
+  const tomorrow = dayKey(addDays(parseDayKey(today()), 1));
+  const fromDate = requestedFrom > tomorrow ? requestedFrom : tomorrow;
   routine = await db.studyRoutines.get(routine.id);
   if (!routine || routine.deletedAt) return;
   const future = await db.tasks.where("studyRoutineId").equals(routine.id).filter((task) => !task.done && task.date >= fromDate).toArray();

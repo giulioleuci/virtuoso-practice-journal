@@ -76,14 +76,14 @@ describe("followUpTasks", () => {
   const base = { subjectId: 1, title: "Ballade", itemId: 5, collectionId: undefined, done: false, skipped: undefined };
   const task = { id: 1, date: "2026-10-14", subjectId: 1, title: "Ballade", itemId: 5, collectionId: undefined };
   const marks = [{ ...e(7, 80) }];
-  it("keeps open later tasks of the same item that share a section", () => {
+  it("keeps open strictly later tasks of the same item that share a section", () => {
     const later = { ...base, id: 2, date: "2026-10-15", plan: [e(7, 60)] };
     const otherSection = { ...base, id: 3, date: "2026-10-15", plan: [e(8, 60)] };
     const otherItem = { ...base, id: 4, date: "2026-10-15", itemId: 6, plan: [e(7, 60)] };
     const past = { ...base, id: 5, date: "2026-10-13", plan: [e(7, 60)] };
     const done = { ...base, id: 6, date: "2026-10-16", done: true, plan: [e(7, 60)] };
     const sooner = { ...base, id: 7, date: "2026-10-14", plan: [e(7, 60)] };
-    expect(followUpTasks(task, marks, [later, otherSection, otherItem, past, done, sooner]).map((t) => t.id)).toEqual([7, 2]);
+    expect(followUpTasks(task, marks, [later, otherSection, otherItem, past, done, sooner]).map((t) => t.id)).toEqual([2]);
   });
 });
 
