@@ -87,9 +87,8 @@ const reads = {
       const subtasks: Record<number, SectionSkip> = {};
       const planned = new Set(planSegmentIds(task.plan));
       const runs = Object.entries(subtaskSkips(earlier, byTask, since, runSince)).filter(([, run]) => run.streak || run.recent);
-      const labels = new Map((await db.segments.bulkGet(runs.map(([id]) => Number(id)))).flatMap((row) => row ? [[row.id, row.label] as const] : []));
       for (const [id, run] of runs)
-        subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels, planned: planned.has(Number(id)), label: labels.get(Number(id)) };
+        subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels, planned: planned.has(Number(id)) };
       if (!streak && !recent && !Object.keys(subtasks).length) continue;
       out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks };
     }

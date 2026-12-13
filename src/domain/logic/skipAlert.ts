@@ -24,8 +24,8 @@ export interface SkipAlert extends SkipRun {
   subtasks?: Record<number, SectionSkip>;
 }
 
-/** A section's notice: `planned` says whether today's task still plans it, `label` names it. */
-export interface SectionSkip extends SkipAlert { planned?: boolean; label?: string }
+/** A section's notice: `planned` says whether today's task still plans it. */
+export interface SectionSkip extends SkipAlert { planned?: boolean }
 
 type Occurrence = Pick<Task, "id" | "done" | "plan">;
 type Sessions = Record<number, Pick<Session, "marks">[]>;
@@ -89,17 +89,15 @@ export const worstSkip = <A extends SkipAlert>(alerts: (A | undefined)[]): A | u
   alerts.reduce<A | undefined>((best, a) => a && (!best || a.count > best.count || (a.count === best.count && (a.recent?.count ?? 0) > (best.recent?.count ?? 0))) ? a : best, undefined);
 
 /**
- * The section lines for a task in the diary, beside the task's own notice (never merged into it: a section left out is not a skipped task).
- * `today`: the worst section still planned today, only when the task was skipped in part, since a wholly skipped task already says it.
- * `elsewhere`: the worst section left out of earlier occurrences that today's task no longer plans.
+ * Subtasks left out of earlier occurrences, counted whichever they are and kept apart by whether today's task still plans them.
+ * Each count is the sum of the sections' runs, or, with no run, of their skips within the look-back days.
  */
-export function diarySections(alert: SkipAlert): { today?: SectionSkip; elsewhere?: SectionSkip } {
-  const sections = Object.values(alert.subtasks ?? {});
-  const partly = alert.partial > 0 || (alert.recent?.partial ?? 0) > 0;
-  return {
-    today: partly ? worstSkip(sections.filter((s) => s.planned)) : undefined,
-    elsewhere: worstSkip(sections.filter((s) => !s.planned)),
+export function subtaskCounts(alert: SkipAlert): { today: number; elsewhere: number } {
+  const sum = (planned: boolean) => {
+    const sections = Object.values(alert.subtasks ?? {}).filter((s) => !!s.planned === planned);
+    return sections.reduce((n, s) => n + s.count, 0) || sections.reduce((n, s) => n + (s.recent?.count ?? 0), 0);
   };
+  return { today: sum(true), elsewhere: sum(false) };
 }
 
 /** 0 = no badge; 1..3 = reached that many thresholds. */

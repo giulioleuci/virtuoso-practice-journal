@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diarySections, recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
+import { subtaskCounts, recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
 
 const occ = (id: number, done = false, ids: number[] = [1, 2]) => ({ id, done, plan: ids.map((segmentId) => ({ segmentId, layers: [], techniques: [] })) });
 const studied = (...ids: number[]) => [{ marks: ids.map((segmentId) => ({ segmentId })) }] as never;
@@ -50,16 +50,15 @@ describe("subtaskSkips", () => {
     expect(subtaskSkips([dated(2, "2026-12-12"), dated(1, "2026-12-11")], { 2: studied(1), 1: studied(1) }, undefined)).toEqual({ 2: { streak: 2, recent: 0 } }));
 });
 
-describe("diarySections", () => {
+describe("subtaskCounts", () => {
   const sub = (count: number, planned: boolean, recent = 0) => ({ count, partial: 0, recent: recent ? { count: recent, partial: 0 } : undefined, days: 7, planned });
-  it("names a section planned today only when the task was skipped in part", () => {
-    expect(diarySections({ count: 3, partial: 3, subtasks: { 2: sub(3, true) } }).today).toMatchObject({ count: 3 });
-    expect(diarySections({ count: 3, partial: 0, subtasks: { 2: sub(3, true) } }).today).toBeUndefined();
-  });
-  it("keeps a section not planned today apart from the ones planned today", () =>
-    expect(diarySections({ count: 0, partial: 0, days: 7, subtasks: { 1: sub(2, false, 1), 2: sub(1, true) } })).toMatchObject({ elsewhere: { count: 2 }, today: undefined }));
-  it("reports the worst of each kind", () =>
-    expect(diarySections({ count: 4, partial: 1, subtasks: { 1: sub(1, true), 2: sub(3, true), 3: sub(2, false), 4: sub(1, false) } })).toMatchObject({ today: { count: 3 }, elsewhere: { count: 2 } }));
+  it("adds up the runs of every section, whichever they are", () =>
+    expect(subtaskCounts({ count: 3, partial: 3, subtasks: { 1: sub(2, true), 2: sub(3, true) } })).toEqual({ today: 5, elsewhere: 0 }));
+  it("keeps sections planned today apart from those no longer planned", () =>
+    expect(subtaskCounts({ count: 2, partial: 0, subtasks: { 1: sub(2, false), 2: sub(1, true), 3: sub(1, true) } })).toEqual({ today: 2, elsewhere: 2 }));
+  it("falls back to the soft count when a group has no run", () =>
+    expect(subtaskCounts({ count: 0, partial: 0, subtasks: { 1: sub(0, true, 2), 2: sub(0, true, 1), 3: sub(0, false, 1) } })).toEqual({ today: 3, elsewhere: 1 }));
+  it("is empty without subtasks", () => expect(subtaskCounts({ count: 1, partial: 0 })).toEqual({ today: 0, elsewhere: 0 }));
 });
 
 describe("worstSkip", () => {

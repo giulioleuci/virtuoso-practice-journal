@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "./db";
 import { presentationReads } from "./presentationReads";
-import { diarySections } from "@/domain/logic/skipAlert";
+import { subtaskCounts } from "@/domain/logic/skipAlert";
 
 beforeEach(async () => {
   await db.delete();
@@ -99,7 +99,6 @@ describe("dexie presentation reads", () => {
       const rootId = await db.tasks.add({ ...base, date: "2026-12-12", done: false, recurrence: { kind: "interval", startDate: "2026-12-12", everyDays: 1 } } as never) as number;
       const todayId = await db.tasks.add({ ...base, date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
       await db.sessions.add({ taskId: rootId, date: "2026-12-12", marks: [{ segmentId: 1, layers: [], techniques: [] }], createdAt: 1 } as never);
-      await db.segments.add({ id: 2, itemId: 1, label: "Section 2", position: 2, layers: [], createdAt: 1 } as never);
       const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
       expect(alert.subtasks).toEqual({ 2: expect.objectContaining({ count: 1, partial: 0, recent: { count: 1, partial: 0 } }) });
     });
@@ -120,7 +119,7 @@ describe("dexie presentation reads", () => {
       const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
       // The task itself is clear; section 1 is only noted, and as not planned today.
       expect(alert).toMatchObject({ count: 0, subtasks: { 1: { count: 1, planned: false } } });
-      expect(diarySections(alert)).toMatchObject({ today: undefined, elsewhere: { count: 1 } });
+      expect(subtaskCounts(alert)).toEqual({ today: 0, elsewhere: 1 });
     });
   });
 });
