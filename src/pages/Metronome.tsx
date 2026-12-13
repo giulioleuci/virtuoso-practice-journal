@@ -65,7 +65,7 @@ export default function Metronome() {
   }, []);
 
   return (
-    <div className="pb-24">
+    <div>
       <PageHeader title={t("practice.metronome")} actions={
         <div className="flex gap-2">
           <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setPresetsOpen(true)} aria-label={t("metronome.presets")}><PresetIcon /></Button>
@@ -77,13 +77,13 @@ export default function Metronome() {
       <PresetsSheet open={presetsOpen} onOpenChange={setPresetsOpen} current={{ ...config, beatsPerBar, bpm }}
         onLoad={({ bpm: tempo, beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }) => { change(tempo); configure({ beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }); }} />
 
-      <section aria-label={t("practice.metronome")} className="mx-auto grid max-w-[34rem] gap-4 rounded-lg bg-card p-5 shadow-soft min-[700px]:p-8">
+      <section aria-label={t("practice.metronome")} className="mx-auto grid max-w-[34rem] grid-cols-1 gap-3 rounded-lg bg-card p-4 shadow-soft min-[700px]:gap-4 min-[700px]:p-8">
         <div className="flex flex-col items-center gap-3">
-          <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="h-32 w-32" />
+          <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="h-[min(8rem,13svh)] w-[min(8rem,13svh)]" />
           <BeatDots on={on} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={config.accents} onAccents={(accents) => configure({ accents })} polyBeats={config.polyBeats} />
         </div>
 
-        <p className="text-center font-numeric text-[6rem] leading-none tabular-nums min-[700px]:text-[8rem]" aria-live="off">{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
+        <p className="text-center font-numeric text-[min(6rem,11svh)] leading-none tabular-nums min-[700px]:text-[8rem]" aria-live="off">{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
 
         <div className="grid grid-cols-5 gap-2">
           {[-5, -1, 0, 1, 5].map((d) => d === 0

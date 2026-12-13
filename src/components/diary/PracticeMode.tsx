@@ -231,7 +231,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     <DialogPortal>
     <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background" />
     <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-background animate-fade-in motion-reduce:animate-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-4 pb-28 pt-3 min-[700px]:px-9 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
+      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
         <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
         {storageFailed && <p role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</p>}
 
@@ -293,7 +293,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         {lastSession?.nextFocus && <p className="line-clamp-2 text-xs text-muted-foreground"><span>{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
 
         {(marks.length > 1 || !!sectionName) && (
-          <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
+          <ol className="-mx-3 flex flex-nowrap gap-x-4 overflow-x-auto px-3 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
             {marks.map((m, i) => (
               <li key={entryKey(m)} className="shrink-0">
                 <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
@@ -305,7 +305,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         )}
 
         <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
-        <section className="grid min-w-0 gap-2.5 rounded-lg bg-card p-3.5 shadow-soft min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
+        <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
@@ -337,13 +337,13 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex gap-1">
                 {[-5, -1].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
                 ))}
               </div>
-              <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[3.25rem] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
+              <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[min(3.25rem,12vw)] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
               <div className="flex gap-1">
                 {[1, 5].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
                 ))}
               </div>
             </div>
@@ -412,7 +412,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         </div>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
-        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal short-landscape:static short-landscape:mt-4">
+        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal max-[699px]:[&>button:last-child]:grow-[1.6] short-landscape:static short-landscape:mt-4">
           <Button variant="ghost" onClick={onClose}>{t("draft.leave")}</Button>
           <Button disabled={recording} onClick={finish}>{t("practice.finishLog")}</Button>
         </FloatingActions>

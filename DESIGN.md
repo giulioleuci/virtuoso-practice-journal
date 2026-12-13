@@ -42,7 +42,7 @@ typography:
     letterSpacing: "-0.01em"
   display-phone:
     fontFamily: "Cormorant Garamond, Georgia, serif"
-    fontSize: "2rem"
+    fontSize: "1.75rem"
     fontWeight: 600
     lineHeight: 1.15
   feature-title:
@@ -113,7 +113,7 @@ rounded:
   lg: "14px"
   full: "9999px"
 spacing:
-  gutter-phone: "20px"
+  gutter-phone: "16px"
   gutter-tablet: "28px"
   gutter-desktop: "36px"
   section: "24px"
@@ -207,7 +207,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 **Character:** A literary serif for titles against a neutral, workmanlike sans; the pairing reads as a notebook with printed headings and practical entries. Fonts are self-hosted for offline use.
 
 ### Hierarchy
-- **Display** (600, 2.25rem, 2rem on phone, 1.15): page titles via `PageHeader`.
+- **Display** (600, 2.25rem, 1.75rem on phone, 1.15): page titles via `PageHeader`.
 - **Feature title** (600, 1.75rem): next-teacher title and compact wordmark; the desktop wordmark steps to 2rem.
 - **Headline** (400, 1.5rem): section titles via `SectionHeader`.
 - **Title** (600, 1.25rem, snug): empty-state titles, card titles.
@@ -227,7 +227,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 
 ## Layout
 
-Mobile-first single column. Page gutters are 20px on phone, 28px from 700px, 36px from 1151px. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Ported pages use a 1200px max content width; others stay in a 3xl column. Page headers sit 24px above content; section headers 12px above their list.
+Mobile-first single column. Page gutters are 16px on phone (rem-based, so 20px at 125% text), 28px from 700px, 36px from 1151px. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Ported pages use a 1200px max content width; others stay in a 3xl column. Page headers sit 16px (phone) or 24px above content; section headers 12px above their list.
 
 The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; `--floating-bottom` and the keyboard inset keep floating bars above it. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
 
@@ -294,7 +294,7 @@ Charts have a readable date/value table behind a 44px disclosure; tables mount o
 Weekly print reports use fixed columns, wrap long titles and preserve material identity. Plain black ink on white paper, 11pt body, repeated table headings, 14mm margins, and natural page flow serve A4 and Letter.
 
 ### Metronome (practice mode)
-Beats are scheduled on the audio clock; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 5rem.
+Beats are scheduled on the audio clock; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 5rem. On phones the readout and dial are capped by viewport share (`min(…, svh/vw)`) and the step buttons keep a fixed 44px hit area, so the screen fits and nothing reflows at large OS text sizes or during the count-in.
 
 ### Empty states
 Open band between two rules, optional serif quote, muted icon, serif title, 60ch hint, primary CTA plus ghost secondary.
