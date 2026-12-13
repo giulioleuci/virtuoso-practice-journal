@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
+import { diarySkip, recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
 
 const occ = (id: number, done = false, ids: number[] = [1, 2]) => ({ id, done, plan: ids.map((segmentId) => ({ segmentId, layers: [], techniques: [] })) });
 const studied = (...ids: number[]) => [{ marks: ids.map((segmentId) => ({ segmentId })) }] as never;
@@ -35,14 +35,25 @@ describe("subtaskSkips", () => {
   const dated = (id: number, date: string, done = false) => ({ ...occ(id, done), date });
   const since = "2026-12-06";
   it("counts the partial skips in a row for the section left out", () =>
-    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11")], { 3: studied(1), 2: studied(1) }, since)).toEqual({ 2: { streak: 2, recent: 2 } }));
+    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11")], { 3: studied(1), 2: studied(1) }, since)).toEqual({ 2: { streak: 2, inWindow: 2, recent: 2 } }));
   it("stops the run where the section was studied but still counts it softly", () =>
-    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10")], { 3: studied(1, 2), 2: studied(1), 1: studied(1) }, since)).toEqual({ 2: { streak: 0, recent: 2 } }));
-  it("leaves a fully skipped day neutral", () =>
-    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10")], { 3: studied(1), 1: studied(1) }, since)).toEqual({ 2: { streak: 2, recent: 2 } }));
-  it("ignores executed days and fully skipped occurrences", () => expect(subtaskSkips([dated(2, "2026-12-12", true), dated(1, "2026-12-11")], {}, since)).toEqual({}));
+    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10")], { 3: studied(1, 2), 2: studied(1), 1: studied(1) }, since)).toEqual({ 2: { streak: 0, inWindow: 0, recent: 2 } }));
+  it("counts a fully skipped occurrence for each of its sections", () =>
+    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10")], { 3: studied(1), 1: studied(1) }, since)).toEqual({ 1: { streak: 0, inWindow: 0, recent: 1 }, 2: { streak: 3, inWindow: 3, recent: 3 } }));
+  it("studying a section ends its run without touching the others", () =>
+    expect(subtaskSkips([dated(2, "2026-12-12", true), dated(1, "2026-12-11")], {}, since)).toEqual({ 1: { streak: 0, inWindow: 0, recent: 1 }, 2: { streak: 0, inWindow: 0, recent: 1 } }));
+  it("keeps the run unlimited but its window part to days since", () =>
+    expect(subtaskSkips([dated(2, "2026-12-12"), dated(1, "2026-12-01")], {}, since)[1]).toEqual({ streak: 2, inWindow: 1, recent: 1 }));
   it("without a window only the run counts", () =>
-    expect(subtaskSkips([dated(2, "2026-12-12"), dated(1, "2026-12-11")], { 2: studied(1), 1: studied(1) }, undefined)).toEqual({ 2: { streak: 2, recent: 0 } }));
+    expect(subtaskSkips([dated(2, "2026-12-12"), dated(1, "2026-12-11")], { 2: studied(1), 1: studied(1) }, undefined)).toEqual({ 2: { streak: 2, inWindow: 0, recent: 0 } }));
+});
+
+describe("diarySkip", () => {
+  const sub = (count: number, inWindow: number, recent = 0) => ({ count, partial: 0, inWindow, recent: recent ? { count: recent, partial: 0 } : undefined, days: 7 });
+  it("lights up for a subtask skipped within the window though the task itself is clear", () =>
+    expect(diarySkip({ count: 0, partial: 0, days: 7, subtasks: { 2: sub(2, 1, 1) } })).toMatchObject({ count: 1, recent: { count: 1 } }));
+  it("ignores the part of a subtask's run older than the window", () => expect(diarySkip({ count: 0, partial: 0, subtasks: { 2: sub(4, 0) } }).count).toBe(0));
+  it("keeps the task's own notice when it is worse", () => expect(diarySkip({ count: 3, partial: 1, subtasks: { 2: sub(1, 1) } })).toMatchObject({ count: 3, partial: 1 }));
 });
 
 describe("worstSkip", () => {

@@ -18,8 +18,10 @@ export interface SkipRun { count: number; partial: number }
  */
 export interface SkipAlert extends SkipRun {
   levels?: SkipLevels; recent?: SkipRun; days?: number;
-  /** Per section (`segmentId`): the same notice for a subtask left out of otherwise practiced occurrences. Never partial. */
+  /** Per section (`segmentId`): the same notice for a subtask left out, alone or with its whole occurrence. Never partial. */
   subtasks?: Record<number, SkipAlert>;
+  /** Subtask notices only: `count` restricted to the look-back days. */
+  inWindow?: number;
 }
 
 type Occurrence = Pick<Task, "id" | "done" | "plan">;
@@ -58,21 +60,22 @@ export function recentSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessio
 }
 
 /**
- * Per planned section, the occurrences that left it out while others were studied. Fully skipped occurrences are neutral
- * (they belong to the task's own notice); one that studied the section ends its run. `since` undefined: no soft count.
+ * Per planned section, the occurrences that left it out, whole occurrences skipped included. `streak`: the run right before
+ * today, ended by an occurrence that studied the section (no limit). `inWindow`: the part of that run dated `since` or later.
+ * `recent`: every such skip dated `since` or later. `since` undefined: no look-back counts.
  */
-export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessionsByTask: Sessions, since: string | undefined): Record<number, { streak: number; recent: number }> {
-  const out: Record<number, { streak: number; recent: number }> = {};
+export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessionsByTask: Sessions, since: string | undefined): Record<number, { streak: number; inWindow: number; recent: number }> {
+  const out: Record<number, { streak: number; inWindow: number; recent: number }> = {};
   const ended = new Set<number>();
   for (const occ of earlier) {
     const kind = skipKind(occ, sessionsByTask);
-    if (kind === "full") continue;
     const left = new Set(kind ? remainingSegmentIds(occ.plan, sessionsByTask[occ.id!] ?? []) : []);
+    const inside = since !== undefined && occ.date >= since;
     for (const id of planSegmentIds(occ.plan)) {
       if (!left.has(id)) { ended.add(id); continue; }
-      const row = (out[id] ??= { streak: 0, recent: 0 });
-      if (!ended.has(id)) row.streak++;
-      if (since !== undefined && occ.date >= since) row.recent++;
+      const row = (out[id] ??= { streak: 0, inWindow: 0, recent: 0 });
+      if (!ended.has(id)) { row.streak++; if (inside) row.inWindow++; }
+      if (inside) row.recent++;
     }
   }
   return out;
@@ -81,6 +84,10 @@ export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessi
 /** The notice to show for several sections merged into one subtask: longest run first, then most recent skips. */
 export const worstSkip = (alerts: (SkipAlert | undefined)[]): SkipAlert | undefined =>
   alerts.reduce<SkipAlert | undefined>((best, a) => a && (!best || a.count > best.count || (a.count === best.count && (a.recent?.count ?? 0) > (best.recent?.count ?? 0))) ? a : best, undefined);
+
+/** The notice for a task in the diary: the task's own, or a subtask's skipped within the look-back days if worse, even one not planned today. */
+export const diarySkip = (alert: SkipAlert): SkipAlert =>
+  worstSkip([alert, ...Object.values(alert.subtasks ?? {}).map((sub) => ({ ...sub, count: sub.inWindow ?? 0 }))])!;
 
 /** 0 = no badge; 1..3 = reached that many thresholds. */
 export const skipLevel = (count: number, levels: SkipLevels = DEFAULT_SKIP_LEVELS): 0 | 1 | 2 | 3 =>

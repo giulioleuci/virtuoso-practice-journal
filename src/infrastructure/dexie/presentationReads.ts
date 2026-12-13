@@ -84,7 +84,7 @@ const reads = {
       const recent = since ? recentSkips(earlier, byTask, since) : undefined;
       const subtasks: Record<number, SkipAlert> = {};
       for (const [id, run] of Object.entries(subtaskSkips(earlier, byTask, since)))
-        if (run.streak || run.recent) subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
+        if (run.streak || run.recent) subtasks[Number(id)] = { count: run.streak, inWindow: run.inWindow, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
       if (!streak && !recent && !Object.keys(subtasks).length) continue;
       out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks };
     }
