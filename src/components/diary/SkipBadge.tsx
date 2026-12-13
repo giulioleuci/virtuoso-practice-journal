@@ -1,4 +1,4 @@
-import { CircleDashed, CircleDotDashed, CircleSlash, History } from "lucide-react";
+import { CalendarOff, CircleDashed, CircleDotDashed, CircleSlash, History } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { skipLevel, type SkipAlert, type SkipLevels, type SkipRun } from "@/domain/logic/skipAlert";
@@ -21,7 +21,7 @@ export function SkipBadge({ alert, levels, section, label }: { alert: SkipAlert;
     if (!count) return null;
     return (
       <span data-skip-unplanned className="inline-flex w-fit items-center gap-1 text-xs italic text-muted-foreground">
-        <History className="h-3 w-3 shrink-0" aria-hidden />
+        <CalendarOff className="h-3 w-3 shrink-0" aria-hidden />
         {t(run ? "diary.skipOff" : "diary.skipOffRecent", { count })}
       </span>
     );
