@@ -349,11 +349,11 @@ export default function Diary() {
                                 </button>
                               )}
 
-                              <div className="min-w-0 max-[699px]:contents max-[699px]:[&>*]:col-start-2 max-[699px]:[&>*:nth-child(n+3)]:[grid-column:2/-1] min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
+                              <div className="min-w-0 max-[699px]:contents max-[699px]:[&>*]:col-start-2 max-[699px]:[&>*:first-child]:[grid-column:2/-1] max-[699px]:[&>*:nth-child(n+3)]:[grid-column:2/-1] min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
                                 <div className={cn("text-left text-base font-medium leading-snug break-words", task.done && "text-muted-foreground line-through")}>
                                   {task.title}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums min-[700px]:flex-col min-[700px]:items-end min-[700px]:text-right">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums max-[699px]:row-start-2 min-[700px]:flex-col min-[700px]:items-end min-[700px]:text-right">
                                   {planTempoLabel(task.plan) && <span>{planTempoLabel(task.plan)}</span>}
                                   {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
                                     <span>{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</span>
@@ -377,7 +377,7 @@ export default function Diary() {
                               </div>
 
                               {!selecting && (
-                                <div className="col-start-3 row-span-2 row-start-1 -my-2.5 flex gap-1 min-[700px]:row-span-1">
+                                <div className="col-start-3 row-start-2 flex gap-1 min-[700px]:row-start-1 min-[700px]:-my-2.5">
                                 {!task.done && <Button variant="outline" size="icon" className="h-11 w-11" onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
                                   <PlayIcon />
                                 </Button>}
