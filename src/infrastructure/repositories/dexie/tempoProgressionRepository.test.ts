@@ -5,6 +5,7 @@ import { tempoProgressionRepository as repository } from "./tempoProgressionRepo
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
 import { sessionRepository } from "./sessionRepository";
+import { addDays, dayKey } from "@/lib/date";
 
 const owner = { kind: "routine" as const, id: 1 };
 const context = { itemId: 1, layers: [], techniques: [] };
@@ -116,12 +117,13 @@ it("updates every context reference when one combined task receives a rule chang
 
 it("regenerates with the current rule even when the caller holds an older routine",async()=>{
   const {studyRoutineRepository}=await import("./studyRoutineRepository");
-  await db.studyRoutines.update(1,{groups:[{id:"g",name:"Daily",pool:[{type:"item",id:1}]}],matrix:{"4":{g:1}}});
+  await db.studyRoutines.update(1,{startDate:dayKey(new Date()),weeksAhead:2,groups:[{id:"g",name:"Daily",pool:[{type:"item",id:1}]}],matrix:Object.fromEntries([0,1,2,3,4,5,6].map(d=>[String(d),{g:1}]))});
   await useCase.accept((await useCase.preview({owner,context,initialTempo:{bpm:70,noteVal:"quarter"}}))!);
   const old=(await db.studyRoutines.get(1))!;
   await repository.configure(owner,{...rule,minConfidence:5},at+1);
-  await studyRoutineRepository.regenerateFromDate(old,"2026-10-22");
-  const task=await db.tasks.where("date").equals("2026-10-22").first();
+  const day=dayKey(addDays(new Date(),1));
+  await studyRoutineRepository.regenerateFromDate(old,day);
+  const task=await db.tasks.where("date").equals(day).first();
   expect(task?.plan[0].progression).toMatchObject({cycle:2,minConfidence:5});
 });
 

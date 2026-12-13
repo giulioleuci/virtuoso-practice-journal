@@ -24,8 +24,8 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-function show(free = false) {
-  return render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={[free ? "/log" : `/log?task=${taskId}`]}><SessionLogPage /></MemoryRouter></I18nContext.Provider>);
+function show(free = false, prefill?: object) {
+  return render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={[free ? "/log" : { pathname: "/log", search: `?task=${taskId}`, state: prefill && { prefill } }]}><SessionLogPage /></MemoryRouter></I18nContext.Provider>);
 }
 async function rate() {
   fireEvent.click(within((await screen.findAllByRole("group", { name: t("session.confidenceLabel") })).at(-1)!).getAllByRole("button")[3]);
@@ -93,7 +93,7 @@ it("restores section ratings after the selected material loads asynchronously", 
   localStorage.setItem("virtuoso-session-free", JSON.stringify({ subjectId, itemId, notes: "Recovered", clips: [], needHelp: false, helpText: "", marks: [{ segmentId, layers: [], techniques: [], confidence: 4, bpm: 72, noteVal: "quarter" }] }));
   show(true);
   await screen.findByRole("heading", { name: "Exposition" });
-  await waitFor(() => expect(screen.getByRole("spinbutton")).toHaveValue(72));
+  await waitFor(() => expect(screen.getByRole("spinbutton", { name: t("session.bpmReached") })).toHaveValue(72));
   expect(within(screen.getAllByRole("group", { name: t("session.confidenceLabel") }).at(-1)!).getAllByRole("button")[3]).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("textbox", { name: t("session.notes") })).toHaveValue("Recovered");
 });
@@ -211,4 +211,54 @@ it("sends the back link to the practice mode of the task when the log came from 
 it("keeps the Today back link when the log did not come from practice mode", async () => {
   show();
   expect(await screen.findByRole("link", { name: t("nav.today") })).toHaveAttribute("href", "/");
+});
+
+const savedDuration = async () => { fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") })); await waitFor(async () => expect(await db.sessions.count()).toBe(1)); return (await db.sessions.toArray())[0].durationMs; };
+const minutes = () => screen.findByRole("spinbutton", { name: t("session.duration") });
+
+it("keeps the exact practice time when the minutes are left alone", async () => {
+  show(false, { durationMs: 125000 });
+  expect(await minutes()).toHaveValue(2);
+  await rate();
+  expect(await savedDuration()).toBe(125000);
+});
+it("stores typed minutes as milliseconds", async () => {
+  show(false, { durationMs: 125000 });
+  fireEvent.change(await minutes(), { target: { value: "30" } });
+  await rate();
+  expect(await savedDuration()).toBe(1800000);
+});
+it("stores no duration when the minutes are cleared", async () => {
+  show(false, { durationMs: 125000 });
+  fireEvent.change(await minutes(), { target: { value: "" } });
+  await rate();
+  expect(await savedDuration()).toBeUndefined();
+});
+
+it("keeps the typed reflections on the saved session", async () => {
+  show();
+  fireEvent.change(await screen.findByRole("textbox", { name: t("reflection.improved") }), { target: { value: "  runs  " } });
+  fireEvent.change(screen.getByRole("textbox", { name: t("reflection.nextFocus") }), { target: { value: "bar 12" } });
+  await rate();
+  fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
+  await waitFor(async () => expect((await db.sessions.toArray())[0]).toMatchObject({ improved: "runs", nextFocus: "bar 12" }));
+});
+
+const tempoMark = { layers: [], techniques: [], bpm: 92, noteVal: "quarter" as const, confidence: 4 };
+it("shows a summary after saving a tempo and goes back on Continue", async () => {
+  show(false, { marks: [tempoMark] });
+  fireEvent.click(await screen.findByRole("button", { name: t("session.saveSession") }));
+  const dialog = await screen.findByRole("dialog", { name: t("summary.title") });
+  expect(within(dialog).getByText(/92/)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: t("summary.continue") }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: t("summary.title") })).not.toBeInTheDocument());
+});
+it("skips the summary when the profile hides it", async () => {
+  await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, hideSessionSummary: true, createdAt: 1 });
+  const success = vi.spyOn(toast, "success");
+  show(false, { marks: [tempoMark] });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  fireEvent.click(await screen.findByRole("button", { name: t("session.saveSession") }));
+  await waitFor(() => expect(success).toHaveBeenCalled());
+  expect(screen.queryByRole("dialog", { name: t("summary.title") })).not.toBeInTheDocument();
 });

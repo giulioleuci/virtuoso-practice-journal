@@ -1,5 +1,5 @@
 import type { NoteVal } from "../constants/noteValues";
-import type { ClickLevel, Meter } from "../constants/clickLevels";
+import type { BeatAccent, ClickLevel, Dropout, Meter } from "../constants/clickLevels";
 
 export type { NoteVal };
 export type Tempo = { bpm: number; noteVal: NoteVal };
@@ -33,6 +33,8 @@ export interface SegmentEntry {
   noteVal?: NoteVal;
   /** Plan = planned click level, mark = level actually played; absent means every beat. */
   click?: ClickLevel;
+  /** Minutes this subtask lasts in a timed block (practice mode moves on when they are up). */
+  minutes?: number;
   layers: string[];
   techniques: number[];
 }
@@ -52,6 +54,12 @@ export interface SegmentMark extends SegmentEntry {
   beatsPerBar?: number;
   /** Beat subdivision the section was practiced in; absent = simple. */
   meter?: Meter;
+  /** Loudness per beat of the bar; absent or a different length = strong downbeat, weak beats. */
+  accents?: BeatAccent[];
+  /** Silent bars while practicing the section. */
+  dropout?: Dropout;
+  /** A second voice sounding every N beats (2-12). */
+  polyBeats?: number;
   /** Section's own metronome choices; absent = the profile default. */
   subdivisionPulse?: boolean;
   subdivisionClicks?: boolean;

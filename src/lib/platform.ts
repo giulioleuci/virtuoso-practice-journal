@@ -112,6 +112,16 @@ export async function scheduleReminders(schedule: ReminderSchedule | null): Prom
   await LocalNotifications.schedule({ notifications: items }).catch(() => undefined);
 }
 
+/** The one pending "next block" notification (id 3000); `undefined` cancels it. Separate from scheduleAlerts, which replaces every task alert. Native only. */
+const BLOCK_END_ID = 3000;
+export async function scheduleBlockEnd(at: Date | undefined, title: string, body: string): Promise<void> {
+  if (!isNative()) return;
+  const { LocalNotifications } = await import("@capacitor/local-notifications");
+  await LocalNotifications.cancel({ notifications: [{ id: BLOCK_END_ID }] }).catch(() => undefined);
+  if (!at || !(await ensureNotificationPermission())) return;
+  await LocalNotifications.schedule({ notifications: [{ id: BLOCK_END_ID, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: "ic_stat_icon" }] }).catch(() => undefined);
+}
+
 /** One-off notifications (ids 2000..2099); each call replaces the previous set. Native only, like scheduleReminders. */
 const ALERT_ID_BASE = 2000;
 export async function scheduleAlerts(alerts: { at: Date; title: string; body: string }[]): Promise<void> {

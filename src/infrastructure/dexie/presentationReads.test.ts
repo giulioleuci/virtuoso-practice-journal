@@ -74,4 +74,51 @@ describe("dexie presentation reads", () => {
     expect(updatedResult).not.toBeNull();
     expect(updatedResult.name).toBe("Ada");
   });
+  describe("skip alerts", () => {
+    const series = async (days: Record<string, boolean>, today = "2026-12-13", root: object = {}) => {
+      const [first, ...rest] = Object.entries(days);
+      const base = { subjectId: 1, title: "Scales", plan: [], createdAt: 1 };
+      const rootId = await db.tasks.add({ ...base, ...root, date: first[0], done: first[1], recurrence: { kind: "interval", startDate: first[0], everyDays: 1 } } as never) as number;
+      for (const [date, done] of rest) await db.tasks.add({ ...base, date, done, recurrenceTaskId: rootId } as never);
+      const todayId = (await db.tasks.where("date").equals(today).first())!.id!;
+      return (await presentationReads.read("tasks.skipAlerts", [today]))[todayId];
+    };
+    it("notes a skip before an executed day softly, with no streak", async () => {
+      const alert = await series({ "2026-12-11": false, "2026-12-12": true, "2026-12-13": false });
+      expect(alert).toMatchObject({ count: 0, recent: { count: 1, partial: 0 }, days: 7 });
+    });
+    it("takes the look-back days from the series, 0 switching the soft notice off", async () => {
+      expect(await series({ "2026-12-05": false, "2026-12-12": true, "2026-12-13": false }, "2026-12-13", { skipWindow: 7 })).toBeUndefined();
+      await db.tasks.clear();
+      expect(await series({ "2026-12-11": false, "2026-12-12": true, "2026-12-13": false }, "2026-12-13", { skipWindow: 0 })).toBeUndefined();
+    });
+    it("notes a subtask left out of a practiced occurrence, per section", async () => {
+      const plan = [1, 2].map((segmentId) => ({ segmentId, layers: [], techniques: [] }));
+      const base = { subjectId: 1, title: "Sonata", plan, createdAt: 1 };
+      const rootId = await db.tasks.add({ ...base, date: "2026-12-12", done: false, recurrence: { kind: "interval", startDate: "2026-12-12", everyDays: 1 } } as never) as number;
+      const todayId = await db.tasks.add({ ...base, date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
+      await db.sessions.add({ taskId: rootId, date: "2026-12-12", marks: [{ segmentId: 1, layers: [], techniques: [] }], createdAt: 1 } as never);
+      const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
+      expect(alert.subtasks).toEqual({ 2: expect.objectContaining({ count: 1, partial: 0, recent: { count: 1, partial: 0 } }) });
+      expect(alert.unplanned).toBe(false);
+    });
+    it("lets a run of skips lapse after its own days, 60 by default", async () => {
+      expect(await series({ "2026-10-01": false, "2026-12-13": false })).toBeUndefined();
+      await db.tasks.clear();
+      expect(await series({ "2026-10-20": false, "2026-12-13": false })).toMatchObject({ count: 1 });
+      await db.tasks.clear();
+      expect(await series({ "2026-12-01": false, "2026-12-13": false }, "2026-12-13", { skipRunDays: 5 })).toBeUndefined();
+    });
+    it("flags a subtask skipped in a fully skipped occurrence though a later one was executed", async () => {
+      const plan = (...ids: number[]) => ids.map((segmentId) => ({ segmentId, layers: [], techniques: [] }));
+      const base = { subjectId: 1, title: "Scales", createdAt: 1 };
+      const rootId = await db.tasks.add({ ...base, plan: plan(1), date: "2026-12-11", done: false, recurrence: { kind: "interval", startDate: "2026-12-11", everyDays: 1 } } as never) as number;
+      const doneId = await db.tasks.add({ ...base, plan: plan(2), date: "2026-12-12", done: true, recurrenceTaskId: rootId } as never) as number;
+      const todayId = await db.tasks.add({ ...base, plan: plan(3), date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
+      await db.sessions.add({ taskId: doneId, date: "2026-12-12", marks: plan(2), createdAt: 1 } as never);
+      const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
+      // The task itself is clear; section 1 is only noted, and as not planned today.
+      expect(alert).toMatchObject({ count: 0, unplanned: true, subtasks: { 1: { count: 1 } } });
+    });
+  });
 });

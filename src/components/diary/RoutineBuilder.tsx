@@ -1,4 +1,7 @@
 import { TempoProgressionFields } from "./TempoProgressionFields";
+import { SkipLevelsFields } from "./SkipLevelsFields";
+import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
+import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
@@ -67,6 +70,8 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const isEdit = !!initial;
 
   const [tempoRule,setTempoRule] = useState(initial?.tempoRule);
+  const [skip,setSkip] = useState<SkipSettings>({ skipLevels: initial?.skipLevels, skipWindow: initial?.skipWindow, skipRunDays: initial?.skipRunDays });
+  const skipFallback = useSkipFallback();
   const [tempoValid,setTempoValid] = useState(true);
   const [name, setName] = useState(initial?.name ?? "");
   const [subjectId, setSubjectId] = useState<number | undefined>(initial?.subjectId);
@@ -226,7 +231,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
     if (tempoRule) tempoRuleSchema.parse(tempoRule);
     const clean: Matrix = {};
     for (const d of activeDays) clean[String(d)] = rowOf(d);
-    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule });
+    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule, skipLevels: skip.skipLevels, skipWindow: skip.skipWindow, skipRunDays: skip.skipRunDays });
     if (ok) {
       toast.success(t(isEdit ? "toast.routineUpdated" : "toast.routineCreated"));
       onDone();
@@ -318,7 +323,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
                 const custom = subtaskOrder === "custom";
                 const sectionsOf = (e: StudyPoolEntry) => e.type === "segment" ? members({ segmentId: e.id, with: e.with }) : [];
                 const head = (e: StudyPoolEntry) => allSegments?.find(s => s.id === sectionsOf(e)[0]);
-                const shown = custom ? active.pool : [...active.pool].sort((a, b) =>
+                const shown = custom ? active.pool : active.pool.toSorted((a, b) =>
                   (head(a)?.itemId ?? 0) - (head(b)?.itemId ?? 0) || (head(a)?.position ?? 0) - (head(b)?.position ?? 0));
                 const joinable = (a: StudyPoolEntry | undefined, b: StudyPoolEntry) => !!a && !!head(a) && head(a)?.itemId === head(b)?.itemId;
                 if (!(custom && active.pool.length > 1) && !shown.some((e, i) => joinable(shown[i - 1], e) || sectionsOf(e).length > 1)) return null;
@@ -638,6 +643,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
         </details>
 
         <TempoProgressionFields value={tempoRule} onChange={setTempoRule} onValidityChange={setTempoValid} disabled={submitting} />
+        <SkipLevelsFields inherit value={skip} onChange={setSkip} fallback={skipFallback} />
         {errors.length > 0 && (
           <StateNotice className="mt-6">
             <p className="font-medium">{t("routine.errorsTitle")}</p>

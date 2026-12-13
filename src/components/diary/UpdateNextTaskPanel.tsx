@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import type { Session } from "@/domain/entities/session";
 import { carryMarksToPlan, entryFor, followUpTasks, members, planSegmentIds, tempoProposal } from "@/domain/logic/plan";
-import { formatDate } from "@/lib/date";
+import { formatDate, today } from "@/lib/date";
 import { tempoLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { tasksService } from "@/lib/services";
@@ -25,7 +25,7 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const next = useMemo(() => followUpTasks(
     { id: session.taskId, date: session.date, subjectId: session.subjectId ?? -1, title: session.snapshot?.taskTitle ?? "", itemId: session.itemId, collectionId: session.collectionId },
     session.marks,
-    tasks ?? [],
+    (tasks ?? []).filter((c) => c.date > today()), // updates never reach today
   )[0], [session, tasks]);
   if (tasks === undefined) return null;
 

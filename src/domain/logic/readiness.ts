@@ -34,7 +34,7 @@ export interface PieceEvidence {
 
 /** Oldest first; same-day sessions by creation time, then id, so "latest" is stable. */
 const chronological = (sessions: Session[]) =>
-  [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt || a.id - b.id);
+  sessions.toSorted((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt || a.id - b.id);
 
 export function pieceEvidence(item: Pick<LibraryItem, "targetBpm">, segments: Pick<Segment, "id" | "label">[], sessions: Session[]): PieceEvidence {
   const ordered = chronological(sessions);

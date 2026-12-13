@@ -24,6 +24,11 @@ describe("LogSessionUseCase", () => {
     expect(await done(1)).toBe(true);
   });
 
+  it("stores duration and reflection", async () => {
+    await new LogSessionUseCase().execute(baseTask, { date: "2026-07-20", marks: [rated()], durationMs: 125000, improved: " runs ", nextFocus: "bar 12" });
+    expect(await db.sessions.toArray()).toMatchObject([{ durationMs: 125000, improved: "runs", nextFocus: "bar 12" }]);
+  });
+
   it("rejects a new session with a missing rating or a repeated section and saves nothing", async () => {
     await expect(new LogSessionUseCase().execute(baseTask, { date: "2026-07-20", marks: [{ layers: [], techniques: [], mood: 4, focus: 3 }] })).rejects.toThrow(/confidence/);
     await expect(new LogSessionUseCase().execute(sectioned, { date: "2026-07-20", marks: [rated(1), rated(1)] })).rejects.toThrow(/once/);

@@ -28,7 +28,7 @@ export function computeStreak(days: Set<string>, from: Date = new Date()): Strea
     d = addDays(d, -1);
   }
 
-  const sorted = [...days].sort();
+  const sorted = [...days].toSorted();
   let best = 0;
   let cur = 0;
   for (let i = 0; i < sorted.length; i++) {

@@ -18,7 +18,7 @@ export function buildRecurrence(state: RecurrenceState, nextLessonDate?: string)
   if (!state.enabled) return undefined;
   return {
     kind: state.kind,
-    days: state.kind === "weekdays" ? [...state.days].sort() : undefined,
+    days: state.kind === "weekdays" ? state.days.toSorted() : undefined,
     everyXDays: state.kind === "interval" ? state.everyX : undefined,
     startDate: state.startDate,
     endDate:

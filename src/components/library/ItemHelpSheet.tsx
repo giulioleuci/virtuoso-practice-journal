@@ -71,7 +71,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
     });
   };
 
-  const sorted = [...(reqs ?? [])].sort((a, b) => Number(a.resolved) - Number(b.resolved) || b.createdAt - a.createdAt);
+  const sorted = (reqs ?? []).toSorted((a, b) => Number(a.resolved) - Number(b.resolved) || b.createdAt - a.createdAt);
 
   return (
     <div className="space-y-4">

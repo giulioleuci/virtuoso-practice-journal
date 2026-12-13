@@ -70,3 +70,12 @@ it("keeps a deleted material as plain text instead of a dead link", async () => 
   await waitFor(() => expect(screen.getAllByText("Ballade").length).toBeGreaterThan(1));
   expect(document.querySelector(`a[href="/library/item/${itemId}"]`)).toBeNull();
 });
+
+it("shows what improved and the next focus", async () => {
+  const id = await session("2026-09-20", 60);
+  await db.sessions.update(id, { improved: "the runs", nextFocus: "bar 12" });
+  show(id);
+  expect(await screen.findByText("the runs")).toBeInTheDocument();
+  expect(screen.getByText("bar 12")).toBeInTheDocument();
+  expect(screen.getByText(t("reflection.improved"))).toBeInTheDocument();
+});

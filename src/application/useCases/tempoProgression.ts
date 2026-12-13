@@ -53,7 +53,7 @@ export class TempoProgressionUseCase {
     bpmSchema.parse(proposed.bpm); noteValSchema.parse(proposed.noteVal);
     const reference = state ? { id: state.id, cycle: state.cycle+1, minConfidence: data.rule.minConfidence } : undefined;
     const plans = planTempoUpdates({ ...data, context: request.context, tempo: proposed, click: proposedClick, reference, fromDate: dayKey(new Date(this.clock())), sourceTaskId: current ? request.sourceTaskId : undefined });
-    const fingerprint = JSON.stringify({ request, proposed, proposedClick, current, currentClick: state?.click, rule: data.rule, revision: data.ruleRevision, state, observations: [...data.observations].sort((a,b) => a.sessionId-b.sessionId || (a.mark.segmentId ?? 0)-(b.mark.segmentId ?? 0)), initial, tasks: [...data.tasks].sort((a,b) => a.id!-b.id!), segments: data.segments, items: data.items, plans });
+    const fingerprint = JSON.stringify({ request, proposed, proposedClick, current, currentClick: state?.click, rule: data.rule, revision: data.ruleRevision, state, observations: data.observations.toSorted((a,b) => a.sessionId-b.sessionId || (a.mark.segmentId ?? 0)-(b.mark.segmentId ?? 0)), initial, tasks: data.tasks.toSorted((a,b) => a.id!-b.id!), segments: data.segments, items: data.items, plans });
     return { request, current, currentClick: state?.click, proposed, proposedClick, expectedCycle: state?.cycle, expectedRuleRevision: data.ruleRevision, fingerprint, ...plans };
   }
   preview(request: TempoChangeRequest) { return this.prepare(request,tempoProgressionRepository); }

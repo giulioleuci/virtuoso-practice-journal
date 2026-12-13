@@ -48,7 +48,7 @@ export default function CollectionPage() {
   const includedIds = useMemo(() => new Set((links ?? []).map((l) => l.itemId)), [links]);
   const included = useMemo(() => {
     const byId = new Map((library ?? []).map(item => [item.id, item]));
-    return [...(links ?? [])].sort((a, b) => a.position - b.position).flatMap(link => byId.get(link.itemId) ?? []);
+    return (links ?? []).toSorted((a, b) => a.position - b.position).flatMap(link => byId.get(link.itemId) ?? []);
   }, [library, links]);
   const candidates = useMemo(() => (library ?? []).filter((i) => !includedIds.has(i.id!)), [library, includedIds]);
   const composers = useMemo(() => [...new Set(candidates.map((c) => c.composer).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b)), [candidates]);

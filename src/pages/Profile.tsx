@@ -7,6 +7,8 @@ import { DEFAULT_ALERT_TIME, DEFAULT_MISSED_AFTER } from "@/lib/domain/taskAlert
 import { getDefaultWeekStartsOn } from "@/lib/date";
 import { useI18n, SUPPORTED_LANGS } from "@/lib/i18n";
 import { useProfile } from "@/presentation/hooks/useEntities";
+import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
+import { DEFAULT_SKIP_LEVELS, DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW } from "@/domain/logic/skipAlert";
 import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
 import { REMINDER_PRESETS, getReminderBodies, type ReminderPreset } from "@/lib/reminderPresets";
 import { Button } from "@/components/ui/button";
@@ -135,7 +137,7 @@ export default function Profile() {
             placeholder={t("onb.name.ph")}
             onChange={(e) => setNameDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void saveName();
               }
@@ -419,6 +421,7 @@ export default function Profile() {
                 className={`${nativeSelect} w-20 tabular-nums`}
               />
             </Row>
+            <SkipLevelsFields value={{ skipLevels: profile.skipLevels ?? DEFAULT_SKIP_LEVELS, skipWindow: profile.skipWindow ?? DEFAULT_SKIP_WINDOW, skipRunDays: profile.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS }} onChange={(value) => void update(value)} fallback={{ skipLevels: DEFAULT_SKIP_LEVELS, skipWindow: DEFAULT_SKIP_WINDOW, skipRunDays: DEFAULT_SKIP_RUN_DAYS }} />
             <Row label={t("profile.weekStartsOn")}>
               <Select value={String(profile.weekStartsOn ?? getDefaultWeekStartsOn(lang) ?? "")} onValueChange={(value) => update({ weekStartsOn: Number(value) })} ><SelectTrigger aria-label={t("profile.weekStartsOn")} className={`${nativeSelect} w-36`}><SelectValue /></SelectTrigger><SelectContent>
                 {[0, 1, 2, 3, 4, 5, 6].map((i) => (
@@ -441,6 +444,17 @@ export default function Profile() {
             </Row>
             <Row label={t("practice.subdivisionPulse")}>
               <Switch aria-label={t("practice.subdivisionPulse")} checked={profile.metronomeSubdivisionPulse === true} onCheckedChange={(v) => update({ metronomeSubdivisionPulse: v })} />
+            </Row>
+            <Row label={t("profile.showSummary")}>
+              <Switch aria-label={t("profile.showSummary")} checked={profile.hideSessionSummary !== true} onCheckedChange={(v) => update({ hideSessionSummary: !v })} />
+            </Row>
+            <Row label={t("profile.structuredTechnique")}>
+              <Switch aria-label={t("profile.structuredTechnique")} checked={profile.structuredTechnique === true} onCheckedChange={(v) => update({ structuredTechnique: v })} />
+            </Row>
+            <Row label={t("profile.countIn")}>
+              <Select value={String(profile.metronomeCountIn ?? 1)} onValueChange={(value) => update({ metronomeCountIn: Number(value) })}><SelectTrigger aria-label={t("profile.countIn")} className={`${nativeSelect} w-36`}><SelectValue /></SelectTrigger><SelectContent>
+                {[0, 1, 2].map((n) => <SelectItem key={n} value={String(n)}>{n ? t("profile.countInBars", { count: n }) : t("profile.countInOff")}</SelectItem>)}
+              </SelectContent></Select>
             </Row>
             <Row label={t("practice.subdivisionClicks")}>
               <Switch aria-label={t("practice.subdivisionClicks")} checked={profile.metronomeSubdivisionClicks === true} onCheckedChange={(v) => update({ metronomeSubdivisionClicks: v })} />

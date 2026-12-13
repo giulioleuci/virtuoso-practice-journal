@@ -46,6 +46,15 @@ describe("backup use cases", () => {
     await importPicked(content).execute();
     expect(repository.imported).toEqual({ ...data, sessions: data.sessions.map(session => ({ ...session as object, tempoProgressionIds: [], tempoSegmentIds: [1] })) });
   });
+  it("round-trips duration and reflection and rejects a negative duration", async () => {
+    const data = valid();
+    data.sessions[0] = { ...data.sessions[0] as object, durationMs: 125000, improved: "runs", nextFocus: "bar 12" };
+    const repository = store(data);
+    await importPicked(await new ExportBackupUseCase().createContent()).execute();
+    expect(repository.imported.sessions[0]).toMatchObject({ durationMs: 125000, improved: "runs", nextFocus: "bar 12" });
+    data.sessions[0] = { ...data.sessions[0] as object, durationMs: -1 };
+    await expect(importPicked(JSON.stringify({ version: 6, data })).execute()).rejects.toThrow();
+  });
   it("drops obsolete study status from older v4 backups and keeps the remaining fields", async () => {
     const data = valid();
     const repository = store();
@@ -75,6 +84,12 @@ describe("backup use cases", () => {
     const repository = store();
     const data = valid(); mutate(data);
     await expect(importPicked().importContent(JSON.stringify({ version: 4, data }))).rejects.toThrow();
+    expect(repository.imported).toBeUndefined();
+  });
+  it("rejects a backup whose profile has an invalid preset", async () => {
+    const repository = store();
+    const bad = { id: "me", metronomePresets: [{ id: "a", name: "", bpm: 90, beatsPerBar: 4, meter: "simple", click: "all" }] };
+    await expect(importPicked().importContent(JSON.stringify({ version: 6, data: { ...valid(), profile: [bad] } }))).rejects.toThrow();
     expect(repository.imported).toBeUndefined();
   });
   it("preserves the repository's atomic import error", async () => {

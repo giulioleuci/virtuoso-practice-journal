@@ -1,4 +1,6 @@
-import { latestMarks } from "@/domain/logic/plan";
+import { latestMarks, planSegmentIds } from "@/domain/logic/plan";
+import { addDays, dayKey, parseDayKey } from "@/lib/date";
+import { DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, subtaskSkips, type SkipAlert } from "@/domain/logic/skipAlert";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
 import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
@@ -62,6 +64,37 @@ const reads = {
   "tasks.ignored": async (from?: string, to?: string) => from && to
     ? db.tasks.where("date").between(from, to, true, false).filter((task) => active(task) && !!task.skipped && !task.done).toArray()
     : [],
+  /** Per task of `date`: earlier occurrences of its series (same title) that went unexecuted: the run right before today, and those within the look-back window. */
+  "tasks.skipAlerts": async (date?: string) => {
+    const out: Record<number, SkipAlert> = {};
+    if (!date) return out;
+    for (const task of await db.tasks.where("date").equals(date).filter((row) => active(row) && !row.done).toArray()) {
+      const root = task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined);
+      const rows = task.studyRoutineId !== undefined ? await db.tasks.where("studyRoutineId").equals(task.studyRoutineId).toArray()
+        : root !== undefined ? [...await db.tasks.where("recurrenceTaskId").equals(root).toArray(), ...[await db.tasks.get(root)].filter((row) => row !== undefined)] : [];
+      // ponytail: loads the whole series per task; fine for a rolling 14-day window, index by series if history grows large.
+      const earlier = rows.filter((row) => active(row) && row.date < date && row.title === task.title).toSorted((a, b) => b.date.localeCompare(a.date));
+      const sessions = earlier.length ? await db.sessions.where("taskId").anyOf(earlier.map((row) => row.id!)).toArray() : [];
+      const byTask: Record<number, Session[]> = {};
+      for (const session of sessions) (byTask[session.taskId!] ??= []).push(session);
+      const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : root !== undefined ? await db.tasks.get(root) : undefined;
+      const settings = await db.profile.get("me");
+      const days = own?.skipWindow ?? settings?.skipWindow ?? DEFAULT_SKIP_WINDOW;
+      const runSince = dayKey(addDays(parseDayKey(date), -(own?.skipRunDays ?? settings?.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS)));
+      const streak = skipAlert(earlier, byTask, runSince);
+      const since = days > 0 ? dayKey(addDays(parseDayKey(date), -days)) : undefined;
+      const recent = since ? recentSkips(earlier, byTask, since) : undefined;
+      const subtasks: Record<number, SkipAlert> = {};
+      const planned = new Set(planSegmentIds(task.plan));
+      const runs = Object.entries(subtaskSkips(earlier, byTask, since, runSince)).filter(([, run]) => run.streak || run.recent);
+      for (const [id, run] of runs)
+        subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
+      if (!streak && !recent && !Object.keys(subtasks).length) continue;
+      const unplanned = runs.length > 0 && runs.every(([id]) => !planned.has(Number(id)));
+      out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks, unplanned };
+    }
+    return out;
+  },
   "sessions.all": () => db.sessions.toArray(),
   "sessions.range": (from?: string, to?: string) => {
     if (from && to) return db.sessions.where("date").between(from, to, true, true).toArray();

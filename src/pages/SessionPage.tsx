@@ -190,6 +190,13 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
               </section>
             )}
 
+            {(["improved", "nextFocus"] as const).map((key) => session[key] && (
+              <section key={key}>
+                <SectionHeader title={t(`reflection.${key}`)} />
+                <p className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session[key]}</p>
+              </section>
+            ))}
+
             <section>
               <SectionHeader title={t("audio.title")} />
               <Recorder sections={sections} onClip={async (clip) => {

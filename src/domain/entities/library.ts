@@ -1,3 +1,4 @@
+import type { TechniqueSpec } from "../constants/keys";
 import type { LibraryKind, NoteVal } from "./common";
 
 export interface LibraryItem {
@@ -12,6 +13,8 @@ export interface LibraryItem {
   targetBpm?: number;
   noteVal?: NoteVal;
   techniqueIds?: number[];
+  /** Structured scale, arpeggio or cadence (only with the profile setting on). */
+  technique?: TechniqueSpec;
   tags?: string[];
   isFavorite?: boolean;
   /** Explicit "to keep" flag: the material is permanently part of the repertoire. */

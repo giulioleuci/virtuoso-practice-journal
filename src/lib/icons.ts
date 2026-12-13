@@ -8,6 +8,7 @@ import {
   EyeOff,
   TrendingUp,
   BookPlus,
+  Bookmark,
 } from "lucide-react";
 
 export {
@@ -19,6 +20,7 @@ export {
   EyeOff as HideIcon,
   TrendingUp as TrendIcon,
   BookPlus as SessionIcon,
+  Bookmark as PresetIcon,
 };
 
 /** lucide ships no metronome: a trapezoid body and a swinging arm. */

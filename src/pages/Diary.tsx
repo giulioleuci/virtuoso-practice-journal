@@ -23,6 +23,7 @@ import { PracticeMode } from "@/components/diary/PracticeMode";
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { Tuner } from "@/components/diary/Tuner";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
+import { SkipBadge } from "@/components/diary/SkipBadge";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
@@ -46,6 +47,9 @@ import { isNative } from "@/lib/platform";
 import { toast } from "sonner";
 
 
+/** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
+const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:-inset-[6px] max-[699px]:before:content-['']";
+
 export default function Diary() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
@@ -59,6 +63,7 @@ export default function Diary() {
 
   const diary = usePresentationRead("tasks.diaryDate", [date]);
   const { tasks, sessionsByTask } = diary ?? { tasks: undefined, sessionsByTask: {} };
+  const skipAlerts = usePresentationRead("tasks.skipAlerts", [date]);
   // Same rule as the nav badge and Lessons: homework whose tasks were all deleted is pending again.
   const pendingCount = assignmentsToPlan(useAssignments(), useActiveTasks()).length;
 
@@ -106,7 +111,7 @@ export default function Diary() {
   }, [carryoverDays]);
 
   const carryoverTasksRaw = usePresentationRead("tasks.carryover", [carryoverFrom, todayKey]);
-  const carryoverTasks = useMemo(() => carryoverTasksRaw ? [...carryoverTasksRaw].sort((a, b) => b.date.localeCompare(a.date)) : carryoverTasksRaw, [carryoverTasksRaw]);
+  const carryoverTasks = useMemo(() => carryoverTasksRaw ? carryoverTasksRaw.toSorted((a, b) => b.date.localeCompare(a.date)) : carryoverTasksRaw, [carryoverTasksRaw]);
 
   const [practiceTask, setPracticeTask] = useState<Task | null>(null);
   const [tunerOpen, setTunerOpen] = useState(false);
@@ -323,10 +328,12 @@ export default function Diary() {
                           const last = sess[sess.length - 1];
                           const left = !task.done && sess.length ? remainingSegmentIds(task.plan, sess).length : 0;
                           return (
-                            <li key={task.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-4">
+                            <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
+                              {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
+                              <div className="flex flex-col items-center gap-[12px] min-[700px]:contents">
                               {selecting ? (
                                 <Checkbox
-                                  className="mt-1 h-5 w-5"
+                                  className="my-[6px] h-5 w-5 min-[700px]:mt-1"
                                   checked={task.id !== undefined && pickedIds.includes(task.id)}
                                   aria-label={t("diary.selectTask", { title: task.title })}
                                   onCheckedChange={(on) => task.id !== undefined && togglePicked(task.id, on === true)}
@@ -339,15 +346,29 @@ export default function Diary() {
                                   // detail 0: activated from the keyboard, so the completion bar takes focus.
                                   onClick={(e) => void (task.done ? reopen(task) : complete(task, e.detail === 0))}
                                   className={cn(
-                                    "relative mt-0.5 grid h-6 w-6 shrink-0 before:absolute before:-inset-2.5 before:content-[''] place-items-center rounded-full border-2 transition-colors",
+                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:-inset-[6px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-2.5",
                                     task.done ? "border-success bg-success" : "border-muted-foreground hover:border-primary",
                                   )}
                                 >
                                   {task.done && <CompleteIcon className="h-3.5 w-3.5 text-success-foreground" strokeWidth={3} />}
                                 </button>
                               )}
+                              {!selecting && (
+                                <div className="max-[699px]:contents min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex min-[700px]:gap-1">
+                                {!task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-1 max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
+                                  <PlayIcon />
+                                </Button>}
+                                {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-3 max-[699px]:bg-secondary")}>
+                                  <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} title={t("common.edit")}><Pencil /></Link>
+                                </Button>}
+                                <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-4 max-[699px]:bg-secondary")}>
+                                  <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} title={t("diary.logResults")}><SessionIcon /></Link>
+                                </Button>
+                                </div>
+                              )}
+                              </div>
 
-                              <div className="min-w-0 max-[699px]:contents max-[699px]:[&>*]:col-start-2 max-[699px]:[&>*:nth-child(n+3)]:[grid-column:2/-1] min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
+                              <div className="flex min-w-0 flex-col gap-1 min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
                                 <div className={cn("text-left text-base font-medium leading-snug break-words", task.done && "text-muted-foreground line-through")}>
                                   {task.title}
                                 </div>
@@ -359,6 +380,7 @@ export default function Diary() {
                                   {last && sessionLabel(last.marks) && <span className="text-primary">{sessionLabel(last.marks)}</span>}
                                   {left > 0 && <span>{t("diary.remaining", { count: left })}</span>}
                                 </div>
+                                {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
                                 {task.executionNotes && <p className="line-clamp-2 text-xs italic text-muted-foreground">{task.executionNotes}</p>}
                                 {!task.done && task.itemId && <LastSessionStrip task={task} compact />}
                                 {!task.done && task.itemId && <PieceHints taskId={task.id} className="mt-2" />}
@@ -373,19 +395,6 @@ export default function Diary() {
                                 )}
                               </div>
 
-                              {!selecting && (
-                                <div className="col-start-3 row-span-2 row-start-1 -my-2.5 flex gap-1 min-[700px]:row-span-1">
-                                {!task.done && <Button variant="outline" size="icon" className="h-11 w-11" onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
-                                  <PlayIcon />
-                                </Button>}
-                                {task.done && last && <Button asChild variant="ghost" size="icon" className="h-11 w-11">
-                                  <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} title={t("common.edit")}><Pencil /></Link>
-                                </Button>}
-                                <Button asChild variant="ghost" size="icon" className="h-11 w-11">
-                                  <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} title={t("diary.logResults")}><SessionIcon /></Link>
-                                </Button>
-                                </div>
-                              )}
                             </li>
                           );
                         })}
@@ -592,8 +601,8 @@ export default function Diary() {
         <PracticeMode
           task={practiceTask}
           onClose={() => setPracticeTask(null)}
-          onFinish={({ marks, clips }) => {
-            navigate(`/log?task=${practiceTask.id}&from=practice`, { state: { prefill: { marks, clips } } });
+          onFinish={({ marks, clips, durationMs }) => {
+            navigate(`/log?task=${practiceTask.id}&from=practice`, { state: { prefill: { marks, clips, durationMs } } });
             setPracticeTask(null);
           }}
           onShowAnswers={

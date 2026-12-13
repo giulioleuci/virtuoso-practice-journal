@@ -4,10 +4,16 @@ import { z } from "zod";
 import { SUBTASK_ORDERS, TASK_IMPORTANCE, type SubtaskOrder } from "@/domain/entities/task";
 import { BPM_MIN, BPM_MAX, NOTE_VALUES } from "@/domain/constants/noteValues";
 import { TEMPO_INCREASE_BASES } from "@/domain/entities/tempoProgression";
-import { CLICK_LEVELS, METERS } from "@/domain/constants/clickLevels";
+import { PITCHES, TECHNIQUE_FAMILIES, TECHNIQUE_TYPES } from "@/domain/constants/keys";
+import { ACCENTS, CLICK_CHOICES, DROPOUT_STRENGTHS, METERS } from "@/domain/constants/clickLevels";
 
 export const noteValSchema = z.enum(NOTE_VALUES);
-const clickSchema = z.enum(CLICK_LEVELS);
+export const clickSchema = z.enum(CLICK_CHOICES);
+const barsSchema = z.number().int().min(1).max(16);
+export const dropoutSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("bars"), on: barsSchema, off: barsSchema }),
+  z.object({ kind: z.literal("random"), strength: z.enum(DROPOUT_STRENGTHS) }),
+]);
 export const bpmSchema = z.number().int().min(BPM_MIN).max(BPM_MAX);
 const ratingSchema = z.number().int().min(1).max(5);
 
@@ -55,9 +61,23 @@ export const segmentEntrySchema = z.object({
   bpm: bpmSchema.optional(),
   noteVal: noteValSchema.optional(),
   click: clickSchema.optional(),
+  minutes: z.number().int().min(1).max(180).optional(),
   layers: z.array(z.string()),
   techniques: z.array(z.number()),
 });
+
+const metronomeExtras = {
+  accents: z.array(z.enum(ACCENTS)).min(1).max(12).optional(),
+  dropout: dropoutSchema.optional(),
+  polyBeats: z.number().int().min(2).max(12).optional(),
+};
+
+export const metronomeConfigSchema = z.object({
+  beatsPerBar: z.number().int().min(1).max(12), meter: z.enum(METERS), click: clickSchema, ...metronomeExtras,
+});
+
+export const metronomePresetSchema = metronomeConfigSchema.extend({ id: z.string().min(1).max(64), name: z.string().trim().min(1).max(60), bpm: bpmSchema });
+export const presetFileSchema = z.object({ kind: z.literal("virtuoso-metronome-presets"), version: z.literal(1), presets: z.array(metronomePresetSchema).max(100) });
 
 export const segmentMarkSchema = segmentEntrySchema.extend({
   repetitions: z.array(repetitionSchema.extend({ targetCount: repetitionCountSchema.positive().optional() })).refine(repetitionList).optional(),
@@ -69,6 +89,7 @@ export const segmentMarkSchema = segmentEntrySchema.extend({
   targetNoteVal: noteValSchema.optional(),
   beatsPerBar: z.number().int().min(1).max(12).optional(),
   meter: z.enum(METERS).optional(),
+  ...metronomeExtras,
   subdivisionPulse: z.boolean().optional(),
   subdivisionClicks: z.boolean().optional(),
 });
@@ -82,6 +103,9 @@ export const oneEntryPerSection = (marks: { segmentId?: number; with?: number[] 
 /** Edits of stored sessions: historical marks may lack ratings. */
 export const sessionInputSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
+  durationMs: z.number().int().min(0).max(86_400_000).optional(),
+  improved: z.string().trim().max(2000).optional(),
+  nextFocus: z.string().trim().max(2000).optional(),
   marks: z.array(segmentMarkSchema).refine(oneEntryPerSection, "Each section appears once"),
 });
 
@@ -121,6 +145,10 @@ export const libraryKindSchema = z.enum(["piece", "study", "technique", "exercis
 export const collectionKindSchema = z.enum(["manual", "collection"]);
 const completeTempo = (v: { targetBpm?: number; noteVal?: string }) => (v.targetBpm === undefined) === (v.noteVal === undefined);
 
+export const techniqueSpecSchema = z.object({
+  family: z.enum(TECHNIQUE_FAMILIES), tonic: z.enum(PITCHES), type: z.string(), minor: z.boolean().optional(), modifiers: z.array(z.string().max(60)).max(20).optional(),
+}).superRefine((spec, ctx) => { if (!TECHNIQUE_TYPES[spec.family].includes(spec.type)) ctx.addIssue({ code: "custom", path: ["type"], message: "Unknown type for this family" }); });
+
 export const libraryItemInputSchema = z.object({
   subjectId: z.number().int().positive(),
   kind: libraryKindSchema,
@@ -132,6 +160,7 @@ export const libraryItemInputSchema = z.object({
   targetBpm: bpmSchema.optional(),
   noteVal: noteValSchema.optional(),
   techniqueIds: z.array(z.number().int().positive()).optional(),
+  technique: techniqueSpecSchema.optional(),
   tags: z.array(z.string()).optional(),
   isFavorite: z.boolean().optional(),
 }).refine(completeTempo, { path: ["targetBpm"], message: "BPM and note value must be set together" });
@@ -193,6 +222,10 @@ export type StudyGroupInput = StudyGroup;
 
 export interface StudyRoutineConfig {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
+  skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
+  skipWindow?: number;
+  /** Days back a run of skips still counts (the loud notice). */
+  skipRunDays?: number;
   name: string;
   subjectId: number;
   groups: StudyGroupInput[];

@@ -24,6 +24,11 @@ export interface Session {
   collectionId?: number;
   date: string;
   notes?: string;
+  /** Time actually spent practicing, from the practice clock or edited by hand. */
+  durationMs?: number;
+  /** What got better / what to work on next time, in the musician's words. */
+  improved?: string;
+  nextFocus?: string;
   /** One entry per studied section, or a single whole-scope entry. */
   marks: SegmentMark[];
   /** Sections of the task's plan declared not studied in this session. */
@@ -55,7 +60,7 @@ export const sessionTempoIndexes = (marks: SegmentMark[]) => ({
 /** What a session is about: the task it was opened from (`id` set) or a free choice of subject and content. */
 export type SessionTarget = Pick<import("./task").Task, "subjectId" | "linkType" | "itemId" | "collectionId" | "title" | "plan"> & { id?: number };
 
-export type SessionLogInput = Pick<Session, "date" | "notes" | "marks"> & {
+export type SessionLogInput = Pick<Session, "date" | "notes" | "marks" | "durationMs" | "improved" | "nextFocus"> & {
   helpText?: string;
   /** Section of the target item the question is about. */
   helpSegmentId?: number;

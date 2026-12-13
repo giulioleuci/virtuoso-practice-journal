@@ -16,7 +16,7 @@ export function csvCell(value: unknown): string {
 const toCsv = (columns: readonly string[], rows: Record<string, unknown>[]): string =>
   `\uFEFF${[columns.join(","), ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(","))].join("\r\n")}\r\n`;
 
-export const SESSION_COLUMNS = ["session_id", "task_id", "date", "subject_id", "subject", "content_type", "item_id", "collection_id", "title", "item_title", "collection", "not_studied_segment_ids", "notes"] as const;
+export const SESSION_COLUMNS = ["session_id", "task_id", "date", "subject_id", "subject", "content_type", "item_id", "collection_id", "title", "item_title", "collection", "not_studied_segment_ids", "notes", "duration_min", "improved", "next_focus"] as const;
 export const RESULT_COLUMNS = ["session_id", "scope", "segment_id", "segment_label", "bpm", "note_value", "confidence", "mood", "focus", "layers", "technique_ids", "bar_start", "bar_end", "target_bpm", "target_note_value"] as const;
 
 /** `sessioni.csv` (one row per session) and `risultati.csv` (one row per studied section) for sessions dated in [from, to]. */
@@ -29,6 +29,7 @@ export function practiceCsv(sessions: Session[], from?: string, to?: string): { 
       session_id: s.id, task_id: s.taskId, date: s.date, subject_id: s.subjectId, subject: s.snapshot?.subjectName,
       content_type: s.linkType, item_id: s.itemId, collection_id: s.collectionId, title: s.snapshot?.taskTitle,
       item_title: s.snapshot?.itemTitle, collection: s.snapshot?.collectionName, not_studied_segment_ids: s.notStudied, notes: s.notes,
+      duration_min: s.durationMs === undefined ? undefined : Math.round(s.durationMs / 60000), improved: s.improved, next_focus: s.nextFocus,
     }))),
     results: toCsv(RESULT_COLUMNS, picked.flatMap((s) => s.marks.map((m) => ({
       session_id: s.id, scope: m.segmentId === undefined ? "whole" : "segment", segment_id: m.segmentId, segment_label: snapshotLabel(m, s.snapshot?.segments),

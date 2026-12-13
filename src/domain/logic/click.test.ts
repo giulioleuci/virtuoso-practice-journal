@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { audible, barBeats, beatSeconds, beatSubdivisions, clickRank, stepClick } from "./click";
+import { accentAt, audible, barBeats, beatSeconds, beatSubdivisions, clickRank, countInBeats, nextAccent, stepClick } from "./click";
 
 const pattern = (level: Parameters<typeof audible>[2], bpb: number, beats = 16) => Array.from({ length: beats }, (_, b) => audible(b, bpb, level) ? 1 : 0).join("");
 it("plays the ladder patterns", () => {
@@ -31,4 +31,30 @@ it("times beats by meter: simple and compound keep the beat, irregular groups la
   expect([0, 1, 2, 3].map(beat => beatSubdivisions("3+2+2", beat))).toEqual([3, 2, 2, 3]);
   expect(barBeats("2+2+3", 4)).toBe(3);
   expect(barBeats("compound", 4)).toBe(4);
+});
+
+it("treats offbeat as full support and keeps it off the ladder", () => {
+  expect(clickRank("offbeat")).toBe(0);
+  expect(stepClick("offbeat", "up")).toBeUndefined();
+  expect(stepClick("offbeat", "down")).toBeUndefined();
+  expect(audible(1, 4, "offbeat")).toBe(false);
+});
+it("gives sixteenths, sextuplets and 3:2 one beat per BPM", () => {
+  expect(beatSeconds("sixteenths", 0, 60)).toBe(1);
+  expect(beatSeconds("sextuplets", 0, 60)).toBe(1);
+  expect(beatSeconds("3:2", 0, 60)).toBe(1);
+  expect(beatSubdivisions("sixteenths", 0)).toBe(4);
+  expect(beatSubdivisions("sextuplets", 0)).toBe(6);
+  expect(beatSeconds("2+3", 1, 60)).toBe(1.5);
+});
+it("falls back to a strong downbeat when accents do not match the bar", () => {
+  const backbeat = ["weak", "strong", "weak", "strong"] as const;
+  expect(accentAt(5, 4, backbeat)).toBe("strong");
+  expect(accentAt(0, 3, backbeat)).toBe("strong");
+  expect(accentAt(1, 3, undefined)).toBe("weak");
+});
+it("cycles accents and counts in four beats for one-beat bars", () => {
+  expect(nextAccent("weak")).toBe("mute");
+  expect(nextAccent("mute")).toBe("strong");
+  expect([countInBeats(0, 4), countInBeats(1, 1), countInBeats(2, 3)]).toEqual([0, 4, 6]);
 });

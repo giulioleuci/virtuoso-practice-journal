@@ -5,7 +5,7 @@ import { Dialog, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { BPM_MIN, BPM_MAX, COMPOUND_NOTES, SIMPLE_NOTES } from "@/domain/constants/noteValues";
-import { CLICK_LEVELS } from "@/domain/constants/clickLevels";
+import { tap } from "@/domain/logic/tapTempo";
 import { barBeats } from "@/domain/logic/click";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
@@ -13,7 +13,9 @@ import { SUBTASK_ORDERS, type SubtaskOrder, type Task } from "@/domain/entities/
 import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
-import { alignMarks, entryKey, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { SkipBadge, SkipMark } from "./SkipBadge";
+import { worstSkip } from "@/domain/logic/skipAlert";
+import { alignMarks, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "@/lib/constants";
 import { toast } from "sonner";
@@ -27,21 +29,26 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText } from "lucide-react";
+import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
 import { FloatingActions } from "@/components/shared/FloatingActions";
-import { BeatDots, BeatsMenu, MenuTrigger, MeterMenu, Pendulum } from "./Metronome";
+import { BeatDots, BeatsMenu, ClickMenu, MenuTrigger, MeterMenu, Pendulum } from "./Metronome";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMetronome } from "@/hooks/useMetronome";
+import { usePracticeClock } from "@/hooks/usePracticeClock";
+import { formatClock } from "@/lib/format";
+import { nextPhase, type BlockPhase } from "@/domain/logic/blocks";
+import { useCountdown } from "@/hooks/useCountdown";
+import { scheduleBlockEnd } from "@/lib/platform";
 
 interface Props {
   task: Task;
   onClose: () => void;
-  onFinish: (payload: { marks: SegmentMark[]; clips: AudioDraft[] }) => void;
+  onFinish: (payload: { marks: SegmentMark[]; clips: AudioDraft[]; durationMs: number }) => void;
   onShowAnswers?: () => void;
 }
 
@@ -54,6 +61,11 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const subject = usePresentationRead("subjects.one", [task.subjectId]);
   const item = usePresentationRead("library.item", [task.itemId]);
   const segments = usePresentationRead("segments.ids", [planSegmentIds(task.plan)]);
+  // Subtasks left out of earlier, otherwise practiced occurrences of this series or routine.
+  const skips = usePresentationRead("tasks.skipAlerts", [task.date])?.[task.id!];
+  const settingsSkipLevels = useProfile()?.skipLevels;
+  const skipLevels = skips?.levels ?? settingsSkipLevels;
+  const skipOf = (m: SegmentMark) => worstSkip(members(m).map((id) => skips?.subtasks?.[id]));
   const collection = usePresentationRead("collections.one", [task.collectionId]);
   const techniques = useTechniques();
   const lastMarks = usePresentationRead("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), today()]);
@@ -71,7 +83,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     const entries = draft.marks.length ? alignMarks(task.plan, draft.marks, unseeded(task.plan)) : marksFromPlan(task.plan);
     if (by === "custom") {
       const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
-      return [...entries].sort((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
+      return entries.toSorted((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
     }
     return orderSubtasks(entries, by, segments, lang, lastMarks);
   };
@@ -88,11 +100,17 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   // Each section opens on its fragments when it has some; otherwise on the tab that closes it.
   const tabFor = (i: number) => (marks[i]?.repetitions?.length ? "reps" : "outcome");
   const [tab, setTab] = useState(() => tabFor(0));
-  const go = (i: number) => { setCurrent(i); setTab(tabFor(i)); };
+  // A section chosen by hand counts in again; Task 13 passes false for automatic advances.
+  const go = (i: number, restartClick = true) => {
+    setCurrent(i); setTab(tabFor(i));
+    if (!restartClick) return;
+    if (meterOn) restart();
+    if (blocksOn) begin({ kind: "block", index: i, round: phase.kind === "done" ? 0 : phase.round });
+  };
   const [hasHint, setHasHint] = useState(false);
   const [recording, setRecording] = useState(false);
   const returnFocus = useRef(document.activeElement as HTMLElement | null);
-  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) closeOverlay(); };
+  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) { void scheduleBlockEnd(undefined, "", ""); closeOverlay(); } };
   const mark = marks[current] ?? marks[0] ?? marksFromPlan(task.plan)[0];
   const bpm = mark.bpm ?? DEFAULT_BPM;
   const noteVal = mark.noteVal;
@@ -121,7 +139,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
       if (m.bpm !== undefined) return m;
       const prev = lastMarkFor(lastMarks, m);
       // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
-      const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
+      const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, accents: m.accents ?? prev?.accents, dropout: m.dropout ?? prev?.dropout, polyBeats: m.polyBeats ?? prev?.polyBeats, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
       if (prev?.bpm !== undefined) return { ...m2, bpm: prev.bpm, noteVal: prev.noteVal ?? m.targetNoteVal ?? "quarter" };
       if (m.targetBpm) return { ...m2, bpm: Math.max(30, Math.round(m.targetBpm / 2)), noteVal: m.targetNoteVal ?? "quarter" };
       return { ...m2, bpm: DEFAULT_BPM, noteVal: m.targetNoteVal ?? "quarter" };
@@ -137,16 +155,73 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const profile = useProfile();
   const subdivisionPulse = mark.subdivisionPulse ?? profile?.metronomeSubdivisionPulse ?? false;
   const subdivisionClicks = mark.subdivisionClicks ?? profile?.metronomeSubdivisionClicks ?? false;
-  const { on: meterOn, pulse, toggle } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks });
+  const { on: meterOn, pulse, count, toggle, restart, cue } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: mark.accents, dropout: mark.dropout, polyBeats: mark.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
+  const lastSession = usePresentationRead("sessions.lastForTask", [task.id, task.itemId, today()]);
+  const taps = useRef<number[]>([]);
+  const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) setBpm(r.bpm); };
   // Without a click nothing sounds, so a running metronome stops when the level goes silent.
   const pick = (patch: Partial<SegmentMark>) => { if (patch.click === "none" && meterOn) toggle(); patchMark(patch); };
+
+  // Practice clock: counts only while visible and not paused; saved with the draft every 15 s so a reload resumes it.
+  const [paused, setPaused] = useState(false);
+  const elapsed = usePracticeClock(draft.durationMs ?? 0, paused);
+  const elapsedRef = useRef(elapsed);
+  elapsedRef.current = elapsed;
+  const slot = Math.floor(elapsed / 15000);
+  useEffect(() => { update({ durationMs: elapsedRef.current }); }, [slot, update]);
+
+  // Timed blocks: subtasks with minutes run one after another; rounds, breaks and the end cue belong to this practice session only.
+  const blocksOn = marks.some((m) => m.minutes);
+  const [phase, setPhase] = useState<BlockPhase>({ kind: "block", index: 0, round: 0 });
+  const [rounds, setRounds] = useState(1);
+  const [breakMinutes, setBreakMinutes] = useState(0);
+  const [endAt, setEndAt] = useState<number>();
+  const [frozenMs, setFrozenMs] = useState<number>();
+  const [pendingAdvance, setPendingAdvance] = useState<BlockPhase>();
+  const begin = (p: BlockPhase) => {
+    setPhase(p); setPendingAdvance(undefined);
+    const minutes = p.kind === "block" ? marks[p.index]?.minutes : p.kind === "break" ? breakMinutes : undefined;
+    const ms = minutes ? minutes * 60000 : undefined;
+    setEndAt(ms && !paused ? Date.now() + ms : undefined);
+    setFrozenMs(ms && paused ? ms : undefined);
+  };
+  const advance = (p: BlockPhase) => { go(p.kind === "done" ? current : p.index, false); begin(p); };
+  const endPhase = () => {
+    cue();
+    const next = nextPhase(phase, marks.length, rounds, breakMinutes);
+    setEndAt(undefined);
+    if (next.kind === "done") { setPhase(next); toast(t("practice.blocksDone")); return; }
+    if (next.kind === "break") { if (meterOn) toggle(); return begin(next); }
+    // The next section waits for the downbeat so the click is never cut mid-bar.
+    if (meterOn) setPendingAdvance(next); else advance(next);
+  };
+  const countdown = useCountdown(endAt, endPhase);
+  const remaining = frozenMs ?? countdown;
+  const started = useRef(false);
+  useEffect(() => { if (!started.current && blocksOn) { started.current = true; begin(phase); } });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pendingAdvance && (!meterOn || (pulse > 0 && (pulse - 1) % beatsPerBar === 0))) advance(pendingAdvance); }, [pendingAdvance, pulse, meterOn]);
+  // Hidden mid-block, the phone notifies when it ends; back in view the notification is no longer needed.
+  useEffect(() => {
+    if (endAt === undefined) return;
+    const onVisibility = () => void scheduleBlockEnd(document.visibilityState === "hidden" ? new Date(endAt) : undefined, t("practice.blockEndTitle"), t("practice.blockEndBody", { section: segmentOf(marks[(current + 1) % marks.length]) ?? "" }));
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  });
+  const togglePause = () => {
+    if (!paused && endAt !== undefined) { setFrozenMs(Math.max(0, endAt - Date.now())); setEndAt(undefined); }
+    if (paused && frozenMs !== undefined) { setEndAt(Date.now() + frozenMs); setFrozenMs(undefined); }
+    setPaused(!paused);
+  };
+  const chipTime = remaining === undefined ? formatClock(elapsed) : phase.kind === "break" ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
 
   // Read-through without the click: the ratings go on, the metronome tempo is left out of the log.
   const [skipTempo, setSkipTempo] = useState(false);
   const finish = () => {
     if (recording) return;
-    update({ marks, clips });
-    onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips });
+    void scheduleBlockEnd(undefined, "", "");
+    update({ marks, clips, durationMs: elapsed });
+    onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips, durationMs: elapsed });
   };
 
 
@@ -163,7 +238,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     <DialogPortal>
     <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background" />
     <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-background animate-fade-in motion-reduce:animate-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-4 pb-28 pt-3 min-[700px]:px-9 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
+      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
         <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
         {storageFailed && <p role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</p>}
 
@@ -184,6 +259,10 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             </div>
           </details>
           <div className="flex shrink-0">
+            <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums" aria-pressed={paused}
+              aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time: chipTime })} onClick={togglePause}>
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{chipTime}
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={t("common.more")}><MoreVertical /></Button>
@@ -193,6 +272,17 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
                 {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
                 <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
+                {blocksOn && <>
+                  <DropdownMenuSeparator />
+                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.rounds")}</p>
+                  <DropdownMenuRadioGroup aria-label={t("practice.rounds")} value={String(rounds)} onValueChange={(v) => setRounds(Number(v))}>
+                    {[1, 2, 3, 4].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.breaks")}</p>
+                  <DropdownMenuRadioGroup aria-label={t("practice.breaks")} value={String(breakMinutes)} onValueChange={(v) => setBreakMinutes(Number(v))}>
+                    {[0, 1, 2, 5].map((n) => <DropdownMenuRadioItem key={n} value={String(n)}>{n ? t("practice.breakMinutes", { count: n }) : t("practice.noBreak")}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </>}
                 {marks.length > 1 && <>
                   <DropdownMenuSeparator />
                   <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("tasks.subtaskOrder")}</p>
@@ -207,21 +297,25 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         </div>
 
         <PieceHints taskId={task.id} className="" onApplied={() => go(0)} />
+        {lastSession?.nextFocus && <p className="line-clamp-2 text-xs text-muted-foreground"><span>{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
 
         {(marks.length > 1 || !!sectionName) && (
-          <ol className="-mx-4 flex flex-nowrap gap-x-4 overflow-x-auto px-4 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
+          <ol className="-mx-3 flex flex-nowrap gap-x-4 overflow-x-auto px-3 text-xs min-[700px]:mx-0 min-[700px]:px-0 text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
             {marks.map((m, i) => (
               <li key={entryKey(m)} className="shrink-0">
                 <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
                   <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</span>
+                  {skipOf(m) && i !== current && <SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} />}
                 </button>
               </li>
             ))}
           </ol>
         )}
 
+        {skipOf(mark) && <SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} />}
+
         <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
-        <section className="grid min-w-0 gap-2.5 rounded-lg bg-card p-3.5 shadow-soft min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
+        <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
@@ -253,20 +347,23 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex gap-1">
                 {[-5, -1].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
                 ))}
               </div>
-              <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[3.25rem] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{bpm}</p>
+              <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[min(3.25rem,12vw)] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
               <div className="flex gap-1">
                 {[1, 5].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
                 ))}
               </div>
             </div>
             <Slider value={[bpm]} min={BPM_MIN} max={BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
-            <div className="grid grid-cols-[auto_6rem_minmax(0,1fr)] items-end gap-2">
-              <BeatDots on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} />
-              <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
+            <BeatDots on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={mark.accents} onAccents={(accents) => patchMark({ accents })} polyBeats={mark.polyBeats} />
+            <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-end gap-2">
+              <button type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 flex-col items-center gap-0.5 rounded-sm hover:bg-secondary/40">
+                <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
+                <span className="text-[0.6875rem] text-muted-foreground">{t("metronome.tap")}</span>
+              </button>
               <p className="flex min-w-0 flex-col items-end self-center font-numeric text-xs tabular-nums text-muted-foreground">
                 {!!mark.targetBpm && <span>{t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}</span>}
                 <span className="flex flex-wrap justify-end gap-x-3">
@@ -279,8 +376,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 
             {/* Meter: four compact menus, each showing its current choice; subdivision aids live inside the subdivision menu. */}
             <div className="grid grid-cols-4 gap-1 border-t border-border pt-2">
-              <BeatsMenu value={beatsPerBar} onChange={(n) => patchMark({ beatsPerBar: n })} disabled={meter.includes("+")} />
-              <MeterMenu meter={meter} onMeter={(m) => patchMark({ meter: m })} pulse={subdivisionPulse} onPulse={(v) => patchMark({ subdivisionPulse: v })} clicks={subdivisionClicks} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
+              <BeatsMenu value={beatsPerBar} onChange={(n) => patchMark({ beatsPerBar: n, accents: undefined })} disabled={meter.includes("+")} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} poly={mark.polyBeats} onPoly={(polyBeats) => patchMark({ polyBeats })} />
+              <MeterMenu meter={meter} onMeter={(m) => patchMark({ meter: m, accents: undefined })} pulse={subdivisionPulse} onPulse={(v) => patchMark({ subdivisionPulse: v })} clicks={subdivisionClicks} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <MenuTrigger label={t("practice.noteLabel")} value={NOTE_GLYPH[noteVal ?? "quarter"]} valueClassName="text-base leading-none" aria-label={`${t("practice.noteLabel")}: ${t(`note.${noteVal ?? "quarter"}`)}`} />
@@ -293,16 +390,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <MenuTrigger label={t("practice.clickLevel")} value={t(`click.${click}`)} aria-label={`${t("practice.clickLevel")}: ${t(`click.${click}`)}`} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
-                  <DropdownMenuRadioGroup value={click} onValueChange={(v) => pick({ click: v as SegmentMark["click"] })}>
-                    {CLICK_LEVELS.filter((l) => l !== "1-3" || beatsPerBar === 4 || click === "1-3").map((l) => <DropdownMenuRadioItem key={l} value={l}>{t(`click.${l}`)}</DropdownMenuRadioItem>)}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ClickMenu value={click} onChange={(level) => pick({ click: level })} beatsPerBar={beatsPerBar} dropout={mark.dropout} onDropout={(dropout) => pick({ dropout })} />
             </div>
           </>}
         </section>
@@ -334,7 +422,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         </div>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
-        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal short-landscape:static short-landscape:mt-4">
+        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal max-[699px]:[&>button:last-child]:grow-[1.6] short-landscape:static short-landscape:mt-4">
           <Button variant="ghost" onClick={onClose}>{t("draft.leave")}</Button>
           <Button disabled={recording} onClick={finish}>{t("practice.finishLog")}</Button>
         </FloatingActions>

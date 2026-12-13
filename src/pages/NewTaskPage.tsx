@@ -1,3 +1,6 @@
+import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
+import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
+import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
@@ -135,6 +138,8 @@ export default function NewTaskPage() {
 
   // Problems are listed only after a save attempt, then focused so the musician sees what is missing.
   const [tempoRule,setTempoRule] = useState<TempoProgressionRule>();
+  const [skip,setSkip] = useState<SkipSettings>({});
+  const skipFallback = useSkipFallback();
   const [tempoValid,setTempoValid] = useState(true);
   const [saving,setSaving] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -165,6 +170,7 @@ export default function NewTaskPage() {
         recurrence,
         ...(recurrence && { subtaskOrder }),
         tempoRule: recurrence ? tempoRule : undefined,
+        ...(recurrence && skip),
       });
       if (prefill?.assignmentId) {
         await lessonsService.linkTask(prefill.assignmentId, firstId);
@@ -242,6 +248,7 @@ export default function NewTaskPage() {
         </div>
 
         {rec.enabled && <TempoProgressionFields value={tempoRule} onChange={setTempoRule} onValidityChange={setTempoValid} disabled={saving} />}
+        {rec.enabled && <SkipLevelsFields inherit value={skip} onChange={setSkip} fallback={skipFallback} />}
         <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />
 
         <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">

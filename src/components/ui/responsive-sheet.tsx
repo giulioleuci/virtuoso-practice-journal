@@ -32,18 +32,18 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, footer
           className={cn("max-h-[92dvh] p-0 flex flex-col", className)}
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <DrawerHeader className="text-left px-5 pt-4 pb-2">
+          <DrawerHeader className="text-left px-4 pt-3 pb-2 min-[700px]:px-5">
             <DrawerTitle className="font-serif text-2xl">{title}</DrawerTitle>
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
           <div
-            className={cn("min-h-0 flex-1 overflow-y-auto px-5 pb-4 space-y-4", !footer && "pb-[calc(1rem+env(safe-area-inset-bottom))]")}
+            className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4 space-y-4 min-[700px]:px-5", !footer && "pb-[calc(1rem+env(safe-area-inset-bottom))]")}
             style={{ paddingBottom: keyboardInset ? keyboardInset + 16 : undefined }}
           >
             {children}
           </div>
           {footer && (
-            <DrawerFooter className="px-5 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border">
+            <DrawerFooter className="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border min-[700px]:px-5">
               {footer}
             </DrawerFooter>
           )}

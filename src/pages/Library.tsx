@@ -87,7 +87,7 @@ export default function Library() {
         (i) => [i.title, i.composer, i.catalog, i.notes, ...(i.tags ?? [])].filter(Boolean).join(" ").toLowerCase().includes(q)
       );
     }
-    return [...arr].sort((a, b) => {
+    return arr.toSorted((a, b) => {
       if (repertoireFirst && !!a.inRepertoire !== !!b.inRepertoire) return a.inRepertoire ? -1 : 1;
       if (favoritesFirst && !!a.isFavorite !== !!b.isFavorite) return a.isFavorite ? -1 : 1;
       if (sortBy === "titleDesc") return b.title.localeCompare(a.title, lang);
@@ -232,7 +232,7 @@ export default function Library() {
     }
 
     if (groupByCollection) {
-      const cols = (allCollections ?? []).slice().sort((a, b) => a.name.localeCompare(b.name));
+      const cols = (allCollections ?? []).toSorted((a, b) => a.name.localeCompare(b.name));
       const links = allCollectionLinks ?? [];
       const filteredIds = new Set(filteredItems.map((i) => i.id));
       const inAnyCollection = new Set<number>();

@@ -257,7 +257,7 @@ function SubjectGroup({
         <Input
           value={customValue}
           onChange={(e) => setCustomValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onAdd(); } }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onAdd(); } }}
           placeholder={customPlaceholder}
           className="border-0 bg-transparent focus-visible:ring-0 min-w-0"
         />

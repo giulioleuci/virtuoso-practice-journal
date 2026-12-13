@@ -41,6 +41,19 @@ describe("practice mode data recall", () => {
     expect(screen.getByText(/^Target /)).toHaveTextContent("100");
   });
 
+  it("resumes a section's accents from its last session", async () => {
+    await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, beatsPerBar: 2, accents: ["medium", "weak"], confidence: 4 }], createdAt: 1 });
+    open();
+    expect(await screen.findByRole("button", { name: "Beat 1: Medium" })).toBeInTheDocument();
+  });
+
+  it("reminds what the last session planned to work on next", async () => {
+    await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, confidence: 4 }], nextFocus: "slow the trill", createdAt: 1 });
+    open();
+    expect(await screen.findByText("slow the trill")).toBeInTheDocument();
+    expect(screen.getByText(t("reflection.lastNextFocus"), { exact: false })).toBeInTheDocument();
+  });
+
   it("recalls the last session of the task: tempo, note value and the Last label", async () => {
     await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ ...entry, bpm: 76, noteVal: "eighth", confidence: 4 }], createdAt: 1 });
     open();
@@ -112,7 +125,7 @@ describe("practice mode data recall", () => {
     open(baseTask, finish);
     await waitFor(() => expect(tempo()).toMatch(/72$/));
     fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
-    expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: 72, noteVal: "quarter", confidence: 5, mood: 4 })], clips: [] });
+    expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: 72, noteVal: "quarter", confidence: 5, mood: 4 })], clips: [], durationMs: expect.any(Number) });
   });
 
   it("seeds a restored draft whose tempo was never set, but keeps its ratings", async () => {
@@ -122,7 +135,7 @@ describe("practice mode data recall", () => {
     open(baseTask, finish);
     await waitFor(() => expect(tempo()).toMatch(/76$/));
     fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
-    expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: 76, confidence: 2 })], clips: [] });
+    expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: 76, confidence: 2 })], clips: [], durationMs: expect.any(Number) });
   });
 
   it("leaves the tempo out of the log when the tempo toggle is on, and in the draft otherwise", async () => {
@@ -134,7 +147,7 @@ describe("practice mode data recall", () => {
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: t("practice.skipTempo") }));
     expect(await screen.findByRole("button", { name: t("practice.skipTempo") })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
-    expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: undefined, noteVal: undefined, confidence: 3 })], clips: [] });
+    expect(finish).toHaveBeenCalledWith({ marks: [expect.objectContaining({ bpm: undefined, noteVal: undefined, confidence: 3 })], clips: [], durationMs: expect.any(Number) });
     expect(JSON.parse(localStorage.getItem(draftKey)!).marks[0].bpm).toBe(72);
   });
 

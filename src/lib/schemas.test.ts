@@ -128,3 +128,12 @@ it("keeps click level and beats per bar on marks", () => {
   const validState = { id: 1, owner: { kind: "routine", id: 1 }, context: { itemId: 1, layers: [], techniques: [] }, contextKey: "k", tempo: { bpm: 60, noteVal: "quarter" }, cycle: 1, startedAt: 1, ruleRevision: 1 };
   expect(tempoProgressionSchema.parse({ ...validState, click: "none" }).click).toBe("none");
 });
+
+it("accepts metronome accents, silent bars and a second voice on a mark, and rejects bad ones", () => {
+  const base = { layers: [], techniques: [] };
+  const ok = { ...base, accents: ["strong", "mute"], dropout: { kind: "bars", on: 2, off: 2 }, polyBeats: 3 };
+  expect(segmentMarkSchema.parse(ok)).toEqual(ok);
+  expect(segmentMarkSchema.safeParse({ ...base, accents: ["loud"] }).success).toBe(false);
+  expect(segmentMarkSchema.safeParse({ ...base, dropout: { kind: "bars", on: 0, off: 1 } }).success).toBe(false);
+  expect(segmentMarkSchema.safeParse({ ...base, polyBeats: 1 }).success).toBe(false);
+});
