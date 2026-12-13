@@ -51,6 +51,7 @@ export interface StudyRoutine {
   avoidBackToBack?: boolean;
   /** Own thresholds for the skipped-task notice; absent = Settings. */
   skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
+  skipWindow?: number;
   startDate: string;
   /** Last date (inclusive) whose tasks are written to the DB. */
   materializedUntil?: string;

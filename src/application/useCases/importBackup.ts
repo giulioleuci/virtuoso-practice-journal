@@ -18,6 +18,7 @@ const SUPPORTED_VERSIONS = [4, 5, 6];
 const id = z.number().int().positive();
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const skipLevels = z.tuple([z.number().int().min(1), z.number().int().min(1), z.number().int().min(1)]).optional();
+const skipWindow = z.number().int().min(0).max(99).optional();
 const row = z.object({ id, createdAt: z.number(), deletedAt: z.number().optional() }).passthrough();
 const backupSchema = z.object({ version: z.number().optional(), exportedAt: z.number().optional(), data: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) });
 const snapshotSegment = z.object({ id: z.string().regex(/^\d+$/), label: z.string(), barStart: z.number().int().nonnegative().optional(), barEnd: z.number().int().nonnegative().optional() })
@@ -53,7 +54,7 @@ export class ImportBackupUseCase {
         ids.add(key);
       }
     }
-    for (const value of data.profile ?? []) z.object({ metronomePresets: z.array(metronomePresetSchema).optional(), skipLevels }).passthrough().parse(value);
+    for (const value of data.profile ?? []) z.object({ metronomePresets: z.array(metronomePresetSchema).optional(), skipLevels, skipWindow }).passthrough().parse(value);
     const subjects = (data.subjects ?? []).map(value => {
       const subject = row.extend({ name: z.string().min(1), type: z.enum(["instrument", "theory", "composition", "other"]), layers: z.array(z.string()).optional(), practiceModifiers: practiceModifiersSchema.optional() }).parse(value);
       if (subject.type === "theory" && (subject.layers === undefined || (parsed.version === 4 && !subject.layers.length))) subject.layers = [...THEORY_LAYERS];
@@ -68,10 +69,10 @@ export class ImportBackupUseCase {
     const segments = (data.segments ?? []).map(value => ({ ...row.extend({ itemId: id }).parse(value), ...segmentInputSchema.parse(value) }));
     const collections = (data.collections ?? []).map(value => ({ ...row.extend({ updatedAt: z.number() }).parse(value), ...collectionInputSchema.parse(value) }));
     const links = (data.collectionItems ?? []).map(value => ({ ...row.extend({ collectionId: id, itemId: id, position: z.number().int().nonnegative() }).parse(value), ...collectionLinkInputSchema.parse(value) }));
-    const tasks = (data.tasks ?? []).map(value => ({ ...row.extend({ skipLevels, done: z.boolean(), seriesRepetitions: sectionRepetitionsSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional(), studyRoutineId: id.optional(), recurrenceTaskId: id.optional(), recurrence: z.object({ kind: z.enum(["weekdays", "interval"]), startDate: day }).passthrough().optional() }).parse(value), ...taskInputSchema.parse(value) }));
+    const tasks = (data.tasks ?? []).map(value => ({ ...row.extend({ skipLevels, skipWindow, done: z.boolean(), seriesRepetitions: sectionRepetitionsSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional(), studyRoutineId: id.optional(), recurrenceTaskId: id.optional(), recurrence: z.object({ kind: z.enum(["weekdays", "interval"]), startDate: day }).passthrough().optional() }).parse(value), ...taskInputSchema.parse(value) }));
     const sessions = (data.sessions ?? []).map(value => { const session = sessionRow.parse(value); return { ...session, ...sessionTempoIndexes(session.marks as SegmentMark[]) }; });
     const states = (data.tempoProgressions ?? []).map(value => tempoProgressionSchema.parse(value) as TempoProgression);
-    const routines = (data.studyRoutines ?? []).map(value => row.extend({ skipLevels, subjectId: id, groups: z.array(studyGroupSchema), subtaskOrder: subtaskOrderSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional() }).parse(value));
+    const routines = (data.studyRoutines ?? []).map(value => row.extend({ skipLevels, skipWindow, subjectId: id, groups: z.array(studyGroupSchema), subtaskOrder: subtaskOrderSchema.optional(), tempoRule: tempoRuleSchema.optional(), tempoRuleRevision: id.optional() }).parse(value));
     const events = (data.performances ?? []).map(value => row.extend({ name: z.string().trim().min(1), kind: z.enum(["concert", "exam", "audition"]), subjectId: id.optional(), date: day }).parse(value));
     const programs = (data.performanceItems ?? []).map(value => row.extend({ eventId: id, itemId: id }).parse(value));
     const recordings = z.array(recordingRow).parse(data.recordings ?? []);
@@ -170,7 +171,7 @@ export class ImportBackupUseCase {
     for (const task of tasks) {
       for (const entry of task.plan) if (entry.progression) {
         const state = stateById.get(entry.progression.id);
-        requireReference(!!state && belongsToOwner(task as Task,state.owner), "progression task owner");
+        requireReference(!!state && belongsToOwner(task as unknown as Task,state.owner), "progression task owner");
       }
       if (task.tempoRule) requireReference(!!task.recurrence && task.recurrenceTaskId === undefined && task.tempoRuleRevision !== undefined, "rule on recurrence root");
       if (task.recurrenceTaskId !== undefined) requireReference(tasks.some(t => t.id === task.recurrenceTaskId && !!t.recurrence && t.recurrenceTaskId === undefined), "recurrence root");

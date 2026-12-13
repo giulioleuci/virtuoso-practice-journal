@@ -13,7 +13,9 @@ import { SUBTASK_ORDERS, type SubtaskOrder, type Task } from "@/domain/entities/
 import type { AudioDraft } from "@/domain/entities/audio";
 import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
-import { alignMarks, entryKey, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { SkipBadge, SkipMark } from "./SkipBadge";
+import { worstSkip } from "@/domain/logic/skipAlert";
+import { alignMarks, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "@/lib/constants";
 import { toast } from "sonner";
@@ -59,6 +61,11 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const subject = usePresentationRead("subjects.one", [task.subjectId]);
   const item = usePresentationRead("library.item", [task.itemId]);
   const segments = usePresentationRead("segments.ids", [planSegmentIds(task.plan)]);
+  // Subtasks left out of earlier, otherwise practiced occurrences of this series or routine.
+  const skips = usePresentationRead("tasks.skipAlerts", [task.date])?.[task.id!];
+  const settingsSkipLevels = useProfile()?.skipLevels;
+  const skipLevels = skips?.levels ?? settingsSkipLevels;
+  const skipOf = (m: SegmentMark) => worstSkip(members(m).map((id) => skips?.subtasks?.[id]));
   const collection = usePresentationRead("collections.one", [task.collectionId]);
   const techniques = useTechniques();
   const lastMarks = usePresentationRead("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), today()]);
@@ -298,11 +305,14 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
               <li key={entryKey(m)} className="shrink-0">
                 <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
                   <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</span>
+                  {skipOf(m) && i !== current && <SkipMark alert={skipOf(m)!} levels={skipLevels} />}
                 </button>
               </li>
             ))}
           </ol>
         )}
+
+        {skipOf(mark) && <SkipBadge alert={skipOf(mark)!} levels={skipLevels} />}
 
         <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
         <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>

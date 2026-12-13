@@ -37,6 +37,7 @@ export interface Task {
   skipped?: boolean;
   /** Recurrence root only: this series' own thresholds for the skipped-task notice. */
   skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
+  skipWindow?: number;
   executionNotes?: string;
   recurrenceTaskId?: number;
   recurrence?: TaskRecurrence;

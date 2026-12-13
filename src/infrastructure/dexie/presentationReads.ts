@@ -1,5 +1,6 @@
 import { latestMarks } from "@/domain/logic/plan";
-import { skipAlert, type SkipAlert } from "@/domain/logic/skipAlert";
+import { addDays, dayKey, parseDayKey } from "@/lib/date";
+import { DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, subtaskSkips, type SkipAlert } from "@/domain/logic/skipAlert";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
 import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
@@ -63,7 +64,7 @@ const reads = {
   "tasks.ignored": async (from?: string, to?: string) => from && to
     ? db.tasks.where("date").between(from, to, true, false).filter((task) => active(task) && !!task.skipped && !task.done).toArray()
     : [],
-  /** Per task of `date`: how many earlier occurrences of its series (same title) went unexecuted in a row. */
+  /** Per task of `date`: earlier occurrences of its series (same title) that went unexecuted: the run right before today, and those within the look-back window. */
   "tasks.skipAlerts": async (date?: string) => {
     const out: Record<number, SkipAlert> = {};
     if (!date) return out;
@@ -76,10 +77,16 @@ const reads = {
       const sessions = earlier.length ? await db.sessions.where("taskId").anyOf(earlier.map((row) => row.id!)).toArray() : [];
       const byTask: Record<number, Session[]> = {};
       for (const session of sessions) (byTask[session.taskId!] ??= []).push(session);
-      const alert = skipAlert(earlier, byTask);
-      if (!alert) continue;
       const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : root !== undefined ? await db.tasks.get(root) : undefined;
-      out[task.id!] = { ...alert, levels: own?.skipLevels };
+      const days = own?.skipWindow ?? (await db.profile.get("me"))?.skipWindow ?? DEFAULT_SKIP_WINDOW;
+      const streak = skipAlert(earlier, byTask);
+      const since = days > 0 ? dayKey(addDays(parseDayKey(date), -days)) : undefined;
+      const recent = since ? recentSkips(earlier, byTask, since) : undefined;
+      const subtasks: Record<number, SkipAlert> = {};
+      for (const [id, run] of Object.entries(subtaskSkips(earlier, byTask, since)))
+        if (run.streak || run.recent) subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
+      if (!streak && !recent && !Object.keys(subtasks).length) continue;
+      out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks };
     }
     return out;
   },
