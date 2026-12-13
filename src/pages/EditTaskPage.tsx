@@ -1,9 +1,11 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
+import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
+import { DEFAULT_SKIP_LEVELS, type SkipLevels } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
 import { useMemo, useState } from "react";
-import { useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
+import { useItem, useProfile, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useParams } from "react-router-dom";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { entryKey, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
@@ -51,6 +53,9 @@ function EditTaskForm({ task }: { task: Task }) {
 
   const root = useTask(task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined));
   const [tempoRule,setTempoRule] = useState<TempoProgressionRule | undefined>(task.tempoRule);
+  const [skipLevels,setSkipLevels] = useState<SkipLevels | undefined>();
+  const [skipChanged,setSkipChanged] = useState(false);
+  const globalSkipLevels = useProfile()?.skipLevels ?? DEFAULT_SKIP_LEVELS;
   const [planChanged,setPlanChanged] = useState(false);
   const [repeatInSeries, setRepeatInSeries] = useState(false);
   const [reordered, setReordered] = useState(false);
@@ -107,11 +112,13 @@ function EditTaskForm({ task }: { task: Task }) {
       itemId !== task.itemId || collectionId !== task.collectionId ||
       JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan)) || executionNotes.trim() !== (task.executionNotes ?? "") || importance !== (task.importance ?? "medium");
     const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
-    await tasksService.update(task.id, (tempoChanged || seriesOrder !== undefined) && !manualChanged && !(canRepeatInSeries && repeatInSeries) ? {
+    await tasksService.update(task.id, (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged && !(canRepeatInSeries && repeatInSeries) ? {
       ...(tempoChanged && { tempoRule }),
+      ...(skipChanged && { skipLevels }),
       ...(seriesOrder && { subtaskOrder: seriesOrder }),
     } : {
       ...(tempoChanged ? { tempoRule } : {}),
+      ...(skipChanged ? { skipLevels } : {}),
       ...(seriesOrder && { subtaskOrder: seriesOrder }),
       subjectId,
       linkType,
@@ -199,6 +206,7 @@ function EditTaskForm({ task }: { task: Task }) {
         {(task.recurrence || task.recurrenceTaskId) && root && <>
           <p className="mt-6 text-sm text-muted-foreground">{t("tempo.seriesRule")}</p>
           <TempoProgressionFields key={root.id} value={tempoChanged ? tempoRule : root.tempoRule} onChange={value => { setTempoChanged(true); setTempoRule(value); }} onValidityChange={setTempoValid} disabled={saving} />
+          <SkipLevelsFields inherit value={skipChanged ? skipLevels : root.skipLevels} onChange={value => { setSkipChanged(true); setSkipLevels(value); }} fallback={globalSkipLevels} />
         </>}
         {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
         <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />

@@ -23,6 +23,7 @@ import { PracticeMode } from "@/components/diary/PracticeMode";
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { Tuner } from "@/components/diary/Tuner";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
+import { SkipBadge } from "@/components/diary/SkipBadge";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
@@ -59,6 +60,7 @@ export default function Diary() {
 
   const diary = usePresentationRead("tasks.diaryDate", [date]);
   const { tasks, sessionsByTask } = diary ?? { tasks: undefined, sessionsByTask: {} };
+  const skipAlerts = usePresentationRead("tasks.skipAlerts", [date]);
   // Same rule as the nav badge and Lessons: homework whose tasks were all deleted is pending again.
   const pendingCount = assignmentsToPlan(useAssignments(), useActiveTasks()).length;
 
@@ -359,6 +361,7 @@ export default function Diary() {
                                   {last && sessionLabel(last.marks) && <span className="text-primary">{sessionLabel(last.marks)}</span>}
                                   {left > 0 && <span>{t("diary.remaining", { count: left })}</span>}
                                 </div>
+                                {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
                                 {task.executionNotes && <p className="line-clamp-2 text-xs italic text-muted-foreground">{task.executionNotes}</p>}
                                 {!task.done && task.itemId && <LastSessionStrip task={task} compact />}
                                 {!task.done && task.itemId && <PieceHints taskId={task.id} className="mt-2" />}

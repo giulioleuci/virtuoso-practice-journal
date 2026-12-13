@@ -41,6 +41,8 @@ export interface Profile {
   missedAlertAfter?: number;
   lateRecoveryDays: number;
   carryoverDays?: number;
+  /** Skipped occurrences in a row that raise the notice to level 1, 2 and 3; absent = 1, 3, 5. */
+  skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
   graceDay: boolean;
   groupByPhase: boolean;
   hideHeroQuote?: boolean;

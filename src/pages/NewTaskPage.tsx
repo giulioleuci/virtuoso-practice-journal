@@ -1,8 +1,10 @@
+import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
+import { DEFAULT_SKIP_LEVELS, type SkipLevels } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
 import { useEffect, useMemo, useState } from "react";
-import { useCollection, useItem, useLessons, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
+import { useCollection, useItem, useLessons, useProfile, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
 import { useLocation } from "react-router-dom";
 import type { SubtaskOrder, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { nextLessonDate } from "@/lib/domain/lessonSchedule";
@@ -135,6 +137,8 @@ export default function NewTaskPage() {
 
   // Problems are listed only after a save attempt, then focused so the musician sees what is missing.
   const [tempoRule,setTempoRule] = useState<TempoProgressionRule>();
+  const [skipLevels,setSkipLevels] = useState<SkipLevels>();
+  const globalSkipLevels = useProfile()?.skipLevels ?? DEFAULT_SKIP_LEVELS;
   const [tempoValid,setTempoValid] = useState(true);
   const [saving,setSaving] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -165,6 +169,7 @@ export default function NewTaskPage() {
         recurrence,
         ...(recurrence && { subtaskOrder }),
         tempoRule: recurrence ? tempoRule : undefined,
+        skipLevels: recurrence ? skipLevels : undefined,
       });
       if (prefill?.assignmentId) {
         await lessonsService.linkTask(prefill.assignmentId, firstId);
@@ -242,6 +247,7 @@ export default function NewTaskPage() {
         </div>
 
         {rec.enabled && <TempoProgressionFields value={tempoRule} onChange={setTempoRule} onValidityChange={setTempoValid} disabled={saving} />}
+        {rec.enabled && <SkipLevelsFields inherit value={skipLevels} onChange={setSkipLevels} fallback={globalSkipLevels} />}
         <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />
 
         <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">

@@ -19,7 +19,7 @@ const items: LibraryItem[] = [
 ];
 vi.mock("@/presentation/hooks/useEntities", () => ({
   useLibraryByKind: () => mocks.library ?? items,
-  useLibrary: () => items,
+  useLibrary: () => items, useProfile: () => undefined,
   useHelpRequests: () => [], useQuestionSections: () => new Map(), useSegmentsByItem: () => [], useTechniques: () => [{ id: 9, name: "Arpeggi" }], useSegments: () => mocks.segments,
   useSubjects: () => [{ id: 1, name: "Piano", type: "instrument" }],
   useCollections: () => mocks.collections,
