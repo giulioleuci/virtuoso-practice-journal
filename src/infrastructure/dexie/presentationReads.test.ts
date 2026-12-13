@@ -92,5 +92,14 @@ describe("dexie presentation reads", () => {
       await db.tasks.clear();
       expect(await series({ "2026-12-11": false, "2026-12-12": true, "2026-12-13": false }, "2026-12-13", { skipWindow: 0 })).toBeUndefined();
     });
+    it("notes a subtask left out of a practiced occurrence, per section", async () => {
+      const plan = [1, 2].map((segmentId) => ({ segmentId, layers: [], techniques: [] }));
+      const base = { subjectId: 1, title: "Sonata", plan, createdAt: 1 };
+      const rootId = await db.tasks.add({ ...base, date: "2026-12-12", done: false, recurrence: { kind: "interval", startDate: "2026-12-12", everyDays: 1 } } as never) as number;
+      const todayId = await db.tasks.add({ ...base, date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
+      await db.sessions.add({ taskId: rootId, date: "2026-12-12", marks: [{ segmentId: 1, layers: [], techniques: [] }], createdAt: 1 } as never);
+      const alert = (await presentationReads.read("tasks.skipAlerts", ["2026-12-13"]))[todayId];
+      expect(alert.subtasks).toEqual({ 2: expect.objectContaining({ count: 1, partial: 0, recent: { count: 1, partial: 0 } }) });
+    });
   });
 });

@@ -16,7 +16,11 @@ export interface SkipRun { count: number; partial: number }
  * Notice for today's task. `count`/`partial`: the run of occurrences, newest first, that went unexecuted right before today's (0 if none).
  * `recent`: every unexecuted occurrence within the last `days` days, even before an executed one.
  */
-export interface SkipAlert extends SkipRun { levels?: SkipLevels; recent?: SkipRun; days?: number }
+export interface SkipAlert extends SkipRun {
+  levels?: SkipLevels; recent?: SkipRun; days?: number;
+  /** Per section (`segmentId`): the same notice for a subtask left out of otherwise practiced occurrences. Never partial. */
+  subtasks?: Record<number, SkipAlert>;
+}
 
 type Occurrence = Pick<Task, "id" | "done" | "plan">;
 type Sessions = Record<number, Pick<Session, "marks">[]>;
@@ -52,6 +56,31 @@ export function recentSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessio
   }
   return count ? { count, partial } : undefined;
 }
+
+/**
+ * Per planned section, the occurrences that left it out while others were studied. Fully skipped occurrences are neutral
+ * (they belong to the task's own notice); one that studied the section ends its run. `since` undefined: no soft count.
+ */
+export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessionsByTask: Sessions, since: string | undefined): Record<number, { streak: number; recent: number }> {
+  const out: Record<number, { streak: number; recent: number }> = {};
+  const ended = new Set<number>();
+  for (const occ of earlier) {
+    const kind = skipKind(occ, sessionsByTask);
+    if (kind === "full") continue;
+    const left = new Set(kind ? remainingSegmentIds(occ.plan, sessionsByTask[occ.id!] ?? []) : []);
+    for (const id of planSegmentIds(occ.plan)) {
+      if (!left.has(id)) { ended.add(id); continue; }
+      const row = (out[id] ??= { streak: 0, recent: 0 });
+      if (!ended.has(id)) row.streak++;
+      if (since !== undefined && occ.date >= since) row.recent++;
+    }
+  }
+  return out;
+}
+
+/** The notice to show for several sections merged into one subtask: longest run first, then most recent skips. */
+export const worstSkip = (alerts: (SkipAlert | undefined)[]): SkipAlert | undefined =>
+  alerts.reduce<SkipAlert | undefined>((best, a) => a && (!best || a.count > best.count || (a.count === best.count && (a.recent?.count ?? 0) > (best.recent?.count ?? 0))) ? a : best, undefined);
 
 /** 0 = no badge; 1..3 = reached that many thresholds. */
 export const skipLevel = (count: number, levels: SkipLevels = DEFAULT_SKIP_LEVELS): 0 | 1 | 2 | 3 =>

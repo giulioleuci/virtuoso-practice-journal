@@ -1,6 +1,6 @@
 import { latestMarks } from "@/domain/logic/plan";
 import { addDays, dayKey, parseDayKey } from "@/lib/date";
-import { DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, type SkipAlert } from "@/domain/logic/skipAlert";
+import { DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, subtaskSkips, type SkipAlert } from "@/domain/logic/skipAlert";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
 import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
@@ -80,9 +80,13 @@ const reads = {
       const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : root !== undefined ? await db.tasks.get(root) : undefined;
       const days = own?.skipWindow ?? (await db.profile.get("me"))?.skipWindow ?? DEFAULT_SKIP_WINDOW;
       const streak = skipAlert(earlier, byTask);
-      const recent = days > 0 ? recentSkips(earlier, byTask, dayKey(addDays(parseDayKey(date), -days))) : undefined;
-      if (!streak && !recent) continue;
-      out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels };
+      const since = days > 0 ? dayKey(addDays(parseDayKey(date), -days)) : undefined;
+      const recent = since ? recentSkips(earlier, byTask, since) : undefined;
+      const subtasks: Record<number, SkipAlert> = {};
+      for (const [id, run] of Object.entries(subtaskSkips(earlier, byTask, since)))
+        if (run.streak || run.recent) subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
+      if (!streak && !recent && !Object.keys(subtasks).length) continue;
+      out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks };
     }
     return out;
   },

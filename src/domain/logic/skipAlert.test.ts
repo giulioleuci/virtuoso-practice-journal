@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recentSkips, skipAlert, skipLevel } from "./skipAlert";
+import { recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
 
 const occ = (id: number, done = false, ids: number[] = [1, 2]) => ({ id, done, plan: ids.map((segmentId) => ({ segmentId, layers: [], techniques: [] })) });
 const studied = (...ids: number[]) => [{ marks: ids.map((segmentId) => ({ segmentId })) }] as never;
@@ -29,4 +29,27 @@ describe("recentSkips", () => {
   it("separates partly skipped from fully skipped", () =>
     expect(recentSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10", true)], { 3: studied(1) }, since)).toEqual({ count: 2, partial: 1 }));
   it("is empty when everything was executed", () => expect(recentSkips([dated(1, "2026-12-12", true)], {}, since)).toBeUndefined());
+});
+
+describe("subtaskSkips", () => {
+  const dated = (id: number, date: string, done = false) => ({ ...occ(id, done), date });
+  const since = "2026-12-06";
+  it("counts the partial skips in a row for the section left out", () =>
+    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11")], { 3: studied(1), 2: studied(1) }, since)).toEqual({ 2: { streak: 2, recent: 2 } }));
+  it("stops the run where the section was studied but still counts it softly", () =>
+    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10")], { 3: studied(1, 2), 2: studied(1), 1: studied(1) }, since)).toEqual({ 2: { streak: 0, recent: 2 } }));
+  it("leaves a fully skipped day neutral", () =>
+    expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-11"), dated(1, "2026-12-10")], { 3: studied(1), 1: studied(1) }, since)).toEqual({ 2: { streak: 2, recent: 2 } }));
+  it("ignores executed days and fully skipped occurrences", () => expect(subtaskSkips([dated(2, "2026-12-12", true), dated(1, "2026-12-11")], {}, since)).toEqual({}));
+  it("without a window only the run counts", () =>
+    expect(subtaskSkips([dated(2, "2026-12-12"), dated(1, "2026-12-11")], { 2: studied(1), 1: studied(1) }, undefined)).toEqual({ 2: { streak: 2, recent: 0 } }));
+});
+
+describe("worstSkip", () => {
+  it("picks the longest run, then the most recent skips", () => {
+    const a = { count: 1, partial: 0 }, b = { count: 0, partial: 0, recent: { count: 3, partial: 0 } }, c = { count: 2, partial: 0 };
+    expect(worstSkip([undefined, a, b])).toBe(a);
+    expect(worstSkip([b, c, a])).toBe(c);
+    expect(worstSkip([undefined])).toBeUndefined();
+  });
 });

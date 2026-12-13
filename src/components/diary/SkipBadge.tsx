@@ -36,3 +36,12 @@ export function SkipBadge({ alert, levels }: { alert: SkipAlert; levels?: SkipLe
     </span>
   );
 }
+
+/** Icon-only cue for a subtask chip: loud and level-coloured for a run, quiet grey for skips further back. */
+export function SkipMark({ alert, levels }: { alert: SkipAlert; levels?: SkipLevels }) {
+  const { t } = useI18n();
+  const level = skipLevel(alert.count, levels);
+  if (level) return <CircleSlash data-skip-level={level} className={cn("h-3 w-3 shrink-0", TONE[level])} aria-label={t("diary.skipFull", { count: alert.count })} role="img" />;
+  if (!alert.recent) return null;
+  return <History data-skip-recent className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("diary.skipRecentFull", { count: alert.recent.count })} role="img" />;
+}
