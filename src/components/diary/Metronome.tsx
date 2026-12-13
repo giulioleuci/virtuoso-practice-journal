@@ -23,7 +23,7 @@ export function BeatDots({ on, pulse, beatsPerBar, click, accents, onAccents, po
             <span key={active ? `beat-${pulse}` : i} data-beat-mark={active ? pulse : undefined}
               className={cn("w-2.5 rounded-sm", BAR_HEIGHT[level], level === "strong" ? "bg-primary" : level !== "mute" && "bg-foreground/60", on && (active ? "animate-beat-flash" : "opacity-35"))} />
           );
-          const cell = "flex min-h-11 min-w-7 flex-1 items-center justify-center";
+          const cell = "flex min-h-11 min-w-7 flex-1 items-center justify-center max-[699px]:min-h-[44px]";
           return onAccents
             ? <button key={i} type="button" className={cn(cell, "rounded-sm hover:bg-secondary/40")} aria-label={t("metronome.beatAccent", { beat: i + 1, accent: t(`accent.${level}`) })}
                 onClick={() => onAccents(levels.map((a, j) => j === i ? nextAccent(a) : a))}>{bar}</button>
@@ -49,7 +49,7 @@ export function Pendulum({ on, pulse, bpm, beatsPerBar, meter, subdivisionPulse,
   const accent = running && beat % barBeats(meter, beatsPerBar) === 0;
   const ms = beatSeconds(meter, beat, bpm) * 1000;
   return (
-    <svg viewBox="-24 -24 48 48" className={cn("h-16 w-16 self-center justify-self-center motion-reduce:invisible", className)} aria-hidden="true">
+    <svg viewBox="-24 -24 48 48" className={cn("h-16 w-16 self-center justify-self-center max-[699px]:h-[64px] max-[699px]:w-[64px] motion-reduce:invisible", className)} aria-hidden="true">
       <circle key={running ? `ring-${pulse}` : "ring"} data-dial-ring={running ? (accent ? "accent" : "beat") : undefined} r="20" strokeWidth="1.5"
         className={cn("fill-none stroke-border", running && (accent ? "animate-dial-accent" : "animate-dial-beat"))} />
       {/* Fainter than the beat: a ring flash as the hand reaches each subdivision tick. */}
@@ -72,7 +72,7 @@ export function Pendulum({ on, pulse, bpm, beatsPerBar, meter, subdivisionPulse,
 /** Compact menu trigger: small label over the current choice; shared by the free metronome and practice mode. */
 export const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; value: ReactNode; valueClassName?: string; wrap?: boolean }>(
   ({ label, value, valueClassName, wrap, className, ...props }, ref) => (
-    <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 hover:bg-secondary/40 disabled:opacity-40", className)}>
+    <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 max-[699px]:min-h-[48px] hover:bg-secondary/40 disabled:opacity-40", className)}>
       <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{label}</span>
       <span className={cn("flex min-w-0 max-w-full items-center gap-1 text-sm", valueClassName)}><span className={wrap ? "line-clamp-2 break-words text-center leading-tight" : "truncate"}>{value}</span><ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
     </button>

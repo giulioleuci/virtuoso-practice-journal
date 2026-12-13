@@ -29,7 +29,7 @@ export function RatingScale({ label, labels, value, onChange, unanswered, scaleH
           const n = i + 1;
           return (
             <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-              className={cn("grid h-12 w-12 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
+              className={cn("grid h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px] place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
               <Star className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
             </button>
           );
