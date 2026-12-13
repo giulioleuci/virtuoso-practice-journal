@@ -1,4 +1,4 @@
-import { latestMarks } from "@/domain/logic/plan";
+import { latestMarks, planSegmentIds } from "@/domain/logic/plan";
 import { addDays, dayKey, parseDayKey } from "@/lib/date";
 import { DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, subtaskSkips, type SkipAlert } from "@/domain/logic/skipAlert";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
@@ -85,10 +85,13 @@ const reads = {
       const since = days > 0 ? dayKey(addDays(parseDayKey(date), -days)) : undefined;
       const recent = since ? recentSkips(earlier, byTask, since) : undefined;
       const subtasks: Record<number, SkipAlert> = {};
-      for (const [id, run] of Object.entries(subtaskSkips(earlier, byTask, since, runSince)))
-        if (run.streak || run.recent) subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
+      const planned = new Set(planSegmentIds(task.plan));
+      const runs = Object.entries(subtaskSkips(earlier, byTask, since, runSince)).filter(([, run]) => run.streak || run.recent);
+      for (const [id, run] of runs)
+        subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels: own?.skipLevels };
       if (!streak && !recent && !Object.keys(subtasks).length) continue;
-      out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks };
+      const unplanned = runs.length > 0 && runs.every(([id]) => !planned.has(Number(id)));
+      out[task.id!] = { count: 0, partial: 0, ...streak, recent, days, levels: own?.skipLevels, subtasks, unplanned };
     }
     return out;
   },

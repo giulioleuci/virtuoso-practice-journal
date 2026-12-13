@@ -22,6 +22,8 @@ export interface SkipAlert extends SkipRun {
   levels?: SkipLevels; recent?: SkipRun; days?: number;
   /** Per section (`segmentId`): the same notice for a subtask left out, alone or with its whole occurrence. Never partial. */
   subtasks?: Record<number, SkipAlert>;
+  /** Every subtask left out of the earlier occurrences is one today's task no longer plans: the notice then says so, quietly. */
+  unplanned?: boolean;
 }
 
 type Occurrence = Pick<Task, "id" | "done" | "plan">;
@@ -82,11 +84,8 @@ export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessi
 }
 
 /** The notice to show for several sections merged into one subtask: longest run first, then most recent skips. */
-export const worstSkip = (alerts: (SkipAlert | undefined)[]): SkipAlert | undefined =>
-  alerts.reduce<SkipAlert | undefined>((best, a) => a && (!best || a.count > best.count || (a.count === best.count && (a.recent?.count ?? 0) > (best.recent?.count ?? 0))) ? a : best, undefined);
-
-/** The notice for a task in the diary: the task's own, or a subtask's if worse, even one not planned today. */
-export const diarySkip = (alert: SkipAlert): SkipAlert => worstSkip([alert, ...Object.values(alert.subtasks ?? {})])!;
+export const worstSkip = <A extends SkipAlert>(alerts: (A | undefined)[]): A | undefined =>
+  alerts.reduce<A | undefined>((best, a) => a && (!best || a.count > best.count || (a.count === best.count && (a.recent?.count ?? 0) > (best.recent?.count ?? 0))) ? a : best, undefined);
 
 /** 0 = no badge; 1..3 = reached that many thresholds. */
 export const skipLevel = (count: number, levels: SkipLevels = DEFAULT_SKIP_LEVELS): 0 | 1 | 2 | 3 =>

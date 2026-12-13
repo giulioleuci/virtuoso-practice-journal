@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diarySkip, recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
+import { recentSkips, skipAlert, skipLevel, subtaskSkips, worstSkip } from "./skipAlert";
 
 const occ = (id: number, done = false, ids: number[] = [1, 2]) => ({ id, done, plan: ids.map((segmentId) => ({ segmentId, layers: [], techniques: [] })) });
 const studied = (...ids: number[]) => [{ marks: ids.map((segmentId) => ({ segmentId })) }] as never;
@@ -48,13 +48,6 @@ describe("subtaskSkips", () => {
     expect(subtaskSkips([dated(3, "2026-12-12"), dated(2, "2026-12-01"), dated(1, "2026-10-01")], {}, since, "2026-11-01")[1]).toEqual({ streak: 2, recent: 1 }));
   it("without a window only the run counts", () =>
     expect(subtaskSkips([dated(2, "2026-12-12"), dated(1, "2026-12-11")], { 2: studied(1), 1: studied(1) }, undefined)).toEqual({ 2: { streak: 2, recent: 0 } }));
-});
-
-describe("diarySkip", () => {
-  const sub = (count: number, recent = 0) => ({ count, partial: 0, recent: recent ? { count: recent, partial: 0 } : undefined, days: 7 });
-  it("lights up for a subtask skipped though the task itself is clear", () =>
-    expect(diarySkip({ count: 0, partial: 0, days: 7, subtasks: { 2: sub(2, 1) } })).toMatchObject({ count: 2, recent: { count: 1 } }));
-  it("keeps the task's own notice when it is worse", () => expect(diarySkip({ count: 3, partial: 1, subtasks: { 2: sub(1) } })).toMatchObject({ count: 3, partial: 1 }));
 });
 
 describe("worstSkip", () => {

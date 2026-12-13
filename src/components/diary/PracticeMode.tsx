@@ -305,14 +305,14 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
               <li key={entryKey(m)} className="shrink-0">
                 <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
                   <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</span>
-                  {skipOf(m) && i !== current && <SkipMark alert={skipOf(m)!} levels={skipLevels} />}
+                  {skipOf(m) && i !== current && <SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} />}
                 </button>
               </li>
             ))}
           </ol>
         )}
 
-        {skipOf(mark) && <SkipBadge alert={skipOf(mark)!} levels={skipLevels} />}
+        {skipOf(mark) && <SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} />}
 
         <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
         <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
