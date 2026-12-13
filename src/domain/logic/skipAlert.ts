@@ -21,11 +21,10 @@ export interface SkipRun { count: number; partial: number }
 export interface SkipAlert extends SkipRun {
   levels?: SkipLevels; recent?: SkipRun; days?: number;
   /** Per section (`segmentId`): the same notice for a subtask left out, alone or with its whole occurrence. Never partial. */
-  subtasks?: Record<number, SectionSkip>;
+  subtasks?: Record<number, SkipAlert>;
+  /** Every subtask left out of the earlier occurrences is one today's task no longer plans: the notice then says so, quietly. */
+  unplanned?: boolean;
 }
-
-/** A section's notice: `planned` says whether today's task still plans it. */
-export interface SectionSkip extends SkipAlert { planned?: boolean }
 
 type Occurrence = Pick<Task, "id" | "done" | "plan">;
 type Sessions = Record<number, Pick<Session, "marks">[]>;
@@ -87,18 +86,6 @@ export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessi
 /** The notice to show for several sections merged into one subtask: longest run first, then most recent skips. */
 export const worstSkip = <A extends SkipAlert>(alerts: (A | undefined)[]): A | undefined =>
   alerts.reduce<A | undefined>((best, a) => a && (!best || a.count > best.count || (a.count === best.count && (a.recent?.count ?? 0) > (best.recent?.count ?? 0))) ? a : best, undefined);
-
-/**
- * Subtasks left out of earlier occurrences, counted whichever they are and kept apart by whether today's task still plans them.
- * Each count is the sum of the sections' runs, or, with no run, of their skips within the look-back days.
- */
-export function subtaskCounts(alert: SkipAlert): { today: number; elsewhere: number } {
-  const sum = (planned: boolean) => {
-    const sections = Object.values(alert.subtasks ?? {}).filter((s) => !!s.planned === planned);
-    return sections.reduce((n, s) => n + s.count, 0) || sections.reduce((n, s) => n + (s.recent?.count ?? 0), 0);
-  };
-  return { today: sum(true), elsewhere: sum(false) };
-}
 
 /** 0 = no badge; 1..3 = reached that many thresholds. */
 export const skipLevel = (count: number, levels: SkipLevels = DEFAULT_SKIP_LEVELS): 0 | 1 | 2 | 3 =>

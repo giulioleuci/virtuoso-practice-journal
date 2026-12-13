@@ -1,7 +1,7 @@
 import { CircleDashed, CircleDotDashed, CircleSlash, History } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { skipLevel, subtaskCounts, type SkipAlert, type SkipLevels, type SkipRun } from "@/domain/logic/skipAlert";
+import { skipLevel, type SkipAlert, type SkipLevels, type SkipRun } from "@/domain/logic/skipAlert";
 
 const TONE = ["", "text-info", "text-warning", "text-destructive"];
 const kindOf = (run: SkipRun) => run.partial === 0 ? "Full" : run.partial === run.count ? "Partial" : "Mixed";
@@ -15,6 +15,17 @@ export function SkipBadge({ alert, levels, section, label }: { alert: SkipAlert;
   const { t } = useI18n();
   const level = skipLevel(alert.count, levels);
   const name = label ?? t("diary.skipSectionFallback");
+  if (alert.unplanned) {
+    // Only subtasks today's task no longer plans were left out: say so, in the quiet style, never as a current slip.
+    const run = alert.count > 0, count = run ? alert.count : alert.recent?.count;
+    if (!count) return null;
+    return (
+      <span data-skip-unplanned className="inline-flex w-fit items-center gap-1 text-xs italic text-muted-foreground">
+        <History className="h-3 w-3 shrink-0" aria-hidden />
+        {t(run ? "diary.skipOff" : "diary.skipOffRecent", { count })}
+      </span>
+    );
+  }
   if (level) {
     const kind = section ? "Full" : kindOf(alert);
     const Icon = kind === "Full" ? CircleSlash : kind === "Partial" ? CircleDashed : CircleDotDashed;
@@ -46,30 +57,4 @@ export function SkipMark({ alert, levels, label }: { alert: SkipAlert; levels?: 
   if (level) return <CircleSlash data-skip-level={level} className={cn("h-3 w-3 shrink-0", TONE[level])} aria-label={t("diary.skipSection", { count: alert.count, label: name })} role="img" />;
   if (!alert.recent) return null;
   return <History data-skip-recent className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("diary.skipSectionRecent", { count: alert.recent.count, label: name })} role="img" />;
-}
-
-/**
- * Diary notes for a task: its own notice, then two quiet counts of the subtasks left out of earlier occurrences, whichever they
- * are: those today's task still plans, and those it no longer plans. Sections are never named here.
- */
-export function SkipNotes({ alert, levels }: { alert: SkipAlert; levels?: SkipLevels }) {
-  const { t } = useI18n();
-  const { today, elsewhere } = subtaskCounts(alert);
-  return (
-    <>
-      <SkipBadge alert={alert} levels={levels} />
-      {today > 0 && (
-        <span data-skip-subtasks className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground">
-          <CircleDashed className="h-3 w-3 shrink-0" aria-hidden />
-          {t("diary.skipSubtasks", { count: today })}
-        </span>
-      )}
-      {elsewhere > 0 && (
-        <span data-skip-elsewhere className="inline-flex w-fit items-center gap-1 text-xs italic text-muted-foreground">
-          <History className="h-3 w-3 shrink-0" aria-hidden />
-          {t("diary.skipSubtasksOff", { count: elsewhere })}
-        </span>
-      )}
-    </>
-  );
 }
