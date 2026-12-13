@@ -947,6 +947,8 @@
   "skip.hintSeries": "Wie in den Einstellungen, außer du passt es für diese an.",
   "skip.custom": "Für diese anpassen",
   "skip.level": "Stufe {{n}}",
+  "skip.runDays": "Gezählte Auslassungen (Tage)",
+  "skip.runDaysHint": "Eine Serie von Auslassungen zählt nur innerhalb dieser Tage; ältere lösen den Hinweis nicht mehr aus.",
   "skip.window": "Rückblick (Tage)",
   "skip.windowHint": "Weist dezent auch auf Auslassungen vor einem erledigten Tag hin. 0 schaltet es aus.",
   "profile.skipLevels": "Hinweis auf ausgelassene Aufgaben",

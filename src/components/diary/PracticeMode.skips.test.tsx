@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { PracticeMode } from "./PracticeMode";
-import { today } from "@/lib/date";
+import { addDays, dayKey, today } from "@/lib/date";
 import type { Task } from "@/domain/entities/task";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
@@ -14,12 +14,13 @@ it("flags a subtask left out of the last practiced occurrence of the series", as
   await db.delete(); await db.open();
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1 });
   await db.segments.bulkAdd([1, 2].map(id => ({ id, itemId: 1, label: `Section ${id}`, position: id, layers: [], createdAt: 1 })));
+  const yesterday = dayKey(addDays(new Date(), -1));
   const plan = [1, 2].map(segmentId => ({ segmentId, layers: [], techniques: [] }));
   const base = { title: "Sonata drill", subjectId: 1, itemId: 1, plan, done: false, createdAt: 1 };
-  await db.tasks.add({ ...base, id: 1, date: "2000-01-01", recurrence: { kind: "interval", startDate: "2000-01-01", everyDays: 1 } } as Task);
+  await db.tasks.add({ ...base, id: 1, date: yesterday, recurrence: { kind: "interval", startDate: yesterday, everyDays: 1 } } as Task);
   const task: Task = { ...base, id: 2, date: today(), recurrenceTaskId: 1 };
   await db.tasks.add(task);
-  await db.sessions.add({ taskId: 1, itemId: 1, date: "2000-01-01", marks: [{ segmentId: 1, layers: [], techniques: [] }], createdAt: 1 } as never);
+  await db.sessions.add({ taskId: 1, itemId: 1, date: yesterday, marks: [{ segmentId: 1, layers: [], techniques: [] }], createdAt: 1 } as never);
   const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   // Section 1 is current and was studied; section 2 carries the cue on its chip.

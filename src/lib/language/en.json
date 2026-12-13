@@ -947,6 +947,8 @@
   "skip.hintSeries": "Same as Settings unless you customize it for this one.",
   "skip.custom": "Customize for this one",
   "skip.level": "Level {{n}}",
+  "skip.runDays": "Count skips (days)",
+  "skip.runDaysHint": "A run of skips only counts within this many days; older ones no longer light the notice.",
   "skip.window": "Look back (days)",
   "skip.windowHint": "Also notes skips from before an executed day, quietly. 0 turns it off.",
   "profile.skipLevels": "Skipped-task notice",

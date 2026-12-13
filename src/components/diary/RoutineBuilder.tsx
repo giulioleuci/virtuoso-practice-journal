@@ -70,7 +70,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   const isEdit = !!initial;
 
   const [tempoRule,setTempoRule] = useState(initial?.tempoRule);
-  const [skip,setSkip] = useState<SkipSettings>({ skipLevels: initial?.skipLevels, skipWindow: initial?.skipWindow });
+  const [skip,setSkip] = useState<SkipSettings>({ skipLevels: initial?.skipLevels, skipWindow: initial?.skipWindow, skipRunDays: initial?.skipRunDays });
   const skipFallback = useSkipFallback();
   const [tempoValid,setTempoValid] = useState(true);
   const [name, setName] = useState(initial?.name ?? "");
@@ -231,7 +231,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
     if (tempoRule) tempoRuleSchema.parse(tempoRule);
     const clean: Matrix = {};
     for (const d of activeDays) clean[String(d)] = rowOf(d);
-    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule, skipLevels: skip.skipLevels, skipWindow: skip.skipWindow });
+    const ok = await submit({ name: name.trim() || suggestedName, subjectId: subject, groups, matrix: clean, weeksAhead: weeks, repetitionCap: cap, subtaskOrder, adaptivity, avoidBackToBack, startDate, tempoRule, skipLevels: skip.skipLevels, skipWindow: skip.skipWindow, skipRunDays: skip.skipRunDays });
     if (ok) {
       toast.success(t(isEdit ? "toast.routineUpdated" : "toast.routineCreated"));
       onDone();

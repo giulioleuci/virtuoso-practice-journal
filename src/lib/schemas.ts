@@ -224,6 +224,8 @@ export interface StudyRoutineConfig {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
   skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
   skipWindow?: number;
+  /** Days back a run of skips still counts (the loud notice). */
+  skipRunDays?: number;
   name: string;
   subjectId: number;
   groups: StudyGroupInput[];
