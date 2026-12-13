@@ -329,7 +329,7 @@ export default function Diary() {
                           const left = !task.done && sess.length ? remainingSegmentIds(task.plan, sess).length : 0;
                           return (
                             <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
-                              {/* Phones: one rail left of the text holds done / start / log; desktop keeps the buttons on the right. */}
+                              {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
                               <div className="flex flex-col items-center gap-[12px] min-[700px]:contents">
                               {selecting ? (
                                 <Checkbox
@@ -346,7 +346,7 @@ export default function Diary() {
                                   // detail 0: activated from the keyboard, so the completion bar takes focus.
                                   onClick={(e) => void (task.done ? reopen(task) : complete(task, e.detail === 0))}
                                   className={cn(
-                                    "relative grid h-[32px] w-[32px] shrink-0 before:absolute before:-inset-[6px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-2.5",
+                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:-inset-[6px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-2.5",
                                     task.done ? "border-success bg-success" : "border-muted-foreground hover:border-primary",
                                   )}
                                 >
@@ -354,14 +354,14 @@ export default function Diary() {
                                 </button>
                               )}
                               {!selecting && (
-                                <div className="flex flex-col items-center gap-[12px] min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex-row min-[700px]:gap-1">
-                                {!task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
+                                <div className="max-[699px]:contents min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex min-[700px]:gap-1">
+                                {!task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-1 max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
                                   <PlayIcon />
                                 </Button>}
-                                {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:bg-secondary")}>
+                                {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-3 max-[699px]:bg-secondary")}>
                                   <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} title={t("common.edit")}><Pencil /></Link>
                                 </Button>}
-                                <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:bg-secondary")}>
+                                <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-4 max-[699px]:bg-secondary")}>
                                   <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} title={t("diary.logResults")}><SessionIcon /></Link>
                                 </Button>
                                 </div>
