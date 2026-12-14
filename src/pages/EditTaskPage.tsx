@@ -9,10 +9,10 @@ import { TempoProgressionFields } from "@/components/diary/TempoProgressionField
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
 import { useMemo, useState } from "react";
-import { useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
+import { useCollection, useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useParams } from "react-router-dom";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
-import { entryKey, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryKey, entryLabel, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
@@ -81,6 +81,7 @@ function EditTaskForm({ task }: { task: Task }) {
 
   const selectedSubject = useMemo(() => subjects?.find((s) => s.id === subjectId), [subjects, subjectId]);
   const item = useItem(itemId);
+  const collection = useCollection(collectionId);
   const sections = useSegmentsByIds(segmentIds);
   const [plan, setPlan] = useTaskPlan(task.plan, { linkType, itemId, segmentIds }, item, sections, selectedSubject);
   const series = Boolean(task.recurrence || task.recurrenceTaskId !== undefined);
@@ -149,6 +150,19 @@ function EditTaskForm({ task }: { task: Task }) {
   };
 
   const sectionCls = "mt-6 border-t border-border pt-6";
+  const target = (
+    <LinkTargetFields subjectId={subjectId} linkType={linkType} setLinkType={setLinkType} itemId={itemId} setItemId={setItemId}
+      segmentIds={segmentIds} setSegmentIds={setSegmentIds} collectionId={collectionId} setCollectionId={setCollectionId} />
+  );
+  const targetSummary = linkType === "item" ? item?.title ?? "—" : linkType === "collection" ? collection?.name ?? "—" : t("link.freeTask");
+  const targetHint = linkType === "item" && !itemId ? t("errors.pickItem") : linkType === "collection" && !collectionId ? t("errors.pickCollection") : undefined;
+  const hints = task.itemId !== undefined && <PieceHints taskId={task.id} className="mt-6" onApplied={next => { setSegmentIds(planSegmentIds(next)); setPlan(next); }} />;
+  const planEditor = (
+    <PlanEditor plan={plan} onChange={next => { setPlanChanged(true); setPlan(next); }} sections={sections} subject={selectedSubject}
+      order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
+      onReorder={next => { setReordered(true); setPlan(next); }} />
+  );
+  const details = <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />;
   const labelCls = "text-xs font-medium";
 
   return (
@@ -180,33 +194,26 @@ function EditTaskForm({ task }: { task: Task }) {
           </div>
         </div>
 
-        <div className={sectionCls}>
-          <LinkTargetFields
-            subjectId={subjectId}
-            linkType={linkType}
-            setLinkType={setLinkType}
-            itemId={itemId}
-            setItemId={setItemId}
-            segmentIds={segmentIds}
-            setSegmentIds={setSegmentIds}
-            collectionId={collectionId}
-            setCollectionId={setCollectionId}
-          />
-        </div>
-
-        {task.itemId !== undefined && <PieceHints taskId={task.id} className="mt-6" onApplied={next => { setSegmentIds(planSegmentIds(next)); setPlan(next); }} />}
-        {plan.length > 0 && (
-          <div className={sectionCls}>
-            <PlanEditor plan={plan} onChange={next => { setPlanChanged(true); setPlan(next); }} sections={sections} subject={selectedSubject}
-              order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
-              onReorder={next => { setReordered(true); setPlan(next); }} />
+        {series ? (
+          <div className="mt-6">
+            <EditSection id="task-target" label={t("link.linkTo")} summary={targetSummary} hint={targetHint}>{target}</EditSection>
+            {hints}
+            {plan.length > 0 && <EditSection id="task-plan" label={t("practice.segmentsLabel")} summary={plan.map((e) => entryLabel(e, sections) ?? item?.title ?? "—").join(", ")}>{planEditor}</EditSection>}
+            <EditSection id="task-details" label={t("importance.label")} summary={[t(`importance.${importance}`), executionNotes.trim()].filter(Boolean).join(" · ")}>
+              <div className="[&>div:first-child]:mt-0 [&>div:first-child]:border-0 [&>div:first-child]:pt-0">{details}</div>
+            </EditSection>
           </div>
+        ) : (
+          <>
+            <div className={sectionCls}>{target}</div>
+            {hints}
+            {plan.length > 0 && <div className={sectionCls}>{planEditor}</div>}
+            {details}
+          </>
         )}
 
-        <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />
-
         {series && root && (
-          <div className="mt-6">
+          <div>
             {canRepeatInSeries && <ApplyScopeSection id="task-scope" scope={scope} onChange={setScope} day={task.date} />}
             <EditSection label={t("schedule.advanced")} description={t("tempo.seriesRule")}
               summary={[(tempoChanged ? tempoRule : root.tempoRule)?.enabled && t("tempo.title"), (skipEdit ?? root).skipLevels && t("skip.title")].filter(Boolean).join(" · ") || t("schedule.defaults")}>

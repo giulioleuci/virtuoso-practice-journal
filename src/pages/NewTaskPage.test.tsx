@@ -98,6 +98,7 @@ it("shows legacy series sections in piece order and saves a custom order for eve
   const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
   const child = await db.tasks.add({ ...task, date: "2026-10-21", recurrenceTaskId: root });
   show(`/tasks/edit/${child}`);
+  await openPlan();
   const order = await screen.findByRole("combobox", { name: t("tasks.subtaskOrder") });
   await screen.findByRole("heading", { name: "A", level: 3 });
   const headings = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
@@ -108,6 +109,7 @@ it("shows legacy series sections in piece order and saves a custom order for eve
   expect(headings()).toEqual(["B", "A"]);
   fireEvent.click(screen.getByRole("button", { name: `${t("segments.moveDown")}: B` }));
   expect(headings()).toEqual(["A", "B"]);
+  done();
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   await waitFor(async () => expect((await db.tasks.toArray()).map(task => ({
     order: task.subtaskOrder, sections: task.plan.map(entry => entry.segmentId), customized: task.customized,
@@ -126,9 +128,12 @@ const seriesDays = async () => {
   const later = await db.tasks.add({ ...task, date: "2999-10-23", recurrenceTaskId: root });
   return { before, child, later };
 };
+const openPlan = async () => fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${t("practice.segmentsLabel")}`) }));
+const done = () => fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
 const rename = (title: string) => fireEvent.change(screen.getByRole("textbox", { name: t("common.title") }), { target: { value: title } });
-const chooseScope = (mode: string) => {
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("scope.label")}`) }));
+const scopeRow = () => screen.findByRole("button", { name: new RegExp(`^${t("scope.label")}`) });
+const chooseScope = async (mode: string) => {
+  fireEvent.click(await scopeRow());
   fireEvent.click(screen.getByRole("radio", { name: t(`scope.${mode}`) }));
   fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
 };
@@ -137,7 +142,9 @@ it("a series day edit reaches the following days by default and leaves the past 
   const { before, child, later } = await seriesDays();
   show(`/tasks/edit/${child}`);
   expect(await screen.findByRole("button", { name: new RegExp(`^${t("scope.label")}.*${t("scope.next")}`) })).toBeInTheDocument();
+  await openPlan();
   fireEvent.click(await screen.findByRole("button", { name: t("tasks.joinNextLabel", { a: "A", b: "B" }) }));
+  done();
   rename("Ballata 2");
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   const joined = [{ segmentId: segmentIds[0], with: [segmentIds[1]], layers: [], techniques: [] }];
@@ -151,7 +158,9 @@ it("a series day edit reaches the following days by default and leaves the past 
 it("removing every section of a series day proposes the whole piece for the following days too", async () => {
   const { child, later } = await seriesDays();
   show(`/tasks/edit/${child}`);
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${t("link.linkTo")}`) }));
   for (const label of ["A", "B"]) fireEvent.click(await screen.findByRole("button", { name: t("common.removeItem", { label }) }));
+  done();
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   await waitFor(async () => expect((await db.tasks.get(later))?.plan.map(entry => entry.segmentId)).toEqual([undefined]));
   expect((await db.tasks.get(child))?.customized).toBeUndefined();
@@ -162,7 +171,7 @@ it("the current day only keeps the other days as they are", async () => {
   show(`/tasks/edit/${child}`);
   await screen.findByRole("textbox", { name: t("common.title") });
   rename("Solo oggi");
-  chooseScope("only");
+  await chooseScope("only");
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   await waitFor(async () => expect((await db.tasks.get(child))?.title).toBe("Solo oggi"));
   expect((await db.tasks.get(later))?.title).toBe("Ballata");
@@ -175,7 +184,7 @@ it("a custom range stops at its last day", async () => {
   show(`/tasks/edit/${child}`);
   await screen.findByRole("textbox", { name: t("common.title") });
   rename("Fino al 23");
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("scope.label")}`) }));
+  fireEvent.click(await scopeRow());
   fireEvent.click(screen.getByRole("radio", { name: t("scope.custom") }));
   fireEvent.change(screen.getByLabelText(t("scope.from")), { target: { value: "2999-10-23" } });
   fireEvent.change(screen.getByLabelText(t("scope.to")), { target: { value: "2999-10-23" } });
