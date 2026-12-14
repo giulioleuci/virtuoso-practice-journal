@@ -6,7 +6,8 @@ import type { Task } from "@/domain/entities/task";
 import type { Profile } from "@/domain/entities/profile";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
-import { remainingSegmentIds } from "@/domain/logic/plan";
+import { latestMarks } from "@/domain/logic/plan";
+import { meanConfidence, tempoAttainment } from "@/domain/logic/sessionMetrics";
 import { tasksService, sessionsService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { today, dayKey, formatDate, now, addDays, parseDayKey } from "@/lib/date";
@@ -20,9 +21,8 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from "react-rout
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PracticeMode } from "@/components/diary/PracticeMode";
-import { PieceHints } from "@/components/diary/WholePieceHint";
 import { Tuner } from "@/components/diary/Tuner";
-import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
+import { StarMeter } from "@/components/shared/StarMeter";
 import { SkipBadge } from "@/components/diary/SkipBadge";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -326,7 +326,8 @@ export default function Diary() {
                         {items.map((task) => {
                           const sess = (task.id && sessionsByTask[task.id]) || [];
                           const last = sess[sess.length - 1];
-                          const left = !task.done && sess.length ? remainingSegmentIds(task.plan, sess).length : 0;
+                          const latest = [...latestMarks(sess).values()];
+                          const attained = tempoAttainment(latest), confidence = meanConfidence(latest);
                           return (
                             <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
@@ -372,18 +373,20 @@ export default function Diary() {
                                 <div className={cn("text-left text-base font-medium leading-snug break-words", task.done && "text-muted-foreground line-through")}>
                                   {task.title}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums min-[700px]:flex-col min-[700px]:items-end min-[700px]:text-right">
-                                  {planTempoLabel(task.plan) && <span>{planTempoLabel(task.plan)}</span>}
-                                  {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
-                                    <span>{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</span>
-                                  )}
-                                  {last && sessionLabel(last.marks) && <span className="text-primary">{sessionLabel(last.marks)}</span>}
-                                  {left > 0 && <span>{t("diary.remaining", { count: left })}</span>}
-                                </div>
+                                {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
+                                  <div className="text-xs text-muted-foreground">{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</div>
+                                )}
+                                {(attained !== undefined || confidence !== undefined) && (
+                                  <div className="flex items-center gap-3">
+                                    {attained !== undefined && (
+                                      <progress value={Math.min(attained, 1)} max={1} aria-label={t("diary.tempoReached", { pct: Math.round(attained * 100) })}
+                                        className={cn("block h-1.5 min-w-0 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary",
+                                          attained > 1 ? "[&::-webkit-progress-value]:bg-info [&::-moz-progress-bar]:bg-info" : attained === 1 ? "[&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" : "[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary")} />
+                                    )}
+                                    {confidence !== undefined && <span className="ml-auto"><StarMeter value={confidence} label={t("diary.confidenceAvg", { value: confidence.toFixed(1) })} /></span>}
+                                  </div>
+                                )}
                                 {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
-                                {task.executionNotes && <p className="line-clamp-2 text-xs italic text-muted-foreground">{task.executionNotes}</p>}
-                                {!task.done && task.itemId && <LastSessionStrip task={task} compact />}
-                                {!task.done && task.itemId && <PieceHints taskId={task.id} className="mt-2" />}
                                 {task.itemId && answeredItemIds.has(task.itemId) && (
                                   <button
                                     onClick={() => setAnswersFor({ itemId: task.itemId!, title: task.title })}

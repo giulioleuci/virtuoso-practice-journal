@@ -126,6 +126,8 @@
   "practice.lastBpm": "Zuletzt {{note}} = {{bpm}}",
   "practice.lastSafety": "Letzte Sicherheit {{stars}} ★",
   "practice.suggestBpm": "Versuche {{note}} = {{bpm}}",
+  "diary.tempoReached": "Zieltempo erreicht: {{pct}}%",
+  "diary.confidenceAvg": "Durchschnittliche Sicherheit: {{value}} von 5",
   "diary.routine": "Routine",
   "library.empty": "Deine Bibliothek ist leer.",
   "library.add": "Hinzufügen",

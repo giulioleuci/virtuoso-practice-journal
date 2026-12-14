@@ -126,6 +126,8 @@
   "practice.lastBpm": "Last {{note}} = {{bpm}}",
   "practice.lastSafety": "Last Safety {{stars}} ★",
   "practice.suggestBpm": "Try {{note}} = {{bpm}}",
+  "diary.tempoReached": "Target tempo reached: {{pct}}%",
+  "diary.confidenceAvg": "Average confidence: {{value}} of 5",
   "diary.routine": "Routine",
   "library.empty": "Your library is empty.",
   "library.add": "Add to library",

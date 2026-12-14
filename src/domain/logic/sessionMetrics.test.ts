@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { topBpm, topMark } from "./sessionMetrics";
+import { tempoAttainment, topBpm, topMark } from "./sessionMetrics";
 import { sessionLabel } from "@/lib/format";
 
 describe("tempo summaries", () => {
@@ -13,5 +13,14 @@ describe("tempo summaries", () => {
     expect(topBpm([{ bpm: 400, layers: [],techniques: [] }])).toBeUndefined();
     expect(sessionLabel(marks)).toBe("\u{1D15F} = 88 · \u{1D160} = 56");
     expect(topBpm([marks[0], { ...marks[0], bpm: 96 }])).toBe(96);
+  });
+});
+
+describe("tempoAttainment", () => {
+  const m = (bpm?: number, targetBpm?: number) => ({ bpm, noteVal: "quarter" as const, targetBpm, targetNoteVal: "quarter" as const, layers: [], techniques: [] });
+  it("averages reached/target, ignoring marks without both", () => {
+    expect(tempoAttainment([m(60, 120), m(120, 120)])).toBe(0.75);
+    expect(tempoAttainment([m(150, 100)])).toBe(1.5);
+    expect(tempoAttainment([m(60), m(undefined, 100)])).toBeUndefined();
   });
 });
