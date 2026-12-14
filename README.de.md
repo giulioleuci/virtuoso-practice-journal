@@ -10,6 +10,27 @@ Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (installierbare P
 - [Italiano](README.it.md)
 - [Español](README.es.md)
 
+## Screenshots
+
+Smartphone-Layout mit englischen Beispieldaten.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/today.png" alt="Tagebuch „Heute“" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/library.png" alt="Bibliothek" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="Routine-Editor" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="Übungsmodus" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="Metronom" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Tagebuch „Heute“</sub></td>
+    <td align="center"><sub>Bibliothek</sub></td>
+    <td align="center"><sub>Routine-Editor</sub></td>
+    <td align="center"><sub>Übungsmodus</sub></td>
+    <td align="center"><sub>Metronom</sub></td>
+  </tr>
+</table>
+
 ## Was die App macht
 
 - **Tagebuch und tägliche Aufgaben.** Plane Übungsaufgaben für einen bestimmten Tag, gruppiere sie nach Fach, ordne sie neu, verschiebe unerledigtes Arbeit und markiere Erledigtes. Aufgaben können freier Text sein oder mit Material aus der Bibliothek und bestimmten Abschnitten verknüpft werden.

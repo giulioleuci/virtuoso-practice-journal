@@ -10,6 +10,27 @@ Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (PWA installabile
 - [Español](README.es.md)
 - [Deutsch](README.de.md)
 
+## Schermate
+
+Layout telefono con dati di esempio in inglese.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/today.png" alt="Diario di oggi" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/library.png" alt="Libreria" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="Editor routine" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="Modalità pratica" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="Metronomo" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Diario di oggi</sub></td>
+    <td align="center"><sub>Libreria</sub></td>
+    <td align="center"><sub>Editor routine</sub></td>
+    <td align="center"><sub>Modalità pratica</sub></td>
+    <td align="center"><sub>Metronomo</sub></td>
+  </tr>
+</table>
+
 ## Cosa fa l'app
 
 - **Diario e compiti quotidiani.** Pianifica compiti di studio per un giorno specifico, raggruppali per materia, riordinali, rimanda il lavoro non completato e segnalo come fatto. I compiti possono essere testo libero oppure collegati a materiale della libreria e a sezioni specifiche.

@@ -10,6 +10,27 @@ Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (installable PWA;
 - [Español](README.es.md)
 - [Deutsch](README.de.md)
 
+## Screenshots
+
+Phone layout with English sample data.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/today.png" alt="Today diary" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/library.png" alt="Library" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="Routine editor" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="Practice mode" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="Standalone metronome" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Today diary</sub></td>
+    <td align="center"><sub>Library</sub></td>
+    <td align="center"><sub>Routine editor</sub></td>
+    <td align="center"><sub>Practice mode</sub></td>
+    <td align="center"><sub>Standalone metronome</sub></td>
+  </tr>
+</table>
+
 ## What the app does
 
 - **Daily diary and tasks.** Plan practice tasks for a specific day, group them by subject, reorder them, carry unfinished work forward, and mark completion. Tasks can be free text or linked to library material and specific sections.

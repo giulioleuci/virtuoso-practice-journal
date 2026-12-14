@@ -10,6 +10,27 @@ Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (PWA instalable; 
 - [Italiano](README.it.md)
 - [Deutsch](README.de.md)
 
+## Capturas
+
+Diseño de teléfono con datos de ejemplo en inglés.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/today.png" alt="Diario de hoy" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/library.png" alt="Biblioteca" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="Editor de rutinas" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="Modo práctica" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="Metrónomo" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Diario de hoy</sub></td>
+    <td align="center"><sub>Biblioteca</sub></td>
+    <td align="center"><sub>Editor de rutinas</sub></td>
+    <td align="center"><sub>Modo práctica</sub></td>
+    <td align="center"><sub>Metrónomo</sub></td>
+  </tr>
+</table>
+
 ## Qué hace la aplicación
 
 - **Diario y tareas diarias.** Planifica tareas de estudio para un día concreto, agrúpalas por materia, reordénalas, traslada el trabajo pendiente y marca lo completado. Las tareas pueden ser texto libre o estar vinculadas a material de la biblioteca y a secciones específicas.
