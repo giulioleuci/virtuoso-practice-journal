@@ -16,9 +16,11 @@ interface Props {
   compact?: boolean;
   /** Offers to restart the log form from the last result's tempo, layers and techniques. */
   onRestart?: (marks: SegmentMark[]) => void;
+  /** Body only, no frame or fold: the log page shows it inside a sheet opened from a chip. */
+  bare?: boolean;
 }
 
-function daysAgoLabel(dateStr: string, t: (k: string, v?: Record<string, number>) => string): string {
+export function daysAgoLabel(dateStr: string, t: (k: string, v?: Record<string, number>) => string): string {
   const todayKey = today();
   if (dateStr === todayKey) return t("common.today");
   const diff = Math.round(
@@ -32,7 +34,7 @@ function daysAgoLabel(dateStr: string, t: (k: string, v?: Record<string, number>
  * Compact row showing the last recorded session for the same item/task.
  * Displayed at the top of SessionLogSheet and in task cards.
  */
-export function LastSessionStrip({ task, compact = false, onRestart }: Props) {
+export function LastSessionStrip({ task, compact = false, onRestart, bare = false }: Props) {
   const { t } = useI18n();
   const todayKey = today();
 
@@ -60,13 +62,8 @@ export function LastSessionStrip({ task, compact = false, onRestart }: Props) {
     );
   }
 
-  return (
-    <div className="space-y-2 border-y border-border py-3">
-    {lastSession.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
-    <details className="space-y-1.5">
-      <summary className="min-h-11 cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
-        {t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(lastSession.date, t)}
-      </summary>
+  const details = (
+    <>
       {confidence !== undefined && <p className="text-sm tabular-nums text-muted-foreground">{confidenceLabel(confidence)}</p>}
 
       {onRestart && (
@@ -104,7 +101,19 @@ export function LastSessionStrip({ task, compact = false, onRestart }: Props) {
           </ul>
         </div>
       )}
+    </>
+  );
+  const nextFocus = lastSession.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>;
 
+  if (bare) return <div className="space-y-2">{nextFocus}{details}</div>;
+  return (
+    <div className="space-y-2 border-y border-border py-3">
+    {nextFocus}
+    <details className="space-y-1.5">
+      <summary className="min-h-11 cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
+        {t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(lastSession.date, t)}
+      </summary>
+      {details}
     </details>
     </div>
   );

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { BpmCoupler } from "@/components/library/BpmCoupler";
 
-export function BpmSuggestion({ task, sourceSession, onInitialized }: { task: Task; sourceSession?: Session; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void }) {
+export function BpmSuggestion({ task, sourceSession, onInitialized, bare = false }: { task: Task; sourceSession?: Session; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void; /** Contents only, no frame or fold: the log page shows them inside a sheet. */ bare?: boolean }) {
   const { t, lang } = useI18n();
   const entries = sourceSession?.marks ?? task.plan;
   const segments = usePresentationRead("segments.ids", [entries.flatMap(e => e.segmentId === undefined ? [] : [e.segmentId])]);
@@ -34,12 +34,16 @@ export function BpmSuggestion({ task, sourceSession, onInitialized }: { task: Ta
   const target = sourceSession ? { ...task, itemId: sourceSession.subjectId === undefined ? sourceSession.itemId ?? task.itemId : sourceSession.itemId } : task;
   const contexts = orderSubtasks(entries, sourceSession ? undefined : scheduledSubtaskOrder(task), segments, lang)
     .map(entry => resolveTempoContext(target,entry,segments ?? []));
-  return <details ref={details} className="min-w-0 space-y-4 border-y border-border py-2">
-    <summary className="min-h-11 cursor-pointer py-2 font-serif text-xl font-semibold">{t("tempo.title")}</summary>
+  const body = <>
     {contexts.some(c => !c) && <p className="text-sm text-muted-foreground">{t("tempo.unavailable")}</p>}
     {[...new Map(contexts.flatMap(c => c ? [[tempoContextKey(c),c] as const] : [])).values()].map(context => <ErrorBoundary key={tempoContextKey(context)} inline>
       <ContextSuggestion {...{ task,owner,context,onInitialized,reveal }} sourceTaskId={sourceSession?.taskId} expanded={expanded === tempoContextKey(context)} onExpand={() => setExpanded(tempoContextKey(context))} onClose={() => setExpanded(undefined)} />
     </ErrorBoundary>)}
+  </>;
+  if (bare) return <div className="min-w-0 space-y-4">{body}</div>;
+  return <details ref={details} className="min-w-0 space-y-4 border-y border-border py-2">
+    <summary className="min-h-11 cursor-pointer py-2 font-serif text-xl font-semibold">{t("tempo.title")}</summary>
+    {body}
   </details>;
 }
 function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,reveal,expanded,onExpand,onClose }: { task: Task; owner: TempoOwner; context: TempoContext; sourceTaskId?: number; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void; reveal: () => void; expanded: boolean; onExpand: () => void; onClose: () => void }) {
