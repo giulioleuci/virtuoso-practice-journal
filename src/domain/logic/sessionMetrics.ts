@@ -1,5 +1,5 @@
 import { compareTempos, normalizedTempo } from "./tempo";
-import type { RatingKey, SegmentMark } from "../entities/common";
+import type { RatingKey, SegmentMark, Tempo } from "../entities/common";
 
 /** Mark with the highest tempo, carrying its note value. */
 export const topMark = (marks: SegmentMark[]): SegmentMark | undefined =>
@@ -18,12 +18,13 @@ export const meanConfidence = (marks: SegmentMark[]) => meanRating(marks, "confi
 /** Ratings a new session still needs on this mark: only confidence is required, mood and focus are optional. */
 export const missingRatings = (mark: SegmentMark): RatingKey[] => (mark.confidence === undefined ? ["confidence"] : []);
 
-/** Mean reached/target tempo over the marks holding both (1 = target reached); undefined when none does. */
-export function tempoAttainment(marks: SegmentMark[]): number | undefined {
+/** Mean reached/target tempo over the marks that have both (1 = target reached); `goal` overrides the target stored in a mark. */
+export function tempoAttainment(marks: SegmentMark[], goal: (mark: SegmentMark) => Tempo | undefined = () => undefined): number | undefined {
   const ratios = marks.flatMap((m) => {
-    if (m.bpm === undefined || m.noteVal === undefined || m.targetBpm === undefined || m.targetNoteVal === undefined) return [];
-    const target = normalizedTempo({ bpm: m.targetBpm, noteVal: m.targetNoteVal });
-    return target > 0 ? [normalizedTempo({ bpm: m.bpm, noteVal: m.noteVal }) / target] : [];
+    const target = goal(m) ?? (m.targetBpm !== undefined && m.targetNoteVal !== undefined ? { bpm: m.targetBpm, noteVal: m.targetNoteVal } : undefined);
+    if (m.bpm === undefined || m.noteVal === undefined || !target) return [];
+    const expected = normalizedTempo(target);
+    return expected > 0 ? [normalizedTempo({ bpm: m.bpm, noteVal: m.noteVal }) / expected] : [];
   });
   return ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : undefined;
 }

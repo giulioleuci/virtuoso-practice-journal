@@ -197,10 +197,10 @@ export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" |
 }
 
 /** Newest mark with a tempo per subtask (keyed by `entryKey`) over `sessions`; later sessions win. */
-export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[]): Map<string, SegmentMark> => {
+export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[], has: (m: SegmentMark) => boolean = (m) => m.bpm !== undefined): Map<string, SegmentMark> => {
   const latest = new Map<string, SegmentMark>();
   sessions.toSorted((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
-    .forEach((s) => s.marks.forEach((m) => { if (m.bpm !== undefined) { latest.delete(entryKey(m)); latest.set(entryKey(m), m); } })); // oldest first
+    .forEach((s) => s.marks.forEach((m) => { if (has(m)) { latest.delete(entryKey(m)); latest.set(entryKey(m), m); } })); // oldest first
   return latest;
 };
 

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useActiveTasks, useAssignments, useSessions, useStudyRoutines, useSubjects, useTask } from "@/presentation/hooks/useEntities";
+import { useActiveTasks, useAssignments, useLibrary, useSegments, useSessions, useStudyRoutines, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { Task } from "@/domain/entities/task";
 import type { Profile } from "@/domain/entities/profile";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
-import { latestMarks } from "@/domain/logic/plan";
+import { entryFor, latestMarks } from "@/domain/logic/plan";
+import type { NoteVal, SegmentMark, Tempo } from "@/domain/entities/common";
 import { meanConfidence, tempoAttainment } from "@/domain/logic/sessionMetrics";
 import { tasksService, sessionsService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
@@ -171,6 +172,21 @@ export default function Diary() {
   const heroQuote = useMemo(() => pickQuote(undefined, lang, todayKey), [lang, todayKey]);
   const showHeroQuote = profile?.hideHeroQuote !== true;
 
+  const libraryItems = useLibrary(), allSegments = useSegments();
+  // Progress of a task = latest result per subtask over the whole history of its material (or of the task itself, if free-form),
+  // measured against the section's goal tempo, else the material's, else the target saved with the result.
+  const progressOf = (task: Task) => {
+    const history = (allSessions ?? []).filter((s) => (task.itemId !== undefined ? s.itemId === task.itemId : s.taskId === task.id));
+    const inPlan = (m: SegmentMark) => !task.plan.length || !!entryFor(task.plan, m);
+    const item = libraryItems?.find((i) => i.id === task.itemId);
+    const goalOf = (g?: { targetBpm?: number; noteVal?: NoteVal }): Tempo | undefined => g?.targetBpm !== undefined && g.noteVal !== undefined ? { bpm: g.targetBpm, noteVal: g.noteVal } : undefined;
+    const goal = (m: SegmentMark) => goalOf(allSegments?.find((x) => x.id === m.segmentId)) ?? goalOf(item);
+    return {
+      attained: tempoAttainment([...latestMarks(history).values()].filter(inPlan), goal),
+      confidence: meanConfidence([...latestMarks(history, (m) => m.confidence !== undefined).values()].filter(inPlan)),
+    };
+  };
+
   const dot = (s?: Subject, decorative = false) => (
     <span
       className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
@@ -326,8 +342,7 @@ export default function Diary() {
                         {items.map((task) => {
                           const sess = (task.id && sessionsByTask[task.id]) || [];
                           const last = sess[sess.length - 1];
-                          const latest = [...latestMarks(sess).values()];
-                          const attained = tempoAttainment(latest), confidence = meanConfidence(latest);
+                          const { attained, confidence } = progressOf(task);
                           return (
                             <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}

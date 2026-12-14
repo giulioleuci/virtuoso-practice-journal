@@ -95,3 +95,12 @@ it("drops a pointer to a deleted teacher and offers a new lesson", async () => {
   expect(await screen.findByRole("link", { name: t("lessonLive.title") })).toBeInTheDocument();
   await waitFor(() => expect(readLiveLesson()).toBeUndefined());
 });
+
+it("shows tempo-goal bar and confidence stars from earlier sessions of the same piece", async () => {
+  const itemId = await db.library.add({ subjectId, kind: "piece", title: "Etude", targetBpm: 100, noteVal: "quarter", createdAt: 1 } as never);
+  await db.sessions.add({ subjectId, itemId, date: "2020-01-01", marks: [{ bpm: 50, noteVal: "quarter", confidence: 4, layers: [], techniques: [] }], createdAt: 1 } as never);
+  await db.tasks.add({ subjectId, itemId, title: "Etude", date: today(), plan: [], done: false, createdAt: 2 });
+  show();
+  expect(await screen.findByRole("progressbar", { name: t("diary.tempoReached", { pct: 50 }) })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: t("diary.confidenceAvg", { value: "4.0" }) })).toBeInTheDocument();
+});
