@@ -84,11 +84,11 @@ Vitest with jsdom; `fake-indexeddb` mocks IndexedDB so Dexie tests run in Node. 
 
 ## README screenshots
 
-`docs/readme-screenshots/{today,library,routine,practice,metronome}.png` are embedded in all four READMEs (`README.md`, `.it`, `.es`, `.de`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
+`docs/readme-screenshots/*.png` are embedded in all four READMEs (`README.md`, `.it`, `.es`, `.de`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
 
 | Image | Page | Regenerate when you change |
 |---|---|---|
-| `today.png` | Diary "Today" (`/`), incl. skip badges | `Diary.tsx`, task cards, `SkipBadge`, week strip, app shell/nav, theme tokens |
+| `today.png` | Diary "Today" (`/`), incl. skip badges and routine cards | `Diary.tsx`, task cards, `SkipBadge`, week strip, app shell/nav, theme tokens |
 | `library.png` | Library (`/library`) | `Library.tsx`, library item cards, tabs, app shell/nav, theme tokens |
 | `routine.png` | Routine editor (`/tasks/routines/edit/<Adaptive workshop id>`) | `RoutineBuilder` and `src/components/schedule/*` editors |
 | `practice.png` | Practice mode opened from "Ballade — first theme (slow, voicing)" | `PracticeMode.tsx`, metronome controls, passage/repetition rows |
@@ -98,4 +98,8 @@ Vitest with jsdom; `fake-indexeddb` mocks IndexedDB so Dexie tests run in Node. 
 | `recent-sessions.png` | Practice mode, tempo-history chip opened | `RecentRunsSheet.tsx`, `MarkResult.tsx` |
 | `merge-hint.png` / `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before / after "Together from here on" | `MergeHint` in `WholePieceHint.tsx` |
 
-Global UI changes (fonts, colors, buttons, nav, density) affect all five: retake all. Procedure: `npm run dev`, open a fresh browser origin at 412x915, run `await (await import("/docs/readme-screenshots/seed.mjs")).default()` in the page (English sample data + unexecuted past occurrences for the skip badges, study methods and a series whose last run added a method), reload, hide scrollbars (`::-webkit-scrollbar{display:none}`), blur the focused `main` (`document.activeElement.blur()`), keep text size at 100%, and screenshot the viewport. If `seed.mjs` breaks, fix it rather than hand-editing data.
+Global UI changes (fonts, colors, buttons, nav, density) affect all of them: retake all.
+
+**Always generate them from the same fixture:** `docs/readme-screenshots/fixture.json`, a fictitious backup (English piano data: skipped runs at three levels, routines, a series whose last run added a method, sections ready to merge). `load.mjs` imports it through the real backup import and moves every date and weekday rule so the fixture's day becomes the real today (lessons are off that day, so Today opens on the tasks). Never hand-edit data in the browser for a screenshot.
+
+Procedure: `npm run dev`, then run `docs/readme-screenshots/shots.js` with the Playwright MCP `browser_run_code_unsafe` (`filename`) on a fresh origin (`http://127.0.0.1:8080`, not `localhost`). It loads the fixture, sets 412x915, hides scrollbars, blurs focus, keeps text at 100% and writes every image. To add a scenario or after a schema change: load the fixture (`await (await import("/docs/readme-screenshots/load.mjs")).default()`), edit it in the app, export with `copy(await (await import("/docs/readme-screenshots/load.mjs")).exportFixture())`, save over `fixture.json` and keep `src/application/useCases/readmeFixture.test.ts` green (it checks the fixture still imports and that dates shift correctly).
