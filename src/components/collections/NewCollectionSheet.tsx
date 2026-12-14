@@ -108,7 +108,7 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
 
         <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
           <label className="grid gap-1.5 text-xs font-medium">{t("collections.kind")}
-            <Select value={effectiveKind} onValueChange={(value) => setEffectiveKind(value as CollectionKind)} ><SelectTrigger aria-label={t("collections.kind")} className="h-11 rounded-md border border-input bg-card px-3 text-base"><SelectValue /></SelectTrigger><SelectContent>
+            <Select value={effectiveKind} onValueChange={(value) => setEffectiveKind(value as CollectionKind)} ><SelectTrigger aria-label={t("collections.kind")} className="h-11 rounded-t-[8px] rounded-b-none border-0 border-b-2 border-input bg-muted px-3 text-base"><SelectValue /></SelectTrigger><SelectContent>
               {(["manual", "collection"] as const).map(k => <SelectItem key={k} value={String(k)}>{t(`collections.kind.${k}`)}</SelectItem>)}
             </SelectContent></Select>
           </label>

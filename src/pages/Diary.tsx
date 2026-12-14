@@ -344,7 +344,7 @@ export default function Diary() {
                           const last = sess[sess.length - 1];
                           const { attained, confidence } = progressOf(task);
                           return (
-                            <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
+                            <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-3 min-[700px]:py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
                               <div className="flex flex-col items-center gap-[12px] min-[700px]:contents">
                               {selecting ? (
@@ -457,7 +457,7 @@ export default function Diary() {
                       {slice.map((task) => {
                         const subject = subjectMap.get(task.subjectId);
                         return (
-                          <li key={task.id} className="flex items-center gap-3 py-3.5">
+                          <li key={task.id} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
                             <Checkbox
                               checked={task.id !== undefined && selectedCarryIds.includes(task.id)}
                               aria-label={t("diary.selectTask", { title: task.title })}

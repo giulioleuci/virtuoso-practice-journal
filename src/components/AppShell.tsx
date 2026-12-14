@@ -83,7 +83,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
   const mobileLink = (active: boolean) =>
     cn(
       "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors",
-      active ? "text-primary font-semibold" : "text-muted-foreground active:text-foreground"
+      active ? "text-primary font-semibold before:absolute before:left-1/2 before:top-0 before:h-[3px] before:w-[34px] before:-translate-x-1/2 before:rounded-b-[3px] before:bg-primary" : "text-muted-foreground active:text-foreground"
     );
 
   return (
@@ -168,7 +168,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
         ref={main}
         id="main-content"
         tabIndex={-1}
-        className={cn("px-4 pt-[calc(1rem+env(safe-area-inset-top))] min-[700px]:px-7 min-[700px]:pt-[calc(1.75rem+env(safe-area-inset-top))] min-[1151px]:px-9 min-[700px]:pb-[calc(4rem+env(safe-area-inset-bottom))]", backToLesson ? "pb-[calc(9.75rem+env(safe-area-inset-bottom))]" : "pb-[calc(7rem+env(safe-area-inset-bottom))]", SIDEBAR_W)}
+        className={cn("px-3.5 pt-[calc(1rem+env(safe-area-inset-top))] min-[700px]:px-7 min-[700px]:pt-[calc(1.75rem+env(safe-area-inset-top))] min-[1151px]:px-9 min-[700px]:pb-[calc(4rem+env(safe-area-inset-bottom))]", backToLesson ? "pb-[calc(9.75rem+env(safe-area-inset-bottom))]" : "pb-[calc(7rem+env(safe-area-inset-bottom))]", SIDEBAR_W)}
       >
         {/* ponytail: pages not yet ported to the new design stay in a 3xl column */}
         <div key={pageKey} className={cn("mx-auto w-full animate-page-in motion-reduce:animate-none", WIDE_PAGES.includes(pageKey) ? "max-w-[1200px]" : "max-w-3xl")}>

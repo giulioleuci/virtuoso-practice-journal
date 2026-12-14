@@ -154,7 +154,7 @@ export default function Library() {
       .filter(Boolean) as string[];
     const hasSparkline = !!it.id && it.kind !== "theory";
     return (
-      <li key={it.id} className="grid grid-cols-1 gap-3 py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
+      <li key={it.id} className="grid grid-cols-1 gap-3 py-4 min-[700px]:py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
         <div className="min-w-0">
           <h3 className="font-serif text-xl font-semibold leading-tight break-words">
             <Link to={`/library/item/${it.id}`} className="hover:underline underline-offset-4">{it.title}</Link>

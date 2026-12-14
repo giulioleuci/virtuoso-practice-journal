@@ -58,7 +58,7 @@ export function MultiChipPicker<T extends string | number>({
                 type="button"
                 aria-label={label ?? effectivePlaceholder}
                 className={cn(
-                  "min-w-0 flex-1 min-h-11 flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-input bg-card text-sm transition-colors hover:bg-accent/40",
+                  "min-w-0 flex-1 min-h-11 flex items-center justify-between gap-2 px-3 py-2 rounded-t-[8px] rounded-b-none border-0 border-b-2 border-input bg-muted text-sm transition-colors hover:bg-muted/80",
                   selectedOpts.length === 0 && "text-muted-foreground"
                 )}
               >

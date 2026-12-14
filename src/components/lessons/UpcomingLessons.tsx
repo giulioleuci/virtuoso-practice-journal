@@ -58,7 +58,7 @@ export function UpcomingLessons({ onAddTeacher, onQuestions }: { onAddTeacher: (
             {pager.pageItems.map(({ rec, date, isToday }) => {
               const slot = slotForDate(rec, date);
               return (
-                <li key={`${rec.id}-${date}`} className="flex items-center gap-3 py-3.5">
+                <li key={`${rec.id}-${date}`} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
                   <SubjectDot subject={subjectMap.get(rec.subjectId)} />
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <div className="break-words text-sm font-medium">{rec.teacher} · {subjectMap.get(rec.subjectId)?.name ?? "—"}</div>

@@ -61,59 +61,59 @@ typography:
     fontWeight: 600
     lineHeight: 1.375
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "\"Atkinson Hyperlegible Next\", system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
   control:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "\"Atkinson Hyperlegible Next\", system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
   label:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "\"Atkinson Hyperlegible Next\", system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     letterSpacing: "0.05em"
   practice-readout:
-    fontFamily: "Manrope, Inter, system-ui, sans-serif"
+    fontFamily: "Manrope, "Atkinson Hyperlegible Next", system-ui, sans-serif"
     fontSize: "4.5rem"
     fontWeight: 600
     lineHeight: 1
   practice-readout-phone:
-    fontFamily: "Manrope, Inter, system-ui, sans-serif"
+    fontFamily: "Manrope, "Atkinson Hyperlegible Next", system-ui, sans-serif"
     fontSize: "3.25rem"
     fontWeight: 600
     lineHeight: 1
   practice-readout-page:
-    fontFamily: "Manrope, Inter, system-ui, sans-serif"
+    fontFamily: "Manrope, "Atkinson Hyperlegible Next", system-ui, sans-serif"
     fontSize: "8rem"
     fontWeight: 600
     lineHeight: 1
   practice-readout-page-phone:
-    fontFamily: "Manrope, Inter, system-ui, sans-serif"
+    fontFamily: "Manrope, "Atkinson Hyperlegible Next", system-ui, sans-serif"
     fontSize: "6rem"
     fontWeight: 600
     lineHeight: 1
   calendar-caption:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "\"Atkinson Hyperlegible Next\", system-ui, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 400
   status-badge:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "\"Atkinson Hyperlegible Next\", system-ui, sans-serif"
     fontSize: "0.625rem"
     fontWeight: 500
   numeric:
-    fontFamily: "Manrope, Inter, system-ui, sans-serif"
+    fontFamily: "Manrope, "Atkinson Hyperlegible Next", system-ui, sans-serif"
     fontWeight: 600
     letterSpacing: "-0.01em"
     fontFeature: "\"tnum\" 1, \"ss01\" 1"
 rounded:
-  sm: "6px"
-  button: "7px"
-  paper: "10px"
-  lg: "14px"
+  sm: "4px"
+  field-top: "8px"
+  paper: "6px"
+  lg: "10px"
   full: "9999px"
 spacing:
-  gutter-phone: "16px"
+  gutter-phone: "14px"
   gutter-tablet: "28px"
   gutter-desktop: "36px"
   section: "24px"
@@ -122,24 +122,24 @@ components:
     backgroundColor: "{colors.terracotta-ink}"
     textColor: "{colors.paper-on-ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.button}"
+    rounded: "{rounded.full}"
     height: "44px"
     padding: "8px 16px"
   button-outline:
     backgroundColor: "{colors.card-paper}"
     textColor: "{colors.warm-ink}"
-    rounded: "{rounded.button}"
+    rounded: "{rounded.full}"
     height: "44px"
   button-ghost:
     textColor: "{colors.muted-ink}"
-    rounded: "{rounded.button}"
+    rounded: "{rounded.full}"
   switch:
     height: "44px"
     width: "44px"
   input:
-    backgroundColor: "{colors.card-paper}"
+    backgroundColor: "{colors.muted-paper}"
     textColor: "{colors.warm-ink}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.field-top} {rounded.field-top} 0 0"
     height: "44px"
     padding: "10px 12px"
   paper-card:
@@ -160,7 +160,7 @@ components:
 
 **Creative North Star: "The Practice Taccuino"**
 
-A warm paper notebook that lives on the music stand. Warm ink on quiet paper, a single terracotta voice for action, and a handful of colored tabs (the key colors) that mark recurring lessons and subjects. The serif is the handwriting on the cover and the section titles; everything the musician operates is set in a plain, legible sans, and every number that matters during practice (tempo, counts, durations) is set in tabular Manrope so it can be read at arm's length.
+A warm paper notebook that lives on the music stand. Warm ink on quiet paper, a single terracotta voice for action, and a handful of colored tabs (the key colors) that mark recurring lessons and subjects. The serif is the handwriting on the cover and the section titles; everything the musician operates is set in a hyperlegible sans (Atkinson Hyperlegible Next), and every number that matters during practice (tempo, counts, durations) is set in tabular Manrope so it can be read at arm's length.
 
 The app is an Operate surface: density is moderate, lists and sections stay open on the page instead of being boxed, and boxes appear only where something is selectable or tactile. Ambition shows as precision: aligned numerals, consistent 44px controls, calm transitions that respect reduced motion.
 
@@ -169,7 +169,7 @@ The app is an Operate surface: density is moderate, lists and sections stay open
 - One action color (terracotta); state colors (sage, umber, slate blue) never double as actions.
 - Serif for headings only; sans for every control; Manrope tabular numerals for every measured value.
 - Open lists separated by rules; outlined paper cards only for selectable tiles and nested fields.
-- Phone first: five equally weighted bottom navigation destinations, a floating action bar for save/cancel.
+- Phone first: five equally weighted bottom navigation destinations (the active one marked by a terracotta bookmark tab on the top edge), a floating action bar for save/cancel.
 
 ## Colors
 
@@ -201,7 +201,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 ## Typography
 
 **Display Font:** Cormorant Garamond (with Georgia, serif)
-**Body Font:** Inter (with system-ui, sans-serif)
+**Body Font:** Atkinson Hyperlegible Next (with system-ui, sans-serif), size-matched to the previous face with `font-size-adjust: 0.54` on `html` (Chrome/WebView 127+); serif and numerals reset it to `none`
 **Numeric Font:** Manrope with tabular figures (`.font-numeric`, `.tabular-nums`)
 
 **Character:** A literary serif for titles against a neutral, workmanlike sans; the pairing reads as a notebook with printed headings and practical entries. Fonts are self-hosted for offline use.
@@ -227,7 +227,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 
 ## Layout
 
-Mobile-first single column. Page gutters are 16px on phone (rem-based, so 20px at 125% text), 28px from 700px, 36px from 1151px. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Ported pages use a 1200px max content width; others stay in a 3xl column. Page headers sit 16px (phone) or 24px above content; section headers 12px above their list.
+Mobile-first single column. Page gutters are 14px on phone (rem-based, so 17.5px at 125% text), 28px from 700px, 36px from 1151px; phone list rows use 12px vertical padding. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Ported pages use a 1200px max content width; others stay in a 3xl column. Page headers sit 16px (phone) or 24px above content; section headers 12px above their list.
 
 The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; `--floating-bottom` and the keyboard inset keep floating bars above it. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
 
@@ -245,19 +245,19 @@ Mostly flat, depth by tonal layering (paper, card paper, popover paper) and 1px 
 
 ## Shapes
 
-Gently rounded, never pill-shaped except badges and avatars. Fields 6px (`rounded-sm`), buttons 7px, paper cards 10px (`rounded-paper`), raised surfaces and floating bars 14px (`rounded-lg`, the `--radius` token).
+Tight corners with pill buttons. Buttons and chips are fully rounded (`rounded-full`; icon buttons are circles); fields have 8px top corners and a flat bottom edge; small radius 4px (`rounded-sm`), paper cards 6px (`rounded-paper`), raised surfaces, floating bars and sheets 10px (`rounded-lg`, the `--radius` token).
 
 ## Components
 
 ### Buttons
-- **Shape:** gently rounded (7px).
+- **Shape:** pill (`rounded-full`); icon buttons are circles.
 - **Primary:** terracotta fill, paper text, 48px minimum on phones, 44px elsewhere, 13px medium label; hover darkens by brightness.
 - **Outline:** card-paper fill with rule-line border; **Ghost:** muted ink, fills on hover; **Small:** the same hit height with a compact label and narrower padding.
 - **Focus:** 2px ring in terracotta with offset; global `:focus-visible` outline is 3px terracotta.
 
 ### Inputs / Fields
-- **Style:** card-paper fill, input-line stroke, 6px radius, 44px tall, terracotta caret.
-- **Focus:** 3px terracotta ring with offset. **Disabled:** 50% opacity.
+- **Style:** muted-paper fill, no outline, a 2px input-line bottom edge, 8px top corners, 44px tall (48px on phones), terracotta caret. Selects, date/time fields and the multi-select trigger share it.
+- **Focus:** the bottom edge turns terracotta and the fill darkens slightly. **Disabled:** 50% opacity.
 - **Capture field:** a one-line textarea that grows with its text up to 40% of the viewport, then scrolls. Enter adds homework. In a lesson note, Enter inserts a line break and the add button saves the note. Unsent text survives a reload. A label-style caption sits above it and a 44px outline + button beside it. Used for live lesson homework and notes, which sit together under the header; their entries follow below a rule, newest first, under title-size serif headings.
 
 ### Switches, selects and menus
@@ -266,24 +266,24 @@ Gently rounded, never pill-shaped except badges and avatars. Fields 6px (`rounde
 - Named controls expose pressed, checked or expanded state where applicable.
 
 ### Cards / Containers
-- **paper-card:** card paper, 1px rule border, 10px radius. Selectable tiles and nested fields.
-- **paper-raised:** card paper, soft shadow, 14px radius. Forms, next lesson panel, metronome.
+- **paper-card:** card paper, 1px rule border, 6px radius. Selectable tiles and nested fields.
+- **paper-raised:** card paper, soft shadow, 10px radius. Forms, next lesson panel, metronome.
 
 ### Navigation
 - **Sidebar (≥700px):** serif wordmark, 46px nav rows, inactive muted ink, active terracotta text on `primary/10`; pending homework count as a terracotta badge.
-- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging (`/log`). The nav is `inert` while hidden on scroll or keyboard.
+- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging (`/log`). The nav is `inert` while hidden on scroll or keyboard.
 - **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. On phones it adds 2.75rem to `--navigation-height`, so floating bars and the main content's bottom padding clear it.
 
 Route arrivals focus the main content and set a localized page title. Hash navigation and filter changes keep focus in place. Settings section links wrap on phones; active criteria return focus to Search or Filters after removal.
 
 ### Chips
-- **Removable chip:** secondary button, at least 44px tall, label then a small X; the whole chip removes it. Used by the filter toolbar and the multi-select picker.
+- **Removable chip:** secondary pill button, at least 44px tall, label then a small X; the whole chip removes it. Used by the filter toolbar and the multi-select picker.
 
 ### Action hierarchy on phones
 One filled terracotta button per screen region: Today's Log session, a form's save. Row-level actions repeated down a list (plan, move to today) are outline, with the shortest verb that stays clear; the full action name lives in the accessible label. Secondary tools (metronome, tuner) are 48px icon buttons beside the primary. A header Back button is dropped where the floating bar already has Cancel. Batch actions appear only once something is selected.
 
 ### Floating action bar
-Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 14px radius, raised shadow. App-wide pattern for forms.
+Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 10px radius, raised shadow. App-wide pattern for forms.
 
 ### Sheets and dialogs
 Use the existing responsive sheet for editors: bottom drawer on phones (92dvh maximum), dialog on larger screens (85dvh maximum). Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Pending writes prevent dismissal.
@@ -302,7 +302,7 @@ Open band between two rules, optional serif quote, muted icon, serif title, 60ch
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the HSL tokens (`bg-card`, `text-muted-foreground`, `border-border`) and radius tokens (`rounded-sm`, `rounded-paper`, `rounded-lg`), never literals that duplicate them.
+- **Do** use the HSL tokens (`bg-card`, `text-muted-foreground`, `border-border`) and radius tokens (`rounded-sm`, `rounded-paper`, `rounded-lg`, `rounded-full` for buttons and chips), never literals that duplicate them.
 - **Do** set tempo, counts and durations in `font-numeric` / `tabular-nums`.
 - **Do** aim for 48px touch targets on phones and respect `prefers-reduced-motion`.
 - **Do** place form save/cancel in `FloatingActions`.

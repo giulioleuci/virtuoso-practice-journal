@@ -15,8 +15,8 @@ export default {
     extend: {
       fontFamily: {
         serif: ['Note', '"Cormorant Garamond"', 'Georgia', 'serif'],
-        sans: ['Note', 'Inter', 'system-ui', 'sans-serif'],
-        numeric: ['Note', 'Manrope', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Note', 'Atkinson Hyperlegible Next', 'system-ui', 'sans-serif'],
+        numeric: ['Note', 'Manrope', 'Atkinson Hyperlegible Next', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -79,10 +79,10 @@ export default {
         },
       },
       borderRadius: {
-        paper: "10px",
+        paper: "6px",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 8px)",
+        sm: "calc(var(--radius) - 6px)",
       },
       boxShadow: {
         soft: "var(--shadow-soft)",
