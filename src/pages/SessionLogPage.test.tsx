@@ -27,6 +27,10 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function show(free = false, prefill?: object) {
   return render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={[free ? "/log" : { pathname: "/log", search: `?task=${taskId}`, state: prefill && { prefill } }]}><SessionLogPage /></MemoryRouter></I18nContext.Provider>);
 }
+const row = (key: string) => screen.getByRole("button", { name: new RegExp(`^${t(key).replace(/[()]/g, "\\$&")}`) });
+const done = () => fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
+const writeNotes = (value: string) => { fireEvent.click(row("session.notes")); fireEvent.change(screen.getByRole("textbox", { name: t("session.notes") }), { target: { value } }); done(); };
+const openMenu = () => fireEvent.keyDown(screen.getByRole("button", { name: t("common.more") }), { key: "Enter" });
 async function rate() {
   fireEvent.click(within((await screen.findAllByRole("group", { name: t("session.confidenceLabel") })).at(-1)!).getAllByRole("button")[3]);
 }
@@ -36,6 +40,8 @@ it("records a theory session with custom aspects and methods", async () => {
   await db.subjects.update(task.subjectId, { type: "theory", layers: ["Historical context"] });
   const method = await db.techniques.add({ subjectId: task.subjectId, name: "Oral explanation", createdAt: 1 });
   show();
+  await screen.findByText("Sonata exposition");
+  fireEvent.click(row("log.other"));
   fireEvent.click(await screen.findByRole("button", { name: t("session.layers") }));
   fireEvent.click(await screen.findByRole("checkbox", { name: "Historical context" }));
   fireEvent.keyDown(document, { key: "Escape" });
@@ -44,16 +50,17 @@ it("records a theory session with custom aspects and methods", async () => {
   fireEvent.click(await screen.findByRole("checkbox", { name: "Oral explanation" }));
   fireEvent.keyDown(document, { key: "Escape" });
   await screen.findByRole("button", { name: t("common.removeItem", { label: "Oral explanation" }) });
+  done();
   await rate();
   fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
   await waitFor(async () => expect((await db.sessions.toArray())[0]?.marks[0]).toMatchObject({ layers: ["Historical context"], techniques: [method] }));
 });
 
-it("keeps task context and starts with neutral confidence guidance, with optional ratings collapsed", async () => {
+it("keeps task context and starts with neutral confidence guidance, with optional ratings behind the Other row", async () => {
   show();
   await screen.findByText("Sonata exposition");
   expect(screen.queryByText(/Missing:/)).not.toBeInTheDocument();
-  expect(screen.getByText(t("rating.mood")).closest("details")).not.toHaveAttribute("open");
+  expect(screen.queryByText(t("rating.mood"))).not.toBeInTheDocument();
   expect(screen.getAllByRole("group", { name: t("session.confidenceLabel") }).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
   expect(await screen.findByText(t("rating.missingSummary", { count: 1 }), { exact: false })).toBeInTheDocument();
@@ -63,10 +70,10 @@ it("keeps task context and starts with neutral confidence guidance, with optiona
 it.each([false, true])("restores notes and confidence after leaving and reopening (free=%s)", async (free) => {
   const view = show(free);
   await rate();
-  fireEvent.change(screen.getByRole("textbox", { name: t("session.notes") }), { target: { value: "Keep the left hand soft" } });
+  writeNotes("Keep the left hand soft");
   view.unmount();
   show(free);
-  await waitFor(() => expect(screen.getByRole("textbox", { name: t("session.notes") })).toHaveValue("Keep the left hand soft"));
+  await waitFor(() => expect(row("session.notes")).toHaveTextContent("Keep the left hand soft"));
   const confidence = within(screen.getAllByRole("group", { name: t("session.confidenceLabel") }).at(-1)!);
   expect(confidence.getAllByRole("button")[3]).toHaveAttribute("aria-pressed", "true");
 });
@@ -74,16 +81,16 @@ it.each([false, true])("restores notes and confidence after leaving and reopenin
 it("retains a draft after a failed save and clears it only after a successful save", async () => {
   const save = vi.spyOn(applicationCommands.sessions.log, "execute").mockRejectedValueOnce(new Error("disk full"));
   show(); await rate();
-  fireEvent.change(screen.getByRole("textbox", { name: t("session.notes") }), { target: { value: "Try again" } });
+  writeNotes("Try again");
   fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
   await waitFor(() => expect(screen.getByRole("button", { name: t("session.saveSession") })).toBeEnabled());
   cleanup(); show();
-  await waitFor(() => expect(screen.getByRole("textbox", { name: t("session.notes") })).toHaveValue("Try again"));
+  await waitFor(() => expect(row("session.notes")).toHaveTextContent("Try again"));
   save.mockRestore();
   fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
   await waitFor(async () => expect(await db.sessions.count()).toBe(1));
   cleanup(); show();
-  await waitFor(() => expect(screen.getByRole("textbox", { name: t("session.notes") })).toHaveValue(""));
+  await waitFor(() => expect(row("session.notes")).toHaveTextContent("—"));
 });
 
 it("restores section ratings after the selected material loads asynchronously", async () => {
@@ -93,9 +100,9 @@ it("restores section ratings after the selected material loads asynchronously", 
   localStorage.setItem("virtuoso-session-free", JSON.stringify({ subjectId, itemId, notes: "Recovered", clips: [], needHelp: false, helpText: "", marks: [{ segmentId, layers: [], techniques: [], confidence: 4, bpm: 72, noteVal: "quarter" }] }));
   show(true);
   await screen.findByRole("heading", { name: "Exposition" });
-  await waitFor(() => expect(screen.getByRole("spinbutton", { name: t("session.bpmReached") })).toHaveValue(72));
+  await waitFor(() => expect(row("session.bpmReached")).toHaveTextContent("= 72"));
   expect(within(screen.getAllByRole("group", { name: t("session.confidenceLabel") }).at(-1)!).getAllByRole("button")[3]).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("textbox", { name: t("session.notes") })).toHaveValue("Recovered");
+  expect(row("session.notes")).toHaveTextContent("Recovered");
 });
 
 it("confirms discarding a recovered draft before deleting its local recording", async () => {
@@ -104,12 +111,14 @@ it("confirms discarding a recovered draft before deleting its local recording", 
   localStorage.setItem(`virtuoso-session-task-${taskId}-1`, JSON.stringify({ marks: [{ layers: [], techniques: [], confidence: 3 }], notes: "Keep until confirmed", clips: [{ uid: "take-1", mimeType: "audio/webm", durationMs: 1000, title: "First take" }], needHelp: true, helpText: "Which fingering?" }));
   show();
   await screen.findByDisplayValue("First take");
-  expect(screen.getByRole("textbox", { name: t("help.questionPlaceholder") })).toHaveValue("Which fingering?");
-  fireEvent.click(screen.getByRole("button", { name: t("draft.discard") }));
+  expect(row("session.needHelp")).toHaveTextContent("Which fingering?");
+  openMenu();
+  fireEvent.click(await screen.findByRole("menuitem", { name: t("draft.discard") }));
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: t("common.cancel") }));
   expect(await audioDb.clips.count()).toBe(1);
-  expect(screen.getByRole("textbox", { name: t("session.notes") })).toHaveValue("Keep until confirmed");
-  fireEvent.click(screen.getByRole("button", { name: t("draft.discard") }));
+  expect(row("session.notes")).toHaveTextContent("Keep until confirmed");
+  openMenu();
+  fireEvent.click(await screen.findByRole("menuitem", { name: t("draft.discard") }));
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: t("draft.discard") }));
   await waitFor(async () => expect(await audioDb.clips.count()).toBe(0));
   expect(localStorage.getItem(`virtuoso-session-task-${taskId}-1`)).toBeNull();
@@ -118,16 +127,19 @@ it("confirms discarding a recovered draft before deleting its local recording", 
 it("offers to discard a draft only once there is something to discard", async () => {
   show();
   await screen.findByText("Sonata exposition");
-  expect(screen.queryByRole("button", { name: t("draft.discard") })).not.toBeInTheDocument();
+  openMenu();
+  expect(await screen.findByRole("menuitem", { name: t("draft.leave") })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: t("draft.discard") })).not.toBeInTheDocument();
+  fireEvent.keyDown(document, { key: "Escape" });
   await rate();
-  expect(screen.getByRole("button", { name: t("draft.discard") })).toBeInTheDocument();
+  openMenu();
+  expect(await screen.findByRole("menuitem", { name: t("draft.discard") })).toBeInTheDocument();
 });
 
 it("stores an untitled free session as a free session, not as the button label", async () => {
   show(true);
   await rate();
   const tempo = screen.getByText(t("session.addTempo"));
-  expect(tempo.closest("details")).not.toHaveAttribute("open");
   const confidence = screen.getAllByRole("group", { name: t("session.confidenceLabel") })[0];
   expect(confidence.compareDocumentPosition(tempo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await waitFor(async () => {
@@ -165,13 +177,14 @@ it("updates only expected tempo on initialization and preserves the captured cyc
   await db.tasks.update(taskId,{ itemId,studyRoutineId:1,plan:[{bpm:70,noteVal:"quarter",layers:[],techniques:[]}] });
   localStorage.setItem(`virtuoso-session-task-${taskId}-1`,JSON.stringify({marks:[{bpm:68,noteVal:"quarter",confidence:3,layers:[],techniques:[]}],notes:"Keep this draft",clips:[],needHelp:false,helpText:""}));
   show();
-  fireEvent.click(await screen.findByText(t("tempo.title")));
+  fireEvent.click(await screen.findByRole("button", { name: t("tempo.title") }));
   fireEvent.change(await screen.findByRole("spinbutton",{name:t("tempo.initial")}),{target:{value:"70"}});
   fireEvent.click(screen.getByRole("button",{name:t("tempo.review")}));
   fireEvent.click(await screen.findByRole("button",{name:t("tempo.apply",{count:1})},{timeout:5000}));
   await waitFor(async()=>expect(await db.tempoProgressions.count()).toBe(1));
   await waitFor(()=>expect(JSON.parse(localStorage.getItem(`virtuoso-session-task-${taskId}-1`)!).marks[0].progression?.minConfidence).toBe(5));
   await applicationCommands.tempoProgression.configure({kind:"routine",id:1},{enabled:true,successes:4,minConfidence:4,increase:{kind:"percent",value:3}});
+  done();
   fireEvent.click(screen.getByRole("button",{name:t("session.saveSession")}));
   await waitFor(async()=>expect(await db.sessions.count()).toBe(1));
   const saved=(await db.sessions.toArray())[0];
@@ -188,13 +201,15 @@ it("merges initialization into the latest marks when editing continues during ac
   let release=()=>{};const pending=new Promise<void>(resolve=>{release=resolve;});
   const accept=applicationCommands.tempoProgression.accept.bind(applicationCommands.tempoProgression);
   const delayed=vi.spyOn(applicationCommands.tempoProgression,"accept").mockImplementation(async preview=>{await pending;return accept(preview);});
-  show();fireEvent.click(await screen.findByText(t("tempo.title")));
+  show();fireEvent.click(await screen.findByRole("button", { name: t("tempo.title") }));
   fireEvent.change(await screen.findByRole("spinbutton",{name:t("tempo.initial")}),{target:{value:"70"}});
   fireEvent.click(screen.getByRole("button",{name:t("tempo.review")}));
   fireEvent.click(await screen.findByRole("button",{name:t("tempo.apply",{count:1})},{timeout:5000}));
   await waitFor(()=>expect(delayed).toHaveBeenCalledOnce());
-  const inputs=screen.getAllByRole("spinbutton");
-  fireEvent.change(inputs.find(input=>input.getAttribute('aria-label')!==t("tempo.initial"))!,{target:{value:"69"}});
+  done();
+  fireEvent.click(await screen.findByRole("button",{name:new RegExp(`^${t("session.bpmReached")}`)}));
+  fireEvent.change(await screen.findByRole("spinbutton",{name:t("session.bpmReached")}),{target:{value:"69"}});
+  done();
   await rate();release();
   await waitFor(()=>expect(JSON.parse(localStorage.getItem(`virtuoso-session-task-${taskId}-1`)!).marks[0].progression?.minConfidence).toBe(5));
   const mark=JSON.parse(localStorage.getItem(`virtuoso-session-task-${taskId}-1`)!).marks[0];
@@ -214,31 +229,37 @@ it("keeps the Today back link when the log did not come from practice mode", asy
 });
 
 const savedDuration = async () => { fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") })); await waitFor(async () => expect(await db.sessions.count()).toBe(1)); return (await db.sessions.toArray())[0].durationMs; };
-const minutes = () => screen.findByRole("spinbutton", { name: t("session.duration") });
+const minutes = async () => { fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${t("session.duration").replace(/[()]/g, "\\$&")}`) })); return screen.findByRole("spinbutton", { name: t("session.duration") }); };
 
 it("keeps the exact practice time when the minutes are left alone", async () => {
   show(false, { durationMs: 125000 });
   expect(await minutes()).toHaveValue(2);
+  done();
   await rate();
   expect(await savedDuration()).toBe(125000);
 });
 it("stores typed minutes as milliseconds", async () => {
   show(false, { durationMs: 125000 });
   fireEvent.change(await minutes(), { target: { value: "30" } });
+  done();
   await rate();
   expect(await savedDuration()).toBe(1800000);
 });
 it("stores no duration when the minutes are cleared", async () => {
   show(false, { durationMs: 125000 });
   fireEvent.change(await minutes(), { target: { value: "" } });
+  done();
   await rate();
   expect(await savedDuration()).toBeUndefined();
 });
 
 it("keeps the typed reflections on the saved session", async () => {
   show();
+  await screen.findByText("Sonata exposition");
+  fireEvent.click(row("session.notes"));
   fireEvent.change(await screen.findByRole("textbox", { name: t("reflection.improved") }), { target: { value: "  runs  " } });
   fireEvent.change(screen.getByRole("textbox", { name: t("reflection.nextFocus") }), { target: { value: "bar 12" } });
+  done();
   await rate();
   fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
   await waitFor(async () => expect((await db.sessions.toArray())[0]).toMatchObject({ improved: "runs", nextFocus: "bar 12" }));
@@ -261,4 +282,27 @@ it("skips the summary when the profile hides it", async () => {
   fireEvent.click(await screen.findByRole("button", { name: t("session.saveSession") }));
   await waitFor(() => expect(success).toHaveBeenCalled());
   expect(screen.queryByRole("dialog", { name: t("summary.title") })).not.toBeInTheDocument();
+});
+
+it("has a single save button in the footer; finishing later lives in the menu", async () => {
+  show();
+  await screen.findByText("Sonata exposition");
+  expect(screen.queryByRole("button", { name: t("draft.leave") })).not.toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: t("session.saveSession") })).toHaveLength(1);
+});
+
+it("logs only the subtasks switched on and counts them", async () => {
+  const subjectId = (await db.subjects.toArray())[0].id!;
+  const itemId = await db.library.add({ subjectId, kind: "piece", title: "Sonata", createdAt: 1 });
+  const first = await db.segments.add({ itemId, label: "Exposition", position: 0, layers: [], createdAt: 1 });
+  const second = await db.segments.add({ itemId, label: "Coda", position: 1, layers: [], createdAt: 1 });
+  await db.tasks.update(taskId, { itemId, plan: [{ segmentId: first, layers: [], techniques: [] }, { segmentId: second, layers: [], techniques: [] }] });
+  show();
+  await screen.findByRole("heading", { name: "Coda" });
+  expect(screen.getByText(t("log.partsStudied", { done: 2, total: 2 }))).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("switch", { name: `Coda: ${t("rating.studied")}` }));
+  expect(screen.getByText(t("log.partsStudied", { done: 1, total: 2 }))).toBeInTheDocument();
+  fireEvent.click(within(await screen.findByRole("region", { name: "Exposition" })).getAllByRole("button", { name: /^4/ })[0]);
+  fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") }));
+  await waitFor(async () => expect((await db.sessions.toArray())[0]?.marks.map((m) => m.segmentId)).toEqual([first]));
 });

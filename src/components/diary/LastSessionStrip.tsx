@@ -4,7 +4,7 @@ import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
-import { confidenceLabel, sessionLabel, tempoLabel } from "@/lib/format";
+import { confidenceLabel, daysAgoLabel, sessionLabel, tempoLabel } from "@/lib/format";
 import { meanConfidence, topMark } from "@/domain/logic/sessionMetrics";
 import { today } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -18,16 +18,6 @@ interface Props {
   onRestart?: (marks: SegmentMark[]) => void;
   /** Body only, no frame or fold: the log page shows it inside a sheet opened from a chip. */
   bare?: boolean;
-}
-
-export function daysAgoLabel(dateStr: string, t: (k: string, v?: Record<string, number>) => string): string {
-  const todayKey = today();
-  if (dateStr === todayKey) return t("common.today");
-  const diff = Math.round(
-    (new Date(todayKey).getTime() - new Date(dateStr).getTime()) / 86400000
-  );
-  if (diff === 1) return t("session.lastSessionYesterday");
-  return t("session.lastSessionDaysAgo", { count: diff });
 }
 
 /**
@@ -105,7 +95,7 @@ export function LastSessionStrip({ task, compact = false, onRestart, bare = fals
   );
   const nextFocus = lastSession.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>;
 
-  if (bare) return <div className="space-y-2">{nextFocus}{details}</div>;
+  if (bare) return <div className="space-y-2">{details}</div>;
   return (
     <div className="space-y-2 border-y border-border py-3">
     {nextFocus}

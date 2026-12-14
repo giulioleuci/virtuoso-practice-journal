@@ -5,6 +5,7 @@ import type { NoteVal, SegmentEntry, SegmentMark } from "@/domain/entities/commo
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { firstTempo } from "@/domain/logic/plan";
 import { meanConfidence, topMark } from "@/domain/logic/sessionMetrics";
+import { today } from "@/lib/date";
 
 /** "♩ = 96" */
 export const tempoLabel = (noteVal: NoteVal | undefined, bpm: number): string => `${noteVal ? NOTE_GLYPH[noteVal] : "?"} = ${bpm}`;
@@ -45,4 +46,15 @@ export function techniqueTitle(spec: TechniqueSpec, t: (key: string, vars?: Reco
 export function formatClock(ms: number): string {
   const total = Math.floor(ms / 1000), h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60, s = total % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** "Today", "Yesterday" or "N days ago" for a day key. */
+export function daysAgoLabel(dateStr: string, t: (k: string, v?: Record<string, number>) => string): string {
+  const todayKey = today();
+  if (dateStr === todayKey) return t("common.today");
+  const diff = Math.round(
+    (new Date(todayKey).getTime() - new Date(dateStr).getTime()) / 86400000
+  );
+  if (diff === 1) return t("session.lastSessionYesterday");
+  return t("session.lastSessionDaysAgo", { count: diff });
 }

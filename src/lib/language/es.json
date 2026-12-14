@@ -854,7 +854,7 @@
   "readiness.notFound": "Pieza no encontrada en el programa.",
   "readiness.openQuestions": "Abrir preguntas y respuestas",
   "logPage.title": "¿Cómo fue el estudio?",
-  "log.other": "Más",
+  "log.other": "Otros",
   "log.partsStudied": "{{done}} de {{total}} partes estudiadas",
   "log.noteShort": "Nota",
   "logPage.free": "Sesión libre",

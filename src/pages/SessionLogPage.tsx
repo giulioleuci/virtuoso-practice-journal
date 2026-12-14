@@ -15,13 +15,16 @@ import { applicationCommands, presentationReads } from "@/lib/applicationCommand
 import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { flattenErrors, newSessionInputSchema, segmentMarkSchema } from "@/lib/schemas";
-import { taskDraftScope, draftHasContent, type SessionDraft } from "@/lib/sessionDrafts";
+import { taskDraftScope, draftHasContent } from "@/lib/sessionDrafts";
 import { SessionSummarySheet } from "@/components/diary/SessionSummarySheet";
 import { sessionSummary, type SummaryRow } from "@/domain/logic/sessionSummary";
-import { DurationField } from "@/components/diary/DurationField";
 import { profileService } from "@/lib/services";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
-import { SessionDraftActions } from "@/components/diary/SessionDraftActions";
+import { DraftNotice } from "@/components/diary/log/DraftNotice";
+import { LogMenu } from "@/components/diary/log/LogMenu";
+import { ContextChips } from "@/components/diary/log/ContextChips";
+import { SubtaskCards } from "@/components/diary/log/SubtaskCards";
+import { SessionBlock } from "@/components/diary/log/SessionBlock";
 import { routineAdaptivity } from "@/lib/domain/studyRoutineGenerator";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
@@ -29,22 +32,16 @@ import { useProfile, useSubjects, useTask, useTechniques } from "@/presentation/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FloatingActions } from "@/components/shared/FloatingActions";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FormErrors } from "@/components/shared/StateNotice";
-import { MarksEditor } from "@/components/diary/MarksEditor";
 import { ClipDrafts } from "@/components/diary/Recorder";
-import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
-import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useGoBack } from "@/hooks/useGoBack";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
-import { QuestionSectionSelect } from "@/components/library/ItemHelpSheet";
 
 type Prefill = { marks?: SegmentMark[]; notes?: string; clips?: AudioDraft[]; durationMs?: number };
 const marksDraftKey = (taskId: number) => `virtuoso-marks-${taskId}`;
@@ -113,55 +110,19 @@ function focusFirstInvalid() {
 function BackLink({ onClick, to = "/", label }: { onClick?: () => void; to?: string; label?: string }) {
   const { t } = useI18n();
   return (
-    <Link to={to} onClick={onClick ? (event) => { event.preventDefault(); onClick(); } : undefined} className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+    <Link to={to} onClick={onClick ? (event) => { event.preventDefault(); onClick(); } : undefined} className="inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
       <ChevronLeft className="h-4 w-4" />{label ?? t("nav.today")}
     </Link>
   );
 }
 
-function Footer({ onCancel, busy, recording }: { onCancel: () => void; busy: boolean; recording: boolean }) {
+/** One way to finish: save. Leaving for later and discarding live in the menu beside the back link. */
+function Footer({ busy, recording }: { busy: boolean; recording: boolean }) {
   const { t } = useI18n();
   return (
-    <FloatingActions className="flex-wrap min-[700px]:max-w-3xl [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
-      <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>{t("draft.leave")}</Button>
+    <FloatingActions className="min-[700px]:max-w-3xl [&>button]:h-auto [&>button]:min-h-11 [&>button]:flex-1 [&>button]:whitespace-normal">
       <Button type="submit" disabled={recording || busy}>{busy ? t("logPage.saving") : t("session.saveSession")}</Button>
     </FloatingActions>
-  );
-}
-
-/** Session notes and the optional question for the next lesson, read from and written to the draft. */
-function NotesAndHelp({ draft, update, itemTitle, itemId }: { draft: SessionDraft; update: (patch: Partial<SessionDraft>) => void; itemTitle?: string; itemId?: number }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <div className={section}><DurationField value={draft.durationMs} onChange={(durationMs) => update({ durationMs })} /></div>
-      <div className={`${section} space-y-2`}>
-        <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
-        <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} placeholder={t("session.notesPlaceholder")} />
-        {(["improved", "nextFocus"] as const).map((key) => (
-          <div key={key} className="space-y-1.5">
-            <Label htmlFor={`reflection-${key}`} className="text-xs font-medium text-foreground">{t(`reflection.${key}`)}</Label>
-            <Textarea id={`reflection-${key}`} rows={2} maxLength={2000} value={draft[key] ?? ""} onChange={(e) => update({ [key]: e.target.value })} />
-          </div>
-        ))}
-      </div>
-      <div className={section}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-sm font-medium">{t("session.needHelp")}</div>
-            <div className="text-xs text-muted-foreground">{t("session.flagLesson")}</div>
-          </div>
-          <Switch checked={draft.needHelp} onCheckedChange={(needHelp) => update({ needHelp })} aria-label={t("session.needHelp")} />
-        </div>
-        {draft.needHelp && (
-          <div className="mt-3 space-y-2">
-            <Textarea value={draft.helpText} maxLength={1000} onChange={(e) => update({ helpText: e.target.value })} placeholder={t("help.questionPlaceholder")} rows={3} aria-label={t("help.questionPlaceholder")} />
-            <QuestionSectionSelect itemId={itemId} value={draft.helpSegmentId} onChange={(helpSegmentId) => update({ helpSegmentId })} />
-            <p className="text-xs text-muted-foreground">{itemTitle ? t("logPage.helpLinked", { title: itemTitle }) : t("logPage.helpNoItem")}</p>
-          </div>
-        )}
-      </div>
-    </>
   );
 }
 
@@ -240,10 +201,13 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-32">
       <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={() => { setSummary(undefined); goBack(); }}
         onOpenSession={() => navigate(`/sessions/${savedId.current}`)} onDontShow={() => { void profileService.update({ hideSessionSummary: true }); setSummary(undefined); goBack(); }} />
-      <BackLink onClick={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <BackLink onClick={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
+        <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || submission.submitting} />
+      </div>
       <PageHeader title={t("logPage.title")}  />
       <div className="-mt-3 mb-5 space-y-1">
         <p className="break-words text-base font-semibold">{task.title}</p>
@@ -258,23 +222,21 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
         )}
         <form onSubmit={save} className={`${panel} min-w-0`}>
           <PieceHints taskId={task.id} />
-          {(item ? item.kind !== "theory" : !isTheory) && <div className="mb-5"><BpmSuggestion task={task} onInitialized={(state,reference) => {
+          <ContextChips task={task} showTempo={item ? item.kind !== "theory" : !isTheory} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} onInitialized={(state, reference) => {
             changeMarks(latestMarks.current.map(mark => {
-              const context = resolveTempoContext(task,mark,sections ?? []);
-              return context && tempoContextKey(context) === state.contextKey ? { ...mark,targetBpm: state.tempo.bpm,targetNoteVal: state.tempo.noteVal,progression: reference } : mark;
+              const context = resolveTempoContext(task, mark, sections ?? []);
+              return context && tempoContextKey(context) === state.contextKey ? { ...mark, targetBpm: state.tempo.bpm, targetNoteVal: state.tempo.noteVal, progression: reference } : mark;
             }));
-          }} /></div>}
-
-          <LastSessionStrip task={task} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} />
-          <div className="mt-4"><MarksEditor marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} /></div>
+          }} />
+          <SubtaskCards marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></div>
 
-          <NotesAndHelp draft={draft} update={update} itemTitle={item?.title} itemId={task.itemId} />
+          <SessionBlock draft={draft} update={update} itemTitle={item?.title} itemId={task.itemId} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
-          <Footer onCancel={leave} busy={submission.submitting} recording={recording} />
+          <Footer busy={submission.submitting} recording={recording} />
         </form>
-        <div className="mt-4"><SessionDraftActions storageFailed={storageFailed} hasContent={draftHasContent(draft)} onDiscard={discard} disabled={recording || submission.submitting} /></div>
+        <div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></div>
 
       </div>
       {task.itemId && <TeacherAnswersSheet open={showAnswers} onOpenChange={setShowAnswers} itemId={task.itemId} itemTitle={item?.title ?? task.title} />}
@@ -353,10 +315,13 @@ function FreeSessionForm() {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-32">
       <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={() => { setSummary(undefined); goBack(); }}
         onOpenSession={() => navigate(`/sessions/${savedId.current}`)} onDontShow={() => { void profileService.update({ hideSessionSummary: true }); setSummary(undefined); goBack(); }} />
-      <BackLink onClick={leave} />
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <BackLink onClick={leave} />
+        <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || busy} />
+      </div>
       <PageHeader title={t("logPage.free")}  />
       <div>
         <form onSubmit={save} className={`${panel} min-w-0`}>
@@ -387,16 +352,16 @@ function FreeSessionForm() {
           </div>
 
           <div className={section}>
-            <MarksEditor marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
+            <SubtaskCards marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
           </div>
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></div>
 
-          <NotesAndHelp draft={draft} update={update} itemTitle={item?.title} itemId={itemId} />
+          <SessionBlock draft={draft} update={update} itemTitle={item?.title} itemId={itemId} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
-          <Footer onCancel={leave} busy={busy} recording={recording} />
+          <Footer busy={busy} recording={recording} />
         </form>
-        <div className="mt-4"><SessionDraftActions storageFailed={storageFailed} hasContent={draftHasContent(draft)} onDiscard={discard} disabled={recording || busy} /></div>
+        <div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></div>
       </div>
     </div>
   );

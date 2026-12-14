@@ -854,7 +854,7 @@
   "readiness.notFound": "Piece not found in the programme.",
   "readiness.openQuestions": "Open questions and answers",
   "logPage.title": "How did the practice go?",
-  "log.other": "More",
+  "log.other": "Other",
   "log.partsStudied": "{{done}} of {{total}} parts studied",
   "log.noteShort": "Note",
   "logPage.free": "Free session",

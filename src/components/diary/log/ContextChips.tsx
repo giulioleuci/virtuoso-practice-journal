@@ -6,12 +6,12 @@ import { tempoOwner } from "@/domain/logic/tempoProgression";
 import { topMark } from "@/domain/logic/sessionMetrics";
 import { useI18n } from "@/lib/i18n";
 import { today } from "@/lib/date";
-import { tempoLabel } from "@/lib/format";
+import { daysAgoLabel, tempoLabel } from "@/lib/format";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
-import { LastSessionStrip, daysAgoLabel } from "@/components/diary/LastSessionStrip";
+import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
 
 const chip = "inline-flex min-h-11 max-w-full items-center rounded-full border border-input bg-background px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
 
@@ -29,7 +29,9 @@ export function ContextChips({ task, onRestart, onInitialized, showTempo }: {
   const hasTempo = showTempo && !!tempoOwner(task);
   if (!last && !hasTempo) return null;
   return (
-    <div className="mb-5 flex flex-wrap gap-2">
+    <div className="mb-5 space-y-2">
+    {last?.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{last.nextFocus}</p>}
+    <div className="flex flex-wrap gap-2">
       {last && <button type="button" className={chip} onClick={() => setSheet("last")}>
         <span className="truncate">{t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(last.date, t)}</span>
       </button>}
@@ -42,6 +44,7 @@ export function ContextChips({ task, onRestart, onInitialized, showTempo }: {
         footer={<Button type="button" className="min-h-11 w-full" onClick={() => setSheet(undefined)}>{t("schedule.done")}</Button>}>
         <BpmSuggestion task={task} bare onInitialized={onInitialized} />
       </ResponsiveSheet>
+    </div>
     </div>
   );
 }
