@@ -24,7 +24,7 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
   compact?: boolean;
 }) {
   if (compact) return (
-    <div role="group" aria-label={name} className="flex min-w-0 items-center justify-between gap-1">
+    <div role="group" aria-label={name} aria-invalid={required && showError && value === undefined || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
       <p className="min-w-0 text-sm font-medium">{label}</p>
       <div className="flex shrink-0 items-center">
         {labels.map((text, i) => {
@@ -41,6 +41,7 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
+      {required && showError && value === undefined && <p className="w-full text-xs font-medium text-destructive">{unanswered}</p>}
     </div>
   );
   return (
