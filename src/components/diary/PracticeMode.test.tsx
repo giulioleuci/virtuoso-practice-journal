@@ -33,11 +33,13 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
   const first = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 77 });
   const second = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 90 });
   expect(await screen.findByRole("button", { name: first }, { timeout: 8000 })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: first }).querySelector(".lucide-arrow-up")).not.toBeNull();
   expect(await screen.findByText("Last Safety 5 ★")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: second })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: first }));
   fireEvent.click(screen.getByRole("button", { name: t("practice.nextSection") }));
   expect(await screen.findByRole("button", { name: second })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: second }).querySelector(".lucide-arrow-down")).not.toBeNull();
   expect(await screen.findByText("Last Safety 2 ★")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: first })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: second }));

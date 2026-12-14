@@ -30,6 +30,7 @@ import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
 import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "lucide-react";
+import { compareTempos } from "@/domain/logic/tempo";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
@@ -440,16 +441,18 @@ function TempoHint({ task, mark, segments, onPick, onPresence }: { task: Task; m
   const context = owner && segments ? resolveTempoContext(task, mark, segments) : undefined;
   const absent = !(owner && context);
   useEffect(() => { if (absent) onPresence(false); }, [absent, onPresence]);
-  return owner && context ? <TempoHintButton owner={owner} context={context} onPick={onPick} onPresence={onPresence} /> : null;
+  return owner && context ? <TempoHintButton owner={owner} context={context} mark={mark} onPick={onPick} onPresence={onPresence} /> : null;
 }
 
-function TempoHintButton({ owner, context, onPick, onPresence }: { owner: TempoOwner; context: TempoContext; onPick: (patch: Partial<SegmentMark>) => void; onPresence: (present: boolean) => void }) {
+function TempoHintButton({ owner, context, mark, onPick, onPresence }: { owner: TempoOwner; context: TempoContext; mark: SegmentMark; onPick: (patch: Partial<SegmentMark>) => void; onPresence: (present: boolean) => void }) {
   const { t } = useI18n();
   const view = usePresentationRead("tempo.progression", [owner, context]);
   const suggestion = view?.evaluation?.suggestion;
   useEffect(() => { onPresence(!!suggestion); return () => onPresence(false); }, [suggestion, onPresence]);
   if (!suggestion) return null;
-  const Arrow = suggestion.direction === "decrease" ? ArrowDown : ArrowUp;
+  // Down whenever the suggestion is slower than what the metronome is on, whatever the progression's own direction.
+  const slower = !suggestion.click && mark.bpm !== undefined && mark.noteVal && compareTempos(suggestion.tempo, { bpm: mark.bpm, noteVal: mark.noteVal }) < 0;
+  const Arrow = suggestion.direction === "decrease" || slower ? ArrowDown : ArrowUp;
   const level = suggestion.click && t(`click.${suggestion.click}`);
   const label = level ? t(!view.state?.click || view.state.click === "all" ? "practice.suggestRelease" : "practice.suggestClick", { level }) : t("practice.suggestBpm", { note: NOTE_GLYPH[suggestion.tempo.noteVal], bpm: suggestion.tempo.bpm });
   return (
