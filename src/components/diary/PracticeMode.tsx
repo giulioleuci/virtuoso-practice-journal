@@ -1,10 +1,10 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { BPM_MIN, BPM_MAX, COMPOUND_NOTES, SIMPLE_NOTES } from "@/domain/constants/noteValues";
+import { BPM_MIN, BPM_MAX, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
 import { tap } from "@/domain/logic/tapTempo";
 import { barBeats } from "@/domain/logic/click";
 import type { SegmentMark } from "@/domain/entities/common";
@@ -29,12 +29,13 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play } from "lucide-react";
+import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
 import { FloatingActions } from "@/components/shared/FloatingActions";
-import { BeatDots, BeatsMenu, ClickMenu, MenuTrigger, MeterMenu, Pendulum } from "./Metronome";
+import { BeatDots, Pendulum } from "./Metronome";
+import { ClickOptions } from "./ClickOptions";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -268,6 +269,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" aria-label={t("common.more")}><MoreVertical /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">
+                <DropdownMenuItem onSelect={onClose}><Bookmark className="mr-2 h-4 w-4" />{t("draft.leave")}</DropdownMenuItem>
+                <DropdownMenuSeparator />
                 {onShowAnswers && <DropdownMenuItem onSelect={onShowAnswers}><MessageSquareQuote className="mr-2 h-4 w-4" />{t("teacherAnswers.openLabel")}</DropdownMenuItem>}
                 {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
                 {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
@@ -357,40 +360,28 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 ))}
               </div>
             </div>
-            <Slider value={[bpm]} min={BPM_MIN} max={BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
+            <Slider value={[Math.min(bpm, SLIDER_BPM_MAX)]} min={BPM_MIN} max={SLIDER_BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
             <BeatDots on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={mark.accents} onAccents={(accents) => patchMark({ accents })} polyBeats={mark.polyBeats} />
-            <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-end gap-2">
+            <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2">
               <button type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 flex-col items-center gap-0.5 rounded-sm hover:bg-secondary/40">
                 <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
                 <span className="text-[0.6875rem] text-muted-foreground">{t("metronome.tap")}</span>
               </button>
-              <p className="flex min-w-0 flex-col items-end self-center font-numeric text-xs tabular-nums text-muted-foreground">
-                <span className="flex flex-wrap justify-end gap-x-3">
-                  {!!mark.targetBpm && <span>{t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}</span>}
-                  {last?.bpm !== undefined && <span>{t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}</span>}
-                  {last?.confidence !== undefined && <span>{t("practice.lastSafety", { stars: last.confidence })}</span>}
-                </span>
-                <TempoHint task={task} mark={mark} segments={segments} onPick={pick} onPresence={setHasHint} />
+              {/* Where the section stands: target, last tempo, last safety. Each reads in full for assistive technology. */}
+              <p className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 font-numeric tabular-nums">
+                {!!mark.targetBpm && <TempoBadge icon={Target} full={t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}>{targetGlyph} {mark.targetBpm}</TempoBadge>}
+                {last?.bpm !== undefined && <TempoBadge icon={History} full={t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}>{NOTE_GLYPH[last.noteVal ?? "quarter"]} {last.bpm}</TempoBadge>}
+                {last?.confidence !== undefined && <TempoBadge icon={Star} tone="success" full={t("practice.lastSafety", { stars: last.confidence })}>{last.confidence}</TempoBadge>}
               </p>
             </div>
+            <TempoHint task={task} mark={mark} segments={segments} onPick={pick} onPresence={setHasHint} />
 
-            {/* Meter: four compact menus, each showing its current choice; subdivision aids live inside the subdivision menu. */}
-            <div className="grid grid-cols-4 gap-1 border-t border-border pt-2">
-              <BeatsMenu value={beatsPerBar} onChange={(n) => patchMark({ beatsPerBar: n, accents: undefined })} disabled={meter.includes("+")} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} poly={mark.polyBeats} onPoly={(polyBeats) => patchMark({ polyBeats })} />
-              <MeterMenu meter={meter} onMeter={(m) => patchMark({ meter: m, accents: undefined })} pulse={subdivisionPulse} onPulse={(v) => patchMark({ subdivisionPulse: v })} clicks={subdivisionClicks} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <MenuTrigger label={t("practice.noteLabel")} value={NOTE_GLYPH[noteVal ?? "quarter"]} valueClassName="text-base leading-none" aria-label={`${t("practice.noteLabel")}: ${t(`note.${noteVal ?? "quarter"}`)}`} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="center" className="min-w-52">
-                  <DropdownMenuRadioGroup value={noteVal ?? "quarter"} onValueChange={(v) => setNoteVal(v as SegmentMark["noteVal"])}>
-                    {SIMPLE_NOTES.map((nv) => <DropdownMenuRadioItem key={nv} value={nv}><span aria-hidden="true" className="w-5 text-base leading-none">{NOTE_GLYPH[nv]}</span>{t(`note.${nv}`)}</DropdownMenuRadioItem>)}
-                    <DropdownMenuSeparator />
-                    {COMPOUND_NOTES.map((nv) => <DropdownMenuRadioItem key={nv} value={nv}><span aria-hidden="true" className="w-5 text-base leading-none">{NOTE_GLYPH[nv]}</span>{t(`note.${nv}`)}</DropdownMenuRadioItem>)}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <ClickMenu value={click} onChange={(level) => pick({ click: level })} beatsPerBar={beatsPerBar} dropout={mark.dropout} onDropout={(dropout) => pick({ dropout })} />
+            {/* Meter, subdivision, note and click level live in one sheet; the row names the current setup. */}
+            <div className="border-t border-border pt-1">
+              <ClickOptions beatsPerBar={beatsPerBar} meter={meter} noteVal={noteVal ?? "quarter"} click={click} dropout={mark.dropout} polyBeats={mark.polyBeats} subdivisionPulse={subdivisionPulse} subdivisionClicks={subdivisionClicks}
+                onBeats={(n) => patchMark({ beatsPerBar: n, accents: undefined })} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} onPoly={(polyBeats) => patchMark({ polyBeats })}
+                onMeter={(m) => patchMark({ meter: m, accents: undefined })} onNote={setNoteVal} onClick={(level) => pick({ click: level })} onDropout={(dropout) => pick({ dropout })}
+                onPulse={(v) => patchMark({ subdivisionPulse: v })} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
             </div>
           </>}
         </section>
@@ -422,8 +413,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         </div>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
-        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal max-[699px]:[&>button:last-child]:grow-[1.6] short-landscape:static short-landscape:mt-4">
-          <Button variant="ghost" onClick={onClose}>{t("draft.leave")}</Button>
+        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal short-landscape:static short-landscape:mt-4">
           <Button disabled={recording} onClick={finish}>{t("practice.finishLog")}</Button>
         </FloatingActions>
       </div>
@@ -432,6 +422,15 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     </DialogPrimitive.Content>
     </DialogPortal>
     </Dialog>
+  );
+}
+
+/** A small pill for one fact about the section; the short visible text is spoken in full. */
+function TempoBadge({ icon: Icon, full, tone, children }: { icon: LucideIcon; full: string; tone?: "success"; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background")}>
+      <Icon aria-hidden="true" className={cn("h-3.5 w-3.5", tone === "success" && "fill-current")} /><span className="sr-only">{full}</span><span aria-hidden="true">{children}</span>
+    </span>
   );
 }
 
@@ -454,8 +453,10 @@ function TempoHintButton({ owner, context, onPick, onPresence }: { owner: TempoO
   const level = suggestion.click && t(`click.${suggestion.click}`);
   const label = level ? t(!view.state?.click || view.state.click === "all" ? "practice.suggestRelease" : "practice.suggestClick", { level }) : t("practice.suggestBpm", { note: NOTE_GLYPH[suggestion.tempo.noteVal], bpm: suggestion.tempo.bpm });
   return (
-    <button type="button" onClick={() => onPick(suggestion.click ? { ...suggestion.tempo, click: suggestion.click } : suggestion.tempo)} className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-primary hover:underline underline-offset-4 max-[699px]:min-h-[44px]">
-      <Arrow aria-hidden="true" className="h-4 w-4" />{label}
+    <button type="button" aria-label={label} onClick={() => onPick(suggestion.click ? { ...suggestion.tempo, click: suggestion.click } : suggestion.tempo)}
+      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-foreground px-3 text-left text-base font-semibold text-background shadow-soft hover:opacity-90 max-[699px]:min-h-[44px]">
+      <span className="inline-flex min-w-0 items-center gap-1.5"><Arrow aria-hidden="true" className="h-4 w-4 shrink-0" />{label}</span>
+      <span aria-hidden="true" className="shrink-0 rounded-md bg-background px-2.5 py-1 text-xs font-semibold text-foreground">{t("practice.applySuggestion")}</span>
     </button>
   );
 }

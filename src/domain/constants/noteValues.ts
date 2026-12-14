@@ -19,3 +19,5 @@ export const NOTE_GLYPH: Record<NoteVal, string> = {
 
 export const BPM_MIN = 1;
 export const BPM_MAX = 400;
+/** The tempo slider stops here; the step buttons and tap tempo still reach {@link BPM_MAX}. */
+export const SLIDER_BPM_MAX = 200;

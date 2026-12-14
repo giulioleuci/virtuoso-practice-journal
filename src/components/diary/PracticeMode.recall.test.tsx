@@ -8,6 +8,7 @@ import { today } from "@/lib/date";
 import { tempoProgressionRepository } from "@/infrastructure/repositories/dexie/tempoProgressionRepository";
 import { tempoContextKey } from "@/domain/logic/tempoProgression";
 import type { Task } from "@/domain/entities/task";
+import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { PracticeMode } from "./PracticeMode";
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
@@ -60,7 +61,7 @@ describe("practice mode data recall", () => {
     await waitFor(() => expect(tempo()).toMatch(/76$/));
     expect(screen.getByText(/^Last \S+ = /)).toHaveTextContent("76");
     expect(screen.getByText("Last Safety 4 ★")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: `${t("practice.noteLabel")}: Eighth note` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: new RegExp(`^${t("practice.clickOptions")}: .*${NOTE_GLYPH.eighth}`, "u") })).toBeInTheDocument();
   });
 
   it("uses the newest earlier session and ignores one logged today", async () => {

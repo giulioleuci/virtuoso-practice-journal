@@ -84,9 +84,9 @@ it("offers plain and dotted notes in one menu without discarding the selected te
   const finish = vi.fn(); renderBare(finish);
   // The history seeds the tempo and note into the draft; picking before that would be overwritten.
   await waitFor(() => expect(JSON.parse(localStorage.getItem("virtuoso-session-task-1-1")!).marks[0]).toMatchObject({ bpm: 60, noteVal: "quarter" }));
-  shows(t("practice.noteLabel"), "Quarter note");
-  choose(t("practice.noteLabel"), "Dotted eighth note");
-  shows(t("practice.noteLabel"), "Dotted eighth note");
+  await shows(t("practice.noteLabel"), "Quarter note");
+  await choose(t("practice.noteLabel"), "Dotted eighth note");
+  await shows(t("practice.noteLabel"), "Dotted eighth note");
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish).toHaveBeenCalledWith(expect.objectContaining({ marks: [expect.objectContaining({ noteVal: "dotted-eighth", bpm: 60 })] }));
 });
@@ -197,12 +197,18 @@ it("schedules 1 BPM sixty seconds apart, applies 1→120 promptly and skips susp
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 const bareTask: Task = { id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 };
 const renderBare = (onFinish = vi.fn()) => render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={bareTask} onClose={() => {}} onFinish={onFinish} /></I18nContext.Provider>);
-/** Opens a meter menu by its label and picks one option. */
-function choose(menu: string, option: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: new RegExp(`^${menu}: `) }), { key: "Enter" });
-  fireEvent.click(screen.getByRole("menuitemradio", { name: option }));
+/** The click setup lives in a sheet behind one row: open it, look or pick inside, close it again. */
+async function inSheet<T>(act: () => T): Promise<T> {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("practice.clickOptions")}: `) }));
+  const result = act();
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", code: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("radiogroup", { name: t("practice.clickLevel") })).not.toBeInTheDocument());
+  return result;
 }
-const shows = (menu: string, value: string) => expect(screen.getByRole("button", { name: `${menu}: ${value}` })).toBeInTheDocument();
+const radio = (group: string, option: string) => within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", { name: option });
+/** Picks one option of a click-sheet group. */
+const choose = (group: string, option: string) => inSheet(() => fireEvent.click(radio(group, option)));
+const shows = (group: string, option: string) => inSheet(() => expect(radio(group, option)).toBeChecked());
 
 it("schedules only downbeats at level first and saves level and beats per bar", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -219,8 +225,8 @@ it("schedules only downbeats at level first and saves level and beats per bar", 
   const finish = vi.fn(); renderBare(finish);
   const start = await screen.findByRole("button", { name: t("practice.start") });
   await profileLoaded();
-  choose(t("practice.beatsPerBar"), "4");
-  choose(t("practice.clickLevel"), t("click.first"));
+  await choose(t("practice.beatsPerBar"), "4");
+  await choose(t("practice.clickLevel"), t("click.first"));
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   try {
     fireEvent.click(start);
@@ -236,9 +242,9 @@ it("keeps level first with one beat per bar", async () => {
   await db.delete(); await db.open();
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
-  choose(t("practice.clickLevel"), t("click.first"));
-  shows(t("practice.clickLevel"), t("click.first"));
-  shows(t("practice.beatsPerBar"), "1");
+  await choose(t("practice.clickLevel"), t("click.first"));
+  await shows(t("practice.clickLevel"), t("click.first"));
+  await shows(t("practice.beatsPerBar"), "1");
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0].click).toBe("first");
   expect(finish.mock.calls[0][0].marks[0].beatsPerBar).toBeUndefined();
@@ -258,7 +264,7 @@ it("asks to start weaning off at target and applies the level on tap", async () 
   await db.sessions.add({ taskId: 1, itemId: 1, date: "2000-01-01", marks: [{ ...entry, targetBpm: 70, targetNoteVal: "quarter", confidence: 5 }], createdAt: 1 });
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: t("practice.suggestRelease", { level: t("click.first") }) }));
-  shows(t("practice.clickLevel"), t("click.first"));
+  await shows(t("practice.clickLevel"), t("click.first"));
 }, 15000);
 
 it("hides Start at no click but logs the tempo", async () => {
@@ -267,7 +273,7 @@ it("hides Start at no click but logs the tempo", async () => {
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
   await screen.findByText("60"); // seeded tempo, once the history has loaded
-  choose(t("practice.clickLevel"), t("click.none"));
+  await choose(t("practice.clickLevel"), t("click.none"));
   expect(screen.queryByRole("button", { name: t("practice.start") })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0]).toMatchObject({ click: "none", bpm: 60 });
@@ -280,8 +286,8 @@ it("starts every session with the metronome: a past session without click does n
   renderBare();
   await screen.findByText("76");
   expect(screen.getByRole("button", { name: t("practice.start") })).toBeInTheDocument();
-  shows(t("practice.clickLevel"), t("click.all"));
-  shows(t("practice.beatsPerBar"), "3");
+  await shows(t("practice.clickLevel"), t("click.all"));
+  await shows(t("practice.beatsPerBar"), "3");
 });
 
 it("starts planned fragments at zero and keeps independent counts and modifiers in the session draft", async () => {
@@ -346,13 +352,11 @@ async function openEmpty() {
   await screen.findByRole("button", { name: "Beat 1: Strong" });
   return finish;
 }
-const openMenu = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
 
 it("keeps a section's accents and silent bars in the finished marks", async () => {
   const finish = await openEmpty();
   fireEvent.click(screen.getByRole("button", { name: "Beat 1: Strong" }));
-  openMenu(/^Click/);
-  fireEvent.click(screen.getByRole("menuitemradio", { name: "2 on, 2 off" }));
+  await choose(t("dropout.title"), "2 on, 2 off");
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0]).toMatchObject({ accents: ["medium"], dropout: { kind: "bars", on: 2, off: 2 } });
 });
@@ -360,8 +364,7 @@ it("keeps a section's accents and silent bars in the finished marks", async () =
 it("clears accents when beats per bar change", async () => {
   const finish = await openEmpty();
   fireEvent.click(screen.getByRole("button", { name: "Beat 1: Strong" }));
-  openMenu(/^Beats/);
-  fireEvent.click(screen.getByRole("menuitemradio", { name: "3" }));
+  await choose(t("practice.beatsPerBar"), "3");
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   const mark = finish.mock.calls[0][0].marks[0];
   expect(mark.accents).toBeUndefined();
@@ -380,4 +383,43 @@ it("hands the practice time to the log", async () => {
   const finish = await openEmpty();
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].durationMs).toBeGreaterThanOrEqual(0);
+});
+
+it("stops the slider at 200 BPM while the step buttons keep going", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  await db.delete(); await db.open();
+  localStorage.setItem("virtuoso-session-task-1-1", JSON.stringify({ marks: [{ layers: [], techniques: [], bpm: 380, noteVal: "quarter" }], clips: [], notes: "", needHelp: false, helpText: "" }));
+  const finish = vi.fn(); renderBare(finish);
+  const slider = await screen.findByRole("slider", { name: t("practice.bpmUnit") });
+  expect(slider).toHaveAttribute("aria-valuemax", "200");
+  expect(slider).toHaveAttribute("aria-valuenow", "200");
+  fireEvent.click(screen.getByRole("button", { name: t("practice.bpmIncrease", { step: 5 }) }));
+  expect(await screen.findByText("385")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
+  expect(finish.mock.calls[0][0].marks[0].bpm).toBe(385);
+});
+
+it("keeps one finish button and moves finishing later into the menu", async () => {
+  const onClose = vi.fn();
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  await db.delete(); await db.open();
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={bareTask} onClose={onClose} onFinish={() => {}} /></I18nContext.Provider>);
+  await screen.findByRole("button", { name: t("practice.start") });
+  expect(screen.queryByRole("button", { name: t("draft.leave") })).not.toBeInTheDocument();
+  fireEvent.keyDown(screen.getByRole("button", { name: t("common.more") }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: t("draft.leave") }));
+  expect(onClose).toHaveBeenCalled();
+});
+
+it("asks how it went in one row and keeps mood, focus and the section note optional", async () => {
+  const finish = await openEmpty();
+  const outcome = within(screen.getByRole("group", { name: t("session.confidenceLabel") }));
+  expect(screen.getByText(t("practice.howDidItGo"))).toBeInTheDocument();
+  fireEvent.click(outcome.getByRole("button", { name: /^4 — / }));
+  fireEvent.click(screen.getByText(t("rating.moreDetails")));
+  fireEvent.click(within(screen.getByRole("group", { name: t("rating.mood") })).getByRole("button", { name: /^3 — / }));
+  fireEvent.click(within(screen.getByRole("group", { name: t("rating.focus") })).getByRole("button", { name: /^5 — / }));
+  fireEvent.change(screen.getByLabelText(t("rating.sectionNote")), { target: { value: "Left hand uneven" } });
+  fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
+  expect(finish.mock.calls[0][0].marks[0]).toMatchObject({ confidence: 4, mood: 3, focus: 5, notes: "Left hand uneven" });
 });

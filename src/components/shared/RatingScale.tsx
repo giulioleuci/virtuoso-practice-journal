@@ -5,8 +5,10 @@ import { cn } from "@/lib/utils";
  * Five stars for one 1-5 rating. The meaning of the chosen star (or the scale, before any choice) is spelled out,
  * so state never relies on colour. A visible button clears the choice, for a slip of the finger or a change of mind.
  */
-export function RatingScale({ label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false }: {
+export function RatingScale({ label, name = label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false }: {
   label: string;
+  /** Accessible name of the scale when the visible question is worded differently. */
+  name?: string;
   /** Five labels; index 0 is value 1. */
   labels: string[];
   value: number | undefined;
@@ -18,9 +20,29 @@ export function RatingScale({ label, labels, value, onChange, unanswered, scaleH
   clearLabel: string;
   required?: boolean;
   showError?: boolean;
-  /** Stars and clear button only: no scale text. */
+  /** One row: the question, the stars and a clear button, no scale text. */
   compact?: boolean;
 }) {
+  if (compact) return (
+    <div role="group" aria-label={name} className="flex min-w-0 items-center justify-between gap-1">
+      <p className="min-w-0 text-sm font-medium">{label}</p>
+      <div className="flex shrink-0 items-center">
+        {labels.map((text, i) => {
+          const n = i + 1;
+          return (
+            <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
+              className={cn("grid h-12 w-10 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
+              <Star className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
+            </button>
+          );
+        })}
+        <button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
+          className={cn("grid h-12 w-9 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
   return (
     <fieldset className="min-w-0 space-y-1.5">
       <legend className="text-xs font-medium text-foreground">{label}</legend>
@@ -35,10 +57,10 @@ export function RatingScale({ label, labels, value, onChange, unanswered, scaleH
           );
         })}
       </div>
-      <div className={cn("flex items-center justify-between gap-2", !compact && "min-h-12", compact && value === undefined && "hidden")}>
-        {!compact && <p aria-live="polite" className={cn("text-xs", value === undefined && required && showError ? "font-medium text-destructive" : "text-muted-foreground")}>
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <p aria-live="polite" className={cn("text-xs", value === undefined && required && showError ? "font-medium text-destructive" : "text-muted-foreground")}>
           {value === undefined ? `${required ? `${unanswered} · ` : ""}${scaleHint}` : labels[value - 1]}
-        </p>}
+        </p>
         {value !== undefined && (
           <button type="button" aria-label={`${clearLabel}: ${label}`} onClick={() => onChange(undefined)}
             className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">
