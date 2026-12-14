@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { db } from "./db";
 import { presentationReads } from "./presentationReads";
@@ -133,4 +133,16 @@ describe("dexie presentation reads", () => {
       expect(alert).toMatchObject({ count: 0, unplanned: true, subtasks: { 1: { count: 1 } } });
     });
   });
+});
+
+it("watch re-reads only when a table it read changes", async () => {
+  const seen: number[] = [];
+  const stop = presentationReads.watch(() => presentationReads.read("subjects.active"), (rows) => seen.push(rows.length), () => {});
+  await vi.waitFor(() => expect(seen).toEqual([0]));
+  await db.tasks.add({ subjectId: 1, title: "x", date: "2026-12-13", done: false, createdAt: 1 } as never);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(seen).toEqual([0]);
+  await db.subjects.add({ name: "Piano" } as never);
+  await vi.waitFor(() => expect(seen).toEqual([0, 1]));
+  stop();
 });

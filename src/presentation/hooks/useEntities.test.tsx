@@ -16,7 +16,7 @@ let listener: (() => void) | undefined;
 /** Stubs stored data by operation name; `notify` changes it and fires the live-read subscription. */
 function stubReads(values: Map<string, unknown>) {
   vi.spyOn(presentationReads, "read").mockImplementation(((operation: string) => Promise.resolve(values.get(operation))) as typeof presentationReads.read);
-  vi.spyOn(presentationReads, "subscribe").mockImplementation((next) => { listener = next; return () => { listener = undefined; }; });
+  vi.spyOn(presentationReads, "watch").mockImplementation((reader, next, error) => { const run = () => void reader().then(next, error); listener = run; run(); return () => { listener = undefined; }; });
   return { notify(updates: Record<string, unknown>) { Object.entries(updates).forEach(([operation, value]) => values.set(operation, value)); listener?.(); } };
 }
 afterEach(() => vi.restoreAllMocks());

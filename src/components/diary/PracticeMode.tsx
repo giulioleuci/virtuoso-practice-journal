@@ -168,11 +168,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 
   // Practice clock: counts only while visible and not paused; saved with the draft every 15 s so a reload resumes it.
   const [paused, setPaused] = useState(false);
-  const elapsed = usePracticeClock(draft.durationMs ?? 0, paused);
-  const elapsedRef = useRef(elapsed);
-  elapsedRef.current = elapsed;
-  const slot = Math.floor(elapsed / 15000);
-  useEffect(() => { update({ durationMs: elapsedRef.current }); }, [slot, update]);
+  const { read: elapsed, slot } = usePracticeClock(draft.durationMs ?? 0, paused);
+  useEffect(() => { update({ durationMs: elapsed() }); }, [slot, elapsed, update]);
 
   // Timed blocks: subtasks with minutes run one after another; rounds, breaks and the end cue belong to this practice session only.
   const blocksOn = marks.some((m) => m.minutes);
@@ -199,8 +196,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     // The next section waits for the downbeat so the click is never cut mid-bar.
     if (meterOn) setPendingAdvance(next); else advance(next);
   };
-  const countdown = useCountdown(endAt, endPhase);
-  const remaining = frozenMs ?? countdown;
+  useCountdown(endAt, endPhase);
   const started = useRef(false);
   useEffect(() => { if (!started.current && blocksOn) { started.current = true; begin(phase); } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,15 +213,15 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     if (paused && frozenMs !== undefined) { setEndAt(Date.now() + frozenMs); setFrozenMs(undefined); }
     setPaused(!paused);
   };
-  const chipTime = remaining === undefined ? formatClock(elapsed) : phase.kind === "break" ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
 
   // Read-through without the click: the ratings go on, the metronome tempo is left out of the log.
   const [skipTempo, setSkipTempo] = useState(false);
   const finish = () => {
     if (recording) return;
     void scheduleBlockEnd(undefined, "", "");
-    update({ marks, clips, durationMs: elapsed });
-    onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips, durationMs: elapsed });
+    const durationMs = elapsed();
+    update({ marks, clips, durationMs });
+    onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips, durationMs });
   };
 
 
@@ -263,10 +259,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             </div>
           </details>
           <div className="flex shrink-0">
-            <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed={paused}
-              aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time: chipTime })} onClick={togglePause}>
-              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{chipTime}
-            </Button>
+            <ClockChip read={elapsed} endAt={endAt} frozenMs={frozenMs} onBreak={phase.kind === "break"} paused={paused} onToggle={togglePause} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" aria-label={t("common.more")}><MoreVertical /></Button>
@@ -425,6 +418,21 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 }
 
 /** A small pill for one fact about the section; the short visible text is spoken in full. */
+/** The only part that redraws each second; counts up, or down to the end of a timed block or break. */
+function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read: () => number; endAt?: number; frozenMs?: number; onBreak: boolean; paused: boolean; onToggle: () => void }) {
+  const { t } = useI18n();
+  const [, redraw] = useState(0);
+  useEffect(() => { const id = window.setInterval(() => redraw((n) => n + 1), 250); return () => clearInterval(id); }, []);
+  const remaining = frozenMs ?? (endAt === undefined ? undefined : Math.max(0, endAt - Date.now()));
+  const time = remaining === undefined ? formatClock(read()) : onBreak ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
+  return (
+    <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed={paused}
+      aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time })} onClick={onToggle}>
+      {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{time}
+    </Button>
+  );
+}
+
 function TempoBadge({ icon: Icon, full, tone, onClick, children }: { icon: LucideIcon; full: string; tone?: "success"; onClick?: () => void; children: ReactNode }) {
   const Tag = onClick ? "button" : "span";
   return (

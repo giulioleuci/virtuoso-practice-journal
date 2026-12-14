@@ -5,27 +5,11 @@ import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
 import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
-import Dexie from "dexie";
+import { liveQuery } from "dexie";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { db } from "./db";
 
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
-
-const listeners = new Set<() => void>();
-let hooked = false;
-let scheduled = false;
-function ensureMutationHook() {
-  if (hooked) return;
-  hooked = true;
-  Dexie.on("storagemutated", () => {
-    if (scheduled) return;
-    scheduled = true;
-    queueMicrotask(() => {
-      scheduled = false;
-      for (const l of [...listeners]) l();
-    });
-  });
-}
 
 /** Named live reads; a missing id/date argument yields an empty result instead of a Dexie key error. */
 const reads = {
@@ -182,10 +166,9 @@ export const presentationReads = {
   read<K extends ReadOperation>(operation: K, parameters?: ReadParameters<K>): Promise<ReadResult<K>> {
     return (reads[operation] as (...args: unknown[]) => Promise<ReadResult<K>>)(...(parameters ?? []));
   },
-  subscribe(listener: () => void) {
-    // One shared, lightweight mutation listener instead of re-reading every table per hook.
-    listeners.add(listener);
-    ensureMutationHook();
-    return () => { listeners.delete(listener); };
+  /** Runs `reader` and again only when a table or range it read changes; Dexie tracks that, so a write elsewhere costs nothing. */
+  watch<T>(reader: () => Promise<T>, next: (value: T) => void, error: (reason: unknown) => void) {
+    const subscription = liveQuery(reader).subscribe({ next, error });
+    return () => subscription.unsubscribe();
   },
 };

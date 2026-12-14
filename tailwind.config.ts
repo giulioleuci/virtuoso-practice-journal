@@ -92,6 +92,7 @@ export default {
       keyframes: {
         "accordion-down": { from: { height: "0", opacity: "0" }, to: { height: "var(--radix-accordion-content-height)", opacity: "1" } },
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)", opacity: "1" }, to: { height: "0", opacity: "0" } },
+        "bar-grow": { from: { width: "0" } },
         "fade-in": { from: { opacity: "0", transform: "translateY(4px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         // Opacity only, so the beat stays visible under reduced motion.
         "beat-flash": { from: { opacity: "1" }, to: { opacity: "0.35" } },
@@ -106,6 +107,7 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
         "accordion-up": "accordion-up 0.2s cubic-bezier(0.7, 0, 0.84, 0)",
+        "bar-grow": "bar-grow 0.6s cubic-bezier(0.215, 0.61, 0.355, 1)",
         "fade-in": "fade-in 0.4s ease-out",
         "page-in": "fade-in 0.15s ease-out",
         "beat-flash": "beat-flash 0.3s ease-out forwards",

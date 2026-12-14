@@ -3,7 +3,6 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { convertTempo } from "@/domain/logic/tempo";
 import type { SummaryRow } from "@/domain/logic/sessionSummary";
-import { useTweenedNumber } from "@/hooks/useTweenedNumber";
 import { CompleteIcon, TrendIcon } from "@/lib/icons";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -11,7 +10,6 @@ import { cn } from "@/lib/utils";
 function Row({ row }: { row: SummaryRow }) {
   const { t } = useI18n();
   const { tempo, previous, targetPct } = row;
-  const width = useTweenedNumber(Math.min(100, targetPct ?? 0), 0);
   const delta = previous && Math.round(tempo.bpm - convertTempo(previous, tempo.noteVal));
   return (
     <li className="space-y-1.5 py-3">
@@ -23,7 +21,7 @@ function Row({ row }: { row: SummaryRow }) {
       </p>
       {targetPct !== undefined && (
         <div className="flex items-center gap-2">
-          <div role="img" aria-label={t("summary.ofTarget", { pct: targetPct })} className="h-1.5 flex-1 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${width}%` }} /></div>
+          <div role="img" aria-label={t("summary.ofTarget", { pct: targetPct })} className="h-1.5 flex-1 rounded-full bg-muted"><div className="h-full animate-bar-grow rounded-full bg-primary motion-reduce:animate-none" style={{ width: `${Math.min(100, targetPct)}%` }} /></div>
           <span className="w-10 text-right font-numeric text-xs tabular-nums text-muted-foreground">{targetPct}%</span>
         </div>
       )}

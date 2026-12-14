@@ -14,25 +14,13 @@ export function usePresentationRead<K extends ReadOperation>(operation: K, param
     key: cacheKey,
     value: presentationCache.get(cacheKey) as T | undefined,
   }));
-  useEffect(() => {
-    let active = true;
-    let latest = 0;
-    const load = () => {
-      const request = ++latest;
-      presentationReads.read(operation, parameters).then(value => {
-        if (!active || request !== latest) return;
-        presentationCache.set(cacheKey,value);
-        setState({ key: cacheKey,value });
-      }, error => {
-        if (active && request === latest) setState(() => { throw error; });
-      });
-    };
-    load();
-    const unsubscribe = presentationReads.subscribe(load);
-    return () => { active = false; unsubscribe(); };
+  useEffect(() => presentationReads.watch(
+    () => presentationReads.read(operation, parameters),
+    value => { presentationCache.set(cacheKey, value); setState({ key: cacheKey, value }); },
+    error => setState(() => { throw error; }),
   // parameterKey keeps inline parameter arrays from resubscribing.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [operation,parameterKey]);
+  ), [operation, parameterKey]);
 
   if (state.key !== cacheKey) return presentationCache.get(cacheKey) as T | undefined;
   return state.value;
@@ -43,21 +31,13 @@ export function usePresentationReader<T>(reader: () => Promise<T>, dependencies:
   const [state, setState] = useState<{ key: string; value: T }>();
   const dependencyKey = JSON.stringify(dependencies);
 
-  useEffect(() => {
-    let active = true;
-    const load = () => {
-      void reader().then(value => {
-        if (active) setState({ key: dependencyKey, value });
-      }, error => {
-        if (active) setState(() => { throw error; });
-      });
-    };
-    load();
-    const unsubscribe = presentationReads.subscribe(load);
-    return () => { active = false; unsubscribe(); };
+  useEffect(() => presentationReads.watch(
+    reader,
+    value => setState({ key: dependencyKey, value }),
+    error => setState(() => { throw error; }),
   // dependencyKey keeps inline readers from resubscribing on every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dependencyKey]);
+  ), [dependencyKey]);
 
   return state?.key === dependencyKey ? state.value : undefined;
 }

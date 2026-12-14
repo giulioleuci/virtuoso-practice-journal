@@ -7,7 +7,7 @@ let listener: (() => void) | undefined;
 /** Stubs stored data by operation name; `notify` changes it and fires the live-read subscription. */
 function stubReads(values: Map<string, unknown>) {
   vi.spyOn(presentationReads, "read").mockImplementation(((operation: string) => Promise.resolve(values.get(operation))) as typeof presentationReads.read);
-  vi.spyOn(presentationReads, "subscribe").mockImplementation((next) => { listener = next; return () => { listener = undefined; }; });
+  vi.spyOn(presentationReads, "watch").mockImplementation((reader, next, error) => { const run = () => void reader().then(next, error); listener = run; run(); return () => { listener = undefined; }; });
   return { notify(updates: Record<string, unknown>) { Object.entries(updates).forEach(([operation, value]) => values.set(operation, value)); listener?.(); } };
 }
 afterEach(() => vi.restoreAllMocks());
@@ -47,20 +47,4 @@ describe("presentation query adapter", () => {
     reads.notify({ [operation]: updated });
     await waitFor(() => expect(result.current).toEqual(updated));
   });
-});
-
-it("ignores an older read finishing after a newer invalidation and ignores reads after unmount",async()=>{
-  const pending:((value:string)=>void)[]=[];
-  let notify=()=>{};
-  vi.spyOn(presentationReads,"read").mockImplementation((()=>new Promise(resolve=>pending.push(resolve as (value:string)=>void))) as typeof presentationReads.read);
-  vi.spyOn(presentationReads,"subscribe").mockImplementation(next=>{notify=next;return()=>{};});
-  const view=renderHook(()=>usePresentationRead("tempo.progression"));
-  act(()=>notify());
-  await act(async()=>pending[1]("current"));
-  await act(async()=>pending[0]("obsolete"));
-  expect(view.result.current).toBe("current");
-  act(()=>notify());view.unmount();
-  await act(async()=>pending[2]("after-unmount"));
-  const next=renderHook(()=>usePresentationRead("tempo.progression"));
-  expect(next.result.current).toBe("current");next.unmount();
 });
