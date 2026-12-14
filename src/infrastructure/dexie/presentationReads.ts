@@ -1,4 +1,4 @@
-import { latestMarks, planSegmentIds } from "@/domain/logic/plan";
+import { addedMethods, latestMarks, planSegmentIds, type MethodHint } from "@/domain/logic/plan";
 import { addDays, dayKey, parseDayKey } from "@/lib/date";
 import { DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, subtaskSkips, type SkipAlert } from "@/domain/logic/skipAlert";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
@@ -95,6 +95,24 @@ const reads = {
     }
     return out;
   },
+  /** Per open task of `date` in a series or routine: the methods its last studied occurrence added on the fly that its plan still lacks, per subtask. */
+  "tasks.methodHints": async (date?: string) => {
+    const out: Record<number, MethodHint[]> = {};
+    if (!date) return out;
+    for (const task of await db.tasks.where("date").equals(date).filter((row) => active(row) && !row.done).toArray()) {
+      const root = task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined);
+      const rows = task.studyRoutineId !== undefined ? await db.tasks.where("studyRoutineId").equals(task.studyRoutineId).toArray()
+        : root !== undefined ? [...await db.tasks.where("recurrenceTaskId").equals(root).toArray(), ...[await db.tasks.get(root)].filter((row) => row !== undefined)] : [];
+      const earlier = rows.filter((row) => active(row) && row.date < date && row.title === task.title);
+      if (!earlier.length) continue;
+      const plans = new Map(earlier.map((row) => [row.id!, row.plan]));
+      const runs = (await db.sessions.where("taskId").anyOf([...plans.keys()]).toArray()).toSorted((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+        .map((session) => ({ plan: plans.get(session.taskId!)!, marks: session.marks }));
+      const hints = task.plan.flatMap((entry) => { const methods = addedMethods(entry, runs); return methods.length ? [{ segmentId: entry.segmentId, with: entry.with, methods }] : []; });
+      if (hints.length) out[task.id!] = hints;
+    }
+    return out;
+  },
   "sessions.all": () => db.sessions.toArray(),
   "sessions.range": (from?: string, to?: string) => {
     if (from && to) return db.sessions.where("date").between(from, to, true, true).toArray();
@@ -118,6 +136,14 @@ const reads = {
       ids.length ? db.sessions.where("tempoSegmentIds").anyOf(ids).toArray() : [],
     ]);
     return [...latestMarks([...new Map(found.flat().map((s) => [s.id, s])).values()].filter((s) => s.date < before)).values()];
+  },
+  /** Every saved session that studied one of `segmentIds` (alone or in a group), or the whole `itemId`. */
+  "sessions.studying": async (itemId?: number, segmentIds?: readonly number[]) => {
+    const found = await Promise.all([
+      itemId !== undefined && !segmentIds?.length ? db.sessions.where("itemId").equals(itemId).toArray() : [],
+      segmentIds?.length ? db.sessions.where("tempoSegmentIds").anyOf(segmentIds).toArray() : [],
+    ]);
+    return [...new Map(found.flat().map((s) => [s.id, s])).values()];
   },
   "sessions.segmentHistory": async (itemId?: number) => itemId === undefined ? [] : db.sessions.where("itemId").equals(itemId).toArray(),
   "recordings.session": async (sessionId?: number) => sessionId === undefined ? [] : db.recordings.where("sessionId").equals(sessionId).toArray(),

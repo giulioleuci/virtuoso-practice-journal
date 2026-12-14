@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
-import { emptyEntry, members } from "@/domain/logic/plan";
+import { emptyEntry, members, methodsPending } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { formatDate } from "@/lib/date";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
@@ -82,6 +82,8 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const errors = useMemo(() => {
     const e = date ? [] : [t("session.dateRequired")];
     if (!marks.length) e.push(t("rating.pickStudied"));
+    const unanswered = methodsPending(marks);
+    if (unanswered) e.push(t("methods.missingSummary", { count: unanswered }));
     return [...e, ...flattenErrors(sessionInputSchema.safeParse({ notes, marks }))];
   }, [date, notes, marks, t]);
 
@@ -152,11 +154,13 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
                     {m.segmentId !== undefined && <div className="text-sm font-medium">{sections.find((s) => s.id === m.segmentId)?.label}</div>}
                     <div className="flex flex-wrap gap-x-4 text-sm tabular-nums">
                       {m.bpm ? <span>{tempoLabel(m.noteVal, m.bpm)}</span> : null}
+                      {m.assisted && <span className="font-medium">{t("methods.assisted")}</span>}
                       {m.targetBpm !== undefined && <span className="text-muted-foreground">{t("library.targetTempo")}: {tempoLabel(m.targetNoteVal, m.targetBpm)}</span>}
                       {RATING_KEYS.map((key) => m[key] === undefined ? null : (
                         <span key={key}>{key === "confidence" ? `${t("session.confidenceLabel")} ${confidenceLabel(m[key]!)}` : `${t(`rating.${key}`)} ${m[key]}`}</span>
                       ))}
                     </div>
+                    {!!m.methods?.length && <p className="text-xs text-muted-foreground">{t("methods.used", { names: m.methods.join(", ") })}</p>}
                     {!!m.repetitions?.length && <ul aria-label={t("reps.title")} className="divide-y divide-border">
                       {m.repetitions.map(row => <li key={row.id} className="flex items-start justify-between gap-3 py-2 text-sm">
                         <div className="min-w-0 [overflow-wrap:anywhere]">

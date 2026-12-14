@@ -4,7 +4,11 @@ export type StudyPoolEntry = (
   | { type: "item"; id: number }
   | { type: "segment"; id: number; /** Other sections drawn together with `id` as one subtask. */ with?: number[] }
   | { type: "collection"; id: number }
-) & { repetitions?: Pick<import("./common").SegmentEntry, "segmentId" | "repetitions">[] };
+) & {
+  repetitions?: Pick<import("./common").SegmentEntry, "segmentId" | "repetitions">[];
+  /** Study methods planned on every section this entry draws. */
+  methods?: string[];
+};
 
 export interface StudyGroup {
   id: string;

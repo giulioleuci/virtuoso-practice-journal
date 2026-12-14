@@ -176,6 +176,22 @@ describe("Dexie repositories", () => {
     expect(await db.tasks.where("studyRoutineId").equals(id).count()).toBe(1);
   });
 
+  it("adds methods to the pool entry drawing a subtask: its section, else its piece", async () => {
+    const subject = await subjectId();
+    const itemId = await db.library.add({ subjectId: subject, kind: "piece", title: "Sonata", createdAt: 1 });
+    const a = await db.segments.add({ itemId, label: "A", position: 0, layers: [], createdAt: 1 });
+    const b = await db.segments.add({ itemId, label: "B", position: 1, layers: [], createdAt: 1 });
+    const c = await db.segments.add({ itemId, label: "C", position: 2, layers: [], createdAt: 1 });
+    const id = await studyRoutineRepository.create({
+      subjectId: subject, groups: [{ id: "g", name: "G", pool: [{ type: "segment", id: a, with: [b] }, { type: "item", id: itemId }] }],
+      matrix: { "1": { g: 1 } }, weeksAhead: 1, repetitionCap: 1, adaptivity: "uniform", startDate: "2030-01-07",
+    });
+    await studyRoutineRepository.addMethods(id, [{ segmentId: a, with: [b], methods: ["Dotted"] }, { segmentId: c, methods: ["Staccato"] }, { segmentId: c, methods: ["Staccato", "Accents"] }], itemId);
+    expect((await db.studyRoutines.get(id))!.groups[0].pool).toEqual([
+      { type: "segment", id: a, with: [b], methods: ["Dotted"] }, { type: "item", id: itemId, methods: ["Staccato", "Accents"] },
+    ]);
+  });
+
   it("favours sections below their library tempo after a combined practice session", async () => {
     const subject = await subjectId();
     const itemId = await db.library.add({ subjectId: subject, kind: "piece", title: "Sonata", targetBpm: 120, noteVal: "quarter", createdAt: 1 });
@@ -250,6 +266,15 @@ describe("taskRepository.extendSeries", () => {
     await taskRepository.update(child.id!, { subtaskOrder: "custom" }, [2, 1]);
     await taskRepository.extendSeries("2026-11-04");
     expect((await rows(root)).at(-1)).toMatchObject({ date: "2026-11-18", subtaskOrder: "custom", plan: [...plan].reverse() });
+  });
+
+  it("carries a series' methods to later occurrences and to the ones written afterwards", async () => {
+    const root = await series();
+    const [child] = await rows(root);
+    await taskRepository.update(child.id!, { plan: [{ layers: [], techniques: [], methods: ["Dotted"] }] }, undefined, true);
+    expect((await rows(root)).at(-1)?.plan[0].methods).toEqual(["Dotted"]);
+    await taskRepository.extendSeries("2026-11-04");
+    expect((await rows(root)).at(-1)).toMatchObject({ date: "2026-11-18", plan: [{ methods: ["Dotted"] }] });
   });
 
   it("does not duplicate rows when two top-ups run at once", async () => {

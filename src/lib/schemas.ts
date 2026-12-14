@@ -64,6 +64,7 @@ export const segmentEntrySchema = z.object({
   minutes: z.number().int().min(1).max(180).optional(),
   layers: z.array(z.string()),
   techniques: z.array(z.number()),
+  methods: practiceModifiersSchema.optional(),
 });
 
 const metronomeExtras = {
@@ -80,6 +81,7 @@ export const metronomePresetSchema = metronomeConfigSchema.extend({ id: z.string
 export const presetFileSchema = z.object({ kind: z.literal("virtuoso-metronome-presets"), version: z.literal(1), presets: z.array(metronomePresetSchema).max(100) });
 
 export const segmentMarkSchema = segmentEntrySchema.extend({
+  assisted: z.boolean().optional(),
   repetitions: z.array(repetitionSchema.extend({ targetCount: repetitionCountSchema.positive().optional() })).refine(repetitionList).optional(),
   confidence: ratingSchema.optional(),
   mood: ratingSchema.optional(),
@@ -100,18 +102,21 @@ export const oneEntryPerSection = (marks: { segmentId?: number; with?: number[] 
   return new Set(ids).size === ids.length && marks.every((m) => m.segmentId !== undefined || !m.with);
 };
 
+/** A result reached with study methods names them. */
+export const assistedNeedsMethods = (marks: { assisted?: boolean; methods?: string[] }[]) => marks.every((m) => !m.assisted || !!m.methods?.length);
+
 /** Edits of stored sessions: historical marks may lack ratings. */
 export const sessionInputSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
   durationMs: z.number().int().min(0).max(86_400_000).optional(),
   improved: z.string().trim().max(2000).optional(),
   nextFocus: z.string().trim().max(2000).optional(),
-  marks: z.array(segmentMarkSchema).refine(oneEntryPerSection, "Each section appears once"),
+  marks: z.array(segmentMarkSchema).refine(oneEntryPerSection, "Each section appears once").refine(assistedNeedsMethods, "Assisted results need methods"),
 });
 
 /** New sessions: at least one studied entry, each with a confidence rating; mood and focus are optional. */
 export const newSessionInputSchema = sessionInputSchema.extend({
-  marks: z.array(segmentMarkSchema.required({ confidence: true })).min(1).refine(oneEntryPerSection, "Each section appears once"),
+  marks: z.array(segmentMarkSchema.required({ confidence: true })).min(1).refine(oneEntryPerSection, "Each section appears once").refine(assistedNeedsMethods, "Assisted results need methods"),
 });
 
 export const taskLinkTypeSchema = z.enum(["free", "item", "collection"]);
@@ -200,10 +205,12 @@ export type CollectionInput = z.infer<typeof collectionInputSchema>;
 export const sectionRepetitionsSchema = z.array(z.object({
   segmentId: z.number().int().positive().optional(),
   repetitions: plannedRepetitionsSchema.optional(),
+  methods: practiceModifiersSchema.optional(),
 })).refine(entries => new Set(entries.map(entry => entry.segmentId)).size === entries.length);
 const poolEntrySchema = z.object({
   id: z.number().int().positive(),
   repetitions: sectionRepetitionsSchema.optional(),
+  methods: practiceModifiersSchema.optional(),
 });
 
 export const studyGroupSchema = z.object({

@@ -268,13 +268,13 @@ export function generateRoutineTasks({
         if (count <= 0) continue;
         let items = groupItems.get(groupId) ?? [];
         const group = routine.groups.find((g) => g.id === groupId);
-        const plans = new Map(group?.pool.filter(entry => entry.repetitions?.length).map(entry => [poolEntryKey(entry), entry.repetitions!]));
+        const plans = new Map(group?.pool.filter(entry => entry.repetitions?.length || entry.methods?.length).map(entry => [poolEntryKey(entry), entry]));
         const split = count > items.length;
         items = items.flatMap(item => {
           const config = plans.get(item.key);
           const withRepetitions = (entry: SegmentEntry): SegmentEntry => {
-            const repetitions = config?.find(row => row.segmentId === entry.segmentId)?.repetitions;
-            return repetitions?.length ? { ...entry, repetitions } : entry;
+            const repetitions = config?.repetitions?.find(row => row.segmentId === entry.segmentId)?.repetitions;
+            return { ...entry, ...(repetitions?.length && { repetitions }), ...(config?.methods?.length && { methods: [...config.methods] }) };
           };
           const sections = config ? item.sections?.map(section => ({
             ...section, plan: section.plan?.map(withRepetitions),
@@ -283,7 +283,7 @@ export function generateRoutineTasks({
           if (!config) return [item];
 
           const sectionPlan = sections?.flatMap(section => section.plan ?? []);
-          const plan = sectionPlan?.some(entry => entry.repetitions?.length)
+          const plan = sectionPlan?.some(entry => entry.repetitions?.length || entry.methods?.length)
             ? sectionPlan
             : (item.plan ?? [emptyEntry()]).map(withRepetitions);
           return [{ ...item, sections, plan }];

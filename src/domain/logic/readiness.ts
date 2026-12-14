@@ -1,4 +1,4 @@
-import { compareTempos } from "./tempo";
+import { compareTempos, isClean } from "./tempo";
 import { covers } from "./plan";
 /** What the practice log shows about a repertoire piece: coverage, latest results and their dates. Deliberately no score. */
 import type { NoteVal } from "../entities/common";
@@ -14,6 +14,8 @@ export interface SectionEvidence {
   lastStudied?: string;
   lastConfidence?: { value: number; date: string };
   lastTempo?: Tempo;
+  /** Latest result reached with study methods, shown apart: it never counts as confidence, tempo or best. */
+  lastAssisted?: Tempo & { confidence?: number; methods: string[] };
 }
 
 export interface PieceEvidence {
@@ -43,6 +45,7 @@ export function pieceEvidence(item: Pick<LibraryItem, "targetBpm">, segments: Pi
     for (const s of ordered) for (const m of s.marks) {
       if (segmentId !== undefined && !covers(m, segmentId)) continue;
       row.lastStudied = s.date;
+      if (!isClean(m)) { if (m.bpm) row.lastAssisted = { bpm: m.bpm, noteVal: m.noteVal, date: s.date, confidence: m.confidence, methods: m.methods ?? [] }; continue; }
       if (m.confidence !== undefined) row.lastConfidence = { value: m.confidence, date: s.date };
       if (m.bpm) row.lastTempo = { bpm: m.bpm, noteVal: m.noteVal, date: s.date };
     }
@@ -52,7 +55,7 @@ export function pieceEvidence(item: Pick<LibraryItem, "targetBpm">, segments: Pi
   const best = new Map<NoteVal, Tempo>();
   for (const s of ordered) for (const m of s.marks) {
     const noteVal = m.noteVal;
-    if (noteVal === undefined) continue;
+    if (noteVal === undefined || !isClean(m)) continue;
     if (m.bpm && m.bpm > (best.get(noteVal)?.bpm ?? 0)) best.set(noteVal, { bpm: m.bpm, noteVal, date: s.date });
   }
   return {

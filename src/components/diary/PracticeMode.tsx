@@ -15,7 +15,7 @@ import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
 import { SkipBadge, SkipMark } from "./SkipBadge";
 import { worstSkip } from "@/domain/logic/skipAlert";
-import { alignMarks, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { alignMarks, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder, withRepetitionMethods } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "@/lib/constants";
 import { toast } from "sonner";
@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, Volume2, VolumeX, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "lucide-react";
+import { X, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "lucide-react";
 import { compareTempos } from "@/domain/logic/tempo";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
@@ -37,6 +37,8 @@ import { NotesHistory } from "./NotesHistory";
 import { FloatingActions } from "@/components/shared/FloatingActions";
 import { BeatDots, Pendulum } from "./Metronome";
 import { ClickOptions } from "./ClickOptions";
+import { RecentRunsSheet } from "./RecentRunsSheet";
+import { AssistedChoice, MethodChips } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -97,6 +99,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const [current, setCurrent] = useState(0);
   useEffect(() => { document.querySelector("[data-seg-current]")?.scrollIntoView?.({ inline: "center", block: "nearest" }); }, [current]);
   const [asking, setAsking] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const noteSessions = useNoteSessions(task.itemId);
   const [readingNotes, setReadingNotes] = useState(false);
   // Each section opens on its fragments when it has some; otherwise on the tab that closes it.
@@ -149,7 +152,6 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   }, [lastMarks, marks, planKey, update]);
 
   // Metronome
-  const [muted, setMuted] = useState(false);
   const meter = mark.meter ?? "simple";
   const beatsPerBar = barBeats(meter, mark.beatsPerBar ?? 1);
   const click = mark.click ?? "all";
@@ -157,7 +159,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const profile = useProfile();
   const subdivisionPulse = mark.subdivisionPulse ?? profile?.metronomeSubdivisionPulse ?? false;
   const subdivisionClicks = mark.subdivisionClicks ?? profile?.metronomeSubdivisionClicks ?? false;
-  const { on: meterOn, pulse, count, toggle, restart, cue } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: mark.accents, dropout: mark.dropout, polyBeats: mark.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
+  const { on: meterOn, pulse, count, toggle, restart, cue } = useMetronome({ bpm, beatsPerBar, muted: false, click, meter, subdivisionClicks, accents: mark.accents, dropout: mark.dropout, polyBeats: mark.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
   const lastSession = usePresentationRead("sessions.lastForTask", [task.id, task.itemId, today()]);
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) setBpm(r.bpm); };
@@ -230,7 +232,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const last = lastMarks && lastMarkFor(lastMarks, mark);
   const targetGlyph = NOTE_GLYPH[mark.targetNoteVal ?? "quarter"];
 
-  const tabClass = "-mb-px min-h-11 max-[699px]:min-h-[44px] gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
+  const tabClass = "-mb-px min-h-11 max-[699px]:min-h-9 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
   const toggleSkipTempo = () => { if (!skipTempo && meterOn) toggle(); setSkipTempo((v) => !v); };
   const sectionName = segmentOf(mark);
   const reps = mark.repetitions?.reduce((total, row) => total + row.count, 0) ?? 0;
@@ -240,15 +242,15 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     <DialogPortal>
     <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background" />
     <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-background animate-fade-in motion-reduce:animate-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 max-[699px]:gap-2 max-[699px]:pb-24 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
+      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 max-[699px]:gap-1.5 max-[699px]:pb-24 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
         <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
         {storageFailed && <p role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</p>}
 
         {/* Piece context folds behind the title; secondary actions live in one menu. */}
         <div className="flex items-start justify-between gap-2">
           <details className="group min-w-0 flex-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 [&::-webkit-details-marker]:hidden">
-              <h2 className="min-w-0 break-words font-serif text-lg font-semibold leading-tight">{task.title}</h2>
+            <summary className="flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0 [&::-webkit-details-marker]:hidden">
+              <h2 className="min-w-0 break-words font-serif text-lg font-semibold leading-tight line-clamp-1 group-open:line-clamp-none">{task.title}</h2>
               <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
             </summary>
             <div className="space-y-1 pb-1">
@@ -300,7 +302,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           </div>
         </div>
 
-        <PieceHints taskId={task.id} className="" onApplied={() => go(0)} />
+        <PieceHints taskId={task.id} className="" onApplied={() => go(0)} onMethods={(hints) => setMarks(marks.map((m) => { const hint = hints.find((h) => entryKey(h) === entryKey(m)); return hint ? { ...m, methods: [...new Set([...m.methods ?? [], ...hint.methods])] } : m; }))} />
         {lastSession?.nextFocus && <p className="line-clamp-2 text-xs text-muted-foreground"><span>{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
 
         {/* Section tabs; with several sections the pager arrows flank them, so the card needs no row of its own. */}
@@ -312,7 +314,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 <li key={entryKey(m)} className="shrink-0">
                   <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1 max-[699px]:min-h-[44px]", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
                     <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</span>
-                    {skipOf(m) && i !== current && <SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} />}
+                    {skipOf(m) && <span className={cn("inline-flex", i === current && "min-[700px]:hidden")}><SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} /></span>}
                   </button>
                 </li>
               ))}
@@ -324,7 +326,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           </div>
         )}
 
-        {skipOf(mark) && <SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} />}
+        {skipOf(mark) && <div className={cn(marks.length > 1 && "max-[699px]:hidden")}><SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} /></div>}
+        <MethodChips compact key={entryKey(mark)} options={subject?.practiceModifiers} methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
 
         <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
         <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft max-[699px]:gap-1.5 min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
@@ -337,9 +340,10 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
               <Button type="button" variant="secondary" className="min-h-11 whitespace-normal max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed onClick={toggleSkipTempo}><TimerOff />{t("practice.skipTempo")}</Button>
             ) : click !== "none" && (
               <div className="flex items-center gap-2">
-                <Button type="button" size="icon" variant="outline" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={() => setMuted((m) => !m)} aria-label={muted ? t("practice.unmute") : t("practice.mute")}>
-                  {muted ? <VolumeX /> : <Volume2 />}
-                </Button>
+                <ClickOptions beatsPerBar={beatsPerBar} meter={meter} noteVal={noteVal ?? "quarter"} click={click} dropout={mark.dropout} polyBeats={mark.polyBeats} subdivisionPulse={subdivisionPulse} subdivisionClicks={subdivisionClicks}
+                  onBeats={(n) => patchMark({ beatsPerBar: n, accents: undefined })} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} onPoly={(polyBeats) => patchMark({ polyBeats })}
+                  onMeter={(m) => patchMark({ meter: m, accents: undefined })} onNote={setNoteVal} onClick={(level) => pick({ click: level })} onDropout={(dropout) => pick({ dropout })}
+                  onPulse={(v) => patchMark({ subdivisionPulse: v })} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
                 <Button className="min-h-11 min-w-24 max-[699px]:h-[48px] max-[699px]:min-h-[48px]" onClick={() => { if (!meterOn && mark.bpm === undefined) patchMark({ bpm }); toggle(); }} aria-pressed={meterOn}>
                   {meterOn ? t("practice.stop") : t("practice.start")}
                 </Button>
@@ -362,28 +366,20 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
               </div>
             </div>
             <Slider value={[Math.min(bpm, SLIDER_BPM_MAX)]} min={BPM_MIN} max={SLIDER_BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
-            <BeatDots on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={mark.accents} onAccents={(accents) => patchMark({ accents })} polyBeats={mark.polyBeats} />
-            <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2">
-              <button type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 flex-col items-center gap-0.5 rounded-sm hover:bg-secondary/40">
-                <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
+            <BeatDots dense on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={mark.accents} onAccents={(accents) => patchMark({ accents })} polyBeats={mark.polyBeats} />
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 max-[699px]:grid-cols-[auto_minmax(0,1fr)]">
+              <button type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 items-center gap-1.5 rounded-sm hover:bg-secondary/40 max-[699px]:flex-row min-[700px]:flex-col min-[700px]:gap-0.5">
+                <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="max-[699px]:h-9 max-[699px]:w-9" />
                 <span className="text-[0.6875rem] text-muted-foreground">{t("metronome.tap")}</span>
               </button>
               {/* Where the section stands: target, last tempo, last safety. Each reads in full for assistive technology. */}
               <p className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 font-numeric tabular-nums">
                 {!!mark.targetBpm && <TempoBadge icon={Target} full={t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}>{targetGlyph} {mark.targetBpm}</TempoBadge>}
-                {last?.bpm !== undefined && <TempoBadge icon={History} full={t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}>{NOTE_GLYPH[last.noteVal ?? "quarter"]} {last.bpm}</TempoBadge>}
+                {last?.bpm !== undefined && <TempoBadge icon={History} onClick={() => setHistoryOpen(true)} full={`${t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}. ${t("methods.lastRuns")}`}>{NOTE_GLYPH[last.noteVal ?? "quarter"]} {last.bpm}</TempoBadge>}
                 {last?.confidence !== undefined && <TempoBadge icon={Star} tone="success" full={t("practice.lastSafety", { stars: last.confidence })}>{last.confidence}</TempoBadge>}
               </p>
             </div>
             <TempoHint task={task} mark={mark} segments={segments} onPick={pick} onPresence={setHasHint} />
-
-            {/* Meter, subdivision, note and click level live in one sheet; the row names the current setup. */}
-            <div className="border-t border-border pt-1">
-              <ClickOptions beatsPerBar={beatsPerBar} meter={meter} noteVal={noteVal ?? "quarter"} click={click} dropout={mark.dropout} polyBeats={mark.polyBeats} subdivisionPulse={subdivisionPulse} subdivisionClicks={subdivisionClicks}
-                onBeats={(n) => patchMark({ beatsPerBar: n, accents: undefined })} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} onPoly={(polyBeats) => patchMark({ polyBeats })}
-                onMeter={(m) => patchMark({ meter: m, accents: undefined })} onNote={setNoteVal} onClick={(level) => pick({ click: level })} onDropout={(dropout) => pick({ dropout })}
-                onPulse={(v) => patchMark({ subdivisionPulse: v })} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
-            </div>
           </>}
         </section>
 
@@ -399,9 +395,10 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           </TabsList>
           <TabsContent value="reps" className="mt-1">
             <RepetitionsEditor key={entryKey(mark)} mode="practice" rows={mark.repetitions} modifiers={subject?.practiceModifiers}
-              noteVal={noteVal ?? mark.targetNoteVal} onChange={repetitions => patchMark({ repetitions })} />
+              noteVal={noteVal ?? mark.targetNoteVal} onChange={repetitions => patchMark({ repetitions, methods: withRepetitionMethods(mark.methods, repetitions, subject?.practiceModifiers) })} />
           </TabsContent>
-          <TabsContent value="outcome" className="mt-3 max-[699px]:mt-1 space-y-4">
+          <TabsContent value="outcome" className="mt-3 max-[699px]:mt-1 space-y-4 max-[699px]:space-y-2">
+            <AssistedChoice compact methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
             <RatingFields compact mark={mark} onChange={patchMark} />
             {clips.length > 0 && (
               <div className="space-y-3 border-t border-border pt-3">
@@ -418,6 +415,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           <Button disabled={recording} onClick={finish}>{t("practice.finishLog")}</Button>
         </FloatingActions>
       </div>
+      <RecentRunsSheet open={historyOpen} onOpenChange={setHistoryOpen} entry={mark} itemId={task.itemId} segments={segments} />
       {task.itemId !== undefined && <ItemHelpSheet open={asking} onOpenChange={setAsking} itemId={task.itemId} itemTitle={item?.title ?? task.title} segmentId={mark.segmentId} />}
       {!!noteSessions.length && <NotesHistory sessions={noteSessions} open={readingNotes} onOpenChange={setReadingNotes} />}
     </DialogPrimitive.Content>
@@ -427,11 +425,12 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 }
 
 /** A small pill for one fact about the section; the short visible text is spoken in full. */
-function TempoBadge({ icon: Icon, full, tone, children }: { icon: LucideIcon; full: string; tone?: "success"; children: ReactNode }) {
+function TempoBadge({ icon: Icon, full, tone, onClick, children }: { icon: LucideIcon; full: string; tone?: "success"; onClick?: () => void; children: ReactNode }) {
+  const Tag = onClick ? "button" : "span";
   return (
-    <span className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background")}>
+    <Tag {...(onClick && { type: "button" as const, onClick })} className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background", onClick && "hover:bg-secondary/40")}>
       <Icon aria-hidden="true" className={cn("h-3.5 w-3.5", tone === "success" && "fill-current")} /><span className="sr-only">{full}</span><span aria-hidden="true">{children}</span>
-    </span>
+    </Tag>
   );
 }
 

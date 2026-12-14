@@ -11,8 +11,8 @@ const EN = {
   "Laboratorio adattivo — tecnica e repertorio": "Adaptive workshop — technique and repertoire",
   "Frammenti da consolidare": "Fragments to consolidate", "Ripasso del repertorio": "Repertoire review", "Raccolte di esercizi": "Exercise books",
   "Cambio di direzione": "Direction change", "Rallentato": "Slowed down",
-  "Terzine · croma e tre semicrome in terzina": "Triplets · eighth and three sixteenth triplets",
-  "Ritmo puntato · croma puntata e semicroma": "Dotted rhythm · dotted eighth and sixteenth",
+  "Terzine · croma e tre semicrome in terzina": "Triplets",
+  "Ritmo puntato · croma puntata e semicroma": "Dotted rhythm",
   "Battute 9–12": "Bars 9–12", "Battute 13–16": "Bars 13–16",
   "Ballata — introduzione completata, tema da riprendere": "Ballade — introduction done, first theme to revisit",
   "Riprendere dal primo tema, poi affrontare la coda lentamente.": "Start from the first theme, then take the coda slowly.",
@@ -61,5 +61,22 @@ export default async function () {
       else await db.tasks.add({ ...base, date, done: false, recurrence: undefined, recurrenceTaskId: todays.recurrenceTaskId ?? (todays.recurrence ? todays.id : undefined), studyRoutineId: todays.studyRoutineId });
     }
     await db.sessions.where("taskId").anyOf(series.map((t) => t.id)).delete();
+  }
+
+  // Study methods: short names for the chips, and a series whose last occurrence added "Hands apart" on the fly, so Today and practice offer it as a default.
+  const piano = (await db.subjects.toArray()).find((x) => x.name === "Piano");
+  await db.subjects.update(piano.id, { practiceModifiers: ["Hands apart", "Staccato", ...piano.practiceModifiers] });
+  const series = (await db.tasks.toArray()).find((t) => t.date === today && t.title === "Ballade — first theme (slow, voicing)" && t.recurrence);
+  const { id: _id, recurrence: _recurrence, ...base } = series;
+  const mark = (entry, bpm, confidence, extra = {}) => ({ ...entry, bpm, noteVal: "quarter", beatsPerBar: 4, meter: "simple", confidence, ...extra });
+  // The section's last five days are rewritten as three distinct sessions, the newest played with a method.
+  const since = dayKey(addDays(parseDayKey(today), -5));
+  await db.sessions.where("tempoSegmentIds").equals(series.plan[0].segmentId).filter((s) => s.date >= since).delete();
+  const sessionsToAdd = [[1, 68, 3, { methods: ["Hands apart"], assisted: true, mood: 4, focus: 4 }], [3, 70, 4, { mood: 4, focus: 3 }], [5, 62, 3, { notes: "Left hand uneven in bar 20." }]];
+  for (const [ago, bpm, confidence, extra] of sessionsToAdd) {
+    const date = dayKey(addDays(parseDayKey(today), -ago));
+    const taskId = await db.tasks.add({ ...base, date, done: true, recurrenceTaskId: series.id });
+    await db.sessions.add({ taskId, subjectId: series.subjectId, linkType: "item", itemId: series.itemId, date, durationMs: 900000, createdAt: Date.now() - ago,
+      tempoSegmentIds: series.plan.map((e) => e.segmentId), marks: series.plan.map((e) => mark(e, bpm, confidence, extra)) });
   }
 }

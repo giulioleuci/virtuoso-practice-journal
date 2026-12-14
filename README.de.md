@@ -31,10 +31,30 @@ Smartphone-Layout mit englischen Beispieldaten.
   </tr>
 </table>
 
+Übungsmethoden und Zusammenlegen von Teilaufgaben.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="Tagebuch „Heute“ mit den Methoden vom letzten Mal als Standard-Vorschlag" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="Übungsmodus mit Übungsmethoden und Auswahl mit/ohne" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="Die letzten drei Sitzungen eines Abschnitts" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="Vorschlag, Abschnitte mit erreichtem Ziel gemeinsam zu üben" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="Als eine Teilaufgabe geübte Abschnitte" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Methoden vom letzten Mal</sub></td>
+    <td align="center"><sub>Methoden im Üben</sub></td>
+    <td align="center"><sub>Letzte Sitzungen eines Abschnitts</sub></td>
+    <td align="center"><sub>Vorschlag zum Zusammenlegen</sub></td>
+    <td align="center"><sub>Zusammengelegte Abschnitte</sub></td>
+  </tr>
+</table>
+
 ## Was die App macht
 
 - **Tagebuch und tägliche Aufgaben.** Plane Übungsaufgaben für einen bestimmten Tag, gruppiere sie nach Fach, ordne sie neu, verschiebe unerledigtes Arbeit und markiere Erledigtes. Aufgaben können freier Text sein oder mit Material aus der Bibliothek und bestimmten Abschnitten verknüpft werden.
 - **Übungsmodus.** Führe eine Sitzung mit eingebautem Metronom aus und erfasse BPM, Notenwert, Bewertungen, Notizen und Ergebnisse pro Abschnitt. Sitzungen lassen sich auch ohne Aufgabe protokollieren.
+- **Übungsmethoden.** Wähle beim Üben die Hilfen, die du nutzt (getrennte Hände, rhythmische Varianten, Akzente …), plane sie in Aufgaben, Routinen und Wiederholungen und halte fest, ob jedes Ergebnis mit oder ohne sie gespielt wurde. Die Bereitschaft zählt nur Ergebnisse ohne Methoden. Unterwegs hinzugefügte Methoden werden beim nächsten Mal als Standard vorgeschlagen, und der Chip des letzten Tempos öffnet die letzten drei Sitzungen dieses Abschnitts.
 - **Bibliothek.** Bewahre Stücke, Etüden, Technikarbeit, Übungen und Theoriematerial an einem Ort auf. Jeder Eintrag kann Abschnitte, Zieltempo, Tags, Techniken, Favoriten und Repertoire-Status haben.
 - **Sammlungen und Repertoire.** Ordne Material in Sammlungen und markiere aufführbare Einträge als Teil deines Repertoires.
 - **Unterricht.** Plane wiederkehrende Unterrichtsstunden, halte Notizen fest, nutze die Live-Unterrichtsansicht, bereite eine Zusammenfassung für die Lehrkraft vor und mache Aufgaben aus dem Unterricht zu Übungsaufgaben.

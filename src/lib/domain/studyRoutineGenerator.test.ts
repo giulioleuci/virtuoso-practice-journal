@@ -100,6 +100,27 @@ describe("generateRoutineTasks", () => {
     expect(source.sections[1].plan).toEqual([emptyEntry(12)]);
   });
 
+  it.each([1, 2])("copies the entry's methods to every section, whole or split (%s slots), and to a single section", slots => {
+    const source = { ...item(1), plan: [emptyEntry()], sections: [11, 12].map(id => ({
+      ...item(1), key: `segment:${id}`, type: "segment" as const, segmentIds: [id], plan: [emptyEntry(id)],
+    })) };
+    const r = routine({ groups: [{ id: "g1", name: "G", pool: [{ type: "item", id: 1, methods: ["Dotted"] }] }], matrix: { "1": { g1: slots } } });
+    const tasks = generateRoutineTasks({ routine: r, groupItems: new Map([["g1", [source]]]), fromDate: r.startDate, createdAt: 0 });
+    expect(tasks[0].plan.map(e => e.methods)).toEqual([["Dotted"], ["Dotted"]]);
+    const single = generateRoutineTasks({ routine: routine({ groups: [{ id: "g1", name: "G", pool: [{ type: "item", id: 1, methods: ["Slow"] }] }] }), groupItems: new Map([["g1", [item(1)]]]), fromDate: "2026-05-18", createdAt: 0 });
+    expect(single[0].plan[0].methods).toEqual(["Slow"]);
+  });
+
+  it("keeps each combined entry's own methods", () => {
+    const a = { ...item(1), plan: [{ ...emptyEntry(11) }] }, b = { ...item(2), plan: [{ ...emptyEntry(21) }] };
+    const r = routine({
+      groups: [{ id: "g1", name: "G", combine: true, pool: [{ type: "item", id: 1, methods: ["Dotted"] }, { type: "item", id: 2 }] }],
+      matrix: { "1": { g1: 2 } },
+    });
+    const [task] = generateRoutineTasks({ routine: r, groupItems: new Map([["g1", [a, b]]]), fromDate: r.startDate, createdAt: 0 });
+    expect(task.plan.map(e => e.methods)).toEqual([["Dotted"], undefined]);
+  });
+
   it("emits one task on the matrix day within the horizon", () => {
     const groupItems = new Map([["g1", [item(1, "Sonata")]]]);
     const tasks = generateRoutineTasks({ routine: routine({}), groupItems, stats: null, fromDate: "2026-05-18", createdAt: 100 });

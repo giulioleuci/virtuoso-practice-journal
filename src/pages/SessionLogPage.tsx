@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import type { SegmentMark, Subject } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
-import { alignMarks, entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { methodsPending, alignMarks, entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import type { AudioDraft } from "@/domain/entities/audio";
 import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
@@ -64,6 +64,8 @@ const markErrors = (notes: string, marks: SegmentMark[], t: ReturnType<typeof us
   if (!marks.length) return [t("rating.pickStudied")];
   const unrated = marks.filter((m) => missingRatings(m).length > 0).length;
   if (unrated) return [t("rating.missingSummary", { count: unrated })];
+  const unanswered = methodsPending(marks);
+  if (unanswered) return [t("methods.missingSummary", { count: unanswered })];
   return flattenErrors(newSessionInputSchema.safeParse({ notes, marks }));
 };
 

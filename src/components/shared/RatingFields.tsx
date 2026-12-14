@@ -24,7 +24,7 @@ export function RatingFields({ mark, onChange, requireRatings = true, showErrors
     <div>
       {scale("confidence")}
       <details open={!!(mark.mood || mark.focus || mark.notes)} className="border-t border-border">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">{t("rating.moreDetails")}</summary>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground max-[699px]:min-h-8 max-[699px]:py-1.5">{t("rating.moreDetails")}</summary>
         <div className="space-y-1 pb-2">
           {scale("mood")}{scale("focus")}
           {note}

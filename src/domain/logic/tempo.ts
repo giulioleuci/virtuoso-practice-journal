@@ -11,6 +11,9 @@ export const slowest = <T>(items: readonly T[], tempoOf: (item: T) => Partial<Te
   return items.reduce((a, b) => (speed(b) < speed(a) ? b : a));
 };
 
+/** A result reached without study methods: the only kind that counts toward readiness and tempo progression. */
+export const isClean = (mark: Pick<SegmentMark, "assisted">): boolean => !mark.assisted;
+
 export function tempoShortfall(mark: SegmentMark, goal?: Tempo): number | undefined {
   if (mark.bpm === undefined || mark.noteVal === undefined) return undefined;
   const target = goal ?? (mark.targetBpm !== undefined && mark.targetNoteVal !== undefined
@@ -28,7 +31,7 @@ const goalOf = (value: TempoGoal): Tempo | undefined => value.targetBpm !== unde
  *  planned then) at `minConfidence` or more. */
 export const wholePieceReady = (sections: (TempoGoal & { id: number })[], item: TempoGoal, latest: SegmentMark[], minConfidence: number): boolean =>
   sections.length > 0 && sections.every(section => latest.some(mark =>
-    (mark.segmentId === section.id || !!mark.with?.includes(section.id)) && (mark.confidence ?? 0) >= minConfidence && tempoShortfall(mark, goalOf(section) ?? goalOf(item)) === 0));
+    isClean(mark) && (mark.segmentId === section.id || !!mark.with?.includes(section.id)) && (mark.confidence ?? 0) >= minConfidence && tempoShortfall(mark, goalOf(section) ?? goalOf(item)) === 0));
 
 export function stepTempo(current: Tempo, step: TempoStep, direction: "increase" | "decrease", percent?: { baseBpm: number; ceiling?: Tempo }): Tempo | undefined {
   const sign = direction === "increase" ? 1 : -1;

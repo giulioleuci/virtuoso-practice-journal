@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
-import { emptyEntry } from "@/domain/logic/plan";
+import { emptyEntry, withRepetitionMethods } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { useI18n } from "@/lib/i18n";
@@ -8,6 +8,7 @@ import { BpmCoupler } from "@/components/library/BpmCoupler";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { Button } from "@/components/ui/button";
+import { AssistedChoice, MethodChips } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Switch } from "@/components/ui/switch";
 
@@ -76,7 +77,9 @@ export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, laye
                     {replaces > 0 && <p className="text-xs text-muted-foreground">{t("rating.applyReplaces", { count: replaces })}</p>}
                   </div>
                 )}
-                <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={repetitions => patch(id, { repetitions })} />
+                <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={repetitions => patch(id, { repetitions, methods: withRepetitionMethods(m.methods, repetitions, modifiers) })} />
+                <MethodChips options={modifiers} methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
+                <AssistedChoice methods={m.methods} assisted={m.assisted} showError={showErrors} onChange={(p) => patch(id, p)} />
                 <details open={isTheory} className="border-t border-border pt-3">
                   <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
                     {t("session.editWorkedOn", { layers: m.layers.length, techniques: m.techniques.length })}

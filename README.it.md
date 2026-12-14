@@ -31,10 +31,30 @@ Layout telefono con dati di esempio in inglese.
   </tr>
 </table>
 
+Metodi di studio e unione dei sottotask.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="Diario di oggi che propone come predefiniti i metodi dell'ultima volta" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="Modalità pratica con metodi di studio e scelta con/senza" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="Ultime tre sessioni di una sezione" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="Proposta di studiare insieme le sezioni arrivate al target" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="Sezioni studiate come un unico sottotask" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Metodi dell'ultima volta</sub></td>
+    <td align="center"><sub>Metodi in pratica</sub></td>
+    <td align="center"><sub>Ultime sessioni di una sezione</sub></td>
+    <td align="center"><sub>Proposta di unione</sub></td>
+    <td align="center"><sub>Sezioni unite</sub></td>
+  </tr>
+</table>
+
 ## Cosa fa l'app
 
 - **Diario e compiti quotidiani.** Pianifica compiti di studio per un giorno specifico, raggruppali per materia, riordinali, rimanda il lavoro non completato e segnalo come fatto. I compiti possono essere testo libero oppure collegati a materiale della libreria e a sezioni specifiche.
 - **Modalità pratica.** Esegui una sessione con metronomo integrato, registra BPM, valore di nota, valutazioni, note e risultati per sezione. Le sessioni si possono registrare anche senza un compito.
+- **Metodi di studio.** Seleziona gli aiuti che usi (mani separate, variazioni ritmiche, accentazioni…) mentre studi, pianificali in task, routine e ricorrenze e registra se ogni risultato è stato suonato con o senza. La prontezza conta solo i risultati senza metodi. I metodi aggiunti in corsa vengono proposti come predefiniti la volta dopo, e il chip dell'ultimo tempo apre le ultime tre sessioni di quella sezione.
 - **Libreria.** Conserva in un unico posto brani, studi, lavoro tecnico, esercizi e materiale teorico. Ogni elemento può avere sezioni, tempo obiettivo, tag, tecniche, preferiti e stato di repertorio.
 - **Collezioni e repertorio.** Organizza il materiale in collezioni e segna gli elementi eseguibili come parte del tuo repertorio.
 - **Lezioni.** Programma lezioni ricorrenti, registra appunti, usa la vista lezione dal vivo, prepara il riepilogo per l'insegnante e trasforma gli assegnamenti in compiti di studio.

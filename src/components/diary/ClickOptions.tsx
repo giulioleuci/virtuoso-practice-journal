@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type DropoutStrength, type Meter } from "@/domain/constants/clickLevels";
 import { COMPOUND_NOTES, NOTE_GLYPH, SIMPLE_NOTES, type NoteVal } from "@/domain/constants/noteValues";
 import { meterLabel } from "@/lib/format";
@@ -49,11 +49,9 @@ export function ClickOptions(p: ClickOptionsProps) {
   const heading = "mb-1.5 text-xs font-medium text-muted-foreground";
   return (
     <>
-      <Button type="button" variant="ghost" onClick={() => setOpen(true)} aria-label={`${title}: ${summary}`}
-        className="h-11 w-full justify-start gap-2 px-1 font-normal text-muted-foreground hover:text-foreground max-[699px]:h-[44px]">
-        <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <span aria-hidden="true" className="min-w-0 flex-1 truncate text-left text-sm tabular-nums">{summary}</span>
-        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <Button type="button" size="icon" variant="outline" onClick={() => setOpen(true)} aria-label={`${title}: ${summary}`} title={summary}
+        className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]">
+        <SlidersHorizontal aria-hidden="true" />
       </Button>
       <ResponsiveSheet open={open} onOpenChange={setOpen} title={title} footer={<Button onClick={() => setOpen(false)}>{t("common.close")}</Button>}>
         <div>

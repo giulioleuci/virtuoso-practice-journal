@@ -12,7 +12,7 @@ import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { entryKey, members } from "@/domain/logic/plan";
-import { oneEntryPerSection, sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema, metronomePresetSchema } from "@/lib/schemas";
+import { assistedNeedsMethods, oneEntryPerSection, sectionRepetitionsSchema, practiceModifiersSchema, collectionInputSchema, collectionLinkInputSchema, libraryItemInputSchema, segmentInputSchema, segmentEntrySchema, segmentMarkSchema, taskInputSchema, taskLinkTypeSchema, studyGroupSchema, subtaskOrderSchema, tempoRuleSchema, tempoProgressionSchema, metronomePresetSchema } from "@/lib/schemas";
 
 const SUPPORTED_VERSIONS = [4, 5, 6];
 const id = z.number().int().positive();
@@ -26,7 +26,7 @@ const snapshotSegment = z.object({ id: z.string().regex(/^\d+$/), label: z.strin
   .refine(v => (v.barStart === undefined && v.barEnd === undefined) || (v.barStart !== undefined && v.barEnd !== undefined && v.barEnd >= v.barStart));
 const sessionRow = row.extend({
   taskId: id.optional(), subjectId: id.optional(), itemId: id.optional(), collectionId: id.optional(), linkType: taskLinkTypeSchema.optional(), date: day,
-  marks: z.array(segmentMarkSchema).refine(oneEntryPerSection),
+  marks: z.array(segmentMarkSchema).refine(oneEntryPerSection).refine(assistedNeedsMethods),
   durationMs: z.number().int().min(0).max(86_400_000).optional(), improved: z.string().max(2000).optional(), nextFocus: z.string().max(2000).optional(),
   notStudied: z.array(id).optional(),
   snapshot: z.object({ taskTitle: z.string(), subjectName: z.string(), segments: z.array(snapshotSegment).optional() }).passthrough().optional(),

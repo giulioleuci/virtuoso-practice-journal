@@ -43,7 +43,7 @@ export interface Task {
   executionNotes?: string;
   recurrenceTaskId?: number;
   recurrence?: TaskRecurrence;
-  seriesRepetitions?: Pick<SegmentEntry, "segmentId" | "repetitions">[];
+  seriesRepetitions?: Pick<SegmentEntry, "segmentId" | "repetitions" | "methods">[];
   /** Recurrence root only: last date written to the DB. */
   materializedUntil?: string;
   studyRoutineId?: number;

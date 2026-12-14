@@ -9,7 +9,7 @@ import type {
   StudyRoutineInput,
 } from "@/domain/entities/studyRoutine";
 import { addDays, dayKey, getDefaultWeekStartsOn, now, parseDayKey, startOfWeek, endOfWeek, today } from "@/lib/date";
-import { entryKey, members, syncPlan } from "@/domain/logic/plan";
+import { entryKey, members, syncPlan, type MethodHint } from "@/domain/logic/plan";
 import { meanConfidence } from "@/domain/logic/sessionMetrics";
 import { tempoShortfall } from "@/domain/logic/tempo";
 import type { SegmentMark, Tempo } from "@/domain/entities/common";
@@ -292,11 +292,31 @@ export const studyRoutineRepository = {
     const routine = await db.studyRoutines.get(id);
     if (!routine) throw new Error("Routine is missing");
     const keys = parts.map(poolEntryKey);
-    const merged: PoolSection = { type: "segment", id: parts[0].id, with: parts.flatMap(p => members({ segmentId: p.id, with: p.with })).slice(1) };
+    const methods = [...new Set(parts.flatMap(p => p.methods ?? []))];
+    const merged: PoolSection = { type: "segment", id: parts[0].id, with: parts.flatMap(p => members({ segmentId: p.id, with: p.with })).slice(1), ...(methods.length && { methods }) };
     const groups = routine.groups.map(group => keys.every(key => group.pool.some(e => poolEntryKey(e) === key))
       ? { ...group, pool: group.pool.flatMap(e => poolEntryKey(e) === keys[0] ? [merged] : keys.includes(poolEntryKey(e)) ? [] : [e]) } : group);
     await db.studyRoutines.update(id, { groups });
     await studyRoutineRepository.regenerateFromDate({ ...routine, groups }, fromDate);
+  },
+  /** Study methods planned by default from tomorrow on, on the pool entry drawing each hinted subtask: its own section entry, else its piece's.
+   *  A piece entry plans them on every section it draws. */
+  async addMethods(id: number, hints: MethodHint[], itemId?: number) {
+    const routine = await db.studyRoutines.get(id);
+    if (!routine) throw new Error("Routine is missing");
+    const add = new Map<string, string[]>();
+    for (const hint of hints) {
+      const piece = hint.segmentId === undefined ? itemId : (await db.segments.get(hint.segmentId))?.itemId ?? itemId;
+      const keys = [hint.segmentId !== undefined && `segment:${entryKey({ segmentId: hint.segmentId, with: hint.with })}`, piece !== undefined && `item:${piece}`].filter((key): key is string => !!key);
+      const key = keys.find((k) => routine.groups.some((group) => group.pool.some((entry) => poolEntryKey(entry) === k)));
+      if (key) add.set(key, [...add.get(key) ?? [], ...hint.methods]);
+    }
+    if (!add.size) return;
+    const groups = routine.groups.map((group) => ({ ...group, pool: group.pool.map((entry) => {
+      const more = add.get(poolEntryKey(entry));
+      return more ? { ...entry, methods: [...new Set([...entry.methods ?? [], ...more])] } : entry;
+    }) }));
+    await studyRoutineRepository.update(id, { groups });
   },
   async remove(id: number) {
     const future = await db.tasks.where("studyRoutineId").equals(id).filter((task) => !task.done && task.date >= today()).toArray();

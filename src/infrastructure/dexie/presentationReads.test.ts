@@ -102,6 +102,18 @@ describe("dexie presentation reads", () => {
       expect(alert.subtasks).toEqual({ 2: expect.objectContaining({ count: 1, partial: 0, recent: { count: 1, partial: 0 } }) });
       expect(alert.unplanned).toBe(false);
     });
+    it("offers the methods added on the fly last time, per subtask", async () => {
+      const plan = [{ segmentId: 1, layers: [], techniques: [], methods: ["Dotted"] }, { segmentId: 2, layers: [], techniques: [] }];
+      const base = { subjectId: 1, title: "Sonata", plan, createdAt: 1 };
+      const rootId = await db.tasks.add({ ...base, date: "2026-12-12", done: true, recurrence: { kind: "interval", startDate: "2026-12-12", everyDays: 1 } } as never) as number;
+      const todayId = await db.tasks.add({ ...base, date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
+      await db.sessions.add({ taskId: rootId, date: "2026-12-12", createdAt: 1, marks: [
+        { segmentId: 1, layers: [], techniques: [], methods: ["Dotted", "Accents"] }, { segmentId: 2, layers: [], techniques: [], methods: ["Staccato"] },
+      ] } as never);
+      expect((await presentationReads.read("tasks.methodHints", ["2026-12-13"]))[todayId]).toEqual([
+        { segmentId: 1, with: undefined, methods: ["Accents"] }, { segmentId: 2, with: undefined, methods: ["Staccato"] },
+      ]);
+    });
     it("lets a run of skips lapse after its own days, 60 by default", async () => {
       expect(await series({ "2026-10-01": false, "2026-12-13": false })).toBeUndefined();
       await db.tasks.clear();

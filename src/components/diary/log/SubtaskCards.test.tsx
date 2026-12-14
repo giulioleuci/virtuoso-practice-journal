@@ -72,3 +72,34 @@ it("tempo is set from a sheet; theory subjects have no tempo row", () => {
   render(<Harness initial={[entry(1)]} theory />);
   expect(screen.queryByText(t("session.addTempo"))).toBeNull();
 });
+
+it("asks with or without methods only once methods are selected, with no default", () => {
+  render(<Harness initial={[entry(1), entry(3, { methods: ["Dotted"] })]} />);
+  const none = within(screen.getByRole("region", { name: "Bars 1-8" }));
+  expect(none.queryByRole("group", { name: t("methods.playedAs") })).toBeNull();
+  const choice = within(within(screen.getByRole("region", { name: "Coda" })).getByRole("group", { name: t("methods.playedAs") }));
+  expect(choice.getByRole("button", { name: t("methods.without") })).toHaveAttribute("aria-pressed", "false");
+  expect(choice.getByRole("button", { name: t("methods.with") })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(choice.getByRole("button", { name: t("methods.with") }));
+  expect(state().find((m) => m.segmentId === 3)).toMatchObject({ methods: ["Dotted"], assisted: true });
+});
+
+it("shows every method as a toggle chip on the card, several at once", () => {
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><Harness2 /></I18nContext.Provider>);
+  const card = within(screen.getByRole("region", { name: "Bars 1-8" }));
+  fireEvent.click(card.getByRole("button", { name: "Dotted" }));
+  fireEvent.click(card.getByRole("button", { name: "Hands apart" }));
+  expect(state()[0].methods).toEqual(["Dotted", "Hands apart"]);
+  fireEvent.click(card.getByRole("button", { name: "Dotted" }));
+  fireEvent.click(card.getByRole("button", { name: "Hands apart" }));
+  expect(state()[0]).not.toHaveProperty("methods");
+  expect(card.queryByRole("group", { name: t("methods.playedAs") })).toBeNull();
+});
+
+function Harness2() {
+  const [marks, setMarks] = useState([entry(1)]);
+  return <>
+    <SubtaskCards marks={marks} onChange={setMarks} sections={sections} layerOptions={[]} techniqueOptions={[]} modifiers={["Dotted", "Hands apart"]} isTheory={false} />
+    <output>{JSON.stringify(marks)}</output>
+  </>;
+}

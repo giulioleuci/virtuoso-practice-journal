@@ -68,6 +68,9 @@ export default function ReadinessPage() {
                           : s.lastStudied ? t("evidence.noRating") : t("evidence.never")}
                         {s.lastTempo ? ` · ${t("evidence.lastTempo", { tempo: tempoLabel(s.lastTempo.noteVal, s.lastTempo.bpm), date: formatDate(s.lastTempo.date, lang, "dayMonth") })}` : ""}
                       </p>
+                      {s.lastAssisted && <p className="text-xs tabular-nums text-muted-foreground">
+                        {t("methods.withMethodsResult", { tempo: tempoLabel(s.lastAssisted.noteVal, s.lastAssisted.bpm) })} · {formatDate(s.lastAssisted.date, lang, "dayMonth")}{s.lastAssisted.methods.length ? ` · ${s.lastAssisted.methods.join(", ")}` : ""}
+                      </p>}
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </Link>

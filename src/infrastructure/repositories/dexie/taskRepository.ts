@@ -38,7 +38,7 @@ async function unstudied(tasks: Task[]) {
 function applySeriesRepetitions(plan: Task["plan"], config: NonNullable<Task["seriesRepetitions"]>): Task["plan"] {
   return plan.map(entry => {
     const saved = entryFor(config, entry);
-    return saved ? { ...entry, repetitions: saved.repetitions } : entry;
+    return saved ? { ...entry, repetitions: saved.repetitions, methods: saved.methods } : entry;
   });
 }
 
@@ -124,7 +124,7 @@ export const taskRepository = {
         const owner = await db.tasks.get(root);
         if (!owner || owner.subjectId !== current.subjectId || owner.itemId !== current.itemId || owner.collectionId !== current.collectionId ||
             (fields.subjectId ?? current.subjectId) !== current.subjectId || fields.itemId !== current.itemId || fields.collectionId !== current.collectionId) throw new Error("Series target changed");
-        const config = sectionRepetitionsSchema.parse(fields.plan.map(({ segmentId, repetitions }) => ({ segmentId, repetitions })));
+        const config = sectionRepetitionsSchema.parse(fields.plan.map(({ segmentId, repetitions, methods }) => ({ segmentId, repetitions, methods })));
         const combined = [...(owner.seriesRepetitions ?? []).filter(entry => !entryFor(config, entry)), ...config];
         // Later days still to be written follow the series only when the edit has no end.
         if (!range?.to) await db.tasks.update(root, { seriesRepetitions: combined });

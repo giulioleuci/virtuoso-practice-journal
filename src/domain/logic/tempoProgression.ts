@@ -5,7 +5,7 @@ import type { TempoContext, TempoEvaluation, TempoObservation, TempoOwner, Tempo
 import { BPM_MAX, BPM_MIN, NOTE_VALUES } from "../constants/noteValues";
 import type { ClickLevel } from "../constants/clickLevels";
 import { clickRank, stepClick } from "./click";
-import { compareTempos, convertTempo, slowest, stepTempo } from "./tempo";
+import { compareTempos, convertTempo, isClean, slowest, stepTempo } from "./tempo";
 import { entryKey, inheritMark, partResults } from "./plan";
 
 // A group appends its sections, so keys stored before groups existed stay valid.
@@ -19,7 +19,7 @@ export function resolveTempoContext(task: Task, entry: SegmentEntry, segments: r
 export const tempoOwner = (task: Task): TempoOwner | undefined => task.studyRoutineId !== undefined ? { kind: "routine", id: task.studyRoutineId } : task.recurrenceTaskId !== undefined ? { kind: "recurrence", id: task.recurrenceTaskId } : task.recurrence && task.id !== undefined ? { kind: "recurrence", id: task.id } : undefined;
 export const belongsToOwner = (task: Task, owner: TempoOwner): boolean => { const actual = tempoOwner(task); return actual?.kind === owner.kind && actual.id === owner.id; };
 const validTempo = (bpm: number | undefined, noteVal: unknown): boolean => Number.isInteger(bpm) && bpm! >= BPM_MIN && bpm! <= BPM_MAX && NOTE_VALUES.includes(noteVal as Tempo["noteVal"]);
-const qualified = (o: TempoObservation, context: TempoContext, confidence: number): boolean => tempoContextKey(o.context) === tempoContextKey(context) && validTempo(o.mark.bpm, o.mark.noteVal) && Number.isInteger(o.mark.confidence) && o.mark.confidence! >= confidence && o.mark.confidence! <= 5;
+const qualified = (o: TempoObservation, context: TempoContext, confidence: number): boolean => isClean(o.mark) && tempoContextKey(o.context) === tempoContextKey(context) && validTempo(o.mark.bpm, o.mark.noteVal) && Number.isInteger(o.mark.confidence) && o.mark.confidence! >= confidence && o.mark.confidence! <= 5;
 const ordered = (observations: readonly TempoObservation[]): TempoObservation[] => observations.toSorted((a,b) => a.date.localeCompare(b.date) || a.createdAt-b.createdAt || a.sessionId-b.sessionId);
 /** Where a progression on `context` starts: its latest result at `minConfidence` or more among `own`, else what its sections pass on
  *  from `all` (merged sections or the whole piece not yet studied as such). */
@@ -29,7 +29,7 @@ export const initialTempo = (context: TempoContext, own: readonly TempoObservati
  *  the slowest tempo reached, at the lowest confidence. */
 export function inheritedStart(context: TempoContext, observations: readonly TempoObservation[]): TempoObservation | undefined {
   const own = tempoContextKey(context);
-  const parts = partResults(context, ordered(observations).filter(o => o.context.itemId === context.itemId && tempoContextKey(o.context) !== own && validTempo(o.mark.bpm, o.mark.noteVal)), o => o.context);
+  const parts = partResults(context, ordered(observations).filter(o => o.context.itemId === context.itemId && isClean(o.mark) && tempoContextKey(o.context) !== own && validTempo(o.mark.bpm, o.mark.noteVal)), o => o.context);
   if (!parts.length) return undefined;
   return { ...slowest(parts, o => o.mark), context, mark: inheritMark(context, parts.map(o => o.mark)) };
 }

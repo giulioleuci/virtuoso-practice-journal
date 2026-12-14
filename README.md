@@ -31,10 +31,30 @@ Phone layout with English sample data.
   </tr>
 </table>
 
+Study methods and merging subtasks.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="Today diary offering last time's study methods as default" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="Practice mode with study methods and the with/without choice" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="Last three sessions of a section" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="Offer to practice reached sections together" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="Sections practiced as one subtask" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Methods from last time</sub></td>
+    <td align="center"><sub>Methods in practice</sub></td>
+    <td align="center"><sub>Last sessions of a section</sub></td>
+    <td align="center"><sub>Merge offer</sub></td>
+    <td align="center"><sub>Sections merged</sub></td>
+  </tr>
+</table>
+
 ## What the app does
 
 - **Daily diary and tasks.** Plan practice tasks for a specific day, group them by subject, reorder them, carry unfinished work forward, and mark completion. Tasks can be free text or linked to library material and specific sections.
 - **Practice mode.** Run a timed session with a built-in metronome, record BPM, note value, ratings, notes, and per-section results. Sessions can also be logged without a task.
+- **Study methods.** Tick the study aids you use (hands apart, rhythmic variations, accents…) while practicing, plan them in tasks, routines and recurrences, and record whether each result was played with or without them. Readiness counts only results played without methods. Methods added on the fly are offered as the default next time, and the last tempo chip opens the last three sessions of that section.
 - **Library.** Keep pieces, studies, technique work, exercises, and theory items in one place. Each item can have sections, target tempo, tags, techniques, favorites, and repertoire status.
 - **Collections and repertoire.** Organize material into collections and mark performable items as part of your repertoire.
 - **Lessons.** Schedule recurring lessons, record lesson notes, run a live lesson view, prepare teacher recap material, and turn lesson assignments into practice tasks.

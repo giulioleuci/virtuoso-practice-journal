@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import type { Task } from "@/domain/entities/task";
 import type { LibraryItem } from "@/domain/entities/library";
-import { entryKey, entryLabel, mergeCandidate, mergeKey, planSegmentIds } from "@/domain/logic/plan";
+import { entryKey, entryLabel, mergeCandidate, mergeKey, planSegmentIds, type MethodHint } from "@/domain/logic/plan";
 import { wholePieceReady } from "@/domain/logic/tempo";
 import { libraryService, studyRoutinesService, tasksService } from "@/lib/services";
 import { poolEntryKey } from "@/lib/domain/studyRoutineGenerator";
@@ -9,17 +9,19 @@ import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useBusyAction } from "@/hooks/useBusyAction";
+import { MethodsHint } from "./MethodsHint";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { Button } from "@/components/ui/button";
 
 type HintProps = { task: Task; item: LibraryItem; onApplied?: (plan: Task["plan"]) => void; className?: string };
 
 /** Both offers for a task on a piece, read live so they follow the plan they change; shown wherever the task is studied or planned. */
-export function PieceHints({ taskId, onApplied, className = "mb-5" }: { taskId?: number; onApplied?: HintProps["onApplied"]; className?: string }) {
+export function PieceHints({ taskId, onApplied, onMethods, className = "mb-5" }: { taskId?: number; onApplied?: HintProps["onApplied"]; onMethods?: (hints: MethodHint[]) => void; className?: string }) {
   const task = usePresentationRead("tasks.one", [taskId]);
   const item = usePresentationRead("library.item", [task?.itemId]);
+  const methodHints = usePresentationRead("tasks.methodHints", [task?.date]);
   if (!task || !item || item.kind === "theory") return null;
-  return <><WholePieceHint task={task} item={item} onApplied={onApplied} className={className} /><MergeHint task={task} item={item} onApplied={onApplied} className={className} /></>;
+  return <><MethodsHint task={task} hints={methodHints?.[task.id!]} onApplied={onMethods} className={className} /><WholePieceHint task={task} item={item} onApplied={onApplied} className={className} /><MergeHint task={task} item={item} onApplied={onApplied} className={className} /></>;
 }
 
 /** Once every section of the piece holds its target tempo at the confidence threshold, offers to practice the whole piece
@@ -60,7 +62,7 @@ export function MergeHint({ task, item, onApplied, className }: HintProps) {
   // A routine draws each section on its own: its pairs come from the pool groups holding this task's subtasks.
   const mine = new Set(task.plan.map(entry => `segment:${entryKey(entry)}`));
   const plans = routine ? routine.groups.filter(group => group.pool.some(entry => mine.has(poolEntryKey(entry))))
-    .map(group => group.pool.flatMap(entry => entry.type === "segment" ? [{ segmentId: entry.id, with: entry.with, layers: [], techniques: [] }] : [])) : [task.plan];
+    .map(group => group.pool.flatMap(entry => entry.type === "segment" ? [{ segmentId: entry.id, with: entry.with, layers: [], techniques: [], methods: entry.methods }] : [])) : [task.plan];
   const run = plans.map(plan => mergeCandidate(plan, sections, latest, minConfidence, item.mergeHintsDismissed)).find(Boolean);
   if (!run) return null;
   const labels = run.map(entry => entryLabel(entry, sections) ?? "");
@@ -72,7 +74,7 @@ export function MergeHint({ task, item, onApplied, className }: HintProps) {
       <div className="mt-2 flex flex-wrap gap-2">
         <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void act(async () => {
           if (routine) {
-            const pool = (e: Task["plan"][number]) => ({ type: "segment" as const, id: e.segmentId!, with: e.with });
+            const pool = (e: Task["plan"][number]) => ({ type: "segment" as const, id: e.segmentId!, with: e.with, ...(e.methods?.length && { methods: e.methods }) });
             const from = dayKey(addDays(parseDayKey([today(), task.date].sort()[1]), 1));
             await studyRoutinesService.mergeSections(routine.id, run.map(pool), from);
             toast.success(t("mergeHint.appliedNext", names));

@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
-import { emptyEntry } from "@/domain/logic/plan";
+import { emptyEntry, withRepetitionMethods } from "@/domain/logic/plan";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { useI18n } from "@/lib/i18n";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { EditSection } from "@/components/schedule/EditSection";
 import { RepetitionsEditor } from "@/components/diary/RepetitionsEditor";
+import { AssistedChoice, MethodChips } from "@/components/diary/MethodsField";
 
 interface Option<T extends string | number> { value: T; label: string }
 
@@ -78,9 +79,11 @@ export function SubtaskCards({ marks, onChange, sections, seed = emptyEntry, lay
                       <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
                     </EditSection>
                   )}
+                  <MethodChips options={modifiers} methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
+                  <AssistedChoice methods={m.methods} assisted={m.assisted} showError={showErrors} onChange={(p) => patch(id, p)} />
                   <EditSection label={t("log.other")} title={`${label ? `${label} · ` : ""}${t("log.other")}`} summary={more ? <span className="line-clamp-2 font-normal">{more}</span> : "—"}>
                     <RatingFields mark={m} onChange={(p) => patch(id, p)} compact part="extras" />
-                    <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={(repetitions) => patch(id, { repetitions })} />
+                    <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={(repetitions) => patch(id, { repetitions, methods: withRepetitionMethods(m.methods, repetitions, modifiers) })} />
                     <MultiChipPicker label={t("session.layers")} options={layerOptions} value={m.layers} onChange={(layers) => patch(id, { layers })} />
                     <MultiChipPicker label={t("session.techniquesPracticed")} options={techniqueOptions} value={m.techniques} onChange={(techniques) => patch(id, { techniques })} />
                     {others.length > 0 && missingRatings(m).length === 0 && (

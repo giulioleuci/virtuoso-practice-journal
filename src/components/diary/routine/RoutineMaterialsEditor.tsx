@@ -13,6 +13,7 @@ import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { Pager } from "@/components/shared/Pager";
+import { MethodsPicker } from "../MethodsField";
 import { RepetitionsEditor } from "../RepetitionsEditor";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "../SubtaskOrderFields";
 import type { RoutineDraft } from "./useRoutineDraft";
@@ -244,7 +245,11 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                 if (!label || label === "—") return null;
                 const sections = entry.type === "item" ? segmentsByItem.get(entry.id) : section ? [section] : undefined;
                 return <details key={poolEntryKey(entry)}>
-                  <summary className="min-h-12 cursor-pointer py-3 text-sm [overflow-wrap:anywhere]">{label}</summary>
+                  <summary className="min-h-12 cursor-pointer py-3 text-sm [overflow-wrap:anywhere]">{label}{!!entry.methods?.length && <span className="block text-xs text-muted-foreground">{entry.methods.join(", ")}</span>}</summary>
+                  <div className="mb-3"><MethodsPicker options={subjects?.find((s) => s.id === subject)?.practiceModifiers} methods={entry.methods}
+                    onChange={({ methods }) => d.setGroups((current) => current.map((group) => group.id !== active.id ? group : {
+                      ...group, pool: group.pool.map((currentEntry) => poolEntryKey(currentEntry) !== poolEntryKey(entry) ? currentEntry : { ...currentEntry, methods }),
+                    }))} /></div>
                   {(sections?.length ? sections : [undefined]).map((segment) => (
                     <div key={segment?.id ?? "whole"} className="mb-3">
                       {entry.type === "item" && segment && <p className="py-2 text-sm font-medium [overflow-wrap:anywhere]">{segment.label}</p>}

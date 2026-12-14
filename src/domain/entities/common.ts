@@ -37,10 +37,15 @@ export interface SegmentEntry {
   minutes?: number;
   layers: string[];
   techniques: number[];
+  /** Study methods (names from `Subject.practiceModifiers`): planned for the section, or used while studying it. They change how the
+   *  section is played and are dropped in performance. */
+  methods?: string[];
 }
 
 /** Result of practicing one section: reached tempo, three 1-5 ratings and the planned target at that time. */
 export interface SegmentMark extends SegmentEntry {
+  /** The tempo and confidence were reached with `methods`. Absent or false: a clean result, even with `methods` listed. */
+  assisted?: boolean;
   confidence?: number;
   /** 1 very negative … 5 very positive: how working on the section felt. */
   mood?: number;

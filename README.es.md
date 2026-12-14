@@ -31,10 +31,30 @@ Diseño de teléfono con datos de ejemplo en inglés.
   </tr>
 </table>
 
+Métodos de estudio y unión de subtareas.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="Diario de hoy que propone por defecto los métodos de la última vez" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="Modo de práctica con métodos de estudio y elección con/sin" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="Últimas tres sesiones de una sección" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="Propuesta de estudiar juntas las secciones que alcanzaron el objetivo" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="Secciones estudiadas como una sola subtarea" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Métodos de la última vez</sub></td>
+    <td align="center"><sub>Métodos en práctica</sub></td>
+    <td align="center"><sub>Últimas sesiones de una sección</sub></td>
+    <td align="center"><sub>Propuesta de unión</sub></td>
+    <td align="center"><sub>Secciones unidas</sub></td>
+  </tr>
+</table>
+
 ## Qué hace la aplicación
 
 - **Diario y tareas diarias.** Planifica tareas de estudio para un día concreto, agrúpalas por materia, reordénalas, traslada el trabajo pendiente y marca lo completado. Las tareas pueden ser texto libre o estar vinculadas a material de la biblioteca y a secciones específicas.
 - **Modo de práctica.** Ejecuta una sesión con metrónomo integrado, registra BPM, valor de nota, valoraciones, notas y resultados por sección. También se pueden registrar sesiones sin una tarea.
+- **Métodos de estudio.** Marca las ayudas que usas (manos separadas, variaciones rítmicas, acentos…) mientras practicas, planifícalas en tareas, rutinas y recurrencias y registra si cada resultado se tocó con o sin ellas. La preparación solo cuenta los resultados sin métodos. Los métodos añadidos sobre la marcha se proponen por defecto la próxima vez, y el chip del último tempo abre las tres últimas sesiones de esa sección.
 - **Biblioteca.** Guarda piezas, estudios, trabajo técnico, ejercicios y material teórico en un solo lugar. Cada elemento puede tener secciones, tempo objetivo, etiquetas, técnicas, favoritos y estado de repertorio.
 - **Colecciones y repertorio.** Organiza el material en colecciones y marca los elementos interpretables como parte de tu repertorio.
 - **Clases.** Programa clases recurrentes, registra notas, usa la vista de clase en vivo, prepara el resumen para el profesor y convierte las tareas asignadas en tareas de estudio.

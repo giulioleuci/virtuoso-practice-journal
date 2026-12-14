@@ -9,8 +9,9 @@ import { useTechniques } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
 import { BpmCoupler } from "@/components/library/BpmCoupler";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
-import { entryKey, entryLabel, mergeEntries, orderSubtasks, splitEntry } from "@/domain/logic/plan";
+import { entryKey, entryLabel, mergeEntries, orderSubtasks, splitEntry, withRepetitionMethods } from "@/domain/logic/plan";
 import type { SubtaskOrder } from "@/domain/entities/task";
+import { MethodsPicker } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "./SubtaskOrderFields";
 
@@ -69,7 +70,9 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
             <BpmCoupler bpm={entry.bpm} noteVal={entry.noteVal} onChange={({ bpm, noteVal }) => patch(entry, { bpm, noteVal })} label={t("tasks.targetTempo")} />
             <MultiChipPicker label={t("tasks.layersToPractice")} options={layerOptions} value={entry.layers} onChange={(layers) => patch(entry, { layers })} emptyHint={t("tasks.defineLayersHint")} />
             <MultiChipPicker label={t("tasks.techniquesToFocus")} options={techniqueOptions} value={entry.techniques} onChange={(techniques) => patch(entry, { techniques })} emptyHint={t("tasks.addTechniquesHint")} />
-            <RepetitionsEditor rows={entry.repetitions} modifiers={subject?.practiceModifiers} noteVal={entry.noteVal} onChange={repetitions => patch(entry, { repetitions })} />
+            <MethodsPicker options={subject?.practiceModifiers} methods={entry.methods} onChange={({ methods }) => patch(entry, { methods })} />
+            <RepetitionsEditor rows={entry.repetitions} modifiers={subject?.practiceModifiers} noteVal={entry.noteVal}
+              onChange={repetitions => patch(entry, { repetitions, methods: withRepetitionMethods(entry.methods, repetitions, subject?.practiceModifiers) })} />
           </section>
         );
       })}

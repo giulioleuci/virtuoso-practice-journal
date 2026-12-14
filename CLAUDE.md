@@ -59,6 +59,7 @@ All tables are defined in `src/infrastructure/dexie/db.ts`; v13 reshaped tasks/s
 **Patterns to know:**
 - `deletedAt` timestamp used for soft deletes across most tables
 - `SessionSnapshot` / `LessonSnapshot` are immutable context copies stored inside session/lesson records for historical fidelity
+- Study methods: `SegmentEntry.methods` (names from `Subject.practiceModifiers`, shown as "Study methods") in plans and marks; `SegmentMark.assisted` true = result reached with them. Readiness, `latestMarks`/`lastMarkFor` and tempo progression read only clean results (`isClean` in `domain/logic/tempo.ts`); routine pool entries carry `methods`, series carry them via `seriesRepetitions`; methods added on the fly are offered as default next time (`tasks.methodHints`, `MethodsHint`: routine → pool via `addMethods`, series → `update(..., repeatInSeries)`)
 - Tasks support three scope types: free-form, linked to a library item (with optional segment), or linked to a collection
 
 ### Service Layer (`src/lib/services/`)
@@ -92,5 +93,9 @@ Vitest with jsdom; `fake-indexeddb` mocks IndexedDB so Dexie tests run in Node. 
 | `routine.png` | Routine editor (`/tasks/routines/edit/<Adaptive workshop id>`) | `RoutineBuilder` and `src/components/schedule/*` editors |
 | `practice.png` | Practice mode opened from "Ballade — first theme (slow, voicing)" | `PracticeMode.tsx`, metronome controls, passage/repetition rows |
 | `metronome.png` | Standalone metronome (`/metronome`) | `Metronome.tsx`, shared metronome controls |
+| `methods-hint.png` | Today card offering last time's methods | `MethodsHint.tsx`, task cards in `Diary.tsx` |
+| `methods-practice.png` | Practice mode, a method ticked, Outcome tab with "with methods" | `MethodsField.tsx`, outcome tab of `PracticeMode.tsx` |
+| `recent-sessions.png` | Practice mode, tempo-history chip opened | `RecentRunsSheet.tsx`, `MarkResult.tsx` |
+| `merge-hint.png` / `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before / after "Together from here on" | `MergeHint` in `WholePieceHint.tsx` |
 
-Global UI changes (fonts, colors, buttons, nav, density) affect all five: retake all. Procedure: `npm run dev`, open a fresh browser origin at 412x915, run `await (await import("/docs/readme-screenshots/seed.mjs")).default()` in the page (English sample data + unexecuted past occurrences for the skip badges), reload, hide scrollbars (`::-webkit-scrollbar{display:none}`), blur the focused `main` (`document.activeElement.blur()`), keep text size at 100%, and screenshot the viewport. If `seed.mjs` breaks, fix it rather than hand-editing data.
+Global UI changes (fonts, colors, buttons, nav, density) affect all five: retake all. Procedure: `npm run dev`, open a fresh browser origin at 412x915, run `await (await import("/docs/readme-screenshots/seed.mjs")).default()` in the page (English sample data + unexecuted past occurrences for the skip badges, study methods and a series whose last run added a method), reload, hide scrollbars (`::-webkit-scrollbar{display:none}`), blur the focused `main` (`document.activeElement.blur()`), keep text size at 100%, and screenshot the viewport. If `seed.mjs` breaks, fix it rather than hand-editing data.

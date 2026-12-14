@@ -1,12 +1,12 @@
-import type { NoteVal, SegmentEntry, SegmentMark } from "../entities/common";
+import type { NoteVal, PracticeRepetition, SegmentEntry, SegmentMark } from "../entities/common";
 import type { Session } from "../entities/session";
 import type { SubtaskOrder, Task } from "../entities/task";
 import type { Segment } from "../entities/library";
-import { slowest, tempoShortfall } from "./tempo";
+import { isClean, slowest, tempoShortfall } from "./tempo";
 
 export const emptyEntry = (segmentId?: number): SegmentEntry => ({ segmentId, layers: [], techniques: [] });
 
-type EntryRef = Pick<SegmentEntry, "segmentId" | "with">;
+export type EntryRef = Pick<SegmentEntry, "segmentId" | "with">;
 
 /** Every section a subtask covers: its own and the ones studied together with it. */
 export const members = (e: EntryRef): number[] => (e.segmentId === undefined ? [] : [e.segmentId, ...(e.with ?? [])]);
@@ -63,13 +63,14 @@ export function partResults<T>(e: EntryRef, results: readonly T[], ref: (r: T) =
 
 /** One result for `e` from its sections' results: the slowest tempo reached and the lowest confidence. */
 export function inheritMark(e: EntryRef, parts: SegmentMark[]): SegmentMark {
-  const { repetitions: _r, progression: _p, notes: _n, ...slow } = slowest(parts);
+  const { repetitions: _r, progression: _p, notes: _n, methods: _m, assisted: _a, ...slow } = slowest(parts);
   const confidences = parts.flatMap((m) => m.confidence ?? []);
   return { ...slow, segmentId: e.segmentId, with: e.with, confidence: confidences.length ? Math.min(...confidences) : undefined };
 }
 
 /** A subtask's latest result; sections merged into it, or the whole piece, not yet studied as such inherit from their sections. */
-export function lastMarkFor(latest: SegmentMark[], e: EntryRef): SegmentMark | undefined {
+export function lastMarkFor(results: SegmentMark[], e: EntryRef): SegmentMark | undefined {
+  const latest = results.filter(isClean);
   const own = entryFor(latest, e);
   if (own) return own;
   const parts = partResults(e, latest, (m) => m);
@@ -101,11 +102,12 @@ export function mergeCandidate(plan: SegmentEntry[], sections: readonly Segment[
 export const mergeEntries = (a: SegmentEntry, b: SegmentEntry): SegmentEntry => ({
   segmentId: a.segmentId, with: [...members(a), ...members(b)].slice(1), bpm: slowest([a, b]).bpm, noteVal: slowest([a, b]).noteVal, click: a.click,
   layers: [...new Set([...a.layers, ...b.layers])], techniques: [...new Set([...a.techniques, ...b.techniques])],
+  ...((a.methods?.length || b.methods?.length) && { methods: [...new Set([...(a.methods ?? []), ...(b.methods ?? [])])] }),
 });
 
 /** A grouped subtask back into one subtask per section, each keeping the group's targets. */
 export const splitEntry = ({ repetitions: _r, progression: _p, with: _w, ...e }: SegmentEntry): SegmentEntry[] =>
-  members({ segmentId: e.segmentId, with: _w }).map((segmentId) => ({ ...e, segmentId, layers: [...e.layers], techniques: [...e.techniques] }));
+  members({ segmentId: e.segmentId, with: _w }).map((segmentId) => ({ ...e, segmentId, layers: [...e.layers], techniques: [...e.techniques], ...(e.methods && { methods: [...e.methods] }) }));
 
 /** Marks a session would leave for a plan (a plan with no sections gives one whole-task mark), prefilled with the plan targets. */
 export const marksFromPlan = (plan: SegmentEntry[]): SegmentMark[] => (plan.length ? plan : [emptyEntry()]).map((e) => ({
@@ -140,7 +142,7 @@ export const carryMarksToPlan = (plan: SegmentEntry[], marks: SegmentMark[], pic
 export const tempoProposal = (plan: SegmentEntry[], marks: SegmentMark[]): (number | undefined)[] =>
   plan.flatMap((e) => {
     const m = entryFor(marks, e);
-    return m?.bpm !== undefined && (m.bpm !== e.bpm || (m.noteVal ?? e.noteVal) !== e.noteVal) ? [e.segmentId] : [];
+    return m?.bpm !== undefined && isClean(m) && (m.bpm !== e.bpm || (m.noteVal ?? e.noteVal) !== e.noteVal) ? [e.segmentId] : [];
   });
 
 /** Current marks restarted from a previous result's tempo, layers and techniques; ratings are never copied. */
@@ -196,8 +198,9 @@ export function followUpTasks<T extends Pick<Task, "id" | "date" | "subjectId" |
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Newest mark with a tempo per subtask (keyed by `entryKey`) over `sessions`; later sessions win. */
-export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[], has: (m: SegmentMark) => boolean = (m) => m.bpm !== undefined): Map<string, SegmentMark> => {
+/** Newest clean mark with a tempo per subtask (keyed by `entryKey`) over `sessions`; later sessions win, and a newer result reached with
+ *  study methods never hides an older clean one. */
+export const latestMarks = (sessions: Pick<Session, "date" | "createdAt" | "marks">[], has: (m: SegmentMark) => boolean = (m) => m.bpm !== undefined && isClean(m)): Map<string, SegmentMark> => {
   const latest = new Map<string, SegmentMark>();
   sessions.toSorted((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
     .forEach((s) => s.marks.forEach((m) => { if (has(m)) { latest.delete(entryKey(m)); latest.set(entryKey(m), m); } })); // oldest first
@@ -226,3 +229,41 @@ export const remainingSegmentIds = (plan: SegmentEntry[], sessions: Pick<Session
 /** A task is done once its sessions cover every planned section; a task without sections needs one studied entry. */
 export const planCovered = (plan: SegmentEntry[], sessions: Pick<Session, "marks">[]): boolean =>
   planSegmentIds(plan).length ? remainingSegmentIds(plan, sessions).length === 0 : sessions.some((s) => s.marks.length > 0);
+
+/** `methods` plus the modifiers of `repetitions` that are among the subject's `options`: a method used in a repetition is used on the section. */
+export function withRepetitionMethods(methods: string[] | undefined, repetitions: PracticeRepetition[], options: string[] = []): string[] | undefined {
+  const used = repetitions.flatMap((r) => r.modifiers).flatMap((m) => options.find((o) => o.toLowerCase() === m.toLowerCase()) ?? []);
+  const all = [...new Set([...(methods ?? []), ...used])];
+  return all.length ? all : undefined;
+}
+
+/** Marks with study methods whose "played with or without methods" answer is still missing: it has no default, so readiness never grows by distraction. */
+export const methodsPending = (marks: Pick<SegmentMark, "methods" | "assisted">[]): number => marks.filter((m) => m.methods?.length && m.assisted === undefined).length;
+
+/** The results of one session that speak for `e`: its own, else those of the sections merged into it, else the groups holding its sections. */
+export function marksFor(e: EntryRef, marks: SegmentMark[]): SegmentMark[] {
+  const own = entryFor(marks, e);
+  if (own) return [own];
+  const parts = partResults(e, marks, (m) => m);
+  return parts.length ? parts : marks.filter((m) => members(e).some((id) => covers(m, id)));
+}
+
+/** The latest `count` sessions that studied `e`, newest first, each with the results that speak for it. */
+export const recentRuns = <S extends { marks: SegmentMark[]; date: string; id?: number }>(sessions: readonly S[], e: EntryRef, count = 3): { session: S; marks: SegmentMark[] }[] =>
+  sessions.toSorted((a, b) => b.date.localeCompare(a.date) || (b.id ?? 0) - (a.id ?? 0))
+    .flatMap((session) => { const marks = marksFor(e, session.marks); return marks.length ? [{ session, marks }] : []; }).slice(0, count);
+
+/** Study methods planned for a subtask on `methods`' behalf. */
+export interface MethodHint { segmentId?: number; with?: number[]; methods: string[] }
+
+/** The methods added on the fly the last time `e` was studied (used, not planned that day) that its plan still lacks. `runs` newest first:
+ *  a subtask merged since reads the runs of its sections. */
+export function addedMethods(e: SegmentEntry, runs: readonly { plan: SegmentEntry[]; marks: SegmentMark[] }[]): string[] {
+  for (const run of runs) {
+    const marks = marksFor(e, run.marks);
+    if (!marks.length) continue;
+    const added = marks.flatMap((m) => (m.methods ?? []).filter((name) => !entryFor(run.plan, m)?.methods?.includes(name)));
+    return [...new Set(added)].filter((name) => !e.methods?.includes(name));
+  }
+  return [];
+}

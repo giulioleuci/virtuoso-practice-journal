@@ -11,7 +11,7 @@ const BAR_HEIGHT: Record<BeatAccent, string> = { strong: "h-6", medium: "h-4", w
 
 /** One bar per beat, its height the accent (taller = louder, dashed = silent). Tapping a beat cycles its accent when `onAccents` is set;
  *  a second row of small dots follows the second voice. */
-export function BeatDots({ on, pulse, beatsPerBar, click, accents, onAccents, polyBeats }: { on: boolean; pulse: number; beatsPerBar: number; click?: ClickLevel; accents?: readonly BeatAccent[]; onAccents?: (accents: BeatAccent[]) => void; polyBeats?: number }) {
+export function BeatDots({ on, pulse, beatsPerBar, click, accents, onAccents, polyBeats, dense = false }: { dense?: boolean; on: boolean; pulse: number; beatsPerBar: number; click?: ClickLevel; accents?: readonly BeatAccent[]; onAccents?: (accents: BeatAccent[]) => void; polyBeats?: number }) {
   const { t } = useI18n();
   const levels = Array.from({ length: beatsPerBar }, (_, i) => accentAt(i, beatsPerBar, accents));
   return (
@@ -23,7 +23,7 @@ export function BeatDots({ on, pulse, beatsPerBar, click, accents, onAccents, po
             <span key={active ? `beat-${pulse}` : i} data-beat-mark={active ? pulse : undefined}
               className={cn("w-2.5 rounded-sm", BAR_HEIGHT[level], level === "strong" ? "bg-primary" : level !== "mute" && "bg-foreground/60", on && (active ? "animate-beat-flash" : "opacity-35"))} />
           );
-          const cell = "flex min-h-11 min-w-7 flex-1 items-center justify-center max-[699px]:min-h-[44px]";
+          const cell = cn("flex min-w-7 flex-1 items-center justify-center", dense ? "min-h-9" : "min-h-11 max-[699px]:min-h-[44px]");
           return onAccents
             ? <button key={i} type="button" className={cn(cell, "rounded-sm hover:bg-secondary/40")} aria-label={t("metronome.beatAccent", { beat: i + 1, accent: t(`accent.${level}`) })}
                 onClick={() => onAccents(levels.map((a, j) => j === i ? nextAccent(a) : a))}>{bar}</button>
