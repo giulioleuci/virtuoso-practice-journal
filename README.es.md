@@ -50,6 +50,25 @@ Métodos de estudio y unión de subtareas.
   </tr>
 </table>
 
+Biblioteca, preguntas al maestro, repertorio y eventos.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="Editor de un elemento de la biblioteca con sus secciones" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="Hoja de preguntas al maestro para una pieza" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="Respuestas del maestro registradas para una pieza" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="Lista del repertorio" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/events.png" alt="Lista de eventos" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Editor de biblioteca</sub></td>
+    <td align="center"><sub>Preguntas al maestro</sub></td>
+    <td align="center"><sub>Respuestas del maestro</sub></td>
+    <td align="center"><sub>Repertorio</sub></td>
+    <td align="center"><sub>Eventos</sub></td>
+  </tr>
+</table>
+
 ## Qué hace la aplicación
 
 - **Diario y tareas diarias.** Planifica tareas de estudio para un día concreto, agrúpalas por materia, reordénalas, traslada el trabajo pendiente y marca lo completado. Las tareas pueden ser texto libre o estar vinculadas a material de la biblioteca y a secciones específicas.

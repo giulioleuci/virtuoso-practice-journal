@@ -26,6 +26,8 @@ export default async function () {
   const backup = await (await fetch("/docs/readme-screenshots/fixture.json")).json();
   const shifted = shiftBackup(backup, days(anchorOf(backup), dayKey(new Date())));
   await new ImportBackupUseCase().importContent(JSON.stringify(shifted));
+  // Drafts of an earlier run are keyed by task id, which the fixture reuses.
+  localStorage.clear(); sessionStorage.clear();
   localStorage.setItem("lang", "en");
 }
 

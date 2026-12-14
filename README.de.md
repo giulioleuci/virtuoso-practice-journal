@@ -50,6 +50,25 @@ Smartphone-Layout mit englischen Beispieldaten.
   </tr>
 </table>
 
+Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="Editor eines Bibliothekseintrags mit seinen Abschnitten" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="Fragen an die Lehrkraft zu einem Stück" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="Aufgezeichnete Antworten der Lehrkraft zu einem Stück" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="Repertoire-Liste" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/events.png" alt="Liste der Auftritte" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Bibliothekseditor</sub></td>
+    <td align="center"><sub>Fragen an die Lehrkraft</sub></td>
+    <td align="center"><sub>Antworten der Lehrkraft</sub></td>
+    <td align="center"><sub>Repertoire</sub></td>
+    <td align="center"><sub>Auftritte</sub></td>
+  </tr>
+</table>
+
 ## Was die App macht
 
 - **Tagebuch und tägliche Aufgaben.** Plane Übungsaufgaben für einen bestimmten Tag, gruppiere sie nach Fach, ordne sie neu, verschiebe unerledigtes Arbeit und markiere Erledigtes. Aufgaben können freier Text sein oder mit Material aus der Bibliothek und bestimmten Abschnitten verknüpft werden.

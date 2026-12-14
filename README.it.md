@@ -50,6 +50,25 @@ Metodi di studio e unione dei sottotask.
   </tr>
 </table>
 
+Libreria, domande al maestro, repertorio ed eventi.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="Editor di un elemento della libreria con le sue sezioni" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="Scheda delle domande al maestro per un brano" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="Risposte del maestro registrate per un brano" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="Elenco del repertorio" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/events.png" alt="Elenco degli eventi" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Editor libreria</sub></td>
+    <td align="center"><sub>Domande al maestro</sub></td>
+    <td align="center"><sub>Risposte del maestro</sub></td>
+    <td align="center"><sub>Repertorio</sub></td>
+    <td align="center"><sub>Eventi</sub></td>
+  </tr>
+</table>
+
 ## Cosa fa l'app
 
 - **Diario e compiti quotidiani.** Pianifica compiti di studio per un giorno specifico, raggruppali per materia, riordinali, rimanda il lavoro non completato e segnalo come fatto. I compiti possono essere testo libero oppure collegati a materiale della libreria e a sezioni specifiche.

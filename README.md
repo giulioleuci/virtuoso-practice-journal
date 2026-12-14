@@ -50,6 +50,25 @@ Study methods and merging subtasks.
   </tr>
 </table>
 
+Library, teacher questions, repertoire and events.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="Library item editor with its sections" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="Ask the teacher sheet for a piece" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="Teacher's answers recorded for a piece" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="Repertoire list" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/events.png" alt="Performance events list" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Library item editor</sub></td>
+    <td align="center"><sub>Questions to the teacher</sub></td>
+    <td align="center"><sub>Teacher's answers</sub></td>
+    <td align="center"><sub>Repertoire</sub></td>
+    <td align="center"><sub>Events</sub></td>
+  </tr>
+</table>
+
 ## What the app does
 
 - **Daily diary and tasks.** Plan practice tasks for a specific day, group them by subject, reorder them, carry unfinished work forward, and mark completion. Tasks can be free text or linked to library material and specific sections.

@@ -97,8 +97,12 @@ Vitest with jsdom; `fake-indexeddb` mocks IndexedDB so Dexie tests run in Node. 
 | `methods-practice.png` | Practice mode, a method ticked, Outcome tab with "with methods" | `MethodsField.tsx`, outcome tab of `PracticeMode.tsx` |
 | `recent-sessions.png` | Practice mode, tempo-history chip opened | `RecentRunsSheet.tsx`, `MarkResult.tsx` |
 | `merge-hint.png` / `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before / after "Together from here on" | `MergeHint` in `WholePieceHint.tsx` |
+| `library-editor.png` | Library "Edit item" sheet on "Ballade", first section opened | `NewLibraryItemSheet.tsx`, `SegmentsEditor.tsx`, `LibraryItemKindFields.tsx` |
+| `teacher-questions.png` | "Ask the Teacher" sheet from the Library (a question being written, one open) | `ItemHelpSheet.tsx` |
+| `teacher-answers.png` | "Teacher's answers" sheet opened from the Hanon card on Today | `TeacherAnswersSheet.tsx` |
+| `repertoire.png` / `events.png` | Repertoire (`/library/repertoire`) and Performances (`?tab=performances`) tabs | `pages/Repertoire.tsx`, `PerformanceEventSheet.tsx` |
 
-Global UI changes (fonts, colors, buttons, nav, density) affect all of them: retake all.
+Global UI changes (fonts, colors, buttons, nav, density) affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`): keep new ones the same size.
 
 **Always generate them from the same fixture:** `docs/readme-screenshots/fixture.json`, a fictitious backup (English piano data: skipped runs at three levels, routines, a series whose last run added a method, sections ready to merge). `load.mjs` imports it through the real backup import and moves every date and weekday rule so the fixture's day becomes the real today (lessons are off that day, so Today opens on the tasks). Never hand-edit data in the browser for a screenshot.
 
