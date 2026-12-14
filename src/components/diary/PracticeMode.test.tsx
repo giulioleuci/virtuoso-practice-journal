@@ -37,6 +37,7 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
   expect(await screen.findByText("Last Safety 5 ★")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: second })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: first }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: first })).not.toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: t("practice.nextSection") }));
   expect(await screen.findByRole("button", { name: second })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: second }).querySelector(".lucide-arrow-down")).not.toBeNull();

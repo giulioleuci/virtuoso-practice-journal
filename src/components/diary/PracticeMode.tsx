@@ -447,12 +447,15 @@ function TempoHint({ task, mark, segments, onPick, onPresence }: { task: Task; m
 function TempoHintButton({ owner, context, mark, onPick, onPresence }: { owner: TempoOwner; context: TempoContext; mark: SegmentMark; onPick: (patch: Partial<SegmentMark>) => void; onPresence: (present: boolean) => void }) {
   const { t } = useI18n();
   const view = usePresentationRead("tempo.progression", [owner, context]);
-  const suggestion = view?.evaluation?.suggestion;
+  const raw = view?.evaluation?.suggestion;
+  const here = raw && mark.bpm !== undefined && mark.noteVal ? compareTempos(raw.tempo, { bpm: mark.bpm, noteVal: mark.noteVal }) : undefined;
+  // A tempo hint that changes nothing is noise: only a click change may keep the current tempo.
+  const suggestion = raw && (raw.click || here !== 0) ? raw : undefined;
   useEffect(() => { onPresence(!!suggestion); return () => onPresence(false); }, [suggestion, onPresence]);
   if (!suggestion) return null;
-  // Down whenever the suggestion is slower than what the metronome is on, whatever the progression's own direction.
-  const slower = !suggestion.click && mark.bpm !== undefined && mark.noteVal && compareTempos(suggestion.tempo, { bpm: mark.bpm, noteVal: mark.noteVal }) < 0;
-  const Arrow = suggestion.direction === "decrease" || slower ? ArrowDown : ArrowUp;
+  // A tempo hint points where the tempo goes from the metronome's current one, not where the progression came from.
+  const down = suggestion.click || here === undefined ? suggestion.direction === "decrease" : here < 0;
+  const Arrow = down ? ArrowDown : ArrowUp;
   const level = suggestion.click && t(`click.${suggestion.click}`);
   const label = level ? t(!view.state?.click || view.state.click === "all" ? "practice.suggestRelease" : "practice.suggestClick", { level }) : t("practice.suggestBpm", { note: NOTE_GLYPH[suggestion.tempo.noteVal], bpm: suggestion.tempo.bpm });
   return (
