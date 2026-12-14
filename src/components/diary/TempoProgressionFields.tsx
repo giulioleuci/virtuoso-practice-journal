@@ -18,7 +18,7 @@ export function TempoProgressionFields({ value, onChange, onValidityChange, disa
     return tempoRuleSchema.safeParse({ enabled: true, releaseClick: d.releaseClick || undefined, successes: Number(d.successes), window: d.window === "" ? undefined : Number(d.window), minConfidence: Number(d.confidence), increase: { ...step(d.increaseKind,d.increaseValue,d.increaseNote), base: d.increaseKind === "percent" ? d.increaseBase : undefined }, decrease: d.decrease ? { failures: Number(d.failures), step: step(d.decreaseKind,d.decreaseValue,d.decreaseNote) } : undefined });
   };
   const valid = !enabled || parse(draft).success;
-  useEffect(() => { onValidityChange(valid); }, [valid,onValidityChange]);
+  useEffect(() => { onValidityChange(valid); return () => onValidityChange(true); }, [valid,onValidityChange]);
   const change = (patch: Partial<Draft>) => { const next = { ...draft,...patch }; setDraft(next); const parsed = parse(next); if (parsed.success) onChange({ ...parsed.data,enabled } as TempoProgressionRule); };
   const number = (key: "successes" | "window" | "confidence" | "failures" | "increaseValue" | "decreaseValue", label: string, min: number, max?: number, step = "1", suffix?: string) => <label className="grid min-w-0 gap-1.5 text-sm">{t(`tempo.${label}`)}<span className="flex items-center gap-2"><Input className="min-w-0" type="number" inputMode={step === "any" ? "decimal" : "numeric"} min={min} max={max} step={step} value={draft[key]} onChange={e => change({ [key]: e.target.value })} />{suffix && <span>{suffix}</span>}</span></label>;
   const stepFields = (prefix: "increase" | "decrease") => {

@@ -16,8 +16,10 @@ it("edits the series root rule from a child without copying it onto the child",a
  await db.tasks.add({...task,id:1,recurrence:{kind:"interval",startDate:task.date,everyXDays:1},tempoRule:rule,tempoRuleRevision:1});
  await db.tasks.add({...task,id:2,recurrenceTaskId:1});
  render(<I18nContext.Provider value={{lang:"it",setLang:()=>{},t:(k,v)=>translate("it",k,v)}}><MemoryRouter initialEntries={['/tasks/edit/2']}><Routes><Route path="/tasks/edit/:id" element={<EditTaskPage/>}/></Routes></MemoryRouter></I18nContext.Provider>);
+ fireEvent.click(await screen.findByRole("button",{name:/^Avanzate/}));
  expect(await screen.findByText("Regola della serie")).toBeVisible();
  fireEvent.change(screen.getByLabelText("Successi necessari"),{target:{value:"5"}});
+ fireEvent.click(screen.getByRole("button",{name:"Fatto"}));
  fireEvent.click(screen.getByRole("button",{name:"Salva"}));
  await waitFor(async()=>expect((await db.tasks.get(1))?.tempoRule?.successes).toBe(5));
  expect((await db.tasks.get(2))?.tempoRule).toBeUndefined();

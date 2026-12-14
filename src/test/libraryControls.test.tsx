@@ -50,6 +50,9 @@ const t = (key: string, vars?: Record<string, string | number>) => translate("it
 function show(children: ReactNode) {
   return render(<MemoryRouter><I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}>{children}</I18nContext.Provider></MemoryRouter>);
 }
+const openRow = (label: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
+const closeSheet = () => fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
+const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
 function openFilters() { fireEvent.click(screen.getByRole("button", { name: /Filtri/ })); }
 function openSorting() { fireEvent.click(screen.getByRole("button", { name: t("link.sortBy") })); }
 function titles() { return screen.getAllByRole("listitem").map(row => within(row).getByRole("heading", { level: 3 }).textContent); }
@@ -151,6 +154,7 @@ describe("library controls", () => {
   it("filters routine materials by repertoire without offering whole collections", () => {
     mocks.collections = [{ id: 1, name: "Raccolta", kind: "collection" }];
     show(<RoutineBuilder onDone={() => {}} onCancel={() => {}} />);
+    openRow(t("routine.materials"));
     openFilters();
     fireEvent.change(screen.getByRole("option", { name: t("repertoire.title") }).parentElement!, { target: { value: "repertoire" } });
     expect(screen.queryByText("Alfa")).not.toBeInTheDocument();
@@ -162,6 +166,7 @@ describe("library controls", () => {
     mocks.collections = [{ id: 1, name: "Raccolta", kind: "collection" }];
     mocks.segments = [{ id: 11, itemId: 1, label: "Introduzione", position: 0 }];
     show(<RoutineBuilder onDone={() => {}} onCancel={() => {}} />);
+    openRow(t("routine.materials"));
     openFilters();
     fireEvent.change(screen.getByRole("option", { name: t("studyRoutine.collections") }).parentElement!, { target: { value: "collection" } });
     expect(screen.queryByText("Alfa")).not.toBeInTheDocument();
@@ -178,7 +183,10 @@ describe("library controls", () => {
     expect(screen.getByRole("checkbox", { name: /Alfa/ })).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: /Alfa: / }));
     expect(screen.getByRole("checkbox", { name: "Introduzione" })).toBeChecked();
-    fireEvent.click(screen.getByText(new Date(Date.UTC(2024, 0, 8)).toLocaleDateString("it", { weekday: "short", timeZone: "UTC" }), { selector: "label" }));
+    closeSheet();
+    openRow(t("routine.when"));
+    fireEvent.click(screen.getByRole("button", { name: /lunedì/i }));
+    closeSheet();
     fireEvent.submit(screen.getByRole("textbox", { name: t("studyRoutine.name") }).closest("form")!);
     expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({ groups: [expect.objectContaining({ pool: [{ type: "item", id: 1 }, { type: "segment", id: 11 }] })] }));
   }, 10000);
@@ -186,6 +194,7 @@ describe("library controls", () => {
   it("paginates routine fragments without losing selections", () => {
     mocks.segments = Array.from({ length: 6 }, (_, index) => ({ id: index + 20, itemId: 1, label: `Frammento ${index + 1}`, position: index }));
     show(<RoutineBuilder onDone={() => {}} onCancel={() => {}} />);
+    openRow(t("routine.materials"));
     fireEvent.click(screen.getByRole("button", { name: /Alfa: / }));
     expect(screen.getAllByRole("checkbox", { name: /^Frammento/ })).toHaveLength(5);
     expect(screen.queryByText("Frammento 6")).not.toBeInTheDocument();
@@ -202,9 +211,11 @@ describe("library controls", () => {
       groups: [{ id: "scales", name: "Scale", pool: [{ type: "item", id: 1 }, { type: "item", id: 2 }] },
         { id: "arpeggios", name: "Arpeggi", pool: [{ type: "item", id: 3 }] }],
     }} onDone={() => {}} onCancel={() => {}} />);
+    openRow(t("routine.groups"));
     expect(screen.getByRole("button", { name: `${t("segments.moveUp")}: Scale` })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: `${t("segments.moveUp")}: Arpeggi` }));
     expect(screen.getByRole("button", { name: `${t("segments.moveDown")}: Scale` })).toHaveAttribute("aria-disabled", "true");
+    closeSheet();
     fireEvent.submit(screen.getByRole("textbox", { name: t("studyRoutine.name") }).closest("form")!);
     expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({ groups: [
       expect.objectContaining({ id: "arpeggios", pool: [{ type: "item", id: 3 }] }),
@@ -285,19 +296,24 @@ describe("routine builder", () => {
 
   it("keeps assigning to the same group and keeps focus when a group moves to the top", () => {
     show(<RoutineBuilder initial={routine()} onDone={() => {}} onCancel={() => {}} />);
+    openRow(t("routine.groups"));
     const up = screen.getByRole("button", { name: `${t("segments.moveUp")}: Arpeggi` });
     up.focus();
     fireEvent.click(up);
     expect(up).toHaveFocus();
     expect(up).toHaveAttribute("aria-disabled", "true");
-    expect(within(screen.getByRole("tablist", { name: t("routine.assignTo") })).getByRole("tab", { selected: true })).toHaveTextContent("Scale");
+    closeSheet();
+    openRow(t("routine.materials"));
+    expect(within(screen.getByRole("radiogroup", { name: t("routine.assignTo") })).getByRole("radio", { checked: true })).toHaveTextContent("Scale");
   });
 
   it("saves a custom order for the selected routine sections", async () => {
     mocks.segments = [{ id: 11, itemId: 1, label: "Prima" }, { id: 12, itemId: 1, label: "Seconda" }];
     const pool = [{ type: "segment" as const, id: 11 }, { type: "segment" as const, id: 12 }];
     show(<RoutineBuilder initial={routine({ pool })} onDone={() => {}} onCancel={() => {}} />);
-    fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
+    openRow(t("routine.materials"));
+    fireEvent.click(screen.getByRole("radio", { name: /Arpeggi/ }));
+    openTab(t("routine.tabOrder"));
     const order = screen.getByRole("combobox", { name: t("tasks.subtaskOrder") });
     expect(order).toHaveValue("library");
     fireEvent.change(order, { target: { value: "custom" } });
@@ -305,6 +321,7 @@ describe("routine builder", () => {
     move.focus();
     fireEvent.click(move);
     expect(move).toHaveFocus();
+    closeSheet();
     fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
       subtaskOrder: "custom", groups: [expect.anything(), expect.objectContaining({ pool: [...pool].reverse() })],
@@ -314,9 +331,12 @@ describe("routine builder", () => {
   it("joins two sections of one piece into one pool entry and splits it back", async () => {
     mocks.segments = [{ id: 11, itemId: 1, label: "Prima", position: 0 }, { id: 12, itemId: 1, label: "Seconda", position: 1 }];
     show(<RoutineBuilder initial={routine({ pool: [{ type: "segment", id: 12 }, { type: "segment", id: 11 }] })} onDone={() => {}} onCancel={() => {}} />);
-    fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
+    openRow(t("routine.materials"));
+    fireEvent.click(screen.getByRole("radio", { name: /Arpeggi/ }));
+    openTab(t("routine.tabOrder"));
     fireEvent.click(screen.getByRole("button", { name: t("tasks.joinNextLabel", { a: "Alfa — Prima", b: "Alfa — Seconda" }) }));
     expect(screen.getByRole("button", { name: t("tasks.splitGroupLabel", { label: "Alfa — Prima + Seconda" }) })).toBeInTheDocument();
+    closeSheet();
     fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
       groups: [expect.anything(), expect.objectContaining({ pool: [{ type: "segment", id: 11, with: [12] }] })],
@@ -326,10 +346,14 @@ describe("routine builder", () => {
   it("names a grouped pool entry after its sections and splits it when one section is unpicked", async () => {
     mocks.segments = [{ id: 11, itemId: 1, label: "Prima" }, { id: 12, itemId: 1, label: "Seconda" }];
     show(<RoutineBuilder initial={routine({ pool: [{ type: "segment", id: 11, with: [12] }] })} onDone={() => {}} onCancel={() => {}} />);
-    fireEvent.click(screen.getByRole("tab", { name: /Arpeggi/ }));
+    openRow(t("routine.materials"));
+    fireEvent.click(screen.getByRole("radio", { name: /Arpeggi/ }));
+    openTab(t("routine.tabOrder"));
     expect(screen.getByRole("button", { name: t("tasks.splitGroupLabel", { label: "Alfa — Prima + Seconda" }) })).toBeInTheDocument();
+    openTab(t("routine.tabPick"));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`Alfa: ${t("routine.sectionsCount", { on: 2, n: 2 })}`) }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Seconda" }));
+    closeSheet();
     fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
       groups: [expect.anything(), expect.objectContaining({ pool: [{ type: "segment", id: 11 }] })],
@@ -338,7 +362,10 @@ describe("routine builder", () => {
 
   it("shows when a group is merged into one task and warns once per group, as a warning", () => {
     show(<RoutineBuilder initial={routine({ combine: true })} onDone={() => {}} onCancel={() => {}} />);
-    expect(screen.getByText(t("routine.mergedTag"))).toBeInTheDocument();
+    openRow(t("routine.groups"));
+    expect(screen.getAllByRole("switch", { name: t("routine.combineGroup") }).map(s => s.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+    closeSheet();
+    openRow(t("routine.when"));
     const warnings = screen.getByRole("list", { name: t("routine.warningsTitle") });
     expect(within(warnings).getAllByRole("listitem")).toHaveLength(2);
     expect(warnings).toHaveClass("text-warning");
@@ -355,6 +382,7 @@ describe("routine builder", () => {
 
   it("names study days with the language's own short weekday", () => {
     show(<RoutineBuilder initial={routine()} onDone={() => {}} onCancel={() => {}} />);
+    openRow(t("routine.when"));
     const monday = new Date(Date.UTC(2024, 0, 8)).toLocaleDateString("it", { weekday: "short", timeZone: "UTC" });
     expect(within(screen.getByRole("group", { name: t("routine.studyDays") })).getByText(monday)).toBeInTheDocument();
   });

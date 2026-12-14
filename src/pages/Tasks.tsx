@@ -28,24 +28,13 @@ import { ListSkeleton } from "@/components/shared/Loading";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Pager } from "@/components/shared/Pager";
+import { summarizeRecurrence } from "@/components/schedule/recurrenceSummary";
 import { firstTempo } from "@/domain/logic/plan";
 import { usePagination } from "@/hooks/usePagination";
 
 const PAGE_SIZE = 8;
 type Tab = "tasks" | "series" | "routines" | "calendar";
 const TABS: Tab[] = ["tasks", "series", "routines", "calendar"];
-
-function summarizeRecurrence(
-  rec: NonNullable<Task["recurrence"]>,
-  t: (key: string, vars?: Record<string, string | number>) => string,
-  lang: Lang,
-): string {
-  // weekday series draw their days with WeekdayDots
-  const parts: string[] = rec.kind === "weekdays" ? [] : [t("recurrence.summaryEvery", { count: rec.everyXDays ?? 1 })];
-  if (rec.endDate) parts.push(t("recurrence.summaryUntil", { date: formatDate(rec.endDate, lang) }));
-  else if (rec.occurrences) parts.push(t("recurrence.summaryOccurrences", { count: rec.occurrences }));
-  return parts.join(" · ");
-}
 
 export default function Tasks() {
   const { t, lang } = useI18n();

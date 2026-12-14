@@ -21,6 +21,7 @@ import { useGoBack } from "@/hooks/useGoBack";
 import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
 import { RecurrenceFields } from "@/components/diary/RecurrenceFields";
+import { EditSection } from "@/components/schedule/EditSection";
 import { buildRecurrence, type RecurrenceState } from "@/components/diary/recurrence-state";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FormErrors } from "@/components/shared/StateNotice";
@@ -226,12 +227,10 @@ export default function NewTaskPage() {
             <Input id="task-title" value={title} onChange={(e) => { setTitleTouched(true); setTitle(e.target.value); }} placeholder={t("tasks.taskTitle")}
               aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
           </div>
-          {!rec.enabled && (
-            <div className="grid min-w-0 gap-1.5">
-              <Label htmlFor="task-date" className={labelCls}>{t("common.date")}</Label>
-              <Input id="task-date" type="date" required value={rec.startDate} onChange={(e) => setRec({ startDate: e.target.value })} />
-            </div>
-          )}
+          <div className="grid min-w-0 gap-1.5">
+            <Label htmlFor="task-date" className={labelCls}>{t(rec.enabled ? "teacher.startDate" : "common.date")}</Label>
+            <Input id="task-date" type="date" required value={rec.startDate} onChange={(e) => setRec({ startDate: e.target.value })} />
+          </div>
         </div>
 
         {plan.length > 0 && (
@@ -243,12 +242,16 @@ export default function NewTaskPage() {
 
         <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />
 
-        <div className={sectionCls}>
+        <div className="mt-6">
           <RecurrenceFields state={rec} setState={setRec} nextLessonDate={nextLessonDateValue} />
+          {rec.enabled && (
+            <EditSection label={t("schedule.advanced")} summary={[tempoRule?.enabled && t("tempo.title"), skip.skipLevels && t("skip.title")].filter(Boolean).join(" · ") || t("schedule.defaults")}>
+              <TempoProgressionFields value={tempoRule} onChange={setTempoRule} onValidityChange={setTempoValid} disabled={saving} />
+              <SkipLevelsFields inherit value={skip} onChange={setSkip} fallback={skipFallback} />
+            </EditSection>
+          )}
+          <div className="border-t border-border" />
         </div>
-
-        {rec.enabled && <TempoProgressionFields value={tempoRule} onChange={setTempoRule} onValidityChange={setTempoValid} disabled={saving} />}
-        {rec.enabled && <SkipLevelsFields inherit value={skip} onChange={setSkip} fallback={skipFallback} />}
         <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />
 
         <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">

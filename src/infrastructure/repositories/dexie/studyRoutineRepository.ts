@@ -22,6 +22,7 @@ import {
   taskPoolKeys,
   type ResolvedPoolItem,
 } from "@/lib/domain/studyRoutineGenerator";
+import type { DateRange } from "@/lib/domain/applyScope";
 
 type PoolSection = Extract<StudyPoolEntry, { type: "segment" }>;
 
@@ -202,7 +203,9 @@ async function generate(routine: StudyRoutine, fromDate: string, toDate: string,
   const taken = new Set([...kept, ...existing].map(slotKey));
   const fresh = tasks.filter((task) => !taken.has(slotKey(task)));
   if (fresh.length) await db.tasks.bulkAdd(fresh);
-  await db.studyRoutines.update(routine.id, { materializedUntil: dayKey(addDays(parseDayKey(toDate), -1)) });
+  const until = dayKey(addDays(parseDayKey(toDate), -1));
+  // A run limited to a range must not pull back what the routine already wrote beyond it.
+  await db.studyRoutines.update(routine.id, { materializedUntil: routine.materializedUntil && routine.materializedUntil > until ? routine.materializedUntil : until });
   return fresh.length;
   });
 }
@@ -216,14 +219,16 @@ function serialized<T>(id: number, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function regenerate(routine: StudyRoutine, requestedFrom: string) {
+/** `includeToday`: the edit was aimed at today too. Either way the past is never touched, nor is a day already studied. */
+interface RegenerateOptions { to?: string; includeToday?: boolean }
+
+async function regenerate(routine: StudyRoutine, requestedFrom: string, { to, includeToday = false }: RegenerateOptions = {}) {
   return db.transaction("rw", db.tables, async () => {
-  // Re-planning only ever touches the future: never today, never the past.
-  const tomorrow = dayKey(addDays(parseDayKey(today()), 1));
-  const fromDate = requestedFrom > tomorrow ? requestedFrom : tomorrow;
+  const floor = includeToday ? today() : dayKey(addDays(parseDayKey(today()), 1));
+  const fromDate = requestedFrom > floor ? requestedFrom : floor;
   routine = await db.studyRoutines.get(routine.id);
   if (!routine || routine.deletedAt) return;
-  const future = await db.tasks.where("studyRoutineId").equals(routine.id).filter((task) => !task.done && task.date >= fromDate).toArray();
+  const future = await db.tasks.where("studyRoutineId").equals(routine.id).filter((task) => !task.done && task.date >= fromDate && (!to || task.date <= to)).toArray();
   const studied = new Set(await db.sessions.where("taskId").anyOf(future.map(t => t.id!)).uniqueKeys() as number[]);
   const replaceable = future.filter((task) => !task.customized && !studied.has(task.id!));
   // Customized copies sharing a slot (left by earlier duplicate runs) collapse to one.
@@ -231,7 +236,9 @@ async function regenerate(routine: StudyRoutine, requestedFrom: string) {
   for (const task of future.filter((t) => t.customized)) { if (seen.has(slotKey(task))) replaceable.push(task); else seen.add(slotKey(task)); }
   if (replaceable.length) await db.tasks.bulkDelete(replaceable.map((task) => task.id));
   const { counters, lastUsed } = await weekContext(routine.id, fromDate, await profileWeekStartsOn());
-  await generate(routine, fromDate, routineWindowEnd(routine, today()), counters, future.filter((task) => task.customized && !replaceable.includes(task)), lastUsed);
+  const windowEnd = routineWindowEnd(routine, today());
+  const dayAfterTo = to ? dayKey(addDays(parseDayKey(to), 1)) : windowEnd;
+  await generate(routine, fromDate, dayAfterTo < windowEnd ? dayAfterTo : windowEnd, counters, future.filter((task) => task.customized && !replaceable.includes(task)), lastUsed);
   });
 }
 
@@ -245,8 +252,8 @@ export const studyRoutineRepository = {
     if (routine) await generate(routine, input.startDate, routineWindowEnd(routine, today()));
     return id;
   },
-  regenerateFromDate(routine: StudyRoutine, fromDate: string) {
-    return serialized(routine.id, () => regenerate(routine, fromDate));
+  regenerateFromDate(routine: StudyRoutine, fromDate: string, options?: RegenerateOptions) {
+    return serialized(routine.id, () => regenerate(routine, fromDate, options));
   },
   /** Tops every live routine up to the rolling window; returns tasks added. */
   async extend(todayKey: string) {
@@ -265,7 +272,8 @@ export const studyRoutineRepository = {
     }
     return added;
   },
-  async update(id: number, patch: Partial<StudyRoutine>) {
+  /** `range`: the days whose open, untouched tasks are drawn again; the routine itself is always saved. Default: the days after today. */
+  async update(id: number, patch: Partial<StudyRoutine>, range?: DateRange) {
     await db.transaction("rw", [db.studyRoutines, db.tempoProgressions, db.tasks, db.sessions, db.segments, db.library], async () => {
       if ("tempoRule" in patch) await tempoProgressionRepository.configure({ kind: "routine", id },patch.tempoRule,now());
       const { tempoRule: _rule, tempoRuleRevision: _revision, ...fields } = patch;
@@ -277,7 +285,7 @@ export const studyRoutineRepository = {
     // A new order alone (chosen while practicing) reorders the open tasks above; it must not redraw them.
     if (Object.keys(patch).every(key => key === "subtaskOrder")) return;
     const routine = await db.studyRoutines.get(id);
-    if (routine) await studyRoutineRepository.regenerateFromDate(routine, today());
+    if (routine) await studyRoutineRepository.regenerateFromDate(routine, range?.from ?? today(), range && { to: range.to, includeToday: true });
   },
   /** `parts` drawn as one subtask in every group of routine `id` that holds them all; tasks from `fromDate` on are drawn again. */
   async mergeSections(id: number, parts: PoolSection[], fromDate: string) {

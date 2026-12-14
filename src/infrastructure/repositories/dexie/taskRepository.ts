@@ -7,6 +7,7 @@ import type { NewTaskInput } from "@/domain/entities/task";
 import { entryFor, entryKey, mergeEntries, planCovered, planSegmentIds, syncPlan } from "@/domain/logic/plan";
 import { now, today } from "@/lib/date";
 import { windowedRecurrenceDates } from "@/lib/recurrence";
+import { inRange, type DateRange } from "@/lib/domain/applyScope";
 
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 async function removeMany(ids: number[]) {
@@ -91,7 +92,10 @@ export const taskRepository = {
     for (const id of await db.tasks.filter((t) => !!t.recurrence).primaryKeys() as number[]) added += await extendOne(id, todayKey);
     return added;
   },
-  async update(id: number, patch: Partial<Task>, subtaskSequence?: number[], repeatInSeries = false) {
+  /** `range`: the days of the series the edit reaches besides `id` itself (open, unstudied, untouched occurrences from today on):
+   *  title, notes, importance when they changed, and with `repeatInSeries` the sections and their repetitions. Without it, only `id`
+   *  changes, plus the older series traits. */
+  async update(id: number, patch: Partial<Task>, subtaskSequence?: number[], repeatInSeries = false, range?: DateRange) {
     await db.transaction("rw", [db.tasks, db.sessions, db.tempoProgressions, db.studyRoutines, db.segments, db.library], async () => {
       const current = await db.tasks.get(id);
       if (patch.plan?.some(entry => entry.repetitions?.length)) sectionRepetitionsSchema.parse(patch.plan);
@@ -104,16 +108,28 @@ export const taskRepository = {
       if (("skipLevels" in patch || "skipWindow" in patch || "skipRunDays" in patch) && current) await db.tasks.update(current.recurrenceTaskId ?? id, { skipLevels, skipWindow, skipRunDays });
       // Importance is a series trait: later undone, untouched occurrences follow it.
       const root = current?.recurrenceTaskId ?? (current?.recurrence ? id : undefined);
-      if (current && root !== undefined && fields.importance !== undefined) await db.tasks.where("recurrenceTaskId").equals(root).filter(t => t.date > current.date && !t.done && !t.customized).modify({ importance: fields.importance });
+      if (!range && current && root !== undefined && fields.importance !== undefined) await db.tasks.where("recurrenceTaskId").equals(root).filter(t => t.date > current.date && !t.done && !t.customized).modify({ importance: fields.importance });
+      if (range && current && root !== undefined) {
+        const shared: Partial<Pick<Task, "title" | "executionNotes" | "importance">> = {};
+        if (fields.title !== undefined && fields.title !== current.title) shared.title = fields.title;
+        if ("executionNotes" in fields && fields.executionNotes !== current.executionNotes) shared.executionNotes = fields.executionNotes;
+        if (fields.importance !== undefined && fields.importance !== current.importance) shared.importance = fields.importance;
+        if (Object.keys(shared).length) {
+          const reached = await db.tasks.where("id").equals(root).or("recurrenceTaskId").equals(root).filter(t =>
+            t.id !== id && !t.deletedAt && !t.done && !t.customized && t.date >= today() && inRange(t.date, range)).toArray();
+          await db.tasks.bulkUpdate((await unstudied(reached)).map(task => ({ key: task.id!, changes: shared })));
+        }
+      }
       if (repeatInSeries && current && root !== undefined && fields.plan) {
         const owner = await db.tasks.get(root);
         if (!owner || owner.subjectId !== current.subjectId || owner.itemId !== current.itemId || owner.collectionId !== current.collectionId ||
             (fields.subjectId ?? current.subjectId) !== current.subjectId || fields.itemId !== current.itemId || fields.collectionId !== current.collectionId) throw new Error("Series target changed");
         const config = sectionRepetitionsSchema.parse(fields.plan.map(({ segmentId, repetitions }) => ({ segmentId, repetitions })));
         const combined = [...(owner.seriesRepetitions ?? []).filter(entry => !entryFor(config, entry)), ...config];
-        await db.tasks.update(root, { seriesRepetitions: combined });
+        // Later days still to be written follow the series only when the edit has no end.
+        if (!range?.to) await db.tasks.update(root, { seriesRepetitions: combined });
         const future = await db.tasks.where("recurrenceTaskId").equals(root).filter(task =>
-          task.id !== id && task.date >= today() && task.date > current.date && !task.deletedAt && !task.done && !task.customized &&
+          task.id !== id && task.date >= today() && (range ? inRange(task.date, range) : task.date > current.date) && !task.deletedAt && !task.done && !task.customized &&
           task.subjectId === current.subjectId && task.itemId === current.itemId && task.collectionId === current.collectionId
         ).toArray();
         // The edited sections become the series' sections: kept ones keep each occurrence's own targets, new ones take the edit.

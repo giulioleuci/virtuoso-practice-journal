@@ -83,12 +83,13 @@ it("keeps a title the musician typed when the sections change", async () => {
   expect(title).toHaveValue("Solo la ripresa");
 });
 
-it("names the repeat switch and every weekday, with their state", async () => {
+it("names the repeat row and every weekday, with their state", async () => {
   show("/tasks/new");
-  fireEvent.click(await screen.findByRole("switch", { name: t("recurrence.repeat") }));
-  const monday = screen.getByRole("button", { name: t("weekday.1") });
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${t("recurrence.repeat")}`) }));
+  fireEvent.click(screen.getByRole("radio", { name: t("recurrence.specificDays") }));
+  const monday = screen.getByRole("button", { name: /lunedì/i });
   expect(monday).toHaveAttribute("aria-pressed");
-  expect(monday).toHaveClass("h-11");
+  expect(monday).toHaveClass("min-h-12");
 });
 
 it("shows legacy series sections in piece order and saves a custom order for every occurrence", async () => {
@@ -116,50 +117,87 @@ it("shows legacy series sections in piece order and saves a custom order for eve
   ]));
 });
 
-it("joining sections in a series day proposes it for the following days and saves it for them", async () => {
+const seriesDays = async () => {
   const plan = segmentIds.map(segmentId => ({ segmentId, layers: [], techniques: [] }));
   const task = { subjectId, itemId, linkType: "item" as const, title: "Ballata", date: "2999-10-20", plan, done: false, createdAt: 1 };
   const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
-  const child = await db.tasks.add({ ...task, date: "2999-10-21", recurrenceTaskId: root });
-  const later = await db.tasks.add({ ...task, date: "2999-10-22", recurrenceTaskId: root });
+  const before = await db.tasks.add({ ...task, date: "2999-10-21", recurrenceTaskId: root });
+  const child = await db.tasks.add({ ...task, date: "2999-10-22", recurrenceTaskId: root });
+  const later = await db.tasks.add({ ...task, date: "2999-10-23", recurrenceTaskId: root });
+  return { before, child, later };
+};
+const rename = (title: string) => fireEvent.change(screen.getByRole("textbox", { name: t("common.title") }), { target: { value: title } });
+const chooseScope = (mode: string) => {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("scope.label")}`) }));
+  fireEvent.click(screen.getByRole("radio", { name: t(`scope.${mode}`) }));
+  fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
+};
+
+it("a series day edit reaches the following days by default and leaves the past alone", async () => {
+  const { before, child, later } = await seriesDays();
   show(`/tasks/edit/${child}`);
-  const series = await screen.findByRole("checkbox", { name: t("reps.applySeries") });
-  expect(series).not.toBeChecked();
+  expect(await screen.findByRole("button", { name: new RegExp(`^${t("scope.label")}.*${t("scope.next")}`) })).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: t("tasks.joinNextLabel", { a: "A", b: "B" }) }));
-  expect(series).toBeChecked();
+  rename("Ballata 2");
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
-  await waitFor(async () => expect((await db.tasks.get(later))?.plan).toEqual([{ segmentId: segmentIds[0], with: [segmentIds[1]], layers: [], techniques: [] }]));
+  const joined = [{ segmentId: segmentIds[0], with: [segmentIds[1]], layers: [], techniques: [] }];
+  await waitFor(async () => expect((await db.tasks.get(later))?.plan).toEqual(joined));
+  expect((await db.tasks.get(later))?.title).toBe("Ballata 2");
+  expect((await db.tasks.get(before))?.title).toBe("Ballata");
+  expect((await db.tasks.get(child))?.title).toBe("Ballata 2");
+  expect((await db.tasks.get(child))?.customized).toBeUndefined();
 });
 
 it("removing every section of a series day proposes the whole piece for the following days too", async () => {
-  const plan = segmentIds.map(segmentId => ({ segmentId, layers: [], techniques: [] }));
-  const task = { subjectId, itemId, linkType: "item" as const, title: "Ballata", date: "2999-10-20", plan, done: false, createdAt: 1 };
-  const root = await db.tasks.add({ ...task, recurrence: { kind: "interval", everyXDays: 1, startDate: task.date } });
-  const child = await db.tasks.add({ ...task, date: "2999-10-21", recurrenceTaskId: root });
-  const later = await db.tasks.add({ ...task, date: "2999-10-22", recurrenceTaskId: root });
+  const { child, later } = await seriesDays();
   show(`/tasks/edit/${child}`);
   for (const label of ["A", "B"]) fireEvent.click(await screen.findByRole("button", { name: t("common.removeItem", { label }) }));
-  expect(await screen.findByRole("checkbox", { name: t("reps.applySeries") })).toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   await waitFor(async () => expect((await db.tasks.get(later))?.plan.map(entry => entry.segmentId)).toEqual([undefined]));
   expect((await db.tasks.get(child))?.customized).toBeUndefined();
 });
 
-it("says that editing one day of a series leaves the other days alone", async () => {
-  const first = await db.tasks.add({ subjectId, title: "Scale", date: "2026-10-20", plan: [], done: false, createdAt: 1, recurrence: { kind: "interval", everyXDays: 1, startDate: "2026-10-20", occurrences: 3 } } as never);
-  const id = await db.tasks.add({ subjectId, title: "Scale", date: "2026-10-21", plan: [], done: false, createdAt: 1, recurrenceTaskId: first } as never);
-  show(`/tasks/edit/${id}`);
-  expect(await screen.findByText(/Cambia solo questo giorno/)).toBeInTheDocument();
+it("the current day only keeps the other days as they are", async () => {
+  const { child, later } = await seriesDays();
+  show(`/tasks/edit/${child}`);
+  await screen.findByRole("textbox", { name: t("common.title") });
+  rename("Solo oggi");
+  chooseScope("only");
+  fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
+  await waitFor(async () => expect((await db.tasks.get(child))?.title).toBe("Solo oggi"));
+  expect((await db.tasks.get(later))?.title).toBe("Ballata");
+  expect((await db.tasks.get(child))?.customized).toBe(true);
+});
+
+it("a custom range stops at its last day", async () => {
+  const { child, later } = await seriesDays();
+  const second = await db.tasks.add({ ...(await db.tasks.get(later))!, id: undefined, date: "2999-10-24" });
+  show(`/tasks/edit/${child}`);
+  await screen.findByRole("textbox", { name: t("common.title") });
+  rename("Fino al 23");
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("scope.label")}`) }));
+  fireEvent.click(screen.getByRole("radio", { name: t("scope.custom") }));
+  fireEvent.change(screen.getByLabelText(t("scope.from")), { target: { value: "2999-10-23" } });
+  fireEvent.change(screen.getByLabelText(t("scope.to")), { target: { value: "2999-10-23" } });
+  fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
+  fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
+  await waitFor(async () => expect((await db.tasks.get(later))?.title).toBe("Fino al 23"));
+  expect((await db.tasks.get(second))?.title).toBe("Ballata");
+  expect((await db.tasks.get(child))?.customized).toBe(true);
 });
 
 it("saves progression only on the recurrence root and blocks an invalid numeric draft", async () => {
   show("/tasks/new",{ prefill: { itemSubjectId: subjectId,itemId } });
   await waitFor(() => expect(screen.getByRole("textbox",{ name:t("common.title") })).toHaveValue("Ballata"));
-  fireEvent.click(screen.getByRole("switch",{ name:t("recurrence.repeat") }));
+  fireEvent.click(screen.getByRole("button",{ name:new RegExp(`^${t("recurrence.repeat")}`) }));
+  fireEvent.click(screen.getByRole("radio",{ name:t("quick.repeat.daily") }));
+  fireEvent.click(screen.getByRole("button",{ name:t("schedule.done") }));
+  fireEvent.click(screen.getByRole("button",{ name:new RegExp(`^${t("schedule.advanced")}`) }));
   fireEvent.click(screen.getByRole("switch",{ name:t("tempo.title") }));
   fireEvent.change(screen.getByLabelText(t("tempo.window")),{ target:{ value:"1" } });
-  expect(screen.getByRole("button",{ name:t("tasks.addTask") })).toBeDisabled();
+  expect(screen.getByRole("button",{ name:t("tasks.addTask"),hidden:true })).toBeDisabled();
   fireEvent.change(screen.getByLabelText(t("tempo.window")),{ target:{ value:"" } });
+  fireEvent.click(screen.getByRole("button",{ name:t("schedule.done") }));
   fireEvent.click(screen.getByRole("button",{ name:t("tasks.addTask") }));
   await waitFor(async () => expect(await db.tasks.count()).toBeGreaterThan(1));
   const tasks=await db.tasks.toArray(),root=tasks.find(task=>task.recurrence)!;

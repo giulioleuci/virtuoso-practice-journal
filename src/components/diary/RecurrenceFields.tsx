@@ -1,13 +1,16 @@
-/** Repeat / recurrence subform used by NewTaskPage. */
+/** Repeat row of NewTaskPage: a summary that opens the sheet with presets, weekdays, end and a month preview. */
 import { useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
+import { EditSection } from "@/components/schedule/EditSection";
+import { MonthPreview } from "@/components/schedule/MonthPreview";
+import { NumberStepper } from "@/components/schedule/NumberStepper";
+import { summarizeRecurrence } from "@/components/schedule/recurrenceSummary";
+import { WeekdayPicker } from "@/components/schedule/WeekdayPicker";
+import { weekdayName } from "@/components/schedule/weekday";
 import { expandTaskRecurrence } from "@/lib/recurrence";
 import { useI18n } from "@/lib/i18n";
-import { getDefaultWeekStartsOn } from "@/lib/date";
 import { buildRecurrence, type RecurrenceState, type EndMode } from "./recurrence-state";
 
 interface Props {
@@ -16,114 +19,81 @@ interface Props {
   nextLessonDate?: string;
 }
 
+const WORKDAYS = [1, 2, 3, 4, 5];
+type Preset = "none" | "daily" | "weekdays" | "days" | "interval";
+
+const presetOf = (s: RecurrenceState): Preset =>
+  !s.enabled ? "none" : s.kind === "interval" ? (s.everyX === 1 ? "daily" : "interval")
+    : s.days.length === WORKDAYS.length && WORKDAYS.every((d) => s.days.includes(d)) ? "weekdays" : "days";
+
 export function RecurrenceFields({ state, setState, nextLessonDate }: Props) {
   const { t, lang } = useI18n();
-  // Same week start as the calendar for the language; buttons show an initial, their name is the full weekday.
-  const DAYS = (getDefaultWeekStartsOn(lang) === 1 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]).map((i) => ({ i, name: t(`weekday.${i}`) }));
   const recurrence = useMemo(() => buildRecurrence(state, nextLessonDate), [state, nextLessonDate]);
-  const previewDates = useMemo(
-    () => (recurrence ? expandTaskRecurrence(recurrence).slice(0, 6) : []),
-    [recurrence],
-  );
+  const dates = useMemo(() => new Set(recurrence ? expandTaskRecurrence(recurrence) : []), [recurrence]);
+  const preset = presetOf(state);
 
-  const toggleDay = (d: number) =>
-    setState({
-      days: state.days.includes(d) ? state.days.filter((x) => x !== d) : [...state.days, d],
-    });
+  const choose = (next: Preset) => setState(
+    next === "none" ? { enabled: false }
+      : next === "daily" ? { enabled: true, kind: "interval", everyX: 1 }
+        : next === "interval" ? { enabled: true, kind: "interval", everyX: state.everyX > 1 ? state.everyX : 2 }
+          : next === "weekdays" ? { enabled: true, kind: "weekdays", days: WORKDAYS }
+            : { enabled: true, kind: "weekdays", days: state.kind === "weekdays" && state.days.length ? state.days : [new Date(state.startDate).getDay()] });
+
+  const days = [...state.days].toSorted((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  const summary = !recurrence ? t("recurrence.none") : [
+    recurrence.kind === "weekdays" ? days.map((d) => weekdayName(d, lang)).join(", ") : undefined,
+    summarizeRecurrence(recurrence, t, lang) || undefined,
+  ].filter(Boolean).join(" · ");
+  const hint = state.enabled && state.kind === "weekdays" && !state.days.length ? t("errors.pickOneDay")
+    : state.enabled && state.endMode === "date" && !state.endDate ? t("errors.setEndDate")
+      : state.enabled && state.endMode === "nextLesson" && !nextLessonDate ? t("errors.noUpcomingLesson") : undefined;
 
   return (
-    <div className="paper-card p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="font-medium">{t("recurrence.repeat")}</div>
-          <div className="text-xs text-muted-foreground">{t("recurrence.scheduleDesc")}</div>
-        </div>
-        <Switch checked={state.enabled} onCheckedChange={(v) => setState({ enabled: v })} aria-label={t("recurrence.repeat")} />
-      </div>
+    <EditSection id="task-repeat" label={t("recurrence.repeat")} summary={summary} hint={hint} description={t("recurrence.scheduleDesc")}>
+      <p className="text-xs font-medium text-muted-foreground">{t("recurrence.pattern")}</p>
+      <ChoiceGroup label={t("recurrence.pattern")} columns={2} value={preset} onChange={choose} options={[
+        { value: "none", label: t("recurrence.none") },
+        { value: "daily", label: t("quick.repeat.daily") },
+        { value: "weekdays", label: t("quick.repeat.weekdays") },
+        { value: "days", label: t("recurrence.specificDays") },
+        { value: "interval", label: t("recurrence.interval") },
+      ]} />
 
       {state.enabled && (
-        <div className="space-y-3 pt-1">
-          <div className="space-y-2">
-            <Label htmlFor="rec-start" className="text-xs font-medium text-foreground">{t("teacher.startDate")}</Label>
-            <Input id="rec-start" type="date" value={state.startDate} onChange={(e) => setState({ startDate: e.target.value })} />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="rec-pattern" className="text-xs font-medium text-foreground">{t("recurrence.pattern")}</Label>
-            <Select value={state.kind} onValueChange={(v) => setState({ kind: v as RecurrenceState["kind"] })}>
-              <SelectTrigger id="rec-pattern"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="weekdays">{t("recurrence.specificDays")}</SelectItem>
-                <SelectItem value="interval">{t("recurrence.interval")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
+        <>
           {state.kind === "weekdays" ? (
-            <div className="flex justify-between gap-1">
-              {DAYS.map(({ i, name }) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={name}
-                  aria-pressed={state.days.includes(i)}
-                  onClick={() => toggleDay(i)}
-                  className={cn(
-                    "flex-1 h-11 rounded-md text-sm font-medium transition-colors",
-                    state.days.includes(i)
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-accent/50 text-muted-foreground hover:bg-accent",
-                  )}
-                >{name.slice(0, 1)}</button>
-              ))}
-            </div>
+            <WeekdayPicker label={t("routine.studyDays")} days={state.days} onToggle={(d, on) => setState({ days: on ? [...state.days, d] : state.days.filter((x) => x !== d) })} />
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">{t("recurrence.every")}</span>
-              <Input
-                type="number" min={1} max={60}
-                value={state.everyX}
-                onChange={(e) => setState({ everyX: Number(e.target.value) || 1 })}
-                className="w-20 tabular-nums"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium">{t("recurrence.every")}</span>
+              <NumberStepper value={state.everyX} min={1} max={60} label={t("recurrence.every")} lessLabel={t("schedule.less")} moreLabel={t("schedule.more")} onChange={(everyX) => setState({ everyX })} />
               <span className="text-sm text-muted-foreground">{t("recurrence.daysWord")}</span>
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">{t("recurrence.ends")}</Label>
-            <Select value={state.endMode} onValueChange={(v) => setState({ endMode: v as EndMode })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="never">{t("recurrence.endSchoolYear")}</SelectItem>
-                <SelectItem value="nextLesson" disabled={!nextLessonDate}>
-                  {t("recurrence.untilNextLesson")}{nextLessonDate ? ` (${nextLessonDate})` : ` ${t("recurrence.untilNextLessonNone")}`}
-                </SelectItem>
-                <SelectItem value="date">{t("recurrence.onADate")}</SelectItem>
-                <SelectItem value="count">{t("recurrence.afterNOccurrences")}</SelectItem>
-              </SelectContent>
-            </Select>
-            {state.endMode === "date" && (
-              <Input type="date" value={state.endDate} onChange={(e) => setState({ endDate: e.target.value })} />
-            )}
-            {state.endMode === "count" && (
-              <Input
-                type="number" min={1} max={200}
-                value={state.occurrences}
-                onChange={(e) => setState({ occurrences: Number(e.target.value) || 1 })}
-                className="w-24 tabular-nums"
-              />
-            )}
-          </div>
-
-          {previewDates.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {t("recurrence.nextLabel")} {previewDates.join(", ")}
-              {recurrence && expandTaskRecurrence(recurrence).length > previewDates.length && "…"}
-            </p>
+          <p className="text-xs font-medium text-muted-foreground">{t("recurrence.ends")}</p>
+          <ChoiceGroup label={t("recurrence.ends")} columns={2} value={state.endMode} onChange={(endMode: EndMode) => setState({ endMode })} options={[
+            { value: "never", label: t("recurrence.endSchoolYear") },
+            { value: "nextLesson", label: `${t("recurrence.untilNextLesson")}${nextLessonDate ? ` (${nextLessonDate})` : ` ${t("recurrence.untilNextLessonNone")}`}`, disabled: !nextLessonDate },
+            { value: "date", label: t("recurrence.onADate") },
+            { value: "count", label: t("recurrence.afterNOccurrences") },
+          ]} />
+          {state.endMode === "date" && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="rec-end" className="text-xs font-medium text-foreground">{t("recurrence.onADate")}</Label>
+              <Input id="rec-end" type="date" value={state.endDate} onChange={(e) => setState({ endDate: e.target.value })} />
+            </div>
           )}
-        </div>
+          {state.endMode === "count" && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium">{t("recurrence.afterNOccurrences")}</span>
+              <NumberStepper value={state.occurrences} min={1} max={200} label={t("recurrence.afterNOccurrences")} lessLabel={t("schedule.less")} moreLabel={t("schedule.more")} onChange={(occurrences) => setState({ occurrences })} />
+            </div>
+          )}
+
+          <MonthPreview dates={dates} anchor={state.startDate} />
+        </>
       )}
-    </div>
+    </EditSection>
   );
 }

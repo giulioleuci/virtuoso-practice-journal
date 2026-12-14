@@ -528,6 +528,44 @@ describe("studyRoutinesService.regenerateFromDate", () => {
 // ---------------------------------------------------------------------------
 
 describe("studyRoutinesService.update", () => {
+  describe("scope", () => {
+    const daily = { "0": { g1: 1 }, "1": { g1: 1 }, "2": { g1: 1 }, "3": { g1: 1 }, "4": { g1: 1 }, "5": { g1: 1 }, "6": { g1: 1 } };
+    const redrawn = async (rangeOf?: (dates: string[]) => { from: string; to?: string }) => {
+      const subjectId = await seedSubject();
+      const itemId = await seedItem(subjectId);
+      const routineId = await studyRoutinesService.create(makeConfig(subjectId, [{ type: "item", id: itemId }], { matrix: daily, weeksAhead: 2 }));
+      const before = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
+      await studyRoutinesService.update(routineId, { repetitionCap: 6 }, rangeOf?.(before.map(t => t.date).sort()));
+      const ids = new Set((await db.tasks.where("studyRoutineId").equals(routineId).toArray()).map(t => t.id!));
+      return before.filter(t => !ids.has(t.id!)).map(t => t.date).sort();
+    };
+
+    it("redraws the days after today by default", async () => {
+      const gone = await redrawn();
+      expect(gone[0]).toBe("2026-05-19");
+      expect(gone).not.toContain(TODAY);
+    });
+
+    it("redraws today and the days after it", async () => {
+      expect((await redrawn(() => ({ from: TODAY })))[0]).toBe(TODAY);
+    });
+
+    it("redraws only the chosen day", async () => {
+      let day = "";
+      const gone = await redrawn(dates => ({ from: (day = dates.find(date => date > TODAY)!), to: day }));
+      expect(gone).toEqual([day]);
+    });
+
+    it("keeps what lies beyond a closed range", async () => {
+      const subjectId = await seedSubject();
+      const itemId = await seedItem(subjectId);
+      const routineId = await studyRoutinesService.create(makeConfig(subjectId, [{ type: "item", id: itemId }], { matrix: daily, weeksAhead: 2 }));
+      const until = (await db.studyRoutines.get(routineId))!.materializedUntil;
+      await studyRoutinesService.update(routineId, { repetitionCap: 6 }, { from: TODAY, to: TODAY });
+      expect((await db.studyRoutines.get(routineId))!.materializedUntil).toBe(until);
+    });
+  });
+
   it("persists the patch to the routine record", async () => {
     const subjectId = await seedSubject();
     const itemId = await seedItem(subjectId);

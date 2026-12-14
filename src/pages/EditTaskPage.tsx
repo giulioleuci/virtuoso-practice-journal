@@ -1,4 +1,7 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
+import { ApplyScopeSection } from "@/components/schedule/ApplyScopeSection";
+import { EditSection } from "@/components/schedule/EditSection";
+import { DEFAULT_SCOPE, inRange, scopeProblem, scopeRange, type ApplyScope } from "@/lib/domain/applyScope";
 import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
 import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
 import type { SkipSettings } from "@/domain/logic/skipAlert";
@@ -58,7 +61,8 @@ function EditTaskForm({ task }: { task: Task }) {
   const skipChanged = skipEdit !== undefined;
   const skipFallback = useSkipFallback();
   const [planChanged,setPlanChanged] = useState(false);
-  const [repeatInSeries, setRepeatInSeries] = useState(false);
+  // The activity edited is the "current day": the others reached follow the chosen scope.
+  const [scope, setScope] = useState<ApplyScope>(DEFAULT_SCOPE);
   const [reordered, setReordered] = useState(false);
   const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>();
   const [tempoChanged,setTempoChanged] = useState(false);
@@ -82,6 +86,12 @@ function EditTaskForm({ task }: { task: Task }) {
   const series = Boolean(task.recurrence || task.recurrenceTaskId !== undefined);
   const canRepeatInSeries = !!root && root.subjectId === subjectId && root.itemId === itemId && root.collectionId === collectionId &&
     task.subjectId === subjectId && task.itemId === itemId && task.collectionId === collectionId;
+  // A change of target stays on this activity: the series keeps its own.
+  const propagate = series && canRepeatInSeries && scope.mode !== "only";
+  const range = scopeRange(scope, task.date);
+  // The occurrence edited is part of the shared change unless a custom range leaves it out.
+  const shared = propagate && (scope.mode !== "custom" || inRange(task.date, range));
+  const scopeError = series && canRepeatInSeries ? scopeProblem(scope) : undefined;
 
   const errors = useMemo(() => {
     const e: string[] = [];
@@ -91,8 +101,9 @@ function EditTaskForm({ task }: { task: Task }) {
     if (linkType === "item" && !itemId) e.push(t("errors.pickItem"));
     if (linkType === "collection" && !collectionId) e.push(t("errors.pickCollection"));
     if (plan.some((entry) => entry.bpm !== undefined && !bpmSchema.safeParse(entry.bpm).success)) e.push(t("errors.bpmRange"));
+    if (scopeError) e.push(t(`scope.${scopeError}`));
     return e;
-  }, [subjectId, title, date, plan, linkType, itemId, collectionId, t]);
+  }, [subjectId, title, date, plan, linkType, itemId, collectionId, scopeError, t]);
 
   const handleCancel = useGoBack("/tasks");
 
@@ -113,7 +124,8 @@ function EditTaskForm({ task }: { task: Task }) {
       itemId !== task.itemId || collectionId !== task.collectionId ||
       JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan)) || executionNotes.trim() !== (task.executionNotes ?? "") || importance !== (task.importance ?? "medium");
     const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
-    await tasksService.update(task.id, (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged && !(canRepeatInSeries && repeatInSeries) ? {
+    const sectionsTouched = planChanged || JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan));
+    await tasksService.update(task.id, (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged ? {
       ...(tempoChanged && { tempoRule }),
       ...(skipEdit && { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays }),
       ...(seriesOrder && { subtaskOrder: seriesOrder }),
@@ -128,8 +140,9 @@ function EditTaskForm({ task }: { task: Task }) {
       title: title.trim(), date, plan, importance,
       executionNotes: executionNotes.trim() || undefined,
       // A change applied to the series is not a one-off: the occurrence stays a template for the dates still to be written.
-      ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged && !(canRepeatInSeries && repeatInSeries) ? { customized: true } : {}),
-    }, reordered ? planSegmentIds(plan) : undefined, canRepeatInSeries && repeatInSeries);
+      // Outside the chosen days this activity stays a one-off: later changes of the series leave it alone.
+      ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged && !shared ? { customized: true } : {}),
+    }, reordered ? planSegmentIds(plan) : undefined, propagate && sectionsTouched, propagate ? range : undefined);
     toast.success(t("toast.taskUpdated"));
     handleCancel();
     } catch { setSaveError(t("errors.couldNotSave")); } finally { setSaving(false); }
@@ -144,9 +157,6 @@ function EditTaskForm({ task }: { task: Task }) {
         title={t("tasks.editTask")}
       />
 
-      {(task.recurrence || task.recurrenceTaskId) && (
-        <StateNotice className="mb-4 max-w-[920px]">{t("tasks.editOccurrenceOnly", { date: formatDate(task.date, lang, "long") })}</StateNotice>
-      )}
       <form
         onSubmit={(e) => { e.preventDefault(); void save(); }}
         className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6 [&_input]:min-w-0 [&_textarea]:min-w-0"
@@ -178,8 +188,7 @@ function EditTaskForm({ task }: { task: Task }) {
             itemId={itemId}
             setItemId={setItemId}
             segmentIds={segmentIds}
-            // Which sections are practiced is a series decision too: changing them proposes it for the following activities.
-            setSegmentIds={ids => { if (series) setRepeatInSeries(true); setSegmentIds(ids); }}
+            setSegmentIds={setSegmentIds}
             collectionId={collectionId}
             setCollectionId={setCollectionId}
           />
@@ -188,27 +197,25 @@ function EditTaskForm({ task }: { task: Task }) {
         {task.itemId !== undefined && <PieceHints taskId={task.id} className="mt-6" onApplied={next => { setSegmentIds(planSegmentIds(next)); setPlan(next); }} />}
         {plan.length > 0 && (
           <div className={sectionCls}>
-            {/* Practicing sections together is a series decision: joining or splitting proposes it for the following activities too. */}
-            <PlanEditor plan={plan} onChange={next => {
-              if (next.map(entryKey).sort().join() !== plan.map(entryKey).sort().join()) setRepeatInSeries(true);
-              setPlanChanged(true); setPlan(next);
-            }} sections={sections} subject={selectedSubject}
+            <PlanEditor plan={plan} onChange={next => { setPlanChanged(true); setPlan(next); }} sections={sections} subject={selectedSubject}
               order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
               onReorder={next => { setReordered(true); setPlan(next); }} />
-            {canRepeatInSeries && <label className="mt-4 flex min-h-12 cursor-pointer items-center gap-3 border-t border-border py-3 text-sm">
-              <Checkbox checked={repeatInSeries} onCheckedChange={value => setRepeatInSeries(value === true)} />
-              {t("reps.applySeries")}
-            </label>}
           </div>
         )}
 
         <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />
 
-        {(task.recurrence || task.recurrenceTaskId) && root && <>
-          <p className="mt-6 text-sm text-muted-foreground">{t("tempo.seriesRule")}</p>
-          <TempoProgressionFields key={root.id} value={tempoChanged ? tempoRule : root.tempoRule} onChange={value => { setTempoChanged(true); setTempoRule(value); }} onValidityChange={setTempoValid} disabled={saving} />
-          <SkipLevelsFields inherit value={skipEdit ?? root} onChange={setSkipEdit} fallback={skipFallback} />
-        </>}
+        {series && root && (
+          <div className="mt-6">
+            {canRepeatInSeries && <ApplyScopeSection id="task-scope" scope={scope} onChange={setScope} day={task.date} />}
+            <EditSection label={t("schedule.advanced")} description={t("tempo.seriesRule")}
+              summary={[(tempoChanged ? tempoRule : root.tempoRule)?.enabled && t("tempo.title"), (skipEdit ?? root).skipLevels && t("skip.title")].filter(Boolean).join(" · ") || t("schedule.defaults")}>
+              <TempoProgressionFields key={root.id} value={tempoChanged ? tempoRule : root.tempoRule} onChange={value => { setTempoChanged(true); setTempoRule(value); }} onValidityChange={setTempoValid} disabled={saving} />
+              <SkipLevelsFields inherit value={skipEdit ?? root} onChange={setSkipEdit} fallback={skipFallback} />
+            </EditSection>
+            <div className="border-t border-border" />
+          </div>
+        )}
         {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
         <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />
 
