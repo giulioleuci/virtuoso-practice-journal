@@ -1,0 +1,84 @@
+# Virtuoso Practice Journal
+
+Virtuoso es un diario de estudio local para músicos. Ayuda a planificar el trabajo diario, registrar lo que pasó en cada sesión y mantener las notas de clase cerca del material que estás estudiando.
+
+Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (PWA instalable; los datos permanecen en el navegador)
+
+## Leer en otros idiomas
+
+- [English](README.md)
+- [Italiano](README.it.md)
+- [Deutsch](README.de.md)
+
+## Qué hace la aplicación
+
+- **Diario y tareas diarias.** Planifica tareas de estudio para un día concreto, agrúpalas por materia, reordénalas, traslada el trabajo pendiente y marca lo completado. Las tareas pueden ser texto libre o estar vinculadas a material de la biblioteca y a secciones específicas.
+- **Modo de práctica.** Ejecuta una sesión con metrónomo integrado, registra BPM, valor de nota, valoraciones, notas y resultados por sección. También se pueden registrar sesiones sin una tarea.
+- **Biblioteca.** Guarda piezas, estudios, trabajo técnico, ejercicios y material teórico en un solo lugar. Cada elemento puede tener secciones, tempo objetivo, etiquetas, técnicas, favoritos y estado de repertorio.
+- **Colecciones y repertorio.** Organiza el material en colecciones y marca los elementos interpretables como parte de tu repertorio.
+- **Clases.** Programa clases recurrentes, registra notas, usa la vista de clase en vivo, prepara el resumen para el profesor y convierte las tareas asignadas en tareas de estudio.
+- **Herramientas.** Incluye afinador, una página de metrónomo independiente, historial de sesiones, analíticas y un resumen semanal imprimible.
+- **Copia de seguridad y portabilidad.** Exporta e importa copias de seguridad JSON. La aplicación también admite exportación CSV y los flujos de archivos locales usados por el proyecto.
+- **Local por defecto.** Los datos se guardan localmente en IndexedDB (Dexie). En este repositorio no hay cuentas ni base de datos en servidor.
+- **PWA y Android.** La aplicación web se puede instalar como PWA. La compilación para Android está disponible mediante Capacitor.
+
+## Idiomas disponibles
+
+La interfaz está disponible en inglés, italiano, español y alemán.
+
+## Stack técnico
+
+- React 18, TypeScript, Vite
+- Dexie (IndexedDB) para persistencia local
+- Tailwind CSS y shadcn/ui (primitivas de Radix UI)
+- React Router
+- Vitest y Testing Library
+- Capacitor para empaquetado Android
+
+## Desarrollo local
+
+Requisitos: Node.js y npm.
+
+```bash
+# Instalar dependencias
+npm install
+
+# Iniciar el servidor de desarrollo
+npm run dev
+
+# Ejecutar pruebas
+npm run test
+
+# Lint
+npm run lint
+
+# Comprobar la cobertura de claves de traducción
+npm run i18n:check
+
+# Compilación de producción
+npm run build
+```
+
+Comandos útiles del proyecto:
+
+```bash
+# Comprobación CI local completa
+npm run ci
+
+# Sincronizar el proyecto Android después de una compilación web
+npm run cap:sync
+
+# Abrir el proyecto Android
+npm run cap:open
+```
+
+## Notas del proyecto
+
+- La compilación de producción está configurada para la ruta base de GitHub Pages usada por la demo.
+- Los datos de estudio permanecen en el dispositivo a menos que los exportes.
+
+## Licencia
+
+Copyright (C) 2026 Giulio Leuci
+
+Este proyecto está licenciado bajo la GNU General Public License v3.0. Consulta [LICENSE](LICENSE) para ver el texto completo.

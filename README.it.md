@@ -1,0 +1,84 @@
+# Virtuoso Practice Journal
+
+Virtuoso è un diario di studio locale per musicisti. Aiuta a pianificare il lavoro quotidiano, registrare ciò che è successo in ogni sessione e tenere gli appunti delle lezioni vicino al materiale che stai studiando.
+
+Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (PWA installabile; i dati restano nel browser)
+
+## Leggi in altre lingue
+
+- [English](README.md)
+- [Español](README.es.md)
+- [Deutsch](README.de.md)
+
+## Cosa fa l'app
+
+- **Diario e compiti quotidiani.** Pianifica compiti di studio per un giorno specifico, raggruppali per materia, riordinali, rimanda il lavoro non completato e segnalo come fatto. I compiti possono essere testo libero oppure collegati a materiale della libreria e a sezioni specifiche.
+- **Modalità pratica.** Esegui una sessione con metronomo integrato, registra BPM, valore di nota, valutazioni, note e risultati per sezione. Le sessioni si possono registrare anche senza un compito.
+- **Libreria.** Conserva in un unico posto brani, studi, lavoro tecnico, esercizi e materiale teorico. Ogni elemento può avere sezioni, tempo obiettivo, tag, tecniche, preferiti e stato di repertorio.
+- **Collezioni e repertorio.** Organizza il materiale in collezioni e segna gli elementi eseguibili come parte del tuo repertorio.
+- **Lezioni.** Programma lezioni ricorrenti, registra appunti, usa la vista lezione dal vivo, prepara il riepilogo per l'insegnante e trasforma gli assegnamenti in compiti di studio.
+- **Strumenti.** Include accordatore, una pagina metronomo dedicata, cronologia delle sessioni, analisi e un riepilogo settimanale stampabile.
+- **Backup e portabilità.** Esporta e importa backup JSON. L'app supporta anche esportazione CSV e i flussi di file locali usati dal progetto.
+- **Locale per impostazione predefinita.** I dati sono salvati localmente in IndexedDB (Dexie). In questo repository non ci sono account né database lato server.
+- **PWA e Android.** L'app web si può installare come PWA. La build Android è supportata tramite Capacitor.
+
+## Lingue supportate
+
+L'interfaccia è disponibile in inglese, italiano, spagnolo e tedesco.
+
+## Stack tecnico
+
+- React 18, TypeScript, Vite
+- Dexie (IndexedDB) per la persistenza locale
+- Tailwind CSS e shadcn/ui (primitive Radix UI)
+- React Router
+- Vitest e Testing Library
+- Capacitor per il packaging Android
+
+## Sviluppo locale
+
+Requisiti: Node.js e npm.
+
+```bash
+# Installa le dipendenze
+npm install
+
+# Avvia il server di sviluppo
+npm run dev
+
+# Esegui i test
+npm run test
+
+# Lint
+npm run lint
+
+# Controlla la copertura delle chiavi di traduzione
+npm run i18n:check
+
+# Build di produzione
+npm run build
+```
+
+Comandi utili del progetto:
+
+```bash
+# Controllo CI locale completo
+npm run ci
+
+# Sincronizza il progetto Android dopo una build web
+npm run cap:sync
+
+# Apri il progetto Android
+npm run cap:open
+```
+
+## Note sul progetto
+
+- La build di produzione è configurata per il percorso base di GitHub Pages usato dalla demo.
+- I dati di studio restano sul dispositivo, a meno che non li esporti.
+
+## Licenza
+
+Copyright (C) 2026 Giulio Leuci
+
+Questo progetto è distribuito con licenza GNU General Public License v3.0. Vedi [LICENSE](LICENSE) per il testo completo.
