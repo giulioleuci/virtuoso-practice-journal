@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Music2, Square } from "lucide-react";
-import { BPM_MAX, BPM_MIN } from "@/domain/constants/noteValues";
+import { BPM_MAX, BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
 import { useI18n } from "@/lib/i18n";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { Button } from "@/components/ui/button";
@@ -12,43 +12,35 @@ import { BeatDots, BeatsMenu, ClickMenu, MeterMenu, Pendulum } from "@/component
 import type { MetronomeConfig } from "@/domain/entities/profile";
 import { barBeats } from "@/domain/logic/click";
 import { tap } from "@/domain/logic/tapTempo";
-import { metronomeConfigSchema } from "@/lib/schemas";
 import { useMetronome } from "@/hooks/useMetronome";
 import { useProfile } from "@/presentation/hooks/useEntities";
-import { profileService } from "@/lib/services";
 import { useReferenceTone } from "@/hooks/useReferenceTone";
 import { toast } from "sonner";
 
 const DEFAULT_CONFIG: MetronomeConfig = { beatsPerBar: 1, meter: "simple", click: "all" };
-const loadConfig = (): MetronomeConfig => {
-  try { const r = metronomeConfigSchema.safeParse(JSON.parse(localStorage.getItem("metronome.config") ?? "null")); return r.success ? r.data : DEFAULT_CONFIG; } catch { return DEFAULT_CONFIG; }
-};
 
 /** Free-practice metronome: no task, no log, just tempo and meter. */
 export default function Metronome() {
   const { t } = useI18n();
-  const [bpm, setBpm] = useState(() => { try { return Number(localStorage.getItem("metronome.bpm")) || 80; } catch { return 80; } });
-  const [config, setConfig] = useState(loadConfig);
+  const [bpm, setBpm] = useState(80);
+  const [config, setConfig] = useState(DEFAULT_CONFIG);
   const { meter, click } = config;
   const beatsPerBar = barBeats(meter, config.beatsPerBar);
   const configure = (patch: Partial<MetronomeConfig>) => {
-    const next = { ...config, ...patch };
-    setConfig(next);
-    try { localStorage.setItem("metronome.config", JSON.stringify(next)); } catch { /* private mode: the setup just isn't remembered */ }
+    setConfig({ ...config, ...patch });
   };
   const [muted, setMuted] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
-  // The free metronome edits the profile defaults that tasks start from.
+  // Like the rest of the free metronome, the subdivision aids start off every visit.
   const profile = useProfile();
-  const subdivisionPulse = profile?.metronomeSubdivisionPulse === true, subdivisionClicks = profile?.metronomeSubdivisionClicks === true;
-  const save = (patch: Parameters<typeof profileService.update>[0]) => profileService.update(patch).catch(() => toast.error(t("errors.couldNotSave")));
+  const [subdivisionPulse, setSubdivisionPulse] = useState(false);
+  const [subdivisionClicks, setSubdivisionClicks] = useState(false);
   const { on, pulse, count, toggle } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: config.accents, dropout: config.dropout, polyBeats: config.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
   const reference = useReferenceTone();
   useWakeLock(on || reference.playing);
   const change = (next: number) => {
     const value = Math.min(BPM_MAX, Math.max(BPM_MIN, next));
     setBpm(value);
-    try { localStorage.setItem("metronome.bpm", String(value)); } catch { /* private mode: tempo just isn't remembered */ }
   };
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) change(r.bpm); };
@@ -93,12 +85,12 @@ export default function Metronome() {
                 {d > 0 ? `+${d}` : d}
               </Button>)}
         </div>
-        <Slider value={[bpm]} min={BPM_MIN} max={BPM_MAX} step={1} onValueChange={(v) => change(v[0])} aria-label={t("practice.bpmUnit")} />
+        <Slider value={[Math.min(bpm, SLIDER_BPM_MAX)]} min={BPM_MIN} max={SLIDER_BPM_MAX} step={1} onValueChange={(v) => change(v[0])} aria-label={t("practice.bpmUnit")} />
 
         <div className="grid grid-cols-3 gap-1 border-t border-border pt-2">
           <BeatsMenu value={beatsPerBar} onChange={(n) => configure({ beatsPerBar: n, accents: undefined })} disabled={meter.includes("+")}
             onPattern={(accents) => configure({ beatsPerBar: accents.length, accents })} poly={config.polyBeats} onPoly={(polyBeats) => configure({ polyBeats })} />
-          <MeterMenu meter={meter} onMeter={(m) => configure({ meter: m, accents: undefined })} pulse={subdivisionPulse} onPulse={(v) => void save({ metronomeSubdivisionPulse: v })} clicks={subdivisionClicks} onClicks={(v) => void save({ metronomeSubdivisionClicks: v })} />
+          <MeterMenu meter={meter} onMeter={(m) => configure({ meter: m, accents: undefined })} pulse={subdivisionPulse} onPulse={setSubdivisionPulse} clicks={subdivisionClicks} onClicks={setSubdivisionClicks} />
           <ClickMenu value={click} onChange={(level) => configure({ click: level })} beatsPerBar={beatsPerBar} dropout={config.dropout} onDropout={(dropout) => configure({ dropout })} />
         </div>
 
