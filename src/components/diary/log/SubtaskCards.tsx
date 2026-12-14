@@ -52,8 +52,8 @@ export function SubtaskCards({ marks, onChange, sections, seed = emptyEntry, lay
           const more = m ? [
             m.mood !== undefined && `${t("rating.mood")} ${m.mood}`,
             m.focus !== undefined && `${t("rating.focus")} ${m.focus}`,
-            m.layers.length > 0 && `${t("session.layers")} ${m.layers.length}`,
-            m.techniques.length > 0 && `${t("session.techniquesPracticed")} ${m.techniques.length}`,
+            m.layers.length > 0 && m.layers.map((l) => layerOptions.find((o) => o.value === l)?.label ?? l).join(", "),
+            m.techniques.length > 0 && m.techniques.map((x) => techniqueOptions.find((o) => o.value === x)?.label).filter(Boolean).join(", "),
             (m.repetitions?.length ?? 0) > 0 && `${t("reps.title")} ${m.repetitions!.length}`,
             !!m.notes && t("log.noteShort"),
           ].filter(Boolean).join(" · ") : "";
@@ -78,7 +78,7 @@ export function SubtaskCards({ marks, onChange, sections, seed = emptyEntry, lay
                       <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
                     </EditSection>
                   )}
-                  <EditSection label={t("log.other")} title={`${label ? `${label} · ` : ""}${t("log.other")}`} summary={more || "—"}>
+                  <EditSection label={t("log.other")} title={`${label ? `${label} · ` : ""}${t("log.other")}`} summary={more ? <span className="line-clamp-2 font-normal">{more}</span> : "—"}>
                     <RatingFields mark={m} onChange={(p) => patch(id, p)} compact part="extras" />
                     <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={(repetitions) => patch(id, { repetitions })} />
                     <MultiChipPicker label={t("session.layers")} options={layerOptions} value={m.layers} onChange={(layers) => patch(id, { layers })} />
