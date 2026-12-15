@@ -12,7 +12,9 @@ import type { NoteVal } from "@/domain/entities/common";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { SettingRow } from "@/components/schedule/EditSection";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { isAndroid, printHtml } from "@/lib/platform";
 import { topMark } from "@/domain/logic/sessionMetrics";
@@ -165,41 +167,35 @@ export default function PrintSummary() {
   };
 
   return (
-    <div ref={pageRef} className="print-summary min-h-screen bg-background text-foreground px-5 py-6 [overflow-wrap:anywhere] max-w-3xl mx-auto">
-      <div className="no-print mb-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/history" className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground min-h-[44px]">
-            <ChevronLeft className="h-4 w-4" /> {t("common.back")}
-          </Link>
-          <button
-            type="button"
-            onClick={print}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground px-4 min-h-[44px] text-sm font-medium"
-          >
-            <Printer className="h-4 w-4" /> {t("print.print")}
-          </button>
+    <div ref={pageRef} className="print-summary min-w-0 bg-background text-foreground [overflow-wrap:anywhere] max-w-3xl mx-auto pb-8 print:px-5 print:py-6">
+      <div className="no-print mb-5">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <Button asChild variant="ghost" className="-ml-3 min-h-11 text-muted-foreground">
+            <Link to="/history"><ChevronLeft /> {t("common.back")}</Link>
+          </Button>
+          <Button type="button" onClick={print}><Printer /> {t("print.print")}</Button>
         </div>
         <Tabs value={preset} onValueChange={(value) => setPreset(value as Preset)}>
-          <TabsList aria-label={t("print.period")} className="grid h-auto grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1 sm:grid-cols-4">
+          <TabsList aria-label={t("print.period")} className={underlineTabList}>
             {(["week", "fortnight", "month", "custom"] as Preset[]).map((key) => (
-              <TabsTrigger key={key} value={key} className="min-h-11 whitespace-normal rounded-lg text-xs font-medium">{t(`print.range.${key}`)}</TabsTrigger>
+              <TabsTrigger key={key} value={key} className={underlineTab}>{t(`print.range.${key}`)}</TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
         {preset === "custom" && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="mb-3 grid grid-cols-2 gap-3">
             {(["from", "to"] as const).map((key) => (
-              <label key={key} className="space-y-1 text-xs text-muted-foreground">
+              <label key={key} className="grid gap-1 text-xs font-medium">
                 {t(`common.${key}`)}
                 <Input type="date" value={custom[key]} max={key === "from" ? custom.to || undefined : undefined} min={key === "to" ? custom.from || undefined : undefined}
-                  onChange={(e) => e.target.value && setCustom({ ...custom, [key]: e.target.value })} className="min-h-11 text-sm text-foreground" />
+                  onChange={(e) => e.target.value && setCustom({ ...custom, [key]: e.target.value })} className="min-w-0 font-normal" />
               </label>
             ))}
           </div>
         )}
-        <label className="flex min-h-[44px] items-center gap-3 border-t border-border text-sm">
-          <Switch checked={sinceLesson} onCheckedChange={setSinceLesson} /> {t("print.sinceLesson")}
-        </label>
+        <div className="border-b border-border">
+          <SettingRow label={t("print.sinceLesson")}><Switch aria-label={t("print.sinceLesson")} checked={sinceLesson} onCheckedChange={setSinceLesson} /></SettingRow>
+        </div>
       </div>
 
       <header className="border-b border-border pb-3 mb-4">
@@ -212,14 +208,14 @@ export default function PrintSummary() {
         )}
       </header>
 
-      <section className="grid grid-cols-2 gap-3 mb-5">
-        <div className="rounded-lg border border-border p-3">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">{t("print.sessions")}</p>
-          <p className="text-xl tabular-nums">{list.length}</p>
+      <section className="mb-6 grid grid-cols-2 divide-x divide-border border-y border-border">
+        <div className="py-3 pr-3">
+          <p className="text-xs font-medium text-muted-foreground">{t("print.sessions")}</p>
+          <p className="font-numeric text-2xl">{list.length}</p>
         </div>
-        <div className="rounded-lg border border-border p-3">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">{t("print.practiceDays")}</p>
-          <p className="text-xl tabular-nums">{practiceDays} / {rangeDays}</p>
+        <div className="py-3 pl-3">
+          <p className="text-xs font-medium text-muted-foreground">{t("print.practiceDays")}</p>
+          <p className="font-numeric text-2xl">{practiceDays} / {rangeDays}</p>
         </div>
       </section>
 

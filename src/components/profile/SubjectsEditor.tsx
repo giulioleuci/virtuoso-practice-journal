@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StateNotice } from "@/components/shared/StateNotice";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { EditSection, RowButton, RowTail, rowClass } from "@/components/schedule/EditSection";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -155,45 +155,28 @@ function SubjectGroup({
         {title}
         <span className="font-numeric text-sm font-normal text-muted-foreground">{items.length}</span>
       </h2>
-      <ul className="divide-y divide-border border-y border-border">
+      <ul className="border-b border-border">
         {items.map((subject) => (
           <li key={subject.id}>
-            <Link
-              to={`/study-setup/${subject.id}`}
-              state={{ fromStudySetup: true }}
-              onClick={onOpen}
-              className="flex min-h-[76px] items-center gap-3 rounded-md py-4 pr-2 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span
-                className="h-3 w-3 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: subjectColorCss(subject.color, subject.type, subject.customColor),
-                }}
-                aria-hidden
-              />
+            <Link to={`/study-setup/${subject.id}`} state={{ fromStudySetup: true }} onClick={onOpen} className={cn(rowClass, "min-h-[4.5rem]")}>
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject.color, subject.type, subject.customColor) }} aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-serif text-xl leading-snug">{subject.name}</span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  {t("subjects.layers")}:{" "}
-                  {getSubjectLayers(subject).length} ·{" "}
-                  {t("subjects.techniques")}:{" "}
-                  {techniques.filter((tech) => tech.subjectId === subject.id).length}
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {t("subjects.layers")}: <span className="font-numeric">{getSubjectLayers(subject).length}</span> · {t("subjects.techniques")}: <span className="font-numeric">{techniques.filter((tech) => tech.subjectId === subject.id).length}</span>
                 </span>
               </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              <RowTail icon={ChevronRight} />
             </Link>
           </li>
         ))}
       </ul>
       {!items.length && <p className="py-3 text-sm text-muted-foreground">{t("common.noneDefinedYet")}</p>}
-      <div className="mt-3">
+      <div>
         {adding ? (
           <InlineEdit label={addLabel} onSave={submit} onCancel={() => setAdding(false)} adding />
         ) : (
-          <Button variant="outline" className="min-h-11 w-full justify-start" onClick={() => setAdding(true)}>
-            <Plus className="mr-2 h-4 w-4" aria-hidden />
-            {addLabel}
-          </Button>
+          <RowButton label={addLabel} icon={Plus} className="border-t-0" onClick={() => setAdding(true)} />
         )}
       </div>
     </section>
@@ -211,7 +194,7 @@ function InlineEdit({
   value?: string;
   label: string;
   onSave: (value: string) => Promise<void>;
-  onCancel: () => void;
+  onCancel?: () => void;
   adding?: boolean;
   maxLength?: number;
 }) {
@@ -248,7 +231,7 @@ function InlineEdit({
         disabled={saving}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape" && !saving) onCancel();
+          if (e.key === "Escape" && !saving) onCancel?.();
         }}
         className="h-12"
       />
@@ -261,9 +244,9 @@ function InlineEdit({
         <Button type="submit" disabled={saving || !draft.trim()} className="min-h-11">
           {saving ? t("common.loading") : adding ? t("common.add") : t("common.save")}
         </Button>
-        <Button type="button" variant="ghost" disabled={saving} onClick={onCancel} className="min-h-11">
+        {onCancel && <Button type="button" variant="ghost" disabled={saving} onClick={onCancel} className="min-h-11">
           {t("common.cancel")}
-        </Button>
+        </Button>}
       </div>
     </form>
   );
@@ -344,11 +327,9 @@ function SubjectDetail({
   onDeleted: () => void;
 }) {
   const { t } = useI18n();
-  const [editingName, setEditingName] = useState(false);
   const [addingLayer, setAddingLayer] = useState(false);
   const [addingModifier, setAddingModifier] = useState(false);
   const [addingTechnique, setAddingTechnique] = useState(false);
-  const [section, setSection] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -372,233 +353,102 @@ function SubjectDetail({
 
   return (
     <>
-      <PageHeader
-        title={subject.name}
-
-        actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={saving}
-                className="h-11 w-11"
-                aria-label={t("subjects.actions")}
-              >
-                <MoreVertical className="h-5 w-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem className="min-h-11" onSelect={() => setEditingName(true)}>
-                <Pencil className="mr-2 h-4 w-4" aria-hidden />
-                {t("subjects.editSubjectName")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="min-h-11 text-destructive focus:text-destructive"
-                onSelect={() => setConfirmDelete(true)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" aria-hidden />
-                {t("subjects.deleteSubject")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        }
-      />
-      {editingName && (
-        <InlineEdit
-          label={t("subjects.editSubjectName")}
-          value={subject.name}
-          onCancel={() => setEditingName(false)}
-          onSave={async (name) => {
-            if (all.some((s) => s.id !== id && s.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
-              throw new Error(t("errors.subjectExists"));
-            await subjectsService.rename(id, name);
-            setEditingName(false);
-          }}
-        />
-      )}
+      <PageHeader title={subject.name} />
       {error && (
         <StateNotice tone="error" className="mb-4">
           {error}
         </StateNotice>
       )}
-      <Accordion type="single" collapsible value={section} onValueChange={setSection}>
-        <AccordionItem value="layers">
-          <AccordionTrigger
-            className="min-h-[76px] gap-4 text-left hover:no-underline"
-            aria-label={`${t("subjects.layers")}: ${layers.length}`}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-base">
-                {t("subjects.layers")}{" "}
-                <span className="ml-2 font-numeric text-sm text-muted-foreground">{layers.length}</span>
-              </span>
-              <span className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-sm font-normal text-muted-foreground">
-                {layers.length ? layers.map(layerLabel).join(", ") : t("subjects.layersHint")}
-              </span>
-            </span>
-          </AccordionTrigger>
-          <AccordionContent forceMount hidden={section !== "layers"} className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {t("subjects.layersHelp")}
-            </p>
-            <ul>
-              {layers.map((layer) => (
-                <OptionRow
-                  key={layer}
-                  label={layerLabel(layer)}
-                  disabled={saving}
-                  onSave={(name) => subjectsService.renameLayer(id, layer, name)}
-                  onRemove={() => void update(() => subjectsService.removeLayer(id, layer))}
-                />
-              ))}
-            </ul>
-            {addingLayer ? (
-              <InlineEdit
-                label={t("subjects.addLayer")}
-                adding
-                onCancel={() => setAddingLayer(false)}
-                onSave={async (name) => {
-                  await subjectsService.addLayer(id, name);
-                  setAddingLayer(false);
-                }}
-              />
-            ) : (
-              <Button variant="outline" className="min-h-11" onClick={() => setAddingLayer(true)}>
-                <Plus className="mr-2 h-4 w-4" aria-hidden />
-                {t("subjects.addLayer")}
-              </Button>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="techniques">
-          <AccordionTrigger
-            className="min-h-[76px] gap-4 text-left hover:no-underline"
-            aria-label={`${t("subjects.techniques")}: ${techniques.length}`}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-base">
-                {t("subjects.techniques")}{" "}
-                <span className="ml-2 font-numeric text-sm text-muted-foreground">{techniques.length}</span>
-              </span>
-              <span className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-sm font-normal text-muted-foreground">
-                {techniques.length
-                  ? techniques.map((tech) => tech.name).join(", ")
-                  : t("subjects.techniquesHint")}
-              </span>
-            </span>
-          </AccordionTrigger>
-          <AccordionContent forceMount hidden={section !== "techniques"} className="space-y-3">
-            {!techniques.length && (
-              <p className="text-sm text-muted-foreground">{t("subjects.techniquesHint")}</p>
-            )}
-            <ul>
-              {techniques.map((tech) => (
-                <OptionRow
-                  key={tech.id}
-                  label={tech.name}
-                  disabled={saving}
-                  onSave={(name) => subjectsService.renameTechnique(tech.id, name)}
-                  onRemove={() => void update(() => subjectsService.removeTechnique(tech.id))}
-                />
-              ))}
-            </ul>
-            {addingTechnique ? (
-              <InlineEdit
-                label={t("subjects.addTechnique")}
-                adding
-                onCancel={() => setAddingTechnique(false)}
-                onSave={async (name) => {
-                  if (!techniques.some((tech) => tech.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
-                    await subjectsService.addTechnique(id, name);
-                  setAddingTechnique(false);
-                }}
-              />
-            ) : (
-              <Button variant="outline" className="min-h-11" onClick={() => setAddingTechnique(true)}>
-                <Plus className="mr-2 h-4 w-4" aria-hidden />
-                {t("subjects.addTechnique")}
-              </Button>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="modifiers">
-          <AccordionTrigger className="min-h-[76px] gap-4 text-left hover:no-underline">
-            <span className="text-base">{t("reps.modifiers")} <span className="ml-2 font-numeric text-sm text-muted-foreground">{modifiers.length}</span></span>
-          </AccordionTrigger>
-          <AccordionContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t("reps.modifierHint")}</p>
-            <ul>
-              {modifiers.map(name => <OptionRow key={name} label={name} disabled={saving}
-                onSave={value => subjectsService.setPracticeModifiers(id, modifiers.map(modifier => modifier === name ? value : modifier))}
-                onRemove={() => void update(() => subjectsService.setPracticeModifiers(id, modifiers.filter(modifier => modifier !== name)))} />)}
-            </ul>
-            {addingModifier ? <InlineEdit label={t("reps.addModifier")} adding maxLength={120} onCancel={() => setAddingModifier(false)} onSave={async name => {
-              await subjectsService.setPracticeModifiers(id, [...modifiers, name]);
-              setAddingModifier(false);
-            }} /> : <Button variant="outline" className="min-h-12" onClick={() => setAddingModifier(true)}><Plus />{t("reps.addModifier")}</Button>}
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="appearance">
-          <AccordionTrigger className="min-h-[76px] gap-4 text-left hover:no-underline">
-            <span className="flex flex-1 items-center gap-3 text-base">
-              <span
-                className="h-4 w-4 shrink-0 rounded-full"
-                style={{ backgroundColor: dotColor }}
-                aria-hidden
-              />
-              {t("subjects.appearance")}
-            </span>
-          </AccordionTrigger>
-          <AccordionContent className="space-y-4 px-1">
-            <p className="text-sm text-muted-foreground">{t("subjects.colorLabel")}</p>
-            <div className="grid max-w-sm grid-cols-4 gap-3 min-[380px]:grid-cols-5">
-              {COLOR_KEYS.map((color) => {
-                const selected =
-                  !subject.customColor && getSubjectColor(subject.color, subject.type) === color;
-                return (
-                  <button
-                    key={color}
-                    disabled={saving}
-                    onClick={() => void update(() => subjectsService.setColor(id, color))}
-                    className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50",
-                      selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                    )}
-                    style={{ backgroundColor: `hsl(var(--key-${color}))` }}
-                    aria-label={t(`subjects.color.${color}`)}
-                    aria-pressed={selected}
-                  >
-                    {selected && (
-                      <Check className="h-5 w-5 text-white" aria-hidden />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 text-sm">
-              <input
-                type="color"
-                disabled={saving}
-                value={subject.customColor ?? "#a0522d"}
-                onChange={(e) => void update(() => subjectsService.setCustomColor(id, e.target.value))}
-                className="h-12 w-12 cursor-pointer rounded border border-border bg-card p-1"
-              />
-              {t("subjects.customColor")}
-            </label>
-            {subject.customColor && (
-              <Button
-                variant="ghost"
-                disabled={saving}
-                className="min-h-11"
-                onClick={() => void update(() => subjectsService.setCustomColor(id, undefined))}
-              >
-                {t("common.reset")}
-              </Button>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      <div className="border-b border-border">
+        <EditSection label={t("common.name")} title={t("subjects.editSubjectName")} summary={subject.name}>
+          <InlineEdit
+            label={t("subjects.editSubjectName")}
+            value={subject.name}
+            onSave={async (name) => {
+              if (all.some((s) => s.id !== id && s.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
+                throw new Error(t("errors.subjectExists"));
+              await subjectsService.rename(id, name);
+            }}
+          />
+        </EditSection>
+        <EditSection label={`${t("subjects.layers")} · ${layers.length}`} title={t("subjects.layers")}
+          summary={<span className="line-clamp-2">{layers.length ? layers.map(layerLabel).join(", ") : t("subjects.layersHint")}</span>}>
+          <p className="text-sm text-muted-foreground">{t("subjects.layersHelp")}</p>
+          <ul>
+            {layers.map((layer) => (
+              <OptionRow key={layer} label={layerLabel(layer)} disabled={saving}
+                onSave={(name) => subjectsService.renameLayer(id, layer, name)}
+                onRemove={() => void update(() => subjectsService.removeLayer(id, layer))} />
+            ))}
+          </ul>
+          {addingLayer ? (
+            <InlineEdit label={t("subjects.addLayer")} adding onCancel={() => setAddingLayer(false)}
+              onSave={async (name) => { await subjectsService.addLayer(id, name); setAddingLayer(false); }} />
+          ) : (
+            <Button variant="outline" className="min-h-11" onClick={() => setAddingLayer(true)}><Plus aria-hidden />{t("subjects.addLayer")}</Button>
+          )}
+        </EditSection>
+        <EditSection label={`${t("subjects.techniques")} · ${techniques.length}`} title={t("subjects.techniques")}
+          summary={<span className="line-clamp-2">{techniques.length ? techniques.map((tech) => tech.name).join(", ") : t("subjects.techniquesHint")}</span>}>
+          {!techniques.length && <p className="text-sm text-muted-foreground">{t("subjects.techniquesHint")}</p>}
+          <ul>
+            {techniques.map((tech) => (
+              <OptionRow key={tech.id} label={tech.name} disabled={saving}
+                onSave={(name) => subjectsService.renameTechnique(tech.id, name)}
+                onRemove={() => void update(() => subjectsService.removeTechnique(tech.id))} />
+            ))}
+          </ul>
+          {addingTechnique ? (
+            <InlineEdit label={t("subjects.addTechnique")} adding onCancel={() => setAddingTechnique(false)}
+              onSave={async (name) => {
+                if (!techniques.some((tech) => tech.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
+                  await subjectsService.addTechnique(id, name);
+                setAddingTechnique(false);
+              }} />
+          ) : (
+            <Button variant="outline" className="min-h-11" onClick={() => setAddingTechnique(true)}><Plus aria-hidden />{t("subjects.addTechnique")}</Button>
+          )}
+        </EditSection>
+        <EditSection label={`${t("reps.modifiers")} · ${modifiers.length}`} title={t("reps.modifiers")}
+          summary={<span className="line-clamp-2">{modifiers.length ? modifiers.join(", ") : t("reps.modifierHint")}</span>}>
+          <p className="text-sm text-muted-foreground">{t("reps.modifierHint")}</p>
+          <ul>
+            {modifiers.map((name) => <OptionRow key={name} label={name} disabled={saving}
+              onSave={(value) => subjectsService.setPracticeModifiers(id, modifiers.map((modifier) => modifier === name ? value : modifier))}
+              onRemove={() => void update(() => subjectsService.setPracticeModifiers(id, modifiers.filter((modifier) => modifier !== name)))} />)}
+          </ul>
+          {addingModifier ? <InlineEdit label={t("reps.addModifier")} adding maxLength={120} onCancel={() => setAddingModifier(false)} onSave={async (name) => {
+            await subjectsService.setPracticeModifiers(id, [...modifiers, name]);
+            setAddingModifier(false);
+          }} /> : <Button variant="outline" className="min-h-11" onClick={() => setAddingModifier(true)}><Plus />{t("reps.addModifier")}</Button>}
+        </EditSection>
+        <EditSection label={t("subjects.appearance")}
+          summary={<span className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} aria-hidden />{subject.customColor ?? t(`subjects.color.${getSubjectColor(subject.color, subject.type)}`)}</span>}>
+          <p className="text-sm text-muted-foreground">{t("subjects.colorLabel")}</p>
+          <div className="grid max-w-sm grid-cols-4 gap-3 min-[380px]:grid-cols-5">
+            {COLOR_KEYS.map((color) => {
+              const selected = !subject.customColor && getSubjectColor(subject.color, subject.type) === color;
+              return (
+                <button key={color} disabled={saving} onClick={() => void update(() => subjectsService.setColor(id, color))}
+                  className={cn("flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50", selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background")}
+                  style={{ backgroundColor: `hsl(var(--key-${color}))` }} aria-label={t(`subjects.color.${color}`)} aria-pressed={selected}>
+                  {selected && <Check className="h-5 w-5 text-white" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+          <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 text-sm">
+            <input type="color" disabled={saving} value={subject.customColor ?? "#a0522d"}
+              onChange={(e) => void update(() => subjectsService.setCustomColor(id, e.target.value))}
+              className="h-12 w-12 cursor-pointer rounded border border-border bg-card p-1" />
+            {t("subjects.customColor")}
+          </label>
+          {subject.customColor && <Button variant="ghost" disabled={saving} className="min-h-11" onClick={() => void update(() => subjectsService.setCustomColor(id, undefined))}>{t("common.reset")}</Button>}
+        </EditSection>
+      </div>
+      <div className="mt-8 border-b border-border">
+        <RowButton label={t("subjects.deleteSubject")} icon={Trash2} destructive disabled={saving} onClick={() => setConfirmDelete(true)} />
+      </div>
       <AlertDialog
         open={confirmDelete}
         onOpenChange={(open) => {

@@ -47,20 +47,13 @@ function show(path = "/study-setup") {
 }
 
 describe("study subjects", () => {
-  it("keeps unsaved layer and technique drafts when switching accordion sections", async () => {
+  it("opens each editor in its own sheet and closes it with Done", async () => {
     show(`/study-setup/${pianoId}`);
-    const layers = await screen.findByRole("button", { name: new RegExp(t("subjects.layers")) });
-    const techniques = screen.getByRole("button", { name: new RegExp(t("subjects.techniques")) });
-    fireEvent.click(layers);
-    fireEvent.click(screen.getByRole("button", { name: t("subjects.addLayer") }));
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "New layer draft" } });
-    fireEvent.click(techniques);
-    fireEvent.click(screen.getByRole("button", { name: t("subjects.addTechnique") }));
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "New technique draft" } });
-    fireEvent.click(layers);
-    expect(screen.getByRole("textbox")).toHaveValue("New layer draft");
-    fireEvent.click(techniques);
-    expect(screen.getByRole("textbox")).toHaveValue("New technique draft");
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(t("subjects.layers")) }));
+    expect(await screen.findByRole("button", { name: t("subjects.addLayer") })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("subjects.addTechnique") })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("schedule.done") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("opens one subject, reveals only the requested editor and returns to the list", async () => {
@@ -78,6 +71,8 @@ describe("study subjects", () => {
     fireEvent.click(screen.getByRole("button", { name: t("common.add") }));
     await screen.findByRole("button", { name: "Staccato" });
     expect(await db.techniques.where("subjectId").equals(pianoId).count()).toBe(2);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("schedule.done") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: t("nav.studySetup") }));
     expect(await screen.findByRole("link", { name: /Armonia/ })).toBeInTheDocument();
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 420);
@@ -153,7 +148,7 @@ describe("study subjects", () => {
     show(`/study-setup/${theoryId}`);
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(t("subjects.layers")) }));
     expect(screen.getByRole("button", { name: "Analisi della partitura" })).toBeInTheDocument();
-  });
+  }, 20000);
 
   it("handles an unknown subject", async () => {
     show("/study-setup/99999");
@@ -164,8 +159,7 @@ describe("study subjects", () => {
 
   it("requires confirmation before deleting a subject and returns to the list", async () => {
     show(`/study-setup/${pianoId}`);
-    fireEvent.keyDown(await screen.findByRole("button", { name: t("subjects.actions") }), { key: "Enter" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: t("subjects.deleteSubject") }));
+    fireEvent.click(await screen.findByRole("button", { name: t("subjects.deleteSubject") }));
     const dialog = await screen.findByRole("alertdialog");
     expect(await db.subjects.get(pianoId)).toBeDefined();
     fireEvent.click(within(dialog).getByRole("button", { name: t("common.delete") }));

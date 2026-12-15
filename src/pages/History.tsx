@@ -12,7 +12,9 @@ import { formatDate } from "@/lib/date";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { SearchX } from "lucide-react";
+import { ChevronRight, SearchX } from "lucide-react";
+import { rowClass } from "@/components/schedule/EditSection";
+import { cn } from "@/lib/utils";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 
 
@@ -169,14 +171,14 @@ export default function History() {
       ) : pageGroups.length === 0 ? (
         <EmptyState icon={SearchX} title={t("history.noSessionsMatch")} />
       ) : (
-        <Accordion type="multiple" className="border-t border-border">
+        <Accordion type="multiple" className="border-b border-border">
           {pageGroups.map((g) => (
             // Keyed by the group itself, so paging or filtering never opens a different group.
-            <AccordionItem key={g.key} value={g.key} className="border-b border-border">
-              <AccordionTrigger className="py-4 hover:no-underline gap-2">
+            <AccordionItem key={g.key} value={g.key} className="border-b-0 border-t border-border">
+              <AccordionTrigger className="min-h-14 py-3 hover:no-underline gap-3">
                 <div className="flex items-start justify-between gap-2 flex-1 min-w-0 text-left">
                   <div className="min-w-0 flex-1">
-                    <div className="font-serif text-lg break-words flex items-center gap-2 flex-wrap">
+                    <div className="font-serif text-xl leading-snug break-words flex items-center gap-2 flex-wrap">
                       {g.label}
                       {g.subjectIds.map((sid) => {
                         const subj = subjectMap.get(sid) as Subject | undefined;
@@ -194,13 +196,13 @@ export default function History() {
                     </div>
                     {g.sub && <div className="text-xs text-muted-foreground break-words">{g.sub}</div>}
                   </div>
-                  <span className="text-xs text-muted-foreground tabular-nums shrink-0 mt-1">
+                  <span className="font-numeric text-xs text-muted-foreground shrink-0 mt-1.5">
                     {t("history.sessions", { count: g.sessions.length })}
                   </span>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="pb-3">
-                <ul className="pt-2 border-t border-border/60 space-y-1">
+              <AccordionContent className="pb-2">
+                <ul>
                   {(expanded.has(g.key) ? g.sessions : g.sessions.slice(0, 6)).map((s) => {
                     const task = taskOf(s);
                     const subj = s.subjectId != null ? subjectMap.get(s.subjectId) as Subject | undefined : undefined;
@@ -208,7 +210,7 @@ export default function History() {
                       <li key={s.id}>
                         <Link
                           to={`/sessions/${s.id}`}
-                          className="w-full flex items-start gap-2 text-left py-2 px-2 -mx-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/40 active:bg-accent/60 min-h-[44px]"
+                          className={cn(rowClass, "min-h-12 gap-2 py-2 text-muted-foreground")}
                         >
                           <span
                             className="h-2 w-2 rounded-full shrink-0 mt-1.5"
@@ -218,13 +220,14 @@ export default function History() {
                             <span className="text-sm break-words text-foreground">{groupBy === "day" ? task?.title ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</span>
                             {sessionLabel(s.marks) && <span className="text-xs tabular-nums">{sessionLabel(s.marks)}</span>}
                           </div>
+                          <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />
                         </Link>
                       </li>
                     );
                   })}
                   {g.sessions.length > 6 && !expanded.has(g.key) && (
                     <li>
-                      <button type="button" onClick={() => setExpanded((all) => new Set(all).add(g.key))} className="min-h-11 px-2 text-xs font-medium text-primary hover:underline underline-offset-4">
+                      <button type="button" onClick={() => setExpanded((all) => new Set(all).add(g.key))} className="min-h-11 border-t border-border w-full text-left text-xs font-medium text-primary hover:underline underline-offset-4">
                         {t("history.more", { count: g.sessions.length - 6 })}
                       </button>
                     </li>

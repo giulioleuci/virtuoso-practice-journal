@@ -46,7 +46,8 @@ it("retains a failed name edit and exposes settings names and selected states", 
   expect(screen.getByRole("combobox", { name: t("onb.lang") })).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: t("profile.weekStartsOn") })).toBeInTheDocument();
   expect(screen.getByRole("switch", { name: t("profile.reminderEnabled") })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: t("onb.freq.daily") })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(t("profile.reminder")) }));
+  expect(await screen.findByRole("button", { name: t("onb.freq.daily") })).toHaveAttribute("aria-pressed", "true");
 });
 
 it("saves the count-in length", async () => {
