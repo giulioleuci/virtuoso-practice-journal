@@ -84,14 +84,15 @@ it("asks with or without methods only once methods are selected, with no default
   expect(state().find((m) => m.segmentId === 3)).toMatchObject({ methods: ["Dotted"], assisted: true });
 });
 
-it("shows every method as a toggle chip on the card, several at once", () => {
+it("lists the methods as checkboxes in an accordion headed by their count, several at once", () => {
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><Harness2 /></I18nContext.Provider>);
   const card = within(screen.getByRole("region", { name: "Bars 1-8" }));
-  fireEvent.click(card.getByRole("button", { name: "Dotted" }));
-  fireEvent.click(card.getByRole("button", { name: "Hands apart" }));
+  fireEvent.click(card.getByRole("checkbox", { name: "Dotted" }));
+  fireEvent.click(card.getByRole("checkbox", { name: "Hands apart" }));
   expect(state()[0].methods).toEqual(["Dotted", "Hands apart"]);
-  fireEvent.click(card.getByRole("button", { name: "Dotted" }));
-  fireEvent.click(card.getByRole("button", { name: "Hands apart" }));
+  expect(card.getByText("2")).toBeInTheDocument();
+  fireEvent.click(card.getByRole("checkbox", { name: "Dotted" }));
+  fireEvent.click(card.getByRole("checkbox", { name: "Hands apart" }));
   expect(state()[0]).not.toHaveProperty("methods");
   expect(card.queryByRole("group", { name: t("methods.playedAs") })).toBeNull();
 });

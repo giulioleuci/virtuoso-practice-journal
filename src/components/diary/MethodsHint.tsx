@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Layers } from "lucide-react";
 import type { Task } from "@/domain/entities/task";
-import { entryKey, entryLabel, type MethodHint } from "@/domain/logic/plan";
+import { emptyEntry, entryKey, entryLabel, type MethodHint } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ export function MethodsHint({ task, hints, className, onApplied }: { task: Task;
   if (task.done || hidden || !hints?.length) return null;
   const lines = hints.map((hint) => ({ key: entryKey(hint), where: task.plan.length > 1 ? entryLabel(hint, sections ?? []) : undefined, names: hint.methods.join(", ") }));
   const apply = () => run(async () => {
-    const plan = task.plan.map((entry) => {
+    const plan = (task.plan.length ? task.plan : [emptyEntry()]).map((entry) => {
       const hint = hints.find((h) => entryKey(h) === entryKey(entry));
       return hint ? { ...entry, methods: [...new Set([...entry.methods ?? [], ...hint.methods])] } : entry;
     });

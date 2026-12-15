@@ -1460,5 +1460,6 @@
   "methods.hintApplied": "Añadidos a esta actividad y a las siguientes.",
   "methods.hintAppliedRoutine": "Añadidos a esta actividad y a la rutina desde mañana.",
   "methods.lastRuns": "Últimas sesiones",
-  "methods.lastRunsEmpty": "Aún no hay sesiones guardadas de esta sección."
+  "methods.lastRunsEmpty": "Aún no hay sesiones guardadas de esta sección.",
+  "methods.add": "Añadir método"
 }

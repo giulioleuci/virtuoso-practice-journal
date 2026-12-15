@@ -426,3 +426,19 @@ it("asks how it went in one row and keeps mood, focus and the section note optio
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0]).toMatchObject({ confidence: 4, mood: 3, focus: 5, notes: "Left hand uneven" });
 });
+
+it("lists only the planned methods, none ticked, and adds others from the end button", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  await db.delete(); await db.open();
+  await db.subjects.add({ id: 1, name: "Piano", type: "instrument", createdAt: 1, practiceModifiers: ["Dotted", "Slow", "Staccato"] });
+  const task: Task = { ...bareTask, plan: [{ layers: [], techniques: [], methods: ["Dotted"] }] };
+  const finish = vi.fn();
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
+  const row = await screen.findByRole("group", { name: t("methods.title") });
+  expect(within(row).getByRole("button", { name: "Dotted" })).toHaveAttribute("aria-pressed", "false");
+  expect(within(row).queryByRole("button", { name: "Slow" })).toBeNull();
+  fireEvent.click(await within(row).findByRole("button", { name: t("methods.add") }));
+  expect(screen.queryByRole("checkbox", { name: "Dotted" })).toBeNull();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Slow" }));
+  expect(within(row).getByRole("button", { name: "Slow", hidden: true })).toHaveAttribute("aria-pressed", "true");
+});

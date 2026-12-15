@@ -1460,5 +1460,6 @@
   "methods.hintApplied": "Added to this activity and the following ones.",
   "methods.hintAppliedRoutine": "Added to this activity and to the routine from tomorrow on.",
   "methods.lastRuns": "Last sessions",
-  "methods.lastRunsEmpty": "No sessions saved yet for this section."
+  "methods.lastRunsEmpty": "No sessions saved yet for this section.",
+  "methods.add": "Add method"
 }

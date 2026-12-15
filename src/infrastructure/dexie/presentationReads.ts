@@ -1,4 +1,4 @@
-import { addedMethods, latestMarks, planSegmentIds, type MethodHint } from "@/domain/logic/plan";
+import { addedMethods, emptyEntry, latestMarks, planSegmentIds, type MethodHint } from "@/domain/logic/plan";
 import { addDays, dayKey, parseDayKey } from "@/lib/date";
 import { DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW, recentSkips, skipAlert, subtaskSkips, type SkipAlert } from "@/domain/logic/skipAlert";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
@@ -92,7 +92,7 @@ const reads = {
       const plans = new Map(earlier.map((row) => [row.id!, row.plan]));
       const runs = (await db.sessions.where("taskId").anyOf([...plans.keys()]).toArray()).toSorted((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
         .map((session) => ({ plan: plans.get(session.taskId!)!, marks: session.marks }));
-      const hints = task.plan.flatMap((entry) => { const methods = addedMethods(entry, runs); return methods.length ? [{ segmentId: entry.segmentId, with: entry.with, methods }] : []; });
+      const hints = (task.plan.length ? task.plan : [emptyEntry()]).flatMap((entry) => { const methods = addedMethods(entry, runs); return methods.length ? [{ segmentId: entry.segmentId, with: entry.with, methods }] : []; });
       if (hints.length) out[task.id!] = hints;
     }
     return out;

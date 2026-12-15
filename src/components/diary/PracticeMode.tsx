@@ -15,7 +15,7 @@ import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
 import { SkipBadge, SkipMark } from "./SkipBadge";
 import { worstSkip } from "@/domain/logic/skipAlert";
-import { alignMarks, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder, withRepetitionMethods } from "@/domain/logic/plan";
+import { alignMarks, entryFor, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder, withRepetitionMethods } from "@/domain/logic/plan";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "@/lib/constants";
 import { toast } from "sonner";
@@ -79,12 +79,13 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 
 
   // One mark per section: the metronome shows and edits the tempo of the current one.
-  const unseeded = (plan: Task["plan"]) => marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined }));
+  // Planned methods are offered, not ticked: the ones used are the ones the user picks.
+  const unseeded = (plan: Task["plan"]) => marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined, methods: undefined }));
   const { draft, update, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: unseeded(task.plan), notes: "", clips: [], needHelp: false, helpText: "" });
   const [order, setOrder] = useState(() => scheduledSubtaskOrder(task));
   const arrange = (by: SubtaskOrder) => {
     // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
-    const entries = draft.marks.length ? alignMarks(task.plan, draft.marks, unseeded(task.plan)) : marksFromPlan(task.plan);
+    const entries = draft.marks.length ? alignMarks(task.plan, draft.marks, unseeded(task.plan)) : unseeded(task.plan);
     if (by === "custom") {
       const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
       return entries.toSorted((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
@@ -320,7 +321,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         )}
 
         {skipOf(mark) && <div className={cn(marks.length > 1 && "max-[699px]:hidden")}><SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} /></div>}
-        <MethodChips compact key={entryKey(mark)} options={subject?.practiceModifiers} methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
+        <MethodChips compact key={entryKey(mark)} options={subject?.practiceModifiers} planned={entryFor(task.plan, mark)?.methods} methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
 
         <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
         <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft max-[699px]:gap-1.5 min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>

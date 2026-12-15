@@ -1460,5 +1460,6 @@
   "methods.hintApplied": "Zu dieser Aktivität und den folgenden hinzugefügt.",
   "methods.hintAppliedRoutine": "Zu dieser Aktivität und ab morgen zur Routine hinzugefügt.",
   "methods.lastRuns": "Letzte Sitzungen",
-  "methods.lastRunsEmpty": "Noch keine gespeicherten Sitzungen für diesen Abschnitt."
+  "methods.lastRunsEmpty": "Noch keine gespeicherten Sitzungen für diesen Abschnitt.",
+  "methods.add": "Methode hinzufügen"
 }

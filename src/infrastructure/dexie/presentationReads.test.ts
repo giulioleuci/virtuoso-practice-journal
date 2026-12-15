@@ -114,6 +114,13 @@ describe("dexie presentation reads", () => {
         { segmentId: 1, with: undefined, methods: ["Accents"] }, { segmentId: 2, with: undefined, methods: ["Staccato"] },
       ]);
     });
+    it("offers methods for a task with no planned section", async () => {
+      const base = { subjectId: 1, title: "Free", plan: [], createdAt: 1 };
+      const rootId = await db.tasks.add({ ...base, date: "2026-12-12", done: true, recurrence: { kind: "interval", startDate: "2026-12-12", everyDays: 1 } } as never) as number;
+      const todayId = await db.tasks.add({ ...base, date: "2026-12-13", done: false, recurrenceTaskId: rootId } as never) as number;
+      await db.sessions.add({ taskId: rootId, date: "2026-12-12", createdAt: 1, marks: [{ layers: [], techniques: [], methods: ["Dotted"] }] } as never);
+      expect((await presentationReads.read("tasks.methodHints", ["2026-12-13"]))[todayId]).toEqual([{ segmentId: undefined, with: undefined, methods: ["Dotted"] }]);
+    });
     it("lets a run of skips lapse after its own days, 60 by default", async () => {
       expect(await series({ "2026-10-01": false, "2026-12-13": false })).toBeUndefined();
       await db.tasks.clear();

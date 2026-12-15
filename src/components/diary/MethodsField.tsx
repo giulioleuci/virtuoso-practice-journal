@@ -1,6 +1,10 @@
 import { useMemo } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronRight, Plus } from "lucide-react";
 import type { SegmentMark } from "@/domain/entities/common";
+import { usePagination } from "@/hooks/usePagination";
+import { Pager } from "@/components/shared/Pager";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollList } from "@/components/shared/ScrollList";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -13,29 +17,67 @@ const useAllMethods = (options: string[], methods: string[]) =>
   useMemo(() => [...options, ...methods.filter((m) => !options.some((o) => o.toLowerCase() === m.toLowerCase()))], [options, methods]);
 const patchFor = (next: string[], assisted?: boolean): Patch => ({ methods: next.length ? next : undefined, assisted: next.length ? assisted : undefined });
 
-/** Every method as a toggle chip, in plain view: tap one when you start using it, tap again to drop it. Several can be on at once.
- *  `compact` (practice mode, where height is scarce): small chips on one row that scrolls sideways. */
-export function MethodChips({ options = [], methods = [], assisted, compact = false, onChange }: Props & { compact?: boolean }) {
+/** Every method as a toggle: tap one when you start using it, tap again to drop it. Several can be on at once.
+ *  `compact` (practice mode, where height is scarce): one row that scrolls sideways with only the `planned` methods and those picked, ending in a button that picks more from `options`.
+ *  Otherwise (session log): a collapsed accordion headed by the count in use, with checkboxes five to a page. */
+export function MethodChips({ options = [], methods = [], assisted, compact = false, planned = [], onChange }: Props & { compact?: boolean; planned?: string[] }) {
   const { t } = useI18n();
   const all = useAllMethods(options, methods);
-  if (!all.length) return null;
+  const pager = usePagination(all, 5);
+  const more = options.filter((name) => !planned.includes(name));
+  const shown = compact ? [...planned, ...methods.filter((name) => !planned.includes(name))] : all;
+  if (compact ? !shown.length && !more.length : !all.length) return null;
   const toggle = (name: string) => onChange(patchFor(methods.includes(name) ? methods.filter((x) => x !== name) : [...methods, name], assisted));
+  if (!compact) return (
+    <details className="group/methods min-w-0 border-t border-border">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <span>{t("methods.title")}{methods.length > 0 && <span className="ml-2 font-numeric text-muted-foreground">{methods.length}</span>}</span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-open/methods:rotate-90" aria-hidden />
+      </summary>
+      <fieldset className="min-w-0">
+        <legend className="sr-only">{t("methods.title")}</legend>
+        {pager.pageItems.map((name) => (
+          <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm [overflow-wrap:anywhere]">
+            <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={methods.includes(name)} onChange={() => toggle(name)} />
+            {name}
+          </label>
+        ))}
+        <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} className="pt-1" />
+      </fieldset>
+    </details>
+  );
   return (
-    <div role="group" aria-label={t("methods.title")} className={compact ? "flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "space-y-1.5 pt-2"}>
-      <p className={cn("text-xs font-medium", compact && "shrink-0")}>{t("methods.title")}</p>
-      <div className={compact ? "contents" : "flex flex-wrap gap-2"}>
-        {all.map((name) => {
-          const on = methods.includes(name);
-          return (
-            <button key={name} type="button" aria-pressed={on} onClick={() => toggle(name)}
-              className={cn("inline-flex items-center gap-1 rounded-full border font-medium transition-colors",
-                compact ? "h-8 shrink-0 whitespace-nowrap px-3 text-xs" : "min-h-11 max-w-full gap-1.5 px-3.5 text-left text-sm max-[699px]:min-h-12",
-                on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/40")}>
-              {on && <Check className={cn("shrink-0", compact ? "h-3.5 w-3.5" : "h-4 w-4")} aria-hidden />}<span className={cn(!compact && "min-w-0 break-words")}>{name}</span>
+    <div role="group" aria-label={t("methods.title")} className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <p className="shrink-0 text-xs font-medium">{t("methods.title")}</p>
+      {shown.map((name) => {
+        const on = methods.includes(name);
+        return (
+          <button key={name} type="button" aria-pressed={on} onClick={() => toggle(name)}
+            className={cn("inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors",
+              on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/40")}>
+            {on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}<span>{name}</span>
+          </button>
+        );
+      })}
+      {!!more.length && (
+        <Popover modal>
+          <PopoverTrigger asChild>
+            <button type="button" className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-border px-3 text-xs font-medium text-muted-foreground hover:bg-secondary/40">
+              <Plus className="h-3.5 w-3.5" aria-hidden />{t("methods.add")}
             </button>
-          );
-        })}
-      </div>
+          </PopoverTrigger>
+          <PopoverContent align="end" aria-label={t("methods.title")} className="w-[min(24rem,calc(100vw-2rem))] p-1">
+            <ScrollList>
+              {more.map((name) => (
+                <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 px-2 py-2 text-sm [overflow-wrap:anywhere]">
+                  <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={methods.includes(name)} onChange={() => toggle(name)} />
+                  {name}
+                </label>
+              ))}
+            </ScrollList>
+          </PopoverContent>
+        </Popover>
+      )}
     </div>
   );
 }
