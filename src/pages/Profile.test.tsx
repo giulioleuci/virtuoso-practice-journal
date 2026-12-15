@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 /* eslint-disable no-restricted-imports -- Settings integration exercises real persistence. */
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -15,7 +16,7 @@ beforeEach(async () => {
   await db.profile.add({ id: "me", name: "Musician", lang: "en", reminderTime: "18:00", reminderFreq: "daily", reminderDays: [1], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, introSeen: true, createdAt: 1 });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-const show = () => render(<I18nProvider><Profile /></I18nProvider>);
+const show = () => render(<MemoryRouter><I18nProvider><Profile /></I18nProvider></MemoryRouter>);
 
 it("requires replacement confirmation before selecting a backup and reports import failure", async () => {
   const run = vi.spyOn(applicationCommands.backups.import, "execute").mockRejectedValueOnce(new Error("Unsupported backup version: 3"));

@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        serif: ['Note', '"Cormorant Garamond"', 'Georgia', 'serif'],
-        sans: ['Note', 'Atkinson Hyperlegible Next', 'system-ui', 'sans-serif'],
-        numeric: ['Note', 'Manrope', 'Atkinson Hyperlegible Next', 'system-ui', 'sans-serif'],
+        serif: ['Note', 'Rhythm', '"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['Note', 'Rhythm', 'Atkinson Hyperlegible Next', 'system-ui', 'sans-serif'],
+        numeric: ['Note', 'Rhythm', 'Manrope', 'Atkinson Hyperlegible Next', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

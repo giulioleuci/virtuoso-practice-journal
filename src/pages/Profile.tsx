@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { profileService } from "@/lib/services";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { ensureNotificationPermission, isNative } from "@/lib/platform";
@@ -403,6 +404,7 @@ export default function Profile() {
       
         <section id="settings-practice" className="scroll-mt-6 space-y-3 ">
           <h2 className="font-serif text-2xl font-semibold ">{t("profile.settings")}</h2>
+          <Button asChild variant="outline" className="h-auto w-full justify-start py-3 text-left"><Link to="/rhythms"><span><span className="block font-medium">{t("rhythms.open")}</span><span className="block text-xs font-normal text-muted-foreground">{t("rhythms.openHint")}</span></span></Link></Button>
             <Row label={t("profile.lateRecovery")}>
               <input
                 aria-label={t("profile.lateRecovery")}
