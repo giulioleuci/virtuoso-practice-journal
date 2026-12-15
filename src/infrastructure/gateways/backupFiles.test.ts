@@ -4,7 +4,7 @@ import { backupFiles } from "./backupFiles";
 vi.mock("@capacitor/filesystem", () => ({ Filesystem: { writeFile: () => Promise.reject(new Error("no native filesystem")) } }));
 
 describe("backupFiles", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it("downloads backup content through a temporary object URL", async () => {
     const createObjectURL = vi.fn(() => "blob:backup");
@@ -12,11 +12,14 @@ describe("backupFiles", () => {
     Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true });
     Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    vi.useFakeTimers();
 
     await backupFiles.save("backup.json", "{\"version\":2}");
 
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(10_000);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:backup");
   });
 
