@@ -31,4 +31,5 @@ dist-ssr
 
 # Personal exports
 BU.json
+bu.json
 virtuoso-backup-*.json
