@@ -163,7 +163,7 @@ function SubjectGroup({
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-serif text-xl leading-snug">{subject.name}</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {t("subjects.layers")}: <span className="font-numeric">{getSubjectLayers(subject).length}</span> · {t("subjects.techniques")}: <span className="font-numeric">{techniques.filter((tech) => tech.subjectId === subject.id).length}</span>
+                  {t("subjects.layers")}: <span className="font-numeric">{getSubjectLayers(subject).length}</span> · {t("subjects.techniques")}: <span className="font-numeric">{techniques.filter((tech) => tech.subjectId === subject.id).length}</span> · {t("reps.modifiers")}: <span className="font-numeric">{subject.practiceModifiers?.length ?? 0}</span>
                 </span>
               </span>
               <RowTail icon={ChevronRight} />
