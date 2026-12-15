@@ -643,7 +643,7 @@
   "drilldown.openSegmentSessions": "Einheiten zu {{label}} öffnen",
   "drilldown.openSession": "Einheit vom {{date}} öffnen",
   "print.title": "Übungsübersicht",
-  "print.print": "Drucken / Als PDF speichern",
+  "print.print": "Drucken",
   "print.sessions": "Einheiten",
   "print.practiceDays": "Übungstage",
   "print.pieces": "Bearbeitete Stücke",
