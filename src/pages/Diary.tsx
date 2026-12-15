@@ -6,7 +6,7 @@ import type { Task } from "@/domain/entities/task";
 import type { Profile } from "@/domain/entities/profile";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
-import { entryFor, latestMarks } from "@/domain/logic/plan";
+import { covers, latestMarks, members } from "@/domain/logic/plan";
 import type { NoteVal, SegmentMark, Tempo } from "@/domain/entities/common";
 import { meanConfidence, tempoAttainment } from "@/domain/logic/sessionMetrics";
 import { tasksService, sessionsService } from "@/lib/services";
@@ -179,7 +179,8 @@ export default function Diary() {
   // measured against the section's goal tempo, else the material's, else the target saved with the result.
   const progressOf = (task: Task) => {
     const history = (allSessions ?? []).filter((s) => (task.itemId !== undefined ? s.itemId === task.itemId : s.taskId === task.id));
-    const inPlan = (m: SegmentMark) => !task.plan.length || !!entryFor(task.plan, m);
+    // A whole-piece entry covers every section; a group covers each of its members.
+    const inPlan = (m: SegmentMark) => !task.plan.length || task.plan.some((e) => !members(e).length || members(m).some((id) => covers(e, id)));
     const item = libraryItems?.find((i) => i.id === task.itemId);
     const goalOf = (g?: { targetBpm?: number; noteVal?: NoteVal }): Tempo | undefined => g?.targetBpm !== undefined && g.noteVal !== undefined ? { bpm: g.targetBpm, noteVal: g.noteVal } : undefined;
     const goal = (m: SegmentMark) => goalOf(allSegments?.find((x) => x.id === m.segmentId)) ?? goalOf(item);
