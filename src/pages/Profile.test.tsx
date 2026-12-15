@@ -56,3 +56,12 @@ it("saves the count-in length", async () => {
   fireEvent.keyDown(screen.getByRole("option", { name: "2 bars" }), { key: "Enter" });
   await waitFor(async () => expect((await db.profile.get("me"))?.metronomeCountIn).toBe(2));
 });
+
+it("lets a day count be emptied and retyped", async () => {
+  show();
+  const input = await screen.findByRole("spinbutton", { name: t("profile.lateRecovery") });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(input).toHaveValue(null);
+  fireEvent.change(input, { target: { value: "5" } });
+  await waitFor(async () => expect((await db.profile.get("me"))?.lateRecoveryDays).toBe(5));
+});

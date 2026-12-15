@@ -263,8 +263,7 @@ export default function Profile() {
           {profile.missedAlertEnabled === true && (
             <label className="flex items-center justify-between gap-3 text-sm">
               {t("alerts.missedAfter")}
-              <input aria-label={t("alerts.missedAfter")} type="number" min={1} max={30} value={profile.missedAlertAfter ?? DEFAULT_MISSED_AFTER}
-                onChange={(e) => { if (e.target.value && e.target.validity.valid) void update({ missedAlertAfter: Number(e.target.value) }); }} className={numberInput} />
+              <NumberField label={t("alerts.missedAfter")} min={1} max={30} value={profile.missedAlertAfter ?? DEFAULT_MISSED_AFTER} onCommit={(v) => update({ missedAlertAfter: v })} className={numberInput} />
             </label>
           )}
           {(profile.recurringAlertEnabled === true || profile.missedAlertEnabled === true) && (
@@ -283,12 +282,10 @@ export default function Profile() {
           <RowTail icon={ChevronRight} />
         </Link>
         <SettingRow label={t("profile.lateRecovery")}>
-          <input aria-label={t("profile.lateRecovery")} type="number" min={0} max={14} value={profile.lateRecoveryDays}
-            onChange={(e) => { if (e.target.value && e.target.validity.valid) void update({ lateRecoveryDays: Number(e.target.value) }); }} className={numberInput} />
+          <NumberField label={t("profile.lateRecovery")} min={0} max={14} value={profile.lateRecoveryDays} onCommit={(v) => update({ lateRecoveryDays: v })} className={numberInput} />
         </SettingRow>
         <SettingRow label={t("profile.carryover")}>
-          <input aria-label={t("profile.carryover")} type="number" min={0} max={14} value={profile.carryoverDays ?? 2}
-            onChange={(e) => { if (e.target.value && e.target.validity.valid) void update({ carryoverDays: Number(e.target.value) }); }} className={numberInput} />
+          <NumberField label={t("profile.carryover")} min={0} max={14} value={profile.carryoverDays ?? 2} onCommit={(v) => update({ carryoverDays: v })} className={numberInput} />
         </SettingRow>
         <EditSection label={t("skip.title")} summary={<span className="tabular-nums">{(profile.skipLevels ?? DEFAULT_SKIP_LEVELS).join(" · ")}</span>}>
           <SkipLevelsFields value={{ skipLevels: profile.skipLevels ?? DEFAULT_SKIP_LEVELS, skipWindow: profile.skipWindow ?? DEFAULT_SKIP_WINDOW, skipRunDays: profile.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS }} onChange={(value) => void update(value)} fallback={{ skipLevels: DEFAULT_SKIP_LEVELS, skipWindow: DEFAULT_SKIP_WINDOW, skipRunDays: DEFAULT_SKIP_RUN_DAYS }} />
@@ -418,5 +415,16 @@ export default function Profile() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** Number setting that can be emptied while typing: the draft commits once valid and snaps back to the saved value on blur. */
+function NumberField({ label, value, min, max, onCommit, className }: { label: string; value: number; min: number; max: number; onCommit: (value: number) => unknown; className?: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input aria-label={label} type="number" inputMode="numeric" min={min} max={max} className={className}
+      value={draft ?? value}
+      onChange={(e) => { setDraft(e.target.value); if (e.target.value && e.target.validity.valid) void onCommit(Number(e.target.value)); }}
+      onBlur={() => setDraft(null)} />
   );
 }
