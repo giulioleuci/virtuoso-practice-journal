@@ -9,6 +9,7 @@
   font-family: "Rhythm";
   src: url("/fonts/MusicalRhythms.woff2") format("woff2");
   unicode-range: U+E000-E0FF;
+  size-adjust: 150%; /* heads enlarged in the font itself (x1.25, stems shortened); 150% makes the cells read as large as the text */
   font-display: block;
 }
 @font-face {
