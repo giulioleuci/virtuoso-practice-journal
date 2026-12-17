@@ -101,7 +101,7 @@ export default function History() {
           place(`t:${s.taskId ?? `s${s.id}`}`, task?.title ?? s.snapshot?.taskTitle ?? t("history.untitled"), itemTitle ?? collection?.name);
           break;
         case "day":
-          place(`d:${s.date}`, formatDate(s.date, lang, "long"));
+          place(`d:${s.date}`, formatDate(s.date, lang, "weekdayMedium"));
           break;
         case "item":
           if (collection) place(`c:${collection.id}`, collection.name, t("history.collection"));

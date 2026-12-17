@@ -87,6 +87,7 @@ export type DateStyle =
   | "medium"       // 26 mag 2026 · May 26, 2026
   | "long"         // martedì 26 maggio 2026 · Tuesday, May 26, 2026
   | "weekdayShort" // mar 26 mag · Tue, May 26
+  | "weekdayMedium" // Tue, May 26, 2026
   | "dayMonth";    // 26 mag · May 26
 
 const STYLE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
@@ -94,6 +95,7 @@ const STYLE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   medium:       { day: "numeric", month: "short", year: "numeric" },
   long:         { weekday: "long", day: "numeric", month: "long", year: "numeric" },
   weekdayShort: { weekday: "short", day: "numeric", month: "short" },
+  weekdayMedium: { weekday: "short", day: "numeric", month: "short", year: "numeric" },
   dayMonth:     { day: "2-digit", month: "short" },
 };
 

@@ -257,7 +257,6 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
             <Input
               aria-label={t("common.title")}
               aria-invalid={!title.trim()}
-              aria-describedby={!title.trim() ? "library-title-error" : undefined}
               maxLength={140}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -265,7 +264,6 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
               className="bg-card text-lg h-12"
               autoFocus
             />
-            {!title.trim() && <p id="library-title-error" className="text-xs text-muted-foreground">{t("errors.titleRequired")}</p>}
           </div>
 
           <details className="space-y-3">
