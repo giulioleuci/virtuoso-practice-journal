@@ -37,7 +37,7 @@ export function MarksEditor({ marks, onChange, sections, seed = emptyEntry, laye
   const setStudied = (segmentId: number, on: boolean) => onChange(on ? [...marks, seed(segmentId)] : marks.filter((m) => m.segmentId !== segmentId));
   const applyToOthers = (from: SegmentMark) => {
     const before = marks;
-    onChange(marks.map((m) => (m === from ? m : { ...m, mood: from.mood, focus: from.focus, confidence: from.confidence })));
+    onChange(marks.map((m) => (m === from ? m : { ...m, mood: from.mood, focus: from.focus, relaxation: from.relaxation, confidence: from.confidence })));
     toast(t("rating.applied"), { action: { label: t("common.undo"), onClick: () => onChange(before) } });
   };
 

@@ -25,7 +25,7 @@ export function RoutineAdvancedEditor({ d }: { d: RoutineDraft }) {
         <label className={row}>
           {t("studyRoutine.adaptivity")}
           <Select value={d.adaptivity} onValueChange={(value) => d.setAdaptivity(value as Adaptivity)}><SelectTrigger className={cn(nativeSelect, control)}><SelectValue>{t(`studyRoutine.adaptivity${name(d.adaptivity)}`)}</SelectValue></SelectTrigger><SelectContent>
-            {(["uniform", "balanced", "aggressive"] as const).map((l) => (
+            {(["uniform", "balanced", "aggressive", "obsessive"] as const).map((l) => (
               <SelectItem key={l} value={l} className="py-2">
                 <span className="grid gap-0.5"><span className="font-medium">{t(`studyRoutine.adaptivity${name(l)}`)}</span><span className="text-xs text-muted-foreground">{t(`studyRoutine.adaptivity${name(l)}Desc`)}</span></span>
               </SelectItem>

@@ -14,6 +14,8 @@ export interface ProgressWeek {
   mood: number | null;
   /** Average focus 1..5, session means first (null if none rated). */
   focus: number | null;
+  /** Average relaxation 1..5, session means first (null if none rated). */
+  relaxation: number | null;
   /** Distinct days with at least one session (0..7). */
   activeDays: number;
   /** Percentage of BPM-tracked sessions reaching their target (null if none). */
@@ -49,7 +51,7 @@ export function weeklyProgress(
     d.setUTCDate(d.getUTCDate() - 7 * i);
     keys.push(d.toISOString().slice(0, 10));
   }
-  const acc = new Map(keys.map((k) => [k, { bpm: null as number | null, confidence: [] as number[], mood: [] as number[], focus: [] as number[], days: new Set<string>(), hit: 0, tracked: 0 }]));
+  const acc = new Map(keys.map((k) => [k, { bpm: null as number | null, confidence: [] as number[], mood: [] as number[], focus: [] as number[], relaxation: [] as number[], days: new Set<string>(), hit: 0, tracked: 0 }]));
   for (const s of sessions) {
     const task = s.taskId === undefined ? undefined : taskById.get(s.taskId);
     if (f.subjectId != null && s.subjectId !== f.subjectId) continue;
@@ -81,6 +83,7 @@ export function weeklyProgress(
       confidence: avg(a.confidence),
       mood: avg(a.mood),
       focus: avg(a.focus),
+      relaxation: avg(a.relaxation),
       activeDays: a.days.size,
       goalRate: a.tracked ? Math.round((a.hit / a.tracked) * 100) : null,
     };

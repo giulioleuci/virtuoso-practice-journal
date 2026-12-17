@@ -210,6 +210,13 @@ describe("adaptive weighting", () => {
     const aggressiveRatio = adaptiveWeight(weak, "aggressive", "2026-05-18") / adaptiveWeight(strong, "aggressive", "2026-05-18");
     expect(aggressiveRatio).toBeGreaterThan(balancedRatio);
   });
+
+  it("favours the weak parts even more in obsessive mode", () => {
+    const weak = { confidence: 1, lastPracticed: "2026-05-18", sessions: 2 };
+    const strong = { confidence: 5, lastPracticed: "2026-05-18", sessions: 2 };
+    const ratio = (level: "aggressive" | "obsessive") => adaptiveWeight(weak, level, "2026-05-18") / adaptiveWeight(strong, level, "2026-05-18");
+    expect(ratio("obsessive")).toBeGreaterThan(ratio("aggressive"));
+  });
 });
 
 describe("deterministic preview", () => {

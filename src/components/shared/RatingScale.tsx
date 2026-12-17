@@ -1,11 +1,11 @@
-import { Star, X } from "lucide-react";
+import { Star, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Five stars for one 1-5 rating. The meaning of the chosen star (or the scale, before any choice) is spelled out,
+ * Five symbols (stars, or hearts for relaxation) for one 1-5 rating. The meaning of the chosen star (or the scale, before any choice) is spelled out,
  * so state never relies on colour. A visible button clears the choice, for a slip of the finger or a change of mind.
  */
-export function RatingScale({ label, name = label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false }: {
+export function RatingScale({ label, name = label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false, icon: Icon = Star, tone = "text-key-gold" }: {
   label: string;
   /** Accessible name of the scale when the visible question is worded differently. */
   name?: string;
@@ -20,8 +20,11 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
   clearLabel: string;
   required?: boolean;
   showError?: boolean;
-  /** One row: the question, the stars and a clear button, no scale text. */
+  /** One row: the question, the symbols and a clear button, no scale text. */
   compact?: boolean;
+  icon?: LucideIcon;
+  /** Text colour of the filled symbols. */
+  tone?: string;
 }) {
   if (compact) return (
     <div role="group" aria-label={name} aria-invalid={required && showError && value === undefined || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
@@ -31,13 +34,13 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
           const n = i + 1;
           return (
             <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-              className={cn("grid h-11 w-8 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
-              <Star className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
+              className={cn("grid h-9 w-8 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? tone : "text-muted-foreground")}>
+              <Icon className={cn("h-5 w-5", value !== undefined && n <= value && "fill-current")} aria-hidden />
             </button>
           );
         })}
         <button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
-          className={cn("grid h-11 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
+          className={cn("grid h-9 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
@@ -52,8 +55,8 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
           const n = i + 1;
           return (
             <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-              className={cn("grid h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px] place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? "text-key-gold" : "text-muted-foreground")}>
-              <Star className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
+              className={cn("grid h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px] place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? tone : "text-muted-foreground")}>
+              <Icon className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
             </button>
           );
         })}

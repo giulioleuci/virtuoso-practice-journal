@@ -54,7 +54,6 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
   return (
     <section className="space-y-4">
       <FilterPanel lead={<div className="space-y-1">
-        <h3 className="font-serif text-2xl text-foreground">{t("progress.title")}</h3>
         <p className="text-sm">{t("progress.subtitle")}</p>
       </div>} filters={[
         ...(subjectId != null ? [{ key: "subject", label: `${t("common.subject")}: ${subjects?.find(s => s.id === subjectId)?.name ?? subjectId}`, onRemove: () => pickSubject(undefined) }] : []),
@@ -75,6 +74,7 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
       <ChartCard title={t("progress.confidence")} data={data} dataKey="confidence" kind="line" domain={[1, 5]} />
       <ChartCard title={t("progress.mood")} data={data} dataKey="mood" kind="line" domain={[1, 5]} />
       <ChartCard title={t("progress.focus")} data={data} dataKey="focus" kind="line" domain={[1, 5]} />
+      <ChartCard title={t("progress.relaxation")} data={data} dataKey="relaxation" kind="line" domain={[1, 5]} />
       <p className="text-xs italic text-muted-foreground">{t("progress.contextHint")}</p>
       <ChartCard title={t("progress.consistency")} data={data} dataKey="activeDays" kind="bar" domain={[0, 7]} />
       <ChartCard title={t("progress.goals")} data={data} dataKey="goalRate" kind="line" domain={[0, 100]} unit="%" />
@@ -98,7 +98,7 @@ function ChartCard({ title, data, dataKey, kind, domain, unit }: { title: string
     <div className="space-y-2 border-t border-border pt-4">
       <div className="flex items-baseline justify-between">
         <div className="text-xs uppercase tracking-wider text-muted-foreground">{title}</div>
-        <div className="font-serif text-xl tabular-nums">{latest != null ? `${latest}${unit ?? ""}` : "—"}</div>
+        <div className="font-numeric text-lg">{latest != null ? `${Math.round(latest * 10) / 10}${unit ?? ""}` : "—"}</div>
       </div>
       {values.length === 0 ? (
         <p className="text-xs text-muted-foreground italic py-6 text-center">{t("progress.noData")}</p>

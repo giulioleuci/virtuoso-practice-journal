@@ -33,7 +33,7 @@ export const routineFileSchema = z.object({
     weeksAhead: z.number().int().min(1).max(52),
     repetitionCap: z.number().int().min(1).max(50),
     subtaskOrder: subtaskOrderSchema.optional(),
-    adaptivity: z.enum(["uniform", "balanced", "aggressive"]).optional(),
+    adaptivity: z.enum(["uniform", "balanced", "aggressive", "obsessive"]).optional(),
     avoidBackToBack: z.boolean().optional(),
   }),
 });

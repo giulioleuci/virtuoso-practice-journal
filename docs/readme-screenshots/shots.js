@@ -50,7 +50,9 @@ async (page) => {
   const dlg = page.getByRole("dialog");
   await dlg.locator("[role=status]", { hasText: "Last time" }).getByRole("button", { name: "Ignore" }).click();
   await page.evaluate(() => document.activeElement?.blur()); await shot("practice");
-  await dlg.locator("button[aria-pressed]", { hasText: "Hands apart" }).click();
+  await dlg.getByRole("button", { name: /Add method/ }).click();
+  await page.getByRole("checkbox", { name: "Hands apart" }).check();
+  await page.keyboard.press("Escape");
   await dlg.getByRole("tab", { name: /Outcome/ }).click();
   await dlg.getByRole("button", { name: "With methods" }).click();
   await dlg.getByRole("button", { name: "3 — Fairly secure" }).click();

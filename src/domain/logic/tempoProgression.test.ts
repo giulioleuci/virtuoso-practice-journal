@@ -111,3 +111,11 @@ it("starts merged sections and the whole piece from their sections' slowest temp
   expect(inheritedStart({ itemId: 9, layers: [], techniques: [] }, history)?.mark).toMatchObject({ segmentId: undefined, bpm: 80, confidence: 3 });
   expect(inheritedStart({ ...context, segmentId: 5 }, history)).toBeUndefined();
 });
+it("counts a result as a success only when it is relaxed enough, if the rule asks for relaxation", () => {
+  const relaxed = (id: number, relaxation?: number) => { const o = observation(id); o.mark.relaxation = relaxation; return o; };
+  const strict = { ...rule, minRelaxation: 4 };
+  expect(evaluate([1,2,3].map(i => relaxed(i, 5)), strict).suggestion?.direction).toBe("increase");
+  expect(evaluate([relaxed(1, 5), relaxed(2, 3), relaxed(3)], strict).trailingFailures).toBe(2);
+  expect(evaluate([1,2,3].map(i => relaxed(i, 1))).suggestion?.direction).toBe("increase");
+  expect(tempoRuleSchema.safeParse({ ...strict, minRelaxation: 6 }).success).toBe(false);
+});

@@ -18,6 +18,7 @@ export function MarkResult({ mark: m, lead, children }: { mark: SegmentMark; lea
         {m.click && m.click !== "all" && <span className="text-xs text-muted-foreground">{t(`click.${m.click}`)}</span>}
         {m.mood != null && <span className="text-xs tabular-nums text-muted-foreground">{t("rating.mood")} {m.mood}</span>}
         {m.focus != null && <span className="text-xs tabular-nums text-muted-foreground">{t("rating.focus")} {m.focus}</span>}
+        {m.relaxation != null && <span className="text-xs tabular-nums text-muted-foreground">{t("rating.relaxation")} {m.relaxation}</span>}
         {m.confidence != null && <span className="text-xs tabular-nums text-muted-foreground">{confidenceLabel(m.confidence)}</span>}
       </div>
       {children}

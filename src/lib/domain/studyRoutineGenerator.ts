@@ -30,7 +30,7 @@ export interface ResolvedPoolItem {
 }
 
 /** How strongly the draw is skewed towards entries that need more practice. */
-export type Adaptivity = "uniform" | "balanced" | "aggressive";
+export type Adaptivity = "uniform" | "balanced" | "aggressive" | "obsessive";
 
 /** Days without practice after which an entry counts as fully "stale". */
 const STALE_DAYS = 14;
@@ -88,7 +88,7 @@ export function adaptiveWeight(
   const days = stat?.lastPracticed ? daysBetween(stat.lastPracticed, todayKey) : STALE_DAYS;
   const recency = Math.min(days / STALE_DAYS, 1) * 2;
   const raw = base + recency + MAX_TEMPO_WEIGHT * (stat?.tempoShortfall ?? 0);
-  return adaptivity === "aggressive" ? raw * raw : raw;
+  return adaptivity === "obsessive" ? raw ** 4 : adaptivity === "aggressive" ? raw * raw : raw;
 }
 
 /** Build the weight map a draw uses, from practice stats. */

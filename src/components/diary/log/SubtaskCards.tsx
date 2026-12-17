@@ -37,7 +37,7 @@ export function SubtaskCards({ marks, onChange, sections, seed = emptyEntry, lay
   const setStudied = (segmentId: number, on: boolean) => onChange(on ? [...marks, seed(segmentId)] : marks.filter((m) => m.segmentId !== segmentId));
   const applyToOthers = (from: SegmentMark) => {
     const before = marks;
-    onChange(marks.map((m) => (m === from ? m : { ...m, mood: from.mood, focus: from.focus, confidence: from.confidence })));
+    onChange(marks.map((m) => (m === from ? m : { ...m, mood: from.mood, focus: from.focus, relaxation: from.relaxation, confidence: from.confidence })));
     toast(t("rating.applied"), { action: { label: t("common.undo"), onClick: () => onChange(before) } });
   };
   const studied = rows.filter(({ id }) => marks.some((m) => m.segmentId === id)).length;
@@ -53,6 +53,7 @@ export function SubtaskCards({ marks, onChange, sections, seed = emptyEntry, lay
           const more = m ? [
             m.mood !== undefined && `${t("rating.mood")} ${m.mood}`,
             m.focus !== undefined && `${t("rating.focus")} ${m.focus}`,
+            m.relaxation !== undefined && `${t("rating.relaxation")} ${m.relaxation}`,
             m.layers.length > 0 && m.layers.map((l) => layerOptions.find((o) => o.value === l)?.label ?? l).join(", "),
             m.techniques.length > 0 && m.techniques.map((x) => techniqueOptions.find((o) => o.value === x)?.label).filter(Boolean).join(", "),
             (m.repetitions?.length ?? 0) > 0 && `${t("reps.title")} ${m.repetitions!.length}`,

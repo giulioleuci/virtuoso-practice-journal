@@ -27,7 +27,7 @@ Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing
 - Segments have stable IDs, positions, optional bar ranges and either a complete tempo override or the material’s tempo. New plans resolve defaults; saved plans and historical targets/results keep their own values and figures.
 - Pieces and studies may enter repertoire and performance programmes.
 - Backups export version 6 and import versions 4–6, validating owners, contexts and historical references before atomic replacement. Legacy backups have no inferred progression. Demo replacement remains an explicit user action; no startup reset.
-- Three per-section star ratings (1-5): mood, focus, confidence. Confidence is required for a new session; mood and focus are optional context only; confidence alone feeds routine weighting. No quality scale, no per-layer or per-technique scores.
+- Four per-section ratings (1-5): mood, focus, relaxation, confidence. Confidence and relaxation are the two asked up front in practice mode (stars for how it went, hearts for how relaxed the body was). Confidence is required for a new session; relaxation only when the progression rule sets a minimum relaxation; mood and focus are optional context only; confidence alone feeds routine weighting. No quality scale, no per-layer or per-technique scores.
 
 ## Product Principles
 - Fewest taps to record a session; detail is opt-in.
@@ -42,7 +42,7 @@ No users, testimonials or analytics. Sample data in `src/lib/sampleData.ts`.
 
 Absolute BPM values are integers from 1 to 400; musical comparisons use exact BPM × note-value weights, with fractional conversions preserved. Stored and displayed original figures remain available.
 
-Optional rules belong to a routine or recurrence root. Contexts separate material/section, layers and techniques. Success requires the planned working tempo and minimum confidence; rules choose consecutive successes or N within the last M evaluable sessions, with optional reduction after consecutive failures. Reduction takes priority. Missing data is neutral.
+Optional rules belong to a routine or recurrence root. Contexts separate material/section, layers and techniques. Success requires the planned working tempo and minimum confidence, plus minimum relaxation when the rule sets one (default: ignored); rules choose consecutive successes or N within the last M evaluable sessions, with optional reduction after consecutive failures. Reduction takes priority. Missing data is neutral.
 
 Before the first persisted cycle, the latest qualified result in the routine or series supplies the starting tempo. Compatible historical sessions can produce a suggestion immediately. Each accepted change or effective rule edit starts a new persisted cycle. Session references preserve their original cycle and historical confidence threshold, including drafts saved later. Target evidence survives cycle changes.
 

@@ -15,8 +15,11 @@ export function meanRating(marks: SegmentMark[], key: RatingKey): number | undef
 
 export const meanConfidence = (marks: SegmentMark[]) => meanRating(marks, "confidence");
 
-/** Ratings a new session still needs on this mark: only confidence is required, mood and focus are optional. */
-export const missingRatings = (mark: SegmentMark): RatingKey[] => (mark.confidence === undefined ? ["confidence"] : []);
+/** Ratings a new session still needs on this mark: confidence, plus relaxation when the progression rule counts it; mood and focus are optional. */
+export const missingRatings = (mark: SegmentMark): RatingKey[] => [
+  ...(mark.confidence === undefined ? ["confidence" as const] : []),
+  ...(mark.progression?.minRelaxation !== undefined && mark.relaxation === undefined ? ["relaxation" as const] : []),
+];
 
 /** Mean reached/target tempo over the marks that have both (1 = target reached); `goal` overrides the target stored in a mark. */
 export function tempoAttainment(marks: SegmentMark[], goal: (mark: SegmentMark) => Tempo | undefined = () => undefined): number | undefined {

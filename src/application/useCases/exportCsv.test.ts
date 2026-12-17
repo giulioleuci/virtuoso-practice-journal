@@ -22,13 +22,13 @@ describe("csv export", () => {
       session({
         id: 7, taskId: 3, subjectId: 1, linkType: "item", itemId: 9, notStudied: [12], notes: "ok",
         snapshot: { taskTitle: "Ballade", subjectName: "Piano", segments: [{ id: "11", label: "Intro" }, { id: "12", label: "Coda" }] },
-        marks: [{ segmentId: 11, bpm: 72, noteVal: "dotted-quarter", layers: ["RH"], techniques: [4], confidence: 3, mood: 4, focus: 2 }],
+        marks: [{ segmentId: 11, bpm: 72, noteVal: "dotted-quarter", layers: ["RH"], techniques: [4], confidence: 3, mood: 4, focus: 2, relaxation: 5 }],
       }),
       session({ id: 8, date: "2026-11-01", subjectId: 1, linkType: "free", marks: [{ layers: [], techniques: [], confidence: 5 }] }),
     ], "2026-10-01", "2026-10-31");
 
     expect(lines(csv.sessions)).toEqual([SESSION_COLUMNS.join(","), "7,3,2026-10-01,1,Piano,item,9,,Ballade,,,[12],ok,,,", ""]);
-    expect(lines(csv.results)).toEqual([RESULT_COLUMNS.join(","), '7,segment,11,Intro,72,dotted-quarter,3,4,2,"[""RH""]",[4],,,,,,', ""]);
+    expect(lines(csv.results)).toEqual([RESULT_COLUMNS.join(","), '7,segment,11,Intro,72,dotted-quarter,3,4,2,5,"[""RH""]",[4],,,,,,', ""]);
     expect(csv.sessions + csv.results).not.toMatch(/blob:|base64|file:/i);
   });
 

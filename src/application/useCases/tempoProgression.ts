@@ -32,7 +32,7 @@ export class TempoProgressionUseCase {
     if (!state) {
       const start = evaluateInitialProgression(rule, context, data.observations, target);
       if (start) return { rule, initial: start.source, working: start.tempo, evaluation: capAtTarget(start.evaluation, start.tempo, target, ladder) };
-      return { rule, initial: initialTempo(context, await tx.history(context), rule.minConfidence) };
+      return { rule, initial: initialTempo(context, await tx.history(context), rule) };
     }
     const evaluation = capAtTarget(evaluateTempoProgression(rule,state,data.observations,dayKey(new Date(state.startedAt)),target),state.tempo,target,ladder);
     const released = state.click === "none" && (rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes) >= rule.successes;
@@ -51,7 +51,7 @@ export class TempoProgressionUseCase {
     const proposed = state ? suggestion?.tempo : request.initialTempo ?? suggestion?.tempo ?? startingTempo;
     if (!proposed) return null;
     bpmSchema.parse(proposed.bpm); noteValSchema.parse(proposed.noteVal);
-    const reference = state ? { id: state.id, cycle: state.cycle+1, minConfidence: data.rule.minConfidence } : undefined;
+    const reference = state ? { id: state.id, cycle: state.cycle+1, minConfidence: data.rule.minConfidence, minRelaxation: data.rule.minRelaxation } : undefined;
     const plans = planTempoUpdates({ ...data, context: request.context, tempo: proposed, click: proposedClick, reference, fromDate: dayKey(new Date(this.clock())), sourceTaskId: current ? request.sourceTaskId : undefined });
     const fingerprint = JSON.stringify({ request, proposed, proposedClick, current, currentClick: state?.click, rule: data.rule, revision: data.ruleRevision, state, observations: data.observations.toSorted((a,b) => a.sessionId-b.sessionId || (a.mark.segmentId ?? 0)-(b.mark.segmentId ?? 0)), initial, tasks: data.tasks.toSorted((a,b) => a.id!-b.id!), segments: data.segments, items: data.items, plans });
     return { request, current, currentClick: state?.click, proposed, proposedClick, expectedCycle: state?.cycle, expectedRuleRevision: data.ruleRevision, fingerprint, ...plans };
@@ -65,9 +65,9 @@ export class TempoProgressionUseCase {
       const next = { ...previous, owner: fresh.request.owner, context: fresh.request.context, contextKey: tempoContextKey(fresh.request.context), tempo: fresh.proposed, click: fresh.proposedClick, cycle: (previous?.cycle ?? 0)+1, startedAt: this.clock(), ruleRevision: data.ruleRevision };
       const id = await tx.putState(next);
       const state = { ...next, id };
-      const { updates } = planTempoUpdates({ ...data, context: state.context, tempo: state.tempo, click: state.click, reference: { id, cycle: state.cycle, minConfidence: data.rule!.minConfidence }, fromDate: dayKey(new Date(this.clock())), sourceTaskId: fresh.current ? fresh.request.sourceTaskId : undefined });
+      const { updates } = planTempoUpdates({ ...data, context: state.context, tempo: state.tempo, click: state.click, reference: { id, cycle: state.cycle, minConfidence: data.rule!.minConfidence, minRelaxation: data.rule!.minRelaxation }, fromDate: dayKey(new Date(this.clock())), sourceTaskId: fresh.current ? fresh.request.sourceTaskId : undefined });
       for (const update of updates) await tx.putPlan(update.taskId,update.plan);
-      return { status: "applied", state, reference: { id,cycle: state.cycle,minConfidence: data.rule!.minConfidence } };
+      return { status: "applied", state, reference: { id,cycle: state.cycle,minConfidence: data.rule!.minConfidence,minRelaxation: data.rule!.minRelaxation } };
     });
   }
   configure(owner: TempoOwner, rule: TempoProgressionRule | undefined) { return tempoProgressionRepository.configure(owner,rule,this.clock()); }

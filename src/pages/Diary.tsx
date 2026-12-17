@@ -8,7 +8,7 @@ import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
 import { covers, latestMarks, members } from "@/domain/logic/plan";
 import type { NoteVal, SegmentMark, Tempo } from "@/domain/entities/common";
-import { meanConfidence, tempoAttainment } from "@/domain/logic/sessionMetrics";
+import { meanConfidence, meanRating, tempoAttainment } from "@/domain/logic/sessionMetrics";
 import { tasksService, sessionsService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { today, dayKey, formatDate, now, addDays, parseDayKey } from "@/lib/date";
@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PracticeMode } from "@/components/diary/PracticeMode";
 import { Tuner } from "@/components/diary/Tuner";
-import { StarMeter } from "@/components/shared/StarMeter";
+import { HeartMeter, StarMeter } from "@/components/shared/StarMeter";
 import { SkipBadge } from "@/components/diary/SkipBadge";
 import { MethodsHint } from "@/components/diary/MethodsHint";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
@@ -187,6 +187,7 @@ export default function Diary() {
     return {
       attained: tempoAttainment([...latestMarks(history).values()].filter(inPlan), goal),
       confidence: meanConfidence([...latestMarks(history, (m) => m.confidence !== undefined).values()].filter(inPlan)),
+      relaxation: meanRating([...latestMarks(history, (m) => m.relaxation !== undefined).values()].filter(inPlan), "relaxation"),
     };
   };
 
@@ -345,7 +346,7 @@ export default function Diary() {
                         {items.map((task) => {
                           const sess = (task.id && sessionsByTask[task.id]) || [];
                           const last = sess[sess.length - 1];
-                          const { attained, confidence } = progressOf(task);
+                          const { attained, confidence, relaxation } = progressOf(task);
                           return (
                             <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-3 min-[700px]:py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
@@ -394,14 +395,17 @@ export default function Diary() {
                                 {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
                                   <div className="text-xs text-muted-foreground">{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</div>
                                 )}
-                                {(attained !== undefined || confidence !== undefined) && (
-                                  <div className="flex items-center gap-3">
+                                {(attained !== undefined || confidence !== undefined || relaxation !== undefined) && (
+                                  <div className="flex items-center gap-2">
                                     {attained !== undefined && (
                                       <progress value={Math.min(attained, 1)} max={1} aria-label={t("diary.tempoReached", { pct: Math.round(attained * 100) })}
-                                        className={cn("block h-1.5 min-w-0 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary",
+                                        className={cn("block h-1 min-w-0 max-w-24 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary",
                                           attained > 1 ? "[&::-webkit-progress-value]:bg-info [&::-moz-progress-bar]:bg-info" : attained === 1 ? "[&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" : "[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary")} />
                                     )}
-                                    {confidence !== undefined && <span className="ml-auto"><StarMeter value={confidence} label={t("diary.confidenceAvg", { value: confidence.toFixed(1) })} /></span>}
+                                    <span className="ml-auto flex items-center gap-2">
+                                      {confidence !== undefined && <StarMeter value={confidence} label={t("diary.confidenceAvg", { value: confidence.toFixed(1) })} />}
+                                      {relaxation !== undefined && <HeartMeter value={relaxation} label={t("diary.relaxationAvg", { value: relaxation.toFixed(1) })} />}
+                                    </span>
                                   </div>
                                 )}
                                 {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}

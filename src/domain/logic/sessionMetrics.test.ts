@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tempoAttainment, topBpm, topMark } from "./sessionMetrics";
+import { missingRatings, tempoAttainment, topBpm, topMark } from "./sessionMetrics";
 import { sessionLabel } from "@/lib/format";
 
 describe("tempo summaries", () => {
@@ -22,5 +22,16 @@ describe("tempoAttainment", () => {
     expect(tempoAttainment([m(60, 120), m(120, 120)])).toBe(0.75);
     expect(tempoAttainment([m(150, 100)])).toBe(1.5);
     expect(tempoAttainment([m(60), m(undefined, 100)])).toBeUndefined();
+  });
+});
+
+describe("missingRatings", () => {
+  const base = { layers: [], techniques: [] };
+  it("asks for relaxation only when the progression rule counts it", () => {
+    expect(missingRatings({ ...base, confidence: 4 })).toEqual([]);
+    expect(missingRatings(base)).toEqual(["confidence"]);
+    const ruled = { ...base, confidence: 4, progression: { id: 1, cycle: 1, minConfidence: 4, minRelaxation: 3 } };
+    expect(missingRatings(ruled)).toEqual(["relaxation"]);
+    expect(missingRatings({ ...ruled, relaxation: 2 })).toEqual([]);
   });
 });

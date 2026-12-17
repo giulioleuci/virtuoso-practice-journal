@@ -42,7 +42,7 @@ export interface SegmentEntry {
   methods?: string[];
 }
 
-/** Result of practicing one section: reached tempo, three 1-5 ratings and the planned target at that time. */
+/** Result of practicing one section: reached tempo, four 1-5 ratings and the planned target at that time. */
 export interface SegmentMark extends SegmentEntry {
   /** The tempo and confidence were reached with `methods`. Absent or false: a clean result, even with `methods` listed. */
   assisted?: boolean;
@@ -51,6 +51,8 @@ export interface SegmentMark extends SegmentEntry {
   mood?: number;
   /** 1 very low … 5 very high: how well attention held. */
   focus?: number;
+  /** 1 very tense … 5 completely relaxed: how loose the body was while playing the section. */
+  relaxation?: number;
   /** Free text about how working on this section went. */
   notes?: string;
   targetBpm?: number;
@@ -70,8 +72,8 @@ export interface SegmentMark extends SegmentEntry {
   subdivisionClicks?: boolean;
 }
 
-/** The three per-section ratings in display order; each is an integer 1-5. */
-export const RATING_KEYS = ["mood", "focus", "confidence"] as const;
+/** The four per-section ratings in display order; each is an integer 1-5. */
+export const RATING_KEYS = ["mood", "focus", "relaxation", "confidence"] as const;
 export type RatingKey = typeof RATING_KEYS[number];
 
 export interface Subject {

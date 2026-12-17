@@ -62,8 +62,10 @@ const initialMarks = (task?: Task | null, prefill?: Prefill): SegmentMark[] => {
 /** Blocking problems of a new session: something studied, every studied section fully rated, valid fields. */
 const markErrors = (notes: string, marks: SegmentMark[], t: ReturnType<typeof useI18n>["t"]) => {
   if (!marks.length) return [t("rating.pickStudied")];
-  const unrated = marks.filter((m) => missingRatings(m).length > 0).length;
+  const unrated = marks.filter((m) => missingRatings(m).includes("confidence")).length;
   if (unrated) return [t("rating.missingSummary", { count: unrated })];
+  const tense = marks.filter((m) => missingRatings(m).includes("relaxation")).length;
+  if (tense) return [t("rating.missingRelaxation", { count: tense })];
   const unanswered = methodsPending(marks);
   if (unanswered) return [t("methods.missingSummary", { count: unanswered })];
   return flattenErrors(newSessionInputSchema.safeParse({ notes, marks }));

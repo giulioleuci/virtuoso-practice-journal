@@ -23,7 +23,7 @@ export interface StudyGroup {
 }
 
 /** How strongly the draw favours entries that need more practice. */
-export type StudyAdaptivity = "uniform" | "balanced" | "aggressive";
+export type StudyAdaptivity = "uniform" | "balanced" | "aggressive" | "obsessive";
 
 /** Practice history for one pool entry. */
 export interface StudyPoolStat {

@@ -22,14 +22,14 @@ const percentTempoStep = z.object({ kind: z.literal("percent"), value: z.number(
 const tempoStepSchema = z.discriminatedUnion("kind", [fixedTempoStep, percentTempoStep]);
 export const tempoRuleSchema = z.object({
   enabled: z.boolean(), releaseClick: z.boolean().optional(), successes: z.number().int().positive(), window: z.number().int().positive().optional(),
-  minConfidence: ratingSchema, increase: z.discriminatedUnion("kind", [
+  minConfidence: ratingSchema, minRelaxation: ratingSchema.optional(), increase: z.discriminatedUnion("kind", [
     fixedTempoStep,
     percentTempoStep.extend({ base: z.enum(TEMPO_INCREASE_BASES).optional() }),
   ]),
   decrease: z.object({ failures: z.number().int().positive(), step: tempoStepSchema }).optional(),
 }).refine(v => v.window === undefined || v.window >= v.successes, { path: ["window"], message: "Window must be at least the required successes" })
   .refine(v => v.decrease?.step.kind !== "percent" || v.decrease.step.value < 100, { path: ["decrease"], message: "Decrease must be below 100%" });
-const tempoProgressionRefSchema = z.object({ id: z.number().int().positive(), cycle: z.number().int().positive(), minConfidence: ratingSchema });
+const tempoProgressionRefSchema = z.object({ id: z.number().int().positive(), cycle: z.number().int().positive(), minConfidence: ratingSchema, minRelaxation: ratingSchema.optional() });
 export const tempoProgressionSchema = z.object({
   id: z.number().int().positive(), owner: z.object({ kind: z.enum(["routine", "recurrence"]), id: z.number().int().positive() }),
   context: z.object({ itemId: z.number().int().positive(), segmentId: z.number().int().positive().optional(), with: z.array(z.number().int().positive()).min(1).optional(), layers: z.array(z.string()), techniques: z.array(z.number().int().positive()) }),
@@ -86,6 +86,7 @@ export const segmentMarkSchema = segmentEntrySchema.extend({
   confidence: ratingSchema.optional(),
   mood: ratingSchema.optional(),
   focus: ratingSchema.optional(),
+  relaxation: ratingSchema.optional(),
   notes: z.string().max(2000).optional(),
   targetBpm: bpmSchema.optional(),
   targetNoteVal: noteValSchema.optional(),
@@ -114,9 +115,12 @@ export const sessionInputSchema = z.object({
   marks: z.array(segmentMarkSchema).refine(oneEntryPerSection, "Each section appears once").refine(assistedNeedsMethods, "Assisted results need methods"),
 });
 
-/** New sessions: at least one studied entry, each with a confidence rating; mood and focus are optional. */
+/** A progression that asks for relaxation needs it rated. */
+const relaxationRated = (marks: { relaxation?: number; progression?: { minRelaxation?: number } }[]) => marks.every((m) => m.progression?.minRelaxation === undefined || m.relaxation !== undefined);
+
+/** New sessions: at least one studied entry, each with a confidence rating; mood and focus are optional, relaxation only when the progression rule uses it. */
 export const newSessionInputSchema = sessionInputSchema.extend({
-  marks: z.array(segmentMarkSchema.required({ confidence: true })).min(1).refine(oneEntryPerSection, "Each section appears once").refine(assistedNeedsMethods, "Assisted results need methods"),
+  marks: z.array(segmentMarkSchema.required({ confidence: true })).min(1).refine(oneEntryPerSection, "Each section appears once").refine(assistedNeedsMethods, "Assisted results need methods").refine(relaxationRated, "Relaxation is required"),
 });
 
 export const taskLinkTypeSchema = z.enum(["free", "item", "collection"]);
