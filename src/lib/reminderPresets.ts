@@ -36,7 +36,7 @@ function pickReminderBody(lang: Lang, preset: ReminderPresetId): string {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-export interface ReminderContext {
+interface ReminderContext {
   taskCount: number;
   streak: number;
 }

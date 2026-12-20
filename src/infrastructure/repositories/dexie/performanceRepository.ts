@@ -7,8 +7,6 @@ import { now } from "@/lib/date";
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 
 export const performanceRepository = {
-  listEvents: () => db.performances.filter(active).toArray(),
-  listLinks: () => db.performanceItems.toArray(),
   async upsertEvent(event: Draft<PerformanceEvent>) {
     if (event.id !== undefined) {
       await db.performances.put(event as PerformanceEvent);

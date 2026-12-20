@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
 import { tempoProgressionRepository as repository } from "./tempoProgressionRepository";
+import { sessionRepository } from "./sessionRepository";
 import { LogSessionUseCase } from "@/application/useCases/logSession";
 import { TempoProgressionUseCase } from "@/application/useCases/tempoProgression";
 import { inheritTempoProgressions, tempoContextKey } from "@/domain/logic/tempoProgression";
@@ -12,7 +13,7 @@ import type { TempoContext, TempoOwner, TempoProgressionRule } from "@/domain/en
 const routine: TempoOwner = { kind: "routine", id: 1 };
 const rule: TempoProgressionRule = { enabled: true, successes: 3, minConfidence: 4, increase: { kind: "fixed", value: 2, noteVal: "quarter" }, decrease: { failures: 2, step: { kind: "percent", value: 5 } } };
 const at = new Date(2026, 9, 22, 12).getTime();
-const useCase = new TempoProgressionUseCase(() => at);
+const useCase = new TempoProgressionUseCase(repository, () => at);
 const ctx = (itemId: number, segmentId?: number, layers: string[] = [], techniques: number[] = []): TempoContext => ({ itemId, segmentId, layers, techniques });
 const entry = (segmentId?: number, bpm = 70, extra: Partial<SegmentEntry> = {}): SegmentEntry => ({ segmentId, bpm, noteVal: "quarter", layers: [], techniques: [], ...extra });
 let nextTask = 1;
@@ -29,7 +30,7 @@ const start = async (context: TempoContext, bpm = 70, owner = routine, sourceTas
 const study = async (taskId: number, date: string, marks: Array<Partial<SegmentMark>>) => {
   const task = (await db.tasks.get(taskId))!;
   const full = marks.map(m => { const e = task.plan.find(p => p.segmentId === m.segmentId) ?? task.plan[0]; return { ...e, targetBpm: e.bpm, targetNoteVal: e.noteVal, confidence: 5, ...m } as SegmentMark; });
-  return new LogSessionUseCase().execute(task, { date, marks: full });
+  return new LogSessionUseCase(sessionRepository).execute(task, { date, marks: full });
 };
 const suggestion = async (context: TempoContext, owner = routine) => (await useCase.view(owner, context)).evaluation?.suggestion;
 

@@ -18,6 +18,37 @@ const atTime = (day: Date, time: string) => {
   return at;
 };
 
+function recurringAlerts(tasks: Task[], days: number[], now: Date, time: string): PlannedAlert[] {
+  const counts = new Map<string, number>();
+  for (const task of tasks) {
+    if (task.done || task.skipped || (!task.recurrence && task.recurrenceTaskId === undefined)) continue;
+    counts.set(task.date, (counts.get(task.date) ?? 0) + 1);
+  }
+  const alerts: PlannedAlert[] = [];
+  for (let i = 0; i < AHEAD_DAYS; i++) {
+    const day = addDays(now, i);
+    const at = atTime(day, time);
+    if (at <= now || (days.length && !days.includes(day.getDay()))) continue;
+    const count = counts.get(dayKey(day));
+    if (count) alerts.push({ at, kind: "recurring", count });
+  }
+  return alerts;
+}
+
+function missedDays(tasks: Task[], sessions: Pick<Session, "date">[], now: Date) {
+  const practiced = new Set(sessions.map(session => session.date));
+  for (const task of tasks) if (task.done) practiced.add(task.date);
+  if (practiced.has(dayKey(now))) return undefined;
+  const planned = new Set(tasks.map(task => task.date));
+  let missed = 0;
+  for (let i = 1; i <= LOOKBACK_DAYS; i++) {
+    const key = dayKey(addDays(now, -i));
+    if (practiced.has(key)) break;
+    if (planned.has(key)) missed++;
+  }
+  return missed;
+}
+
 /**
  * Recurring: one alert per upcoming day (next 14) that still has an open recurring task, on the chosen weekdays.
  * Missed: one alert at the next alert time when the last `missedAlertAfter` planned days in a row had no practice.
@@ -27,32 +58,13 @@ export function planAlerts(profile: Profile, tasks: Task[], sessions: Pick<Sessi
   const time = profile.alertTime ?? DEFAULT_ALERT_TIME;
   if (!/^\d{2}:\d{2}$/.test(time)) return [];
   const live = tasks.filter((task) => !task.deletedAt);
-  const alerts: PlannedAlert[] = [];
+  const alerts = profile.recurringAlertEnabled === true
+    ? recurringAlerts(live, profile.recurringAlertDays ?? [], now, time)
+    : [];
 
-  if (profile.recurringAlertEnabled === true) {
-    const days = profile.recurringAlertDays?.length ? profile.recurringAlertDays : [0, 1, 2, 3, 4, 5, 6];
-    for (let i = 0; i < AHEAD_DAYS; i++) {
-      const day = addDays(now, i);
-      const at = atTime(day, time);
-      if (at <= now || !days.includes(day.getDay())) continue;
-      const key = dayKey(day);
-      const count = live.filter((task) => task.date === key && !task.done && !task.skipped && (task.recurrence || task.recurrenceTaskId !== undefined)).length;
-      if (count) alerts.push({ at, kind: "recurring", count });
-    }
-  }
-
-  const after = profile.missedAlertAfter ?? DEFAULT_MISSED_AFTER;
-  const practiced = new Set(sessions.map((session) => session.date));
-  for (const task of live) if (task.done) practiced.add(task.date);
-  if (profile.missedAlertEnabled === true && !practiced.has(dayKey(now))) {
-    const planned = new Set(live.map((task) => task.date));
-    let missed = 0;
-    for (let i = 1; i <= LOOKBACK_DAYS; i++) {
-      const key = dayKey(addDays(now, -i));
-      if (practiced.has(key)) break;
-      if (planned.has(key)) missed++;
-    }
-    if (missed >= after) {
+  if (profile.missedAlertEnabled === true) {
+    const missed = missedDays(live, sessions, now);
+    if (missed !== undefined && missed >= (profile.missedAlertAfter ?? DEFAULT_MISSED_AFTER)) {
       const today = atTime(now, time);
       alerts.push({ at: today > now ? today : atTime(addDays(now, 1), time), kind: "missed", count: missed });
     }

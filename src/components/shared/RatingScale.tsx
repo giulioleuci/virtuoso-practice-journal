@@ -26,43 +26,39 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
   /** Text colour of the filled symbols. */
   tone?: string;
 }) {
+  const invalid = required && showError && value === undefined;
+  const buttons = labels.map((text, i) => {
+    const n = i + 1;
+    const filled = value !== undefined && n <= value;
+    return (
+      <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
+        className={cn("grid place-items-center rounded-md transition-colors hover:bg-secondary/40",
+          compact ? "h-9 w-8" : "h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px]", filled ? tone : "text-muted-foreground")}>
+        <Icon className={cn(compact ? "h-5 w-5" : "h-6 w-6", filled && "fill-current")} aria-hidden />
+      </button>
+    );
+  });
   if (compact) return (
-    <div role="group" aria-label={name} aria-invalid={required && showError && value === undefined || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
+    <div role="group" aria-label={name} aria-invalid={invalid || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
       <p className="min-w-0 text-sm font-medium">{label}</p>
       <div className="flex shrink-0 items-center">
-        {labels.map((text, i) => {
-          const n = i + 1;
-          return (
-            <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-              className={cn("grid h-9 w-8 place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? tone : "text-muted-foreground")}>
-              <Icon className={cn("h-5 w-5", value !== undefined && n <= value && "fill-current")} aria-hidden />
-            </button>
-          );
-        })}
+        {buttons}
         <button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
           className={cn("grid h-9 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      {required && showError && value === undefined && <p className="w-full text-xs font-medium text-destructive">{unanswered}</p>}
+      {invalid && <p className="w-full text-xs font-medium text-destructive">{unanswered}</p>}
     </div>
   );
   return (
     <fieldset className="min-w-0 space-y-1.5">
       <legend className="text-xs font-medium text-foreground">{label}</legend>
-      <div role="group" aria-label={label} className="flex gap-1" aria-invalid={required && showError && value === undefined || undefined}>
-        {labels.map((text, i) => {
-          const n = i + 1;
-          return (
-            <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-              className={cn("grid h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px] place-items-center rounded-md transition-colors hover:bg-secondary/40", value !== undefined && n <= value ? tone : "text-muted-foreground")}>
-              <Icon className={cn("h-6 w-6", value !== undefined && n <= value && "fill-current")} aria-hidden />
-            </button>
-          );
-        })}
+      <div role="group" aria-label={label} className="flex gap-1" aria-invalid={invalid || undefined}>
+        {buttons}
       </div>
       <div className="flex min-h-12 items-center justify-between gap-2">
-        <p aria-live="polite" className={cn("text-xs", value === undefined && required && showError ? "font-medium text-destructive" : "text-muted-foreground")}>
+        <p aria-live="polite" className={cn("text-xs", invalid ? "font-medium text-destructive" : "text-muted-foreground")}>
           {value === undefined ? `${required ? `${unanswered} · ` : ""}${scaleHint}` : labels[value - 1]}
         </p>
         {value !== undefined && (

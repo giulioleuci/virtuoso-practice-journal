@@ -1,5 +1,6 @@
+import { dropoutValue, parseDropout } from "@/domain/logic/dropout";
 import { cn } from "@/lib/utils";
-import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type DropoutStrength, type Meter } from "@/domain/constants/clickLevels";
+import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type Meter } from "@/domain/constants/clickLevels";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -70,7 +71,7 @@ export function Pendulum({ on, pulse, bpm, beatsPerBar, meter, subdivisionPulse,
 }
 
 /** Compact menu trigger: small label over the current choice; shared by the free metronome and practice mode. */
-export const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; value: ReactNode; valueClassName?: string; wrap?: boolean }>(
+const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; value: ReactNode; valueClassName?: string; wrap?: boolean }>(
   ({ label, value, valueClassName, wrap, className, ...props }, ref) => (
     <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-start gap-0.5 rounded-sm px-1 pt-1.5 max-[699px]:min-h-[48px] hover:bg-secondary/40 disabled:opacity-40", className)}>
       <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{label}</span>
@@ -109,16 +110,10 @@ export function BeatsMenu({ value, onChange, disabled, onPattern, poly, onPoly }
   );
 }
 
-const dropoutValue = (d?: Dropout) => !d ? "off" : d.kind === "random" ? `random:${d.strength}` : `bars:${d.on}:${d.off}`;
-
 /** Click ladder plus silent bars (fixed on/off cycles or random), in one menu. */
 export function ClickMenu({ value, onChange, beatsPerBar, dropout, onDropout }: { value: ClickLevel; onChange: (level: ClickLevel) => void; beatsPerBar: number; dropout?: Dropout; onDropout: (dropout?: Dropout) => void }) {
   const { t } = useI18n();
   const dropoutName = !dropout ? t("dropout.off") : dropout.kind === "random" ? t(`dropout.${dropout.strength}`) : t("dropout.bars", { on: dropout.on, off: dropout.off });
-  const parse = (v: string): Dropout | undefined => {
-    const [kind, a, b] = v.split(":");
-    return kind === "random" ? { kind, strength: a as DropoutStrength } : kind === "bars" ? { kind, on: Number(a), off: Number(b) } : undefined;
-  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -130,7 +125,7 @@ export function ClickMenu({ value, onChange, beatsPerBar, dropout, onDropout }: 
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t("dropout.title")}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={dropoutValue(dropout)} onValueChange={(v) => onDropout(parse(v))}>
+        <DropdownMenuRadioGroup value={dropoutValue(dropout)} onValueChange={(v) => onDropout(parseDropout(v))}>
           <DropdownMenuRadioItem value="off">{t("dropout.off")}</DropdownMenuRadioItem>
           {DROPOUT_STRENGTHS.map((s) => <DropdownMenuRadioItem key={s} value={`random:${s}`}>{t(`dropout.${s}`)}</DropdownMenuRadioItem>)}
           {DROPOUT_BARS.map(([on, off]) => <DropdownMenuRadioItem key={`${on}${off}`} value={`bars:${on}:${off}`}>{t("dropout.bars", { on, off })}</DropdownMenuRadioItem>)}

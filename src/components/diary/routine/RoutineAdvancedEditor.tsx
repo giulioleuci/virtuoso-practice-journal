@@ -2,7 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import type { Adaptivity } from "@/lib/domain/studyRoutineGenerator";
+import type { StudyAdaptivity } from "@/domain/entities/studyRoutine";
 import { TempoProgressionFields } from "../TempoProgressionFields";
 import { SkipLevelsFields } from "../SkipLevelsFields";
 import { nativeSelect } from "../WhenFields";
@@ -24,7 +24,7 @@ export function RoutineAdvancedEditor({ d }: { d: RoutineDraft }) {
         <label className={row}>{t("studyRoutine.repetitionCap")}<Input type="number" inputMode="numeric" min={1} max={20} required className={cn(control, "text-right tabular-nums")} value={d.cap} onChange={(e) => d.setCap(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>
         <label className={row}>
           {t("studyRoutine.adaptivity")}
-          <Select value={d.adaptivity} onValueChange={(value) => d.setAdaptivity(value as Adaptivity)}><SelectTrigger className={cn(nativeSelect, control)}><SelectValue>{t(`studyRoutine.adaptivity${name(d.adaptivity)}`)}</SelectValue></SelectTrigger><SelectContent>
+          <Select value={d.adaptivity} onValueChange={(value) => d.setAdaptivity(value as StudyAdaptivity)}><SelectTrigger className={cn(nativeSelect, control)}><SelectValue>{t(`studyRoutine.adaptivity${name(d.adaptivity)}`)}</SelectValue></SelectTrigger><SelectContent>
             {(["uniform", "balanced", "aggressive", "obsessive"] as const).map((l) => (
               <SelectItem key={l} value={l} className="py-2">
                 <span className="grid gap-0.5"><span className="font-medium">{t(`studyRoutine.adaptivity${name(l)}`)}</span><span className="text-xs text-muted-foreground">{t(`studyRoutine.adaptivity${name(l)}Desc`)}</span></span>

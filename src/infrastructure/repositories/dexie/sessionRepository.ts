@@ -2,7 +2,8 @@ import { segmentMarkSchema } from "@/lib/schemas";
 import type { SegmentMark } from "@/domain/entities/common";
 import { db } from "@/infrastructure/dexie/db";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
-import { sessionTempoIndexes, type Recording, type Session } from "@/domain/entities/session";
+import type { Recording } from "@/domain/entities/audio";
+import { sessionTempoIndexes, type Session } from "@/domain/entities/session";
 import type { SessionTarget } from "@/domain/entities/session";
 import { planCovered, planSegmentIds } from "@/domain/logic/plan";
 export async function buildSessionSnapshot(task: SessionTarget) {

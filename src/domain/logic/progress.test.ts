@@ -15,6 +15,10 @@ describe("weeklyProgress", () => {
     const [w] = weeklyProgress(sessions, tasks, 10, 1, "2026-10-08");
     expect(w).toEqual({ weekKey: "2026-10-05", bpm: 100, confidence: 3.5, mood: null, focus: null, relaxation: null, activeDays: 2, goalRate: 33 });
   });
+  it("does not fill a partial historical target from a later plan", () => {
+    const result = { ...sessions[0], marks: [{ ...entry, bpm: 110, targetBpm: 120 }] };
+    expect(weeklyProgress([result], tasks, 10, 1, "2026-10-08")[0].goalRate).toBeNull();
+  });
   it("returns empty weeks oldest first", () => {
     const res = weeklyProgress(sessions, tasks, undefined, 2, "2026-10-08");
     expect(res[0]).toMatchObject({ weekKey: "2026-09-28", bpm: null, activeDays: 0 });

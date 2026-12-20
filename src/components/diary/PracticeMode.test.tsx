@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-imports -- Uses real queries for the modal's context. */
-import "fake-indexeddb/auto";
+import { resetPage } from "@/test/journalFixture";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -13,8 +13,7 @@ import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
 it("shows each subtask's last safety and its own BPM suggestion", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   const rule = { enabled: true, successes: 1, minConfidence: 4, increase: { kind: "percent" as const, value: 10 }, decrease: { failures: 1, step: { kind: "percent" as const, value: 10 } } };
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1, tempoRule: rule });
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1 });
@@ -27,32 +26,31 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
     return { id: entry.segmentId, owner: { kind: "routine" as const, id: 1 }, context, contextKey: tempoContextKey(context), tempo: { bpm: entry.bpm, noteVal: entry.noteVal }, cycle: 1, startedAt: 1, ruleRevision: 0 };
   }));
   await db.sessions.add({ taskId: 1, itemId: 1, date: "2000-01-01", marks: plan.map(entry => ({ ...entry, targetBpm: entry.bpm, targetNoteVal: entry.noteVal, confidence: entry.segmentId === 1 ? 5 : 2 })), createdAt: 1 });
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   const finish = vi.fn();
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
   const first = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 77 });
   const second = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 90 });
-  expect(await screen.findByRole("button", { name: first }, { timeout: 8000 })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: first }).querySelector(".lucide-arrow-up")).not.toBeNull();
+  const firstButton = await screen.findByLabelText(first);
+  expect(firstButton).toHaveRole("button");
+  expect(firstButton.querySelector(".lucide-arrow-up")).not.toBeNull();
   expect(await screen.findByText("Last Safety 5 ★")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: second })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: first }));
-  await waitFor(() => expect(screen.queryByRole("button", { name: first })).not.toBeInTheDocument());
+  expect(screen.queryByLabelText(second)).not.toBeInTheDocument();
+  fireEvent.click(firstButton);
+  await waitFor(() => expect(screen.queryByLabelText(first)).not.toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: t("practice.nextSection") }));
-  expect(await screen.findByRole("button", { name: second })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: second }).querySelector(".lucide-arrow-down")).not.toBeNull();
+  const secondButton = await screen.findByLabelText(second);
+  expect(secondButton).toHaveRole("button");
+  expect(secondButton.querySelector(".lucide-arrow-down")).not.toBeNull();
   expect(await screen.findByText("Last Safety 2 ★")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: first })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: second }));
+  expect(screen.queryByLabelText(first)).not.toBeInTheDocument();
+  fireEvent.click(secondButton);
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks.map(({ bpm }: { bpm: number }) => bpm)).toEqual([77, 90]);
   expect((await db.tasks.get(1))!.plan.map(entry => entry.bpm)).toEqual([70, 100]);
 }, 15000);
 
 it("traps keyboard focus, closes with Escape and restores the launching control", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
+  await resetPage();
   function Harness() {
     const [open, setOpen] = useState(false);
     return <><button onClick={() => setOpen(true)}>Open practice</button>{open && <PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => setOpen(false)} onFinish={() => {}} />}</>;
@@ -72,18 +70,15 @@ it("traps keyboard focus, closes with Escape and restores the launching control"
 });
 
 it.each([undefined, 99])("seeds missing practice tempo after visiting the log and retains an explicit draft tempo (%s)", async (bpm) => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ layers: [], techniques: [], bpm: 76, noteVal: "eighth", confidence: 4 }], createdAt: 1 });
   localStorage.setItem("virtuoso-session-task-1-1", JSON.stringify({ marks: [{ layers: [], techniques: [], bpm }], clips: [], notes: "", needHelp: false, helpText: "" }));
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
-  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
+  renderBare();
   expect(await screen.findByText(String(bpm ?? 76))).toBeInTheDocument();
 });
 
 it("offers plain and dotted notes in one menu without discarding the selected tempo", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   const finish = vi.fn(); renderBare(finish);
   // The history seeds the tempo and note into the draft; picking before that would be overwritten.
   await waitFor(() => expect(JSON.parse(localStorage.getItem("virtuoso-session-task-1-1")!).marks[0]).toMatchObject({ bpm: 60, noteVal: "quarter" }));
@@ -94,8 +89,7 @@ it("offers plain and dotted notes in one menu without discarding the selected te
   expect(finish).toHaveBeenCalledWith(expect.objectContaining({ marks: [expect.objectContaining({ noteVal: "dotted-eighth", bpm: 60 })] }));
 });
 
-it("keeps a steady beat on the audio clock while the tempo changes, without a burst of clicks", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+function stubAudioClock() {
   const starts: number[] = [];
   const clock = { now: 0 };
   vi.stubGlobal("AudioContext", class {
@@ -106,9 +100,13 @@ it("keeps a steady beat on the audio clock while the tempo changes, without a bu
     createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
     createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when = clock.now) => starts.push(when), stop() {} }; }
   });
-  await db.delete(); await db.open();
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
-  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
+  return { clock, starts };
+}
+
+it("keeps a steady beat on the audio clock while the tempo changes, without a burst of clicks", async () => {
+  await resetPage();
+  const { clock, starts } = stubAudioClock();
+  renderBare();
   const start = await screen.findByRole("button", { name: t("practice.start") });
   // Fake only the scheduler's wake-ups, and only once the page is ready (Testing Library polls with real timers).
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -133,19 +131,10 @@ const withoutCountIn = async () => {
 const profileLoaded = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 it("restarts the hand turn on the scheduled beat and marks every beat, even with one beat per bar", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  const clock = { now: 0 };
-  vi.stubGlobal("AudioContext", class {
-    state = "running"; destination = {};
-    get currentTime() { return clock.now; }
-    resume() { return Promise.resolve(); }
-    close() { return Promise.resolve(); }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
-    createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start() {}, stop() {} }; }
-  });
-  await db.delete(); await db.open(); await withoutCountIn();
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
-  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
+  await resetPage();
+  const { clock } = stubAudioClock();
+  await withoutCountIn();
+  renderBare();
   const start = await screen.findByRole("button", { name: t("practice.start") });
   await profileLoaded();
   fireEvent.click(start);
@@ -163,20 +152,9 @@ it("restarts the hand turn on the scheduled beat and marks every beat, even with
 });
 
 it("schedules 1 BPM sixty seconds apart, applies 1→120 promptly and skips suspended beats", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  const starts: number[] = [];
-  const clock = { now: 0 };
-  vi.stubGlobal("AudioContext", class {
-    state = "running"; destination = {};
-    get currentTime() { return clock.now; }
-    resume() { return Promise.resolve(); }
-    close() { return Promise.resolve(); }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
-    createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when: number) => starts.push(when), stop() {} }; }
-  });
-  await db.delete(); await db.open();
+  await resetPage();
+  const { clock, starts } = stubAudioClock();
   localStorage.setItem("virtuoso-session-task-1-1", JSON.stringify({ marks: [{ layers: [], techniques: [], bpm: 1, noteVal: "quarter" }], clips: [], notes: "", needHelp: false, helpText: "" }));
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-22", done: false, createdAt: 1 }} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   const start = await screen.findByRole("button", { name: t("practice.start") });
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
@@ -214,17 +192,9 @@ const choose = (group: string, option: string) => inSheet(() => fireEvent.click(
 const shows = (group: string, option: string) => inSheet(() => expect(radio(group, option)).toBeChecked());
 
 it("schedules only downbeats at level first and saves level and beats per bar", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  const starts: number[] = [], clock = { now: 0 };
-  vi.stubGlobal("AudioContext", class {
-    state = "running"; destination = {};
-    get currentTime() { return clock.now; }
-    resume() { return Promise.resolve(); }
-    close() { return Promise.resolve(); }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
-    createOscillator() { return { frequency: { value: 0 }, type: "", connect: (g: unknown) => g, start: (when: number) => starts.push(when), stop() {} }; }
-  });
-  await db.delete(); await db.open(); await withoutCountIn();
+  await resetPage();
+  const { clock, starts } = stubAudioClock();
+  await withoutCountIn();
   const finish = vi.fn(); renderBare(finish);
   const start = await screen.findByRole("button", { name: t("practice.start") });
   await profileLoaded();
@@ -241,8 +211,7 @@ it("schedules only downbeats at level first and saves level and beats per bar", 
 }, 10000);
 
 it("keeps level first with one beat per bar", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
   await choose(t("practice.clickLevel"), t("click.first"));
@@ -254,8 +223,7 @@ it("keeps level first with one beat per bar", async () => {
 });
 
 it("asks to start weaning off at target and applies the level on tap", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   const rule = { enabled: true, releaseClick: true, successes: 1, minConfidence: 4, increase: { kind: "percent" as const, value: 10 } };
   await db.studyRoutines.add({ id: 1, subjectId: 1, groups: [], matrix: {}, startDate: today(), weeksAhead: 1, repetitionCap: 1, createdAt: 1, tempoRule: rule });
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1, targetBpm: 70, noteVal: "quarter" });
@@ -271,8 +239,7 @@ it("asks to start weaning off at target and applies the level on tap", async () 
 }, 15000);
 
 it("hides Start at no click but logs the tempo", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   const finish = vi.fn(); renderBare(finish);
   await screen.findByRole("button", { name: t("practice.start") });
   await screen.findByText("60"); // seeded tempo, once the history has loaded
@@ -283,8 +250,7 @@ it("hides Start at no click but logs the tempo", async () => {
 });
 
 it("starts every session with the metronome: a past session without click does not carry over", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   await db.sessions.add({ taskId: 1, date: "2026-10-17", marks: [{ layers: [], techniques: [], bpm: 76, noteVal: "quarter", confidence: 4, click: "none", beatsPerBar: 3 }], createdAt: 1 });
   renderBare();
   await screen.findByText("76");
@@ -294,8 +260,7 @@ it("starts every session with the metronome: a past session without click does n
 });
 
 it("starts planned fragments at zero and keeps independent counts and modifiers in the session draft", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   await db.subjects.add({ id: 1, name: "Piano", type: "instrument", createdAt: 1, practiceModifiers: ["Dotted", "Slow"] });
   const task: Task = {
     id: 1, title: "Etude", subjectId: 1, date: today(), createdAt: 1, done: false,
@@ -304,7 +269,6 @@ it("starts planned fragments at zero and keeps independent counts and modifiers 
       { id: "ending", fragment: "Bars 3–4", count: 8, modifiers: [] },
     ] }],
   };
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   const finish = vi.fn();
   const practice = <I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>;
   const view = render(practice);
@@ -330,15 +294,13 @@ it("starts planned fragments at zero and keeps independent counts and modifiers 
 });
 
 it("offers the whole piece before practicing once every section holds its target, and practices it whole", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   await db.library.add({ id: 1, title: "Melancolia", subjectId: 1, kind: "piece", targetBpm: 70, noteVal: "eighth", createdAt: 1 });
   await db.segments.bulkAdd([1, 2].map(id => ({ id, itemId: 1, label: `Section ${id}`, position: id, layers: [], createdAt: 1 })));
   const plan = [1, 2].map(segmentId => ({ segmentId, bpm: 70, noteVal: "eighth" as const, layers: [], techniques: [] }));
   const task: Task = { id: 1, title: "Melancolia", subjectId: 1, itemId: 1, date: today(), plan, done: false, createdAt: 1 };
   await db.tasks.add(task);
   await db.sessions.add({ itemId: 1, date: "2000-01-01", marks: plan.map(entry => ({ ...entry, targetBpm: 70, targetNoteVal: "eighth" as const, confidence: 4 })), createdAt: 1 });
-  const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={() => {}} /></I18nContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: t("wholeHint.apply") }, { timeout: 8000 }));
   await waitFor(async () => expect((await db.tasks.get(1))!.plan.map(entry => entry.segmentId)).toEqual([undefined]));
@@ -348,8 +310,7 @@ it("offers the whole piece before practicing once every section holds its target
 
 const emptyTask: Task = { id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 };
 async function openEmpty() {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   const finish = vi.fn();
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={emptyTask} onClose={() => {}} onFinish={finish} /></I18nContext.Provider>);
   await screen.findByRole("button", { name: "Beat 1: Strong" });
@@ -389,8 +350,7 @@ it("hands the practice time to the log", async () => {
 });
 
 it("stops the slider at 200 BPM while the step buttons keep going", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   localStorage.setItem("virtuoso-session-task-1-1", JSON.stringify({ marks: [{ layers: [], techniques: [], bpm: 380, noteVal: "quarter" }], clips: [], notes: "", needHelp: false, helpText: "" }));
   const finish = vi.fn(); renderBare(finish);
   const slider = await screen.findByRole("slider", { name: t("practice.bpmUnit") });
@@ -404,8 +364,7 @@ it("stops the slider at 200 BPM while the step buttons keep going", async () => 
 
 it("keeps one finish button and moves finishing later into the menu", async () => {
   const onClose = vi.fn();
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={bareTask} onClose={onClose} onFinish={() => {}} /></I18nContext.Provider>);
   await screen.findByRole("button", { name: t("practice.start") });
   expect(screen.queryByRole("button", { name: t("draft.leave") })).not.toBeInTheDocument();
@@ -428,8 +387,7 @@ it("asks how it went in one row and keeps mood, focus and the section note optio
 });
 
 it("lists only the planned methods, none ticked, and adds others from the end button", async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
+  await resetPage();
   await db.subjects.add({ id: 1, name: "Piano", type: "instrument", createdAt: 1, practiceModifiers: ["Dotted", "Slow", "Staccato"] });
   const task: Task = { ...bareTask, plan: [{ layers: [], techniques: [], methods: ["Dotted"] }] };
   const finish = vi.fn();

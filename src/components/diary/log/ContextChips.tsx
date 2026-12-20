@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { SegmentMark } from "@/domain/entities/common";
+import type { TempoProgressionRef, SegmentMark } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
-import type { TempoProgression, TempoProgressionRef } from "@/domain/entities/tempoProgression";
+import type { TempoProgression } from "@/domain/entities/tempoProgression";
 import { tempoOwner } from "@/domain/logic/tempoProgression";
 import { topMark } from "@/domain/logic/sessionMetrics";
 import { useI18n } from "@/lib/i18n";

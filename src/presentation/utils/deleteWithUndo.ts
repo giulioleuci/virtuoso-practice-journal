@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 
-export interface UndoToast {
+interface UndoToast {
   (message: string, options: { action: { label: string; onClick: () => void }; duration?: number }): void;
 }
 

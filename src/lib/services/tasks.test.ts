@@ -1,19 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import "fake-indexeddb/auto";
+import { resetJournal, seedSubject } from "@/test/journalFixture";
 import { db } from "@/infrastructure/dexie/db";
 import { tasksService } from "@/lib/services";
 
-beforeEach(async () => {
-  await db.delete();
-  await db.open();
-});
+beforeEach(resetJournal);
 
-async function seedSubject() {
-  return (await db.subjects.add({
-    name: "Piano",
-    type: "instrument" as const,
-    createdAt: 1_000_000,
-  })) as number;
+async function childDates(firstId: number) {
+  const children = await db.tasks.where("recurrenceTaskId").equals(firstId).toArray();
+  return children.map(t => t.date).sort();
 }
 
 // ---------------------------------------------------------------------------
@@ -81,10 +75,7 @@ describe("tasksService.create — weekdays recurrence", () => {
     expect(first!.recurrence!.kind).toBe("weekdays");
     expect(first!.recurrenceTaskId).toBeUndefined();
 
-    const children = await db.tasks.where("recurrenceTaskId").equals(firstId).toArray();
-    expect(children).toHaveLength(3);
-    const dates = children.map((t) => t.date).sort();
-    expect(dates).toEqual(["2025-01-08", "2025-01-13", "2025-01-15"]);
+    expect(await childDates(firstId)).toEqual(["2025-01-08", "2025-01-13", "2025-01-15"]);
   });
 
   it("child tasks inherit task fields but not recurrence property", async () => {
@@ -190,10 +181,7 @@ describe("tasksService.create — interval recurrence", () => {
     expect(first!.date).toBe("2025-01-01");
     expect(first!.recurrence).toBeDefined();
 
-    const children = await db.tasks.where("recurrenceTaskId").equals(firstId).toArray();
-    expect(children).toHaveLength(3);
-    const dates = children.map((t) => t.date).sort();
-    expect(dates).toEqual(["2025-01-08", "2025-01-15", "2025-01-22"]);
+    expect(await childDates(firstId)).toEqual(["2025-01-08", "2025-01-15", "2025-01-22"]);
   });
 
   it("defaults everyXDays to 1 when undefined", async () => {
@@ -464,27 +452,16 @@ describe("tasksService.carryOver", () => {
 // ---------------------------------------------------------------------------
 
 describe("tasksService.bulkSetDone", () => {
-  it("marks multiple tasks done", async () => {
+  it.each([true, false])("sets done to %s for multiple tasks", async done => {
     const subjectId = await seedSubject();
     const id1 = await tasksService.create({ title: "A", date: "2025-01-01", subjectId, plan: [] });
     const id2 = await tasksService.create({ title: "B", date: "2025-01-01", subjectId, plan: [] });
+    if (!done) await tasksService.bulkSetDone([id1, id2], true);
 
-    await tasksService.bulkSetDone([id1, id2], true);
+    await tasksService.bulkSetDone([id1, id2], done);
 
-    expect((await db.tasks.get(id1))!.done).toBe(true);
-    expect((await db.tasks.get(id2))!.done).toBe(true);
-  });
-
-  it("marks multiple tasks not done", async () => {
-    const subjectId = await seedSubject();
-    const id1 = await tasksService.create({ title: "A", date: "2025-01-01", subjectId, plan: [] });
-    const id2 = await tasksService.create({ title: "B", date: "2025-01-01", subjectId, plan: [] });
-    await tasksService.bulkSetDone([id1, id2], true);
-
-    await tasksService.bulkSetDone([id1, id2], false);
-
-    expect((await db.tasks.get(id1))!.done).toBe(false);
-    expect((await db.tasks.get(id2))!.done).toBe(false);
+    expect((await db.tasks.get(id1))!.done).toBe(done);
+    expect((await db.tasks.get(id2))!.done).toBe(done);
   });
 
   it("is a no-op for an empty list", async () => {

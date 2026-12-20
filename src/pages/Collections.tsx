@@ -15,7 +15,6 @@ import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet"
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { Pager } from "@/components/shared/Pager";
 import { usePagination } from "@/hooks/usePagination";
-import { toast } from "sonner";
 
 export default function Collections() {
   const { t } = useI18n();

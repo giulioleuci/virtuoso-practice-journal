@@ -1,3 +1,4 @@
+import type { SkipSettings } from "@/domain/entities/common";
 import type { StudyAdaptivity, StudyGroup } from "@/domain/entities/studyRoutine";
 /** Centralized Zod schemas shared across forms. */
 import { z } from "zod";
@@ -8,9 +9,9 @@ import { PITCHES, TECHNIQUE_FAMILIES, TECHNIQUE_TYPES } from "@/domain/constants
 import { ACCENTS, CLICK_CHOICES, DROPOUT_STRENGTHS, METERS } from "@/domain/constants/clickLevels";
 
 export const noteValSchema = z.enum(NOTE_VALUES);
-export const clickSchema = z.enum(CLICK_CHOICES);
+const clickSchema = z.enum(CLICK_CHOICES);
 const barsSchema = z.number().int().min(1).max(16);
-export const dropoutSchema = z.discriminatedUnion("kind", [
+const dropoutSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("bars"), on: barsSchema, off: barsSchema }),
   z.object({ kind: z.literal("random"), strength: z.enum(DROPOUT_STRENGTHS) }),
 ]);
@@ -73,7 +74,7 @@ const metronomeExtras = {
   polyBeats: z.number().int().min(2).max(12).optional(),
 };
 
-export const metronomeConfigSchema = z.object({
+const metronomeConfigSchema = z.object({
   beatsPerBar: z.number().int().min(1).max(12), meter: z.enum(METERS), click: clickSchema, ...metronomeExtras,
 });
 
@@ -154,7 +155,7 @@ export const libraryKindSchema = z.enum(["piece", "study", "technique", "exercis
 export const collectionKindSchema = z.enum(["manual", "collection"]);
 const completeTempo = (v: { targetBpm?: number; noteVal?: string }) => (v.targetBpm === undefined) === (v.noteVal === undefined);
 
-export const techniqueSpecSchema = z.object({
+const techniqueSpecSchema = z.object({
   family: z.enum(TECHNIQUE_FAMILIES), tonic: z.enum(PITCHES), type: z.string(), minor: z.boolean().optional(), modifiers: z.array(z.string().max(60)).max(20).optional(),
 }).superRefine((spec, ctx) => { if (!TECHNIQUE_TYPES[spec.family].includes(spec.type)) ctx.addIssue({ code: "custom", path: ["type"], message: "Unknown type for this family" }); });
 
@@ -229,17 +230,12 @@ export const studyGroupSchema = z.object({
   combine: z.boolean().optional(),
   importance: z.enum(TASK_IMPORTANCE).optional(),
 });
-export type StudyGroupInput = StudyGroup;
 
-export interface StudyRoutineConfig {
+export interface StudyRoutineConfig extends SkipSettings {
   tempoRule?: import("@/domain/entities/tempoProgression").TempoProgressionRule;
-  skipLevels?: import("@/domain/logic/skipAlert").SkipLevels;
-  skipWindow?: number;
-  /** Days back a run of skips still counts (the loud notice). */
-  skipRunDays?: number;
   name: string;
   subjectId: number;
-  groups: StudyGroupInput[];
+  groups: StudyGroup[];
   matrix: Record<string, Record<string, number>>;
   weeksAhead: number;
   repetitionCap: number;

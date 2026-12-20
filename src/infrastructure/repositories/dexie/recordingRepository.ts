@@ -1,4 +1,4 @@
-import type { Recording } from "@/domain/entities/session";
+import type { Recording } from "@/domain/entities/audio";
 import { db } from "@/infrastructure/dexie/db";
 import { browserAudio } from "@/infrastructure/audio/browserAudio";
 

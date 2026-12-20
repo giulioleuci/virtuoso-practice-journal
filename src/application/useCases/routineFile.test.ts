@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
 import { translate } from "@/lib/i18n";
 import { ROUTINE_TEMPLATES } from "@/lib/routineTemplates";
-import { exportRoutine, importRoutine, routineFileSchema } from "./routineFile";
+import { exportRoutine, importRoutine } from "@/infrastructure/gateways/routineFiles";
+import { routineFileSchema } from "./routineFile";
 import { studyRoutineRepository } from "@/infrastructure/repositories/dexie/studyRoutineRepository";
 
 beforeEach(async () => { await db.delete(); await db.open(); });

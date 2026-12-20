@@ -44,8 +44,12 @@ export function stepTempo(current: Tempo, step: TempoStep, direction: "increase"
     if (bpm <= 0) return undefined;
     speed = normalizedTempo({ bpm, noteVal: current.noteVal });
   } else speed = normalizedTempo(current) + sign * normalizedTempo({ bpm: step.value, noteVal: step.noteVal });
+  return representTempo(speed, current.noteVal, step);
+}
+
+function representTempo(speed: number, preferred: NoteVal, step: TempoStep): Tempo | undefined {
   if (!Number.isFinite(speed) || speed <= 0) return undefined;
-  const candidates = [current.noteVal, ...(step.kind === "fixed" ? [step.noteVal] : []), ...NOTE_VALUES];
+  const candidates = [preferred, ...(step.kind === "fixed" ? [step.noteVal] : []), ...NOTE_VALUES];
   for (const noteVal of candidates) {
     const bpm = speed / weights[noteVal];
     if (Number.isInteger(bpm) && bpm >= BPM_MIN && bpm <= BPM_MAX) return { bpm, noteVal };

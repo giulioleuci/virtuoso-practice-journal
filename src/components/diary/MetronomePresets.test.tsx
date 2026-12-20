@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-imports -- Presets live in the stored profile. */
-import "fake-indexeddb/auto";
+import { resetPage } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
@@ -13,10 +13,7 @@ import { PresetsSheet } from "./MetronomePresets";
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 const current = { bpm: 92, beatsPerBar: 4, meter: "simple" as const, click: "all" as const };
 const profile = { id: "me" as const, name: "Musician", lang: "en" as const, reminderTime: "18:00", reminderFreq: "daily" as const, reminderDays: [], lateRecoveryDays: 2, graceDay: true, groupByPhase: false, onboarded: true, createdAt: 1 };
-beforeEach(async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
-});
+beforeEach(resetPage);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const show = (onLoad = vi.fn()) => render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PresetsSheet open onOpenChange={() => {}} current={current} onLoad={onLoad} /></I18nContext.Provider>);
 

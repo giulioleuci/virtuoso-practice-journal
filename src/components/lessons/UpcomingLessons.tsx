@@ -1,12 +1,11 @@
+import { useTeacherSchedule } from "./useTeacherSchedule";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { NotebookPen } from "lucide-react";
-import { useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import { upcomingLessonDates, slotForDate } from "@/lib/recurrence";
 import { dayKey, formatDate } from "@/lib/date";
 import { liveLessonPath } from "@/lib/liveLesson";
-import { LESSON_QUOTES, pickQuote } from "@/lib/quotes";
 import { useI18n } from "@/lib/i18n";
 import { usePagination } from "@/hooks/usePagination";
 import { Button } from "@/components/ui/button";
@@ -22,10 +21,7 @@ const PAGE_SIZE = 5;
 export function UpcomingLessons({ onAddTeacher, onQuestions }: { onAddTeacher: () => void; onQuestions: (subjectId: number) => void }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const recurrences = useRecurrences();
-  const subjects = useSubjects();
-  const quote = useMemo(() => pickQuote(LESSON_QUOTES, lang), [lang]);
-  const subjectMap = useMemo(() => new Map((subjects ?? []).map((s) => [s.id, s])), [subjects]);
+  const { recurrences, subjectMap, empty } = useTeacherSchedule(onAddTeacher);
 
   const { next, later } = useMemo(() => {
     const todayKey = dayKey(new Date());
@@ -38,8 +34,7 @@ export function UpcomingLessons({ onAddTeacher, onQuestions }: { onAddTeacher: (
   }, [recurrences]);
   const pager = usePagination(later, PAGE_SIZE);
 
-  if (recurrences === undefined || subjects === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!recurrences.length) return <EmptyState hint={t("lessons.empty")} quote={quote} cta={{ label: t("lessons.addRecurrence"), onClick: onAddTeacher }} />;
+  if (empty) return empty;
   if (!next.length) return <EmptyState hint={t("lessons.empty")} />;
 
   const log = (rec: LessonRecurrence, date: string) => navigate(liveLessonPath({ recurrenceId: rec.id, date }));

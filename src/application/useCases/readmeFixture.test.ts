@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
-import { ImportBackupUseCase } from "./importBackup";
+import { applicationCommands } from "@/lib/applicationCommands";
 import fixture from "../../../docs/readme-screenshots/fixture.json";
 import { anchorOf, shiftBackup } from "../../../docs/readme-screenshots/load.mjs";
 
@@ -11,7 +11,7 @@ const day = (offset: number) => { const d = new Date(backup.exportedAt); d.setDa
 describe("README screenshot fixture", () => {
   it("is a valid backup, and the app loads it", async () => {
     await db.delete(); await db.open();
-    await new ImportBackupUseCase().importContent(JSON.stringify(fixture));
+    await applicationCommands.backups.import.importContent(JSON.stringify(fixture));
     expect(await db.tasks.count()).toBe(backup.data.tasks.length);
     expect(await db.tasks.where("date").equals(anchorOf(backup)).count()).toBeGreaterThan(0);
   });

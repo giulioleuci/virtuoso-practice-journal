@@ -1,6 +1,7 @@
+import { dropoutValue, parseDropout } from "@/domain/logic/dropout";
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type DropoutStrength, type Meter } from "@/domain/constants/clickLevels";
+import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type Meter } from "@/domain/constants/clickLevels";
 import { COMPOUND_NOTES, NOTE_GLYPH, SIMPLE_NOTES, type NoteVal } from "@/domain/constants/noteValues";
 import { meterLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -8,12 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
-
-const dropoutValue = (d?: Dropout) => !d ? "off" : d.kind === "random" ? `random:${d.strength}` : `bars:${d.on}:${d.off}`;
-const parseDropout = (v: string): Dropout | undefined => {
-  const [kind, a, b] = v.split(":");
-  return kind === "random" ? { kind, strength: a as DropoutStrength } : kind === "bars" ? { kind, on: Number(a), off: Number(b) } : undefined;
-};
 
 export interface ClickOptionsProps {
   beatsPerBar: number;

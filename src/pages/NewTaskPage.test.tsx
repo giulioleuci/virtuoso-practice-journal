@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-imports -- Integration test exercises the real local persistence. */
-import "fake-indexeddb/auto";
+import { resetPianoPage } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -11,10 +11,7 @@ import EditTaskPage from "./EditTaskPage";
 const t = (key: string, vars?: Record<string, string | number>) => translate("it", key, vars);
 let subjectId: number, itemId: number, segmentIds: number[];
 beforeEach(async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
-
-  subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
+  subjectId = await resetPianoPage();
   itemId = await db.library.add({ subjectId, kind: "piece", title: "Ballata", createdAt: 1 });
   segmentIds = [await db.segments.add({ itemId, label: "A", position: 0, layers: [], createdAt: 1 }), await db.segments.add({ itemId, label: "B", position: 1, layers: [], createdAt: 1 })];
 });

@@ -4,7 +4,6 @@ import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { useActiveTasks, useStudyRoutines, useSubjects } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
 import { formatDate, today } from "@/lib/date";
-import type { Lang } from "@/domain/entities/common";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";

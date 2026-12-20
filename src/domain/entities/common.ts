@@ -3,6 +3,7 @@ import type { BeatAccent, ClickLevel, Dropout, Meter } from "../constants/clickL
 
 export type { NoteVal };
 export type Tempo = { bpm: number; noteVal: NoteVal };
+export type TempoProgressionRef = { id: number; cycle: number; minConfidence: number; minRelaxation?: number };
 export type TempoStep = { kind: "fixed"; value: number; noteVal: NoteVal } | { kind: "percent"; value: number };
 export type Lang = "en" | "it" | "es" | "de";
 export type SubjectType = "instrument" | "theory" | "composition" | "other";
@@ -10,6 +11,16 @@ export type LibraryKind = "piece" | "study" | "technique" | "exercise" | "theory
 export type CollectionKind = "manual" | "collection";
 export type ColorKey = "terracotta" | "sage" | "gold" | "blue" | "plum" | "coral" | "amber" | "teal" | "indigo" | "slate";
 export type ReminderFreq = "daily" | "weekdays" | "custom";
+
+export type SkipLevels = [number, number, number];
+export interface SkipSettings {
+  /** Skipped occurrences in a row that raise the notice to level 1, 2 and 3; absent = 1, 3, 5. */
+  skipLevels?: SkipLevels;
+  /** Days looked back for the soft "sometimes skipped" notice; absent = 7, 0 = off. */
+  skipWindow?: number;
+  /** Days back a run of skips still counts (the loud notice). */
+  skipRunDays?: number;
+}
 
 export interface PracticeRepetition {
   id: string;
@@ -25,7 +36,7 @@ export interface PracticeRepetition {
 /** What is planned (task) or what was done (session) on one section; `segmentId` is empty for a whole-task entry. */
 export interface SegmentEntry {
   repetitions?: PracticeRepetition[];
-  progression?: import("./tempoProgression").TempoProgressionRef;
+  progression?: TempoProgressionRef;
   segmentId?: number;
   /** Other sections studied together with `segmentId` as one subtask. */
   with?: number[];

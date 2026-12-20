@@ -11,12 +11,10 @@ import type { SubtaskOrder, TaskImportance, TaskLinkType } from "@/domain/entiti
 import { nextLessonDate } from "@/lib/domain/lessonSchedule";
 import { useI18n } from "@/lib/i18n";
 import { today } from "@/lib/date";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlanEditor } from "@/components/diary/PlanEditor";
-import { TaskDetailsFields } from "@/components/diary/TaskDetailsFields";
-import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { TaskDetailsFields, TaskFormActions, TaskSubjectField } from "@/components/diary/TaskDetailsFields";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
@@ -24,8 +22,6 @@ import { RecurrenceFields } from "@/components/diary/RecurrenceFields";
 import { EditSection } from "@/components/schedule/EditSection";
 import { buildRecurrence, type RecurrenceState } from "@/components/diary/recurrence-state";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { FormErrors } from "@/components/shared/StateNotice";
-import { FloatingActions } from "@/components/shared/FloatingActions";
 import { tasksService, lessonsService } from "@/lib/services";
 import { toast } from "sonner";
 
@@ -197,14 +193,8 @@ export default function NewTaskPage() {
         className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6 [&_input]:min-w-0 [&_textarea]:min-w-0"
       >
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <div className="grid min-w-0 gap-1.5">
-            <Label htmlFor="task-subject" className={labelCls}>{t("common.subject")}</Label>
-            <SubjectSelect
-              subjects={subjects} value={subjectId} placeholder={t("tasks.pickSubject")}
-              onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }}
-              id="task-subject" aria-invalid={(attempted && !subjectId) || undefined} aria-describedby={attempted && !subjectId ? "task-errors" : undefined}
-            />
-          </div>
+          <TaskSubjectField subjects={subjects} value={subjectId} attempted={attempted}
+            onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }} />
         </div>
 
         <div className={sectionCls}>
@@ -252,12 +242,8 @@ export default function NewTaskPage() {
           )}
           <div className="border-t border-border" />
         </div>
-        <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />
-
-        <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
-          <Button type="button" variant="ghost" onClick={handleCancel}>{t("common.cancel")}</Button>
-          <Button type="submit" disabled={saving || (rec.enabled && !tempoValid)}>{t("tasks.addTask")}</Button>
-        </FloatingActions>
+        <TaskFormActions errors={attempted ? errors : []} onCancel={handleCancel}
+          disabled={saving || (rec.enabled && !tempoValid)} submitLabel={t("tasks.addTask")} />
       </form>
     </div>
   );

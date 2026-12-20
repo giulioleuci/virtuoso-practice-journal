@@ -60,8 +60,9 @@ export function useMetronome(settings: Settings) {
     if (!on) return;
     const ctx = ensureCtx();
     const first = live.current;
-    const countBar = barBeats(first.meter, first.beatsPerBar) === 1 ? 4 : barBeats(first.meter, first.beatsPerBar);
-    const begin = -countInBeats(first.countIn ?? 0, barBeats(first.meter, first.beatsPerBar));
+    const initialBeats = barBeats(first.meter, first.beatsPerBar);
+    const countBar = initialBeats === 1 ? 4 : initialBeats;
+    const begin = -countInBeats(first.countIn ?? 0, initialBeats);
     let beat = begin;
     let next = ctx.currentTime + 0.05;
     let last = next - 60 / live.current.bpm;
@@ -70,11 +71,38 @@ export function useMetronome(settings: Settings) {
     let dropoutKey = JSON.stringify(first.dropout);
     let decide = dropoutDecider(first.dropout);
     let barSilent = false;
-    const pulses: number[] = [];
-    const schedule = () => {
-      const { bpm, muted, click: level, meter, accents, polyBeats, subdivisionClicks, dropout } = live.current;
-      if (JSON.stringify(dropout) !== dropoutKey) { dropoutKey = JSON.stringify(dropout); decide = dropoutDecider(dropout); }
-      const beatsPerBar = barBeats(meter, live.current.beatsPerBar);
+    const pulses = new Set<number>();
+    const atBeat = (fn: () => void) => {
+      const timer = window.setTimeout(() => {
+        pulses.delete(timer);
+        fn();
+      }, Math.max(0, (next - ctx.currentTime) * 1000));
+      pulses.add(timer);
+    };
+    const playPolyrhythm = (length: number) => {
+      const { meter, polyBeats } = live.current;
+      if (meter === "3:2" && beat % 2 === 0) {
+        for (let k = 0; k < 3; k++) click(ctx, next + k * 2 * length / 3, "poly");
+      }
+      if (polyBeats && beat % polyBeats === 0) click(ctx, next, "poly");
+    };
+    const playBeat = (length: number, beatsPerBar: number) => {
+      const { muted, accents, click: level, meter, subdivisionClicks } = live.current;
+      if (beat % beatsPerBar === 0) barSilent = decide(beat / beatsPerBar);
+      if (muted || barSilent) return;
+      const accent = accentAt(beat, beatsPerBar, accents);
+      if (accent !== "mute") {
+        const sounds = audible(beat, beatsPerBar, level);
+        if (sounds) click(ctx, next, accent);
+        if (level === "offbeat" || (sounds && subdivisionClicks)) {
+          const parts = beatSubdivisions(meter, beat);
+          for (let k = 1; k < parts; k++) click(ctx, next + k * length / parts, level === "offbeat" ? "weak" : "subdivision");
+        }
+      }
+      playPolyrhythm(length);
+    };
+    const syncClock = (beatsPerBar: number) => {
+      const { bpm, meter } = live.current;
       if (meter !== scheduledMeter) {
         // The beat in flight keeps the length it was scheduled with; the new meter starts on its next downbeat.
         beat = Math.ceil(beat / beatsPerBar) * beatsPerBar;
@@ -88,30 +116,28 @@ export function useMetronome(settings: Settings) {
       const lateStart = next;
       while (next < ctx.currentTime) { next += beatSeconds(meter, beat, bpm); beat += 1; }
       if (next !== lateStart) last = next - beatSeconds(meter, beat - 1, bpm);
+    };
+    const schedule = () => {
+      const { bpm, muted, meter, dropout } = live.current;
+      const key = JSON.stringify(dropout);
+      if (key !== dropoutKey) {
+        dropoutKey = key;
+        decide = dropoutDecider(dropout);
+      }
+      const beatsPerBar = barBeats(meter, live.current.beatsPerBar);
+      syncClock(beatsPerBar);
       const horizon = ctx.currentTime + (document.hidden ? 1.5 : 0.1);
       while (next < horizon) {
         const length = beatSeconds(meter, beat, bpm);
-        const at = (fn: () => void) => pulses.push(window.setTimeout(fn, Math.max(0, (next - ctx.currentTime) * 1000)));
         if (beat < 0) {
           if (!muted) click(ctx, next, "count");
           const shown = (beat - begin) % countBar + 1;
-          at(() => setCount(shown));
+          atBeat(() => setCount(shown));
         } else {
-          if (beat === 0) at(() => setCount(0));
-          if (beat % beatsPerBar === 0) barSilent = decide(beat / beatsPerBar);
-          const accent = accentAt(beat, beatsPerBar, accents);
-          const open = !muted && !barSilent;
-          const sounds = open && accent !== "mute" && audible(beat, beatsPerBar, level);
-          if (sounds) click(ctx, next, accent);
-          // Subdivisions follow their beat: a silenced beat keeps its subdivisions silent too.
-          const parts = beatSubdivisions(meter, beat);
-          if (open && accent !== "mute" && (level === "offbeat" || (sounds && subdivisionClicks))) {
-            for (let k = 1; k < parts; k++) click(ctx, next + k * length / parts, level === "offbeat" ? "weak" : "subdivision");
-          }
-          if (open && meter === "3:2" && beat % 2 === 0) for (let k = 0; k < 3; k++) click(ctx, next + k * 2 * length / 3, "poly");
-          if (open && polyBeats && beat % polyBeats === 0) click(ctx, next, "poly");
+          if (beat === 0) atBeat(() => setCount(0));
+          playBeat(length, beatsPerBar);
           const shown = beat + 1;
-          at(() => setPulse(shown));
+          atBeat(() => setPulse(shown));
         }
         last = next;
         next += length;
@@ -120,7 +146,7 @@ export function useMetronome(settings: Settings) {
     };
     schedule();
     const id = window.setInterval(schedule, 25);
-    return () => { clearInterval(id); pulses.forEach(clearTimeout); setPulse(0); setCount(0); };
+    return () => { clearInterval(id); pulses.forEach(timer => window.clearTimeout(timer)); setPulse(0); setCount(0); };
   }, [on, run]);
 
   useEffect(() => () => { ctxRef.current?.close().catch(() => undefined); }, []);

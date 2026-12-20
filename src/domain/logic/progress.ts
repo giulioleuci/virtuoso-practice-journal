@@ -1,5 +1,5 @@
-import { compareTempos,convertTempo } from "./tempo";
-import { RATING_KEYS, type SegmentEntry } from "../entities/common";
+import { compareTempos, convertTempo } from "./tempo";
+import { RATING_KEYS, type SegmentEntry, type SegmentMark, type Tempo } from "../entities/common";
 import type { Session } from "../entities/session";
 import { covers, entryFor } from "./plan";
 import { meanRating } from "./sessionMetrics";
@@ -33,9 +33,43 @@ function mondayKey(date: string): string {
   return dt.toISOString().slice(0, 10);
 }
 
+type ProgressSession = Pick<Session, "taskId" | "subjectId" | "itemId" | "date" | "marks">;
+
+function sessionMarks(s: ProgressSession, f: ProgressFilter) {
+  if (f.subjectId != null && s.subjectId !== f.subjectId) return;
+  if (f.itemId != null && s.itemId !== f.itemId) return;
+  if (f.from && s.date < f.from) return;
+  if (f.to && s.date > f.to) return;
+  if (f.segmentId == null) return s.marks;
+  const marks = s.marks.filter(m => covers(m, f.segmentId!));
+  return marks.length ? marks : undefined;
+}
+
+function targetFor(mark: SegmentMark, plan: SegmentEntry[]): Tempo | undefined {
+  if (mark.targetBpm !== undefined && mark.targetNoteVal !== undefined) {
+    return { bpm: mark.targetBpm, noteVal: mark.targetNoteVal };
+  }
+  // Only legacy results with neither target field can use the current plan.
+  if (mark.targetBpm !== undefined || mark.targetNoteVal !== undefined) return;
+  const planned = entryFor(plan, mark);
+  if (planned?.bpm !== undefined && planned.noteVal !== undefined) return { bpm: planned.bpm, noteVal: planned.noteVal };
+}
+
+function addTempos(week: { bpm: number | null; tracked: number; hit: number }, marks: SegmentMark[], plan: SegmentEntry[]) {
+  for (const mark of marks) {
+    if (!mark.bpm || !mark.noteVal) continue;
+    const reached = { bpm: mark.bpm, noteVal: mark.noteVal };
+    week.bpm = Math.max(week.bpm ?? 0, convertTempo(reached, "quarter"));
+    const target = targetFor(mark, plan);
+    if (!target) continue;
+    week.tracked++;
+    if (compareTempos(reached, target) >= 0) week.hit++;
+  }
+}
+
 /** Weekly progress series for one subject (or all if subjectId undefined), oldest first, last `weeks` weeks ending at `today`. */
 export function weeklyProgress(
-  sessions: Pick<Session, "taskId" | "subjectId" | "itemId" | "date" | "marks">[],
+  sessions: ProgressSession[],
   tasks: ProgressTask[],
   filter: number | undefined | ProgressFilter,
   weeks: number,
@@ -53,26 +87,15 @@ export function weeklyProgress(
   }
   const acc = new Map(keys.map((k) => [k, { bpm: null as number | null, confidence: [] as number[], mood: [] as number[], focus: [] as number[], relaxation: [] as number[], days: new Set<string>(), hit: 0, tracked: 0 }]));
   for (const s of sessions) {
-    const task = s.taskId === undefined ? undefined : taskById.get(s.taskId);
-    if (f.subjectId != null && s.subjectId !== f.subjectId) continue;
-    if (f.itemId != null && s.itemId !== f.itemId) continue;
-    if (f.from && s.date < f.from) continue;
-    if (f.to && s.date > f.to) continue;
-    const marks = f.segmentId != null ? s.marks.filter((m) => covers(m, f.segmentId!)) : s.marks;
-    if (f.segmentId != null && !marks.length) continue;
+    const marks = sessionMarks(s, f);
+    if (!marks) continue;
     const a = acc.get(mondayKey(s.date));
     if (!a) continue;
     a.days.add(s.date);
     // Session first, then week: a task with many sections weighs as one observation.
     for (const key of RATING_KEYS) { const value = meanRating(marks, key); if (value) a[key].push(value); }
-    for (const m of marks) {
-      if (!m.bpm || !m.noteVal) continue;
-      const reached = { bpm: m.bpm,noteVal: m.noteVal };
-      a.bpm = Math.max(a.bpm ?? 0,convertTempo(reached,"quarter"));
-      const planned = entryFor(task?.plan ?? [],m);
-      const target = m.targetBpm !== undefined && m.targetNoteVal !== undefined ? { bpm: m.targetBpm,noteVal: m.targetNoteVal } : m.targetBpm === undefined && m.targetNoteVal === undefined && planned?.bpm !== undefined && planned.noteVal !== undefined ? { bpm: planned.bpm,noteVal: planned.noteVal } : undefined;
-      if (target) { a.tracked++; if (compareTempos(reached,target) >= 0) a.hit++; }
-    }
+    const task = s.taskId === undefined ? undefined : taskById.get(s.taskId);
+    addTempos(a, marks, task?.plan ?? []);
   }
   const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((x, y) => x + y, 0) / xs.length) * 100) / 100 : null);
   return keys.map((k) => {

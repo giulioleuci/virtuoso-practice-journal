@@ -1,3 +1,8 @@
+import type { Subject } from "@/domain/entities/common";
+import { FormErrors } from "@/components/shared/StateNotice";
+import { FloatingActions } from "@/components/shared/FloatingActions";
+import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { Button } from "@/components/ui/button";
 import type { TaskImportance } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
 import { Label } from "@/components/ui/label";
@@ -21,6 +26,35 @@ export function TaskDetailsFields({ importance, onImportance, notes, onNotes }: 
         <Label htmlFor="task-notes" className="text-xs font-medium">{t("tasks.executionNotes")}</Label>
         <Textarea id="task-notes" value={notes} onChange={(e) => onNotes(e.target.value)} placeholder={t("tasks.executionNotesPlaceholder")} rows={3} />
       </div>
+    </>
+  );
+}
+
+export function TaskSubjectField({ subjects, value, onChange, attempted }: {
+  subjects?: Subject[]; value?: number; onChange: (id: number) => void; attempted: boolean;
+}) {
+  const { t } = useI18n();
+  const invalid = attempted && !value;
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <Label htmlFor="task-subject" className="text-xs font-medium">{t("common.subject")}</Label>
+      <SubjectSelect subjects={subjects} value={value} placeholder={t("tasks.pickSubject")} onChange={onChange}
+        id="task-subject" aria-invalid={invalid || undefined} aria-describedby={invalid ? "task-errors" : undefined} />
+    </div>
+  );
+}
+
+export function TaskFormActions({ errors, onCancel, disabled, submitLabel }: {
+  errors: string[]; onCancel: () => void; disabled: boolean; submitLabel: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <FormErrors id="task-errors" errors={errors} className="mt-6" />
+      <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
+        <Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button type="submit" disabled={disabled}>{submitLabel}</Button>
+      </FloatingActions>
     </>
   );
 }

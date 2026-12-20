@@ -1,9 +1,15 @@
 import type { Dropout, DropoutStrength } from "../constants/clickLevels";
 
+export const dropoutValue = (d?: Dropout) => !d ? "off" : d.kind === "random" ? `random:${d.strength}` : `bars:${d.on}:${d.off}`;
+export const parseDropout = (v: string): Dropout | undefined => {
+  const [kind, a, b] = v.split(":");
+  return kind === "random" ? { kind, strength: a as DropoutStrength } : kind === "bars" ? { kind, on: Number(a), off: Number(b) } : undefined;
+};
+
 /** Fixed pattern: `on` bars play, then `off` bars are silent. */
 export const barMuted = (bar: number, on: number, off: number): boolean => bar % (on + off) >= on;
 
-export const DROPOUT_PRESETS: Record<DropoutStrength, { probability: number; maxRun: number; minGap: number }> = {
+const DROPOUT_PRESETS: Record<DropoutStrength, { probability: number; maxRun: number; minGap: number }> = {
   light: { probability: 0.2, maxRun: 1, minGap: 3 },
   medium: { probability: 0.35, maxRun: 2, minGap: 2 },
   strong: { probability: 0.5, maxRun: 3, minGap: 1 },

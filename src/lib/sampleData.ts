@@ -368,15 +368,16 @@ targetBpm: 84, noteVal: "quarter",
 
   // ---------- Lesson recurrences ----------
   const wedDow = 3;
-  const lessonRecId = (await db.recurrences.add({
+  const pianoRecurrence: LessonRecurrence = {
     subjectId: pianoId, teacher: "Prof. Aldo Ferri",
     schedules: [{ dayOfWeek: wedDow, startTime: "17:00", endTime: "18:00", frequency: "weekly" }],
     startDate: dayKey(addDays(todayDate, -90)), color: "terracotta",
     createdAt: timestamp(-100),
-  })) as number;
+  };
+  const lessonRecId = await db.recurrences.add(pianoRecurrence);
 
   // Harmony has two weekly slots (Tuesday & Friday)
-  const harmonyRecId = (await db.recurrences.add({
+  const harmonyRecurrence: LessonRecurrence = {
     subjectId: harmonyId, teacher: "Prof.ssa Lia Conti",
     schedules: [
       { dayOfWeek: 2, startTime: "15:00", endTime: "16:00", frequency: "weekly" },
@@ -384,7 +385,8 @@ targetBpm: 84, noteVal: "quarter",
     ],
     startDate: dayKey(addDays(todayDate, -84)), color: "blue",
     createdAt: timestamp(-100),
-  })) as number;
+  };
+  const harmonyRecId = await db.recurrences.add(harmonyRecurrence);
 
 
   // ---------- Past lessons + assignments ----------
@@ -438,9 +440,7 @@ targetBpm: 84, noteVal: "quarter",
     const pieceIds = Array.from(new Set(items.flatMap((a) => a.pieces)));
     const { snapshot, piecesPlayedTitles } = await buildLessonSnapshot(
       pianoId,
-      { subjectId: pianoId, teacher: "Prof. Aldo Ferri",
-        schedules: [{ dayOfWeek: wedDow, startTime: "17:00", endTime: "18:00", frequency: "weekly" }],
-        startDate: dayKey(addDays(todayDate, -90)), color: "terracotta", createdAt: now } satisfies LessonRecurrence,
+      pianoRecurrence,
       pieceIds,
     );
 
@@ -462,12 +462,7 @@ targetBpm: 84, noteVal: "quarter",
     const pieceIds = [piston, secDom];
     const { snapshot, piecesPlayedTitles } = await buildLessonSnapshot(
       harmonyId,
-      { subjectId: harmonyId, teacher: "Prof.ssa Lia Conti",
-        schedules: [
-          { dayOfWeek: 2, startTime: "15:00", endTime: "16:00", frequency: "weekly" },
-          { dayOfWeek: 5, startTime: "10:00", endTime: "11:30", frequency: "weekly" },
-        ],
-        startDate: dayKey(addDays(todayDate, -84)), color: "blue", createdAt: now } satisfies LessonRecurrence,
+      harmonyRecurrence,
       pieceIds,
     );
 
@@ -578,29 +573,24 @@ targetBpm: 84, noteVal: "quarter",
     }
   }
 
-  // Insert + create sessions for done ones
-  for (let idx = 0; idx < pastTasks.length; idx++) {
-    const t = pastTasks[idx];
-    const id = (await db.tasks.add(t)) as number;
-    if (!t.done) continue;
+  async function addHistory(task: TaskRow, marks: SegmentMark[], createdAt: number, notes?: string) {
+    const taskId = await db.tasks.add(task);
+    const snapshot = await buildSessionSnapshot(task);
+    await db.sessions.add({ taskId, ...sessionContext(task), date: task.date, marks, snapshot, createdAt, notes });
+  }
 
-    const fullTask = await db.tasks.get(id);
-    if (!fullTask) continue;
-    const snapshot = await buildSessionSnapshot(fullTask);
-
+  for (const [idx, t] of pastTasks.entries()) {
+    if (!t.done) {
+      await db.tasks.add(t);
+      continue;
+    }
     // Trend: more recent → higher confidence
     const ageDays = Math.round((todayDate.getTime() - parseDayKey(t.date).getTime()) / D);
     const trend = clamp(70 + (histDays - ageDays) * 0.6, 40, 95);
 
-    await db.sessions.add({
-      taskId: id, ...sessionContext(fullTask), date: t.date,
-      notes: idx % 5 === 0
-        ? "Voci interne più chiare; pedale più leggero alla cadenza."
-        : undefined,
-      marks: sessionMarks(t.plan, trend, idx * 7 + 1),
-      snapshot,
-      createdAt: Math.min(parseDayKey(t.date).getTime() + 18 * 3600000, now),
-    });
+    await addHistory(t, sessionMarks(t.plan, trend, idx * 7 + 1),
+      Math.min(parseDayKey(t.date).getTime() + 18 * 3600000, now),
+      idx % 5 === 0 ? "Voci interne più chiare; pedale più leggero alla cadenza." : undefined);
   }
 
   // ---------- Multi-section history: Ballade Intro + A theme run-throughs ----------
@@ -609,32 +599,14 @@ targetBpm: 84, noteVal: "quarter",
     const ageDays = 2 + k * 3; // 2, 5, 8, 11, ... days ago
     const d = dayKey(addDays(todayDate, -ageDays));
     const taskPlan = plan(["RH", "LH", "Both", "Slow"], [tVoicing, tLegato, tPedal], 68, "quarter", [balladeIntro, balladeA]);
-    const taskId = (await db.tasks.add({
-      date: d,
-      subjectId: pianoId,
-      linkType: "item",
-      itemId: chopinBallade,
-      title: "Ballade — Intro + First theme (slow run-through)",
-      plan: taskPlan,
-      done: true,
-      createdAt: timestamp(-ageDays),
-    })) as number;
-    const fullTask = await db.tasks.get(taskId);
-    if (!fullTask) continue;
-    const snapshot = await buildSessionSnapshot(fullTask);
-
     // Intro slightly ahead of the first theme, both improving over time.
-    await db.sessions.add({
-      taskId,
-      ...sessionContext(fullTask),
-      date: d,
-      notes: k % 3 === 0
-        ? "Intro voicing settled; first theme still needs pedal cleanup at bar 16."
-        : undefined,
-      marks: sessionMarks(taskPlan, clamp(68 + (30 - ageDays) * 0.8, 45, 92), k * 31, (si) => (si === 0 ? 6 : -4)),
-      snapshot,
-      createdAt: timestamp(-ageDays, 1),
-    });
+    const marks = sessionMarks(taskPlan, clamp(68 + (30 - ageDays) * 0.8, 45, 92), k * 31, si => si === 0 ? 6 : -4);
+    await addHistory({
+      date: d, subjectId: pianoId, linkType: "item", itemId: chopinBallade,
+      title: "Ballade — Intro + First theme (slow run-through)",
+      plan: taskPlan, done: true, createdAt: timestamp(-ageDays),
+    }, marks, timestamp(-ageDays, 1),
+      k % 3 === 0 ? "Intro voicing settled; first theme still needs pedal cleanup at bar 16." : undefined);
   }
 
   // ---------- Extra multi-section histories (Bach P&F, Hanon 18, Cortot Ch.1) ----------
@@ -675,21 +647,12 @@ targetBpm: 84, noteVal: "quarter",
       const ageDays = 3 + k * scenario.step;
       const d = dayKey(addDays(todayDate, -ageDays));
       const taskPlan = plan(scenario.layers, scenario.techniques, scenario.targetBpm, scenario.noteVal, scenario.segmentIds);
-      const taskId = (await db.tasks.add({
+      const marks = sessionMarks(taskPlan, clamp(60 + (30 - ageDays) * 0.9, 40, 92), extraSeed + k * 29, si => si === 0 ? 4 : -3);
+      await addHistory({
         date: d, subjectId: pianoId, linkType: "item",
         itemId: scenario.itemId, title: scenario.title, plan: taskPlan,
         done: true, createdAt: timestamp(-ageDays),
-      })) as number;
-      const fullTask = await db.tasks.get(taskId);
-      if (!fullTask) continue;
-      const snapshot = await buildSessionSnapshot(fullTask);
-
-      await db.sessions.add({
-        taskId, ...sessionContext(fullTask), date: d,
-        marks: sessionMarks(taskPlan, clamp(60 + (30 - ageDays) * 0.9, 40, 92), extraSeed + k * 29, (si) => (si === 0 ? 4 : -3)),
-        snapshot,
-        createdAt: timestamp(-ageDays, 2),
-      });
+      }, marks, timestamp(-ageDays, 2));
       extraSeed += 7;
     }
   }

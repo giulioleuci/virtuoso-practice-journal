@@ -4,7 +4,8 @@ import { now } from "@/lib/date";
 export async function buildLessonSnapshot(subjectId: number, recurrence?: LessonRecurrence | null, piecePlayedIds: number[] = []) { const [subject, pieces] = await Promise.all([db.subjects.get(subjectId), piecePlayedIds.length ? db.library.where("id").anyOf(piecePlayedIds).toArray() : []]); return { snapshot: { subjectName: subject?.name ?? "—", teacher: recurrence?.teacher, frequency: recurrence?.schedules?.[0]?.frequency }, piecesPlayedTitles: pieces.map((piece) => piece.title) }; }
 const findSlot = (subjectId: number, recurrenceId: number | undefined, date: string) => db.lessons.where("date").equals(date).and((lesson) => lesson.subjectId === subjectId && lesson.recurrenceId === recurrenceId).first();
 export const lessonRepository = {
-  list: () => db.lessons.toArray(), get: (id: number) => db.lessons.get(id), listRecurrences: () => db.recurrences.toArray(),
+  list: () => db.lessons.toArray(),
+  get: (id: number) => db.lessons.get(id),
   upsertRecurrence: async (data: Omit<LessonRecurrence, "id">, id?: number) => { if (id) { await db.recurrences.put({ ...data, id }); return id; } return db.recurrences.add(data) as Promise<number>; }, deleteRecurrence: async (id: number) => { await db.recurrences.delete(id); },
   async ensureFor(subjectId: number, recurrence: LessonRecurrence | null | undefined, date: string) {
     return db.transaction("rw", db.lessons, db.subjects, db.library, async () => {

@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
+import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, Pencil, Trash2, ClipboardList, X } from "lucide-react";
-import { useActiveTasks, useAssignments, useLessons, useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
+import { useActiveTasks, useAssignments, useLessons, useRecurrences } from "@/presentation/hooks/useEntities";
 import { lessonNotes } from "@/domain/entities/lesson";
 import { lessonsService } from "@/lib/services";
 import { liveLessonPath } from "@/lib/liveLesson";
 import { formatDate, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { usePagination } from "@/hooks/usePagination";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { useLessonRemoval } from "./useLessonRemoval";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Pager } from "@/components/shared/Pager";
 import { SubjectDot } from "@/components/shared/SubjectDot";
@@ -26,16 +27,10 @@ export function RecordedLessons() {
   const assignments = useAssignments();
   const tasks = useActiveTasks();
   const recurrences = useRecurrences();
-  const subjects = useSubjects();
-  const subjectMap = useMemo(() => new Map((subjects ?? []).map((s) => [s.id, s])), [subjects]);
+  const { subjects, subjectMap } = useSubjectIndex();
   const teacherOf = useMemo(() => new Map((recurrences ?? []).map((r) => [r.id, r.teacher])), [recurrences]);
   const pager = usePagination(lessons ?? [], PAGE_SIZE);
-  const [delId, setDelId] = useState<number | null>(null);
-
-  const remove = async () => {
-    await lessonsService.deleteLesson(delId!);
-    toast.success(t("toast.lessonDeleted"));
-  };
+  const { requestRemoval, confirmation } = useLessonRemoval("lesson");
   const act = async (run: () => Promise<unknown>, message: string) => {
     try { await run(); toast(message); } catch { toast.error(t("errors.couldNotSave")); }
   };
@@ -60,7 +55,7 @@ export function RecordedLessons() {
                   <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground"><SubjectDot subject={subject} />{[teacher, subject?.name ?? l.snapshot?.subjectName].filter(Boolean).join(" · ") || "—"}</p>
                 </div>
                 <button onClick={() => navigate(liveLessonPath({ lessonId: l.id }))} className={iconBtn} aria-label={`${t("common.edit")} ${when}`}><Pencil className="h-4 w-4" /></button>
-                <button onClick={() => l.id && setDelId(l.id)} className={`${iconBtn} hover:text-destructive`} aria-label={`${t("common.delete")} ${when}`}><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => l.id && requestRemoval(l.id)} className={`${iconBtn} hover:text-destructive`} aria-label={`${t("common.delete")} ${when}`}><Trash2 className="h-4 w-4" /></button>
               </div>
 
               {notes.length > 0 && (
@@ -103,8 +98,7 @@ export function RecordedLessons() {
         })}
       </ul>
       <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
-
-      <ConfirmDialog open={delId !== null} onOpenChange={(o) => { if (!o) setDelId(null); }} title={t("dialog.deleteLesson")} description={t("dialog.deleteLessonDesc")} onConfirm={remove} />
+      {confirmation}
     </>
   );
 }

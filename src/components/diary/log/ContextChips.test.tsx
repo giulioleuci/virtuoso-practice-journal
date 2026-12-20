@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-imports -- Integration test exercises the real local persistence. */
-import "fake-indexeddb/auto";
+import { resetPianoPage } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -11,9 +11,7 @@ import { ContextChips } from "./ContextChips";
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 let task: Task;
 beforeEach(async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
-  const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
+  const subjectId = await resetPianoPage();
   const id = await db.tasks.add({ subjectId, title: "Sonata", date: "2026-12-14", plan: [], done: false, createdAt: 1 });
   task = (await db.tasks.get(id))!;
 });

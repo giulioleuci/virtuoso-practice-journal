@@ -142,13 +142,42 @@ function useSubjectOptions(subject: Subject | undefined) {
   return { isTheory, layerOptions, techniqueOptions };
 }
 
+function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () => void, taskId?: number) {
+  const { t } = useI18n();
+  const goBack = useGoBack();
+  const navigate = useNavigate();
+  const profile = useProfile();
+  const savedId = useRef<number>();
+  const [summary, setSummary] = useState<SummaryRow[]>();
+  const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
+  const discard = async () => {
+    try {
+      await applicationCommands.audio.discard(clips.map(c => c.uid));
+      clear();
+      if (taskId !== undefined) localStorage.removeItem(marksDraftKey(taskId));
+      goBack();
+    } catch { toast.error(t("errors.couldNotSave")); }
+  };
+  const finish = (id: number, title: string, rows: SummaryRow[]) => {
+    savedId.current = id;
+    if (profile?.hideSessionSummary !== true && rows.length) return setSummary(rows);
+    toast.success(t("toast.sessionLogged"), { description: title, action: { label: t("toast.openSession"), onClick: () => navigate("/sessions/" + id) } });
+    goBack();
+  };
+  const close = () => { setSummary(undefined); goBack(); };
+  const summarySheet = (
+    <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={close}
+      onOpenSession={() => navigate("/sessions/" + savedId.current)}
+      onDontShow={() => { void profileService.update({ hideSessionSummary: true }); close(); }} />
+  );
+  return { leave, discard, savedId, profile, finish, summarySheet };
+}
+
 // ── Task session ───────────────────────────────────────────────────
 
 function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const { t, lang } = useI18n();
-  const goBack = useGoBack();
   const navigate = useNavigate();
-  const savedId = useRef<number>();
   const fromPractice = useSearchParams()[0].get("from") === "practice";
   const practiceUrl = `/?practice=${task.id}`;
   const { draft, update, clear, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: initialMarks(task), notes: "", clips: [], needHelp: false, helpText: "" }, prefill);
@@ -159,11 +188,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const changeMarks = (marks: SegmentMark[]) => update({ marks });
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
-  const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
-  const discard = async () => {
-    try { await applicationCommands.audio.discard(clips.map(c => c.uid)); clear(); localStorage.removeItem(marksDraftKey(task.id!)); goBack(); }
-    catch { toast.error(t("errors.couldNotSave")); }
-  };
+  const { leave, discard, savedId, finish, summarySheet } = useLogActions(clips, storageFailed, clear, task.id);
   const [showAnswers, setShowAnswers] = useState(false);
   const subject = usePresentationRead("subjects.one", [task.subjectId]);
   const item = usePresentationRead("library.item", [task.itemId]);
@@ -178,8 +203,6 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [entryKey(m), m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
   const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { savedId.current = await applicationCommands.sessions.log.execute(task, input); });
   const earlierSessions = usePresentationRead("sessions.segmentHistory", [task.itemId]);
-  const profile = useProfile();
-  const [summary, setSummary] = useState<SummaryRow[]>();
 
   const errors = useMemo(() => {
     const e = markErrors(notes, marks, t);
@@ -199,15 +222,12 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     if (task.studyRoutineId) void refreshRoutine(task.studyRoutineId, task.date, t, () => navigate("/tasks?tab=routines"));
     clear();
     try { localStorage.removeItem(marksDraftKey(task.id)); } catch { /* Session is already saved. */ }
-    if (profile?.hideSessionSummary !== true && rowsToShow.length) return setSummary(rowsToShow);
-    toast.success(t("toast.sessionLogged"), { description: task.title, action: { label: t("toast.openSession"), onClick: () => navigate(`/sessions/${savedId.current}`) } });
-    goBack();
+    finish(savedId.current!, task.title, rowsToShow);
   };
 
   return (
     <div className="pb-32">
-      <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={() => { setSummary(undefined); goBack(); }}
-        onOpenSession={() => navigate(`/sessions/${savedId.current}`)} onDontShow={() => { void profileService.update({ hideSessionSummary: true }); setSummary(undefined); goBack(); }} />
+      {summarySheet}
       <div className="mb-4 flex items-center justify-between gap-2">
         <BackLink onClick={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
         <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || submission.submitting} />
@@ -252,23 +272,14 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
 
 function FreeSessionForm() {
   const { t } = useI18n();
-  const goBack = useGoBack();
-  const navigate = useNavigate();
   const subjects = useSubjects();
-  const profile = useProfile();
   const todayKey = today();
   const { draft, update, clear, storageFailed, restored } = useSessionDraft("free", { marks: initialMarks(), notes: "", clips: [], needHelp: false, helpText: "", title: "", date: todayKey });
   const { subjectId, itemId, marks, notes, durationMs, improved, nextFocus, clips, needHelp, helpText, helpSegmentId, title = "", date = todayKey } = draft;
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
-  const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
-  const discard = async () => {
-    try { await applicationCommands.audio.discard(clips.map(c => c.uid)); clear(); goBack(); }
-    catch { toast.error(t("errors.couldNotSave")); }
-  };
+  const { leave, discard, profile, finish, summarySheet } = useLogActions(clips, storageFailed, clear);
   const [busy, setBusy] = useState(false);
-  const [summary, setSummary] = useState<SummaryRow[]>();
-  const savedId = useRef<number>();
 
   const subject = subjects?.find((s) => s.id === (subjectId ?? subjects?.[0]?.id));
   const subjId = subject?.id;
@@ -307,11 +318,8 @@ function FreeSessionForm() {
       const target: SessionTarget = { subjectId: subjId, linkType: itemId ? "item" : "free", itemId, title: item?.title ?? (title.trim() || t("logPage.free")), plan: [] };
       const id = await applicationCommands.sessions.log.execute(target, { date, notes, durationMs, improved, nextFocus, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, helpSegmentId, clips });
       clear();
-      savedId.current = id;
       const rowsToShow = sessionSummary(marks, history ?? [], earlierSessions ?? [], (m) => entryLabel(m, itemSegments) ?? target.title);
-      if (profile?.hideSessionSummary !== true && rowsToShow.length) return setSummary(rowsToShow);
-      toast.success(t("toast.sessionLogged"), { description: target.title, action: { label: t("toast.openSession"), onClick: () => navigate(`/sessions/${id}`) } });
-      goBack();
+      finish(id, target.title, rowsToShow);
     } catch (err) {
       toast.error((err as Error).message || t("errors.couldNotSave"));
       setBusy(false);
@@ -320,8 +328,7 @@ function FreeSessionForm() {
 
   return (
     <div className="pb-32">
-      <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={() => { setSummary(undefined); goBack(); }}
-        onOpenSession={() => navigate(`/sessions/${savedId.current}`)} onDontShow={() => { void profileService.update({ hideSessionSummary: true }); setSummary(undefined); goBack(); }} />
+      {summarySheet}
       <div className="mb-4 flex items-center justify-between gap-2">
         <BackLink onClick={leave} />
         <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || busy} />

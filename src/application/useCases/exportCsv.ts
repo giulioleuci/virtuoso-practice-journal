@@ -1,7 +1,5 @@
 import type { Session } from "@/domain/entities/session";
 import { snapshotLabel } from "@/domain/logic/plan";
-import { backupFiles } from "@/infrastructure/gateways/backupFiles";
-import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
 
 const FORMULA = /^[=+\-@\t\r]/;
 
@@ -40,11 +38,4 @@ export function practiceCsv(sessions: Session[], from?: string, to?: string): { 
       confidence: m.confidence, mood: m.mood, focus: m.focus, relaxation: m.relaxation, layers: m.layers, technique_ids: m.techniques, methods: m.methods, assisted: m.assisted ? "true" : undefined,
     })))),
   };
-}
-
-// ponytail: two separate saves (two downloads / two share sheets on Android); zip them only if users ask.
-export async function exportCsv(from?: string, to?: string): Promise<void> {
-  const csv = practiceCsv(await sessionRepository.list(), from, to);
-  await backupFiles.save("sessioni.csv", csv.sessions);
-  await backupFiles.save("risultati.csv", csv.results);
 }

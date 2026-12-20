@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import "fake-indexeddb/auto";
+import { resetJournal, seedSubject } from "@/test/journalFixture";
 import { db } from "@/infrastructure/dexie/db";
 import { libraryService } from "@/lib/services";
 import { collectionsService } from "@/lib/services";
@@ -142,18 +142,7 @@ describe("stable material identities", () => {
   });
 });
 
-beforeEach(async () => {
-  await db.delete();
-  await db.open();
-});
-
-async function seedSubject() {
-  return (await db.subjects.add({
-    name: "Piano",
-    type: "instrument" as const,
-    createdAt: 1_000_000,
-  })) as number;
-}
+beforeEach(resetJournal);
 
 // ---------------------------------------------------------------------------
 // list

@@ -20,23 +20,14 @@ export function expandTaskRecurrence(rec: TaskRecurrence): string[] {
   horizon.setDate(horizon.getDate() + HORIZON_DAYS);
   const cap = Math.min(rec.occurrences ?? MAX_GENERATED, MAX_GENERATED);
 
-  if (rec.kind === "weekdays") {
-    const days = rec.days ?? [];
-    if (!days.length) return [];
-    const cur = new Date(start);
-    while (dates.length < cap && cur <= horizon) {
-      if (end && cur > end) break;
-      if (days.includes(cur.getDay())) dates.push(dayKey(cur));
-      cur.setDate(cur.getDate() + 1);
-    }
-  } else {
-    const step = Math.max(1, rec.everyXDays ?? 1);
-    const cur = new Date(start);
-    while (dates.length < cap && cur <= horizon) {
-      if (end && cur > end) break;
-      dates.push(dayKey(cur));
-      cur.setDate(cur.getDate() + step);
-    }
+  const days = rec.kind === "weekdays" ? rec.days ?? [] : undefined;
+  if (days?.length === 0) return [];
+  const step = days ? 1 : Math.max(1, rec.everyXDays ?? 1);
+  const cur = new Date(start);
+  while (dates.length < cap && cur <= horizon) {
+    if (end && cur > end) break;
+    if (!days || days.includes(cur.getDay())) dates.push(dayKey(cur));
+    cur.setDate(cur.getDate() + step);
   }
   return dates;
 }

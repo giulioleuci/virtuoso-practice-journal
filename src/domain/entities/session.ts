@@ -37,21 +37,6 @@ export interface Session {
   createdAt: number;
 }
 
-/** Metadata of a device-local audio clip; the audio itself lives outside every backup and is found by `uid`. */
-export interface Recording {
-  id?: number;
-  /** Random UUID: the only link between metadata and local audio, immune to numeric id collisions on import. */
-  uid: string;
-  sessionId: number;
-  segmentId?: number;
-  date: string;
-  title?: string;
-  mimeType: string;
-  /** Clip length for the player; never study time. */
-  durationMs: number;
-  createdAt: number;
-}
-
 export const sessionTempoIndexes = (marks: SegmentMark[]) => ({
   tempoProgressionIds: [...new Set(marks.flatMap(m => m.progression ? [m.progression.id] : []))].sort((a,b) => a-b),
   tempoSegmentIds: [...new Set(marks.flatMap(m => m.segmentId === undefined ? [] : [m.segmentId, ...(m.with ?? [])]))].sort((a,b) => a-b),

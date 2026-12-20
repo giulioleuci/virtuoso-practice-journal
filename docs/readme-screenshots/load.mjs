@@ -1,8 +1,7 @@
 // Loads docs/readme-screenshots/fixture.json (a fictitious backup, English piano data) into the dev app with every date moved so the
 // fixture's day lines up with the real today. Run in the dev app (npm run dev): `await (await import("/docs/readme-screenshots/load.mjs")).default()`, then reload.
 // To change the fixture: load it, edit the app, then `copy(await (await import("/docs/readme-screenshots/load.mjs")).exportFixture())` and save it over fixture.json.
-import { ImportBackupUseCase } from "@/application/useCases/importBackup";
-import { ExportBackupUseCase } from "@/application/useCases/exportBackup";
+import { applicationCommands } from "@/lib/applicationCommands";
 import { addDays, dayKey, parseDayKey } from "@/lib/date";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,7 +24,7 @@ export const anchorOf = (backup) => dayKey(new Date(backup.exportedAt));
 export default async function () {
   const backup = await (await fetch("/docs/readme-screenshots/fixture.json")).json();
   const shifted = shiftBackup(backup, days(anchorOf(backup), dayKey(new Date())));
-  await new ImportBackupUseCase().importContent(JSON.stringify(shifted));
+  await applicationCommands.backups.import.importContent(JSON.stringify(shifted));
   // Drafts of an earlier run are keyed by task id, which the fixture reuses.
   localStorage.clear(); sessionStorage.clear();
   localStorage.setItem("lang", "en");
@@ -34,5 +33,5 @@ export default async function () {
 /** The app's current data as a fixture anchored on today (noon, local). */
 export async function exportFixture() {
   const noon = new Date(); noon.setHours(12, 0, 0, 0);
-  return new ExportBackupUseCase().createContent(noon.getTime());
+  return applicationCommands.backups.export.createContent(noon.getTime());
 }

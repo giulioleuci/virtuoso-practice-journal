@@ -5,7 +5,7 @@ import type { TempoProgression, TempoProgressionRule } from "@/domain/entities/t
  * No Dexie access — the repository resolves pool entries and collects practice
  * stats from the DB, then hands the resolved inputs here to produce the tasks.
  */
-import type { StudyPoolEntry, StudyPoolStat, StudyRoutine } from "@/domain/entities/studyRoutine";
+import type { StudyAdaptivity, StudyGroup, StudyPoolEntry, StudyPoolStat, StudyRoutine } from "@/domain/entities/studyRoutine";
 import type { Task } from "@/domain/entities/task";
 import type { SegmentEntry } from "@/domain/entities/common";
 import { emptyEntry, entryKey, planSegmentIds } from "@/domain/logic/plan";
@@ -28,9 +28,6 @@ export interface ResolvedPoolItem {
   /** Whole-item entries: its sections, drawn instead when a day asks for more entries than the pool holds. */
   sections?: ResolvedPoolItem[];
 }
-
-/** How strongly the draw is skewed towards entries that need more practice. */
-export type Adaptivity = "uniform" | "balanced" | "aggressive" | "obsessive";
 
 /** Days without practice after which an entry counts as fully "stale". */
 const STALE_DAYS = 14;
@@ -78,7 +75,7 @@ function daysBetween(from: string, to: string): number {
  */
 export function adaptiveWeight(
   stat: StudyPoolStat | undefined,
-  adaptivity: Adaptivity,
+  adaptivity: StudyAdaptivity,
   todayKey: string,
 ): number {
   if (adaptivity === "uniform") return 1;
@@ -95,7 +92,7 @@ export function adaptiveWeight(
 function buildWeights(
   keys: string[],
   stats: Map<string, StudyPoolStat> | null | undefined,
-  adaptivity: Adaptivity,
+  adaptivity: StudyAdaptivity,
   todayKey: string,
 ): Map<string, number> {
   return new Map(keys.map((key) => [key, adaptiveWeight(stats?.get(key), adaptivity, todayKey)]));
@@ -153,28 +150,27 @@ export function uniformSampleWithoutReplacement(
 function buildTask(
   item: ResolvedPoolItem,
   date: string,
-  subjectId: number,
-  routineId: number,
+  routine: StudyRoutine,
   createdAt: number,
   importance?: TaskImportance,
 ): Omit<Task, "id"> {
   return {
     date,
-    subjectId,
+    subjectId: routine.subjectId,
     linkType: item.linkType,
     itemId: item.itemId,
     collectionId: item.collectionId,
     title: item.title,
     plan: (item.plan ?? (item.segmentIds ?? []).map((id) => emptyEntry(id))).map(entry => ({ ...entry, layers: [...entry.layers], techniques: [...entry.techniques] })),
     done: false,
-    studyRoutineId: routineId,
+    studyRoutineId: routine.id,
     createdAt,
     ...(importance && { importance }),
   };
 }
 
 /** Resolve the adaptivity of a routine, accepting the legacy boolean flag. */
-export function routineAdaptivity(routine: Pick<StudyRoutine, "adaptivity" | "useSpacedRepetition">): Adaptivity {
+export function routineAdaptivity(routine: Pick<StudyRoutine, "adaptivity" | "useSpacedRepetition">): StudyAdaptivity {
   if (routine.adaptivity) return routine.adaptivity;
   return routine.useSpacedRepetition ? "balanced" : "uniform";
 }
@@ -214,6 +210,39 @@ export interface GenerateRoutineTasksOptions {
   rng?: () => number;
 }
 
+function plannedItems(items: ResolvedPoolItem[], plans: Map<string, StudyPoolEntry>, count: number) {
+  const split = count > items.length;
+  return items.flatMap(item => {
+    const config = plans.get(item.key);
+    const withRepetitions = (entry: SegmentEntry): SegmentEntry => {
+      const repetitions = config?.repetitions?.find(row => row.segmentId === entry.segmentId)?.repetitions;
+      return { ...entry, ...(repetitions?.length && { repetitions }), ...(config?.methods?.length && { methods: [...config.methods] }) };
+    };
+    const sections = config ? item.sections?.map(section => ({
+      ...section, plan: section.plan?.map(withRepetitions),
+    })) : item.sections;
+    if (split && sections?.length) return sections;
+    if (!config) return [item];
+
+    const sectionPlan = sections?.flatMap(section => section.plan ?? []);
+    const plan = sectionPlan?.some(entry => entry.repetitions?.length || entry.methods?.length)
+      ? sectionPlan
+      : (item.plan ?? [emptyEntry()]).map(withRepetitions);
+    return [{ ...item, sections, plan }];
+  });
+}
+
+type CombinedGroup = { name: string; items: ResolvedPoolItem[]; importance?: TaskImportance };
+
+function combinedPlan(items: ResolvedPoolItem[]) {
+  const plan = new Map<number, SegmentEntry>();
+  for (const item of items) {
+    const entries = item.sections?.length ? item.sections.flatMap(section => section.plan ?? []) : item.plan ?? [];
+    for (const entry of entries) plan.set(entry.segmentId ?? -plan.size - 1, entry);
+  }
+  return [...plan.values()];
+}
+
 /**
  * Generate the concrete tasks for a routine over its horizon, given resolved
  * pool items per group and (optionally) practice stats. Pure: no DB.
@@ -242,8 +271,99 @@ export function generateRoutineTasks({
   let weekCounts = new Map<string, number>(seedCounters ?? []);
   const lastUsedDate = new Map<string, string>(lastUsed ?? []);
 
-  const capForGroup = (groupId: string) =>
-    routine.groups.find((group) => group.id === groupId)?.repetitionCap ?? routine.repetitionCap;
+  const groups = routine.groups.map(group => ({
+    group,
+    items: groupItems.get(group.id) ?? [],
+    plans: new Map(group.pool.filter(entry => entry.repetitions?.length || entry.methods?.length).map(entry => [poolEntryKey(entry), entry])),
+  }));
+
+  function draw(group: StudyGroup, items: ResolvedPoolItem[], count: number, dateStr: string, previousDay: string) {
+    const cap = group.repetitionCap ?? routine.repetitionCap;
+    const available = items.filter((item) => (weekCounts.get(item.key) ?? 0) < cap);
+    if (!available.length) return [];
+
+    // Prefer entries not practised the previous day, unless nothing is left.
+    const spaced = routine.avoidBackToBack
+      ? available.filter((item) => lastUsedDate.get(item.key) !== previousDay)
+      : available;
+    const pickFrom = spaced.length ? spaced : available;
+
+    const toSelect = Math.min(count, pickFrom.length);
+    const weights = buildWeights(pickFrom.map((item) => item.key), stats, adaptivity, dateStr);
+    const drawn =
+      adaptivity === "uniform"
+        ? uniformSampleWithoutReplacement(pickFrom, toSelect, rng)
+        : weightedSampleWithoutReplacement(pickFrom, toSelect, weights, rng);
+    return routine.subtaskOrder === "custom" ? pickFrom.filter(item => drawn.includes(item)) : drawn;
+  }
+
+  function scheduleDay(d: Date, groupCounts: Record<string, number>) {
+    const dateStr = dayKey(d);
+    const previousDay = dayKey(addDays(d, -1));
+    const daySelected: ResolvedPoolItem[] = [];
+    const combined: CombinedGroup[] = [];
+    const importanceOf = new Map<ResolvedPoolItem, TaskImportance | undefined>();
+
+    for (const { group, items, plans } of groups) {
+      const count = groupCounts[group.id] ?? 0;
+      if (count <= 0) continue;
+      const selected = draw(group, plannedItems(items, plans, count), count, dateStr, previousDay);
+      // A "combine" group spanning several library items becomes one task; sections of different items sit in one plan.
+      for (const item of selected) importanceOf.set(item, group.importance);
+      const merge = group.combine ? selected.filter((i) => i.type !== "collection") : [];
+      if (new Set(merge.map((i) => i.itemId)).size > 1) {
+        combined.push({ name: group.name, items: merge, importance: group.importance });
+        daySelected.push(...selected.filter((i) => !merge.includes(i)));
+      } else daySelected.push(...selected);
+    }
+
+    for (const item of [...daySelected, ...combined.flatMap((c) => c.items)]) {
+      weekCounts.set(item.key, (weekCounts.get(item.key) ?? 0) + 1);
+      lastUsedDate.set(item.key, dateStr);
+    }
+
+    appendTasks(dateStr, daySelected, combined, importanceOf);
+  }
+
+  function appendTasks(
+    dateStr: string,
+    daySelected: ResolvedPoolItem[],
+    combined: CombinedGroup[],
+    importanceOf: Map<ResolvedPoolItem, TaskImportance | undefined>,
+  ) {
+    // Merge segment entries sharing a parent item into a single task.
+    const segsByItem = new Map<number, { segs: ResolvedPoolItem[]; title: string }>();
+    for (const item of daySelected) {
+      if (item.type === "segment" && item.itemId !== undefined) {
+        const entry = segsByItem.get(item.itemId) ?? { segs: [], title: item.parentTitle ?? item.title };
+        entry.segs.push(item);
+        segsByItem.set(item.itemId, entry);
+      } else {
+        tasks.push(buildTask(item, dateStr, routine, createdAt, importanceOf.get(item)));
+      }
+    }
+    for (const { name, items, importance } of combined) {
+      tasks.push(buildTask({ key: `group:${name}`, type: "item", title: name, plan: combinedPlan(items), linkType: "free" }, dateStr, routine, createdAt, importance));
+    }
+    for (const [itemId, { segs, title }] of segsByItem) {
+      tasks.push(buildTask(
+        {
+          key: `item:${itemId}`,
+          type: "item",
+          title,
+          itemId,
+          segmentIds: segs.flatMap((s) => s.segmentIds ?? []),
+          plan: segs.flatMap(s => s.plan ?? (s.segmentIds ?? []).map(id => emptyEntry(id))),
+          linkType: "item",
+        },
+        dateStr,
+        routine,
+        createdAt,
+        // Segments drawn by several groups: the most urgent importance wins.
+        segs.map((s) => importanceOf.get(s)).filter((i) => i !== undefined).sort((a, b) => importanceRank(a) - importanceRank(b))[0],
+      ));
+    }
+  }
 
   let d = new Date(startDate);
   while (d.getTime() < endDate.getTime()) {
@@ -255,110 +375,7 @@ export function generateRoutineTasks({
 
     const dayOfWeek = d.getDay();
     const groupCounts = routine.matrix[String(dayOfWeek)];
-
-    if (groupCounts) {
-      const dateStr = dayKey(d);
-      const previousDay = dayKey(addDays(d, -1));
-      const daySelected: ResolvedPoolItem[] = [];
-      const combined: { name: string; items: ResolvedPoolItem[]; importance?: TaskImportance }[] = [];
-      const importanceOf = new Map<ResolvedPoolItem, TaskImportance | undefined>();
-
-      for (const { id: groupId } of routine.groups) {
-        const count = groupCounts[groupId] ?? 0;
-        if (count <= 0) continue;
-        let items = groupItems.get(groupId) ?? [];
-        const group = routine.groups.find((g) => g.id === groupId);
-        const plans = new Map(group?.pool.filter(entry => entry.repetitions?.length || entry.methods?.length).map(entry => [poolEntryKey(entry), entry]));
-        const split = count > items.length;
-        items = items.flatMap(item => {
-          const config = plans.get(item.key);
-          const withRepetitions = (entry: SegmentEntry): SegmentEntry => {
-            const repetitions = config?.repetitions?.find(row => row.segmentId === entry.segmentId)?.repetitions;
-            return { ...entry, ...(repetitions?.length && { repetitions }), ...(config?.methods?.length && { methods: [...config.methods] }) };
-          };
-          const sections = config ? item.sections?.map(section => ({
-            ...section, plan: section.plan?.map(withRepetitions),
-          })) : item.sections;
-          if (split && sections?.length) return sections;
-          if (!config) return [item];
-
-          const sectionPlan = sections?.flatMap(section => section.plan ?? []);
-          const plan = sectionPlan?.some(entry => entry.repetitions?.length || entry.methods?.length)
-            ? sectionPlan
-            : (item.plan ?? [emptyEntry()]).map(withRepetitions);
-          return [{ ...item, sections, plan }];
-        });
-        if (!items.length) continue;
-
-        const cap = capForGroup(groupId);
-        const available = items.filter((item) => (weekCounts.get(item.key) ?? 0) < cap);
-        if (!available.length) continue;
-
-        // Prefer entries not practised the previous day, unless nothing is left.
-        const spaced = routine.avoidBackToBack
-          ? available.filter((item) => lastUsedDate.get(item.key) !== previousDay)
-          : available;
-        const pickFrom = spaced.length ? spaced : available;
-
-        const toSelect = Math.min(count, pickFrom.length);
-        const weights = buildWeights(pickFrom.map((item) => item.key), stats, adaptivity, dateStr);
-        const drawn =
-          adaptivity === "uniform"
-            ? uniformSampleWithoutReplacement(pickFrom, toSelect, rng)
-            : weightedSampleWithoutReplacement(pickFrom, toSelect, weights, rng);
-        const selected = routine.subtaskOrder === "custom" ? pickFrom.filter(item => drawn.includes(item)) : drawn;
-
-        // A "combine" group spanning several library items becomes one task; sections of different items sit in one plan.
-        for (const item of selected) importanceOf.set(item, group?.importance);
-        const merge = group?.combine ? selected.filter((i) => i.type !== "collection") : [];
-        if (group && new Set(merge.map((i) => i.itemId)).size > 1) {
-          combined.push({ name: group.name, items: merge, importance: group.importance });
-          daySelected.push(...selected.filter((i) => !merge.includes(i)));
-        } else daySelected.push(...selected);
-      }
-
-      for (const item of [...daySelected, ...combined.flatMap((c) => c.items)]) {
-        weekCounts.set(item.key, (weekCounts.get(item.key) ?? 0) + 1);
-        lastUsedDate.set(item.key, dateStr);
-      }
-
-      // Merge segment entries sharing a parent item into a single task.
-      const segsByItem = new Map<number, { segs: ResolvedPoolItem[]; title: string }>();
-      for (const item of daySelected) {
-        if (item.type === "segment" && item.itemId !== undefined) {
-          const entry = segsByItem.get(item.itemId) ?? { segs: [], title: item.parentTitle ?? item.title };
-          entry.segs.push(item);
-          segsByItem.set(item.itemId, entry);
-        } else {
-          tasks.push(buildTask(item, dateStr, routine.subjectId, routine.id, createdAt, importanceOf.get(item)));
-        }
-      }
-      for (const { name, items, importance } of combined) {
-        const plan = new Map<number | undefined, SegmentEntry>();
-        for (const i of items) for (const e of i.sections?.length ? i.sections.flatMap((s) => s.plan ?? []) : i.plan ?? []) plan.set(e.segmentId ?? -plan.size - 1, e);
-        tasks.push(buildTask({ key: `group:${name}`, type: "item", title: name, plan: [...plan.values()], linkType: "free" }, dateStr, routine.subjectId, routine.id, createdAt, importance));
-      }
-      for (const [itemId, { segs, title }] of segsByItem) {
-        tasks.push(buildTask(
-          {
-            key: `item:${itemId}`,
-            type: "item",
-            title,
-            itemId,
-            segmentIds: segs.flatMap((s) => s.segmentIds ?? []),
-            plan: segs.flatMap(s => s.plan ?? (s.segmentIds ?? []).map(id => emptyEntry(id))),
-            linkType: "item",
-          },
-          dateStr,
-          routine.subjectId,
-          routine.id,
-          createdAt,
-          // Segments drawn by several groups: the most urgent importance wins.
-          segs.map((s) => importanceOf.get(s)).filter((i) => i !== undefined).sort((a, b) => importanceRank(a) - importanceRank(b))[0],
-        ));
-      }
-    }
-
+    if (groupCounts) scheduleDay(d, groupCounts);
     d = addDays(d, 1);
   }
 

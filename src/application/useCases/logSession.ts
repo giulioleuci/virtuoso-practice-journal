@@ -1,11 +1,22 @@
 import { planSegmentIds } from "@/domain/logic/plan";
 import { sessionContext } from "@/domain/logic/sessionContext";
-import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
-import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
+import type { Session, SessionLogInput, SessionSnapshot, SessionTarget } from "@/domain/entities/session";
+import type { Recording } from "@/domain/entities/audio";
+import type { HelpRequest } from "@/domain/entities/helpRequest";
 import { newSessionInputSchema } from "@/lib/schemas";
 
+interface SessionWriter {
+  buildSnapshot(target: SessionTarget): Promise<SessionSnapshot>;
+  transaction<T>(operation: (tx: {
+    createSession(session: Omit<Session, "id">): Promise<number>;
+    syncTaskDone(taskId: number): Promise<void>;
+    createRecording(recording: Recording): Promise<void>;
+    createHelpRequest(request: Omit<HelpRequest, "id" | "resolved"> & { sessionId: number }): Promise<void>;
+  }) => Promise<T>): Promise<T>;
+}
+
 export class LogSessionUseCase {
-  constructor(private readonly clock: () => number = Date.now) {}
+  constructor(private readonly sessions: SessionWriter, private readonly clock: () => number = Date.now) {}
 
   /** Saves what was studied. A target with an `id` is the task the session was opened from; without one the session is free. */
   async execute(target: SessionTarget, input: SessionLogInput): Promise<number> {
@@ -19,8 +30,8 @@ export class LogSessionUseCase {
     const studied = new Set(input.marks.map((m) => m.segmentId));
     const notStudied = target.id === undefined ? [] : planSegmentIds(target.plan).filter((id) => !studied.has(id));
     // Labels of planned and studied sections alike, so history survives renames and deletions.
-    const snapshot = await sessionRepository.buildSnapshot({ ...target, plan: [...target.plan, ...input.marks] });
-    return sessionRepository.transaction(async (transaction) => {
+    const snapshot = await this.sessions.buildSnapshot({ ...target, plan: [...target.plan, ...input.marks] });
+    return this.sessions.transaction(async (transaction) => {
       const sessionId = await transaction.createSession({
         taskId: target.id,
         ...sessionContext(target),

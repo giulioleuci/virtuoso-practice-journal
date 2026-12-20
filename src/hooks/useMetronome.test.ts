@@ -103,6 +103,24 @@ it("counts in again after restart", () => {
   act(() => hook.result.current.restart());
   expect(tones[before].hz).toBe(880);
 });
+it("clears pending pulses on stop and forgets timers that already fired", () => {
+  vi.useFakeTimers();
+  stubAudio([]);
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const clear = vi.spyOn(window, "clearTimeout");
+  const { result } = renderHook(() => useMetronome({ bpm: 60, beatsPerBar: 4, muted: true }));
+  act(() => result.current.toggle());
+  act(() => vi.advanceTimersByTime(60));
+  expect(result.current.pulse).toBe(1);
+  clear.mockClear();
+  act(() => result.current.toggle());
+  expect(clear).not.toHaveBeenCalled();
+  act(() => result.current.toggle());
+  act(() => result.current.toggle());
+  expect(clear).toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("plays a cue while stopped", () => {
   const tones: { hz: number; at: number }[] = [];
   stubAudio(tones);

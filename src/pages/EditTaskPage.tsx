@@ -12,25 +12,19 @@ import { useMemo, useState } from "react";
 import { useCollection, useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useParams } from "react-router-dom";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
-import { entryKey, entryLabel, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryLabel, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
-import { formatDate } from "@/lib/date";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlanEditor } from "@/components/diary/PlanEditor";
-import { TaskDetailsFields } from "@/components/diary/TaskDetailsFields";
-import { SubjectSelect } from "@/components/shared/SubjectSelect";
+import { TaskDetailsFields, TaskFormActions, TaskSubjectField } from "@/components/diary/TaskDetailsFields";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { FormErrors, StateNotice } from "@/components/shared/StateNotice";
-import { FloatingActions } from "@/components/shared/FloatingActions";
 
 export default function EditTaskPage() {
   const { t } = useI18n();
@@ -52,7 +46,7 @@ export default function EditTaskPage() {
 }
 
 function EditTaskForm({ task }: { task: Task }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const subjects = useSubjects();
 
   const root = useTask(task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined));
@@ -120,32 +114,32 @@ function EditTaskForm({ task }: { task: Task }) {
     }
     setSaving(true); setSaveError("");
     try {
-    if (tempoChanged && tempoRule) tempoRuleSchema.parse(tempoRule);
-    const manualChanged = planChanged || subjectId !== task.subjectId || title.trim() !== task.title || date !== task.date ||
-      itemId !== task.itemId || collectionId !== task.collectionId ||
-      JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan)) || executionNotes.trim() !== (task.executionNotes ?? "") || importance !== (task.importance ?? "medium");
-    const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
-    const sectionsTouched = planChanged || JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan));
-    await tasksService.update(task.id, (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged ? {
-      ...(tempoChanged && { tempoRule }),
-      ...(skipEdit && { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays }),
-      ...(seriesOrder && { subtaskOrder: seriesOrder }),
-    } : {
-      ...(tempoChanged ? { tempoRule } : {}),
-      ...(skipEdit ? { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays } : {}),
-      ...(seriesOrder && { subtaskOrder: seriesOrder }),
-      subjectId,
-      linkType,
-      itemId: linkType === "item" ? itemId : undefined,
-      collectionId: linkType === "collection" ? collectionId : undefined,
-      title: title.trim(), date, plan, importance,
-      executionNotes: executionNotes.trim() || undefined,
-      // A change applied to the series is not a one-off: the occurrence stays a template for the dates still to be written.
-      // Outside the chosen days this activity stays a one-off: later changes of the series leave it alone.
-      ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged && !shared ? { customized: true } : {}),
-    }, reordered ? planSegmentIds(plan) : undefined, propagate && sectionsTouched, propagate ? range : undefined);
-    toast.success(t("toast.taskUpdated"));
-    handleCancel();
+      if (tempoChanged && tempoRule) tempoRuleSchema.parse(tempoRule);
+      const sectionsTouched = planChanged || JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan));
+      const manualChanged = sectionsTouched || subjectId !== task.subjectId || title.trim() !== task.title || date !== task.date ||
+        itemId !== task.itemId || collectionId !== task.collectionId ||
+        executionNotes.trim() !== (task.executionNotes ?? "") || importance !== (task.importance ?? "medium");
+      const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
+      const seriesChanges = {
+        ...(tempoChanged && { tempoRule }),
+        ...(skipEdit && { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays }),
+        ...(seriesOrder && { subtaskOrder: seriesOrder }),
+      };
+      const seriesOnly = (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged;
+      await tasksService.update(task.id, seriesOnly ? seriesChanges : {
+        ...seriesChanges,
+        subjectId,
+        linkType,
+        itemId: linkType === "item" ? itemId : undefined,
+        collectionId: linkType === "collection" ? collectionId : undefined,
+        title: title.trim(), date, plan, importance,
+        executionNotes: executionNotes.trim() || undefined,
+        // A change applied to the series is not a one-off: the occurrence stays a template for the dates still to be written.
+        // Outside the chosen days this activity stays a one-off: later changes of the series leave it alone.
+        ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged && !shared ? { customized: true } : {}),
+      }, reordered ? planSegmentIds(plan) : undefined, propagate && sectionsTouched, propagate ? range : undefined);
+      toast.success(t("toast.taskUpdated"));
+      handleCancel();
     } catch { setSaveError(t("errors.couldNotSave")); } finally { setSaving(false); }
   };
 
@@ -180,14 +174,8 @@ function EditTaskForm({ task }: { task: Task }) {
             <Label htmlFor="task-date" className={labelCls}>{t("common.date")}</Label>
             <Input id="task-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <div className="grid min-w-0 gap-1.5">
-            <Label htmlFor="task-subject" className={labelCls}>{t("common.subject")}</Label>
-            <SubjectSelect
-              subjects={subjects} value={subjectId} placeholder={t("tasks.pickSubject")}
-              onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }}
-              id="task-subject" aria-invalid={(attempted && !subjectId) || undefined} aria-describedby={attempted && !subjectId ? "task-errors" : undefined}
-            />
-          </div>
+          <TaskSubjectField subjects={subjects} value={subjectId} attempted={attempted}
+            onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }} />
           <div className="grid min-w-0 gap-1.5 sm:col-span-2">
             <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
             <Input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
@@ -224,12 +212,8 @@ function EditTaskForm({ task }: { task: Task }) {
           </div>
         )}
         {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
-        <FormErrors id="task-errors" errors={attempted ? errors : []} className="mt-6" />
-
-        <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
-          <Button type="button" variant="ghost" onClick={handleCancel}>{t("common.cancel")}</Button>
-          <Button type="submit" disabled={saving || !tempoValid}>{t("common.save")}</Button>
-        </FloatingActions>
+        <TaskFormActions errors={attempted ? errors : []} onCancel={handleCancel}
+          disabled={saving || !tempoValid} submitLabel={t("common.save")} />
       </form>
     </div>
   );

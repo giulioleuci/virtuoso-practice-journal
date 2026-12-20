@@ -92,6 +92,13 @@ function makeConfig(
   };
 }
 
+async function seedItemRoutine(overrides: Partial<StudyRoutineConfig> = {}) {
+  const subjectId = await seedSubject();
+  const itemId = await seedItem(subjectId);
+  const routineId = await studyRoutinesService.create(makeConfig(subjectId, [{ type: "item", id: itemId }], overrides));
+  return { routineId, itemId };
+}
+
 // ---------------------------------------------------------------------------
 // create — task generation
 // ---------------------------------------------------------------------------
@@ -150,15 +157,7 @@ describe("studyRoutinesService.create — task generation", () => {
   });
 
   it("only generates tasks on days specified in the matrix", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    // Monday-only matrix, startDate = Monday
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 } }, // Only Monday
-        weeksAhead: 1,
-      }),
-    );
+    const { routineId, itemId } = await seedItemRoutine({ weeksAhead: 1 });
     const tasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     // 1 week from 2026-05-18: covers May 18 (Mon) to May 24 (Sun). Only Monday = May 18.
     expect(tasks).toHaveLength(1);
@@ -167,16 +166,7 @@ describe("studyRoutinesService.create — task generation", () => {
   });
 
   it("generates the correct number of tasks across multiple weeks", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    // Monday + Wednesday (days 1, 3), weeksAhead = 2
-    // 2026-05-18 Mon, 2026-05-20 Wed, 2026-05-25 Mon, 2026-05-27 Wed
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 }, "3": { g1: 1 } },
-        weeksAhead: 2,
-      }),
-    );
+    const { routineId } = await seedItemRoutine({ matrix: { "1": { g1: 1 }, "3": { g1: 1 } } });
     const tasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     expect(tasks).toHaveLength(4);
     const dates = tasks.map((t) => t.date).sort();
@@ -207,16 +197,7 @@ describe("studyRoutinesService.create — task generation", () => {
   });
 
   it("respects repetitionCap — item does not appear more than cap times per week", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    // Monday + Wednesday + Friday, cap = 1 → item can appear at most once per week
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 }, "3": { g1: 1 }, "5": { g1: 1 } },
-        repetitionCap: 1,
-        weeksAhead: 2,
-      }),
-    );
+    const { routineId } = await seedItemRoutine({ matrix: { "1": { g1: 1 }, "3": { g1: 1 }, "5": { g1: 1 } }, repetitionCap: 1 });
     const tasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     // cap=1 → only 1 task per week; 2 weeks → 2 tasks total
     expect(tasks).toHaveLength(2);
@@ -228,16 +209,7 @@ describe("studyRoutinesService.create — task generation", () => {
   });
 
   it("cap resets each week — item can appear up to cap times in each new week", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    // Mon + Wed, cap = 2 → item can appear twice per week (fills both days)
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 }, "3": { g1: 1 } },
-        repetitionCap: 2,
-        weeksAhead: 2,
-      }),
-    );
+    const { routineId } = await seedItemRoutine({ matrix: { "1": { g1: 1 }, "3": { g1: 1 } } });
     const tasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     // cap=2, 2 days per week, 2 weeks → all 4 slots filled
     expect(tasks).toHaveLength(4);
@@ -341,15 +313,7 @@ describe("studyRoutinesService.create — task generation", () => {
 
 describe("studyRoutinesService.remove", () => {
   it("hard-deletes future undone tasks", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    // startDate = TODAY → tasks in the future (today onwards)
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 }, "3": { g1: 1 } },
-        weeksAhead: 2,
-      }),
-    );
+    const { routineId } = await seedItemRoutine({ matrix: { "1": { g1: 1 }, "3": { g1: 1 } } });
     const before = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     expect(before.length).toBeGreaterThan(0);
 
@@ -427,7 +391,6 @@ describe("studyRoutinesService.regenerateFromDate", () => {
     const routine = await db.studyRoutines.get(routineId);
 
     const originalTasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
-    const originalIds = new Set(originalTasks.map((t) => t.id!));
 
     await studyRoutinesService.regenerateFromDate(routine!, TODAY);
 
@@ -457,16 +420,7 @@ describe("studyRoutinesService.regenerateFromDate", () => {
   });
 
   it("seed counters from done tasks reduce available cap in the same week", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    // cap=1, Mon+Wed+Fri; item can appear only once per week
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 }, "3": { g1: 1 }, "5": { g1: 1 } },
-        repetitionCap: 1,
-        weeksAhead: 2,
-      }),
-    );
+    const { routineId } = await seedItemRoutine({ matrix: { "1": { g1: 1 }, "3": { g1: 1 }, "5": { g1: 1 } }, repetitionCap: 1 });
     const routine = await db.studyRoutines.get(routineId);
     const beforeTasks = await db.tasks.where("studyRoutineId").equals(routineId).toArray();
     // With cap=1: 1 task per week × 2 weeks = 2 tasks total
@@ -492,14 +446,7 @@ describe("studyRoutinesService.regenerateFromDate", () => {
   });
 
   it("undone tasks before fromDate are preserved untouched", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], {
-        matrix: { "1": { g1: 1 } }, // Monday only
-        weeksAhead: 2,
-      }),
-    );
+    const { routineId } = await seedItemRoutine();
     const routine = await db.studyRoutines.get(routineId);
 
     // Before: week 1 (May 18) and week 2 (May 25) tasks exist
@@ -603,11 +550,7 @@ describe("studyRoutinesService.update", () => {
   });
 
   it("propagates a group importance change to future tasks, sparing customized ones", async () => {
-    const subjectId = await seedSubject();
-    const itemId = await seedItem(subjectId);
-    const routineId = await studyRoutinesService.create(
-      makeConfig(subjectId, [{ type: "item", id: itemId }], { matrix: { "1": { g1: 1 } }, weeksAhead: 2 }),
-    );
+    const { routineId, itemId } = await seedItemRoutine();
     const [first] = await db.tasks.where("studyRoutineId").equals(routineId).sortBy("date");
     await db.tasks.update(first.id!, { customized: true, importance: "low" });
 

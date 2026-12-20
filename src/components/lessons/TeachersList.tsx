@@ -1,17 +1,12 @@
-import { useMemo, useState } from "react";
+import { useTeacherSchedule } from "./useTeacherSchedule";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import { CalendarClock, NotebookPen, Pencil, Trash2 } from "lucide-react";
-import { useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
-import { lessonsService } from "@/lib/services";
 import { liveLessonPath } from "@/lib/liveLesson";
-import { LESSON_QUOTES, pickQuote } from "@/lib/quotes";
 import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { usePagination } from "@/hooks/usePagination";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { useLessonRemoval } from "./useLessonRemoval";
 import { Pager } from "@/components/shared/Pager";
 import { LessonExtraActions } from "./LessonExtraActions";
 import { SubjectDot } from "@/components/shared/SubjectDot";
@@ -22,22 +17,13 @@ const linkBtn = "inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font
 
 /** Who teaches what, and when. */
 export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r: LessonRecurrence) => void }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
-  const recurrences = useRecurrences();
-  const subjects = useSubjects();
-  const quote = useMemo(() => pickQuote(LESSON_QUOTES, lang), [lang]);
-  const subjectMap = useMemo(() => new Map((subjects ?? []).map((s) => [s.id, s])), [subjects]);
+  const { recurrences, subjectMap, empty } = useTeacherSchedule(onAdd);
   const pager = usePagination(recurrences ?? [], PAGE_SIZE);
-  const [delId, setDelId] = useState<number | null>(null);
+  const { requestRemoval, confirmation } = useLessonRemoval("teacher");
 
-  const remove = async () => {
-    await lessonsService.deleteRecurrence(delId!);
-    toast.success(t("toast.removed"));
-  };
-
-  if (recurrences === undefined || subjects === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!recurrences.length) return <EmptyState hint={t("lessons.empty")} quote={quote} cta={{ label: t("lessons.addRecurrence"), onClick: onAdd }} />;
+  if (empty) return empty;
 
   return (
     <>
@@ -52,7 +38,7 @@ export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r:
                   <div className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground"><SubjectDot subject={subject} />{subject?.name ?? "—"}</div>
                 </div>
                 <button onClick={() => onEdit(r)} aria-label={`${t("common.edit")} ${r.teacher}`} className={iconBtn}><Pencil className="h-[18px] w-[18px]" /></button>
-                <button onClick={() => r.id && setDelId(r.id)} aria-label={`${t("common.delete")} ${r.teacher}`} className={`${iconBtn} hover:text-destructive`}><Trash2 className="h-[18px] w-[18px]" /></button>
+                <button onClick={() => r.id && requestRemoval(r.id)} aria-label={`${t("common.delete")} ${r.teacher}`} className={`${iconBtn} hover:text-destructive`}><Trash2 className="h-[18px] w-[18px]" /></button>
               </div>
               <ul className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
                 {(r.schedules ?? []).map((slot, i) => (
@@ -71,8 +57,7 @@ export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r:
         })}
       </ul>
       <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
-
-      <ConfirmDialog open={delId !== null} onOpenChange={(o) => { if (!o) setDelId(null); }} title={t("dialog.removeTeacher")} description={t("dialog.removeTeacherDesc")} confirmLabel={t("common.remove")} onConfirm={remove} />
+      {confirmation}
     </>
   );
 }

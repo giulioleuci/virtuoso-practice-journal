@@ -1,15 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { presentationReads, type ReadOperation } from "@/lib/applicationCommands";
+import { stubReads } from "@/test/stubReads";
+import type { ReadOperation } from "@/lib/applicationCommands";
 import { usePresentationRead, usePresentationReader } from "./usePresentationQuery";
 
-let listener: (() => void) | undefined;
-/** Stubs stored data by operation name; `notify` changes it and fires the live-read subscription. */
-function stubReads(values: Map<string, unknown>) {
-  vi.spyOn(presentationReads, "read").mockImplementation(((operation: string) => Promise.resolve(values.get(operation))) as typeof presentationReads.read);
-  vi.spyOn(presentationReads, "watch").mockImplementation((reader, next, error) => { const run = () => void reader().then(next, error); listener = run; run(); return () => { listener = undefined; }; });
-  return { notify(updates: Record<string, unknown>) { Object.entries(updates).forEach(([operation, value]) => values.set(operation, value)); listener?.(); } };
-}
 afterEach(() => vi.restoreAllMocks());
 
 describe("presentation query adapter", () => {

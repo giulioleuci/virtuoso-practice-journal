@@ -3,31 +3,13 @@
  * Replace public/icons/ with real artwork before a production release.
  * Brand color: terracotta #b8552e = rgb(184, 85, 46)
  */
-import { deflateSync } from "zlib";
+import { crc32, deflateSync } from "node:zlib";
 import { writeFileSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, "..", "public", "icons");
-
-// CRC-32 lookup table
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[i] = c;
-  }
-  return t;
-})();
-
-function crc32(buf) {
-  let crc = 0xffffffff;
-  for (let i = 0; i < buf.length; i++)
-    crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ buf[i]) & 0xff];
-  return (crc ^ 0xffffffff) >>> 0;
-}
 
 function chunk(type, data) {
   const len = Buffer.allocUnsafe(4);

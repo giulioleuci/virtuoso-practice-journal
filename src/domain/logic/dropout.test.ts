@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
-import { barMuted, dropoutDecider } from "./dropout";
+import { barMuted, dropoutDecider, dropoutValue, parseDropout } from "./dropout";
 
+it("round-trips both silent bar controls and off", () => {
+  for (const value of ["off", "random:strong", "bars:3:2"]) expect(dropoutValue(parseDropout(value))).toBe(value);
+});
 it("never mutes the first bar and keeps the on/off cycle", () => {
   expect([0, 1, 2, 3, 4, 5].map((b) => barMuted(b, 2, 2))).toEqual([false, false, true, true, false, false]);
 });

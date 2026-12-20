@@ -26,7 +26,7 @@ export function PieceHints({ taskId, onApplied, onMethods, className = "mb-5" }:
 
 /** Once every section of the piece holds its target tempo at the confidence threshold, offers to practice the whole piece
  *  from this task on; ignoring it is remembered on the piece. */
-export function WholePieceHint({ task, item, onApplied, className }: HintProps) {
+function WholePieceHint({ task, item, onApplied, className }: HintProps) {
   const { t } = useI18n();
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);
@@ -51,7 +51,7 @@ export function WholePieceHint({ task, item, onApplied, className }: HintProps) 
 /** Once two or more subtasks next to each other in the score all hold their target at the confidence threshold, offers to practice the
  *  longest such run as one from this task on (a routine: in its pool, from the next day on); turning an offer down is remembered on the
  *  piece. Gives way to the whole-piece offer. */
-export function MergeHint({ task, item, onApplied, className }: HintProps) {
+function MergeHint({ task, item, onApplied, className }: HintProps) {
   const { t, lang } = useI18n();
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);

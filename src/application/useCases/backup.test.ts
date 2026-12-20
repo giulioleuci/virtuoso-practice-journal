@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportBackupUseCase } from "./exportBackup";
 import { ImportBackupUseCase } from "./importBackup";
 import type { BackupData } from "@/domain/entities/backup";
+import { browserAudio } from "@/infrastructure/audio/browserAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
@@ -16,7 +17,7 @@ function store(exported: BackupData = {}) {
 /** An import whose file picker returns `content` (null = cancelled). */
 function importPicked(content: string | null = null) {
   vi.spyOn(backupFiles, "pick").mockResolvedValue(content);
-  return new ImportBackupUseCase();
+  return new ImportBackupUseCase(backupRepository, backupFiles, browserAudio);
 }
 const valid = (): BackupData => ({
   subjects: [{ id: 1, name: "Piano", type: "instrument", createdAt: 1 }],
@@ -35,14 +36,14 @@ describe("backup use cases", () => {
     store(valid());
     const save = vi.spyOn(backupFiles, "save").mockResolvedValue();
     let calls = 0;
-    await new ExportBackupUseCase(() => ++calls === 1 ? 123 : 86_400_000).execute();
+    await new ExportBackupUseCase(backupRepository, backupFiles, () => ++calls === 1 ? 123 : 86_400_000).execute();
     expect(save.mock.calls[0][0]).toBe("virtuoso-backup-1970-01-01.json");
     expect(JSON.parse(save.mock.calls[0][1])).toEqual({ version: 6, exportedAt: 123, data: valid() });
   });
   it("round trips every new field including distinct historical figures and bars", async () => {
     const data = valid();
     const repository = store(data);
-    const content = await new ExportBackupUseCase().createContent();
+    const content = await new ExportBackupUseCase(backupRepository, backupFiles).createContent();
     await importPicked(content).execute();
     expect(repository.imported).toEqual({ ...data, sessions: data.sessions.map(session => ({ ...session as object, tempoProgressionIds: [], tempoSegmentIds: [1] })) });
   });
@@ -50,7 +51,7 @@ describe("backup use cases", () => {
     const data = valid();
     data.sessions[0] = { ...data.sessions[0] as object, durationMs: 125000, improved: "runs", nextFocus: "bar 12" };
     const repository = store(data);
-    await importPicked(await new ExportBackupUseCase().createContent()).execute();
+    await importPicked(await new ExportBackupUseCase(backupRepository, backupFiles).createContent()).execute();
     expect(repository.imported.sessions[0]).toMatchObject({ durationMs: 125000, improved: "runs", nextFocus: "bar 12" });
     data.sessions[0] = { ...data.sessions[0] as object, durationMs: -1 };
     await expect(importPicked(JSON.stringify({ version: 6, data })).execute()).rejects.toThrow();
@@ -113,7 +114,7 @@ it("round trips v6 cycles, validates ownership and rebuilds session indexes", as
   data.tempoProgressions = [{ id: 1, owner: { kind: "routine", id: 1 }, context, contextKey: JSON.stringify([1,1,[],[]]), tempo: { bpm: 1, noteVal: "quarter" }, cycle: 2, startedAt: 1, ruleRevision: 2 }];
   data.sessions[0] = { ...data.sessions[0] as object, tempoProgressionIds: [999], marks: [{ segmentId: 1, bpm: 10, noteVal: "dotted-quarter", confidence: 4, layers: [], techniques: [], progression: { id: 1, cycle: 1, minConfidence: 4 } }] };
   const repository = store(data);
-  const exported = await new ExportBackupUseCase().createContent();
+  const exported = await new ExportBackupUseCase(backupRepository, backupFiles).createContent();
   expect(JSON.parse(exported).version).toBe(6);
   await importPicked().importContent(exported);
   expect(repository.imported?.tempoProgressions).toEqual(data.tempoProgressions);
@@ -152,7 +153,7 @@ it("round-trips click level and beats per bar", async () => {
   const data = valid();
   data.sessions[0] = { ...data.sessions[0] as object, marks: [{ segmentId: 1, bpm: 56, noteVal: "quarter", layers: [], techniques: [], click: "first", beatsPerBar: 3 }] };
   const repository = store(data);
-  const content = await new ExportBackupUseCase().createContent();
+  const content = await new ExportBackupUseCase(backupRepository, backupFiles).createContent();
   await importPicked(content).execute();
   expect((repository.imported?.sessions[0] as { marks: unknown[] }).marks[0]).toMatchObject({ click: "first", beatsPerBar: 3 });
 });

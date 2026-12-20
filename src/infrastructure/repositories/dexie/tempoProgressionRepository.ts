@@ -1,6 +1,7 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { SegmentEntry } from "@/domain/entities/common";
-import type { TempoContext, TempoObservation, TempoOwner, TempoOwnerData, TempoProgression, TempoProgressionRule } from "@/domain/entities/tempoProgression";
+import type { TempoOwnerData } from "@/application/useCases/tempoProgression";
+import type { TempoContext, TempoObservation, TempoOwner, TempoProgression, TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import type { Session } from "@/domain/entities/session";
 import type { Task } from "@/domain/entities/task";
 import { planTempoUpdates, resolveTempoContext } from "@/domain/logic/tempoProgression";

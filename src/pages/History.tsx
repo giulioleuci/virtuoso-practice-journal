@@ -1,9 +1,10 @@
+import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { planSegmentIds } from "@/domain/logic/plan";
-import { useAllCollections, useLibrary, useSegments, useAllTasks, useSessionsInRange, useSubjects } from "@/presentation/hooks/useEntities";
+import { useAllCollections, useLibrary, useSegments, useAllTasks, useSessionsInRange } from "@/presentation/hooks/useEntities";
 import { Link, useSearchParams } from "react-router-dom";
 
-import type { LibraryKind, Subject } from "@/domain/entities/common";
+import type { LibraryKind } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
 import { subjectColorCss } from "@/lib/subjectColors";
 import { useI18n } from "@/lib/i18n";
@@ -51,14 +52,13 @@ export default function History() {
   const tasks = useAllTasks();
   const items = useLibrary();
   const segments = useSegments();
-  const subjects = useSubjects();
+  const { subjects, subjectMap } = useSubjectIndex();
   const collections = useAllCollections();
 
   const taskById = useMemo(() => new Map((tasks ?? []).map((task) => [task.id, task])), [tasks]);
   const itemById = useMemo(() => new Map((items ?? []).map((i) => [i.id, i])), [items]);
   const segById = useMemo(() => new Map((segments ?? []).map((s) => [s.id, s])), [segments]);
   const collectionById = useMemo(() => new Map((collections ?? []).map((c) => [c.id, c])), [collections]);
-  const subjectMap = useMemo(() => new Map((subjects ?? []).map((s) => [s.id, s])), [subjects]);
 
   const taskOf = useCallback((s: Session) => (s.taskId === undefined ? undefined : taskById.get(s.taskId)), [taskById]);
   const sessionSortKey = (s: Session) => `${s.date}|${String(s.createdAt).padStart(16, "0")}`;
@@ -181,7 +181,7 @@ export default function History() {
                     <div className="font-serif text-xl leading-snug break-words flex items-center gap-2 flex-wrap">
                       {g.label}
                       {g.subjectIds.map((sid) => {
-                        const subj = subjectMap.get(sid) as Subject | undefined;
+                        const subj = subjectMap.get(sid);
                         return (
                           <span
                             key={sid}
@@ -205,7 +205,7 @@ export default function History() {
                 <ul>
                   {(expanded.has(g.key) ? g.sessions : g.sessions.slice(0, 6)).map((s) => {
                     const task = taskOf(s);
-                    const subj = s.subjectId != null ? subjectMap.get(s.subjectId) as Subject | undefined : undefined;
+                    const subj = s.subjectId != null ? subjectMap.get(s.subjectId) : undefined;
                     return (
                       <li key={s.id}>
                         <Link

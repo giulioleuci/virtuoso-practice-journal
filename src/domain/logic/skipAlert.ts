@@ -1,16 +1,14 @@
+import type { SkipLevels } from "../entities/common";
+export type { SkipLevels, SkipSettings } from "../entities/common";
 import type { Task } from "@/domain/entities/task";
 import type { Session } from "@/domain/entities/session";
 import { planCovered, planSegmentIds, remainingSegmentIds } from "./plan";
 
-export type SkipLevels = [number, number, number];
 export const DEFAULT_SKIP_LEVELS: SkipLevels = [1, 3, 5];
 /** Days looked back for the soft "sometimes skipped" notice. 0 turns it off. */
 export const DEFAULT_SKIP_WINDOW = 7;
 /** Days a run of skips keeps counting for the notice: older occurrences no longer light it. */
 export const DEFAULT_SKIP_RUN_DAYS = 60;
-
-/** The notice's settings. On a series or routine, absent = use Settings. */
-export interface SkipSettings { skipLevels?: SkipLevels; skipWindow?: number; skipRunDays?: number }
 
 /** Unexecuted occurrences and how many of them were only partly skipped. */
 export interface SkipRun { count: number; partial: number }
@@ -81,6 +79,21 @@ export function subtaskSkips(earlier: (Occurrence & Pick<Task, "date">)[], sessi
     }
   }
   return out;
+}
+
+export function taskSkipAlert(task: Task, earlier: Task[], byTask: Sessions, { since, runSince, days, levels }: {
+  since?: string; runSince: string; days: number; levels?: SkipLevels;
+}): SkipAlert | undefined {
+  const streak = skipAlert(earlier, byTask, runSince);
+  const recent = since ? recentSkips(earlier, byTask, since) : undefined;
+  const subtasks: Record<number, SkipAlert> = {};
+  const planned = new Set(planSegmentIds(task.plan));
+  const runs = Object.entries(subtaskSkips(earlier, byTask, since, runSince)).filter(([, run]) => run.streak || run.recent);
+  for (const [id, run] of runs)
+    subtasks[Number(id)] = { count: run.streak, partial: 0, recent: run.recent ? { count: run.recent, partial: 0 } : undefined, days, levels };
+  if (!streak && !recent && !Object.keys(subtasks).length) return undefined;
+  const unplanned = runs.length > 0 && runs.every(([id]) => !planned.has(Number(id)));
+  return { count: 0, partial: 0, ...streak, recent, days, levels, subtasks, unplanned };
 }
 
 /** The notice to show for several sections merged into one subtask: longest run first, then most recent skips. */

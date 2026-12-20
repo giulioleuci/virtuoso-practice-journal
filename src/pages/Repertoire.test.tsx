@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-imports -- Integration test uses real local persistence. */
-import "fake-indexeddb/auto";
+import { resetPage } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -11,10 +11,7 @@ import Repertoire from "./Repertoire";
 import ReadinessPage from "./ReadinessPage";
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
-beforeEach(async () => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  await db.delete(); await db.open();
-});
+beforeEach(resetPage);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const show = (path: string) => render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={[path]}><Routes><Route path="/library/repertoire" element={<Repertoire />} /><Route path="/library/events/:id/item/:itemId" element={<ReadinessPage />} /></Routes></MemoryRouter></I18nContext.Provider>);
 

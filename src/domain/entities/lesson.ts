@@ -21,7 +21,7 @@ export interface LessonRecurrence {
   deletedAt?: number;
 }
 
-export interface LessonSnapshot {
+interface LessonSnapshot {
   subjectName: string;
   teacher?: string;
   frequency?: LessonFrequency;

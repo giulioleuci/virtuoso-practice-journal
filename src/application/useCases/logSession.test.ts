@@ -19,24 +19,24 @@ beforeEach(async () => {
 
 describe("LogSessionUseCase", () => {
   it("stamps the session with the clock and completes the task", async () => {
-    await new LogSessionUseCase(() => 88).execute(baseTask, { date: "2026-07-20", marks: [{ ...rated(), confidence: 3 }] });
+    await new LogSessionUseCase(sessionRepository, () => 88).execute(baseTask, { date: "2026-07-20", marks: [{ ...rated(), confidence: 3 }] });
     expect(await db.sessions.toArray()).toMatchObject([{ taskId: 1, createdAt: 88, marks: [{ confidence: 3 }], snapshot: { taskTitle: "Scales" } }]);
     expect(await done(1)).toBe(true);
   });
 
   it("stores duration and reflection", async () => {
-    await new LogSessionUseCase().execute(baseTask, { date: "2026-07-20", marks: [rated()], durationMs: 125000, improved: " runs ", nextFocus: "bar 12" });
+    await new LogSessionUseCase(sessionRepository).execute(baseTask, { date: "2026-07-20", marks: [rated()], durationMs: 125000, improved: " runs ", nextFocus: "bar 12" });
     expect(await db.sessions.toArray()).toMatchObject([{ durationMs: 125000, improved: "runs", nextFocus: "bar 12" }]);
   });
 
   it("rejects a new session with a missing rating or a repeated section and saves nothing", async () => {
-    await expect(new LogSessionUseCase().execute(baseTask, { date: "2026-07-20", marks: [{ layers: [], techniques: [], mood: 4, focus: 3 }] })).rejects.toThrow(/confidence/);
-    await expect(new LogSessionUseCase().execute(sectioned, { date: "2026-07-20", marks: [rated(1), rated(1)] })).rejects.toThrow(/once/);
+    await expect(new LogSessionUseCase(sessionRepository).execute(baseTask, { date: "2026-07-20", marks: [{ layers: [], techniques: [], mood: 4, focus: 3 }] })).rejects.toThrow(/confidence/);
+    await expect(new LogSessionUseCase(sessionRepository).execute(sectioned, { date: "2026-07-20", marks: [rated(1), rated(1)] })).rejects.toThrow(/once/);
     expect(await db.sessions.count()).toBe(0);
   });
 
   it("accepts a result with confidence only: mood and focus are optional and stay missing", async () => {
-    await new LogSessionUseCase().execute(baseTask, { date: "2026-07-20", marks: [{ layers: [], techniques: [], confidence: 2 }] });
+    await new LogSessionUseCase(sessionRepository).execute(baseTask, { date: "2026-07-20", marks: [{ layers: [], techniques: [], confidence: 2 }] });
     const [session] = await db.sessions.toArray();
     expect(session.marks[0]).toMatchObject({ confidence: 2 });
     expect(session.marks[0].mood).toBeUndefined();
@@ -44,7 +44,7 @@ describe("LogSessionUseCase", () => {
   });
 
   it("stores one rated result per studied section and records the planned ones left out", async () => {
-    await new LogSessionUseCase().execute(sectioned, { date: "2026-07-20", marks: [rated(1), rated(3)] });
+    await new LogSessionUseCase(sessionRepository).execute(sectioned, { date: "2026-07-20", marks: [rated(1), rated(3)] });
     const [session] = await db.sessions.toArray();
     expect(session.marks.map((m) => m.segmentId)).toEqual([1, 3]);
     expect(session.notStudied).toEqual([2]);
@@ -53,7 +53,7 @@ describe("LogSessionUseCase", () => {
   });
 
   it("completes a task from cumulative coverage and reopens it when a covering session is deleted", async () => {
-    const log = new LogSessionUseCase();
+    const log = new LogSessionUseCase(sessionRepository);
     await log.execute(sectioned, { date: "2026-07-20", marks: [rated(1), rated(2)] });
     const second = await log.execute(sectioned, { date: "2026-07-21", marks: [rated(3)] });
     expect(await done(2)).toBe(true);

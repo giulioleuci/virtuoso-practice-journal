@@ -4,9 +4,9 @@ export type Pitch = typeof PITCHES[number];
 export const TECHNIQUE_FAMILIES = ["scale", "arpeggio", "cadence"] as const;
 export type TechniqueFamily = typeof TECHNIQUE_FAMILIES[number];
 
-export const SCALE_TYPES = ["major", "naturalMinor", "harmonicMinor", "melodicMinor", "chromatic", "majorPentatonic", "minorPentatonic", "blues", "wholeTone", "dorian", "mixolydian"] as const;
-export const ARPEGGIO_TYPES = ["major", "minor", "diminished", "augmented", "dominant7", "major7", "minor7", "halfDiminished7", "diminished7"] as const;
-export const CADENCE_TYPES = ["perfect", "plagal", "half", "deceptive"] as const;
+const SCALE_TYPES = ["major", "naturalMinor", "harmonicMinor", "melodicMinor", "chromatic", "majorPentatonic", "minorPentatonic", "blues", "wholeTone", "dorian", "mixolydian"] as const;
+const ARPEGGIO_TYPES = ["major", "minor", "diminished", "augmented", "dominant7", "major7", "minor7", "halfDiminished7", "diminished7"] as const;
+const CADENCE_TYPES = ["perfect", "plagal", "half", "deceptive"] as const;
 export const TECHNIQUE_TYPES: Record<TechniqueFamily, readonly string[]> = { scale: SCALE_TYPES, arpeggio: ARPEGGIO_TYPES, cadence: CADENCE_TYPES };
 
 /** A scale, arpeggio or cadence in a key, with the musician's variants (the subject's practice modifiers). */

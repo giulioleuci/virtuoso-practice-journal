@@ -1,0 +1,9 @@
+{
+  "path": ["src"],
+  "format": ["typescript", "tsx"],
+  "minTokens": 60,
+  "minLines": 6,
+  "ignore": ["**/*.test.*", "**/components/ui/**", "**/lib/i18n.tsx", "**/lib/language/**"],
+  "reporters": ["console"],
+  "gitignore": true
+}

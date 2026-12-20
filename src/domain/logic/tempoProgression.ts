@@ -1,7 +1,7 @@
-import type { SegmentEntry, SegmentMark, Tempo } from "../entities/common";
+import type { TempoProgressionRef, SegmentEntry, SegmentMark, Tempo } from "../entities/common";
 import type { Segment } from "../entities/library";
 import type { Task } from "../entities/task";
-import type { TempoContext, TempoEvaluation, TempoObservation, TempoOwner, TempoPlanExclusion, TempoPlanUpdate, TempoProgression, TempoProgressionRef, TempoProgressionRule } from "../entities/tempoProgression";
+import type { TempoContext, TempoEvaluation, TempoObservation, TempoOwner, TempoPlanExclusion, TempoPlanUpdate, TempoProgression, TempoProgressionRule } from "../entities/tempoProgression";
 import { BPM_MAX, BPM_MIN, NOTE_VALUES } from "../constants/noteValues";
 import type { ClickLevel } from "../constants/clickLevels";
 import { clickRank, stepClick } from "./click";
@@ -71,31 +71,38 @@ function evaluate(rule: TempoProgressionRule, state: Pick<TempoProgression, "con
   result.successes = (rule.window === undefined ? successes : successes.slice(-rule.window)).filter(Boolean).length;
   for (let i = successes.length-1; i >= 0 && successes[i]; i--) result.trailingSuccesses++;
   for (let i = successes.length-1; i >= 0 && !successes[i]; i--) result.trailingFailures++;
+  return suggestTempo(result, rule, state, evaluable[successes.lastIndexOf(true)]?.mark, target);
+}
+
+function suggestTempo(result: TempoEvaluation, rule: TempoProgressionRule, state: Pick<TempoProgression, "tempo" | "click">,
+  lastSuccess: SegmentMark | undefined, target?: Tempo): TempoEvaluation {
   const reduce = rule.decrease && result.trailingFailures >= rule.decrease.failures;
   const increase = (rule.window === undefined ? result.trailingSuccesses : result.successes) >= rule.successes;
-  if (reduce || increase) {
-    const direction = reduce ? "decrease" : "increase";
-    const step = reduce ? rule.decrease!.step : rule.increase;
-    let tempo: Tempo | undefined;
-    if (!reduce && step.kind === "percent") {
-      const mark = evaluable[successes.lastIndexOf(true)].mark;
-      const noteVal = state.tempo.noteVal;
-      const reached = { bpm: convertTempo(mark as Tempo, noteVal), noteVal };
-      const targetBpm = target && convertTempo(target, reached.noteVal);
-      let baseBpm = reached.bpm;
-      if (targetBpm !== undefined && rule.increase.base !== "reached") {
-        baseBpm = rule.increase.base === "target" ? targetBpm : Math.max(0, targetBpm - reached.bpm);
-      }
-      tempo = stepTempo(reached, step, direction, { baseBpm, ceiling: target });
-    } else {
-      tempo = stepTempo(state.tempo, step, direction);
-    }
-    // On the ladder a failure steps the click back, never the tempo.
-    if (reduce && clickRank(state.click) > 0) result.suggestion = { direction, tempo: state.tempo, click: stepClick(state.click, "down", result.beatsPerBar), reason: "failures" };
-    else if (tempo) result.suggestion = { direction, tempo, reason: reduce ? "failures" : "successes" };
-    else result.blocked = "tempo-out-of-range";
+  if (!reduce && !increase) return result;
+  const direction = reduce ? "decrease" : "increase";
+  // On the ladder a failure steps the click back, never the tempo.
+  if (reduce && clickRank(state.click) > 0) {
+    result.suggestion = { direction, tempo: state.tempo, click: stepClick(state.click, "down", result.beatsPerBar), reason: "failures" };
+    return result;
   }
+  const step = reduce ? rule.decrease!.step : rule.increase;
+  const tempo = !reduce && step.kind === "percent" && lastSuccess
+    ? percentIncrease(rule.increase, state.tempo, lastSuccess as Tempo, target)
+    : stepTempo(state.tempo, step, direction);
+  if (tempo) result.suggestion = { direction, tempo, reason: reduce ? "failures" : "successes" };
+  else result.blocked = "tempo-out-of-range";
   return result;
+}
+
+function percentIncrease(step: TempoProgressionRule["increase"], current: Tempo, lastSuccess: Tempo, target?: Tempo) {
+  const { noteVal } = current;
+  const reached = { bpm: convertTempo(lastSuccess, noteVal), noteVal };
+  let baseBpm = reached.bpm;
+  if (target && step.base !== "reached") {
+    const targetBpm = convertTempo(target, noteVal);
+    baseBpm = step.base === "target" ? targetBpm : Math.max(0, targetBpm - reached.bpm);
+  }
+  return stepTempo(reached, step, "increase", { baseBpm, ceiling: target });
 }
 
 /** The target tempo is a ceiling: once reached, an "increase" climbs the click ladder instead (only when `ladder` is given, i.e. the rule weans off the click), and a tempo increase never overshoots it. */
@@ -109,16 +116,29 @@ export function capAtTarget(evaluation: TempoEvaluation, current: Tempo, target:
   return compareTempos(s.tempo, target) > 0 ? { ...evaluation, suggestion: { ...s, tempo: { ...target } } } : evaluation;
 }
 
+function exclusionReason(task: Task, sourceTaskId: number | undefined, fromDate: string, studied: boolean): TempoPlanExclusion["reason"] | undefined {
+  if (task.id === sourceTaskId) return "source";
+  if (task.deletedAt !== undefined || task.done || task.skipped) return "closed";
+  if (task.customized) return "customized";
+  if (task.date < fromDate) return "past";
+  if (studied) return "studied";
+}
+
 export function planTempoUpdates(input: { owner: TempoOwner; context: TempoContext; tempo: Tempo; click?: ClickLevel; reference?: TempoProgressionRef; tasks: readonly Task[]; observations: readonly TempoObservation[]; segments: readonly Pick<Segment, "id" | "itemId">[]; fromDate: string; sourceTaskId?: number }): { updates: TempoPlanUpdate[]; excluded: TempoPlanExclusion[] } {
   const updates: TempoPlanUpdate[] = [], excluded: TempoPlanExclusion[] = [];
+  const contextKey = tempoContextKey(input.context);
+  const sectionKey = entryKey(input.context);
+  const studied = new Set(input.observations.filter(o => entryKey(o.mark) === sectionKey).map(o => o.taskId));
   for (const task of input.tasks.toSorted((a,b) => a.date.localeCompare(b.date) || a.id!-b.id!)) {
     if (task.id === undefined || !belongsToOwner(task, input.owner)) continue;
-    const matches = (entry: SegmentEntry) => { const c = resolveTempoContext(task, entry, input.segments); return c !== undefined && tempoContextKey(c) === tempoContextKey(input.context); };
-    if (!task.plan.some(matches)) continue;
-    const studied = task.plan.some(e => matches(e) && input.observations.some(o => o.taskId === task.id && entryKey(o.mark) === entryKey(e)));
-    const reason = task.id === input.sourceTaskId ? "source" : task.deletedAt !== undefined || task.done || task.skipped ? "closed" : task.customized ? "customized" : task.date < input.fromDate ? "past" : studied ? "studied" : undefined;
+    const matches = new Set(task.plan.filter(entry => {
+      const context = resolveTempoContext(task, entry, input.segments);
+      return context && tempoContextKey(context) === contextKey;
+    }));
+    if (!matches.size) continue;
+    const reason = exclusionReason(task, input.sourceTaskId, input.fromDate, studied.has(task.id));
     if (reason) excluded.push({ taskId: task.id, reason });
-    else updates.push({ taskId: task.id, date: task.date, plan: task.plan.map(e => matches(e) ? { ...e, ...input.tempo, click: input.click, progression: input.reference } : e) });
+    else updates.push({ taskId: task.id, date: task.date, plan: task.plan.map(e => matches.has(e) ? { ...e, ...input.tempo, click: input.click, progression: input.reference } : e) });
   }
   return { updates, excluded };
 }

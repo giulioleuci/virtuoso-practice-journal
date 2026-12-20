@@ -1,3 +1,4 @@
+import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LIBRARY_QUOTES, pickQuote } from "@/lib/quotes";
@@ -27,7 +28,7 @@ import { Pager } from "@/components/shared/Pager";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { useCollectionLinks, useCollections, useHelpRequests, useLibraryByKind, useSegments, useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
+import { useCollectionLinks, useCollections, useHelpRequests, useLibraryByKind, useSegments, useTechniques } from "@/presentation/hooks/useEntities";
 import { libraryService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -58,8 +59,7 @@ export default function Library() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const allHelp = useHelpRequests();
   const allTechniques = useTechniques();
-  const subjects = useSubjects();
-  const subjectMap = useMemo(() => new Map((subjects ?? []).map((s) => [s.id, s])), [subjects]);
+  const { subjects, subjectMap } = useSubjectIndex();
   const allCollections = useCollections();
   const allCollectionLinks = useCollectionLinks();
 
