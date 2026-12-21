@@ -6,6 +6,13 @@ updates:
     groups:
       minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # Babel 8: babel-plugin-react-compiler and workbox-build still run on Babel 7.
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
+      # `typescript` is an alias of @typescript/typescript6 (typescript-eslint, knip); tsc 7 is @typescript/native.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
