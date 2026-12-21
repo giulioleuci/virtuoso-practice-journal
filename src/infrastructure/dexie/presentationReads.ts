@@ -74,18 +74,20 @@ const reads = {
     const out: Record<number, SkipAlert> = {};
     if (!date) return out;
     const settings = await db.profile.get("me");
-    for (const task of await openTasksOn(date)) {
-      const { earlier, root } = await earlierOccurrences(task);
-      if (!earlier.length) continue;
-      earlier.sort((a, b) => b.date.localeCompare(a.date));
-      const byTask = await sessionsForTasks(earlier);
-      const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : root;
+    await Promise.all((await openTasksOn(date)).map(async (task) => {
+      const found = await earlierOccurrences(task);
+      if (!found.earlier.length) return;
+      const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : found.root;
       const days = own?.skipWindow ?? settings?.skipWindow ?? DEFAULT_SKIP_WINDOW;
       const runSince = dayKey(addDays(parseDayKey(date), -(own?.skipRunDays ?? settings?.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS)));
       const since = days > 0 ? dayKey(addDays(parseDayKey(date), -days)) : undefined;
-      const alert = taskSkipAlert(task, earlier, byTask, { since, runSince, days, levels: own?.skipLevels });
+      // Older occurrences never change the notice (streaks and counts stop at runSince/since): skip loading their sessions.
+      const from = since !== undefined && since < runSince ? since : runSince;
+      const earlier = found.earlier.filter(row => row.date >= from).sort((a, b) => b.date.localeCompare(a.date));
+      if (!earlier.length) return;
+      const alert = taskSkipAlert(task, earlier, await sessionsForTasks(earlier), { since, runSince, days, levels: own?.skipLevels });
       if (alert) out[task.id!] = alert;
-    }
+    }));
     return out;
   },
   /** Per open task of `date` in a series or routine: the methods its last studied occurrence added on the fly that its plan still lacks, per subtask. */

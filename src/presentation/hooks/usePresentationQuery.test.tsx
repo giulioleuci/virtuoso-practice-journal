@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { stubReads } from "@/test/stubReads";
 import type { ReadOperation } from "@/lib/applicationCommands";
-import { usePresentationRead, usePresentationReader } from "./usePresentationQuery";
+import { presentationCache, usePresentationRead, usePresentationReader } from "./usePresentationQuery";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -24,6 +24,19 @@ describe("presentation query adapter", () => {
     await waitFor(() => expect(result.current).toEqual([{ id: 1, date: "2026-07-20" }]));
     reads.notify({ "tasks.range": [{ id: 2, date: "2026-07-20" }] });
     await waitFor(() => expect(result.current).toEqual([{ id: 2, date: "2026-07-20" }]));
+  });
+
+  it("shows the last skip alerts saved by a previous launch before the live read answers", async () => {
+    const alerts = { 7: { count: 2, partial: 0 } };
+    stubReads(new Map([["tasks.skipAlerts", alerts]]));
+    const first = renderHook(() => usePresentationRead("tasks.skipAlerts", ["2026-07-20"]));
+    await waitFor(() => expect(first.result.current).toEqual(alerts));
+    presentationCache.clear(); // a restart: memory is empty, storage is not
+    stubReads(new Map());
+    const second = renderHook(() => usePresentationRead("tasks.skipAlerts", ["2026-07-20"]));
+    expect(second.result.current).toEqual(alerts);
+    const other = renderHook(() => usePresentationRead("tasks.skipAlerts", ["2026-07-21"]));
+    expect(other.result.current).toBeUndefined();
   });
 
   it.each([

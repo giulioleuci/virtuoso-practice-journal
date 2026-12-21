@@ -13,9 +13,13 @@ export function WeekStrip({ date, onSelect }: {
   const { t, lang } = useI18n();
   const days = useMemo(() => {
     const start = startOfWeek(parseDayKey(date), getDefaultWeekStartsOn(lang));
-    return Array.from({ length: 7 }, (_, i) => dayKey(addDays(start, i)));
+    const locale = LANG_LOCALE[lang];
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = dayKey(addDays(start, i)), dt = parseDayKey(d);
+      return { d, num: dt.getDate(), short: dt.toLocaleDateString(locale, { weekday: "short" }), long: dt.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }) };
+    });
   }, [date, lang]);
-  const tasks = useTasksInRange(days[0], days[6]);
+  const tasks = useTasksInRange(days[0].d, days[6].d);
   const withTasks = useMemo(() => new Set((tasks ?? []).map((task) => task.date)), [tasks]);
   const shift = (n: number) => onSelect(dayKey(addDays(parseDayKey(date), n)));
 
@@ -25,23 +29,22 @@ export function WeekStrip({ date, onSelect }: {
         <ChevronLeft className="h-4 w-4" />
       </button>
       <div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
-        {days.map((d) => {
+        {days.map(({ d, num, short, long }) => {
           const active = d === date;
-          const dt = parseDayKey(d);
           return (
             <button
               key={d}
               type="button"
               onClick={() => onSelect(d)}
               aria-current={active ? "date" : undefined}
-              aria-label={`${dt.toLocaleDateString(LANG_LOCALE[lang], { weekday: "long", day: "numeric", month: "long" })}${withTasks.has(d) ? `, ${t("week.hasTasks")}` : ""}`}
+              aria-label={`${long}${withTasks.has(d) ? `, ${t("week.hasTasks")}` : ""}`}
               className={cn(
                 "min-h-12 min-w-0 rounded-lg py-1 text-center text-xs transition-colors",
                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary/40",
               )}
             >
-              <span className="block capitalize">{dt.toLocaleDateString(LANG_LOCALE[lang], { weekday: "short" })}</span>
-              <strong className={cn("block font-numeric text-base font-medium leading-tight", !active && "text-foreground")}>{dt.getDate()}</strong>
+              <span className="block capitalize">{short}</span>
+              <strong className={cn("block font-numeric text-base font-medium leading-tight", !active && "text-foreground")}>{num}</strong>
               <span className={cn("mx-auto mt-0.5 block h-1 w-1 rounded-full", active ? "bg-primary-foreground" : "bg-primary", !withTasks.has(d) && "invisible")} />
             </button>
           );

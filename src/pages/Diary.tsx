@@ -52,6 +52,8 @@ import { toast } from "sonner";
 /** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
 const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:-inset-[6px] max-[699px]:before:content-['']";
 
+interface Progress { attained?: number; confidence?: number; relaxation?: number }
+
 export default function Diary() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
@@ -177,19 +179,30 @@ export default function Diary() {
   const libraryItems = useLibrary(), allSegments = useSegments();
   // Progress of a task = latest result per subtask over the whole history of its material (or of the task itself, if free-form),
   // measured against the section's goal tempo, else the material's, else the target saved with the result.
-  const progressOf = (task: Task) => {
-    const history = (allSessions ?? []).filter((s) => (task.itemId !== undefined ? s.itemId === task.itemId : s.taskId === task.id));
-    // A whole-piece entry covers every section; a group covers each of its members.
-    const inPlan = (m: SegmentMark) => !task.plan.length || task.plan.some((e) => !members(e).length || members(m).some((id) => covers(e, id)));
-    const item = libraryItems?.find((i) => i.id === task.itemId);
-    const goalOf = (g?: { targetBpm?: number; noteVal?: NoteVal }): Tempo | undefined => g?.targetBpm !== undefined && g.noteVal !== undefined ? { bpm: g.targetBpm, noteVal: g.noteVal } : undefined;
-    const goal = (m: SegmentMark) => goalOf(allSegments?.find((x) => x.id === m.segmentId)) ?? goalOf(item);
-    return {
-      attained: tempoAttainment([...latestMarks(history).values()].filter(inPlan), goal),
-      confidence: meanConfidence([...latestMarks(history, (m) => m.confidence !== undefined).values()].filter(inPlan)),
-      relaxation: meanRating([...latestMarks(history, (m) => m.relaxation !== undefined).values()].filter(inPlan), "relaxation"),
+  // Sorting the history is the costly part and renders are frequent at launch: compute once per task until sessions, library or sections change.
+  // Last known progress of the day's cards: stars and hearts show at the first paint while the whole history is still loading.
+  const savedProgress = useMemo(() => { try { const saved = JSON.parse(localStorage.getItem("diary-progress") ?? "null"); return saved?.date === date ? saved.byTask as Record<number, Progress> : {}; } catch { return {}; } }, [date]);
+  const progressOf = useMemo(() => {
+    const computeProgress = (task: Task): Progress => {
+      const history = (allSessions ?? []).filter((s) => (task.itemId !== undefined ? s.itemId === task.itemId : s.taskId === task.id));
+      // A whole-piece entry covers every section; a group covers each of its members.
+      const inPlan = (m: SegmentMark) => !task.plan.length || task.plan.some((e) => !members(e).length || members(m).some((id) => covers(e, id)));
+      const item = libraryItems?.find((i) => i.id === task.itemId);
+      const goalOf = (g?: { targetBpm?: number; noteVal?: NoteVal }): Tempo | undefined => g?.targetBpm !== undefined && g.noteVal !== undefined ? { bpm: g.targetBpm, noteVal: g.noteVal } : undefined;
+      const goal = (m: SegmentMark) => goalOf(allSegments?.find((x) => x.id === m.segmentId)) ?? goalOf(item);
+      return {
+        attained: tempoAttainment([...latestMarks(history).values()].filter(inPlan), goal),
+        confidence: meanConfidence([...latestMarks(history, (m) => m.confidence !== undefined).values()].filter(inPlan)),
+        relaxation: meanRating([...latestMarks(history, (m) => m.relaxation !== undefined).values()].filter(inPlan), "relaxation"),
+      };
     };
-  };
+    const cache = new WeakMap<Task, Progress>();
+    return (task: Task) => { let p = cache.get(task); if (!p) cache.set(task, p = (allSessions === undefined && savedProgress[task.id!]) || computeProgress(task)); return p; };
+  }, [allSessions, libraryItems, allSegments, savedProgress]);
+  useEffect(() => {
+    if (!allSessions || !tasks) return;
+    try { localStorage.setItem("diary-progress", JSON.stringify({ date, byTask: Object.fromEntries(tasks.map((task) => [task.id, progressOf(task)])) })); } catch { /* storage full or blocked */ }
+  }, [allSessions, tasks, progressOf, date]);
 
   const dot = (s?: Subject, decorative = false) => (
     <span
