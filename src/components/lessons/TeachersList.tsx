@@ -33,8 +33,8 @@ export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r:
           return (
             <li key={r.id} className="py-4">
               <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <div className="break-words font-serif text-2xl font-semibold leading-tight">{r.teacher}</div>
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <div className="wrap-break-word font-serif text-2xl font-semibold leading-tight">{r.teacher}</div>
                   <div className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground"><SubjectDot subject={subject} />{subject?.name ?? "—"}</div>
                 </div>
                 <button onClick={() => onEdit(r)} aria-label={`${t("common.edit")} ${r.teacher}`} className={iconBtn}><Pencil className="h-[18px] w-[18px]" /></button>

@@ -34,7 +34,7 @@ Procedure: `npm run dev`, then run `docs/readme-screenshots/shots.js` with the P
 - **Version:** `package.json` is the single source (SemVer). `vite.config.ts` injects `__APP_VERSION__` and `__APP_BUILD__` (commit count, also the Android `versionCode`); CI passes `VERSION_CODE`/`VERSION_NAME` to `android/app/build.gradle`.
 - **Release:** `npm version minor` (or `patch`/`major`), then `git push --follow-tags`. The tag `v*` triggers `.github/workflows/release.yml` (tag must equal `package.json` version): web build, `cap sync`, `./gradlew assembleRelease`, GitHub Release with `virtuoso.apk` attached and generated notes.
 - **In-app check:** `src/lib/updates.ts` + `UpdateNotice` (mounted in `Index.tsx`) read `releases/latest` on each Android launch; when newer, a toast offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual; there is no native installer.
-- **Build tools:** JDK 25 with Gradle wrapper 9.5.1. Do not raise Gradle to 9.6+ until AGP is upgraded (AGP 8.13 uses internal APIs removed in 9.6).
+- **Build tools:** JDK 25 with Gradle wrapper 9.8.2 and AGP 9.4.1 (Capacitor 9). The Capacitor CLI needs Node 24 (`npx -p node@24 cap sync`, `release.yml` uses Node 24).
 
 ### Releasing a new version
 

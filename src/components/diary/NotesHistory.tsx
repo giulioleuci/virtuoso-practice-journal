@@ -19,11 +19,11 @@ export function NotesHistory({ sessions, open, onOpenChange }: { sessions: Sessi
           {pager.pageItems.map((s) => (
             <li key={s.id} className="space-y-1 py-3 first:pt-0">
               <p className="text-sm font-medium tabular-nums">{formatDate(s.date, lang, "weekdayShort")}</p>
-              {s.notes && <p className="whitespace-pre-line break-words text-sm">{s.notes}</p>}
+              {s.notes && <p className="whitespace-pre-line wrap-break-word text-sm">{s.notes}</p>}
               {s.marks.filter((m) => m.notes).map((m, i) => {
                 const label = snapshotLabel(m, s.snapshot?.segments);
                 return (
-                  <p key={m.segmentId ?? i} className="whitespace-pre-line break-words text-xs text-muted-foreground">
+                  <p key={m.segmentId ?? i} className="whitespace-pre-line wrap-break-word text-xs text-muted-foreground">
                     {label && <span className="font-medium text-foreground">{label}: </span>}{m.notes}
                   </p>
                 );

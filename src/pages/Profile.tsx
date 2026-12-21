@@ -116,7 +116,7 @@ export default function Profile() {
   const preset = (profile.reminderPreset ?? "gentle") as ReminderPreset;
   const alertDays = profile.recurringAlertDays?.length ? profile.recurringAlertDays : [0, 1, 2, 3, 4, 5, 6];
   const dayChip = (sel: boolean) => "h-11 w-11 rounded-full text-xs font-medium transition-colors " + (sel ? "bg-primary text-primary-foreground" : "bg-background border border-border text-muted-foreground");
-  const choiceChip = (on: boolean) => "min-h-11 rounded-md border px-2 py-2 text-xs font-medium transition-colors break-words " + (on ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-accent");
+  const choiceChip = (on: boolean) => "min-h-11 rounded-md border px-2 py-2 text-xs font-medium transition-colors wrap-break-word " + (on ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-accent");
   const numberInput = `${nativeSelect} w-20 tabular-nums`;
   const section = (id: string, title: string, children: React.ReactNode, destructive = false) => (
     <section id={`settings-${id}`} className="mb-8 min-w-0">

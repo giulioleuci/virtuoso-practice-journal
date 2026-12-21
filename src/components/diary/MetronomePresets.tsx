@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { profileService } from "@/lib/services";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
+import { useOnChange } from "@/hooks/useOnChange";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; current: Omit<MetronomePreset, "id" | "name">; onLoad: (preset: MetronomePreset) => void };
 
@@ -24,7 +25,7 @@ export function PresetsSheet({ open, onOpenChange, current, onLoad }: Props) {
   const save = (next: MetronomePreset[]) => store(next).catch(() => toast.error(t("errors.couldNotSave")));
   const suggested = t("metronome.presetName", { beats: current.beatsPerBar, meter: meterLabel(current.meter, t, true), bpm: current.bpm });
   const [name, setName] = useState(suggested);
-  useEffect(() => { if (open) setName(suggested); }, [open, suggested]);
+  useOnChange([open, suggested], () => { if (open) setName(suggested); });
   const [renaming, setRenaming] = useState<{ id: string; value: string }>();
 
   const rename = () => {

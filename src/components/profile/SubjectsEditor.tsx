@@ -64,7 +64,7 @@ export function SubjectsEditor() {
   const subject = subjects.find((s) => String(s.id) === id);
 
   return (
-    <div ref={heading} tabIndex={-1} className="min-w-0 pb-8 focus:outline-none [&_h1]:[overflow-wrap:anywhere]">
+    <div ref={heading} tabIndex={-1} className="min-w-0 pb-8 focus:outline-none [&_h1]:wrap-anywhere">
       {id ? (
         <>
           <Button
@@ -158,10 +158,10 @@ function SubjectGroup({
       <ul className="border-b border-border">
         {items.map((subject) => (
           <li key={subject.id}>
-            <Link to={`/study-setup/${subject.id}`} state={{ fromStudySetup: true }} onClick={onOpen} className={cn(rowClass, "min-h-[4.5rem]")}>
+            <Link to={`/study-setup/${subject.id}`} state={{ fromStudySetup: true }} onClick={onOpen} className={cn(rowClass, "min-h-18")}>
               <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject.color, subject.type, subject.customColor) }} aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block break-words font-serif text-xl leading-snug">{subject.name}</span>
+                <span className="block wrap-break-word font-serif text-xl leading-snug">{subject.name}</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   {t("subjects.layers")}: <span className="font-numeric">{getSubjectLayers(subject).length}</span> · {t("subjects.techniques")}: <span className="font-numeric">{techniques.filter((tech) => tech.subjectId === subject.id).length}</span> · {t("reps.modifiers")}: <span className="font-numeric">{subject.practiceModifiers?.length ?? 0}</span>
                 </span>
@@ -282,7 +282,7 @@ function OptionRow({
           <button
             disabled={disabled}
             onClick={() => setEditing(true)}
-            className="flex min-h-12 min-w-0 flex-1 items-center gap-2 [overflow-wrap:anywhere] rounded-md py-3 text-left text-base hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-2 wrap-anywhere rounded-md py-3 text-left text-base hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             <span className="min-w-0">{label}</span>
             <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />

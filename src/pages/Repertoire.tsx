@@ -61,7 +61,8 @@ export default function Repertoire() {
   };
 
   const deleteEvent = async () => {
-    await performancesService.removeEvent(deletingEvent!.id!);
+    if (deletingEvent?.id === undefined) return;
+    await performancesService.removeEvent(deletingEvent.id);
     toast.success(t("toast.deleted"));
   };
 
@@ -112,8 +113,8 @@ export default function Repertoire() {
               return (
                 <li key={item.id} className="space-y-2.5 py-4">
                   <div className="flex items-start gap-2">
-                    <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
-                      <h3 className="font-serif text-xl leading-tight break-words">{item.title}</h3>
+                    <div className="flex-1 min-w-0 wrap-anywhere">
+                      <h3 className="font-serif text-xl leading-tight wrap-break-word">{item.title}</h3>
                       {item.composer && <p className="text-sm text-muted-foreground italic">{item.composer}</p>}
                     </div>
                     <DropdownMenu>
@@ -158,8 +159,8 @@ export default function Repertoire() {
               const daysLeft = Math.round((parseDayKey(event.date).getTime() - parseDayKey(todayKey).getTime()) / 86_400_000);
               return (
                 <li key={event.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-                  <div className="min-w-[calc(100%-6rem)] flex-1 min-[700px]:min-w-0 [overflow-wrap:anywhere]">
-                    <h3 className="break-words font-serif text-xl font-semibold leading-tight">
+                  <div className="min-w-[calc(100%-6rem)] flex-1 min-[700px]:min-w-0 wrap-anywhere">
+                    <h3 className="wrap-break-word font-serif text-xl font-semibold leading-tight">
                       <Link to={`/library/events/${event.id}`} className="hover:underline underline-offset-4">{event.name}</Link>
                     </h3>
                     <p className="mt-0.5 text-xs text-muted-foreground">

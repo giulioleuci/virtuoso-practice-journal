@@ -207,7 +207,7 @@ export default function Tasks() {
             {routines.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-3 min-[700px]:py-4">
                 <div className="min-w-0 flex-1">
-                  <h3 className="break-words text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</h3>
+                  <h3 className="wrap-break-word text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</h3>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
                     <SubjectDot subject={subjectOf(r.subjectId)} />
                     <span>{r.groups.length} {t("studyRoutine.groupsLabel", { count: r.groups.length })}</span>
@@ -256,7 +256,7 @@ export default function Tasks() {
               {pageItems.map((task) => (
                 <li key={task.id} className="flex items-center gap-1 py-3 min-[700px]:py-3.5">
                   <div className="mr-2 min-w-0 flex-1">
-                    <p className={`break-words text-base font-medium leading-snug ${task.done ? "text-muted-foreground line-through" : ""}`}>{task.title}</p>
+                    <p className={`wrap-break-word text-base font-medium leading-snug ${task.done ? "text-muted-foreground line-through" : ""}`}>{task.title}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                       <SubjectDot subject={subjectOf(task.subjectId)} />
                       {task.done && <span className="inline-flex items-center gap-1 text-primary"><Check className="h-3.5 w-3.5" />{t("plan.done")}</span>}

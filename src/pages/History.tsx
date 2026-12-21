@@ -1,5 +1,5 @@
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { planSegmentIds } from "@/domain/logic/plan";
 import { useAllCollections, useLibrary, useSegments, useAllTasks, useSessionsInRange } from "@/presentation/hooks/useEntities";
 import { Link, useSearchParams } from "react-router-dom";
@@ -29,6 +29,7 @@ import { Pager } from "@/components/shared/Pager";
 
 import { sessionLabel } from "@/lib/format";
 import { usePagination } from "@/hooks/usePagination";
+import { useOnChange } from "@/hooks/useOnChange";
 
 type GroupKey = "task" | "day" | "item" | "segment";
 type SortDir = "newest" | "oldest";
@@ -124,13 +125,11 @@ export default function History() {
 
   const { page, setPage, totalPages, pageItems: pageGroups } = usePagination(groups, PAGE_SIZE);
 
-  useEffect(() => {
-    const f = searchParams.get("from") ?? "";
-    const toVal = searchParams.get("to") ?? "";
-    setFrom(f);
-    setTo(toVal);
+  useOnChange([searchParams], () => {
+    setFrom(searchParams.get("from") ?? "");
+    setTo(searchParams.get("to") ?? "");
     setPage(0);
-  }, [searchParams, setPage]);
+  });
 
   const changeDate = (field: "from" | "to", value: string) => {
     if (field === "from") setFrom(value); else setTo(value);
@@ -178,7 +177,7 @@ export default function History() {
               <AccordionTrigger className="min-h-14 py-3 hover:no-underline gap-3">
                 <div className="flex items-start justify-between gap-2 flex-1 min-w-0 text-left">
                   <div className="min-w-0 flex-1">
-                    <div className="font-serif text-xl leading-snug break-words flex items-center gap-2 flex-wrap">
+                    <div className="font-serif text-xl leading-snug wrap-break-word flex items-center gap-2 flex-wrap">
                       {g.label}
                       {g.subjectIds.map((sid) => {
                         const subj = subjectMap.get(sid);
@@ -194,7 +193,7 @@ export default function History() {
                         );
                       })}
                     </div>
-                    {g.sub && <div className="text-xs text-muted-foreground break-words">{g.sub}</div>}
+                    {g.sub && <div className="text-xs text-muted-foreground wrap-break-word">{g.sub}</div>}
                   </div>
                   <span className="font-numeric text-xs text-muted-foreground shrink-0 mt-1.5">
                     {t("history.sessions", { count: g.sessions.length })}
@@ -217,7 +216,7 @@ export default function History() {
                             style={{ backgroundColor: subjectColorCss(subj?.color, subj?.type, subj?.customColor) }}
                           />
                           <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                            <span className="text-sm break-words text-foreground">{groupBy === "day" ? task?.title ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</span>
+                            <span className="text-sm wrap-break-word text-foreground">{groupBy === "day" ? task?.title ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</span>
                             {sessionLabel(s.marks) && <span className="text-xs tabular-nums">{sessionLabel(s.marks)}</span>}
                           </div>
                           <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />

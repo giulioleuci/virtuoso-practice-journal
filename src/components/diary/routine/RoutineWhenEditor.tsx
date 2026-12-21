@@ -54,7 +54,7 @@ export function RoutineWhenEditor({ d }: { d: RoutineDraft }) {
         <div role="tabpanel" id={`day-panel-${activeDay}`} aria-labelledby={`day-tab-${activeDay}`}>
           {groups.map((g) => (
             <div key={g.id} className="flex items-center justify-between gap-3 border-b border-border py-2.5">
-              <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{g.name}</span>
+              <span className="min-w-0 text-sm wrap-anywhere">{g.name}</span>
               <NumberStepper value={d.count(activeDay, g.id)} max={MAX_PER_CELL} label={`${g.name} ${d.dayName(activeDay)}`} lessLabel={t("routine.lessOne", { group: g.name })} moreLabel={t("routine.moreOne", { group: g.name })} onChange={(n) => d.setCount(activeDay, g.id, n)} />
             </div>
           ))}

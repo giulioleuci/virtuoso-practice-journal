@@ -83,9 +83,9 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const unseeded = (plan: Task["plan"]) => marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined, methods: undefined }));
   const { draft, update, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: unseeded(task.plan), notes: "", clips: [], needHelp: false, helpText: "" });
   const [order, setOrder] = useState(() => scheduledSubtaskOrder(task));
-  const arrange = (by: SubtaskOrder) => {
+  const arrange = (by: SubtaskOrder, saved = draft.marks) => {
     // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
-    const entries = draft.marks.length ? alignMarks(task.plan, draft.marks, unseeded(task.plan)) : unseeded(task.plan);
+    const entries = saved.length ? alignMarks(task.plan, saved, unseeded(task.plan)) : unseeded(task.plan);
     if (by === "custom") {
       const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
       return entries.toSorted((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
@@ -137,11 +137,12 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   // value win; otherwise half the target in the target's note value; otherwise 60 ♩.
   // Seeds again when the subtasks change (merged or whole piece); a tempo already set stays.
   const planKey = task.plan.map(entryKey).join(",");
-  const seededRef = useRef<string>();
+  const seededRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (seededRef.current === planKey || lastMarks === undefined) return;
     seededRef.current = planKey;
-    update({ marks: marks.map((m) => {
+    // From the latest draft, not this render's marks: the user may have edited between the render and this effect.
+    update((latest) => ({ marks: arrange(order, latest.marks).map((m) => {
       if (m.bpm !== undefined) return m;
       const prev = lastMarkFor(lastMarks, m);
       // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
@@ -149,8 +150,10 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
       if (prev?.bpm !== undefined) return { ...m2, bpm: prev.bpm, noteVal: prev.noteVal ?? m.targetNoteVal ?? "quarter" };
       if (m.targetBpm) return { ...m2, bpm: Math.max(30, Math.round(m.targetBpm / 2)), noteVal: m.targetNoteVal ?? "quarter" };
       return { ...m2, bpm: DEFAULT_BPM, noteVal: m.targetNoteVal ?? "quarter" };
-    }) });
-  }, [lastMarks, marks, planKey, update]);
+    }) }));
+    // Seeds once per plan and history: arrange/order are read as of this render and must not retrigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastMarks, planKey, update]);
 
   // Metronome
   const meter = mark.meter ?? "simple";
@@ -200,7 +203,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   useCountdown(endAt, endPhase);
   const started = useRef(false);
   useEffect(() => { if (!started.current && blocksOn) { started.current = true; begin(phase); } });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Reacts to the metronome's downbeat (an external pulse), so it cannot be derived during render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => { if (pendingAdvance && (!meterOn || (pulse > 0 && (pulse - 1) % beatsPerBar === 0))) advance(pendingAdvance); }, [pendingAdvance, pulse, meterOn]);
   // Hidden mid-block, the phone notifies when it ends; back in view the notification is no longer needed.
   useEffect(() => {
@@ -237,8 +241,8 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogPortal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background" />
-    <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-background animate-fade-in motion-reduce:animate-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+    <DialogPrimitive.Overlay className="fixed inset-0 z-80 bg-background" />
+    <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} className="fixed inset-0 z-80 flex flex-col overflow-y-auto bg-background animate-fade-in motion-reduce:animate-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 max-[699px]:gap-1.5 max-[699px]:pb-24 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
         <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
         {storageFailed && <p role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</p>}
@@ -247,7 +251,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         <div className="flex items-start justify-between gap-2">
           <details className="group min-w-0 flex-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0 [&::-webkit-details-marker]:hidden">
-              <h2 className="min-w-0 break-words font-serif text-lg font-semibold leading-tight line-clamp-1 group-open:line-clamp-none">{task.title}</h2>
+              <h2 className="min-w-0 wrap-break-word font-serif text-lg font-semibold leading-tight line-clamp-1 group-open:line-clamp-none">{task.title}</h2>
               <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
             </summary>
             <div className="space-y-1 pb-1">
@@ -422,9 +426,9 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 /** The only part that redraws each second; counts up, or down to the end of a timed block or break. */
 function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read: () => number; endAt?: number; frozenMs?: number; onBreak: boolean; paused: boolean; onToggle: () => void }) {
   const { t } = useI18n();
-  const [, redraw] = useState(0);
-  useEffect(() => { const id = window.setInterval(() => redraw((n) => n + 1), 250); return () => clearInterval(id); }, []);
-  const remaining = frozenMs ?? (endAt === undefined ? undefined : Math.max(0, endAt - Date.now()));
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }, []);
+  const remaining = frozenMs ?? (endAt === undefined ? undefined : Math.max(0, endAt - now));
   const time = remaining === undefined ? formatClock(read()) : onBreak ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
   return (
     <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed={paused}

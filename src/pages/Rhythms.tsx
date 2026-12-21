@@ -28,7 +28,7 @@ export default function Rhythms() {
   return (
     <div>
       <PageHeader title={t("rhythms.title")} />
-      <div className="mx-auto grid max-w-[40rem] gap-3">
+      <div className="mx-auto grid max-w-160 gap-3">
         <Textarea ref={area} rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("rhythms.text")} placeholder={t("rhythms.placeholder")} className="text-3xl leading-[1.6]" />
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={copy} disabled={!text}><Copy aria-hidden className="mr-2 h-4 w-4" />{t("rhythms.copy")}</Button>

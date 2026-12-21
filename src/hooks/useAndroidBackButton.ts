@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { isAndroid, isNative } from "@/lib/platform";
+import { useLatest } from "./useLatest";
 
 const EXIT_PROMPT_WINDOW_MS = 2000;
 
@@ -11,8 +12,7 @@ const EXIT_PROMPT_WINDOW_MS = 2000;
  */
 export function useAndroidBackButton(exitPromptText: string, backStep?: () => boolean): void {
   const lastPressRef = useRef(0);
-  const step = useRef(backStep);
-  step.current = backStep;
+  const step = useLatest(backStep);
   useEffect(() => {
     if (!isNative() || !isAndroid()) return;
     let cancelled = false;
@@ -60,5 +60,5 @@ export function useAndroidBackButton(exitPromptText: string, backStep?: () => bo
       cancelled = true;
       remove?.();
     };
-  }, [exitPromptText]);
+  }, [exitPromptText, step]);
 }

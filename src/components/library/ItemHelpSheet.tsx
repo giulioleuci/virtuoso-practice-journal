@@ -120,7 +120,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                         )}
                         <span className="flex-1 min-w-0">
                           {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <span className="block text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</span>}
-                          <span className="block text-sm leading-snug group-data-[state=closed]:line-clamp-2 group-data-[state=open]:whitespace-pre-wrap group-data-[state=open]:break-words">
+                          <span className="block text-sm leading-snug group-data-[state=closed]:line-clamp-2 group-data-[state=open]:whitespace-pre-wrap group-data-[state=open]:wrap-break-word">
                             {r.question}
                           </span>
                         </span>
@@ -133,7 +133,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                             <MessageSquareQuote className="h-3.5 w-3.5" />
                             {t("recap.saveAnswer")}
                           </div>
-                          <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                          <div className="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
                             {r.answer}
                           </div>
                           {r.answeredAt && (
@@ -164,7 +164,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                             <Button
                               onClick={() => r.id && saveAnswer(r.id)}
                               disabled={pending || !(answers[r.id!] ?? "").trim()}
-                              className="flex-[2] min-h-11"
+                              className="flex-2 min-h-11"
                             >
                               {t("recap.saveAnswer")}
                             </Button>

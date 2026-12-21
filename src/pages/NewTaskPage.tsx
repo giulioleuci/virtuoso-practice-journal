@@ -4,7 +4,7 @@ import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useCollection, useItem, useLessons, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
 import { useLocation } from "react-router-dom";
 import type { SubtaskOrder, TaskImportance, TaskLinkType } from "@/domain/entities/task";
@@ -24,6 +24,7 @@ import { buildRecurrence, type RecurrenceState } from "@/components/diary/recurr
 import { PageHeader } from "@/components/shared/PageHeader";
 import { tasksService, lessonsService } from "@/lib/services";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/useOnChange";
 
 interface LocationState {
   date?: string;
@@ -85,7 +86,7 @@ export default function NewTaskPage() {
 
   // Auto-fill title from item or segments selection
   const segmentIdsKey = segmentIds.join(",");
-  useEffect(() => {
+  useOnChange([linkType, itemId, segmentIdsKey, selectedItem, selectedSegments, titleTouched, t], () => {
     if (titleTouched || linkType !== "item" || !selectedItem) return;
     const segLabel = selectedSegments?.length === 1
       ? ` — ${selectedSegments[0].label}`
@@ -93,13 +94,13 @@ export default function NewTaskPage() {
         ? ` — ${t("library.segments", { count: selectedSegments.length })}`
         : "";
     setTitle(`${selectedItem.title}${segLabel}`);
-  }, [linkType, itemId, segmentIdsKey, selectedItem, selectedSegments, titleTouched, t]);
+  });
 
   // Auto-fill title from collection
-  useEffect(() => {
+  useOnChange([linkType, collectionId, selectedCollection, titleTouched], () => {
     if (titleTouched || linkType !== "collection" || !selectedCollection) return;
     setTitle(selectedCollection.name);
-  }, [linkType, collectionId, selectedCollection, titleTouched]);
+  });
 
   const lessons = useLessons();
   const lessonRecurrences = useRecurrences();

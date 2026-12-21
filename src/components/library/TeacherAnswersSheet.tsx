@@ -52,7 +52,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
         className="h-[85vh] max-h-[85dvh] rounded-t-3xl bg-background p-0 flex flex-col"
       >
         <SheetHeader className="px-4 pt-6 text-left">
-          <div className="text-xs text-muted-foreground inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+          <div className="text-xs text-muted-foreground inline-flex items-center gap-1.5 wrap-anywhere">
             <BookMarked className="h-3.5 w-3.5" />
             {label}
           </div>
@@ -81,7 +81,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
                     {t("teacherAnswers.question")}
                   </div>
                   {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <p className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</p>}
-                  <p className="text-sm leading-snug whitespace-pre-wrap break-words">
+                  <p className="text-sm leading-snug whitespace-pre-wrap wrap-break-word">
                     {r.question}
                   </p>
                 </div>
@@ -99,7 +99,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
                       </div>
                     </div>
                   ) : <>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
                     {r.answer}
                   </p>
                   <Button variant="outline" size="sm" className="min-h-11" onClick={() => r.id !== undefined && setEditing({ id: r.id, answer: r.answer ?? "" })}>{t("recap.editAnswer")}</Button>

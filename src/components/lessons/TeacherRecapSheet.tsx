@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLibrary, useHelpRequests, useQuestionSections, useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
 import type { HelpRequest } from "@/domain/entities/helpRequest";
@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { subjectColorCss } from "@/lib/subjectColors";
+import { useOnChange } from "@/hooks/useOnChange";
 
 interface Props {
   open: boolean;
@@ -40,7 +41,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   const [saveError, setSaveError] = useState<string>();
   const keyboardInset = useKeyboardInset();
 
-  useEffect(() => { if (!open) { setAnsweringId(null); setAnswerDraft(""); } }, [open]);
+  useOnChange([open], () => { if (!open) { setAnsweringId(null); setAnswerDraft(""); } });
 
   const list = useMemo(() => {
     const all = helpRequests ?? [];
@@ -163,7 +164,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                               className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: subjectColorCss(g.subjectColor, g.subjectType, g.subjectCustomColor) }}
                             />
-                            <span className="font-serif text-base flex-1 min-w-0 block group-data-[state=closed]:truncate group-data-[state=open]:whitespace-normal group-data-[state=open]:break-words leading-snug">
+                            <span className="font-serif text-base flex-1 min-w-0 block group-data-[state=closed]:truncate group-data-[state=open]:whitespace-normal group-data-[state=open]:wrap-break-word leading-snug">
                               {b.itemTitle}
                             </span>
                             <span className="text-xs tabular-nums text-muted-foreground shrink-0 rounded-full bg-accent/60 px-2 py-0.5">
@@ -195,7 +196,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                     )}
                                     <div className="min-w-0 flex-1">
                                       {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <p className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</p>}
-                                      <p className="text-sm leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                      <p className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
                                         {r.question}
                                       </p>
                                     </div>
@@ -206,7 +207,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                     <div className="px-3 pb-2 flex items-start gap-2 bg-accent/30">
                                       <MessageSquareQuote className="h-4 w-4 mt-3 shrink-0 text-muted-foreground" />
                                       <div className="flex-1 py-2">
-                                        <p className="text-sm leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                        <p className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
                                           {r.answer}
                                         </p>
                                         {r.answeredAt && (
@@ -234,7 +235,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                         <Button variant="outline" disabled={saving} className="flex-1 min-h-11" onClick={() => setAnsweringId(null)}>
                                           {t("common.cancel")}
                                         </Button>
-                                        <Button disabled={saving} className="flex-[2] min-h-11" onClick={() => r.id && saveAnswer(r.id)}>
+                                        <Button disabled={saving} className="flex-2 min-h-11" onClick={() => r.id && saveAnswer(r.id)}>
                                           {t("recap.saveAnswer")}
                                         </Button>
                                       </div>

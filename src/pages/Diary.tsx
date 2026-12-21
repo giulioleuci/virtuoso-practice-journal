@@ -47,10 +47,16 @@ import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/platform";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/useOnChange";
+
+const memoizeBy = <K extends object, V>(compute: (key: K) => V) => {
+  const cache = new WeakMap<K, V>();
+  return (key: K) => { let value = cache.get(key); if (!value) cache.set(key, value = compute(key)); return value; };
+};
 
 
 /** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
-const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:-inset-[6px] max-[699px]:before:content-['']";
+const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:inset-[-6px] max-[699px]:before:content-['']";
 
 interface Progress { attained?: number; confidence?: number; relaxation?: number }
 
@@ -122,10 +128,9 @@ export default function Diary() {
   const [tunerOpen, setTunerOpen] = useState(false);
   // `/?practice=ID` reopens practice mode, e.g. from the log page it led to.
   const requested = useTask(Number(params.get("practice")) || undefined);
+  useOnChange([requested], () => { if (requested) setPracticeTask(requested); });
   useEffect(() => {
-    if (!requested) return;
-    setPracticeTask(requested);
-    setParams((p) => { p.delete("practice"); return p; }, { replace: true });
+    if (requested) setParams((p) => { p.delete("practice"); return p; }, { replace: true });
   }, [requested, setParams]);
   const [answersFor, setAnswersFor] = useState<{ itemId: number; title: string } | null>(null);
   const answeredItemIds = usePresentationRead("helpRequests.answeredItemIds") ?? new Set<number>();
@@ -196,8 +201,7 @@ export default function Diary() {
         relaxation: meanRating([...latestMarks(history, (m) => m.relaxation !== undefined).values()].filter(inPlan), "relaxation"),
       };
     };
-    const cache = new WeakMap<Task, Progress>();
-    return (task: Task) => { let p = cache.get(task); if (!p) cache.set(task, p = (allSessions === undefined && savedProgress[task.id!]) || computeProgress(task)); return p; };
+    return memoizeBy((task: Task) => (allSessions === undefined && savedProgress[task.id!]) || computeProgress(task));
   }, [allSessions, libraryItems, allSegments, savedProgress]);
   useEffect(() => {
     if (!allSessions || !tasks) return;
@@ -351,7 +355,7 @@ export default function Diary() {
                       <div className="mb-1 flex items-center justify-between gap-3">
                         <h2 className="flex min-w-0 items-center gap-2 font-serif text-xl font-semibold">
                           {dot(groupSubject, true)}
-                          <span className="break-words">{groupSubject?.name ?? t("diary.otherSubject")}</span>
+                          <span className="wrap-break-word">{groupSubject?.name ?? t("diary.otherSubject")}</span>
                         </h2>
                         {taskGroups.length > 1 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("diary.groupProgress", { done: completed, total: items.length })}</span>}
                       </div>
@@ -379,7 +383,7 @@ export default function Diary() {
                                   // detail 0: activated from the keyboard, so the completion bar takes focus.
                                   onClick={(e) => void (task.done ? reopen(task) : complete(task, e.detail === 0))}
                                   className={cn(
-                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:-inset-[6px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-2.5",
+                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:inset-[-6px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-2.5",
                                     task.done ? "border-success bg-success" : "border-muted-foreground hover:border-primary",
                                   )}
                                 >
@@ -402,7 +406,7 @@ export default function Diary() {
                               </div>
 
                               <div className="flex min-w-0 flex-col gap-1 min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
-                                <div className={cn("text-left text-base font-medium leading-snug break-words", task.done && "text-muted-foreground line-through")}>
+                                <div className={cn("text-left text-base font-medium leading-snug wrap-break-word", task.done && "text-muted-foreground line-through")}>
                                   {task.title}
                                 </div>
                                 {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
@@ -452,7 +456,7 @@ export default function Diary() {
                 {freeSessions.map((s) => (
                   <li key={s.id}>
                     <Link to={`/sessions/${s.id}`} className="flex min-h-11 items-center justify-between gap-3 py-3 hover:underline underline-offset-4">
-                      <span className="min-w-0 break-words text-sm font-medium">{s.snapshot?.taskTitle ?? t("logPage.free")}</span>
+                      <span className="min-w-0 wrap-break-word text-sm font-medium">{s.snapshot?.taskTitle ?? t("logPage.free")}</span>
                       {sessionLabel(s.marks) && <span className="shrink-0 text-xs tabular-nums text-primary">{sessionLabel(s.marks)}</span>}
                     </Link>
                   </li>
@@ -489,7 +493,7 @@ export default function Diary() {
                               }}
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="break-words text-sm font-medium">{task.title}</div>
+                              <div className="wrap-break-word text-sm font-medium">{task.title}</div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
                                 {dot(subject)}
                                 <span>{formatDate(task.date, lang, "short", true)}</span>
@@ -547,7 +551,7 @@ export default function Diary() {
                     {slice.map((task) => (
                       <li key={task.id} className="flex items-center gap-3 py-3">
                         <div className="min-w-0 flex-1">
-                          <div className="break-words text-sm font-medium">{task.title}</div>
+                          <div className="wrap-break-word text-sm font-medium">{task.title}</div>
                           <div className="text-xs tabular-nums text-muted-foreground">
                             {formatDate(task.date, lang, "short", true)}
                             {planTempoLabel(task.plan) && <> · {planTempoLabel(task.plan)}</>}
@@ -664,7 +668,8 @@ export default function Diary() {
         onConfirm={() => runBulk(async (items) => { await tasksService.bulkRemove(items.map((x) => x.id!)); }, "diary.bulkRemoved")} />
       <ConfirmDialog open={confirmUncomplete !== null} onOpenChange={(o) => { if (!o) setConfirmUncomplete(null); }} title={t("dialog.markNotDone")} description={t("dialog.markNotDoneDesc")} confirmLabel={t("dialog.reopen")}
         onConfirm={async () => {
-          await sessionsService.deleteByTask(confirmUncomplete!.id!);
+          if (confirmUncomplete?.id === undefined) return;
+          await sessionsService.deleteByTask(confirmUncomplete.id);
           toast.success(t("toast.taskReopened"));
         }} />
     </div>
@@ -694,7 +699,7 @@ function LessonTodayBanner({
         {rec.teacher ? t("diary.lessonTodayWith", { teacher: rec.teacher }) : t("diary.lessonToday")}
       </h2>
       {(subject || slot) && (
-        <p className="mt-1 break-words text-sm text-info">
+        <p className="mt-1 wrap-break-word text-sm text-info">
           {subject?.name}{subject && slot ? " · " : ""}{slot ? slot.startTime : ""}
         </p>
       )}

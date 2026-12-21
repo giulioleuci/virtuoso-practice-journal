@@ -247,7 +247,7 @@ function SubjectGroup({
         <div className="flex flex-wrap gap-2 mb-3">
           {extraChips.map((s) => (
             <Button key={s.name} type="button" variant="secondary" size="sm" onClick={() => onRemoveChip(s.name)} aria-label={t("common.removeItem", { label: s.name })} className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1.5 text-left">
-              <span className="min-w-0 break-words">{s.name}</span><X aria-hidden="true" />
+              <span className="min-w-0 wrap-break-word">{s.name}</span><X aria-hidden="true" />
             </Button>
           ))}
         </div>

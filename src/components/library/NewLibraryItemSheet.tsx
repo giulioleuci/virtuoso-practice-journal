@@ -34,6 +34,7 @@ import { nativeSelect } from "@/components/diary/WhenFields";
 import { libraryService } from "@/lib/services";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/useOnChange";
 
 interface Props {
   open: boolean;
@@ -72,13 +73,13 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
 
   const [techniqueIds, setTechniqueIds] = useState<number[]>([]);
   const [technique, setTechnique] = useState<TechniqueSpec | undefined>();
-  const generatedTitle = useRef<string>();
+  const generatedTitle = useRef<string | undefined>(undefined);
   const [segments, setSegments] = useState<SegmentInput[]>([]);
 
   const [collectionIds, setCollectionIds] = useState<number[]>([]);
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
-  const hydratedSegments = useRef(false);
-  const hydratedMemberships = useRef(false);
+  const [segmentsHydrated, setSegmentsHydrated] = useState(false);
+  const [membershipsHydrated, setMembershipsHydrated] = useState(false);
 
   const allCollections = useCollections();
   const existingMemberships = useCollectionLinksByItem(item?.id);
@@ -103,17 +104,17 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
     [subjects, subjectId, t]
   );
   // Default subject when sheet opens / subjects load (create mode)
-  useEffect(() => {
+  useOnChange([open, subjects, subjectId, isEdit, defaultSubjectId], () => {
     if (open && !isEdit && subjects?.length && subjectId === undefined) {
       setSubjectId(defaultSubjectId ?? subjects[0].id);
     }
-  }, [open, subjects, subjectId, isEdit, defaultSubjectId]);
+  });
 
   // Prefill on edit-open
-  useEffect(() => {
+  useOnChange([open, isEdit, item?.id], () => {
     if (!open) return;
-    hydratedSegments.current = false;
-    hydratedMemberships.current = false;
+    setSegmentsHydrated(false);
+    setMembershipsHydrated(false);
     setEditingKind(item?.kind ?? kind);
     setSaveError(undefined);
     if (isEdit && item) {
@@ -128,16 +129,20 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
       setNoteVal(item.noteVal);
       setTechniqueIds(item.techniqueIds ?? []);
       setTechnique(item.technique);
-      generatedTitle.current = item.technique && techniqueTitle(item.technique, t);
     }
     if (open && !isEdit) setCollectionIds(collectionId === undefined ? [] : [collectionId]);
+  });
+  // The title the technique form generated, kept to tell it apart from one the user typed.
+  useEffect(() => {
+    if (!open) generatedTitle.current = undefined;
+    else if (isEdit && item) generatedTitle.current = item.technique && techniqueTitle(item.technique, t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isEdit, item?.id]);
 
   // Hydrate segments from DB on edit
-  useEffect(() => {
-    if (open && isEdit && existingSegments && !hydratedSegments.current) {
-      hydratedSegments.current = true;
+  useOnChange([open, isEdit, existingSegments, segmentsHydrated], () => {
+    if (open && isEdit && existingSegments && !segmentsHydrated) {
+      setSegmentsHydrated(true);
       setSegments(
         existingSegments.map((s) => ({
           id: s.id,
@@ -153,18 +158,18 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
         }))
       );
     }
-  }, [open, isEdit, existingSegments]);
+  });
 
   // Hydrate collection memberships on edit
-  useEffect(() => {
-    if (open && isEdit && existingMemberships && !hydratedMemberships.current) {
-      hydratedMemberships.current = true;
+  useOnChange([open, isEdit, existingMemberships, membershipsHydrated], () => {
+    if (open && isEdit && existingMemberships && !membershipsHydrated) {
+      setMembershipsHydrated(true);
       setCollectionIds(existingMemberships.map((m) => m.collectionId));
     }
-  }, [open, isEdit, existingMemberships]);
+  });
 
   // Reset when closed
-  useEffect(() => {
+  useOnChange([open], () => {
     if (!open) {
       setTitle("");
       setComposer("");
@@ -177,12 +182,11 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
       setNoteVal(undefined);
       setTechniqueIds([]);
       setTechnique(undefined);
-      generatedTitle.current = undefined;
       setSegments([]);
       setSubjectId(undefined);
       setCollectionIds([]);
     }
-  }, [open]);
+  });
 
   const showTechnique = profile?.structuredTechnique === true && (editingKind === "technique" || editingKind === "exercise");
   const subjectModifiers = subjects?.find((s) => s.id === subjectId)?.practiceModifiers ?? [];

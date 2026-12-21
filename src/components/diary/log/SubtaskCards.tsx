@@ -38,7 +38,7 @@ export function SubtaskCards(props: MarkEditorProps) {
             <section key={id ?? "whole"} aria-label={label || undefined} className="grid gap-1 py-4 first:pt-0 last:pb-0">
               {id !== undefined && (
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="min-w-0 break-words font-serif text-lg font-semibold leading-tight">{label}</h2>
+                  <h2 className="min-w-0 wrap-break-word font-serif text-lg font-semibold leading-tight">{label}</h2>
                   <label className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm">
                     <Switch checked={!!m} onCheckedChange={(on) => setStudied(id, on)} aria-label={`${label}: ${t("rating.studied")}`} />
                     {m ? t("rating.studied") : t("rating.notStudied")}

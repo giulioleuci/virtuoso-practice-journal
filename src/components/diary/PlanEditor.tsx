@@ -44,7 +44,7 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
         return (
           <section key={entryKey(entry)} className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
             {entry.segmentId !== undefined && <div className="flex items-center justify-between gap-1">
-              <h3 className="min-w-0 flex-1 break-words font-serif text-lg font-semibold">{label}</h3>
+              <h3 className="min-w-0 flex-1 wrap-break-word font-serif text-lg font-semibold">{label}</h3>
               {/* Icons keep the header on one line: unlink splits this group, link joins this subtask with the one above. */}
               {!!entry.with?.length && (
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground" title={t("tasks.splitGroup")} aria-label={t("tasks.splitGroupLabel", { label })} onClick={() => split(entry)}>

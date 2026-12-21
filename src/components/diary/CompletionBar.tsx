@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronRight, MessageCircleQuestion, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Task } from "@/domain/entities/task";
@@ -19,7 +19,8 @@ export function CompletionBar({ task, focusUndo = false, onClose, onUndo, onLog 
   const [asking, setAsking] = useState(false);
   const [hover, setHover] = useState(false);
   const [left, setLeft] = useState(START_MS);
-  const peak = useRef(START_MS);
+  const [peak, setPeak] = useState(START_MS);
+  if (left > peak) setPeak(left);
   const paused = hover || asking;
 
   useEffect(() => {
@@ -28,7 +29,6 @@ export function CompletionBar({ task, focusUndo = false, onClose, onUndo, onLog 
     return () => clearInterval(id);
   }, [paused]);
   useEffect(() => {
-    peak.current = Math.max(peak.current, left);
     if (left <= 0) onClose();
   }, [left, onClose]);
 
@@ -47,11 +47,11 @@ export function CompletionBar({ task, focusUndo = false, onClose, onUndo, onLog 
     <FloatingActions role="region" aria-label={t("rate.region")} className="flex-col items-stretch justify-normal gap-1 overflow-hidden p-3 pt-3.5 motion-safe:animate-fade-in min-[700px]:max-w-[560px]"
       onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-secondary">
-        <div className="h-full origin-left bg-success" style={{ transform: `scaleX(${Math.max(0, left) / peak.current})` }} />
+        <div className="h-full origin-left bg-success" style={{ transform: `scaleX(${Math.max(0, left) / peak})` }} />
       </div>
       <div className="flex min-w-0 items-center gap-2">
         <Check aria-hidden className="h-4 w-4 shrink-0 text-success" />
-        <span role="status" className="min-w-0 flex-1 line-clamp-2 break-words text-sm font-semibold leading-snug text-success">{t("rate.completed", { title: task.title })}</span>
+        <span role="status" className="min-w-0 flex-1 line-clamp-2 wrap-break-word text-sm font-semibold leading-snug text-success">{t("rate.completed", { title: task.title })}</span>
         <Button size="sm" variant="outline" className="shrink-0 max-sm:min-h-11" autoFocus={focusUndo} onClick={onUndo}>{t("common.undo")}</Button>
         <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={t("common.close")} onClick={onClose}><X /></Button>
       </div>

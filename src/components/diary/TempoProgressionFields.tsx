@@ -30,7 +30,7 @@ export function TempoProgressionFields({ value, onChange, onValidityChange, disa
       {kind === "fixed" && <label className="grid gap-1.5 text-sm">{t(`tempo.${prefix}Note`)}<select className={nativeSelect} value={draft[`${prefix}Note`]} onChange={e => change({ [`${prefix}Note`]: e.target.value })}>{NOTE_VALUES.map(note => <option key={note} value={note}>{t(`note.${note}`)}</option>)}</select></label>}
     </div>;
   };
-  return <fieldset disabled={disabled} className="min-w-0 space-y-4 border-t border-border py-5 [overflow-wrap:anywhere]">
+  return <fieldset disabled={disabled} className="min-w-0 space-y-4 border-t border-border py-5 wrap-anywhere">
     <div className="flex min-h-11 items-center justify-between gap-4"><label htmlFor={`${id}-enabled`} className="min-w-0 flex-1 font-serif text-xl font-semibold">{t("tempo.title")}</label><Switch id={`${id}-enabled`} checked={enabled} onCheckedChange={on => { setEnabled(on); if (!on) onChange(value ? { ...value,enabled: false } : undefined); else { const result=parse(draft); if(result.success) onChange(result.data as TempoProgressionRule); } }} /></div>
     {enabled && <>
       <div className="grid gap-3 sm:grid-cols-2">{number("successes","successes",1)}{number("window","window",1)}{number("confidence","confidence",1,5)}{number("relaxation","relaxation",1,5)}</div>

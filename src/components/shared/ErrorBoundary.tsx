@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <p className="text-sm text-muted-foreground">{t("states.errorBody")}</p>
           <details className="text-left text-xs text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-3 text-center">{t("states.details")}</summary>
-            <p className="mt-2 break-words font-mono">{error.message || String(error)}</p>
+            <p className="mt-2 wrap-break-word font-mono">{error.message || String(error)}</p>
           </details>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             <Button variant="outline" onClick={this.reset}>{t("states.retry")}</Button>

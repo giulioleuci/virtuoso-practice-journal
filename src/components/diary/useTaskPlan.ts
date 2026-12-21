@@ -8,7 +8,7 @@ import { entryFor, syncPlan } from "@/domain/logic/plan";
 /** Plan state of the task forms: one entry per selected section, re-synced when the link selection changes. */
 export function useTaskPlan(initial: SegmentEntry[], link: { linkType: TaskLinkType; itemId?: number; segmentIds: number[] }, item?: LibraryItem | null, sections?: Segment[], subject?: Subject) {
   const [plan, setPlan] = useState<SegmentEntry[]>(initial);
-  const lastLink = useRef<string>();
+  const lastLink = useRef<string | undefined>(undefined);
   const key = `${subject?.id}:${link.linkType}:${link.itemId}`;
   const selected = link.segmentIds.flatMap((id) => sections?.find((s) => s.id === id) ?? []);
   const loading = !subject || (link.linkType === "item" && (!item || (link.segmentIds.length > 0 && selected.length < link.segmentIds.length)));

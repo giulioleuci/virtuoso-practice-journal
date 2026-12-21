@@ -19,6 +19,9 @@ import { StateNotice } from "@/components/shared/StateNotice";
 import { isAndroid, printHtml } from "@/lib/platform";
 import { topMark } from "@/domain/logic/sessionMetrics";
 
+const lastLessonBefore = (lessons: { date: string; subjectId?: number }[], cutoff: string, subjectId?: number) =>
+  lessons.filter((l) => l.date < cutoff && (subjectId === undefined || l.subjectId === subjectId)).reduce<string | undefined>((max, l) => (!max || l.date > max ? l.date : max), undefined);
+
 const PRESET_DAYS = { week: 7, fortnight: 14, month: 30 } as const;
 type Preset = keyof typeof PRESET_DAYS | "custom";
 
@@ -40,14 +43,12 @@ export default function PrintSummary() {
   const [custom, setCustom] = useState({ from: dayKey(addDays(now, -6)), to: today });
   const [sinceLesson, setSinceLesson] = useState(true);
   // Period filter; a custom range typed backwards is read as swapped.
-  const [rangeFrom, to] = preset === "custom"
-    ? [custom.from, custom.to].sort()
-    : [dayKey(addDays(now, 1 - PRESET_DAYS[preset])), today];
+  const swapped = custom.from > custom.to;
+  const rangeFrom = preset === "custom" ? (swapped ? custom.to : custom.from) : dayKey(addDays(now, 1 - PRESET_DAYS[preset]));
+  const to = preset === "custom" ? (swapped ? custom.from : custom.to) : today;
   // Last past lesson (of the subject, if filtered) before the period end; it can only shorten the period, never widen it.
   const cutoff = to < today ? to : today;
-  const lastLesson = sinceLesson
-    ? (lessons ?? []).filter((l) => l.date < cutoff && (subjectId === undefined || l.subjectId === subjectId)).reduce<string | undefined>((max, l) => (!max || l.date > max ? l.date : max), undefined)
-    : undefined;
+  const lastLesson = sinceLesson ? lastLessonBefore(lessons ?? [], cutoff, subjectId) : undefined;
   const limited = lastLesson !== undefined && lastLesson >= rangeFrom;
   const from = limited ? dayKey(addDays(parseDayKey(lastLesson), 1)) : rangeFrom;
   const lessonFrom = limited ? lastLesson : rangeFrom;
@@ -55,9 +56,9 @@ export default function PrintSummary() {
 
   const loaded = useSessionsInRange(from, to);
   // Keep the previous period on screen while a new one loads, so the filters never unmount mid-edit.
-  const lastSessions = useRef(loaded);
-  if (loaded) lastSessions.current = loaded;
-  const sessions = loaded ?? lastSessions.current;
+  const [lastSessions, setLastSessions] = useState(loaded);
+  if (loaded && loaded !== lastSessions) setLastSessions(loaded);
+  const sessions = loaded ?? lastSessions;
   // Previous period: as many days as the summary range, right before it, for the +BPM comparison.
   const prevSessions = useSessionsInRange(dayKey(addDays(parseDayKey(from), -rangeDays)), dayKey(addDays(parseDayKey(from), -1)));
   const segments = useSegments();
@@ -133,19 +134,12 @@ export default function PrintSummary() {
     }));
   }, [list, prevSessions, segments, subjectId, itemById, t]);
 
-  const weekLessonIds = useMemo(
-    () => new Set((lessons ?? []).filter((lesson) => lesson.date >= lessonFrom && lesson.date <= to).map((lesson) => lesson.id)),
-    [lessons, lessonFrom, to],
-  );
-  const weekAssignments = useMemo(
-    () =>
-      (assignments ?? []).filter((assignment) => {
-        if (!weekLessonIds.has(assignment.lessonId) || assignment.ignored) return false;
-        if (subjectId === undefined) return true;
-        return (lessons ?? []).find((lesson) => lesson.id === assignment.lessonId)?.subjectId === subjectId;
-      }),
-    [assignments, weekLessonIds, subjectId, lessons],
-  );
+  const weekLessonIds = new Set((lessons ?? []).filter((lesson) => lesson.date >= lessonFrom && lesson.date <= to).map((lesson) => lesson.id));
+  const weekAssignments = (assignments ?? []).filter((assignment) => {
+    if (!weekLessonIds.has(assignment.lessonId) || assignment.ignored) return false;
+    if (subjectId === undefined) return true;
+    return (lessons ?? []).find((lesson) => lesson.id === assignment.lessonId)?.subjectId === subjectId;
+  });
 
   const notes = useMemo(
     () => list.filter((session) => session.notes?.trim()).slice(0, 8),
@@ -167,7 +161,7 @@ export default function PrintSummary() {
   };
 
   return (
-    <div ref={pageRef} className="print-summary min-w-0 bg-background text-foreground [overflow-wrap:anywhere] max-w-3xl mx-auto pb-8 print:px-5 print:py-6">
+    <div ref={pageRef} className="print-summary min-w-0 bg-background text-foreground wrap-anywhere max-w-3xl mx-auto pb-8 print:px-5 print:py-6">
       <div className="no-print mb-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <Button asChild variant="ghost" className="-ml-3 min-h-11 text-muted-foreground">
@@ -232,7 +226,7 @@ export default function PrintSummary() {
                 <Fragment key={piece.key}>
                 <tr className="border-b border-border/60 align-top">
                   <td className="py-1.5 pr-2">
-                    <span className="break-words">{piece.title}</span>
+                    <span className="wrap-break-word">{piece.title}</span>
                     {piece.composer && <span className="text-muted-foreground italic"> · {piece.composer}</span>}
                   </td>
                   <td className="py-1.5 text-right tabular-nums text-muted-foreground">
@@ -245,7 +239,7 @@ export default function PrintSummary() {
                 </tr>
                 {piece.fragmentList.map((frag) => (
                   <tr key={`${piece.key}#${frag.id}`} className="border-b border-border/40 align-top text-xs">
-                    <td className="py-1 pl-4 pr-2 text-muted-foreground"><span className="break-words">↳ {frag.name}</span></td>
+                    <td className="py-1 pl-4 pr-2 text-muted-foreground"><span className="wrap-break-word">↳ {frag.name}</span></td>
                     <td className="py-1 text-right tabular-nums text-muted-foreground">
                       {frag.top ? tempoLabel(frag.top.noteVal, frag.top.bpm) : "—"}
                       <BpmDelta value={frag.delta} />
@@ -267,7 +261,7 @@ export default function PrintSummary() {
         ) : (
           <ul className="space-y-1 text-sm list-disc pl-5">
             {weekAssignments.map((assignment) => (
-              <li key={assignment.id} className="break-words">{assignment.text}</li>
+              <li key={assignment.id} className="wrap-break-word">{assignment.text}</li>
             ))}
           </ul>
         )}
@@ -278,7 +272,7 @@ export default function PrintSummary() {
           <h2 className="font-serif text-xl mb-2">{t("print.notes")}</h2>
           <ul className="space-y-1.5 text-sm">
             {notes.map((session) => (
-              <li key={session.id} className="break-words">
+              <li key={session.id} className="wrap-break-word">
                 <span className="tabular-nums text-muted-foreground">{formatDate(session.date, lang, "dayMonth")} — </span>
                 {session.notes}
               </li>

@@ -50,7 +50,7 @@ export function RecordedLessons() {
           return (
             <li key={l.id} className="py-5">
               <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                   <h3 className="font-serif text-2xl font-semibold leading-tight tabular-nums">{when}</h3>
                   <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground"><SubjectDot subject={subject} />{[teacher, subject?.name ?? l.snapshot?.subjectName].filter(Boolean).join(" · ") || "—"}</p>
                 </div>
@@ -62,7 +62,7 @@ export function RecordedLessons() {
                 <div className="mt-3">
                   <h4 className={label}>{t("lessonLive.notes")}</h4>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm marker:text-muted-foreground">
-                    {notes.map((n) => <li key={n.id} className="whitespace-pre-wrap [overflow-wrap:anywhere]">{n.text}</li>)}
+                    {notes.map((n) => <li key={n.id} className="whitespace-pre-wrap wrap-anywhere">{n.text}</li>)}
                   </ul>
                 </div>
               )}
@@ -76,7 +76,7 @@ export function RecordedLessons() {
                       return (
                         <li key={a.id} className="flex items-center gap-2 text-sm">
                           {linked.length ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" /> : <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                          <span className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">{a.text}</span>
+                          <span className="min-w-0 flex-1 py-2 wrap-anywhere">{a.text}</span>
                           {linked.length ? (
                             <span className="max-w-[40%] truncate text-xs text-primary">→ {linked.length === 1 ? linked[0].title : t("homework.tasksLinked", { count: linked.length })}</span>
                           ) : a.ignored ? (

@@ -22,7 +22,7 @@ function GrowField({ className, onKeyDown, ...props }: TextareaProps) {
   useLayoutEffect(() => { const el = ref.current; if (el && props.autoFocus) el.setSelectionRange(el.value.length, el.value.length); }, [props.autoFocus]);
   return (
     <Textarea ref={ref} rows={1} {...props}
-      className={cn("min-h-11 max-h-[40vh] resize-none py-2.5 text-base leading-snug caret-primary [field-sizing:content] focus-visible:ring-[3px] md:text-[0.8125rem]", className)}
+      className={cn("min-h-11 max-h-[40vh] resize-none py-2.5 text-base leading-snug caret-primary field-sizing-content focus-visible:ring-[3px] md:text-[0.8125rem]", className)}
       onKeyDown={(e) => {
         if (props.enterKeyHint !== "enter" && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
         onKeyDown?.(e);
@@ -82,7 +82,7 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
   const { t } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
   const errorId = useId();
-  const returnFocus = useRef<EntryId>();
+  const returnFocus = useRef<EntryId | undefined>(undefined);
   const [editing, setEditing] = useState<{ id: EntryId; text: string; invalid?: boolean }>();
   const [savingEdit, setSavingEdit] = useState(false);
   const closeEdit = () => { returnFocus.current = editing?.id; setEditing(undefined); };
@@ -105,14 +105,14 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
             {editing?.id === entry.id ? (
               <form className="flex flex-wrap gap-2 py-2" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
                 <GrowField autoFocus value={editing.text} aria-invalid={editing.invalid} aria-describedby={editing.invalid ? errorId : undefined} aria-label={`${t("common.edit")}: ${entry.text}`} disabled={savingEdit} enterKeyHint={multiline ? "enter" : "done"}
-                  onChange={(e) => setEditing({ id: entry.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") closeEdit(); }} className="min-w-0 basis-full aria-[invalid=true]:border-destructive" />
+                  onChange={(e) => setEditing({ id: entry.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") closeEdit(); }} className="min-w-0 basis-full aria-invalid:border-destructive" />
                 <Button type="button" variant="outline" className="ml-auto min-h-11" disabled={savingEdit} onClick={closeEdit}>{t("common.cancel")}</Button>
                 <Button type="submit" className="min-h-11" disabled={savingEdit}>{t("common.save")}</Button>
                 {editing.invalid && <p id={errorId} role="alert" className="basis-full text-xs text-destructive">{t("lessonLive.emptyEdit")}</p>}
               </form>
             ) : (
               <div className="flex items-start gap-1">
-                <p className="min-w-0 flex-1 py-2.5 text-sm leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.text}</p>
+                <p className="min-w-0 flex-1 py-2.5 text-sm leading-snug whitespace-pre-wrap wrap-anywhere">{entry.text}</p>
                 <button type="button" ref={(el) => { if (el && returnFocus.current === entry.id) { returnFocus.current = undefined; el.focus(); } }} className={iconBtn} aria-label={`${t("common.edit")}: ${entry.text}`} onClick={() => setEditing({ id: entry.id, text: entry.text })}><Pencil className="h-4 w-4" /></button>
                 <button type="button" className={`${iconBtn} hover:text-destructive`} aria-label={`${t("common.delete")}: ${entry.text}`}
                   onClick={(e) => {

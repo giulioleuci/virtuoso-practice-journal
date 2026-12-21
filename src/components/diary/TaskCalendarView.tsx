@@ -152,7 +152,7 @@ export function TaskCalendarView({ subjects }: Props) {
             {selectedTasks.map((task) => (
               <li key={task.id} className="flex items-center gap-3 py-3">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subjectOf(task)?.color, subjectOf(task)?.type, subjectOf(task)?.customColor) }} title={subjectOf(task)?.name} role="img" aria-label={subjectOf(task)?.name} />
-                <Link to={`/tasks/edit/${task.id}`} className={cn("min-w-0 flex-1 line-clamp-2 break-words text-sm font-medium hover:underline underline-offset-4", task.done && "text-muted-foreground line-through")}>
+                <Link to={`/tasks/edit/${task.id}`} className={cn("min-w-0 flex-1 line-clamp-2 wrap-break-word text-sm font-medium hover:underline underline-offset-4", task.done && "text-muted-foreground line-through")}>
                   {task.title}
                 </Link>
               </li>

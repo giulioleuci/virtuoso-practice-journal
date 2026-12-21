@@ -90,7 +90,7 @@ export function useRoutineDraft(initial?: StudyRoutine) {
       prev.map((g) => {
         if (g.id !== groupId) return g;
         if (on) return { ...g, pool: [...g.pool, ...entries.filter((e) => !has(g, e))] };
-        return { ...g, pool: g.pool.flatMap((x) => {
+        return { ...g, pool: g.pool.flatMap<StudyPoolEntry>((x) => {
           if (!entries.some((e) => covers(x, e))) return [x];
           return x.type === "segment" && x.with ? members({ segmentId: x.id, with: x.with }).filter((id) => !entries.some((e) => e.type === "segment" && e.id === id)).map((id) => ({ type: "segment" as const, id })) : [];
         }) };

@@ -55,8 +55,8 @@ export function UpcomingLessons({ onAddTeacher, onQuestions }: { onAddTeacher: (
               return (
                 <li key={`${rec.id}-${date}`} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
                   <SubjectDot subject={subjectMap.get(rec.subjectId)} />
-                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                    <div className="break-words text-sm font-medium">{rec.teacher} · {subjectMap.get(rec.subjectId)?.name ?? "—"}</div>
+                  <div className="min-w-0 flex-1 wrap-anywhere">
+                    <div className="wrap-break-word text-sm font-medium">{rec.teacher} · {subjectMap.get(rec.subjectId)?.name ?? "—"}</div>
                     <div className="text-xs text-muted-foreground tabular-nums">{isToday ? t("common.today") : formatDate(date, lang)}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}</div>
                   </div>
                   <Button size="sm" className="min-h-11" variant={isToday ? "default" : "outline"} onClick={() => log(rec, date)}><NotebookPen />{t("lessons.log")}</Button>

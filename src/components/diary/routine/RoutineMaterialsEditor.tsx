@@ -70,7 +70,7 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
   const same = (x: StudyPoolEntry) => (e: StudyPoolEntry) => poolEntryKey(e) === poolEntryKey(x);
   const join = (a: StudyPoolEntry, b: StudyPoolEntry) => editPool((pool) => pool.flatMap((e) =>
     same(a)(e) ? [{ type: "segment" as const, id: sectionsOf(a)[0], with: [...sectionsOf(a), ...sectionsOf(b)].slice(1) }] : same(b)(e) ? [] : [e]));
-  const split = (g: StudyPoolEntry) => editPool((pool) => pool.flatMap((e) => same(g)(e) ? sectionsOf(g).map((id) => ({ type: "segment" as const, id })) : [e]));
+  const split = (g: StudyPoolEntry) => editPool((pool) => pool.flatMap<StudyPoolEntry>((e) => same(g)(e) ? sectionsOf(g).map((id) => ({ type: "segment" as const, id })) : [e]));
   const itemOf = (entry: StudyPoolEntry) => library?.find((i) => i.id === (head(entry)?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
   const sectionLabel = (entry: StudyPoolEntry) => sectionsOf(entry).map((id) => allSegments?.find((s) => s.id === id)?.label ?? "—").join(" + ");
   const labelOf = (entry: StudyPoolEntry) =>
@@ -151,8 +151,8 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                       <div className="flex items-center gap-3">
                         <Checkbox id={`pool-${r.key}`} className="h-5 w-5" checked={has(active, r.entry)} onCheckedChange={(on) => setEntries(active.id, [r.entry], on === true)} />
                         <label htmlFor={`pool-${r.key}`} className="min-w-0 flex-1 cursor-pointer">
-                          <span className="block text-sm font-medium [overflow-wrap:anywhere]">{r.title}</span>
-                          <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                          <span className="block text-sm font-medium wrap-anywhere">{r.title}</span>
+                          <span className="block text-xs text-muted-foreground wrap-anywhere">
                             {[r.composer, d.kindFilter === "all" ? r.kindLabel : undefined, others.length ? t("routine.alsoIn", { groups: others.join(", ") }) : undefined].filter(Boolean).join(" · ")}
                           </span>
                         </label>
@@ -201,8 +201,8 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                   const index = from + offset, label = labelOf(entry);
                   const title = piece(index);
                   return <li key={poolEntryKey(entry)} className="flex flex-wrap items-center gap-x-1 text-sm">
-                    {title && <p className="basis-full pt-2 text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">{title}</p>}
-                    <span className="min-w-0 flex-1 break-words py-2">{entry.type === "segment" ? sectionLabel(entry) : label}</span>
+                    {title && <p className="basis-full pt-2 text-xs font-medium text-muted-foreground wrap-anywhere">{title}</p>}
+                    <span className="min-w-0 flex-1 wrap-break-word py-2">{entry.type === "segment" ? sectionLabel(entry) : label}</span>
                     {/* The link keeps its column, so a row without one leaves the slot empty. */}
                     {unlink(entry)}{link(index) || <span aria-hidden="true" className="w-11 shrink-0" />}
                     {active.pool.length > 1 && <SubtaskMoveButtons label={label} index={index} count={active.pool.length} onMove={(to) => editPool((pool) => {
@@ -222,9 +222,9 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                 {shown.slice(from, from + POOL_PAGE).map((entry, offset) => {
                   const index = from + offset, title = piece(index);
                   return <li key={poolEntryKey(entry)} className={cn("flex items-center", title && "basis-full flex-wrap")}>
-                    {title && <p className="basis-full pb-1 pt-2 text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">{title}</p>}
+                    {title && <p className="basis-full pb-1 pt-2 text-xs font-medium text-muted-foreground wrap-anywhere">{title}</p>}
                     {link(index)}
-                    <span className="inline-flex min-h-11 items-center rounded-full border border-border bg-card pl-3 text-[0.8125rem] font-medium [overflow-wrap:anywhere] [&:not(:has(button))]:pr-3">
+                    <span className="inline-flex min-h-11 items-center rounded-full border border-border bg-card pl-3 text-[0.8125rem] font-medium wrap-anywhere [&:not(:has(button))]:pr-3">
                       {entry.type === "segment" ? sectionLabel(entry) : labelOf(entry)}{unlink(entry)}
                     </span>
                   </li>;
@@ -245,14 +245,14 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                 if (!label || label === "—") return null;
                 const sections = entry.type === "item" ? segmentsByItem.get(entry.id) : section ? [section] : undefined;
                 return <details key={poolEntryKey(entry)}>
-                  <summary className="min-h-12 cursor-pointer py-3 text-sm [overflow-wrap:anywhere]">{label}{!!entry.methods?.length && <span className="block text-xs text-muted-foreground">{entry.methods.join(", ")}</span>}</summary>
+                  <summary className="min-h-12 cursor-pointer py-3 text-sm wrap-anywhere">{label}{!!entry.methods?.length && <span className="block text-xs text-muted-foreground">{entry.methods.join(", ")}</span>}</summary>
                   <div className="mb-3"><MethodsPicker options={subjects?.find((s) => s.id === subject)?.practiceModifiers} methods={entry.methods}
                     onChange={({ methods }) => d.setGroups((current) => current.map((group) => group.id !== active.id ? group : {
                       ...group, pool: group.pool.map((currentEntry) => poolEntryKey(currentEntry) !== poolEntryKey(entry) ? currentEntry : { ...currentEntry, methods }),
                     }))} /></div>
                   {(sections?.length ? sections : [undefined]).map((segment) => (
                     <div key={segment?.id ?? "whole"} className="mb-3">
-                      {entry.type === "item" && segment && <p className="py-2 text-sm font-medium [overflow-wrap:anywhere]">{segment.label}</p>}
+                      {entry.type === "item" && segment && <p className="py-2 text-sm font-medium wrap-anywhere">{segment.label}</p>}
                       <RepetitionsEditor rows={entry.repetitions?.find((row) => row.segmentId === segment?.id)?.repetitions}
                         modifiers={subjects?.find((s) => s.id === subject)?.practiceModifiers} noteVal={segment?.noteVal ?? item?.noteVal}
                         onChange={(repetitions) => d.setGroups((current) => current.map((group) => group.id !== active.id ? group : {

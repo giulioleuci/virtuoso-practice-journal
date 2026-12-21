@@ -46,7 +46,7 @@ export default function Lessons() {
       {pending > 0 && (
         <Link to="/lessons/assignments" className="mb-5 flex items-center gap-3 border-y border-primary/30 py-3 text-sm font-medium text-primary hover:bg-primary/5">
           <ClipboardList className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 break-words">{t("lessons.assignments", { count: pending })}</span>
+          <span className="min-w-0 flex-1 wrap-break-word">{t("lessons.assignments", { count: pending })}</span>
           <ChevronRight className="h-4 w-4 shrink-0" />
         </Link>
       )}

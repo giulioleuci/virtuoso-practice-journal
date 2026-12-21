@@ -68,9 +68,9 @@ export default function EventPage() {
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {rows.map(({ item, ev }) => (
-              <li key={item.id} className="grid gap-x-6 gap-y-2 py-4 [overflow-wrap:anywhere] min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
+              <li key={item.id} className="grid gap-x-6 gap-y-2 py-4 wrap-anywhere min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
                 <Link to={`/library/events/${eventId}/item/${item.id}`} className="min-w-0 hover:underline underline-offset-4">
-                  <strong className="block break-words font-serif text-xl font-semibold leading-tight">{item.title}</strong>
+                  <strong className="block wrap-break-word font-serif text-xl font-semibold leading-tight">{item.title}</strong>
                   {item.composer && <small className="text-xs italic text-muted-foreground">{item.composer}</small>}
                 </Link>
                 <div className="min-w-0 space-y-1 text-sm">

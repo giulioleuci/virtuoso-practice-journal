@@ -107,7 +107,7 @@ export function MultiChipPicker<T extends string | number>({
               <button type="button" disabled={!selectedOpts.length} aria-label={`${label ?? effectivePlaceholder}: ${t("common.selected", { count: selectedOpts.length })}`} className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-input text-sm tabular-nums hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">{selectedOpts.length}</button>
             </PopoverTrigger>
             <PopoverContent align="end" aria-label={label} className="w-[min(24rem,calc(100vw-2rem))] p-2">
-              <ScrollList><ul className="divide-y divide-border">{selectedOpts.map(o => <li key={String(o.value)} className="break-words px-2 py-2 text-sm">{o.label}</li>)}</ul></ScrollList>
+              <ScrollList><ul className="divide-y divide-border">{selectedOpts.map(o => <li key={String(o.value)} className="wrap-break-word px-2 py-2 text-sm">{o.label}</li>)}</ul></ScrollList>
             </PopoverContent>
           </Popover>}
           </div>
@@ -124,7 +124,7 @@ export function MultiChipPicker<T extends string | number>({
                   className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1.5 text-left"
                   aria-label={t("common.removeItem", { label: o.label })}
                 >
-                  <span className="min-w-0 break-words">{o.label}</span><X aria-hidden="true" />
+                  <span className="min-w-0 wrap-break-word">{o.label}</span><X aria-hidden="true" />
                 </Button>
               ))}
             </div>

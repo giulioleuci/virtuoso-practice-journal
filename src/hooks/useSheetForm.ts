@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useOnChange } from "./useOnChange";
 
 export interface SheetFormApi<T> {
   values: T;
@@ -39,16 +40,9 @@ export function useSheetForm<T extends object>(opts: SheetFormOptions<T>): Sheet
     setValues((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  useEffect(() => {
-    if (open) {
-      setValues({ ...initial, ...(prefill?.() ?? {}) });
-    } else {
-      setValues(initial);
-    }
-    // initial/prefill are derived each render; we intentionally re-seed only on
-    // open/resetKey transitions so live edits aren't clobbered.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, resetKey]);
+  // initial/prefill are derived each render; we intentionally re-seed only on
+  // open/resetKey transitions so live edits aren't clobbered.
+  useOnChange([open, resetKey], () => setValues(open ? { ...initial, ...(prefill?.() ?? {}) } : initial));
 
   const { ok, errors } = validate(values);
 

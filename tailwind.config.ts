@@ -1,6 +1,5 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
-import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -120,8 +119,5 @@ export default {
   },
   plugins: [
     tailwindcssAnimate,
-    // Phone on a stand in landscape: little height, enough width for two columns. A variant, not a screen:
-    // a raw screen would switch off the arbitrary min-[…]/max-[…] variants the whole app relies on.
-    plugin(({ addVariant }) => addVariant("short-landscape", "@media (orientation: landscape) and (max-height: 500px)")),
   ],
 } satisfies Config;

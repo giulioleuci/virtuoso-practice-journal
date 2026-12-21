@@ -163,7 +163,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
                     {!!m.methods?.length && <p className="text-xs text-muted-foreground">{t("methods.used", { names: m.methods.join(", ") })}</p>}
                     {!!m.repetitions?.length && <ul aria-label={t("reps.title")} className="divide-y divide-border">
                       {m.repetitions.map(row => <li key={row.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                        <div className="min-w-0 wrap-anywhere">
                           <p>{row.fragment || t("reps.whole")}</p>
                           <p className="text-xs text-muted-foreground">
                             {[...row.modifiers, row.bpm === undefined ? undefined : tempoLabel(row.noteVal ?? m.noteVal, row.bpm)].filter(Boolean).join(" · ")}

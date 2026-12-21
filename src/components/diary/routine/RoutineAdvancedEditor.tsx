@@ -9,7 +9,7 @@ import { nativeSelect } from "../WhenFields";
 import type { RoutineDraft } from "./useRoutineDraft";
 
 // Settings list: label on the left, control on the right, hairlines between rows.
-const row = "flex min-h-[3.75rem] items-center justify-between gap-3 py-2 text-sm font-medium";
+const row = "flex min-h-15 items-center justify-between gap-3 py-2 text-sm font-medium";
 const control = "w-40 shrink-0";
 const name = (l: string) => `${l[0].toUpperCase()}${l.slice(1)}`;
 

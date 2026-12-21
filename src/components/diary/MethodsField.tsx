@@ -37,7 +37,7 @@ export function MethodChips({ options = [], methods = [], assisted, compact = fa
       <fieldset className="min-w-0">
         <legend className="sr-only">{t("methods.title")}</legend>
         {pager.pageItems.map((name) => (
-          <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm [overflow-wrap:anywhere]">
+          <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm wrap-anywhere">
             <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={methods.includes(name)} onChange={() => toggle(name)} />
             {name}
           </label>
@@ -47,7 +47,7 @@ export function MethodChips({ options = [], methods = [], assisted, compact = fa
     </details>
   );
   return (
-    <div role="group" aria-label={t("methods.title")} className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div role="group" aria-label={t("methods.title")} className="flex items-center gap-1.5 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
       <p className="shrink-0 text-xs font-medium">{t("methods.title")}</p>
       {shown.map((name) => {
         const on = methods.includes(name);
@@ -69,7 +69,7 @@ export function MethodChips({ options = [], methods = [], assisted, compact = fa
           <PopoverContent align="end" aria-label={t("methods.title")} className="w-[min(24rem,calc(100vw-2rem))] p-1">
             <ScrollList>
               {more.map((name) => (
-                <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 px-2 py-2 text-sm [overflow-wrap:anywhere]">
+                <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 px-2 py-2 text-sm wrap-anywhere">
                   <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={methods.includes(name)} onChange={() => toggle(name)} />
                   {name}
                 </label>

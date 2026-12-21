@@ -75,7 +75,7 @@ const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButto
   ({ label, value, valueClassName, wrap, className, ...props }, ref) => (
     <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-start gap-0.5 rounded-sm px-1 pt-1.5 max-[699px]:min-h-[48px] hover:bg-secondary/40 disabled:opacity-40", className)}>
       <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{label}</span>
-      <span className={cn("flex min-w-0 max-w-full items-center gap-1 text-sm", valueClassName)}><span className={wrap ? "line-clamp-2 break-words text-center leading-tight" : "truncate"}>{value}</span><ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
+      <span className={cn("flex min-w-0 max-w-full items-center gap-1 text-sm", valueClassName)}><span className={wrap ? "line-clamp-2 wrap-break-word text-center leading-tight" : "truncate"}>{value}</span><ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
     </button>
   ),
 );

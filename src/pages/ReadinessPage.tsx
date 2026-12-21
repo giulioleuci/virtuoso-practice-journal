@@ -61,7 +61,7 @@ export default function ReadinessPage() {
                 <li key={s.segmentId}>
                   <Link to={`/library/item/${itemId}/segment/${s.segmentId}`} aria-label={t("drilldown.openSegmentSessions", { label: s.label })} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
                     <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-medium">{s.label}</p>
+                      <p className="wrap-break-word text-sm font-medium">{s.label}</p>
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {s.lastConfidence
                           ? t("drilldown.lastRated", { value: s.lastConfidence.value, date: formatDate(s.lastConfidence.date, lang, "dayMonth") })
@@ -125,8 +125,8 @@ export default function ReadinessPage() {
             <ul className="divide-y divide-border border-t border-border">
               {itemHelp.map((q) => (
                 <li key={q.id} className="py-3">
-                  <p className="break-words text-sm">{q.question}</p>
-                  {q.answer && <p className="mt-1 whitespace-pre-line break-words text-xs text-muted-foreground">{q.answer}</p>}
+                  <p className="wrap-break-word text-sm">{q.question}</p>
+                  {q.answer && <p className="mt-1 whitespace-pre-line wrap-break-word text-xs text-muted-foreground">{q.answer}</p>}
                 </li>
               ))}
             </ul>

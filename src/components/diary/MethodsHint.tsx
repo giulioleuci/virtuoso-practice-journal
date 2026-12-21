@@ -34,7 +34,7 @@ export function MethodsHint({ task, hints, className, onApplied }: { task: Task;
       <Layers aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">{t("methods.hintAdded")}</p>
-        {lines.map((line) => <p key={line.key} className="break-words">{line.where && <span className="text-muted-foreground">{line.where}: </span>}{line.names}</p>)}
+        {lines.map((line) => <p key={line.key} className="wrap-break-word">{line.where && <span className="text-muted-foreground">{line.where}: </span>}{line.names}</p>)}
         <div className="flex flex-wrap gap-2 pt-1">
           <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void apply()}>{t("methods.hintApply")}</Button>
           <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => setHidden(true)}>{t("wholeHint.ignore")}</Button>

@@ -92,8 +92,8 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   const click = view.state?.click;
   const counts = evaluation && t("tempo.counts", { successes: view.rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes,evaluated: view.rule.window === undefined ? evaluation.evaluated : Math.min(view.rule.window,evaluation.evaluated),required: view.rule.successes }) + (view.rule.window === undefined ? "" : ` · ${t("tempo.windowSize",{ count: view.rule.window })}`);
   return <div className="min-w-0 space-y-3 text-sm">
-    <h3 className="break-words font-sans font-medium">{item?.title ?? task.title}{context.segmentId !== undefined && ` · ${entryLabel(context, sections) ?? "—"}`}</h3>
-    {!!context.layers.length && <p className="break-words text-muted-foreground">{context.layers.join(", ")}</p>}
+    <h3 className="wrap-break-word font-sans font-medium">{item?.title ?? task.title}{context.segmentId !== undefined && ` · ${entryLabel(context, sections) ?? "—"}`}</h3>
+    {!!context.layers.length && <p className="wrap-break-word text-muted-foreground">{context.layers.join(", ")}</p>}
     {working ? <>
       <p className="font-numeric tabular-nums">{t("tempo.working")}: {label(working)}{click && click !== "all" && ` · ${clickName(click)}`}</p>
       <p className="text-muted-foreground">{counts}</p>

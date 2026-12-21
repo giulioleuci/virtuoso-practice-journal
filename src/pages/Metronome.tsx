@@ -16,6 +16,7 @@ import { useMetronome } from "@/hooks/useMetronome";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { useReferenceTone } from "@/hooks/useReferenceTone";
 import { toast } from "sonner";
+import { useLatest } from "@/hooks/useLatest";
 
 const DEFAULT_CONFIG: MetronomeConfig = { beatsPerBar: 1, meter: "simple", click: "all" };
 
@@ -45,8 +46,7 @@ export default function Metronome() {
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) change(r.bpm); };
   // The T key taps too, unless the musician is typing somewhere.
-  const onTap = useRef(tapTempo);
-  onTap.current = tapTempo;
+  const onTap = useLatest(tapTempo);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "t" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.("input, textarea, select, [contenteditable='true']")) return;
@@ -54,7 +54,7 @@ export default function Metronome() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [onTap]);
 
   return (
     <div>
@@ -69,7 +69,7 @@ export default function Metronome() {
       <PresetsSheet open={presetsOpen} onOpenChange={setPresetsOpen} current={{ ...config, beatsPerBar, bpm }}
         onLoad={({ bpm: tempo, beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }) => { change(tempo); configure({ beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }); }} />
 
-      <section aria-label={t("practice.metronome")} className="mx-auto grid max-w-[34rem] grid-cols-1 gap-3 rounded-lg bg-card p-4 shadow-soft min-[700px]:gap-4 min-[700px]:p-8">
+      <section aria-label={t("practice.metronome")} className="mx-auto grid max-w-136 grid-cols-1 gap-3 rounded-lg bg-card p-4 shadow-soft min-[700px]:gap-4 min-[700px]:p-8">
         <div className="flex flex-col items-center gap-3">
           <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="h-[min(8rem,13svh)] w-[min(8rem,13svh)]" />
           <BeatDots on={on} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={config.accents} onAccents={(accents) => configure({ accents })} polyBeats={config.polyBeats} />

@@ -15,6 +15,8 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Profile } from "@/domain/entities/profile";
 
+const setDocumentTitle = (title: string) => { document.title = title; };
+
 const WIDE_PAGES = ["/", "/tasks", "/library", "/lessons", "/analytics", "/history", "/profile", "/log", "/sessions"];
 const SIDEBAR_W = "min-[700px]:ml-[195px] min-[1151px]:ml-[208px] min-[1600px]:ml-[250px]";
 
@@ -57,7 +59,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
     main.current?.focus({ preventScroll: true });
     const destination = items.find(item => isActive(item.to, item.also)) ?? secondary.find(item => isActive(item.to));
     const title = main.current?.querySelector("h1")?.textContent ?? destination?.label ?? t("app.name");
-    document.title = `${title} · Virtuoso`;
+    setDocumentTitle(`${title} · Virtuoso`);
   // Only route arrivals move focus; filters, hashes and live data keep the current control.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
@@ -97,7 +99,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:bg-primary focus:p-3 focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-200 focus:bg-primary focus:p-3 focus:text-primary-foreground"
       >
         {t("nav.skipToContent")}
       </a>
@@ -183,8 +185,8 @@ export default function AppShell({ profile }: { profile: Profile }) {
           navHidden ? "translate-y-[calc(100%+2rem)]" : "translate-y-0"
         )}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        // inert (React 18 lacks the prop) also drops the hidden links from the tab order, which aria-hidden did not.
-        {...(navHidden ? { inert: "" } : {})}
+        // inert also drops the hidden links from the tab order, which aria-hidden did not.
+        inert={navHidden}
       >
         {backToLesson && (
           <Link to={backToLesson} className="flex min-h-11 items-center gap-2 px-3 pb-3 pt-1 text-sm font-medium text-primary">

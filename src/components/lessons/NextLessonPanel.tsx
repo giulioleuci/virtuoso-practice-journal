@@ -54,7 +54,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
             <h2 className="sr-only">{t("lessons.nextLesson")}</h2>
             <span className="text-xs text-muted-foreground">{countdown}</span>
           </div>
-          <p className="mt-1 break-words font-serif text-[1.75rem] font-semibold leading-tight">{recurrence.teacher}</p>
+          <p className="mt-1 wrap-break-word font-serif text-[1.75rem] font-semibold leading-tight">{recurrence.teacher}</p>
         </div>
         <Button onClick={onLog}><NotebookPen />{t("lessons.log")}</Button>
       </div>
@@ -73,7 +73,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
             {open === 0 ? <p className="text-xs text-muted-foreground">{t("lessons.noOpenHomework")}</p> : <ul className="space-y-1">
               {homework.map(assignment => <li key={assignment.id} className="flex items-start gap-2 text-sm">
                 <span aria-hidden="true" className="mt-2 h-3 w-3 shrink-0 rounded-sm border border-border" />
-                <span className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere]">{assignment.text}</span>
+                <span className="min-w-0 flex-1 py-1 wrap-anywhere">{assignment.text}</span>
                 {assignment.taskIds.some(id => tasks?.some(task => task.id === id))
                   ? <span className="py-1 text-xs text-primary">{t("homework.tasksLinked", { count: assignment.taskIds.filter(id => tasks?.some(task => task.id === id)).length })}</span>
                   : <Link className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline underline-offset-4" to="/tasks/new" state={{ date: today(), prefill: { subjectId: recurrence.subjectId, title: assignment.text, assignmentId: assignment.id } }}>{t("lessons.makeTask")}</Link>}
@@ -83,7 +83,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
           </div>
           <div className="space-y-2">
             <h3 className="text-xs font-semibold">{t("lessons.questionsShort")}</h3>
-            {!questions.length ? <p className="text-xs text-muted-foreground">{t("recap.noOpenQuestions")}</p> : <ul className="space-y-1">{questions.map(question => <li key={question.id}><label className="flex min-h-11 items-start gap-3 py-2 text-sm"><Checkbox className="mt-0.5" checked={false} disabled={resolvingIds.includes(question.id)} onCheckedChange={() => resolve(question.id)} aria-label={t("lessons.resolveQuestion", { question: question.question })} /><span className="break-words">{question.question}</span></label></li>)}</ul>}
+            {!questions.length ? <p className="text-xs text-muted-foreground">{t("recap.noOpenQuestions")}</p> : <ul className="space-y-1">{questions.map(question => <li key={question.id}><label className="flex min-h-11 items-start gap-3 py-2 text-sm"><Checkbox className="mt-0.5" checked={false} disabled={resolvingIds.includes(question.id)} onCheckedChange={() => resolve(question.id)} aria-label={t("lessons.resolveQuestion", { question: question.question })} /><span className="wrap-break-word">{question.question}</span></label></li>)}</ul>}
             <Button variant="ghost" size="sm" className="min-h-11" onClick={onQuestions}><MessageCircleQuestion />{t("lessons.questionsShort")}</Button>
           </div>
         </div>

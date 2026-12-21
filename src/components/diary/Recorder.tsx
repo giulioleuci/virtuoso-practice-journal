@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { nativeSelect } from "./WhenFields";
+import { useLatest } from "@/hooks/useLatest";
 
 type Section = { id: number; label: string };
 
@@ -32,10 +33,9 @@ export function Recorder({ sections, onClip, compact, segmentId: fixedSegmentId,
   const segmentId = compact ? fixedSegmentId : picked;
   const active = useRef(false);
   const starting = useRef(false);
-  const recordedSegment = useRef<number>();
+  const recordedSegment = useRef<number | undefined>(undefined);
   const mounted = useRef(true);
-  const onClipRef = useRef(onClip);
-  onClipRef.current = onClip;
+  const onClipRef = useLatest(onClip);
   const fail = (error: unknown) => toast.error(t(`audio.error.${error instanceof AudioError ? error.code : "unsupported"}`));
   const stop = async (interrupted = false) => {
     if (!active.current) return;
@@ -60,14 +60,14 @@ export function Recorder({ sections, onClip, compact, segmentId: fixedSegmentId,
     } catch (error) { onRecordingChange?.(false); fail(error); }
     finally { starting.current = false; }
   };
-  const stopRef = useRef(stop);
-  stopRef.current = stop;
+  const stopRef = useLatest(stop);
   useEffect(() => {
     mounted.current = true;
-    const interrupt = () => { if (document.visibilityState === "hidden") void stopRef.current(true); };
+    const stopLatest = () => void stopRef.current(true);
+    const interrupt = () => { if (document.visibilityState === "hidden") stopLatest(); };
     document.addEventListener("visibilitychange", interrupt);
-    return () => { mounted.current = false; document.removeEventListener("visibilitychange", interrupt); void stopRef.current(true); };
-  }, []);
+    return () => { mounted.current = false; document.removeEventListener("visibilitychange", interrupt); stopLatest(); };
+  }, [stopRef]);
   if (compact) {
     return recording ? (
       <div className="flex items-center gap-2">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey } from "@/domain/entities/common";
 import type { LessonRecurrence, LessonScheduleSlot, LessonFrequency } from "@/domain/entities/lesson";
@@ -16,6 +16,7 @@ import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
+import { useOnChange } from "@/hooks/useOnChange";
 
 interface Props {
   open: boolean;
@@ -46,7 +47,8 @@ export function RecurrenceSheet({ open, onOpenChange, recurrence }: Props) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
 
-  useEffect(() => {
+  // Hydrate once per opening, preserving edits through unrelated live refreshes.
+  useOnChange([open, recurrence?.id], () => {
     if (!open) return;
     setSaveError(undefined);
     if (recurrence) {
@@ -62,9 +64,7 @@ export function RecurrenceSheet({ open, onOpenChange, recurrence }: Props) {
       setStartDate(today());
       setColor("terracotta");
     }
-  // Hydrate once per opening, preserving edits through unrelated live refreshes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, recurrence?.id]);
+  });
 
   const updateSlot = (idx: number, patch: Partial<LessonScheduleSlot>) => {
     setSchedules((arr) => arr.map((s, i) => (i === idx ? { ...s, ...patch } : s)));

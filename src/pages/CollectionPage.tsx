@@ -131,8 +131,8 @@ export default function CollectionPage() {
               <li key={item.id} className="grid min-w-0 gap-3 py-4">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="pt-1.5"><SubjectDot subject={subjectOf(item.subjectId)} /></span>
-                  <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
-                    <Link to={`/library/item/${item.id}`} className="break-words text-base font-medium hover:underline underline-offset-4">{item.title}</Link>
+                  <div className="min-w-0 flex-1 wrap-break-word wrap-anywhere">
+                    <Link to={`/library/item/${item.id}`} className="wrap-break-word text-base font-medium hover:underline underline-offset-4">{item.title}</Link>
                     {item.composer && <div className="text-xs italic text-muted-foreground">{item.composer}</div>}
                     <p className="text-xs text-muted-foreground">{t(`library.kind.${item.kind}`)}{link.reference ? ` · ${link.reference}` : ""}{link.pageStart ? ` · ${t("collection.pageStart")}: ${link.pageStart}${link.pageEnd ? `–${link.pageEnd}` : ""}` : ""}</p>
                   </div>
@@ -176,8 +176,8 @@ export default function CollectionPage() {
             {pager.pageItems.map((item) => (
               <li key={item.id} className="flex items-center gap-3 py-3">
                 <SubjectDot subject={subjectOf(item.subjectId)} />
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <div className="break-words text-sm font-medium">{item.title}</div>
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <div className="wrap-break-word text-sm font-medium">{item.title}</div>
                   {item.composer && <div className="text-xs italic text-muted-foreground">{item.composer}</div>}
                   <p className="text-xs text-muted-foreground">{t(`library.kind.${item.kind}`)}</p>
                 </div>

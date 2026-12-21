@@ -108,7 +108,7 @@ ok "Web build complete (dist/)"
 
 # ── 5. Sync web assets into Android project ──────────────────────────────────
 info "Syncing web assets into Android project (using Node 22 via npx)…"
-npx -p node@22 cap sync android
+npx -p node@24 cap sync android
 ok "Capacitor sync complete"
 
 # ── 6. Build debug APK with Gradle ───────────────────────────────────────────

@@ -12,9 +12,9 @@ export const rowClass = "flex min-h-14 w-full items-center gap-3 border-t border
 export function RowBody({ label, summary, hint }: { label: ReactNode; summary?: ReactNode; hint?: ReactNode }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className={cn("block [overflow-wrap:anywhere]", summary === undefined ? "text-sm font-medium" : "text-xs font-medium text-muted-foreground")}>{label}</span>
-      {summary !== undefined && <span className="mt-0.5 block text-sm font-medium [overflow-wrap:anywhere]">{summary}</span>}
-      {hint && <span className="mt-1 block text-xs text-warning [overflow-wrap:anywhere]">{hint}</span>}
+      <span className={cn("block wrap-anywhere", summary === undefined ? "text-sm font-medium" : "text-xs font-medium text-muted-foreground")}>{label}</span>
+      {summary !== undefined && <span className="mt-0.5 block text-sm font-medium wrap-anywhere">{summary}</span>}
+      {hint && <span className="mt-1 block text-xs text-warning wrap-anywhere">{hint}</span>}
     </span>
   );
 }
@@ -42,7 +42,7 @@ export function RowButton({ label, summary, hint, icon, destructive, className, 
 export function SettingRow({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2">
-      <span className="min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere]">{label}{hint && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{hint}</span>}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{label}{hint && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{hint}</span>}</span>
       <span className="shrink-0">{children}</span>
     </div>
   );

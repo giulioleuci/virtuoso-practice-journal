@@ -130,7 +130,7 @@ export default function ItemPage() {
             </section>
           </div>
 
-          <aside className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+          <aside className="min-w-0 space-y-6 wrap-anywhere">
             <section>
               <h3 className="mb-2 text-sm font-semibold">{t("item.context")}</h3>
               <p className="text-xs text-muted-foreground">{t("item.collections")}</p>
@@ -139,7 +139,7 @@ export default function ItemPage() {
               </p>
               <p className="text-xs text-muted-foreground">{t("item.techniques")}</p>
               <p className="mb-3 text-sm">{techNames.length ? techNames.join(", ") : t("item.noTechniques")}</p>
-              {item.notes && <><p className="text-xs text-muted-foreground">{t("library.stableNotes")}</p><p className="whitespace-pre-line break-words text-sm">{item.notes}</p></>}
+              {item.notes && <><p className="text-xs text-muted-foreground">{t("library.stableNotes")}</p><p className="whitespace-pre-line wrap-break-word text-sm">{item.notes}</p></>}
 
             </section>
           </aside>
@@ -156,9 +156,9 @@ export default function ItemPage() {
               {segments.map((s) => (
                 <li key={s.id} className="flex items-center gap-1 py-4">
                   <div className="mr-2 min-w-0 flex-1">
-                    <h3 className="text-base font-medium [overflow-wrap:anywhere]">{s.label}</h3>
+                    <h3 className="text-base font-medium wrap-anywhere">{s.label}</h3>
                     {s.barStart !== undefined && <p className="text-xs text-muted-foreground">{t("segments.bars", { start: s.barStart, end: s.barEnd! })}</p>}
-                    <div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+                    <div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground wrap-anywhere">
                       {(s.targetBpm ?? item.targetBpm) && <span>{tempoLabel(s.targetBpm !== undefined ? s.noteVal : item.noteVal, (s.targetBpm ?? item.targetBpm)!)} · {t(s.targetBpm !== undefined ? "segments.specific" : "segments.inherited")}</span>}
                       {s.notes && <span>{s.notes}</span>}
                       {s.layers.map((l) => <span key={l}>{l}</span>)}

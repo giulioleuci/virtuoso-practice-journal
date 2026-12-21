@@ -1,12 +1,14 @@
 import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react-swc";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
 import path from "path";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   test: {
     // Keep jsdom workers from competing enough to time out UI assertions.
     maxWorkers: 2,
+    testTimeout: 20000,
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],

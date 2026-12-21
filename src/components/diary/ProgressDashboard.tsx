@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addDays, dayKey, formatDate, parseDayKey } from "@/lib/date";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
+import { useOnChange } from "@/hooks/useOnChange";
 
 const WEEK_OPTIONS = [4, 12, 26] as const;
 
@@ -36,7 +37,7 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
       weeks,
     });
   }, [onFiltersChange, subjects, library, segments, subjectId, itemId, segmentId, weeks]);
-  useEffect(() => setBack(0), [subjectId, itemId, segmentId, weeks]);
+  useOnChange([subjectId, itemId, segmentId, weeks], () => setBack(0));
   const end = dayKey(addDays(parseDayKey(to || dayKey(new Date())), -back * weeks * 7));
   const pickSubject = (id?: number) => { setSubjectId(id); setItemId(undefined); setSegmentId(undefined); };
 

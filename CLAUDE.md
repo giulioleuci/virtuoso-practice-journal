@@ -32,9 +32,9 @@ You have access to the `codebase-memory-mcp` tool, which maintains a compiled Kn
 
 ### Stack
 
-- **React 18 + TypeScript + Vite** — SPA with React Router v6 for client-side routing
+- **React 19 (with React Compiler) + TypeScript 7 + Vite** — SPA with React Router v7. `tsc` is TS 7 (`@typescript/native`); `typescript` is aliased to the TS 6 API because typescript-eslint/knip need it. Compiler runs via `@rolldown/plugin-babel` in `vite.config.ts` and `vitest.config.ts`; avoid `x!.y` on nullable state inside closures (it hoists the read into render). The `react-hooks` 7 Compiler lint rules are on: use `useLatest` (ref kept current after commit) and `useOnChange` (reset state when deps change) from `src/hooks/` instead of render-time `ref.current =` writes and set-state effects; effects that write drafts from stale renders should use `update((latest) => ...)`.
 - **Dexie (IndexedDB)** — all persistence; no backend
-- **shadcn/ui + Tailwind CSS** — UI components in `src/components/ui/`; custom theme colors (terracotta, sage, gold, blue, plum) with Cormorant Garamond / Inter / Manrope fonts
+- **shadcn/ui + Tailwind CSS 4** (legacy `tailwind.config.ts` loaded via `@config`) — UI components in `src/components/ui/`; custom theme colors (terracotta, sage, gold, blue, plum) with Cormorant Garamond / Inter / Manrope fonts
 - **React Hook Form + Zod** — forms and validation; schemas in `src/lib/schemas.ts`
 
 ### Data Layer (`src/infrastructure/dexie/db.ts`)
@@ -113,7 +113,7 @@ Procedure: `npm run dev`, then run `docs/readme-screenshots/shots.js` with the P
 - **Version:** `package.json` is the single source (SemVer). `vite.config.ts` injects `__APP_VERSION__` and `__APP_BUILD__` (commit count, also the Android `versionCode`); CI passes `VERSION_CODE`/`VERSION_NAME` to `android/app/build.gradle`.
 - **Release:** `npm version minor` (or `patch`/`major`), then `git push --follow-tags`. The tag `v*` triggers `.github/workflows/release.yml` (tag must equal `package.json` version): web build, `cap sync`, `./gradlew assembleRelease`, GitHub Release with `virtuoso.apk` attached and generated notes.
 - **In-app check:** `src/lib/updates.ts` + `UpdateNotice` (mounted in `Index.tsx`) read `releases/latest` on each Android launch; when newer, a toast offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual; there is no native installer.
-- **Build tools:** JDK 25 with Gradle wrapper 9.5.1. Do not raise Gradle to 9.6+ until AGP is upgraded (AGP 8.13 uses internal APIs removed in 9.6).
+- **Build tools:** JDK 25 with Gradle wrapper 9.8.2 and AGP 9.4.1 (Capacitor 9). The Capacitor CLI needs Node 24 (`npx -p node@24 cap sync`, `release.yml` uses Node 24).
 
 ### Releasing a new version
 

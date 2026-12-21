@@ -42,6 +42,7 @@ import { nativeSelect } from "@/components/diary/WhenFields";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useGoBack } from "@/hooks/useGoBack";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
+import { useLatest } from "@/hooks/useLatest";
 
 type Prefill = { marks?: SegmentMark[]; notes?: string; clips?: AudioDraft[]; durationMs?: number };
 const marksDraftKey = (taskId: number) => `virtuoso-marks-${taskId}`;
@@ -147,7 +148,7 @@ function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () =>
   const goBack = useGoBack();
   const navigate = useNavigate();
   const profile = useProfile();
-  const savedId = useRef<number>();
+  const savedId = useRef<number | undefined>(undefined);
   const [summary, setSummary] = useState<SummaryRow[]>();
   const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
   const discard = async () => {
@@ -164,13 +165,14 @@ function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () =>
     toast.success(t("toast.sessionLogged"), { description: title, action: { label: t("toast.openSession"), onClick: () => navigate("/sessions/" + id) } });
     goBack();
   };
+  const setSaved = (id: number) => { savedId.current = id; };
   const close = () => { setSummary(undefined); goBack(); };
   const summarySheet = (
     <SessionSummarySheet open={!!summary} rows={summary ?? []} onClose={close}
       onOpenSession={() => navigate("/sessions/" + savedId.current)}
       onDontShow={() => { void profileService.update({ hideSessionSummary: true }); close(); }} />
   );
-  return { leave, discard, savedId, profile, finish, summarySheet };
+  return { leave, discard, savedId, setSaved, profile, finish, summarySheet };
 }
 
 // ── Task session ───────────────────────────────────────────────────
@@ -184,11 +186,11 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const { notes, clips, needHelp, helpText, helpSegmentId, durationMs, improved, nextFocus } = draft;
   // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
   const marks = alignMarks(task.plan, draft.marks);
-  const latestMarks = useRef(marks); latestMarks.current = marks;
+  const latestMarks = useLatest(marks);
   const changeMarks = (marks: SegmentMark[]) => update({ marks });
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
-  const { leave, discard, savedId, finish, summarySheet } = useLogActions(clips, storageFailed, clear, task.id);
+  const { leave, discard, savedId, setSaved, finish, summarySheet } = useLogActions(clips, storageFailed, clear, task.id);
   const [showAnswers, setShowAnswers] = useState(false);
   const subject = usePresentationRead("subjects.one", [task.subjectId]);
   const item = usePresentationRead("library.item", [task.itemId]);
@@ -201,7 +203,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const rows = orderSubtasks(task.plan, scheduledSubtaskOrder(task), sections, lang, history)
     .flatMap((e) => (e.segmentId === undefined ? [] : [{ id: e.segmentId, label: entryLabel(e, sections) ?? "—" }]));
   const seed = (id: number) => marksFromHistory(task.plan, new Map(history?.map((m) => [entryKey(m), m]))).find((m) => m.segmentId === id) ?? emptyEntry(id);
-  const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { savedId.current = await applicationCommands.sessions.log.execute(task, input); });
+  const submission = useSessionSubmission(async ({ input }: { input: SessionLogInput }) => { setSaved(await applicationCommands.sessions.log.execute(task, input)); });
   const earlierSessions = usePresentationRead("sessions.segmentHistory", [task.itemId]);
 
   const errors = useMemo(() => {
@@ -234,8 +236,8 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
       </div>
       <PageHeader title={t("logPage.title")}  />
       <div className="-mt-3 mb-5 space-y-1">
-        <p className="break-words text-base font-semibold">{task.title}</p>
-        {item && item.title !== task.title && <p className="break-words text-sm text-muted-foreground">{item.title}</p>}
+        <p className="wrap-break-word text-base font-semibold">{task.title}</p>
+        {item && item.title !== task.title && <p className="wrap-break-word text-sm text-muted-foreground">{item.title}</p>}
         {task.executionNotes && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{task.executionNotes}</p>}
       </div>
       <div>

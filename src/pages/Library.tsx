@@ -1,5 +1,5 @@
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LIBRARY_QUOTES, pickQuote } from "@/lib/quotes";
 import type { LibraryKind } from "@/domain/entities/common";
@@ -34,6 +34,7 @@ import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { SubjectDot } from "@/components/shared/SubjectDot";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/useOnChange";
 
 export default function Library() {
   const { t, lang } = useI18n();
@@ -100,7 +101,7 @@ export default function Library() {
   const PAGE_SIZE = 5;
   const [page, setPage] = useState(1);
   const [pageByGroup, setPageByGroup] = useState<Record<string, number>>({});
-  useEffect(() => { setPage(1); setPageByGroup({}); }, [active, subjectFilter, search, sortBy, groupByCollection, favoritesFirst, repertoireFirst, repertoireOnly, composerFilter, collectionFilter, techniqueFilter, favoritesOnly]);
+  useOnChange([active, subjectFilter, search, sortBy, groupByCollection, favoritesFirst, repertoireFirst, repertoireOnly, composerFilter, collectionFilter, techniqueFilter, favoritesOnly], () => { setPage(1); setPageByGroup({}); });
   const setGroupPage = (key: string, p: number) =>
     setPageByGroup((prev) => ({ ...prev, [key]: p }));
 
@@ -156,11 +157,11 @@ export default function Library() {
     return (
       <li key={it.id} className="grid grid-cols-1 gap-3 py-4 min-[700px]:py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
         <div className="min-w-0">
-          <h3 className="font-serif text-xl font-semibold leading-tight break-words">
+          <h3 className="font-serif text-xl font-semibold leading-tight wrap-break-word">
             <Link to={`/library/item/${it.id}`} className="hover:underline underline-offset-4">{it.title}</Link>
             {it.inRepertoire && <BookmarkCheck className="ml-2 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
           </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums wrap-anywhere">
             <SubjectDot subject={subject} />
             {it.composer && <span className="italic">{it.composer}</span>}
             {it.kind === "technique" && (it.startBpm || it.targetBpm) && <span>{it.startBpm ?? "—"} → {it.targetBpm ?? "—"} BPM</span>}

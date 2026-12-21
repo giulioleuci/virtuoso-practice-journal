@@ -137,7 +137,7 @@ export default function Assignments() {
                 <li key={a.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-4">
                   <SubjectDot subject={subject} className="mt-1.5" />
                   <div className="min-w-[calc(100%-8rem)] flex-1 min-[700px]:min-w-0">
-                    <p className="text-sm leading-snug [overflow-wrap:anywhere]">{a.text}</p>
+                    <p className="text-sm leading-snug wrap-anywhere">{a.text}</p>
                     {lesson && <p className="mt-1 text-xs text-muted-foreground">{formatDate(lesson.date, lang)}</p>}
                   </div>
                   <Button size="sm" className="min-h-11" disabled={planningBusy} variant={planning === a.id ? "secondary" : "outline"} aria-expanded={planning === a.id} onClick={() => setPlanning(planning === a.id ? null : a.id)}>

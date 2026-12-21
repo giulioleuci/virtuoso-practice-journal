@@ -1,6 +1,6 @@
 import { convertTempo } from "@/domain/logic/tempo";
 import { covers } from "@/domain/logic/plan";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { NoteVal } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/date";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { meanConfidence, topMark } from "@/domain/logic/sessionMetrics";
 import { Slider } from "@/components/ui/slider";
+import { useOnChange } from "@/hooks/useOnChange";
 
 interface Props {
   sessions: Session[];
@@ -42,9 +43,7 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
 
   const [index, setIndex] = useState(0);
 
-  useEffect(() => {
-    setIndex(points.length ? points.length - 1 : 0);
-  }, [points.length]);
+  useOnChange([points.length], () => setIndex(points.length ? points.length - 1 : 0));
 
   if (points.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("drilldown.noBpmData")}</p>;
@@ -114,7 +113,7 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
         </p>
         {active.confidence !== undefined && <p className="text-xs tabular-nums">{confidenceLabel(active.confidence)}</p>}
         {active.session.notes ? (
-          <p className="text-xs text-muted-foreground break-words whitespace-pre-line">{active.session.notes}</p>
+          <p className="text-xs text-muted-foreground wrap-break-word whitespace-pre-line">{active.session.notes}</p>
         ) : (
           <p className="text-xs text-muted-foreground italic">{t("drilldown.noNotes")}</p>
         )}

@@ -80,7 +80,7 @@ export function SegmentsEditor({ segments, onChange, itemTempo, layerOptions = [
             return (
               <li key={s.id ?? `new-${i}`} className="border-b border-border py-3">
                 <details>
-                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium [overflow-wrap:anywhere]">{s.label || t("segments.labelRequired")}</summary>
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium wrap-anywhere">{s.label || t("segments.labelRequired")}</summary>
                   <div className="space-y-3 pt-2">
                 <div className="flex items-center gap-2">
                   <Input

@@ -27,7 +27,7 @@ export function ChoiceGroup<T extends string | number>({ label, value, options, 
           <button key={option.value} type="button" role="radio" aria-checked={checked} aria-label={option.name} disabled={disabled || option.disabled} onClick={() => onChange(option.value)}
             className={cn("min-h-11 min-w-0 rounded-md border px-1.5 py-1 text-sm font-medium leading-tight tabular-nums transition-colors disabled:opacity-40",
               checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background hover:bg-secondary/40")}>
-            <span className="block [overflow-wrap:anywhere]">{option.label}</span>
+            <span className="block wrap-anywhere">{option.label}</span>
           </button>
         );
       })}

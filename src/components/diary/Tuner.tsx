@@ -24,8 +24,8 @@ export function Tuner({ onClose }: { onClose: () => void }) {
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogPortal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-background" />
-      <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+      <DialogPrimitive.Overlay className="fixed inset-0 z-80 bg-background" />
+      <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-80 flex flex-col overflow-y-auto bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
         <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4 max-[699px]:py-1 sm:px-8">
           <DialogTitle className="font-serif text-2xl">{t("tuner.title")}</DialogTitle>
           <Button variant="ghost" size="icon" className="h-11 w-11 max-[699px]:h-12 max-[699px]:min-h-[48px] max-[699px]:w-12 max-[699px]:min-w-[48px]" onClick={onClose} aria-label={t("common.close")}><X /></Button>
@@ -33,7 +33,7 @@ export function Tuner({ onClose }: { onClose: () => void }) {
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-6 max-[699px]:gap-3 max-[699px]:py-2 sm:px-10">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">{t("tuner.chromatic")}</p>
-            <div className={cn("mt-4 flex h-28 items-baseline justify-center font-numeric max-[699px]:mt-1 max-[699px]:h-[6.5rem]", tuned ? "text-success" : "text-foreground")} aria-live="off">
+            <div className={cn("mt-4 flex h-28 items-baseline justify-center font-numeric max-[699px]:mt-1 max-[699px]:h-26", tuned ? "text-success" : "text-foreground")} aria-live="off">
               <span className="text-8xl font-medium leading-none max-[699px]:text-[min(6rem,26vw)]">{reading ? names[reading.noteIndex][0] : "—"}</span>
               {reading && names[reading.noteIndex][1] && <span className="self-start pt-2 text-4xl">♯</span>}
               <span className="ml-1 text-2xl text-muted-foreground">{reading?.octave}</span>

@@ -51,14 +51,14 @@ export function FilterPanel({ children, sorting, lead, active = false, search, f
           </PopoverTrigger>
           <PopoverContent align="end" aria-label={label} className={`${key === "filters" ? "w-[min(36rem,calc(100vw-2rem))]" : "w-[min(24rem,calc(100vw-2rem))]"} max-h-[min(70dvh,var(--radix-popover-content-available-height))] overflow-y-auto`}>
             <p className="mb-3 text-sm font-medium">{label}</p>
-            <div className={`grid min-w-0 grid-cols-1 items-end gap-3 ${key === "filters" ? "sm:grid-cols-2" : ""} [&_input]:h-11 [&_[role=combobox]]:h-11`}>{content}</div>
+            <div className={`grid min-w-0 grid-cols-1 items-end gap-3 ${key === "filters" ? "sm:grid-cols-2" : ""} [&_input]:h-11 **:[[role=combobox]]:h-11`}>{content}</div>
           </PopoverContent>
         </Popover>)}
       </div>
       {(filters.length > 0 || (hasCriteria && (resultCount !== undefined || onReset))) && <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {filters.length > 0 && <div role="group" className="flex min-w-0 basis-full flex-wrap gap-1.5" aria-label={t("common.filtersActive")}>
           {filters.map(filter => <Button key={filter.key} type="button" variant="secondary" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1.5 text-left" aria-label={t("common.removeItem", { label: filter.label })} onClick={() => { filter.onRemove(); focusToolbar(); }}>
-            <span className="min-w-0 break-words">{filter.label}</span><X aria-hidden="true" />
+            <span className="min-w-0 wrap-break-word">{filter.label}</span><X aria-hidden="true" />
           </Button>)}
         </div>}
         {hasCriteria && resultCount !== undefined && <p role="status" className="text-xs tabular-nums text-muted-foreground">{t("filters.results", { count: resultCount })}</p>}

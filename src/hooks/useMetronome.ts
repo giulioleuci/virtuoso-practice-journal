@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BeatAccent, ClickLevel, Dropout, Meter } from "@/domain/constants/clickLevels";
 import { accentAt, audible, barBeats, beatSeconds, beatSubdivisions, countInBeats } from "@/domain/logic/click";
 import { dropoutDecider } from "@/domain/logic/dropout";
+import { useLatest } from "./useLatest";
 
 interface Settings {
   bpm: number; beatsPerBar: number; muted: boolean; click?: ClickLevel; meter?: Meter; subdivisionClicks?: boolean;
@@ -43,8 +44,7 @@ export function useMetronome(settings: Settings) {
   const [run, setRun] = useState(0);
   const ctxRef = useRef<AudioContext | null>(null);
   // Read by the scheduler on every wake-up, so tempo, meter and mute changes apply without restarting the bar.
-  const live = useRef(settings);
-  live.current = settings;
+  const live = useLatest(settings);
 
   const ensureCtx = () => {
     if (!ctxRef.current) {
@@ -147,7 +147,7 @@ export function useMetronome(settings: Settings) {
     schedule();
     const id = window.setInterval(schedule, 25);
     return () => { clearInterval(id); pulses.forEach(timer => window.clearTimeout(timer)); setPulse(0); setCount(0); };
-  }, [on, run]);
+  }, [on, run, live]);
 
   useEffect(() => () => { ctxRef.current?.close().catch(() => undefined); }, []);
 

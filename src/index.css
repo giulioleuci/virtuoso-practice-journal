@@ -1,91 +1,155 @@
 /* Fonts are served locally (offline-first); licenses in public/fonts. */
-@font-face {
-  font-family: "Note";
-  src: url("/fonts/NotoMusic-Subset.woff2") format("woff2");
-  unicode-range: U+2669-266F, U+1D15D-1D164;
-  font-display: block;
-}
-@font-face {
-  font-family: "Rhythm";
-  src: url("/fonts/MusicalRhythms.woff2") format("woff2");
-  unicode-range: U+E000-E0FF;
-  size-adjust: 150%; /* heads enlarged in the font itself (x1.25, stems shortened); 150% makes the cells read as large as the text */
-  font-display: block;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/fonts/AtkinsonHyperlegibleNext-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/fonts/AtkinsonHyperlegibleNext-500.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/fonts/AtkinsonHyperlegibleNext-600.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/fonts/AtkinsonHyperlegibleNext-700.woff2") format("woff2");
-  font-weight: 700 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/CormorantGaramond-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/CormorantGaramond-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/CormorantGaramond-SemiBold.woff2") format("woff2");
-  font-weight: 600 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/CormorantGaramond-Italic.woff2") format("woff2");
-  font-weight: 400 500;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-Regular.woff2") format("woff2");
-  font-weight: 400 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-SemiBold.woff2") format("woff2");
-  font-weight: 600 700;
-  font-style: normal;
-  font-display: swap;
+@import 'tailwindcss';
+
+@config '../tailwind.config.ts';
+
+/* Phone on a stand in landscape: little height, enough width for two columns. A variant, not a screen:
+   a raw screen would switch off the arbitrary min-[…]/max-[…] variants the whole app relies on. */
+@custom-variant short-landscape (@media (orientation: landscape) and (max-height: 500px));
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@utility app-shell {
+  --navigation-height: 72px;
+  --floating-bottom: calc(
+    12px + max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px)) +
+      var(--navigation-height)
+  );
+
+  @media (min-width: 700px) {
+    --navigation-height: 0px;
+  }
+}
+
+@utility paper-card {
+  /* Outlined surface for selectable tiles and nested fields. Ordinary lists and sections stay open. */
+  @apply bg-card text-card-foreground border border-border rounded-paper;
+}
+
+@utility paper-raised {
+  /* Tactile surface: forms, next lesson, metronome. */
+  @apply bg-card text-card-foreground rounded-lg;
+  box-shadow: var(--shadow-soft);
+}
+
+@utility paper-divider {
+  background-color: hsl(var(--border));
+  height: 1px;
+}
+
+@utility paper-skeleton {
+  @apply bg-muted/60 animate-pulse rounded-paper motion-reduce:animate-none;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  @font-face {
+    font-family: 'Note';
+    src: url('/fonts/NotoMusic-Subset.woff2') format('woff2');
+    unicode-range: U+2669-266F, U+1D15D-1D164;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Rhythm';
+    src: url('/fonts/MusicalRhythms.woff2') format('woff2');
+    unicode-range: U+E000-E0FF;
+    size-adjust: 150%; /* heads enlarged in the font itself (x1.25, stems shortened); 150% makes the cells read as large as the text */
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('/fonts/AtkinsonHyperlegibleNext-400.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('/fonts/AtkinsonHyperlegibleNext-500.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('/fonts/AtkinsonHyperlegibleNext-600.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('/fonts/AtkinsonHyperlegibleNext-700.woff2') format('woff2');
+    font-weight: 700 800;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/fonts/CormorantGaramond-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/fonts/CormorantGaramond-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
+    font-weight: 600 700;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/fonts/CormorantGaramond-Italic.woff2') format('woff2');
+    font-weight: 400 500;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Manrope';
+    src: url('/fonts/Manrope-Regular.woff2') format('woff2');
+    font-weight: 400 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Manrope';
+    src: url('/fonts/Manrope-SemiBold.woff2') format('woff2');
+    font-weight: 600 700;
+    font-style: normal;
+    font-display: swap;
+  }
+}
 
 /* Virtuoso — Taccuino design system. All colors HSL. */
 
@@ -156,6 +220,8 @@
 
   ::selection { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
   input, textarea { caret-color: hsl(var(--primary)); }
+  /* Tailwind 4 preflight uses `font: inherit` on form controls, which would pass html's font-size-adjust to them; v3 left them at none. */
+  button, input, select, textarea { font-size-adjust: none; }
   :focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 3px; }
 
   html {
@@ -195,73 +261,42 @@
   }
 }
 
-@layer components {
-  .app-shell {
-    --navigation-height: 72px;
-    --floating-bottom: calc(12px + max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px)) + var(--navigation-height));
-  }
-
-  @media (min-width: 700px) {
-    .app-shell { --navigation-height: 0px; }
-  }
-
-  /* Outlined surface for selectable tiles and nested fields. Ordinary lists and sections stay open. */
-  .paper-card {
-    @apply bg-card text-card-foreground border border-border rounded-paper;
-  }
-  /* Tactile surface: forms, next lesson, metronome. */
-  .paper-raised {
-    @apply bg-card text-card-foreground rounded-lg;
-    box-shadow: var(--shadow-soft);
-  }
-  .paper-divider {
-    background-color: hsl(var(--border));
-    height: 1px;
-  }
-  .paper-skeleton {
-    @apply bg-muted/60 animate-pulse rounded-paper motion-reduce:animate-none;
-  }
-}
-
-
-/* Print-optimised weekly teacher summary */
-
-@media print {
-  nav,
-  aside,
-  .no-print {
-    display: none !important;
-  }
-  main {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  body,
-  .print-summary {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  .print-summary {
-    max-width: none;
-    padding: 0;
-    font-size: 11pt;
-  }
-  .print-summary li,
-  .print-summary tr {
-    break-inside: avoid;
-  }
-  .print-summary h2 {
-    break-after: avoid;
-  }
-  .print-summary .text-sm {
-    font-size: 11pt;
-  }
-  @page {
-    margin: 14mm;
-  }
-}
 
 @layer utilities {
-  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
-  .no-scrollbar::-webkit-scrollbar { display: none; }
+  /* Print-optimised weekly teacher summary */
+
+  @media print {
+    nav,
+    aside,
+    .no-print {
+      display: none !important;
+    }
+    main {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body,
+    .print-summary {
+      background: #fff !important;
+      color: #000 !important;
+    }
+    .print-summary {
+      max-width: none;
+      padding: 0;
+      font-size: 11pt;
+    }
+    .print-summary li,
+    .print-summary tr {
+      break-inside: avoid;
+    }
+    .print-summary h2 {
+      break-after: avoid;
+    }
+    .print-summary .text-sm {
+      font-size: 11pt;
+    }
+    @page {
+      margin: 14mm;
+    }
+  }
 }

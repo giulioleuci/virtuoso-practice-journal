@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { performancesService } from "@/lib/services";
 import { today } from "@/lib/date";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/useOnChange";
 
 const KINDS: PerformanceKind[] = ["concert", "exam", "audition"];
 
@@ -36,13 +37,12 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
   const [saving, setSaving] = useState(false);
   const [itemIds, setItemIds] = useState<number[]>([]);
   // shortcut: retries keep the event ID only while open; atomic event/programme writes need repository work.
-  const savedEvent = useRef<{ id?: number; createdAt: number }>({ createdAt: Date.now() });
+  const savedEvent = useRef<{ id?: number; createdAt: number }>({ createdAt: 0 });
   const [search, setSearch] = useState("");
   const [saveError, setSaveError] = useState<string>();
 
-  useEffect(() => {
+  useOnChange([open, event?.id], () => {
     if (!open) return;
-    savedEvent.current = { id: event?.id, createdAt: event?.createdAt ?? Date.now() };
     setSearch("");
     setSaveError(undefined);
     setName(event?.name ?? "");
@@ -51,6 +51,9 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
     setVenue(event?.venue ?? "");
     setSubjectId(event?.subjectId);
     setItemIds(programme ?? []);
+  });
+  useEffect(() => {
+    if (open) savedEvent.current = { id: event?.id, createdAt: event?.createdAt ?? Date.now() };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, event?.id]);
 
@@ -161,8 +164,8 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
                   onCheckedChange={() => piece.id !== undefined && toggle(piece.id)}
                   className="mt-1"
                 />
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="block font-serif text-base leading-tight break-words">{piece.title}</span>
+                <span className="min-w-0 wrap-anywhere">
+                  <span className="block font-serif text-base leading-tight wrap-break-word">{piece.title}</span>
                   {piece.composer && <span className="block text-xs text-muted-foreground italic">{piece.composer}</span>}
                 </span>
               </label>

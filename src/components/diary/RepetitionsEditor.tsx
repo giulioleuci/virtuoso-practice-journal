@@ -40,15 +40,15 @@ export function RepetitionsEditor({ rows = [], modifiers = [], onChange, mode = 
               <div className="flex min-w-0 items-center gap-2">
                 <button type="button" className="min-h-12 min-w-0 flex-1 rounded-sm py-1 text-left hover:bg-accent/40" aria-expanded={isEditing} onClick={() => setEditing(isEditing ? undefined : row.id)}>
                   <span className="flex items-start gap-1.5 text-sm font-medium">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+                    <span className="min-w-0 wrap-anywhere">{label}</span>
                     <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
                   </span>
-                  <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">
+                  <span className="block wrap-anywhere text-xs text-muted-foreground">
                     {[...row.modifiers, row.bpm === undefined ? undefined : `${NOTE_GLYPH[row.noteVal ?? noteVal]} ${row.bpm} BPM`].filter(Boolean).join(" · ") || t("reps.details")}
                   </span>
                 </button>
                 <div className="flex shrink-0 items-center gap-1">
-                  <Input className="h-12 w-[4.25rem] px-2 text-center font-numeric tabular-nums" type="number" inputMode="numeric"
+                  <Input className="h-12 w-17 px-2 text-center font-numeric tabular-nums" type="number" inputMode="numeric"
                     aria-label={`${t("reps.count")} · ${label}`} min={mode === "plan" ? 1 : 0} max={Number.MAX_SAFE_INTEGER} value={row.count}
                     onChange={event => {
                       const count = event.target.valueAsNumber;
@@ -116,7 +116,7 @@ function ModifierChoices({ options, selected, onChange }: { options: string[]; s
     <fieldset className="min-w-0">
       <legend className="text-sm">{t("reps.modifiers")}</legend>
       {!options.length && <p className="mt-1 text-sm text-muted-foreground">{t("reps.configure")}</p>}
-      {pager.pageItems.map(name => <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm [overflow-wrap:anywhere]">
+      {pager.pageItems.map(name => <label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm wrap-anywhere">
         <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={selected.includes(name)}
           onChange={event => onChange(event.target.checked ? [...selected, name] : selected.filter(value => value !== name))} />
         {name}

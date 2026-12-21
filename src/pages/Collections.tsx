@@ -118,8 +118,8 @@ export default function Collections() {
                 aria-hidden
               />
               <div className="min-w-[calc(100%-2rem)] flex-1 min-[700px]:min-w-0">
-                <Link to={`/library/collections/${c.id}`} className="block break-words font-serif text-xl font-semibold leading-tight hover:underline underline-offset-4">{c.name}</Link>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+                <Link to={`/library/collections/${c.id}`} className="block wrap-break-word font-serif text-xl font-semibold leading-tight hover:underline underline-offset-4">{c.name}</Link>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-muted-foreground wrap-anywhere">
                   {(c.composer || c.catalog) && <span className="italic">{[c.composer, c.catalog, c.edition].filter(Boolean).join(" · ")}</span>}
                   <span className="inline-flex items-center gap-1"><BookMarked className="h-3 w-3" /> {t("collections.materialCount", { count: countFor(c.id) })}</span>
                 </div>

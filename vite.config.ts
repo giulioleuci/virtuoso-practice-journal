@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 import { execSync } from "node:child_process";
@@ -21,7 +23,9 @@ export default defineConfig({
     },
   },
   plugins: [
+    tailwindcss(),
     react(),
+    babel({ presets: [reactCompilerPreset()] }),
     VitePWA({
       registerType: "autoUpdate",
       // Keep our hand-crafted manifest.json in public/; only generate the SW

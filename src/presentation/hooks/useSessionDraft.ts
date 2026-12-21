@@ -5,13 +5,14 @@ import { readSessionDraft, sessionDraftKey, type SessionDraft } from "@/lib/sess
 export function useSessionDraft(scope: string, initial: SessionDraft, prefill?: Partial<SessionDraft>) {
   const [restored] = useState(() => readSessionDraft(scope));
   const [draft, setDraft] = useState(() => ({ ...(restored ?? initial), ...prefill }));
-  const prefilled = useRef(!!prefill).current;
+  const [prefilled] = useState(!!prefill);
   const current = useRef(draft);
   const [storageFailed, setStorageFailed] = useState(false);
   const active = useRef(true);
-  const update = useCallback((patch: Partial<SessionDraft>) => {
+  /** A function patch receives the latest draft, for writes made from effects whose render may already be stale. */
+  const update = useCallback((patch: Partial<SessionDraft> | ((latest: SessionDraft) => Partial<SessionDraft>)) => {
     if (!active.current) return;
-    const next = { ...current.current, ...patch };
+    const next = { ...current.current, ...(typeof patch === "function" ? patch(current.current) : patch) };
     current.current = next;
     try {
       localStorage.setItem(sessionDraftKey(scope), JSON.stringify(next));
@@ -36,6 +37,8 @@ export function useSessionDraft(scope: string, initial: SessionDraft, prefill?: 
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener("virtuoso-session-draft", sync); window.removeEventListener("storage", sync); };
   }, [scope]);
+  // Writes the starting draft once so a reload resumes it; storage is the external system here.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (!restored || prefilled) update({}); }, [restored, prefilled, update]);
   useEffect(() => {
     if (!storageFailed) return;
