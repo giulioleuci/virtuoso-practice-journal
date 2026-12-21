@@ -63,7 +63,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.21",
+    "@babel/core": "^8.1.8",
     "@babel/plugin-transform-runtime": "^7.29.20",
     "@babel/runtime": "^7.29.20",
     "@capacitor/assets": "^4.0.0",
