@@ -1477,5 +1477,7 @@
   "studyRoutine.adaptivityObsessive": "Besessen",
   "studyRoutine.adaptivityObsessiveDesc": "Fast nur Unsicheres oder am weitesten vom Zieltempo Entferntes",
   "rating.missingRelaxation": "Bewerte die Entspannung von {{count}} Abschnitt",
-  "rating.missingRelaxation_plural": "Bewerte die Entspannung von {{count}} Abschnitten"
+  "rating.missingRelaxation_plural": "Bewerte die Entspannung von {{count}} Abschnitten",
+  "update.available": "Version {{version}} ist verfügbar",
+  "update.download": "Herunterladen"
 }

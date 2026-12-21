@@ -132,6 +132,12 @@ npm run cap:sync
 npm run cap:open
 ```
 
+## Release e aggiornamenti Android
+
+- La versione è in `package.json`. Per rilasciare: `npm version minor`, poi `git push --follow-tags`. Il tag `v*` fa compilare a GitHub Actions l'APK Android e lo pubblica come GitHub Release (`virtuoso.apk`).
+- L'app Android controlla l'ultima release all'avvio e mostra un avviso "aggiornamento disponibile" con il link per scaricarla. L'installazione è manuale.
+- **Limitazione sulla firma:** gli APK di release sono firmati con la chiave debug, così si installano sopra una build debug già presente senza disinstallare (disinstallare cancella i dati locali). Il repo richiede il secret `DEBUG_KEYSTORE_B64` con lo stesso `~/.android/debug.keystore`. La chiave debug ha una password nota a tutti ed è condivisa da tutte le build debug della macchina: va bene per uso personale, non per una distribuzione più ampia o per il Play Store. Esporta un backup prima di passare a una chiave dedicata, che richiede una reinstallazione.
+
 ## Note sul progetto
 
 - La build di produzione è configurata per il percorso base di GitHub Pages usato dalla demo.

@@ -132,6 +132,12 @@ npm run cap:sync
 npm run cap:open
 ```
 
+## Versiones y actualizaciones de Android
+
+- La versión está en `package.json`. Para publicar: `npm version minor`, luego `git push --follow-tags`. La etiqueta `v*` hace que GitHub Actions compile el APK de Android y lo publique como GitHub Release (`virtuoso.apk`).
+- La app Android comprueba la última versión al iniciar y muestra un aviso de «actualización disponible» con el enlace de descarga. La instalación es manual.
+- **Limitación de la firma:** los APK de versión se firman con la clave de depuración para instalarse sobre una build de depuración existente sin desinstalar (desinstalar borra los datos locales). El repositorio necesita el secreto `DEBUG_KEYSTORE_B64` con el mismo `~/.android/debug.keystore`. La clave de depuración tiene una contraseña públicamente conocida y la comparten todas las builds de depuración del equipo: sirve para uso personal, no para una distribución más amplia ni para Play Store. Exporta una copia de seguridad antes de pasar a una clave propia, que exige reinstalar una vez.
+
 ## Notas del proyecto
 
 - La compilación de producción está configurada para la ruta base de GitHub Pages usada por la demo.

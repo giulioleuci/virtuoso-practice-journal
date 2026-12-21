@@ -1477,5 +1477,7 @@
   "studyRoutine.adaptivityObsessive": "Ossessivo",
   "studyRoutine.adaptivityObsessiveDesc": "Quasi solo i materiali meno sicuri o più lontani dal tempo obiettivo",
   "rating.missingRelaxation": "Indica la rilassatezza di {{count}} sezione",
-  "rating.missingRelaxation_plural": "Indica la rilassatezza di {{count}} sezioni"
+  "rating.missingRelaxation_plural": "Indica la rilassatezza di {{count}} sezioni",
+  "update.available": "È disponibile la versione {{version}}",
+  "update.download": "Scarica"
 }

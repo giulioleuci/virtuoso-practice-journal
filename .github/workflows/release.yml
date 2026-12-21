@@ -1,0 +1,48 @@
+name: Release APK
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # commit count = versionCode
+      - name: Tag must match package.json
+        run: test "${GITHUB_REF_NAME#v}" = "$(node -p "require('./package.json').version")"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Debug keystore (same key as local installs, or updates are refused)
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "missing secret DEBUG_KEYSTORE_B64"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+      - run: echo "BUILD=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+        env:
+          BUILD_NUMBER: ${{ env.BUILD }}
+      - run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ env.BUILD }}
+          VERSION_NAME: ${{ github.ref_name }}
+        run: ./gradlew assembleRelease
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk virtuoso.apk
+          gh release create "$GITHUB_REF_NAME" virtuoso.apk --generate-notes

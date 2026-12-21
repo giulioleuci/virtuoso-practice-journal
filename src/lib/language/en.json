@@ -1477,5 +1477,7 @@
   "studyRoutine.adaptivityObsessive": "Obsessive",
   "studyRoutine.adaptivityObsessiveDesc": "Almost only the least confident or furthest from target tempo",
   "rating.missingRelaxation": "Rate the relaxation of {{count}} section",
-  "rating.missingRelaxation_plural": "Rate the relaxation of {{count}} sections"
+  "rating.missingRelaxation_plural": "Rate the relaxation of {{count}} sections",
+  "update.available": "Version {{version}} is available",
+  "update.download": "Download"
 }

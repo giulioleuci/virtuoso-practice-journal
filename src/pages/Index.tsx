@@ -7,6 +7,7 @@ import AppShell from "@/components/AppShell";
 import { Navigate, Routes, Route, useParams } from "react-router-dom";
 import NotFound from "./NotFound";
 import { PageSkeleton } from "@/components/shared/Loading";
+import { UpdateNotice } from "@/components/shared/UpdateNotice";
 
 // Daily practice, library and planning stay eager; other routes prefetch while idle.
 import Diary from "./Diary";
@@ -84,6 +85,7 @@ const Index = () => {
 
   return (
     <I18nProvider initial={profile.lang}>
+      <UpdateNotice />
       <Routes>
         <Route element={<AppShell profile={profile} />}>
           <Route index element={<Suspense fallback={<Fallback />}><Diary /></Suspense>} />

@@ -2,9 +2,15 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
+import { execSync } from "node:child_process";
+import pkg from "./package.json";
+
+// Build number = commit count (monotonic); also the Android versionCode
+const build = process.env.BUILD_NUMBER ?? (() => { try { return execSync("git rev-list --count HEAD").toString().trim(); } catch { return "0"; } })();
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __APP_BUILD__: JSON.stringify(build) },
   // GitHub Pages serves under /<repo>/; set BASE_PATH in CI only
   base: process.env.BASE_PATH ?? "/",
   server: {

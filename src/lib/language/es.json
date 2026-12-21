@@ -1477,5 +1477,7 @@
   "studyRoutine.adaptivityObsessive": "Obsesivo",
   "studyRoutine.adaptivityObsessiveDesc": "Casi solo lo que te da menos seguridad o está más lejos del tempo objetivo",
   "rating.missingRelaxation": "Indica la relajación de {{count}} sección",
-  "rating.missingRelaxation_plural": "Indica la relajación de {{count}} secciones"
+  "rating.missingRelaxation_plural": "Indica la relajación de {{count}} secciones",
+  "update.available": "Versión {{version}} disponible",
+  "update.download": "Descargar"
 }

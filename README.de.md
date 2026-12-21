@@ -132,6 +132,12 @@ npm run cap:sync
 npm run cap:open
 ```
 
+## Releases und Android-Updates
+
+- Die Version steht in `package.json`. Zum Veröffentlichen: `npm version minor`, dann `git push --follow-tags`. Das Tag `v*` lässt GitHub Actions die Android-APK bauen und als GitHub Release (`virtuoso.apk`) veröffentlichen.
+- Die Android-App prüft beim Start das neueste Release und zeigt einen Hinweis „Update verfügbar“ mit Download-Link. Die Installation erfolgt manuell.
+- **Einschränkung bei der Signatur:** Release-APKs sind mit dem Debug-Schlüssel signiert, damit sie sich ohne Deinstallation über eine vorhandene Debug-Build installieren lassen (Deinstallieren löscht die lokalen Daten). Das Repo braucht das Secret `DEBUG_KEYSTORE_B64` mit demselben `~/.android/debug.keystore`. Der Debug-Schlüssel hat ein allgemein bekanntes Passwort und wird von allen Debug-Builds des Rechners geteilt: für den persönlichen Gebrauch in Ordnung, nicht für breitere Verteilung oder den Play Store. Vor dem Wechsel zu einem eigenen Schlüssel ein Backup exportieren; dafür ist einmal Neuinstallieren nötig.
+
 ## Hinweise zum Projekt
 
 - Der Produktions-Build ist für den GitHub-Pages-Basispfad der Demo konfiguriert.
