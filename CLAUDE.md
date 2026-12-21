@@ -115,6 +115,14 @@ Procedure: `npm run dev`, then run `docs/readme-screenshots/shots.js` with the P
 - **In-app check:** `src/lib/updates.ts` + `UpdateNotice` (mounted in `Index.tsx`) read `releases/latest` on each Android launch; when newer, a toast offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual; there is no native installer.
 - **Build tools:** JDK 25 with Gradle wrapper 9.5.1. Do not raise Gradle to 9.6+ until AGP is upgraded (AGP 8.13 uses internal APIs removed in 9.6).
 
+### Releasing a new version
+
+Releases are fully automated from a tag; never edit the version by hand or build/upload the APK manually.
+1. Work committed and pushed on `main`; `npm run ci` green.
+2. `npm version patch|minor|major` (bumps `package.json`, commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`; needs a clean tracked tree).
+3. `git push --follow-tags`.
+4. Release APK workflow builds and publishes `virtuoso.apk` (check with `gh run watch` / `gh release view vX.Y.Z`). Installed Android apps show the update notice on next launch; the user taps it and installs the APK over the existing app.
+
 ### Signing limitation (important)
 
 - Release APKs are signed with the **debug key** (`~/.android/debug.keystore`, password `android`), on purpose, so they install over the debug build already on the phone. Android refuses an update signed with a different key, and uninstalling erases the local IndexedDB data.

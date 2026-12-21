@@ -138,6 +138,13 @@ npm run cap:open
 - L'app Android controlla l'ultima release all'avvio e mostra un avviso "aggiornamento disponibile" con il link per scaricarla. L'installazione è manuale.
 - **Limitazione sulla firma:** gli APK di release sono firmati con la chiave debug, così si installano sopra una build debug già presente senza disinstallare (disinstallare cancella i dati locali). Il repo richiede il secret `DEBUG_KEYSTORE_B64` con lo stesso `~/.android/debug.keystore`. La chiave debug ha una password nota a tutti ed è condivisa da tutte le build debug della macchina: va bene per uso personale, non per una distribuzione più ampia o per il Play Store. Esporta un backup prima di passare a una chiave dedicata, che richiede una reinstallazione.
 
+**Pubblicare una nuova versione** (il resto è automatico):
+
+1. Fai commit e push del lavoro su `main`.
+2. `npm version patch` (o `minor` / `major`): aggiorna `package.json`, crea il commit e il tag.
+3. `git push --follow-tags`: GitHub Actions compila l'APK e pubblica la release.
+4. I telefoni con l'app installata mostrano «aggiornamento disponibile» al prossimo avvio; tocca l'avviso e installa l'APK sopra l'app esistente.
+
 ## Note sul progetto
 
 - La build di produzione è configurata per il percorso base di GitHub Pages usato dalla demo.
