@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
-    "@babel/plugin-transform-runtime": "^7.29.20",
+    "@babel/plugin-transform-runtime": "^8.1.6",
     "@babel/runtime": "^7.29.20",
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.0.0",
