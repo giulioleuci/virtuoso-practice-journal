@@ -57,6 +57,7 @@ describe("CollectionPage", () => {
     expect(screen.getByText("Material 01")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(t("collection.author")));
     fireEvent.click(screen.getAllByRole("option")[0]);
+    fireEvent.keyDown(document.body, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
     fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
     expect(screen.getByText("3 / 3")).toBeInTheDocument();
@@ -82,7 +83,7 @@ describe("CollectionPage", () => {
     render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><MemoryRouter initialEntries={[`/library/collections/${collectionId}`]}><Routes><Route path="/library/collections/:id" element={<CollectionPage />} /></Routes></MemoryRouter></I18nContext.Provider>);
     await waitFor(() => expect(screen.getByRole("link", { name: "Z theory" })).toBeInTheDocument());
     expect(screen.getAllByRole("link").filter(link => /theory|study/.test(link.textContent ?? "")).map(link => link.textContent)).toEqual(["Z theory", "A study"]);
-    const row = within(screen.getByRole("link", { name: "Z theory" }).closest("li")!);
+    const row = within(screen.getByRole("link", { name: "Z theory" }).closest<HTMLElement>("[role=listitem]")!);
     expect(row.queryByRole("button", { name: `${t("common.edit")} Z theory` })).not.toBeInTheDocument();
     fireEvent.click(row.getByRole("button", { name: t("segments.moveDown") }));
     await waitFor(async () => expect((await collectionsService.items(collectionId)).map(link => link.itemId)).toEqual([ids[1], ids[0]]));

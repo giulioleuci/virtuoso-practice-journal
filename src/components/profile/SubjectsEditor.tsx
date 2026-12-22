@@ -1,5 +1,5 @@
 import { nameTaken } from "@/lib/domain/listFilters";
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Link, useLocation, useNavigate, useParams } from "@/ui/router";
 import { useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
@@ -17,8 +17,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ChevronLeft, Plus, Trash2, ChevronRight, MoreVertical, Pencil, Check } from "@/ui/icons";
 import { toast } from "@/ui/toast";
-import { PageScrollCtx } from "@/ui/context";
-import { focusNode } from "@/ui/focus";
 import { alpha, colors, fonts, keyColors, radius, sizes, shared } from "@/ui/theme";
 import { Grid, Press, Text } from "@/ui/elements";
 import { LabelRow } from "@/components/ui/label";
@@ -30,18 +28,6 @@ export function SubjectsEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const listPosition = useRef(0);
-  const previousId = useRef(id);
-  const heading = useRef<any>(null);
-  const pageScroll = useContext(PageScrollCtx);
-
-  useLayoutEffect(() => {
-    if (id !== previousId.current) {
-      pageScroll.scrollTo(id ? 0 : listPosition.current);
-      focusNode(heading.current);
-      previousId.current = id;
-    }
-  }, [id, pageScroll]);
 
   const back = () => {
     if (location.state?.fromStudySetup) navigate(-1);
@@ -58,7 +44,7 @@ export function SubjectsEditor() {
   const subject = subjects.find((s) => String(s.id) === id);
 
   return (
-    <View ref={heading} style={styles.padded}>
+    <View style={styles.padded}>
       {id ? (<>
           <Button
             variant="ghost"
@@ -81,20 +67,14 @@ export function SubjectsEditor() {
               type="instrument"
               items={subjects.filter((s) => s.type === "instrument")}
               techniques={techniques}
-              all={subjects}
-              onOpen={() => {
-                listPosition.current = pageScroll.offset();
-              }} />
+              all={subjects} />
             <SubjectGroup
               title={t(subjects.some(s => s.type === "composition" || s.type === "other") ? "reps.otherSubjects" : "onb.subjects.theory")}
               addLabel={t("onb.subjects.addTheory")}
               type="theory"
               items={subjects.filter((s) => s.type !== "instrument")}
               techniques={techniques}
-              all={subjects}
-              onOpen={() => {
-                listPosition.current = pageScroll.offset();
-              }} />
+              all={subjects} />
           </View>
         </>)}
     </View>
@@ -108,7 +88,6 @@ function SubjectGroup({
   items,
   techniques,
   all,
-  onOpen,
 }: {
   title: string;
   addLabel: string;
@@ -116,7 +95,6 @@ function SubjectGroup({
   items: Subject[];
   techniques: Technique[];
   all: Subject[];
-  onOpen: () => void;
 }) {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -126,7 +104,6 @@ function SubjectGroup({
     if (nameTaken(all, name))
       throw new Error(t("errors.subjectExists"));
     const id = await subjectsService.create(name, type);
-    onOpen();
     navigate(`/study-setup/${id}`, { state: { fromStudySetup: true } });
   };
 
@@ -139,7 +116,7 @@ function SubjectGroup({
       <View style={styles.bordered} role="list">
         {items.map((subject) => (
           <View key={subject.id} role="listitem">
-            <Link to={`/study-setup/${subject.id}`} state={{ fromStudySetup: true }} onPress={onOpen} style={styles.ruledRow} textStyle={styles.text}>
+            <Link to={`/study-setup/${subject.id}`} state={{ fromStudySetup: true }} style={styles.ruledRow} textStyle={styles.text}>
               <View style={[styles.box2, { backgroundColor: subjectColorCss(subject.color, subject.type, subject.customColor) }]} aria-hidden />
               <View style={styles.grow}>
                 <Text style={styles.serifDisplay}>{subject.name}</Text>

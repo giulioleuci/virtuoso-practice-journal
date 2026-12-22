@@ -1,32 +1,35 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
+import { device } from "@/test/native/react-native";
 import { afterEach, expect, it, vi } from "vitest";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { I18nProvider } from "@/lib/I18nProvider";
+import { HistoryTracker, MemoryRouter, useLocation, useNavigate } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import { useAndroidBackButton } from "./useAndroidBackButton";
 
-const app = vi.hoisted(() => ({
-  addListener: vi.fn(async (_name: string, _handler: (event: { canGoBack: boolean }) => void) => ({ remove: vi.fn() })),
-}));
-vi.mock("@capacitor/app", () => ({ App: app }));
-vi.mock("@/lib/platform", () => ({ isNative: () => true, isAndroid: () => true }));
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+vi.mock("@/ui/toast", () => ({ toast: vi.fn() }));
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-it("dismisses a dialog, then backs up a local step before navigating history", async () => {
-  const step = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
-  const historyBack = vi.spyOn(window.history, "back").mockImplementation(() => {});
+it("backs up a local step, then the history, then asks for a second press to exit", () => {
+  vi.useFakeTimers();
+  const step = vi.fn(() => false);
+  let path = "", go: ReturnType<typeof useNavigate>;
   function Screen() {
     useAndroidBackButton("Back again to exit", step);
-    return <Dialog><DialogTrigger>Open</DialogTrigger><DialogContent aria-describedby={undefined}><DialogTitle>Practice</DialogTitle></DialogContent></Dialog>;
+    path = useLocation().pathname;
+    go = useNavigate();
+    return null;
   }
-  render(<I18nProvider><Screen /></I18nProvider>);
-  await waitFor(() => expect(app.addListener).toHaveBeenCalledTimes(1));
-  const back = () => act(() => app.addListener.mock.calls[0][1]({ canGoBack: true }));
-  fireEvent.click(screen.getByText("Open"));
-  back();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(step).not.toHaveBeenCalled();
-  back();
-  expect(historyBack).not.toHaveBeenCalled();
-  back();
-  expect(historyBack).toHaveBeenCalledOnce();
+  render(<MemoryRouter><HistoryTracker /><Screen /></MemoryRouter>);
+  act(() => { void go("/library"); });
+  const back = () => { let handled = false; act(() => { handled = device.emit("hardwareBackPress"); }); return handled; };
+
+  step.mockReturnValueOnce(true);
+  expect(back()).toBe(true);
+  expect(path).toBe("/library");
+  expect(back()).toBe(true);
+  expect(path).toBe("/");
+  expect(back()).toBe(true);
+  expect(toast).toHaveBeenCalledExactlyOnceWith("Back again to exit", { duration: 2000 });
+  vi.advanceTimersByTime(2500);
+  expect(back()).toBe(true); // too late: it asks again
+  expect(back()).toBe(false); // the system closes the app
 });

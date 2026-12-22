@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/main.tsx", "scripts/*.mjs", "docs/readme-screenshots/*.{js,mjs}"],
-  "project": ["src/**/*.{ts,tsx,css}", "*.ts", "*.js", "scripts/*.mjs", "docs/readme-screenshots/*.{js,mjs}"],
-  "ignoreDependencies": ["@capacitor/assets"]
+  "entry": ["plugins/*", "scripts/*.mjs", "docs/readme-screenshots/*.{js,mjs}"],
+  "project": ["src/**/*.{ts,tsx}", "*.ts", "*.js", "plugins/*", "scripts/*.mjs", "docs/readme-screenshots/*.{js,mjs}"],
+  "ignore": ["src/test/native/**"],
+  "ignoreDependencies": ["babel-preset-expo"]
 }

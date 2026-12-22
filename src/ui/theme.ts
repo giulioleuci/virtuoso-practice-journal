@@ -36,7 +36,7 @@ export const radius = { sm: 4, md: 6, lg: 10, full: 9999 };
 export const shadows = { soft: "0 2px 6px hsla(25, 25%, 18%, 0.05)", raised: "0 6px 20px -4px hsla(25, 25%, 18%, 0.12)" };
 
 /** Tablets and landscape: the sidebar layout. */
-export const WIDE = 700;
+const WIDE = 700;
 /** The sidebar grows with the window. */
 export const useSidebarWidth = () => { const { width } = useWindowDimensions(); return width >= 1600 ? 250 : width >= 1151 ? 208 : width >= WIDE ? 195 : 0; };
 export const useWide = (from = WIDE) => useWindowDimensions().width >= from;

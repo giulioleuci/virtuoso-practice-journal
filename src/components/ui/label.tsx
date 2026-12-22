@@ -1,11 +1,11 @@
 import { Children, isValidElement, useRef, type ReactNode } from "react";
-import { Pressable, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { LabelCtx, LabelPressCtx } from "@/ui/context";
 import { Slot, Text, TextStyleCtx } from "@/ui/elements";
 import { pressById } from "@/ui/focus";
 
 const words = (node: ReactNode): string =>
-  Children.toArray(node).map((n) => typeof n === "string" || typeof n === "number" ? String(n) : isValidElement<{ children?: ReactNode }>(n) && n.type === Text ? words(n.props.children) : "").join("").trim();
+  Children.toArray(node).map((n) => typeof n === "string" || typeof n === "number" ? String(n) : isValidElement<{ children?: ReactNode }>(n) && (n.type === Text || n.type === View) ? words(n.props.children) : "").join("").trim();
 
 interface LabelProps { htmlFor?: string; id?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; children?: ReactNode }
 

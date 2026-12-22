@@ -18,8 +18,8 @@ describe("RatingScale", () => {
     expect(screen.getByText("High")).toBeTruthy();
     expect(screen.getByRole("button", { name: "3 — Medium" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("button", { name: "4 — High" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "3 — Medium" }).querySelector("svg")?.getAttribute("class")).toMatch(/fill-current/);
-    expect(screen.getByRole("button", { name: "5 — Very high" }).querySelector("svg")?.getAttribute("class")).not.toMatch(/fill-current/);
+    expect(screen.getByRole("button", { name: "3 — Medium" }).querySelector("span")).toHaveStyle({ fontWeight: "700" });
+    expect(screen.getByRole("button", { name: "5 — Very high" }).querySelector("span")).toHaveStyle({ fontWeight: "400" });
   });
 
   it("clears the choice with an explicit button, for optional and required ratings alike, and only when there is a choice", () => {

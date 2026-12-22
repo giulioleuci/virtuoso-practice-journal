@@ -62,7 +62,7 @@ export function SelectItem({ value, children, disabled }: { value: string; child
   const select = useContext(SelectCtx);
   const on = select.value === value;
   return (
-    <Press role="option" aria-selected={on} disabled={disabled} onPress={() => select.pick(value)} style={[styles.item, on && styles.itemOn]} textStyle={styles.itemText}>
+    <Press role="option" testID={value} aria-selected={on} disabled={disabled} onPress={() => select.pick(value)} style={[styles.item, on && styles.itemOn]} textStyle={styles.itemText}>
       <View style={styles.mark}>{on && <Check />}</View>
       {children}
     </Press>

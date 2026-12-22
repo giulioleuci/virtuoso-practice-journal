@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { StyleSheet, View, type TextInput } from "react-native";
 import { setStringAsync } from "expo-clipboard";
 import { toast } from "@/ui/toast";
 import { Copy, Delete, Trash2 } from "@/ui/icons";
@@ -17,7 +17,7 @@ export default function Rhythms() {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
-  const area = useRef<any>(null);
+  const area = useRef<ComponentRef<typeof TextInput>>(null);
   const caret = useRef<[number, number]>(undefined);
   const insert = (g: string) => {
     const [a, b] = caret.current ?? [text.length, text.length];

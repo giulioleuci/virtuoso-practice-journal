@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/lib/I18nProvider";
+import { MemoryRouter } from "@/ui/router";
 import Onboarding from "./Onboarding";
 
 const services = vi.hoisted(() => ({ profileService: { initialize: vi.fn(() => Promise.resolve()) } }));
@@ -9,7 +10,7 @@ vi.mock("@/lib/platform", () => ({ isNative: () => false }));
 afterEach(cleanup);
 
 it("finishes on the web after subjects, without a reminder that could never fire", async () => {
-  render(<I18nProvider><Onboarding onDone={() => {}} /></I18nProvider>);
+  render(<MemoryRouter><I18nProvider><Onboarding onDone={() => {}} /></I18nProvider></MemoryRouter>);
   expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /Italiano/ })).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -23,7 +24,7 @@ it("finishes on the web after subjects, without a reminder that could never fire
 });
 
 it("names the button that removes a custom subject", () => {
-  render(<I18nProvider><Onboarding onDone={() => {}} /></I18nProvider>);
+  render(<MemoryRouter><I18nProvider><Onboarding onDone={() => {}} /></I18nProvider></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Clara" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -34,14 +35,14 @@ it("names the button that removes a custom subject", () => {
 });
 
 it("cannot finish without a subject, since a session needs one", () => {
-  render(<I18nProvider><Onboarding onDone={() => {}} /></I18nProvider>);
+  render(<MemoryRouter><I18nProvider><Onboarding onDone={() => {}} /></I18nProvider></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.click(screen.getByRole("button", { name: "Skip name" }));
   expect(screen.getByRole("button", { name: "Begin" })).toBeDisabled();
 });
 
 it("continues with Enter from the name and moves focus to the next question", () => {
-  render(<I18nProvider><Onboarding onDone={() => {}} /></I18nProvider>);
+  render(<MemoryRouter><I18nProvider><Onboarding onDone={() => {}} /></I18nProvider></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   const name = screen.getByRole("textbox", { name: "What should we call you?" });
   expect(name).toHaveFocus();
@@ -52,7 +53,7 @@ it("continues with Enter from the name and moves focus to the next question", ()
 
 it("saves once when Begin is tapped twice", async () => {
   services.profileService.initialize.mockClear();
-  render(<I18nProvider><Onboarding onDone={() => {}} /></I18nProvider>);
+  render(<MemoryRouter><I18nProvider><Onboarding onDone={() => {}} /></I18nProvider></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Clara" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));

@@ -37,4 +37,3 @@ virtuoso-backup-*.json
 # Expo
 .expo/
 android/
-src/uniwind-types.d.ts

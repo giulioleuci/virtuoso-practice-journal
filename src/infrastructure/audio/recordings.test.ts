@@ -1,7 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
-import { audioDb } from "@/infrastructure/dexie/audioDb";
 import { deviceAudio } from "./deviceAudio";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
@@ -16,7 +15,7 @@ const rated = { layers: [], techniques: [], mood: 3, focus: 3, confidence: 3 };
 
 beforeEach(async () => {
   await db.delete(); await db.open();
-  await audioDb.clips.clear();
+  await deviceAudio.wipe();
 });
 
 it("saves clip metadata with the session and leaves none behind when the save fails", async () => {
@@ -34,16 +33,16 @@ it("saves clip metadata with the session and leaves none behind when the save fa
 });
 
 it("deleting a session removes its clip metadata and local audio together", async () => {
-  await audioDb.clips.put({ uid: LOCAL, data: new Uint8Array([1]).buffer, mimeType: "audio/webm" });
+  await deviceAudio.store(LOCAL, new Uint8Array([1]));
   await db.sessions.add({ id: 5, date: "2026-10-01", marks: [], createdAt: 1 });
   await db.recordings.add({ uid: LOCAL, sessionId: 5, date: "2026-10-01", mimeType: "audio/webm", durationMs: 900, createdAt: 1 });
   await sessionRepository.deleteWithTaskReset(5);
   expect(await db.recordings.count()).toBe(0);
-  expect(await audioDb.clips.get(LOCAL)).toBeUndefined();
+  expect(await deviceAudio.url(LOCAL)).toBeNull();
 });
 
 it("exports clip metadata but no audio, and import keeps local audio, matched by uid only", async () => {
-  await audioDb.clips.put({ uid: LOCAL, data: new Uint8Array([1, 2]).buffer, mimeType: "audio/webm" });
+  await deviceAudio.store(LOCAL, new Uint8Array([1, 2]));
   await db.sessions.add({ id: 1, date: "2026-10-01", marks: [], createdAt: 1 });
   await db.recordings.add({ id: 1, uid: LOCAL, sessionId: 1, date: "2026-10-01", mimeType: "audio/webm", durationMs: 900, createdAt: 1 });
 
@@ -58,7 +57,7 @@ it("exports clip metadata but no audio, and import keeps local audio, matched by
   } }));
 
   expect(summary).toEqual({ recordings: 1, available: 0 });
-  expect(await audioDb.clips.get(LOCAL)).toBeDefined();
+  expect(await deviceAudio.url(LOCAL)).not.toBeNull();
   expect(await deviceAudio.url(OTHER)).toBeNull();
 });
 

@@ -1,7 +1,8 @@
 import { AlertCircle, CheckCircle2, Info } from "@/ui/icons";
-import type { ReactNode } from "react";
+import type { ComponentRef, ReactNode } from "react";
 import { type StyleProp, type ViewStyle, StyleSheet, View } from "react-native";
 import { Slot, Text } from "@/ui/elements";
+import { useIdRef } from "@/ui/focus";
 import { colors, radius, sizes, alpha } from "@/ui/theme";
 
 const TONES = {
@@ -24,9 +25,10 @@ export function StateNotice({ tone = "info", children, action, style }: { tone?:
 
 /** Validation summary under a form: one line per problem, announced politely. */
 export function FormErrors({ errors, style, id }: { errors: string[]; style?: StyleProp<ViewStyle>; id?: string }) {
+  const ref = useIdRef<ComponentRef<typeof View>>(id, undefined);
   if (!errors.length) return null;
   return (
-    <View id={id} role="status" style={[styles.stack, style]}>
+    <View ref={ref} role="status" style={[styles.stack, style]}>
       {errors.map((e) => <Text key={e} style={styles.xsDestructive} role="listitem">• {e}</Text>)}
     </View>
   );

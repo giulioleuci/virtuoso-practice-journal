@@ -5,7 +5,7 @@ import { TextStyleCtx } from "./elements";
 import { Tween, turn } from "./motion";
 import { colors } from "./theme";
 
-export interface IconProps {
+interface IconProps {
   /** Defaults to the size and colour set by the button around it. */
   size?: number;
   color?: string;

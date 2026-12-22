@@ -14,18 +14,33 @@ export const StatusBar = () => null;
 // expo-document-picker, expo-file-system, expo-print, expo-sharing, expo-sqlite
 export const getDocumentAsync = () => Promise.resolve({ canceled: true, assets: null });
 export const Paths = { document: "file:///document", cache: "file:///cache" };
-export class Directory { exists = false; constructor(..._: unknown[]) {} create() {} delete() {} list() { return []; } }
+/** The files of the test device, by address. */
+export const disk = new Map<string, unknown>();
+const address = (parts: any[]) => parts.map((p) => p?.uri ?? p).join("/");
+export class Directory {
+  uri: string;
+  constructor(...parts: unknown[]) { this.uri = address(parts); }
+  get exists() { return [...disk.keys()].some((uri) => uri.startsWith(this.uri)); }
+  create() { disk.set(this.uri, null); }
+  delete() { for (const uri of [...disk.keys()]) if (uri.startsWith(this.uri)) disk.delete(uri); }
+}
 export class File {
-  uri: string; exists = false;
-  constructor(...parts: any[]) { this.uri = parts.map((p) => p?.uri ?? p).join("/"); }
-  create() {} write() {} delete() {} move() {} copy() {}
-  text() { return Promise.resolve(""); }
+  uri: string;
+  constructor(...parts: unknown[]) { this.uri = address(parts); }
+  get exists() { return disk.has(this.uri); }
+  get size() { return (disk.get(this.uri) as { length: number } | undefined)?.length ?? 0; }
+  create() { disk.set(this.uri, ""); }
+  write(content: unknown) { disk.set(this.uri, content); }
+  delete() { disk.delete(this.uri); }
+  move(to: File) { disk.set(to.uri, disk.get(this.uri)); disk.delete(this.uri); this.uri = to.uri; }
+  text() { return Promise.resolve(String(disk.get(this.uri))); }
 }
 export const printAsync = resolved;
 export const printToFileAsync = () => Promise.resolve({ uri: "file:///cache/print.pdf" });
 export const shareAsync = resolved, isAvailableAsync = () => Promise.resolve(true);
 export const openDatabaseSync = () => ({ execSync: nothing, runSync: nothing, getAllSync: () => [], withTransactionSync: (f: () => void) => f() });
 // expo-audio
+export const requestRecordingPermissionsAsync = () => Promise.resolve({ granted: false });
 export const RecordingPresets = { HIGH_QUALITY: {} };
 export const AudioModule = {
   requestRecordingPermissionsAsync: () => Promise.resolve({ granted: false }),
@@ -44,18 +59,16 @@ export const AndroidImportance = { HIGH: 4, DEFAULT: 3 };
 export const SchedulableTriggerInputTypes = { WEEKLY: "weekly", DATE: "date", DAILY: "daily", TIME_INTERVAL: "timeInterval" };
 // react-native-audio-api
 export const AudioManager = { requestRecordingPermissions: () => Promise.resolve("Denied"), setAudioSessionOptions: nothing };
-export class AudioContext { currentTime = 0; destination = {}; resume = resolved; suspend = resolved; close = resolved; createOscillator() { return { frequency: { value: 0 }, connect: nothing, start: nothing, stop: nothing }; } createGain() { return { gain: { value: 1, setValueAtTime: nothing, exponentialRampToValueAtTime: nothing, linearRampToValueAtTime: nothing }, connect: nothing }; } }
+/** A test that listens to the sound stubs the global `AudioContext`. */
+export class AudioContext { constructor() { const Stub = (globalThis as any).AudioContext; if (Stub) return new Stub(); } currentTime = 0; destination = {}; resume = resolved; suspend = resolved; close = resolved; createOscillator() { return { frequency: { value: 0 }, connect: nothing, start: nothing, stop: nothing }; } createGain() { return { gain: { value: 1, setValueAtTime: nothing, exponentialRampToValueAtTime: nothing, linearRampToValueAtTime: nothing }, connect: nothing }; } }
 export class AudioRecorder { onAudioReady() {} clearOnAudioReady() {} start() {} stop() {} }
 // @react-native-community, view-shot
-export const DateTimePickerAndroid = { open: nothing };
+/** The system's date and time dialogs: `pickDate` in `controls.ts` answers the open one. */
+export const picker = { answer: (_value: string) => {} };
+export const DateTimePickerAndroid = { open: ({ mode, onChange }: any) => { picker.answer = (value) => value ? onChange({ type: "set" }, new Date(mode === "time" ? `2000-01-01T${value}` : `${value}T12:00`)) : onChange({ type: "neutralButtonPressed" }); } };
 export const captureRef = () => Promise.resolve("data:image/png;base64,");
-export default function Slider({ value, minimumValue, maximumValue, step, disabled, onValueChange, accessibilityLabel, "aria-valuetext": text }: any) {
-  return <input type="range" value={value} min={minimumValue} max={maximumValue} step={step} disabled={disabled} aria-label={accessibilityLabel} aria-valuetext={text} onChange={(e) => onValueChange?.(Number(e.target.value))} />;
-}
-// react-native-safe-area-context, @rn-primitives/portal, uniwind
+// react-native-safe-area-context, @rn-primitives/portal
 export const useSafeAreaInsets = () => ({ top: 0, right: 0, bottom: 0, left: 0 });
 export const SafeAreaProvider = pass, SafeAreaListener = pass, SafeAreaView = pass;
 export const Portal = pass;
 export const PortalHost = () => null;
-export const Uniwind = { updateInsets: nothing, setTheme: nothing };
-export const useResolveClassNames = (_: string) => ({} as Record<string, any>);

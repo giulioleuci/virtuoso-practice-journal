@@ -13,7 +13,7 @@ it("changes page without submitting the surrounding editor", () => {
   expect(submit).not.toHaveBeenCalled();
 });
 
-it("names its buttons in the app language with 44px targets", () => {
+it("names its buttons in the app language with targets of at least 44px", () => {
   render(<I18nProvider initial="it"><Pager page={1} totalPages={3} onChange={() => {}} /></I18nProvider>);
-  for (const name of ["Pagina precedente", "Pagina successiva"]) expect(screen.getByRole("button", { name })).toHaveClass("h-11", "w-11");
+  for (const name of ["Pagina precedente", "Pagina successiva"]) expect(screen.getByRole("button", { name })).toHaveStyle({ "min-height": "48px", "min-width": "48px" });
 });

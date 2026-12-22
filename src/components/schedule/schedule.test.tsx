@@ -1,3 +1,4 @@
+import { Text } from "@/ui/elements";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { I18nContext, translate } from "@/lib/i18n";
@@ -36,7 +37,7 @@ it("marks the given days of the anchor's month and pages to the next", () => {
 });
 
 it("shows the summary and a pencil, and opens its sheet", () => {
-  show(<EditSection label="Quando" summary="lun, gio" hint="manca">contenuto</EditSection>);
+  show(<EditSection label="Quando" summary="lun, gio" hint="manca"><Text>contenuto</Text></EditSection>);
   expect(screen.queryByText("contenuto")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /Quando/ }));
   expect(screen.getByText("contenuto")).toBeInTheDocument();

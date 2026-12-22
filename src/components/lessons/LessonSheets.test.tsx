@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-imports -- Integration test exercises real local persistence. */
+import { pickDate } from "@/test/controls";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -21,9 +22,9 @@ it("keeps teacher edits when recurrence storage fails", async () => {
   const teacher = screen.getByPlaceholderText(t("common.name"));
   fireEvent.change(teacher, { target: { value: "Teacher updated" } });
   const start = screen.getByLabelText(t("teacher.start"));
-  fireEvent.change(start, { target: { value: "" } });
+  pickDate(start, "");
   expect(screen.getByRole("button", { name: t("common.save") })).toBeDisabled();
-  fireEvent.change(start, { target: { value: "17:00" } });
+  pickDate(start, "17:00");
   vi.spyOn(db.recurrences, "put").mockRejectedValueOnce(new Error("Disk unavailable"));
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   expect(await screen.findByRole("alert")).toHaveTextContent(t("errors.couldNotSave"));

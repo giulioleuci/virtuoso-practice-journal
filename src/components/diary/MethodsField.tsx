@@ -102,7 +102,7 @@ export function AssistedChoice({ methods = [], assisted, showError = false, comp
         <Text style={styles.xsMedium}>{t(compact ? "methods.playedShort" : "methods.playedAs")}</Text>
         <View style={styles.row4}>
           {([[false, "methods.without"], [true, "methods.with"]] as const).map(([value, label]) => (
-            <Press key={label} aria-pressed={assisted === value} onPress={() => onChange({ methods, assisted: value })}
+            <Press key={label} id={invalid && !value ? "invalid-rating" : undefined} aria-pressed={assisted === value} onPress={() => onChange({ methods, assisted: value })}
               style={[styles.borderedRow4, compact ? styles.sized2 : styles.stack4, assisted === value ? styles.panel : styles.card]} hitSlop={8} textStyle={[styles.medium, compact ? styles.xs : styles.small, assisted === value ? styles.foreground : styles.muted]}>
               {assisted === value && <Check size={14} />}<Text style={styles.box} numberOfLines={1}>{t(label)}</Text>
             </Press>

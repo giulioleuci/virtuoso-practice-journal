@@ -21,8 +21,7 @@ export default defineConfig({
       { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
       { find: /^react-native$/, replacement: stand("react-native.tsx") },
       { find: /^react-native-svg$/, replacement: stand("svg.tsx") },
-      { find: /^lucide-react-native$/, replacement: "lucide-react" },
-      { find: /^(expo(-[a-z-]+)?|react-native-(audio-api|view-shot|safe-area-context)|@react-native-community\/[a-z]+|@rn-primitives\/portal|uniwind)$/, replacement: stand("modules.tsx") },
+      { find: /^(expo(-[a-z-]+)?|react-native-(audio-api|view-shot|safe-area-context)|@react-native-community\/[a-z]+|@rn-primitives\/portal)$/, replacement: stand("modules.tsx") },
     ],
   },
 });

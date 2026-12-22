@@ -12,11 +12,11 @@ const show = () => render(<I18nContext.Provider value={{ lang: "en", setLang: ()
 it("steps and clamps the tempo", () => {
   show();
   fireEvent.click(screen.getByRole("button", { name: t("practice.bpmIncrease", { step: 5 }) }));
-  expect(screen.getByText("85", { selector: "p" })).toBeInTheDocument();
+  expect(screen.getByTestId("tempo")).toHaveTextContent(/^85$/);
   // Query the button once: re-running the accessible-name lookup 100 times made this test time out.
   const decrease = screen.getByRole("button", { name: t("practice.bpmDecrease", { step: 5 }) });
   for (let i = 0; i < 100; i++) fireEvent.click(decrease);
-  expect(screen.getByText("1", { selector: "p" })).toBeInTheDocument();
+  expect(screen.getByTestId("tempo")).toHaveTextContent(/^1$/);
 });
 
 const tapAt = (times: number[], press: () => void) => {
@@ -27,16 +27,7 @@ const tapAt = (times: number[], press: () => void) => {
 it("sets the tempo from four taps", () => {
   show();
   tapAt([0, 500, 1000, 1500], () => fireEvent.click(screen.getByRole("button", { name: t("metronome.tap") })));
-  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
-});
-it("taps with T unless typing", () => {
-  show();
-  tapAt([0, 500], () => fireEvent.keyDown(document.body, { key: "t" }));
-  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
-  const input = document.body.appendChild(document.createElement("input"));
-  tapAt([2000, 2250], () => fireEvent.keyDown(input, { key: "T" }));
-  input.remove();
-  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
+  expect(screen.getByTestId("tempo")).toHaveTextContent(/^120$/);
 });
 it("starts from the default every visit", () => {
   const first = show();
@@ -46,5 +37,5 @@ it("starts from the default every visit", () => {
   first.unmount();
   show();
   expect(screen.getByRole("button", { name: `${t("practice.beatsPerBar")}: 1` })).toBeInTheDocument();
-  expect(screen.getByText("80", { selector: "p" })).toBeInTheDocument();
+  expect(screen.getByTestId("tempo")).toHaveTextContent(/^80$/);
 });

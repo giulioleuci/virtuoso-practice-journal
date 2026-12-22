@@ -9,8 +9,12 @@ import { addDays, dayKey, today } from "@/lib/date";
 import type { Task } from "@/domain/entities/task";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
+// The full text needs a wide screen; phones carry it on the section's chip.
+const width = window.innerWidth;
+afterEach(() => { window.innerWidth = width; });
 it("flags a subtask left out of the last practiced occurrence of the series", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  window.innerWidth = 1024;
   await db.delete(); await db.open();
   await db.library.add({ id: 1, title: "Sonata", subjectId: 1, kind: "piece", createdAt: 1 });
   await db.segments.bulkAdd([1, 2].map(id => ({ id, itemId: 1, label: `Section ${id}`, position: id, layers: [], createdAt: 1 })));

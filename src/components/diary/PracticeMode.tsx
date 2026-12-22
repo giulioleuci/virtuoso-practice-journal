@@ -1,5 +1,5 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type ComponentRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Dialog, DialogScreen } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
@@ -91,7 +91,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const setClips = (value: AudioDraft[] | ((all: AudioDraft[]) => AudioDraft[])) => update({ clips: typeof value === "function" ? value(clips) : value });
   const [current, setCurrent] = useState(0);
   // The current section stays in view in the pager.
-  const pager = useRef<any>(null);
+  const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const tabX = useRef<number[]>([]);
   useEffect(() => { pager.current?.scrollTo?.({ x: Math.max(0, (tabX.current[current] ?? 0) - 96), animated: true }); }, [current]);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -245,7 +245,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             <ScrollView ref={pager} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.row4} aria-label={t("practice.segmentsLabel")} role="list">
               {marks.map((m, i) => (
                 <View key={entryKey(m)} onLayout={(e) => { tabX.current[i] = e.nativeEvent.layout.x; }} role="listitem">
-                  <Press aria-current={i === current} onPress={() => go(i)} style={styles.row5} textStyle={i === current && styles.semiboldPrimary}>
+                  <Press aria-current={i === current} onPress={() => go(i)} style={styles.row5} textStyle={[styles.xsMuted, i === current && styles.semiboldPrimary]}>
                     <Text style={[styles.box2, m.confidence !== undefined && styles.text]} numberOfLines={1}>{segmentOf(m)}</Text>
                     {skipOf(m) && !(wide && i === current) && <View style={styles.row6}><SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} /></View>}
                   </Press>
@@ -286,7 +286,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                   <Button key={d} variant="outline" onPress={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })} style={[styles.padded, !wide && styles.sizedPhone2]} textStyle={styles.numericXs}>{d}</Button>
                 ))}
               </View>
-              <View aria-live="off" style={styles.row9}><Text aria-hidden style={[styles.numericDisplay, wide && styles.displayWide, hasHint && styles.primary]}>{NOTE_GLYPH[noteVal ?? "quarter"]}</Text>{count > 0 ? <Text aria-hidden style={[styles.numericDisplayMuted, wide && styles.displayWide, hasHint && styles.primary]}>{count}</Text> : <Text style={[styles.numericDisplay, wide && styles.displayWide, hasHint && styles.primary]}>{bpm}</Text>}</View>
+              <View testID="tempo" aria-live="off" style={styles.row9}><Text aria-hidden style={[styles.numericDisplay, wide && styles.displayWide, hasHint && styles.primary]}>{NOTE_GLYPH[noteVal ?? "quarter"]}</Text>{count > 0 ? <Text aria-hidden style={[styles.numericDisplayMuted, wide && styles.displayWide, hasHint && styles.primary]}>{count}</Text> : <Text style={[styles.numericDisplay, wide && styles.displayWide, hasHint && styles.primary]}>{bpm}</Text>}</View>
               <View style={styles.row8}>
                 {[1, 5].map((d) => (
                   <Button key={d} variant="outline" onPress={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmIncrease", { step: d })} style={[styles.padded, !wide && styles.sizedPhone2]} textStyle={styles.numericXs}>+{d}</Button>
@@ -339,7 +339,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         </Grid>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
-        <FloatingActions fullScreen style={[styles.column, wide && styles.boxWide2]}>
+        <FloatingActions fullScreen style={wide && styles.columnWide}>
           <Button disabled={recording} onPress={finish} style={!wide && styles.grow}>{t("practice.finishLog")}</Button>
         </FloatingActions>
       </View>
@@ -352,12 +352,12 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 }
 
 /** The only part that redraws each second; counts up, or down to the end of a timed block or break. */
-function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read: () => number; endAt?: number; frozenMs?: number; onBreak: boolean; paused: boolean; onToggle: () => void }) {
+function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read: (now: number) => number; endAt?: number; frozenMs?: number; onBreak: boolean; paused: boolean; onToggle: () => void }) {
   const { t } = useI18n();
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }, []);
   const remaining = frozenMs ?? (endAt === undefined ? undefined : Math.max(0, endAt - now));
-  const time = remaining === undefined ? formatClock(read()) : onBreak ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
+  const time = remaining === undefined ? formatClock(read(now)) : onBreak ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
   return (
     <Button variant="ghost" aria-pressed={paused}
       aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time })} onPress={onToggle} style={styles.stack6} textStyle={styles.numericSmall}>
@@ -464,8 +464,7 @@ const styles = StyleSheet.create({
   stackWide4: { marginTop: 12, gap: 16 },
   ruledStack: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, gap: 12 },
   smallMedium: { fontFamily: fonts.sans, fontWeight: "500", ...sizes.sm },
-  column: { maxWidth: 760, width: "100%", alignSelf: "center" },
-  boxWide2: { left: 32 },
+  columnWide: { left: "auto", right: "auto", width: "92%", maxWidth: 760, alignSelf: "center" },
   stack6: { paddingHorizontal: 8, gap: 4 },
   numericSmall: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
   borderedRow2: { height: 28, alignItems: "center", borderRadius: radius.full, borderWidth: 1, paddingHorizontal: 10, flexDirection: "row", gap: 4, borderColor: colors.border },

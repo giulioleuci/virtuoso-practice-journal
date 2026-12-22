@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-imports -- Integration test exercises the real local persistence. */
+import { pick, pickDate } from "@/test/controls";
 import { resetPianoPage } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -27,15 +28,14 @@ it("names every field, stays calm until submit, then points at what is missing",
   expect(await screen.findByRole("combobox", { name: t("common.subject") })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: t("common.title") })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: t("tasks.executionNotes") })).toBeInTheDocument();
-  expect(document.getElementById("task-errors")).toBeNull();
+  expect(screen.queryByText(`• ${t("errors.pickSubject")}`)).toBeNull();
   const add = screen.getByRole("button", { name: t("tasks.addTask") });
   expect(add).toBeEnabled();
   fireEvent.click(add);
   const subject = screen.getByRole("combobox", { name: t("common.subject") });
   await waitFor(() => expect(subject).toHaveFocus());
   expect(subject).toHaveAttribute("aria-invalid", "true");
-  expect(subject).toHaveAttribute("aria-describedby", "task-errors");
-  expect(document.getElementById("task-errors")).toHaveTextContent(t("errors.pickSubject"));
+  expect(screen.getByText(`• ${t("errors.pickSubject")}`)).toBeInTheDocument();
   expect(await db.tasks.count()).toBe(0);
 });
 
@@ -65,7 +65,7 @@ it("labels the edit form the same way", async () => {
 it("schedules a one-off task on the day picked in the form", async () => {
   show("/tasks/new", { prefill: { itemSubjectId: subjectId, itemId } });
   await waitFor(() => expect(screen.getByRole("textbox", { name: t("common.title") })).toHaveValue("Ballata"));
-  fireEvent.change(screen.getByLabelText(t("common.date")), { target: { value: "2026-11-03" } });
+  pickDate(screen.getByLabelText(t("common.date")), "2026-11-03");
   fireEvent.click(screen.getByRole("button", { name: t("tasks.addTask") }));
   await waitFor(async () => expect((await db.tasks.toArray())[0]?.date).toBe("2026-11-03"));
 });
@@ -86,7 +86,7 @@ it("names the repeat row and every weekday, with their state", async () => {
   fireEvent.click(screen.getByRole("radio", { name: t("recurrence.specificDays") }));
   const monday = screen.getByRole("button", { name: /lunedì/i });
   expect(monday).toHaveAttribute("aria-pressed");
-  expect(monday).toHaveClass("min-h-12");
+  expect(monday).toHaveStyle({ minHeight: "48px" });
 });
 
 it("shows legacy series sections in piece order and saves a custom order for every occurrence", async () => {
@@ -99,10 +99,10 @@ it("shows legacy series sections in piece order and saves a custom order for eve
   const order = await screen.findByRole("combobox", { name: t("tasks.subtaskOrder") });
   await screen.findByRole("heading", { name: "A", level: 3 });
   const headings = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
-  expect(order).toHaveValue("library");
+  expect(order).toHaveTextContent(t("tasks.subtaskOrderLibrary"));
   expect(headings()).toEqual(["A", "B"]);
 
-  fireEvent.change(order, { target: { value: "custom" } });
+  pick(order, "custom");
   expect(headings()).toEqual(["B", "A"]);
   fireEvent.click(screen.getByRole("button", { name: `${t("segments.moveDown")}: B` }));
   expect(headings()).toEqual(["A", "B"]);
@@ -183,8 +183,8 @@ it("a custom range stops at its last day", async () => {
   rename("Fino al 23");
   fireEvent.click(await scopeRow());
   fireEvent.click(screen.getByRole("radio", { name: t("scope.custom") }));
-  fireEvent.change(screen.getByLabelText(t("scope.from")), { target: { value: "2999-10-23" } });
-  fireEvent.change(screen.getByLabelText(t("scope.to")), { target: { value: "2999-10-23" } });
+  pickDate(screen.getByLabelText(t("scope.from")), "2999-10-23");
+  pickDate(screen.getByLabelText(t("scope.to")), "2999-10-23");
   fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   await waitFor(async () => expect((await db.tasks.get(later))?.title).toBe("Fino al 23"));

@@ -5,7 +5,7 @@ import { toast } from "@/ui/toast";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-vi.mock("@/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/ui/toast", () => ({ Toaster: () => null, toast: { success: vi.fn(), error: vi.fn() } }));
 
 function Harness({ onConfirm }: { onConfirm: () => Promise<void> }) {
   const [open, setOpen] = useState(true);

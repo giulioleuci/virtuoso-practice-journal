@@ -27,7 +27,7 @@ it("counts this calendar week and exposes the complete twelve-week daily history
   show(<StatsDashboard sessions={[session(1, "2026-10-18"), session(2, "2026-10-20")]} />);
   expect(screen.getByText(t("stats.thisWeek")).previousElementSibling).toHaveTextContent("1");
   const summary = screen.getByText(`${t("analysis.dataTable")}: ${t("stats.last12Weeks")}`);
-  const details = summary.closest("details")!; details.open = true; fireEvent(details, new Event("toggle"));
+  fireEvent.click(summary);
   const table = await screen.findByRole("table", { name: t("stats.last12Weeks") });
   expect(within(table).getAllByRole("row")).toHaveLength(85);
   expect(within(table).getByRole("link", { name: formatDate("2026-10-20", "en", "medium") })).toHaveAttribute("href", "/history?from=2026-10-20&to=2026-10-20");
@@ -37,7 +37,7 @@ it("uses the final ninety days of a long selected range", async () => {
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-20T12:00:00"));
   show(<StatsDashboard from="2023-01-01" to="2026-10-20" sessions={[session(1, "2023-01-01"), session(2, "2026-10-20")]} />);
   const summary = screen.getAllByText(new RegExp(`^${t("analysis.dataTable")}:`))[0];
-  const details = summary.closest("details")!; details.open = true; fireEvent(details, new Event("toggle"));
+  fireEvent.click(summary);
   const rows = within(await screen.findByRole("table")).getAllByRole("row");
   expect(rows).toHaveLength(91);
   expect(rows[1]).toHaveTextContent(formatDate("2026-07-23", "en", "medium"));

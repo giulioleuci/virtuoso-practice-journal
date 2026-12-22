@@ -30,8 +30,6 @@ export default function LessonLive() {
   const recurrences = useRecurrences();
   const subjects = useSubjects();
   const [dateError, setDateError] = useState<string>();
-  // Typed date, committed on blur or Enter: desktop pickers fire change for half-typed years (0002-, 0202-).
-  const [typed, setTyped] = useState<{ base: string; value: string }>();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // Writes that resolve after the page is left must not touch the address or the pointer again.
   const alive = useRef(false);
@@ -63,16 +61,13 @@ export default function LessonLive() {
 
   const homework = assignments ?? [];
   const notes = lesson ? lessonNotes(lesson) : [];
-  const dateValue = typed?.base === date ? typed.value : date;
   const changeDate = async (next: string) => {
     setDateError(undefined);
     const moveUrl = () => { if (!alive.current || lessonParam) return; const p = new URLSearchParams(params); p.set("date", next); setParams(p, { replace: true }); };
     if (!lesson?.id) return moveUrl();
     try { await lessonsService.setDate(lesson.id, next); moveUrl(); }
-    catch (error) { setTyped(undefined); setDateError(error instanceof Error && error.message === "lesson-exists" ? t("lessonLive.dateTaken") : t("errors.couldNotSave")); }
+    catch (error) { setDateError(error instanceof Error && error.message === "lesson-exists" ? t("lessonLive.dateTaken") : t("errors.couldNotSave")); }
   };
-  // ponytail: years 1000-2999 only, enough to reject half-typed values.
-  const commitDate = () => { if (/^[12]\d{3}-\d{2}-\d{2}$/.test(dateValue) && dateValue !== date) void changeDate(dateValue); else setTyped(undefined); };
   // Closes the live page and drops the lesson row (with its homework) if one was written.
   const discard = async () => {
     if (lesson?.id) await lessonsService.deleteLesson(lesson.id);
@@ -100,7 +95,7 @@ export default function LessonLive() {
         <View style={styles.rowWrap}>
           <LabelRow style={styles.row} textStyle={styles.smallMuted}>
             {t("common.date")}
-            <DateField aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={dateValue} onBlur={commitDate} onChange={(next) => setTyped({ base: date, value: next })} textStyle={styles.foreground} />
+            <DateField aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={date} onChange={(next) => { if (next && next !== date) void changeDate(next); }} textStyle={styles.foreground} />
           </LabelRow>
           <LessonExtraActions subjectId={subjectId} />
           <Button variant="ghost" to="/" style={styles.padded}><CalendarDays /> {t("lessonLive.toDiary")}</Button>

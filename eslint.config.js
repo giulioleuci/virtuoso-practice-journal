@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "android/**/build/**", ".remember"] },
+  { ignores: ["dist", "android", ".expo", ".remember"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -27,10 +27,15 @@ export default tseslint.config(
     // Vendored shadcn/ui primitives intentionally export variant helpers and
     // hooks alongside their components; fast-refresh granularity is irrelevant
     // for this leaf library, so the rule is scoped out here.
-    files: ["src/components/ui/**/*.{ts,tsx}"],
+    files: ["src/components/ui/**/*.{ts,tsx}", "src/ui/**/*.{ts,tsx}", "src/test/**/*.{ts,tsx}"],
     rules: {
       "react-refresh/only-export-components": "off",
     },
+  },
+  {
+    // Loose stand-ins for the native modules, which take whatever the components pass.
+    files: ["src/test/native/**/*.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-explicit-any": "off", "react-hooks/refs": "off", "react-hooks/exhaustive-deps": "off" },
   },
   {
     // UI layer must not write to the DB directly — route writes through services.
@@ -60,9 +65,9 @@ export default tseslint.config(
             "dexie",
             "dexie-react-hooks",
             "@/lib/db",
-            "@capacitor/filesystem",
+            "react-native",
           ],
-          patterns: ["@capacitor/*"],
+          patterns: ["expo-*", "react-native-*", "@react-native*/*"],
         },
       ],
       "no-restricted-globals": ["error", "FileReader", "Blob"],
@@ -77,7 +82,7 @@ export default tseslint.config(
   },
   {
     files: ["src/domain/**/*.{ts,tsx}"],
-    rules: { "no-restricted-imports": ["error", { paths: ["react", "react-dom", "dexie", "dexie-react-hooks", "@/lib/db"], patterns: ["@/infrastructure/*", "@/application/*", "@capacitor/*"] }] },
+    rules: { "no-restricted-imports": ["error", { paths: ["react", "react-dom", "react-native", "dexie", "dexie-react-hooks", "@/lib/db"], patterns: ["@/infrastructure/*", "@/application/*", "expo-*", "react-native-*", "@react-native*/*"] }] },
   },
   {
     // Existing violations are tracked by import-boundaries.test.ts until their slice moves.
@@ -86,8 +91,8 @@ export default tseslint.config(
       "no-restricted-imports": [
         "warn",
         {
-          paths: ["@/lib/db", "dexie", "dexie-react-hooks", "@capacitor/filesystem"],
-          patterns: ["@/infrastructure/*", "@capacitor/*"],
+          paths: ["@/lib/db", "dexie", "dexie-react-hooks"],
+          patterns: ["@/infrastructure/*"],
         },
       ],
       "no-restricted-globals": ["error", "FileReader", "Blob"],

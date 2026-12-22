@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearLiveLesson, liveLessonPath, readLessonDraft, readLiveLesson, setLiveLesson, writeLessonDraft } from "@/lib/liveLesson";
+import { onEvent } from "@/ui/app";
+import { LIVE_LESSON_EVENT, clearLiveLesson, liveLessonPath, readLessonDraft, readLiveLesson, setLiveLesson, writeLessonDraft } from "@/lib/liveLesson";
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
 
@@ -34,11 +35,11 @@ describe("live lesson pointer", () => {
 
   it("writers notify listeners", () => {
     const on = vi.fn();
-    window.addEventListener("virtuoso-live-lesson", on);
+    const off = onEvent(LIVE_LESSON_EVENT, on);
     setLiveLesson("/lessons/live");
     writeLessonDraft("a", "x");
     clearLiveLesson();
-    window.removeEventListener("virtuoso-live-lesson", on);
+    off();
     expect(on).toHaveBeenCalledTimes(3);
   });
 

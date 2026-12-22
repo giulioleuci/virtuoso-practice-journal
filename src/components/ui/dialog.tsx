@@ -1,4 +1,4 @@
-import { cloneElement, createContext, useContext, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -16,11 +16,6 @@ export function Dialog({ open, defaultOpen, onOpenChange, children }: { open?: b
   const value = open ?? own;
   const setOpen = (next: boolean) => { setOwn(next); onOpenChange?.(next); };
   return <DialogCtx.Provider value={{ open: value, setOpen }}>{children}</DialogCtx.Provider>;
-}
-
-export function DialogTrigger({ children }: { children: ReactElement<{ onPress?: (e: unknown) => void }> }) {
-  const { setOpen } = useContext(DialogCtx);
-  return cloneElement(children, { onPress: (e: unknown) => { children.props.onPress?.(e); setOpen(true); } });
 }
 
 export const CloseButton = ({ onPress }: { onPress: () => void }) => {

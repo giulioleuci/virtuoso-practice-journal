@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import { type NativeScrollEvent, type NativeSyntheticEvent, Animated, Image, ScrollView, StyleSheet, View } from "react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HostCtx, PageScrollCtx } from "@/ui/context";
+import logo from "../../assets/icon-192.png";
+import { HostCtx } from "@/ui/context";
+import { setPageScroller } from "@/ui/focus";
 import { useReducedMotion } from "@/ui/overlay";
-import { Link, Outlet, useLocation } from "@/ui/router";
+import { Link, Outlet, useLocation, useNavigationType } from "@/ui/router";
 import { BarChart3, BookMarked, CalendarDays, GraduationCap, ListChecks, MoreHorizontal, NotebookPen, Printer, Settings, Shapes } from "@/ui/icons";
 import { useI18n } from "@/lib/i18n";
+import { useOnChange } from "@/hooks/useOnChange";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { useAndroidBackButton } from "@/hooks/useAndroidBackButton";
 import { useAlertSchedule } from "@/hooks/useAlertSchedule";
@@ -54,7 +57,16 @@ export default function AppShell({ profile }: { profile: Profile }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const lastY = useRef(0);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [page] = useState(() => ({ scrollTo: (y: number) => scroller.current?.scrollTo({ y, animated: false }), offset: () => lastY.current }));
+  const action = useNavigationType();
+  /** Where each visited screen was left, and the place still to return to while its content loads. */
+  const places = useRef(new Map<string, number>());
+  const returning = useRef(0);
+  const lastPath = useRef(location.pathname);
+  const scrollTo = (y: number) => scroller.current?.scrollTo({ y, animated: false });
+  useEffect(() => {
+    setPageScroller({ scrollTo: (y) => scroller.current?.scrollTo({ y, animated: true }), offset: () => lastY.current });
+    return () => setPageScroller(undefined);
+  }, []);
   const keyboardInset = useKeyboardInset();
   const insets = useSafeAreaInsets();
   const sidebar = useSidebarWidth();
@@ -71,7 +83,17 @@ export default function AppShell({ profile }: { profile: Profile }) {
     Animated.timing(slide, { toValue: navHidden ? 200 : 0, duration: reduced ? 0 : 300, useNativeDriver: true }).start();
   }, [navHidden, reduced, slide]);
 
-  useEffect(() => { page.scrollTo(0); setHidden(false); }, [location.pathname, page]);
+  // As a browser does: a new screen opens at its top, going back returns to where it was left.
+  useLayoutEffect(() => {
+    const visited = places.current;
+    if (action === "POP" || location.pathname !== lastPath.current) {
+      lastPath.current = location.pathname;
+      returning.current = action === "POP" ? visited.get(location.key) ?? 0 : 0;
+      scroller.current?.scrollTo({ y: returning.current, animated: false });
+    }
+    return () => { visited.set(location.key, lastY.current); };
+  }, [action, location.key, location.pathname]);
+  useOnChange([location.pathname], () => setHidden(false));
 
   useAndroidBackButton(t("toast.pressBackAgainToExit"));
   useScheduleTopUp();
@@ -80,6 +102,11 @@ export default function AppShell({ profile }: { profile: Profile }) {
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = event.nativeEvent.contentOffset.y;
+    if (returning.current) {
+      lastY.current = y;
+      if (y >= returning.current - 1) returning.current = 0;
+      return;
+    }
     const delta = y - lastY.current;
     if (y < 80) setHidden(false);
     else if (delta > 6) setHidden(true);
@@ -92,11 +119,10 @@ export default function AppShell({ profile }: { profile: Profile }) {
 
   return (
     <HostCtx.Provider value="page">
-    <PageScrollCtx.Provider value={page}>
     <View style={[styles.panel, { paddingTop: insets.top }]}>
       {wide && <View aria-label="Virtuoso" style={[styles.sidebar, { width: sidebar, paddingHorizontal: roomy ? 20 : 12, paddingTop: 28 + insets.top, paddingBottom: 20 + insets.bottom }]}>
         <Link to="/" style={styles.row} textStyle={[styles.serifDisplaySemibold, roomy && styles.brandWide]}>
-          <Image source={require("../../assets/icon-192.png")} alt="" style={styles.box} />
+          <Image source={logo} alt="" style={styles.box} />
           Virtuoso
         </Link>
         <View aria-label={t("nav.main")} style={styles.stack} role="navigation">
@@ -144,7 +170,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
         </View>
       </View>}
 
-      <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" style={{ marginLeft: sidebar }}
+      <ScrollView ref={scroller} onScroll={onScroll} onScrollBeginDrag={() => { returning.current = 0; }} onContentSizeChange={() => { if (returning.current) scrollTo(returning.current); }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" style={{ marginLeft: sidebar }}
         contentContainerStyle={{ paddingHorizontal: roomy ? 36 : wide ? 28 : 14, paddingTop: wide ? 28 : 16, paddingBottom: keyboardInset ? keyboardInset + 96 : insets.bottom + (wide ? 64 : backToLesson ? 156 : 112) }}>
         <View role="main">
           {/* ponytail: pages not yet ported to the new design stay in a 3xl column */}
@@ -205,7 +231,6 @@ export default function AppShell({ profile }: { profile: Profile }) {
       </Animated.View>
       <PortalHost name="page" />
     </View>
-    </PageScrollCtx.Provider>
     </HostCtx.Provider>
   );
 }

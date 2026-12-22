@@ -16,7 +16,7 @@ const entry = { layers: [], techniques: [] };
 const baseTask: Task = { id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 };
 const draftKey = "virtuoso-session-task-1-1";
 const metronome = () => within(screen.getByRole("region", { name: t("practice.metronome") }));
-const tempo = () => metronome().getByText((_, el) => el?.tagName === "P" && /^\S\d+$/u.test(el.textContent ?? "") && el.className.includes("font-numeric")).textContent;
+const tempo = () => metronome().getByTestId("tempo").textContent;
 
 function open(task: Task = baseTask, onFinish: (p: unknown) => void = () => {}) {
   return render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={task} onClose={() => {}} onFinish={onFinish} /></I18nContext.Provider>);

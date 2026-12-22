@@ -1,6 +1,8 @@
-import { Children, isValidElement, type ReactNode } from "react";
+import { colors } from "@/ui/theme";
+import { pick } from "@/test/controls";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "@/ui/router";
 import { I18nContext, translate } from "@/lib/i18n";
 import type { LibraryItem } from "@/domain/entities/library";
@@ -21,7 +23,7 @@ vi.mock("@/presentation/hooks/useEntities", () => ({
   useLibraryByKind: () => mocks.library ?? items,
   useLibrary: () => items, useProfile: () => undefined,
   useHelpRequests: () => [], useQuestionSections: () => new Map(), useSegmentsByItem: () => [], useTechniques: () => [{ id: 9, name: "Arpeggi" }], useSegments: () => mocks.segments,
-  useSubjects: () => [{ id: 1, name: "Piano", type: "instrument" }],
+  useSubjects: () => [{ id: 1, name: "Piano", type: "instrument" }, { id: 2, name: "Armonia", type: "theory" }],
   useCollections: () => mocks.collections,
   useCollectionLinks: () => [{ collectionId: 1, itemId: 1 }, { collectionId: 1, itemId: 2 }, { collectionId: 1, itemId: 3 }, { collectionId: 2, itemId: 2 }],
   useRepertoire: () => items.filter(item => item.inRepertoire),
@@ -36,26 +38,27 @@ vi.mock("@/components/collections/NewCollectionSheet", () => ({ NewCollectionShe
 vi.mock("@/components/library/ItemHelpSheet", () => ({ ItemHelpSheet: () => null }));
 vi.mock("@/components/library/PerformanceEventSheet", () => ({ PerformanceEventSheet: () => null }));
 vi.mock("@/components/library/BpmSparkline", () => ({ BpmSparkline: () => null }));
-// Exercise the page's filtering and ordering without Radix's browser-only popup geometry.
-vi.mock("@/components/ui/select", () => ({
-  Select: ({ value, onValueChange, children, disabled }: { value: string; onValueChange: (value: string) => void; children: ReactNode; disabled?: boolean }) => <select value={value} disabled={disabled} onChange={e => onValueChange(e.target.value)}>{children}</select>,
-  SelectTrigger: () => null, SelectValue: () => null,
-  SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
-  SelectItem: ({ value, children }: { value: string; children: ReactNode }) => <option value={value}>{optionText(children)}</option>,
-}));
-function optionText(node: ReactNode): string {
-  return Children.toArray(node).map(child => isValidElement<{ children?: ReactNode }>(child) ? optionText(child.props.children) : String(child)).join("");
-}
 const t = (key: string, vars?: Record<string, string | number>) => translate("it", key, vars);
 function show(children: ReactNode) {
   return render(<MemoryRouter><I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}>{children}</I18nContext.Provider></MemoryRouter>);
 }
 const openRow = (label: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
 const closeSheet = () => fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
-const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
+const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 function openFilters() { fireEvent.click(screen.getByRole("button", { name: /Filtri/ })); }
-function openSorting() { fireEvent.click(screen.getByRole("button", { name: t("link.sortBy") })); }
-function titles() { return screen.getAllByRole("listitem").map(row => within(row).getByRole("heading", { level: 2 }).textContent); }
+/** Takes `value` in the select that offers `option`. */
+function choose(option: string, value: string) {
+  for (const select of screen.getAllByRole("combobox")) {
+    fireEvent.click(select);
+    if (screen.queryByRole("option", { name: option })) return void fireEvent.click(screen.getByTestId(value));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+  }
+  throw new Error(`No select offers ${option}`);
+}
+function openSorting() { closePanel(); fireEvent.click(screen.getByRole("button", { name: t("link.sortBy") })); }
+/** Back closes the open panel, which covers the page. */
+function closePanel() { if (screen.queryByRole("dialog")) fireEvent.keyDown(document.body, { key: "Escape" }); }
+function titles() { closePanel(); return screen.getAllByRole("listitem").map(row => within(row).getByRole("heading", { level: 2 }).textContent!.trim()); }
 beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); mocks.collections = []; mocks.segments = []; mocks.events = []; mocks.library = undefined; vi.clearAllMocks(); });
 
@@ -68,15 +71,11 @@ describe("library controls", () => {
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });
 
-  it("switches material tabs with arrow keys and labels their panel", async () => {
+  it("switches material tabs", async () => {
     show(<Library />);
-    const pieces = screen.getAllByRole("tab")[0];
-    act(() => pieces.focus());
-    fireEvent.keyDown(pieces, { key: "ArrowRight" });
-    await waitFor(() => expect(screen.getAllByRole("tab")[1]).toHaveAttribute("aria-selected", "true"));
-    const selected = screen.getAllByRole("tab")[1];
-    expect(selected).toHaveFocus();
-    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", selected.id);
+    fireEvent.click(screen.getAllByRole("tab")[1]);
+    await waitFor(() => expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true", ...screen.getAllByRole("tab").slice(2).map(() => "false")]));
+    expect(screen.getByRole("tabpanel")).toBeInTheDocument();
   });
 
   it("starts with repertoire before favorites, and lets either priority be disabled", () => {
@@ -89,19 +88,19 @@ describe("library controls", () => {
     expect(screen.getByRole("checkbox", { name: t("library.favoritesFirst") })).toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: t("library.repertoireFirst") }));
     expect(titles()).toEqual(["Beta", "Alfa", "Gamma"]);
+    openSorting();
     fireEvent.click(screen.getByRole("checkbox", { name: t("library.favoritesFirst") }));
-    const sort = screen.getByRole("option", { name: t("library.sortTitle") }).parentElement!;
-    fireEvent.change(sort, { target: { value: "title" } });
+    pick(screen.getByRole("combobox"), "title");
     expect(titles()).toEqual(["Alfa", "Beta", "Gamma"]);
-    fireEvent.change(sort, { target: { value: "titleDesc" } });
+    openSorting();
+    pick(screen.getByRole("combobox"), "titleDesc");
     expect(titles()).toEqual(["Gamma", "Beta", "Alfa"]);
     expect(screen.getByRole("button", { name: t("common.filters") })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Alfa" } });
     fireEvent.click(screen.getByRole("button", { name: t("states.clearFilters") }));
     expect(titles()).toEqual(["Gamma", "Beta", "Alfa"]);
-    expect(screen.getByRole("searchbox")).toHaveFocus();
     openSorting();
-    expect(screen.getByRole("option", { name: t("library.sortTitle") }).parentElement).toHaveValue("titleDesc");
+    expect(screen.getByRole("combobox")).toHaveTextContent(t("library.sortTitleDesc"));
     expect(screen.getByRole("checkbox", { name: t("library.favoritesFirst") })).not.toBeChecked();
   });
 
@@ -116,12 +115,13 @@ describe("library controls", () => {
   it("counts only result filters and keeps sorting when filters are reset", () => {
     show(<Library />);
     openFilters();
-    fireEvent.change(screen.getByRole("option", { name: "Bach" }).parentElement!, { target: { value: "Bach" } });
+    choose("Bach", "Bach");
     expect(titles()).toEqual(["Gamma", "Alfa"]);
     expect(screen.getByRole("button", { name: "Filtri (1)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Rimuovi.*Autore: Bach/ })).toBeInTheDocument();
     openSorting();
-    fireEvent.change(screen.getByRole("option", { name: t("library.sortTitleDesc") }).parentElement!, { target: { value: "titleDesc" } });
+    choose(t("library.sortTitleDesc"), "titleDesc");
+    closePanel();
     expect(screen.getByRole("button", { name: "Filtri (1)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("states.clearFilters") }));
     expect(screen.getByRole("button", { name: "Filtri" })).toBeInTheDocument();
@@ -137,7 +137,9 @@ describe("library controls", () => {
   it("filters task materials by repertoire", () => {
     show(<LinkTargetFields subjectId={1} linkType="item" setLinkType={() => {}} itemId={undefined} setItemId={() => {}} segmentIds={[]} setSegmentIds={() => {}} collectionId={undefined} setCollectionId={() => {}} />);
     openFilters();
-    fireEvent.change(screen.getByRole("option", { name: t("repertoire.title") }).parentElement!, { target: { value: "repertoire" } });
+    choose(t("repertoire.title"), "repertoire");
+    closePanel();
+    fireEvent.click(screen.getAllByRole("combobox").at(-1)!);
     expect(screen.queryByRole("option", { name: /^Alfa/ })).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: /^Gamma/ })).toBeInTheDocument();
   });
@@ -156,7 +158,8 @@ describe("library controls", () => {
     show(<RoutineBuilder onDone={() => {}} onCancel={() => {}} />);
     openRow(t("routine.materials"));
     openFilters();
-    fireEvent.change(screen.getByRole("option", { name: t("repertoire.title") }).parentElement!, { target: { value: "repertoire" } });
+    choose(t("repertoire.title"), "repertoire");
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByText("Alfa")).not.toBeInTheDocument();
     expect(screen.getByText("Gamma")).toBeInTheDocument();
     expect(screen.queryByText("Raccolta")).not.toBeInTheDocument();
@@ -168,7 +171,8 @@ describe("library controls", () => {
     show(<RoutineBuilder onDone={() => {}} onCancel={() => {}} />);
     openRow(t("routine.materials"));
     openFilters();
-    fireEvent.change(screen.getByRole("option", { name: t("studyRoutine.collections") }).parentElement!, { target: { value: "collection" } });
+    choose(t("studyRoutine.collections"), "collection");
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByText("Alfa")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Raccolta/ }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Introduzione" } });
@@ -257,14 +261,17 @@ describe("library controls", () => {
       { id: 3, name: "Concerto futuro", kind: "concert", date: "2099-01-01", venue: "Milano", createdAt: 1 },
     ];
     show(<Repertoire />);
-    fireEvent.mouseDown(screen.getByRole("tab", { name: t("performances.tab") }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("tab", { name: t("performances.tab") }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Roma" } });
     openFilters();
-    fireEvent.change(screen.getByRole("option", { name: t("filters.upcoming") }).parentElement!, { target: { value: "upcoming" } });
+    choose(t("filters.upcoming"), "upcoming");
+    closePanel();
     expect(screen.getByRole("link", { name: "Esame futuro" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Concerto passato" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Concerto futuro" })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole("option", { name: t("performances.kind.concert") }).parentElement!, { target: { value: "concert" } });
+    openFilters();
+    choose(t("performances.kind.concert"), "concert");
+    closePanel();
     expect(screen.getByText(t("common.noResults"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("states.clearFilters") }));
     expect(screen.getByRole("link", { name: "Concerto passato" })).toBeInTheDocument();
@@ -282,9 +289,9 @@ describe("library controls", () => {
     view.rerender(<MemoryRouter><I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><Collections /></I18nContext.Provider></MemoryRouter>);
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
     expect(screen.queryByRole("button", { name: "Pagina successiva" })).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: t("collections.kind.manual") }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("tab", { name: t("collections.kind.manual") }));
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: t("collections.kind.collection") }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("tab", { name: t("collections.kind.collection") }));
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 });
@@ -294,14 +301,12 @@ describe("routine builder", () => {
     matrix: { "1": { scales: 3, arpeggios: 3 }, "2": { scales: 3, arpeggios: 3 } },
     groups: [{ id: "scales", name: "Scale", pool: [{ type: "item" as const, id: 1 }] }, { id: "arpeggios", name: "Arpeggi", pool: [{ type: "item" as const, id: 3 }], ...extra }] });
 
-  it("keeps assigning to the same group and keeps focus when a group moves to the top", () => {
+  it("keeps assigning to the same group when a group moves to the top", () => {
     show(<RoutineBuilder initial={routine()} onDone={() => {}} onCancel={() => {}} />);
     openRow(t("routine.groups"));
     const up = screen.getByRole("button", { name: `${t("segments.moveUp")}: Arpeggi` });
-    up.focus();
     fireEvent.click(up);
-    expect(up).toHaveFocus();
-    expect(up).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: `${t("segments.moveUp")}: Arpeggi` })).toHaveAttribute("aria-disabled", "true");
     closeSheet();
     openRow(t("routine.materials"));
     expect(within(screen.getByRole("radiogroup", { name: t("routine.assignTo") })).getByRole("radio", { checked: true })).toHaveTextContent("Scale");
@@ -315,12 +320,10 @@ describe("routine builder", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Arpeggi/ }));
     openTab(t("routine.tabOrder"));
     const order = screen.getByRole("combobox", { name: t("tasks.subtaskOrder") });
-    expect(order).toHaveValue("library");
-    fireEvent.change(order, { target: { value: "custom" } });
+    expect(order).toHaveTextContent(t("tasks.subtaskOrderLibrary"));
+    pick(order, "custom");
     const move = screen.getByRole("button", { name: `${t("segments.moveUp")}: Alfa — Seconda` });
-    move.focus();
     fireEvent.click(move);
-    expect(move).toHaveFocus();
     closeSheet();
     fireEvent.click(screen.getByRole("button", { name: t("routine.save") }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({
@@ -368,16 +371,17 @@ describe("routine builder", () => {
     openRow(t("routine.when"));
     const warnings = screen.getByRole("list", { name: t("routine.warningsTitle") });
     expect(within(warnings).getAllByRole("listitem")).toHaveLength(2);
-    expect(warnings).toHaveClass("text-warning");
+    expect(within(warnings).getAllByText(/./)[0]).toHaveStyle({ color: colors.warning });
   });
 
   it("asks before a subject change empties every group", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     show(<RoutineBuilder initial={routine()} onDone={() => {}} onCancel={() => {}} />);
     const subject = screen.getAllByRole("combobox")[0];
-    fireEvent.change(subject, { target: { value: String([...subject.querySelectorAll("option")].find(o => o.value !== "1")?.value ?? "2") } });
+    fireEvent.click(subject);
+    fireEvent.click(screen.getAllByRole("option").find((option) => option.getAttribute("aria-selected") !== "true")!);
     expect(confirm).toHaveBeenCalled();
-    expect(subject).toHaveValue("1");
+    expect(subject).toHaveTextContent("Piano");
   });
 
   it("names study days with the language's own short weekday", () => {

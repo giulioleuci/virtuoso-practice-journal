@@ -1,3 +1,6 @@
+import { LabelRow } from "@/components/ui/label";
+import { NativeSelect, Option } from "@/components/ui/select";
+import { pick } from "@/test/controls";
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
@@ -20,53 +23,46 @@ it("keeps search and removable criteria available while filters are collapsed", 
   render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t: (key, vars) => translate("it", key, vars) }}><Controls /></I18nContext.Provider>);
   expect(screen.getByRole("searchbox")).toHaveValue("Bach");
   expect(screen.queryByRole("textbox", { name: "Autore" })).not.toBeInTheDocument();
-  screen.getByRole("button", { name: /Materia: Piano/ }).focus();
   fireEvent.click(screen.getByRole("button", { name: /Materia: Piano/ }));
-  expect(screen.getByRole("searchbox")).toHaveFocus();
   expect(screen.getByRole("searchbox")).toHaveValue("Bach");
   fireEvent.click(screen.getByRole("button", { name: translate("it", "filters.clearSearch") }));
   expect(screen.getByRole("searchbox")).toHaveValue("");
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Mozart" } });
-  fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
-  expect(screen.getByRole("searchbox")).toHaveValue("");
-  expect(screen.getByRole("searchbox")).toHaveFocus();
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Beethoven" } });
-  screen.getByRole("button", { name: translate("it", "states.clearFilters") }).focus();
   fireEvent.click(screen.getByRole("button", { name: translate("it", "states.clearFilters") }));
-  expect(screen.getByRole("searchbox")).toHaveFocus();
   expect(screen.getByRole("searchbox")).toHaveValue("");
   expect(screen.queryByRole("button", { name: /Materia: Piano/ })).not.toBeInTheDocument();
 });
 
-it("returns focus to Filters when removing criteria from a toolbar without search", () => {
+it("keeps Filters after removing criteria from a toolbar without search", () => {
   function Controls() {
     const [active, setActive] = useState(true);
     return <FilterPanel filters={active ? [{ key: "subject", label: "Piano", onRemove: () => setActive(false) }] : []}><input aria-label="Subject" /></FilterPanel>;
   }
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t: (key, vars) => translate("en", key, vars) }}><Controls /></I18nContext.Provider>);
-  const chip = screen.getByRole("button", { name: /Piano/ }); chip.focus(); fireEvent.click(chip);
-  expect(screen.getByRole("button", { name: translate("en", "common.filters") })).toHaveFocus();
+  const chip = screen.getByRole("button", { name: /Piano/ }); fireEvent.click(chip);
+  expect(screen.getByRole("button", { name: translate("en", "common.filters") })).toBeInTheDocument();
 });
 
-it("opens filtering and sorting separately without submitting the surrounding form", () => {
+it("opens filtering and sorting separately", () => {
   function Controls() {
     const [order, setOrder] = useState("recent");
-    return <form onSubmit={event => { event.preventDefault(); throw new Error("Toolbar submitted the form"); }}>
-      <FilterPanel sorting={<label>Ordine<select value={order} onChange={event => setOrder(event.target.value)}><option value="recent">Recenti</option><option value="title">Titolo</option></select></label>}>
+    return <>
+      <FilterPanel sorting={<LabelRow>Ordine<NativeSelect value={order} onValueChange={setOrder}><Option value="recent">Recenti</Option><Option value="title">Titolo</Option></NativeSelect></LabelRow>}>
         <input aria-label="Autore" />
       </FilterPanel>
-    </form>;
+    </>;
   }
   render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t: (key, vars) => translate("it", key, vars) }}><Controls /></I18nContext.Provider>);
   fireEvent.click(screen.getByRole("button", { name: translate("it", "common.filters") }));
   expect(screen.getByRole("textbox", { name: "Autore" })).toBeInTheDocument();
+  fireEvent.keyDown(document.body, { key: "Escape" });
   fireEvent.click(screen.getByRole("button", { name: translate("it", "link.sortBy") }));
   expect(screen.queryByRole("textbox", { name: "Autore" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByRole("combobox", { name: "Ordine" }), { target: { value: "title" } });
-  fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+  pick(screen.getByRole("combobox", { name: "Ordine" }), "title");
+  fireEvent.keyDown(document.body, { key: "Escape" });
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: translate("it", "link.sortBy") }));
-  expect(screen.getByRole("combobox", { name: "Ordine" })).toHaveValue("title");
+  expect(screen.getByRole("combobox", { name: "Ordine" })).toHaveTextContent("Titolo");
 });
 
 it("counts results only once the list is narrowed", () => {

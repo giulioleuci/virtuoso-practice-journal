@@ -27,7 +27,6 @@ beforeEach(async () => {
     createdAt: 1,
   });
   await db.techniques.add({ subjectId: pianoId, name: "Legato", createdAt: 1 });
-  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
@@ -57,7 +56,6 @@ describe("study subjects", () => {
   });
 
   it("opens one subject, reveals only the requested editor and returns to the list", async () => {
-    vi.spyOn(window, "scrollY", "get").mockReturnValue(420);
     show();
     fireEvent.click(await screen.findByRole("link", { name: /Pianoforte/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Pianoforte" })).toBeInTheDocument();
@@ -75,7 +73,6 @@ describe("study subjects", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: t("nav.studySetup") }));
     expect(await screen.findByRole("link", { name: /Armonia/ })).toBeInTheDocument();
-    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 420);
   });
 
   it("edits a technique inline, keeps its identity and retains the draft on write failure", async () => {

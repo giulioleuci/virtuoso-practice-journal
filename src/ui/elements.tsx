@@ -1,5 +1,5 @@
 /** The few pieces React Native leaves to the app: themed text, press feedback, grids, ruled lists and disclosures. */
-import { Children, createContext, Fragment, isValidElement, useContext, useState, type ReactNode, type Ref } from "react";
+import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { Pressable, StyleSheet, Text as NativeText, View, type GestureResponderEvent, type Insets, type PressableProps, type StyleProp, type TextProps as NativeTextProps, type TextStyle, type ViewProps, type ViewStyle } from "react-native";
 import { useIdRef } from "./focus";
 import { ChevronDown, ChevronRight } from "./icons";
@@ -8,9 +8,8 @@ import { colors, fonts, radius, sizes } from "./theme";
 /** What a control sets for the text and icons handed to it: React Native inherits text styles only inside a `<Text>`. */
 export const TextStyleCtx = createContext<{ style?: StyleProp<TextStyle>; iconSize?: number }>({});
 const InTextCtx = createContext(false);
-export const useInText = () => useContext(InTextCtx);
 
-export interface TextProps extends NativeTextProps { ref?: Ref<any>; "aria-level"?: number }
+export interface TextProps extends NativeTextProps { ref?: Ref<ComponentRef<typeof NativeText>>; "aria-level"?: number }
 
 export function Text({ style, children, id, ref, ...props }: TextProps) {
   const nested = useContext(InTextCtx);
@@ -25,7 +24,10 @@ export function Text({ style, children, id, ref, ...props }: TextProps) {
 
 const isWords = (node: ReactNode) => typeof node === "string" || typeof node === "number";
 const flatten = (children: ReactNode): ReactNode[] =>
-  Children.toArray(children).flatMap((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment ? flatten(child.props.children) : [child]);
+  Children.toArray(children).flatMap((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+    // Each fragment numbers its children from zero: keep them apart.
+    ? flatten(child.props.children).map((inner) => isValidElement(inner) ? cloneElement(inner, { key: `${child.key}${inner.key}` }) : inner)
+    : [child]);
 
 /** Children that may be plain words, which a native view cannot hold: words get a `<Text>`, elements pass through. `style` reaches every text inside, as it would be inherited on the web. */
 export function Slot({ children, style, numberOfLines }: { children?: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
@@ -49,7 +51,7 @@ export interface PressProps extends Omit<PressableProps, "style" | "children" | 
   iconSize?: number;
   hitSlop?: number | Insets;
   children?: ReactNode;
-  ref?: Ref<any>;
+  ref?: Ref<ComponentRef<typeof View>>;
   "aria-pressed"?: boolean;
   "aria-current"?: boolean | "page" | "step";
 }

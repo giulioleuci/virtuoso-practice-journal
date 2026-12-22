@@ -5,8 +5,8 @@
  */
 import Dexie from "dexie";
 
-export function asyncInZone(body: (...args: any[]) => Generator<unknown, unknown, unknown>) {
-  return function (this: unknown, ...args: unknown[]) {
+export function asyncInZone(body: (...args: never[]) => Generator<unknown, unknown, unknown>) {
+  return function (this: unknown, ...args: never[]) {
     const steps = body.apply(this, args);
     return new Dexie.Promise((resolve, reject) => {
       const step = (move: "next" | "throw", input?: unknown) => {

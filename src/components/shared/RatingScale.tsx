@@ -33,14 +33,14 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
     const n = i + 1;
     const filled = value !== undefined && n <= value;
     return (
-      <Press key={n} aria-pressed={value === n} aria-label={`${n} — ${text}`} onPress={() => onChange(n)}
+      <Press key={n} id={invalid && n === 1 ? "invalid-rating" : undefined} aria-pressed={value === n} aria-label={`${n} — ${text}`} onPress={() => onChange(n)}
         style={[styles.centered, compact ? styles.sized : styles.sized2]} textStyle={{ color: filled ? tone : colors.mutedForeground }}>
         <Icon size={compact ? 20 : 24} filled={filled} />
       </Press>
     );
   });
   if (compact) return (
-    <View id={invalid ? "invalid-rating" : undefined} role="group" aria-label={name} aria-invalid={invalid || undefined} style={styles.rowBetween}>
+    <View role="group" aria-label={name} aria-invalid={invalid || undefined} style={styles.rowBetween}>
       <Text style={styles.smallMedium}>{label}</Text>
       <View style={styles.row}>
         {buttons}

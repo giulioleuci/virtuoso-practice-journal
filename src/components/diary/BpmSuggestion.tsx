@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { Task } from "@/domain/entities/task";
@@ -60,9 +60,9 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
-  const previewRef = useRef<any>(null);
-  const reviewRef = useRef<any>(null);
-  const messageRef = useRef<any>(null);
+  const previewRef = useRef<ComponentRef<typeof View>>(null);
+  const reviewRef = useRef<ComponentRef<typeof View>>(null);
+  const messageRef = useRef<ComponentRef<typeof View>>(null);
   const source = view?.initial;
   const evaluation = view?.evaluation, suggestion = evaluation?.suggestion;
   const hasSuggestion = !!suggestion && !view?.released;

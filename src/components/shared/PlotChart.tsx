@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** About five whole-number ticks covering `lo`..`hi`. */
-export function ticks(lo: number, hi: number): number[] {
+function ticks(lo: number, hi: number): number[] {
   const raw = Math.max(1, (hi - lo) / 4), unit = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * unit).find((s) => s >= raw && Number.isInteger(s))!;
   const out: number[] = [];
@@ -27,7 +27,7 @@ export function ticks(lo: number, hi: number): number[] {
 }
 
 /** Monotone cubic through the points: smooth, never overshooting a value. */
-export function monotone(p: { x: number; y: number }[]): string {
+function monotone(p: { x: number; y: number }[]): string {
   if (p.length < 2) return "";
   const slope = p.slice(1).map((b, i) => (b.y - p[i].y) / (b.x - p[i].x || 1));
   const tangent = p.map((_, i) => {

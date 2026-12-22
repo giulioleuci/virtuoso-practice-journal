@@ -100,7 +100,7 @@ it("shows a suggestion from untracked routine sessions without requiring initial
   await act(async () => { await db.sessions.add({ ...sourceSession, id: 2, createdAt: 2 }); });
   await screen.findByText(new RegExp(`^${t("tempo.increase")}`));
   const review = await screen.findByRole("button", { name: t("tempo.review") });
-  expect(review.closest("details")).toHaveAttribute("open");
+  expect(screen.getByRole("button", { name: t("tempo.title") })).toHaveAttribute("aria-expanded", "true");
   expect(review.parentElement).toHaveTextContent(new RegExp(`${t("tempo.increase")}.*74`));
   expect(await db.tempoProgressions.count()).toBe(0);
   expect((await db.tasks.get(2))!.plan[0].bpm).toBe(100);

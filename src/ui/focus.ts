@@ -1,36 +1,41 @@
-import { useCallback, useContext, useEffect, useRef, type Ref } from "react";
-import { AccessibilityInfo, findNodeHandle } from "react-native";
+import { useContext, useEffect, useImperativeHandle, useRef, type Ref, type RefObject } from "react";
+import { AccessibilityInfo, Dimensions, findNodeHandle } from "react-native";
 import { LabelPressCtx } from "./context";
 
-type Focusable = { focus?: () => void };
-const registry = new Map<string, Focusable>();
+type Focusable = { focus?: () => void; compareDocumentPosition?: (other: unknown) => number; measureInWindow?: (done: (x: number, y: number, width: number, height: number) => void) => void };
+const registry = new Map<Focusable, string>();
 
-/** Moves keyboard and screen-reader focus to a field, button or message. */
+let page: { scrollTo: (y: number) => void; offset: () => number } | undefined;
+/** The app shell's scroller, which brings a focused node into view as a browser does. */
+export const setPageScroller = (scroller: typeof page) => { page = scroller; };
+
+/** Moves keyboard and screen-reader focus to a field, button or message, and scrolls the page to it. */
 export function focusNode(node: unknown): void {
   if (!node) return;
+  (node as Focusable).measureInWindow?.((_x, y, _width, height) => {
+    // Under the header or the floating bars counts as out of view.
+    if (page && (y < 80 || y + height > Dimensions.get("window").height - 160)) page.scrollTo(Math.max(0, page.offset() + y - 120));
+  });
   (node as Focusable).focus?.();
   const handle = findNodeHandle?.(node as never);
   if (typeof handle === "number") AccessibilityInfo.setAccessibilityFocus(handle);
 }
 
-/** `document.getElementById(id)?.focus()` for React Native. */
-export const focusById = (id: string) => focusNode(registry.get(id));
+/** `document.getElementById(id)?.focus()` for React Native: the first on the page when several share the id. */
+export const focusById = (id: string) =>
+  focusNode([...registry.keys()].filter((node) => registry.get(node) === id).sort((a, b) => a.compareDocumentPosition!(b) & 4 ? -1 : 1)[0]);
 
 /** Ref that also registers the node under `id`. */
-export function useIdRef<T>(id: string | undefined, forwarded: Ref<T> | undefined): (node: T | null) => void {
+export function useIdRef<T>(id: string | undefined, forwarded: Ref<T> | undefined): RefObject<T | null> {
   const current = useRef<T | null>(null);
+  useImperativeHandle(forwarded, () => current.current!, []);
   useEffect(() => {
     if (!id || !current.current) return;
     const node = current.current as Focusable;
-    registry.set(id, node);
-    return () => { if (registry.get(id) === node) registry.delete(id); };
+    registry.set(node, id);
+    return () => { registry.delete(node); };
   });
-  // Stable while `forwarded` is, so a callback ref that moves focus runs once, not on every render.
-  return useCallback((node: T | null) => {
-    current.current = node;
-    if (typeof forwarded === "function") forwarded(node);
-    else if (forwarded) forwarded.current = node;
-  }, [forwarded]);
+  return current;
 }
 
 const presses = new Map<string, () => void>();
@@ -38,9 +43,9 @@ const presses = new Map<string, () => void>();
 export const pressById = (id: string) => (presses.get(id) ?? (() => focusById(id)))();
 /** What a control does when its label is pressed. */
 export function useLabelPress(id: string | undefined, press: () => void) {
-  const label = useContext(LabelPressCtx);
+  const labelRef = useContext(LabelPressCtx);
   useEffect(() => {
-    if (label) label.current = press;
+    if (labelRef) labelRef.current = press;
     if (!id) return;
     presses.set(id, press);
     return () => { if (presses.get(id) === press) presses.delete(id); };

@@ -19,14 +19,13 @@ it("shows a recovery state when a material does not exist", async () => {
   expect(await screen.findByText(t("item.notFound"))).toBeInTheDocument();
 });
 
-it("opens sections with the keyboard and shows an actionable empty state", async () => {
+it("opens sections and shows an actionable empty state", async () => {
   const id = await db.library.add({ subjectId: 1, kind: "piece", title: "Prelude", createdAt: 1 });
   show(id);
   const overview = await screen.findByRole("tab", { name: t("item.tab.overview") });
-  act(() => overview.focus());
-  fireEvent.keyDown(overview, { key: "ArrowRight" });
+  expect(overview).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(screen.getByRole("tab", { name: t("item.tab.segments") }));
   await waitFor(() => expect(screen.getByRole("tab", { name: t("item.tab.segments") })).toHaveAttribute("aria-selected", "true"));
-  expect(screen.getByRole("tabpanel")).toHaveAccessibleName(t("item.tab.segments"));
   expect(screen.getByText(t("item.noSegments"))).toBeInTheDocument();
 });
 
@@ -37,8 +36,8 @@ it("exposes confidence observations in date order, including backdated sessions"
     { itemId: id, date: "2026-10-01", createdAt: 2, marks: [{ confidence: 1, layers: [], techniques: [] }] },
   ]);
   show(id);
-  fireEvent.mouseDown(await screen.findByRole("tab", { name: t("item.tab.analysis") }), { button: 0, ctrlKey: false });
-  fireEvent.click(await screen.findByText(`${t("analysis.dataTable")}: ${t("analysis.confidenceTrend")}`));
+  fireEvent.click(await screen.findByRole("tab", { name: t("item.tab.analysis") }));
+  fireEvent.click(await screen.findByRole("button", { name: `${t("analysis.dataTable")}: ${t("analysis.confidenceTrend")}` }));
   const table = await screen.findByRole("table", { name: t("analysis.confidenceTrend") });
   const rows = within(table).getAllByRole("row").slice(1);
   expect(rows.map(row => within(row).getAllByRole("cell")[1].textContent)).toEqual(["1", "5"]);

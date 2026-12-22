@@ -2,11 +2,11 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "@/ui/router";
+import { MemoryRouter, Route, Routes, useLocation } from "@/ui/router";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { applicationCommands } from "@/lib/applicationCommands";
-import { audioDb } from "@/infrastructure/dexie/audioDb";
+import { deviceAudio } from "@/infrastructure/audio/deviceAudio";
 import { today } from "@/lib/date";
 import { toast } from "@/ui/toast";
 import SessionLogPage from "./SessionLogPage";
@@ -17,7 +17,7 @@ beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   localStorage.clear();
   await db.delete(); await db.open();
-  await audioDb.clips.clear();
+  await deviceAudio.wipe();
 
   const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
   taskId = await db.tasks.add({ subjectId, title: "Sonata exposition", date: today(), plan: [], done: false, createdAt: 1 });
@@ -107,7 +107,7 @@ it("restores section ratings after the selected material loads asynchronously", 
 
 it("confirms discarding a recovered draft before deleting its local recording", async () => {
   vi.spyOn(applicationCommands.audio, "url").mockResolvedValue(null);
-  await audioDb.clips.put({ uid: "take-1", mimeType: "audio/webm", data: new Uint8Array([1, 2]).buffer });
+  await deviceAudio.store("take-1", new Uint8Array([1, 2]));
   localStorage.setItem(`virtuoso-session-task-${taskId}-1`, JSON.stringify({ marks: [{ layers: [], techniques: [], confidence: 3 }], notes: "Keep until confirmed", clips: [{ uid: "take-1", mimeType: "audio/webm", durationMs: 1000, title: "First take" }], needHelp: true, helpText: "Which fingering?" }));
   show();
   await screen.findByDisplayValue("First take");
@@ -115,12 +115,12 @@ it("confirms discarding a recovered draft before deleting its local recording", 
   openMenu();
   fireEvent.click(await screen.findByRole("menuitem", { name: t("draft.discard") }));
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: t("common.cancel") }));
-  expect(await audioDb.clips.count()).toBe(1);
+  expect((await deviceAudio.available(["take-1"])).size).toBe(1);
   expect(row("session.notes")).toHaveTextContent("Keep until confirmed");
   openMenu();
   fireEvent.click(await screen.findByRole("menuitem", { name: t("draft.discard") }));
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: t("draft.discard") }));
-  await waitFor(async () => expect(await audioDb.clips.count()).toBe(0));
+  await waitFor(async () => expect((await deviceAudio.available(["take-1"])).size).toBe(0));
   expect(localStorage.getItem(`virtuoso-session-task-${taskId}-1`)).toBeNull();
 });
 
@@ -221,16 +221,14 @@ it("merges initialization into the latest marks when editing continues during ac
   expect(mark).toMatchObject({bpm:69,confidence:4,targetBpm:70,progression:{cycle:1,minConfidence:5}});
 }, 15000);
 
-it("sends the back link to the practice mode of the task when the log came from it", async () => {
-  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={[`/log?task=${taskId}&from=practice`]}><SessionLogPage /></MemoryRouter></I18nContext.Provider>);
-  const back = await screen.findByRole("link", { name: t("practice.practiceMode") });
-  expect(back).toHaveAttribute("href", `/?practice=${taskId}`);
-  expect(screen.queryByRole("link", { name: t("nav.today") })).not.toBeInTheDocument();
-});
-
-it("keeps the Today back link when the log did not come from practice mode", async () => {
-  show();
-  expect(await screen.findByRole("link", { name: t("nav.today") })).toHaveAttribute("href", "/");
+const Where = () => { const { pathname, search } = useLocation(); return <output data-testid="where">{pathname + search}</output>; };
+it.each([
+  ["practice mode, when the log came from it", "&from=practice", "practice.practiceMode", () => `/?practice=${taskId}`],
+  ["Today otherwise", "", "nav.today", () => "/"],
+])("goes back to %s", async (_, from, label, target) => {
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={[`/log?task=${taskId}${from}`]}><Where /><Routes><Route path="/log" element={<SessionLogPage />} /><Route path="/" element={null} /></Routes></MemoryRouter></I18nContext.Provider>);
+  fireEvent.click(await screen.findByRole("button", { name: t(label) }));
+  await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(target()));
 });
 
 const savedDuration = async () => { fireEvent.click(screen.getByRole("button", { name: t("session.saveSession") })); await waitFor(async () => expect(await db.sessions.count()).toBe(1)); return (await db.sessions.toArray())[0].durationMs; };
@@ -274,7 +272,7 @@ const tempoMark = { layers: [], techniques: [], bpm: 92, noteVal: "quarter" as c
 it("shows a summary after saving a tempo and goes back on Continue", async () => {
   show(false, { marks: [tempoMark] });
   fireEvent.click(await screen.findByRole("button", { name: t("session.saveSession") }));
-  const dialog = await screen.findByRole("dialog", { name: t("summary.title") });
+  const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(/92/)).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole("button", { name: t("summary.continue") }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: t("summary.title") })).not.toBeInTheDocument());

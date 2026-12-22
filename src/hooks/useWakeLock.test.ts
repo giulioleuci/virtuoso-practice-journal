@@ -1,22 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import { useWakeLock } from "./useWakeLock";
 
-describe("useWakeLock", () => {
-  it("takes a new lock when the page returns after the browser released it", async () => {
-    const sentinels: { released: boolean; release: () => Promise<void> }[] = [];
-    const request = vi.fn(async () => {
-      const sentinel = { released: false, release: async () => { sentinel.released = true; } };
-      sentinels.push(sentinel);
-      return sentinel;
-    });
-    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+const lock = vi.hoisted(() => ({ activateKeepAwakeAsync: vi.fn(async (_tag: string) => {}), deactivateKeepAwake: vi.fn(async (_tag: string) => {}) }));
+vi.mock("expo-keep-awake", () => lock);
 
-    renderHook(() => useWakeLock(true));
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-
-    sentinels[0].released = true; // the browser drops the lock while the page is hidden
-    document.dispatchEvent(new Event("visibilitychange"));
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
-  });
+it("holds the screen awake only while enabled, and releases its own lock", () => {
+  const { rerender, unmount } = renderHook(({ on }) => useWakeLock(on), { initialProps: { on: false } });
+  expect(lock.activateKeepAwakeAsync).not.toHaveBeenCalled();
+  rerender({ on: true });
+  const [tag] = lock.activateKeepAwakeAsync.mock.calls[0];
+  rerender({ on: false });
+  expect(lock.deactivateKeepAwake).toHaveBeenCalledExactlyOnceWith(tag);
+  rerender({ on: true });
+  unmount();
+  expect(lock.deactivateKeepAwake).toHaveBeenCalledTimes(2);
 });

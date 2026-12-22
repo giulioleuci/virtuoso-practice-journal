@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-imports -- Weekly report integration exercises real reads. */
+import { pickDate } from "@/test/controls";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -7,8 +8,8 @@ import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import PrintSummary from "./PrintSummary";
 
-const platform = vi.hoisted(() => ({ android: false, printHtml: vi.fn(() => Promise.resolve()) }));
-vi.mock("@capacitor/core", () => ({ Capacitor: { getPlatform: () => (platform.android ? "android" : "web"), isNativePlatform: () => platform.android }, registerPlugin: () => ({ printHtml: platform.printHtml }) }));
+const print = vi.hoisted(() => vi.fn(async (_: { html: string }) => {}));
+vi.mock("expo-print", async (original) => ({ ...(await original<object>()), printAsync: print }));
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
 beforeEach(async () => {
@@ -61,20 +62,22 @@ it("never widens the period: a lesson before it is ignored, a custom range is ho
   show();
   expect(await screen.findByText(t("history.sessions", { count: 1 }))).toBeInTheDocument();
   expect(screen.getByText("1 / 7")).toBeInTheDocument();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: t("print.range.month") }));
+  fireEvent.click(screen.getByRole("tab", { name: t("print.range.month") }));
   expect(await screen.findByText(t("history.sessions", { count: 2 }))).toBeInTheDocument();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: t("print.range.custom") }));
-  fireEvent.change(await screen.findByLabelText(t("common.from")), { target: { value: "2026-10-04" } });
-  fireEvent.change(screen.getByLabelText(t("common.to")), { target: { value: "2026-10-06" } });
+  fireEvent.click(screen.getByRole("tab", { name: t("print.range.custom") }));
+  pickDate(await screen.findByLabelText(t("common.from")), "2026-10-04");
+  pickDate(screen.getByLabelText(t("common.to")), "2026-10-06");
   expect(await screen.findByText(t("history.sessions", { count: 1 }))).toBeInTheDocument();
   expect(screen.getByText("1 / 3")).toBeInTheDocument();
 });
 
-it("prints through the native plugin on Android and window.print elsewhere", async () => {
-  const print = vi.fn(); vi.stubGlobal("print", print);
-  show(); const button = await screen.findByRole("button", { name: t("print.print") });
-  fireEvent.click(button); expect(print).toHaveBeenCalledTimes(1); expect(platform.printHtml).not.toHaveBeenCalled();
-  platform.android = true; fireEvent.click(button);
-  expect(platform.printHtml).toHaveBeenCalledWith({ html: expect.stringContaining("print-summary"), name: t("print.title") }); expect(print).toHaveBeenCalledTimes(1);
-  platform.android = false; vi.unstubAllGlobals();
+it("prints the summary through the system, with the notes as plain text", async () => {
+  const subjectId = await db.subjects.add({ name: "Piano", type: "instrument", createdAt: 1 });
+  await db.sessions.add({ subjectId, date: "2026-10-18", notes: "Louder <b>left hand</b>", marks: [], createdAt: 1 });
+  show();
+  await screen.findByText(/Louder/);
+  fireEvent.click(screen.getByRole("button", { name: t("print.print") }));
+  const [{ html }] = print.mock.calls[0];
+  expect(html).toContain(`<h1>${t("print.title")}</h1>`);
+  expect(html).toContain("Louder &lt;b&gt;left hand&lt;/b&gt;");
 });

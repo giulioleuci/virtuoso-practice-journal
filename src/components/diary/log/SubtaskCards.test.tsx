@@ -15,10 +15,10 @@ function Harness({ initial, secs = sections, theory = false }: { initial: Segmen
   const [marks, setMarks] = useState(initial);
   return <I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}>
     <SubtaskCards marks={marks} onChange={setMarks} sections={secs} seed={(id) => entry(id, { targetBpm: 80, targetNoteVal: "quarter" })} layerOptions={[]} techniqueOptions={[]} isTheory={theory} />
-    <output>{JSON.stringify(marks)}</output>
+    <output data-testid="marks">{JSON.stringify(marks)}</output>
   </I18nContext.Provider>;
 }
-const state = () => JSON.parse(screen.getByRole("status", { hidden: true }).textContent!) as SegmentMark[];
+const state = () => JSON.parse(screen.getByTestId("marks").textContent!) as SegmentMark[];
 const studied = (label: string) => screen.getByRole("switch", { name: `${label}: ${t("rating.studied")}` });
 
 it("counts studied subtasks and seeds a newly studied one from the plan", () => {
@@ -87,6 +87,7 @@ it("asks with or without methods only once methods are selected, with no default
 it("lists the methods as checkboxes in an accordion headed by their count, several at once", () => {
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><Harness2 /></I18nContext.Provider>);
   const card = within(screen.getByRole("region", { name: "Bars 1-8" }));
+  fireEvent.click(card.getByRole("button", { name: new RegExp(`^${t("methods.title")}`) }));
   fireEvent.click(card.getByRole("checkbox", { name: "Dotted" }));
   fireEvent.click(card.getByRole("checkbox", { name: "Hands apart" }));
   expect(state()[0].methods).toEqual(["Dotted", "Hands apart"]);
@@ -101,6 +102,6 @@ function Harness2() {
   const [marks, setMarks] = useState([entry(1)]);
   return <>
     <SubtaskCards marks={marks} onChange={setMarks} sections={sections} layerOptions={[]} techniqueOptions={[]} modifiers={["Dotted", "Hands apart"]} isTheory={false} />
-    <output>{JSON.stringify(marks)}</output>
+    <output data-testid="marks">{JSON.stringify(marks)}</output>
   </>;
 }

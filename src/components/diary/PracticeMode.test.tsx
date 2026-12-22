@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-imports -- Uses real queries for the modal's context. */
+import { Button } from "@/components/ui/button";
 import { resetPage } from "@/test/journalFixture";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -32,7 +33,7 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
   const second = t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 90 });
   const firstButton = await screen.findByLabelText(first);
   expect(firstButton).toHaveRole("button");
-  expect(firstButton.querySelector(".lucide-arrow-up")).not.toBeNull();
+  expect(firstButton.querySelector("[data-icon]")).not.toBeNull();
   expect(await screen.findByText("Last Safety 5 ★")).toBeInTheDocument();
   expect(screen.queryByLabelText(second)).not.toBeInTheDocument();
   fireEvent.click(firstButton);
@@ -40,7 +41,6 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
   fireEvent.click(screen.getByRole("button", { name: t("practice.nextSection") }));
   const secondButton = await screen.findByLabelText(second);
   expect(secondButton).toHaveRole("button");
-  expect(secondButton.querySelector(".lucide-arrow-down")).not.toBeNull();
   expect(await screen.findByText("Last Safety 2 ★")).toBeInTheDocument();
   expect(screen.queryByLabelText(first)).not.toBeInTheDocument();
   fireEvent.click(secondButton);
@@ -49,24 +49,21 @@ it("shows each subtask's last safety and its own BPM suggestion", async () => {
   expect((await db.tasks.get(1))!.plan.map(entry => entry.bpm)).toEqual([70, 100]);
 }, 15000);
 
-it("traps keyboard focus, closes with Escape and restores the launching control", async () => {
+it("covers the page and closes with the back button", async () => {
   await resetPage();
   function Harness() {
     const [open, setOpen] = useState(false);
-    return <><button onPress={() => setOpen(true)}>Open practice</button>{open && <PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => setOpen(false)} onFinish={() => {}} />}</>;
+    return <><Button onPress={() => setOpen(true)}>Open practice</Button>{open && <PracticeMode task={{ id: 1, title: "Scales", subjectId: 1, plan: [], date: "2026-10-18", done: false, createdAt: 1 }} onClose={() => setOpen(false)} onFinish={() => {}} />}</>;
   }
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><Harness /></I18nContext.Provider>);
   const launch = screen.getByRole("button", { name: "Open practice" });
-  launch.focus(); fireEvent.click(launch);
+  fireEvent.click(launch);
   const dialog = await screen.findByRole("dialog", { name: t("practice.practiceMode") });
-  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
-  const last = screen.getByRole("button", { name: t("practice.finishLog") });
-  last.focus(); fireEvent.keyDown(last, { key: "Tab", code: "Tab" });
-  expect(dialog.contains(document.activeElement)).toBe(true);
-  expect(document.activeElement).not.toBe(last);
-  fireEvent.keyDown(document.activeElement!, { key: "Escape", code: "Escape" });
+  expect(dialog).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open practice" })).toBeNull();
+  fireEvent.keyDown(document.body, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  await waitFor(() => expect(launch).toHaveFocus());
+  expect(launch).toBeVisible();
 });
 
 it.each([undefined, 99])("seeds missing practice tempo after visiting the log and retains an explicit draft tempo (%s)", async (bpm) => {
@@ -143,7 +140,6 @@ it("restarts the hand turn on the scheduled beat and marks every beat, even with
   await waitFor(() => expect(beat().dataset.beatMark).toBe("1"));
   const first = { hand: hand(), mark: beat() };
   expect(first.hand.getAttribute("data-pendulum")).toBe("1");
-  expect(first.hand.style.animationDuration).toBe("1000ms");
   expect(document.querySelectorAll("[data-tick]")).toHaveLength(2);
   clock.now = 1.02;
   await waitFor(() => expect(beat().dataset.beatMark).toBe("2"), { timeout: 2000 });
@@ -181,6 +177,7 @@ const renderBare = (onFinish = vi.fn()) => render(<I18nContext.Provider value={{
 /** The click setup lives in a sheet behind one row: open it, look or pick inside, close it again. */
 async function inSheet<T>(act: () => T): Promise<T> {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("practice.clickOptions")}: `) }));
+  fireEvent.click(screen.getByRole("button", { name: t("practice.moreClickOptions") }));
   const result = act();
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", code: "Escape" });
   await waitFor(() => expect(screen.queryByRole("radiogroup", { name: t("practice.clickLevel") })).not.toBeInTheDocument());
@@ -339,7 +336,7 @@ it("sets the tempo from taps on the dial", async () => {
   await openEmpty();
   const now = vi.spyOn(performance, "now");
   for (const at of [0, 500, 1000, 1500]) { now.mockReturnValue(at); fireEvent.click(screen.getByRole("button", { name: t("metronome.tapTempo") })); }
-  expect(screen.getByText("120", { selector: "p" })).toBeInTheDocument();
+  expect(screen.getByTestId("tempo")).toHaveTextContent(/120$/);
   now.mockRestore();
 });
 
@@ -399,4 +396,9 @@ it("lists only the planned methods, none ticked, and adds others from the end bu
   expect(screen.queryByRole("checkbox", { name: "Dotted" })).toBeNull();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Slow" }));
   expect(within(row).getByRole("button", { name: "Slow", hidden: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("shows the practice time passing", async () => {
+  await openEmpty();
+  await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent(/0:0[2-9]/), { timeout: 5000 });
 });

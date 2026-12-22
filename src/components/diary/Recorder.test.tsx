@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -31,7 +32,7 @@ it("keeps a take linked to the section where recording began", async () => {
   function Form() {
     const [segmentId, setSegmentId] = useState(1);
     const { update } = useSessionDraft("section", { marks: [], clips: [], notes: "", needHelp: false, helpText: "" });
-    return <><button onPress={() => setSegmentId(2)}>Next section</button><Recorder sections={[]} compact segmentId={segmentId} onClip={(clip) => update({ clips: [clip] })} /></>;
+    return <><Button onPress={() => setSegmentId(2)}>Next section</Button><Recorder sections={[]} compact segmentId={segmentId} onClip={(clip) => update({ clips: [clip] })} /></>;
   }
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><Form /></I18nContext.Provider>);
   fireEvent.click(screen.getByRole("button", { name: t("audio.record") }));

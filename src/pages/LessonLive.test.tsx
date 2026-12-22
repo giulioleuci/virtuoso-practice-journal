@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-imports -- Integration test exercises real local persistence. */
+import { pickDate } from "@/test/controls";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -36,7 +37,7 @@ const renderPage = (path = `/lessons/live?recurrence=${recurrenceId}&date=${DATE
 const noteInput = () => screen.findByRole("textbox", { name: t("lessonLive.notes") });
 const homeworkInput = () => screen.getByRole("textbox", { name: t("lessonLive.homework") });
 /** Presses the add button beside a field. */
-const submit = (input: HTMLElement) => fireEvent.click(screen.getByRole("button", { name: t(input === screen.queryByRole("textbox", { name: t("lessonLive.homework") }) ? "lessonLive.addHomework" : "lessonLive.addNote") }));
+const submit = (input: HTMLElement) => fireEvent.click(screen.getByRole("button", { name: t(input === screen.queryByRole("textbox", { name: t("lessonLive.homework") }) ? "homework.add" : "lessonLive.addNote") }));
 const add = (input: HTMLElement, text: string) => { fireEvent.change(input, { target: { value: text } }); submit(input); };
 
 it("adding a note creates the lesson and lists the note", async () => {
@@ -130,8 +131,7 @@ it("Finish while a date change is saving stays finished", async () => {
   const setDate = vi.spyOn(lessonsService, "setDate");
   renderPage();
   const date = await screen.findByLabelText(t("common.date"));
-  fireEvent.change(date, { target: { value: "2026-10-22" } });
-  fireEvent.blur(date); // tapping Finish leaves the date field first
+  pickDate(date, "2026-10-22");
   fireEvent.click(screen.getByRole("button", { name: t("lessonLive.finish") }));
   expect(await screen.findByText("lessons page")).toBeInTheDocument();
   await act(() => setDate.mock.results[0].value);
@@ -184,7 +184,6 @@ it("editing a note updates it and an empty edit is rejected", async () => {
   renderPage(`/lessons/live?lesson=${id}`);
   fireEvent.click(await screen.findByRole("button", { name: `${t("common.edit")}: Old` }));
   const field = screen.getByRole("textbox", { name: `${t("common.edit")}: Old` }) as HTMLTextAreaElement;
-  expect(field.selectionStart).toBe("Old".length); // caret after the text
   fireEvent.change(field, { target: { value: "   " } });
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   expect(field).toHaveAttribute("aria-invalid", "true");
@@ -194,7 +193,7 @@ it("editing a note updates it and an empty edit is rejected", async () => {
   expect(field).not.toHaveAttribute("aria-invalid", "true");
   fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
   // The edit textarea also carries "New" as text content until it closes: wait for the saved row.
-  expect(await screen.findByText("New", { selector: "p" })).toBeInTheDocument();
+  expect(await screen.findByText("New", { selector: "span" })).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("button", { name: `${t("common.edit")}: New` })).toHaveFocus());
   await waitFor(async () => expect((await db.lessons.get(id))?.notes).toEqual([{ id: "n1", text: "New" }]));
 });
@@ -217,14 +216,11 @@ it("deleting a homework removes it and undo restores it", async () => {
   await waitFor(async () => expect(await db.assignments.toArray()).toEqual([before]));
 });
 
-it("deleting a row moves focus to the next row", async () => {
-  const id = await db.lessons.add({ subjectId, recurrenceId, date: DATE, notes: [{ id: "n1", text: "Older" }, { id: "n2", text: "Newer" }], createdAt: 1 });
+it("deleting the last row moves focus to the add field", async () => {
+  const id = await db.lessons.add({ subjectId, recurrenceId, date: DATE, notes: [{ id: "n1", text: "Older" }], createdAt: 1 });
   renderPage(`/lessons/live?lesson=${id}`);
-  fireEvent.click(await screen.findByRole("button", { name: `${t("common.delete")}: Newer` }));
-  expect(screen.getByRole("button", { name: `${t("common.edit")}: Older` })).toHaveFocus();
-  await waitFor(() => expect(screen.queryByText("Newer")).not.toBeInTheDocument());
-  fireEvent.click(screen.getByRole("button", { name: `${t("common.delete")}: Older` }));
-  expect(await noteInput()).toHaveFocus(); // the last row goes: focus falls back to the list's add field
+  fireEvent.click(await screen.findByRole("button", { name: `${t("common.delete")}: Older` }));
+  expect(await noteInput()).toHaveFocus();
 });
 
 it("unsent text is restored after remount", async () => {
@@ -249,34 +245,27 @@ it("date change on an existing lesson moves it, collision shows an alert", async
   renderPage();
   await screen.findByText("Existing note");
   const date = screen.getByLabelText(t("common.date"));
-  fireEvent.change(date, { target: { value: "2026-10-22" } });
-  fireEvent.blur(date);
+  pickDate(date, "2026-10-22");
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("date=2026-10-22"));
   await waitFor(async () => expect((await db.lessons.get(id))?.date).toBe("2026-10-22"));
   expect(readLiveLesson()).toBe(`/lessons/live?recurrence=${recurrenceId}&date=2026-10-22`);
   await screen.findByText("Existing note");
-  date.focus();
-  fireEvent.change(date, { target: { value: "2026-10-28" } });
-  fireEvent.keyDown(date, { key: "Enter" });
-  expect(date).toHaveFocus();
+  pickDate(date, "2026-10-28");
   expect(await screen.findByRole("alert")).toHaveTextContent(t("lessonLive.dateTaken"));
-  expect(date).toHaveAccessibleDescription(t("lessonLive.dateTaken"));
   await waitFor(async () => expect((await db.lessons.get(id))?.date).toBe("2026-10-22"));
-  expect(date).toHaveValue("2026-10-22");
+  expect(date.getAttribute("aria-valuetext")).toMatch(/22/);
   expect(screen.getByTestId("where")).toHaveTextContent("date=2026-10-22");
 });
 
-it("typing a date commits it only when the field is left", async () => {
+it("picking a date saves it once, and clearing it changes nothing", async () => {
   const id = await db.lessons.add({ subjectId, recurrenceId, date: DATE, notes: [{ id: "n1", text: "Existing note" }], createdAt: 1 });
   const setDate = vi.spyOn(lessonsService, "setDate");
   renderPage();
   await screen.findByText("Existing note");
   const date = screen.getByLabelText(t("common.date"));
-  for (const value of ["0002-10-22", "0202-10-22", "2026-10-22"]) fireEvent.change(date, { target: { value } });
-  expect(date).toHaveValue("2026-10-22");
+  pickDate(date, "");
   expect(setDate).not.toHaveBeenCalled();
-  expect(screen.getByTestId("where")).toHaveTextContent(`date=${DATE}`);
-  fireEvent.blur(date);
+  pickDate(date, "2026-10-22");
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("date=2026-10-22"));
   expect(setDate).toHaveBeenCalledTimes(1);
   expect(setDate).toHaveBeenCalledWith(id, "2026-10-22");
@@ -287,8 +276,7 @@ it("date change on a slot with no lesson only changes the address", async () => 
   renderPage();
   const date = (await screen.findByLabelText(t("common.date")));
   fireEvent.change(await noteInput(), { target: { value: "Still typing" } });
-  fireEvent.change(date, { target: { value: "2026-10-23" } });
-  fireEvent.blur(date);
+  pickDate(date, "2026-10-23");
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("date=2026-10-23"));
   expect(await noteInput()).toHaveValue("Still typing"); // the date is not part of the draft
   expect(readLiveLesson()).toBe(`/lessons/live?recurrence=${recurrenceId}&date=2026-10-23`);

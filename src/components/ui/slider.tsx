@@ -19,7 +19,7 @@ export function Slider({ value: [value], min = 0, max = 100, step = 1, disabled,
       onAccessibilityAction={(event: AccessibilityActionEvent) => set(value + (event.nativeEvent.actionName === "increment" ? 1 : -1) * Math.max(step, (max - min) / 100))}
       onLayout={(event) => { width.current = event.nativeEvent.layout.width; }}
       onStartShouldSetResponder={() => !disabled} onMoveShouldSetResponder={() => !disabled} onResponderGrant={follow} onResponderMove={follow}
-      hitSlop={14} style={[styles.root, disabled && styles.disabled, style]}>
+      style={[styles.root, disabled && styles.disabled, style]}>
       <View pointerEvents="none" style={styles.track}><View style={[styles.range, { width: `${share * 100}%` }]} /></View>
       <View pointerEvents="none" style={styles.rail}><View style={[styles.thumb, { left: `${share * 100}%` }]} /></View>
     </View>
@@ -29,10 +29,11 @@ export function Slider({ value: [value], min = 0, max = 100, step = 1, disabled,
 const THUMB = 20;
 
 const styles = StyleSheet.create({
-  root: { width: "100%", height: THUMB, justifyContent: "center" },
+  // As tall as the track for the layout around it, but with room for a finger.
+  root: { width: "100%", height: 32, marginVertical: -12, justifyContent: "center" },
   disabled: { opacity: 0.5 },
   track: { height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: colors.secondary },
   range: { height: "100%", backgroundColor: colors.primary },
-  rail: { position: "absolute", top: 0, bottom: 0, left: 0, right: THUMB },
+  rail: { position: "absolute", top: 6, bottom: 6, left: 0, right: THUMB },
   thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.background },
 });

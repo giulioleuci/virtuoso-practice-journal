@@ -10,7 +10,7 @@ interface Destination { to: To; replace?: boolean; state?: unknown }
 const hrefOf = (to: To) => typeof to === "string" ? to : `${to.pathname ?? ""}${to.search ?? ""}`;
 
 /** `href` is read by the tests; a native view ignores it. */
-export function useLink({ to, replace, state }: Destination, onPress?: ((event: GestureResponderEvent) => void) | null) {
+function useLink({ to, replace, state }: Destination, onPress?: ((event: GestureResponderEvent) => void) | null) {
   const navigate = useNavigate();
   return { role: "link" as const, href: hrefOf(to), onPress: (event: GestureResponderEvent) => { onPress?.(event); void navigate(to, { replace, state }); } };
 }

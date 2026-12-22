@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 25
+          java-version: 21
       - name: Debug keystore (same key as local installs, or updates are refused)
         env:
           KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
@@ -30,15 +30,11 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
       - run: echo "BUILD=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: npm run build
+      - run: npx expo prebuild -p android --no-install
         env:
           BUILD_NUMBER: ${{ env.BUILD }}
-      - run: npx cap sync android
       - name: Build APK
         working-directory: android
-        env:
-          VERSION_CODE: ${{ env.BUILD }}
-          VERSION_NAME: ${{ github.ref_name }}
         run: ./gradlew assembleRelease
       - name: Publish release
         env:

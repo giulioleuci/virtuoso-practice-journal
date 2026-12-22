@@ -65,7 +65,7 @@ export default function Metronome() {
           <BeatDots on={on} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={config.accents} onAccents={(accents) => configure({ accents })} polyBeats={config.polyBeats} />
         </View>
 
-        <Text style={[styles.numeric, { fontSize: digits, lineHeight: digits }]} aria-live="off">{count > 0 ? <Text aria-hidden style={styles.muted}>{count}</Text> : bpm}</Text>
+        <Text testID="tempo" style={[styles.numeric, { fontSize: digits, lineHeight: digits }]} aria-live="off">{count > 0 ? <Text aria-hidden style={styles.muted}>{count}</Text> : bpm}</Text>
 
         <Grid columns={5} gap={8}>
           {[-5, -1, 0, 1, 5].map((d) => d === 0

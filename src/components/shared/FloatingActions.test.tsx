@@ -1,38 +1,43 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { device } from "@/test/native/react-native";
+import { afterEach, expect, it, vi } from "vitest";
+import { Button } from "@/components/ui/button";
 import { MemoryRouter, Outlet, Route, Routes } from "@/ui/router";
-import { describe, expect, it } from "vitest";
 import { FloatingActions } from "./FloatingActions";
 
-const bar = (navHidden: boolean) => (
-  <MemoryRouter>
-    <Routes>
-      <Route element={<Outlet context={{ navHidden }} />}>
-        <Route index element={<FloatingActions><button type="submit">Save</button></FloatingActions>} />
-      </Route>
-    </Routes>
-  </MemoryRouter>
-);
+vi.mock("react-native-safe-area-context", async (original) => ({ ...(await original<object>()), useSafeAreaInsets: () => ({ top: 30, right: 0, bottom: 24, left: 0 }) }));
+const width = window.innerWidth;
+afterEach(() => { window.innerWidth = width; });
 
-describe("FloatingActions", () => {
-  it("floats above the bottom navigation and the Android system bar while the navigation shows", () => {
-    render(bar(false));
-    const el = screen.getByRole("button", { name: "Save" }).parentElement!;
-    expect(el.className).toMatch(/fixed/);
-    expect(el.style.getPropertyValue("--bar-bottom")).toBe("calc(12px + var(--navigation-height, 72px) + env(safe-area-inset-bottom))");
-  });
+const show = (navHeight?: number, props = {}) => {
+  const bar = <FloatingActions role="toolbar" aria-label="Bar" {...props}><Button>Save</Button></FloatingActions>;
+  render(<MemoryRouter><Routes>{navHeight === undefined ? <Route index element={bar} /> : <Route element={<Outlet context={{ navHeight }} />}><Route index element={bar} /></Route>}</Routes></MemoryRouter>);
+  return screen.getByRole("toolbar", { name: "Bar" });
+};
 
-  it("drops to the system bar when the navigation hides", () => {
-    render(bar(true));
-    expect(screen.getByRole("button", { name: "Save" }).parentElement!.style.getPropertyValue("--bar-bottom")).toBe("calc(12px + env(safe-area-inset-bottom))");
-  });
-
-  it("renders outside the app shell too, with the navigation assumed visible", () => {
-    render(<MemoryRouter><FloatingActions><button>Save</button></FloatingActions></MemoryRouter>);
-    expect(screen.getByRole("button", { name: "Save" }).parentElement!.style.getPropertyValue("--bar-bottom")).toContain("var(--navigation-height, 72px)");
-  });
+it("floats above the bottom navigation and the system bar while the navigation shows", () => {
+  expect(show(64)).toHaveStyle({ position: "absolute", bottom: "100px" });
 });
 
-it("passes landmark props through, so other bars can reuse its positioning", () => {
-  render(<MemoryRouter><FloatingActions role="toolbar" aria-label="Selection"><button>Done</button></FloatingActions></MemoryRouter>);
-  expect(screen.getByRole("toolbar", { name: "Selection" })).toContainElement(screen.getByRole("button", { name: "Done" }));
+it("drops to the system bar when the navigation hides or the screen has none", () => {
+  expect(show(0)).toHaveStyle({ bottom: "36px" });
+});
+
+it("ignores the navigation on a full screen, and assumes it outside the app shell", () => {
+  expect(show(64, { fullScreen: true })).toHaveStyle({ bottom: "36px" });
+});
+
+it("assumes the navigation shows outside the app shell", () => {
+  expect(show()).toHaveStyle({ bottom: "108px" });
+});
+
+it("sits on the keyboard while it is open", () => {
+  const bar = show(64);
+  act(() => { device.emit("keyboardDidShow", { endCoordinates: { height: 300 } }); });
+  expect(bar).toHaveStyle({ bottom: "308px" });
+});
+
+it("stands beside the sidebar on wide screens", () => {
+  window.innerWidth = 1200;
+  expect(show(0)).toHaveStyle({ left: "240px" });
 });

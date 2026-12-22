@@ -4,6 +4,7 @@
  */
 import Dexie, { type DBCore, type DBCoreMutateRequest, type Middleware } from "dexie";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // The IndexedDB globals come from `fake-indexeddb`; the DOM lib is deliberately off.
 declare const indexedDB: any;
 type IDBValidKey = string | number | unknown[];

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { focusNode } from "@/ui/focus";
 import { Piano, BookOpen, Check, X, Plus } from "@/ui/icons";
@@ -33,7 +33,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   });
 
   // Each new step announces itself: focus its question (the name step focuses its field instead).
-  const heading = useRef<any>(null);
+  const heading = useRef<ComponentRef<typeof View>>(null);
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }

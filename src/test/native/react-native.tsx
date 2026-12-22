@@ -1,5 +1,5 @@
 /** `react-native` for the tests: the same component API drawn with DOM elements, so testing-library can query it. */
-import { createElement, forwardRef, useImperativeHandle, useRef, useState, useEffect, useLayoutEffect } from "react";
+import { Children, createElement, forwardRef, useImperativeHandle, useRef, useState, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
 // What a native view can be asked; jsdom lays nothing out, so every answer is the DOM's zero.
@@ -17,11 +17,11 @@ function useLayout(ref: any, onLayout?: (e: unknown) => void) {
 
 const flat = (style: any): any => Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : style || undefined;
 
-/** RN props a DOM element cannot take are dropped; `aria-*`, `data-*`, `role`, `className` pass through. */
+/** RN props a DOM element cannot take are dropped; `aria-*`, `data-*`, `role` pass through. */
 function dom({ style, nativeID, testID, accessibilityLabel, accessible: _a, collapsable: _c, pointerEvents: _p, numberOfLines: _n, hitSlop: _h, onLayout: _l, inert, ...props }: any) {
   const { transform, ...css } = flat(style) ?? {};
   return {
-    ...Object.fromEntries(Object.entries(props).filter(([key]) => !/ClassName$|^(keyboardShouldPersistTaps|nestedScrollEnabled|contentContainerStyle|underlineColorAndroid|statusBarTranslucent|navigationBarTranslucent|showsVerticalScrollIndicator|showsHorizontalScrollIndicator|scrollEventThrottle|onScroll|onContentSizeChange)$/.test(key))),
+    ...Object.fromEntries(Object.entries(props).filter(([key]) => !/^(keyboardShouldPersistTaps|nestedScrollEnabled|contentContainerStyle|accessibilityActions|onStartShouldSetResponder|onMoveShouldSetResponder|onResponderGrant|onResponderMove|underlineColorAndroid|statusBarTranslucent|navigationBarTranslucent|showsVerticalScrollIndicator|showsHorizontalScrollIndicator|scrollEventThrottle|onScroll|onScrollBeginDrag|onContentSizeChange|placeholderTextColor|allowFontScaling|selectionColor|cursorColor)$/.test(key))),
     style: typeof transform === "string" ? { ...css, transform } : css,
     id: nativeID,
     "data-testid": testID ?? props["data-testid"],
@@ -30,26 +30,44 @@ function dom({ style, nativeID, testID, accessibilityLabel, accessible: _a, coll
   };
 }
 
-export const View = forwardRef((props: any, ref) => createElement("div", { ref: useLayout(ref, props.onLayout), ...dom(props) }));
-export const Text = forwardRef(({ onPress, ...props }: any, ref) => createElement("span", { ref, ...dom(props), onClick: onPress }));
+/** Loose words crash the app on a device: only `<Text>` may hold them. */
+function noWords(children: any) {
+  Children.forEach(children, (child) => { if ((typeof child === "string" && child) || typeof child === "number") throw new Error(`Text strings must be rendered within a <Text>: "${child}"`); });
+  return children;
+}
+
+/** A slider moves with the arrow keys, which stand for the screen reader's adjust gestures. */
+const adjust = (act?: (e: unknown) => void) => act && ((e: any) => { const actionName = { ArrowRight: "increment", ArrowLeft: "decrement" }[e.key as string]; if (actionName) act({ nativeEvent: { actionName } }); });
+
+export const View = forwardRef(({ onAccessibilityAction, ...props }: any, ref) => createElement("div", { ref: useLayout(ref, props.onLayout), ...dom(props), onKeyDown: adjust(onAccessibilityAction) }, noWords(props.children)));
+/** An icon is a letter of the icon font: a drawing, not words. */
+const isGlyph = (children: unknown) => typeof children === "string" && /^[\uE000-\uF8FF]$/.test(children);
+export const Text = forwardRef(({ onPress, children, ...props }: any, ref) => createElement("span", { ref, ...dom(props), onClick: onPress, "data-icon": isGlyph(children?.props?.children ?? children) ? "" : undefined }, isGlyph(children) ? null : children));
 export const Image = ({ source, alt, ...props }: any) => createElement("img", { src: source?.uri, alt: alt ?? "", ...dom(props) });
 
-export const Pressable = forwardRef(({ onPress, onPressIn, onPressOut, onLongPress, disabled, className, children, ...props }: any, ref) => {
+export const Pressable = forwardRef(({ onPress, onPressIn, onPressOut, onLongPress, disabled, children, style, ...props }: any, ref) => {
   const tag = props.role ? "button" : "div";
   return createElement(tag, {
-    ref, ...dom(props), className, disabled: tag === "button" ? disabled : undefined, type: tag === "button" ? "button" : undefined,
+    ref, ...dom({ ...props, style: typeof style === "function" ? style({ pressed: false }) : style }), disabled: tag === "button" ? disabled : undefined, type: tag === "button" ? "button" : undefined,
     onClick: disabled ? undefined : (e: Event) => { e.stopPropagation(); onPress?.(e); },
     onPointerEnter: onPressIn, onPointerLeave: onPressOut, onContextMenu: onLongPress,
-  }, typeof children === "function" ? children({ pressed: false }) : children);
+  }, noWords(typeof children === "function" ? children({ pressed: false }) : children));
 });
 
-export const ScrollView = forwardRef(({ children, contentContainerClassName, horizontal: _h, ...props }: any, ref) => {
+/** jsdom has no layout: a test gives the element its sizes, and they are reported at each scroll. */
+export const ScrollView = forwardRef(({ children, horizontal: _h, onScroll, onLayout, onContentSizeChange, ...props }: any, ref) => {
   const node = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => Object.assign(node.current!, {
     scrollTo: ({ x = 0, y = 0 } = {}) => { node.current!.scrollLeft = x; node.current!.scrollTop = y; },
     scrollToEnd: () => undefined,
   }));
-  return createElement("div", { ref: node, ...dom(props) }, createElement("div", { className: contentContainerClassName }, children));
+  const report = () => {
+    const { clientWidth, clientHeight, scrollWidth, scrollHeight, scrollLeft, scrollTop } = node.current!;
+    onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: clientWidth, height: clientHeight } } });
+    onContentSizeChange?.(scrollWidth, scrollHeight);
+    onScroll?.({ nativeEvent: { contentOffset: { x: scrollLeft, y: scrollTop }, contentSize: { width: scrollWidth, height: scrollHeight }, layoutMeasurement: { width: clientWidth, height: clientHeight } } });
+  };
+  return createElement("div", { ref: node, ...dom(props), "data-scroll": "", onScroll: report }, createElement("div", null, noWords(children)));
 });
 
 export const TextInput = forwardRef((raw: any, ref) => {
@@ -100,13 +118,21 @@ export function useWindowDimensions() {
 const subscription = { remove: () => undefined };
 export const AccessibilityInfo = {
   isScreenReaderEnabled: () => Promise.resolve(false), isReduceMotionEnabled: () => Promise.resolve(false),
-  addEventListener: () => subscription, setAccessibilityFocus: (node: HTMLElement) => { if (!node.hasAttribute("tabindex") && !node.matches("button,input,textarea,a[href]")) node.tabIndex = -1; node.focus(); },
+  addEventListener: () => subscription, setAccessibilityFocus: (handle: number) => { const node = handles[handle]; if (!node.hasAttribute("tabindex") && !node.matches("button,input,textarea,a[href]")) node.tabIndex = -1; node.focus(); },
   announceForAccessibility: () => undefined,
 };
-export const Keyboard = { addListener: () => subscription, dismiss: () => undefined };
-export const BackHandler = { addEventListener: () => subscription, exitApp: () => undefined };
+/** What the device tells the app: `device.emit("keyboardDidShow", …)`, `device.emit("hardwareBackPress")`. */
+export const device = new class {
+  listeners: { name: string; run: (event?: any) => unknown }[] = [];
+  on = (name: string, run: (event?: any) => unknown) => { const entry = { name, run }; this.listeners.push(entry); return { remove: () => { this.listeners = this.listeners.filter((l) => l !== entry); } }; };
+  /** Like Android, the last listener is asked first and one that answers true ends it. */
+  emit = (name: string, event?: unknown) => this.listeners.filter((l) => l.name === name).reverse().some((l) => l.run(event) === true);
+}();
+export const Keyboard = { addListener: device.on, dismiss: () => undefined };
+export const BackHandler = { addEventListener: device.on, exitApp: () => undefined };
+export const Dimensions = { get: () => ({ width: window.innerWidth, height: window.innerHeight, scale: 1, fontScale: 1 }) };
 export const AppState = {
-  get currentState() { return document.visibilityState === "hidden" ? "background" : "active"; },
+  get currentState() { return document.hidden || document.visibilityState === "hidden" ? "background" : "active"; },
   addEventListener: (_: string, listener: (state: string) => void) => {
     const on = () => listener(AppState.currentState);
     document.addEventListener("visibilitychange", on);
@@ -118,7 +144,8 @@ export const Alert = {
     buttons?.find((b) => (b.style === "cancel") !== window.confirm(message))?.onPress?.(),
 };
 export const Linking = { openURL: (url: string) => { window.open(url); return Promise.resolve(); } };
-export const findNodeHandle = (node: unknown) => node;
+const handles: HTMLElement[] = [];
+export const findNodeHandle = (node: HTMLElement) => handles.push(node) - 1;
 export const Platform = { OS: "android", select: (o: any) => o.android ?? o.default };
 
 const done = { start: (end?: (r: { finished: boolean }) => void) => end?.({ finished: true }), stop: () => undefined, reset: () => undefined };

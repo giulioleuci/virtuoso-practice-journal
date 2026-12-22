@@ -1,8 +1,9 @@
-import { useContext, useRef, type ComponentRef, type Ref } from "react";
+import { useContext, type ComponentRef, type Ref } from "react";
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import { useI18n } from "@/lib/i18n";
 import { LabelCtx } from "@/ui/context";
-import { Press } from "@/ui/elements";
+import { Press, type PressProps } from "@/ui/elements";
 import { focusNode, labelledBy, useIdRef, useLabelPress } from "@/ui/focus";
 import { CalendarDays, Clock } from "@/ui/icons";
 import { colors, fonts, sizes } from "@/ui/theme";
@@ -16,7 +17,7 @@ export interface InputProps extends Omit<TextInputProps, "value" | "defaultValue
   search?: boolean;
   /** Runs on the keyboard's action key. A multi-line field without it keeps the key for line breaks. */
   onSubmit?: () => void;
-  ref?: Ref<any>;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }
@@ -25,12 +26,11 @@ const text = (value: string | number | undefined) => value === undefined ? undef
 
 export function Input({ value, defaultValue, disabled, number, search, onSubmit, onChangeText, multiline, id, ref, style, placeholder, "aria-label": label, ...props }: InputProps) {
   const named = useContext(LabelCtx);
-  const node = useRef<ComponentRef<typeof TextInput> | null>(null);
-  const setRef = useIdRef(id, ref);
+  const node = useIdRef(id, ref);
   useLabelPress(id, () => focusNode(node.current));
   return (
     <TextInput
-      ref={(el) => { node.current = el; setRef(el); }}
+      ref={node}
       nativeID={id}
       {...(value !== undefined ? { value: text(value) } : { defaultValue: text(defaultValue) })}
       editable={!disabled}
@@ -54,18 +54,19 @@ export function Input({ value, defaultValue, disabled, number, search, onSubmit,
   );
 }
 
-interface PickerProps { value?: string; onChange: (value: string) => void; onBlur?: () => void; disabled?: boolean; id?: string; ref?: Ref<any>; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; "aria-label"?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }
+interface PickerProps { value?: string; /** Empty when the user clears the field. */ onChange: (value: string) => void; disabled?: boolean; id?: string; ref?: PressProps["ref"]; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; "aria-label"?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-function PickerField({ mode, date, shown, format, min, max, onChange, onBlur, disabled, id, ref, style, textStyle, "aria-label": label }: Omit<PickerProps, "value"> & { mode: "date" | "time"; date: Date; shown: string; format: (picked: Date) => string; min?: Date; max?: Date }) {
+function PickerField({ mode, date, shown, format, min, max, onChange, disabled, id, ref, style, textStyle, "aria-label": label }: Omit<PickerProps, "value"> & { mode: "date" | "time"; date: Date; shown: string; format: (picked: Date) => string; min?: Date; max?: Date }) {
+  const { t } = useI18n();
   const named = useContext(LabelCtx);
   const open = () => DateTimePickerAndroid.open({
     value: date, mode, is24Hour: true, minimumDate: min, maximumDate: max,
+    neutralButton: { label: t("rating.clear") },
     onChange: (event, picked) => {
-      if (event.type !== "set" || !picked) return;
-      onChange(format(picked));
-      onBlur?.();
+      if (event.type === "neutralButtonPressed") onChange("");
+      else if (event.type === "set" && picked) onChange(format(picked));
     },
   });
   useLabelPress(id, open);

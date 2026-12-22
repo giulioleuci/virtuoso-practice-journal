@@ -16,15 +16,15 @@ it("keeps segment details collapsed and edits the correct segment across pages",
     return <SegmentsEditor segments={segments} onChange={setSegments} />;
   }
   render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><Editor /></I18nContext.Provider>);
-  expect(screen.getByText("Parte 1").closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByText("Parte 1").closest("button")).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByText("Parte 6")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
   fireEvent.click(screen.getByText("Parte 6"));
-  fireEvent.change(within(screen.getByText("Parte 6").closest("details")!).getByRole("textbox", { name: t("segments.label") }), { target: { value: "Finale" } });
+  fireEvent.change(screen.getByDisplayValue("Parte 6"), { target: { value: "Finale" } });
   fireEvent.click(screen.getByRole("button", { name: "Pagina precedente" }));
   expect(screen.getByText("Parte 1")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
-  expect(screen.getByText("Finale")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Finale"));
   fireEvent.click(screen.getByRole("button", { name: `${t("common.delete")}: Finale` }));
   expect(screen.getByText("Parte 1")).toBeInTheDocument();
 });
@@ -44,7 +44,7 @@ it("shows selections through a read-only counter without removable chips", () =>
       return <><SegmentsEditor segments={segments} onChange={setSegments} itemTempo={{ targetBpm: 88, noteVal: "quarter" }} /><output>{JSON.stringify(segments)}</output></>;
     }
     render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><Form /></I18nContext.Provider>);
-    fireEvent.click(screen.getByText("A", { selector: "summary" }));
+    fireEvent.click(screen.getByText("A"));
     const row = within(screen.getAllByRole("listitem")[0]);
     fireEvent.change(row.getByLabelText(t("segments.barStart")), { target: { value: "1" } });
     fireEvent.change(row.getByLabelText(t("segments.barEnd")), { target: { value: "8" } });

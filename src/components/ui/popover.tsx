@@ -18,11 +18,11 @@ export function Popover({ open, onOpenChange, children }: { open?: boolean; onOp
 }
 
 /** `style` lays out the trigger in its row; the panel is placed against it. */
-export function PopoverTrigger({ children, style }: { children: ReactElement<any>; style?: StyleProp<ViewStyle> }) {
+export function PopoverTrigger({ children, style }: { children: ReactElement<{ onPress?: (event: never) => void; "aria-expanded"?: boolean }>; style?: StyleProp<ViewStyle> }) {
   const { open, setOpen, anchor } = useContext(PopoverCtx);
   return (
     <View ref={anchor} collapsable={false} style={style}>
-      {cloneElement(children, { "aria-expanded": open, onPress: (e: unknown) => { children.props.onPress?.(e); setOpen(!open); } })}
+      {cloneElement(children, { "aria-expanded": open, onPress: (e: never) => { children.props.onPress?.(e); setOpen(!open); } })}
     </View>
   );
 }

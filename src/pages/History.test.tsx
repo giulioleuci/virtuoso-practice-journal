@@ -17,10 +17,10 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it("lists every session of a group as a link, expanding past the first six", async () => {
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter><History /></MemoryRouter></I18nContext.Provider>);
   fireEvent.click(await screen.findByRole("button", { name: /8 sessions/ }));
-  const region = screen.getByRole("region");
-  expect(within(region).getAllByRole("link")).toHaveLength(6);
-  fireEvent.click(within(region).getByRole("button", { name: t("history.more", { count: 2 }) }));
-  const links = within(region).getAllByRole("link");
+  const sessions = () => screen.getAllByRole("link").filter((link) => link.getAttribute("href")!.startsWith("/sessions/"));
+  expect(sessions()).toHaveLength(6);
+  fireEvent.click(screen.getByRole("button", { name: t("history.more", { count: 2 }) }));
+  const links = sessions();
   expect(links).toHaveLength(8);
   expect(links[0].getAttribute("href")).toMatch(/^\/sessions\/\d+$/);
 });
@@ -31,10 +31,10 @@ it("counts a session under every section it marks and keeps a deleted material's
   const itemId = await db.library.add({ subjectId, kind: "piece", title: "Ballade", createdAt: 1, deletedAt: 9 } as never);
   await db.sessions.add({ subjectId, itemId, date: "2026-10-19", marks: [{ segmentId: 1, layers: [], techniques: [] }, { segmentId: 2, layers: [], techniques: [] }], snapshot: { taskTitle: "Ballade", subjectName: "Piano", itemTitle: "Ballade", segments: [{ id: "1", label: "Intro" }, { id: "2", label: "Coda" }] }, createdAt: 1 } as never);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter><History /></MemoryRouter></I18nContext.Provider>);
-  fireEvent.mouseDown(await screen.findByRole("tab", { name: t("history.groupSegment") }), { button: 0 });
+  fireEvent.click(await screen.findByRole("tab", { name: t("history.groupSegment") }));
   expect(await screen.findByRole("button", { name: /Intro/ })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Coda/ })).toBeInTheDocument();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: t("history.groupItem") }), { button: 0 });
+  fireEvent.click(screen.getByRole("tab", { name: t("history.groupItem") }));
   expect(await screen.findByRole("button", { name: /Ballade/ })).toBeInTheDocument();
 });
 

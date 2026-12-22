@@ -17,7 +17,7 @@ describe("NewLibraryItemSheet", () => {
     const item = (await db.library.get(id))!;
     const onClose = vi.fn();
     render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><NewLibraryItemSheet open onOpenChange={onClose} item={item} kind="theory" /></I18nContext.Provider>);
-    fireEvent.click(await screen.findByText("A", { selector: "summary" }));
+    fireEvent.click(await screen.findByText("A"));
     await screen.findByRole("button", { name: t("common.removeItem", { label: "Analitico" }) });
     fireEvent.click(screen.getByRole("button", { name: t("tasks.layers") }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Contesto storico" }));
@@ -33,8 +33,8 @@ describe("NewLibraryItemSheet", () => {
     const segmentId = await db.segments.add({ itemId: id, label: "A", position: 0, layers: [], barStart: 1, barEnd: 8, createdAt: 1 });
     const item = (await db.library.get(id))!;
     render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><NewLibraryItemSheet open onOpenChange={() => {}} item={item} kind="piece" /></I18nContext.Provider>);
-    await screen.findByText("A", { selector: "summary" });
-    fireEvent.click(screen.getByText("A", { selector: "summary" }));
+    await screen.findByText("A");
+    fireEvent.click(screen.getByText("A"));
     fireEvent.change(screen.getByLabelText(t("segments.barEnd")), { target: { value: "12" } });
     await act(async () => { await db.segments.update(segmentId, { notes: "Updated in another view" }); await new Promise(resolve => setTimeout(resolve, 100)); });
     expect(screen.getByLabelText(t("segments.barEnd"))).toHaveValue(12);
@@ -47,8 +47,8 @@ describe("NewLibraryItemSheet", () => {
     const item = (await db.library.get(id))!;
     const onClose = vi.fn();
     render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t }}><NewLibraryItemSheet open onOpenChange={onClose} item={item} kind="study" /></I18nContext.Provider>);
-    await waitFor(() => expect(screen.getByText("A", { selector: "summary" })).toBeInTheDocument());
-    fireEvent.click(screen.getByText("A", { selector: "summary" }));
+    await waitFor(() => expect(screen.getByText("A")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("A"));
     expect(screen.getByLabelText(t("segments.barStart"))).toHaveValue(1);
     fireEvent.change(screen.getByLabelText(t("common.title")), { target: { value: "Studio n. 1 rivisto" } });
     const write = vi.spyOn(db.library, "put").mockRejectedValueOnce(new Error("Disk unavailable"));

@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-imports -- Uses real queries to check what the user sees. */
+import { colors } from "@/ui/theme";
 import "fake-indexeddb/auto";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -36,7 +37,7 @@ it("shows the increase suggestion for a series once enough confident sessions ar
   wrap(<BpmSuggestion task={task} />);
   expect(await screen.findByText(`${NOTE_GLYPH.quarter} = 88`, { exact: false })).toBeInTheDocument();
   expect(screen.getByText(t("tempo.increase"), { exact: false })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: t("tempo.review") })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: t("tempo.review") })).toBeInTheDocument();
 });
 
 it("stops suggesting on the first piano fixture task once its target is reached", async () => {
@@ -80,8 +81,7 @@ it("practice mode offers the series suggestion and applies it to the metronome",
   const finish = vi.fn();
   wrap(<PracticeMode task={task} onClose={() => {}} onFinish={finish} />);
   const button = await screen.findByRole("button", { name: t("practice.suggestBpm", { note: NOTE_GLYPH.quarter, bpm: 88 }) });
-  expect(button).toHaveClass("text-base", "font-semibold");
-  await waitFor(() => expect(screen.getByText("80")).toHaveClass("text-primary"));
+  await waitFor(() => expect(screen.getByText("80")).toHaveStyle({ color: colors.primary }));
   fireEvent.click(button);
   fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));
   expect(finish.mock.calls[0][0].marks[0].bpm).toBe(88);
