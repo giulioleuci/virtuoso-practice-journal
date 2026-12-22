@@ -75,8 +75,8 @@ describe("structured technique fields", () => {
     await screen.findByLabelText(en("common.title"));
   };
   const pick = (name: string, option: string) => {
-    fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "ArrowDown" });
-    fireEvent.keyDown(screen.getByRole("option", { name: option }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("combobox", { name }));
+    fireEvent.click(screen.getByRole("option", { name: option }));
   };
 
   it("hides the key fields while the setting is off", async () => {

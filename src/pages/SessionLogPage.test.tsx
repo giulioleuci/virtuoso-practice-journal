@@ -2,13 +2,13 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { audioDb } from "@/infrastructure/dexie/audioDb";
 import { today } from "@/lib/date";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import SessionLogPage from "./SessionLogPage";
 
 const t = (key: string, vars?: Record<string, string | number>) => translate("en", key, vars);
@@ -30,7 +30,7 @@ function show(free = false, prefill?: object) {
 const row = (key: string) => screen.getByRole("button", { name: new RegExp(`^${t(key).replace(/[()]/g, "\\$&")}`) });
 const done = () => fireEvent.click(screen.getByRole("button", { name: t("schedule.done") }));
 const writeNotes = (value: string) => { fireEvent.click(row("session.notes")); fireEvent.change(screen.getByRole("textbox", { name: t("session.notes") }), { target: { value } }); done(); };
-const openMenu = () => fireEvent.keyDown(screen.getByRole("button", { name: t("common.more") }), { key: "Enter" });
+const openMenu = () => fireEvent.click(screen.getByRole("button", { name: t("common.more") }));
 async function rate() {
   fireEvent.click(within((await screen.findAllByRole("group", { name: t("session.confidenceLabel") })).at(-1)!).getAllByRole("button")[3]);
 }

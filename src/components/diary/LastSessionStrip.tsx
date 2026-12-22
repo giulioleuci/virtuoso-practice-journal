@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/ui/router";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
@@ -8,6 +8,7 @@ import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { meanConfidence } from "@/domain/logic/sessionMetrics";
 import { today } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { Div, P, Button, Ul, Li, Span } from "@/ui/html";
 
 interface Props {
   task: Task;
@@ -34,21 +35,21 @@ export function LastSessionStrip({ task, onRestart }: Props) {
   const confidence = meanConfidence(lastSession.marks);
 
   return (
-    <div className="space-y-2">
-      {confidence !== undefined && <p className="text-sm tabular-nums text-muted-foreground">{confidenceLabel(confidence)}</p>}
+    <Div className="space-y-2">
+      {confidence !== undefined && <P className="text-sm tabular-nums text-muted-foreground">{confidenceLabel(confidence)}</P>}
 
-      <button type="button" onClick={() => onRestart(lastSession.marks)} className="inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+      <Button type="button" onClick={() => onRestart(lastSession.marks)} className="inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
         {t("logPage.restartFrom")}
-      </button>
+      </Button>
 
       {segmentBreakdown && (
-        <div className="pt-2 mt-1 border-t border-border/40 space-y-1">
-          <ul className="space-y-1">
+        <Div className="pt-2 mt-1 border-t border-border/40 space-y-1">
+          <Ul className="space-y-1">
             {segmentBreakdown.map(({ id, label, m }) => {
               const numericId = typeof id === "string" ? Number(id) : id;
               const canDrill = !!task.itemId && Number.isFinite(numericId);
               return (
-                <li key={id}>
+                <Li key={id}>
                   <Link
                     to={canDrill ? `/library/item/${task.itemId}/segment/${numericId}` : "#"}
                     aria-disabled={!canDrill}
@@ -58,18 +59,18 @@ export function LastSessionStrip({ task, onRestart }: Props) {
                     )}
                     aria-label={canDrill ? t("session.segmentHistory") : undefined}
                   >
-                    <span className="truncate flex-1 text-foreground/80">{label}</span>
-                    <span className="flex items-center gap-1.5 tabular-nums text-muted-foreground shrink-0">
-                      {m!.bpm != null && <span>{tempoLabel(m!.noteVal, m!.bpm)}</span>}
-                      {m!.confidence != null && <span>★{m!.confidence}</span>}
-                    </span>
+                    <Span className="truncate flex-1 text-foreground/80">{label}</Span>
+                    <Span className="flex items-center gap-1.5 tabular-nums text-muted-foreground shrink-0">
+                      {m!.bpm != null && <Span>{tempoLabel(m!.noteVal, m!.bpm)}</Span>}
+                      {m!.confidence != null && <Span>★{m!.confidence}</Span>}
+                    </Span>
                   </Link>
-                </li>
+                </Li>
               );
             })}
-          </ul>
-        </div>
+          </Ul>
+        </Div>
       )}
-    </div>
+    </Div>
   );
 }

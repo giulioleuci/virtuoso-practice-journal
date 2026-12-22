@@ -1,8 +1,8 @@
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { tempoOwner } from "@/domain/logic/tempoProgression";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { useNavigate } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import type { Session } from "@/domain/entities/session";
 import { carryMarksToPlan, entryFor, fasterThanPlan, followUpTasks, members, planSegmentIds } from "@/domain/logic/plan";
 import { formatDate, shiftDay, today } from "@/lib/date";
@@ -12,6 +12,7 @@ import { tasksService } from "@/lib/services";
 import { useTask, useTasksInRange } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { H2, Section, P, Ul, Li, Div, Label } from "@/ui/html";
 
 /** Opt-in carry of a session's musical results to the next matching task, previewed per section; nothing changes before "Apply". */
 export function UpdateNextTaskPanel({ session }: { session: Session }) {
@@ -30,17 +31,17 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const root = useTask(owner?.kind === "recurrence" ? owner.id : undefined);
   if (tasks === undefined) return null;
 
-  const heading = <h2 id="next-task" className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("nextTask.title")}</h2>;
+  const heading = <H2 id="next-task" className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("nextTask.title")}</H2>;
   if (!next) {
     const segmentIds = planSegmentIds(session.marks);
     return (
-      <section aria-labelledby="next-task" className="space-y-2">
+      <Section aria-labelledby="next-task" className="space-y-2">
         {heading}
-        <p className="text-sm text-muted-foreground">{t("nextTask.none")}</p>
+        <P className="text-sm text-muted-foreground">{t("nextTask.none")}</P>
         <Button size="sm" variant="outline" className="max-sm:min-h-11" onClick={() => navigate("/tasks/new", { state: { prefill: { subjectId: session.subjectId, itemId: session.itemId, collectionId: session.collectionId, title: session.snapshot?.taskTitle, segmentIds } } })}>
           {t("nextTask.create")}
         </Button>
-      </section>
+      </Section>
     );
   }
 
@@ -58,26 +59,26 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   };
 
   return (
-    <section aria-labelledby="next-task" className="space-y-3">
+    <Section aria-labelledby="next-task" className="space-y-3">
       {heading}
-      <p className="text-sm font-medium">{next.title} · {formatDate(next.date, lang, "medium")}</p>
-      <ul className="divide-y divide-border border-t border-border">
+      <P className="text-sm font-medium">{next.title} · {formatDate(next.date, lang, "medium")}</P>
+      <Ul className="divide-y divide-border border-t border-border">
         {rows.map(({ e, m }) => (
-          <li key={e.segmentId ?? "whole"} className="space-y-1 py-3 text-sm">
-            {e.segmentId !== undefined && <div className="font-medium">{members(e).map((id) => labels.get(id) ?? "—").join(" + ")}</div>}
-            <div className="tabular-nums text-muted-foreground">
+          <Li key={e.segmentId ?? "whole"} className="space-y-1 py-3 text-sm">
+            {e.segmentId !== undefined && <Div className="font-medium">{members(e).map((id) => labels.get(id) ?? "—").join(" + ")}</Div>}
+            <Div className="tabular-nums text-muted-foreground">
               {t("nextTask.planned")}: {e.bpm ? tempoLabel(e.noteVal, e.bpm) : "—"} · {t("nextTask.reached")}: {m.bpm ? tempoLabel(m.noteVal, m.bpm) : "—"}
-            </div>
+            </Div>
             {m.bpm && !managed ? (
-              <label className="flex min-h-11 items-center gap-2"><Checkbox checked={tempo.has(e.segmentId)} onCheckedChange={(on) => toggle(e.segmentId, on === true)} />{t("nextTask.useAsTarget")}</label>
+              <Label className="flex min-h-11 items-center gap-2"><Checkbox checked={tempo.has(e.segmentId)} onCheckedChange={(on) => toggle(e.segmentId, on === true)} />{t("nextTask.useAsTarget")}</Label>
             ) : (
-              <p className="text-xs text-muted-foreground">{t(managed ? "tempo.title" : "nextTask.noTempo")}</p>
+              <P className="text-xs text-muted-foreground">{t(managed ? "tempo.title" : "nextTask.noTempo")}</P>
             )}
-          </li>
+          </Li>
         ))}
-      </ul>
-      <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={extras} onCheckedChange={(on) => setExtras(on === true)} />{t("nextTask.extras")}</label>
+      </Ul>
+      <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={extras} onCheckedChange={(on) => setExtras(on === true)} />{t("nextTask.extras")}</Label>
       <Button size="sm" className="max-sm:min-h-11" disabled={!tempo.size && !extras} onClick={() => void apply()}>{t("nextTask.apply")}</Button>
-    </section>
+    </Section>
   );
 }

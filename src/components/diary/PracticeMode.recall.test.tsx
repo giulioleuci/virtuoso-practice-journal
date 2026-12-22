@@ -144,7 +144,7 @@ describe("practice mode data recall", () => {
     const finish = vi.fn();
     open(baseTask, finish);
     await waitFor(() => expect(tempo()).toMatch(/72$/));
-    fireEvent.keyDown(screen.getByRole("button", { name: t("common.more") }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: t("common.more") }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: t("practice.skipTempo") }));
     expect(await screen.findByRole("button", { name: t("practice.skipTempo") })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: t("practice.finishLog") }));

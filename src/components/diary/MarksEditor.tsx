@@ -9,6 +9,7 @@ import { RatingFields } from "@/components/shared/RatingFields";
 import { AssistedChoice, MethodChips } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Switch } from "@/components/ui/switch";
+import { Div, Section, H2, Label, Details, Summary, P } from "@/ui/html";
 
 /** One row per section: tempo and confidence first, optional context and skills on demand. */
 export function MarksEditor(props: MarkEditorProps) {
@@ -17,49 +18,49 @@ export function MarksEditor(props: MarkEditorProps) {
   const { rows, patch, setStudied } = markRows(props);
 
   return (
-    <div className="divide-y divide-border">
+    <Div className="divide-y divide-border">
       {rows.map(({ id, label }) => {
         const m = marks.find((x) => x.segmentId === id);
         return (
-          <section key={id ?? "whole"} aria-label={label || undefined} className="grid gap-5 py-5 first:pt-0 last:pb-0">
+          <Section key={id ?? "whole"} aria-label={label || undefined} className="grid gap-5 py-5 first:pt-0 last:pb-0">
             {id !== undefined && (
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-serif text-lg font-semibold leading-tight">{label}</h2>
-                <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+              <Div className="flex flex-wrap items-baseline justify-between gap-2">
+                <H2 className="font-serif text-lg font-semibold leading-tight">{label}</H2>
+                <Label className="inline-flex min-h-11 items-center gap-2 text-sm">
                   <Switch checked={!!m} onCheckedChange={(on) => setStudied(id, on)} aria-label={`${label}: ${t("rating.studied")}`} />
                   {m ? t("rating.studied") : t("rating.notStudied")}
-                </label>
-              </div>
+                </Label>
+              </Div>
             )}
             {m && (
               <>
                 <RatingFields mark={m} onChange={(p) => patch(id, p)} requireRatings={false}>
                   {showTempo && (
-                    <details open={m.bpm !== undefined || m.targetBpm !== undefined} className="border-t border-border">
-                      <summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t(m.bpm === undefined && m.targetBpm === undefined ? "session.addTempo" : "session.bpmReached")}</summary>
-                      {m.targetBpm !== undefined && <p className="mb-2 text-xs tabular-nums text-muted-foreground">{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</p>}
+                    <Details open={m.bpm !== undefined || m.targetBpm !== undefined} className="border-t border-border">
+                      <Summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t(m.bpm === undefined && m.targetBpm === undefined ? "session.addTempo" : "session.bpmReached")}</Summary>
+                      {m.targetBpm !== undefined && <P className="mb-2 text-xs tabular-nums text-muted-foreground">{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</P>}
                       <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
-                    </details>
+                    </Details>
                   )}
                 </RatingFields>
                 <ApplyRatings mark={m} marks={marks} onChange={onChange} />
                 <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={repetitions => patch(id, { repetitions, methods: withRepetitionMethods(m.methods, repetitions, modifiers) })} />
                 <MethodChips options={modifiers} methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
                 <AssistedChoice methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
-                <details open={isTheory} className="border-t border-border pt-3">
-                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
+                <Details open={isTheory} className="border-t border-border pt-3">
+                  <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
                     {t("session.editWorkedOn", { layers: m.layers.length, techniques: m.techniques.length })}
-                  </summary>
-                  <div className="mt-3 space-y-4">
+                  </Summary>
+                  <Div className="mt-3 space-y-4">
                     <MultiChipPicker label={t("session.layers")} options={layerOptions} value={m.layers} onChange={(layers) => patch(id, { layers })} />
                     <MultiChipPicker label={t("session.techniquesPracticed")} options={techniqueOptions} value={m.techniques} onChange={(techniques) => patch(id, { techniques })} />
-                  </div>
-                </details>
+                  </Div>
+                </Details>
               </>
             )}
-          </section>
+          </Section>
         );
       })}
-    </div>
+    </Div>
   );
 }

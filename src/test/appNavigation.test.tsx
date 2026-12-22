@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 import AppShell from "@/components/AppShell";
 import { I18nContext, translate } from "@/lib/i18n";
 import type { Profile } from "@/domain/entities/profile";

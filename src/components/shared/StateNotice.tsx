@@ -1,6 +1,7 @@
-import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info } from "@/ui/icons";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Div, Ul, Li } from "@/ui/html";
 
 const TONES = {
   info: { icon: Info, cls: "border-border bg-card text-foreground", role: "status" },
@@ -12,11 +13,11 @@ const TONES = {
 export function StateNotice({ tone = "info", children, action, className }: { tone?: keyof typeof TONES; children: ReactNode; action?: ReactNode; className?: string }) {
   const { icon: Icon, cls, role } = TONES[tone];
   return (
-    <div role={role} className={cn("flex items-start gap-3 rounded-paper border px-4 py-3 text-sm", cls, className)}>
+    <Div role={role} className={cn("flex items-start gap-3 rounded-paper border px-4 py-3 text-sm", cls, className)}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1 wrap-break-word">{children}</div>
+      <Div className="min-w-0 flex-1 wrap-break-word">{children}</Div>
       {action}
-    </div>
+    </Div>
   );
 }
 
@@ -24,8 +25,8 @@ export function StateNotice({ tone = "info", children, action, className }: { to
 export function FormErrors({ errors, className, id }: { errors: string[]; className?: string; id?: string }) {
   if (!errors.length) return null;
   return (
-    <ul id={id} tabIndex={-1} role="status" className={cn("space-y-0.5 text-xs text-destructive focus-visible:outline-none", className)}>
-      {errors.map((e) => <li key={e}>• {e}</li>)}
-    </ul>
+    <Ul id={id} tabIndex={-1} role="status" className={cn("space-y-0.5 text-xs text-destructive focus-visible:outline-none", className)}>
+      {errors.map((e) => <Li key={e}>• {e}</Li>)}
+    </Ul>
   );
 }

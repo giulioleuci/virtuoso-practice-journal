@@ -1,39 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId } from "react";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 
-/**
- * Keeps the screen awake while `enabled` is true (practice with the instrument
- * in hand). No-ops when the Screen Wake Lock API is unavailable.
- */
+/** Keeps the screen awake while `enabled` is true (practice with the instrument in hand). */
 export function useWakeLock(enabled: boolean) {
-  const lockRef = useRef<WakeLockSentinel | null>(null);
-
+  const tag = useId();
   useEffect(() => {
     if (!enabled) return;
-    let cancelled = false;
-
-    const request = async () => {
-      try {
-        const sentinel = await navigator.wakeLock.request("screen");
-        if (cancelled) { await sentinel.release(); return; }
-        lockRef.current = sentinel;
-      } catch {
-        /* denied or unsupported — practice continues without the lock */
-      }
-    };
-
-    const onVisibility = () => {
-      // The browser releases the lock whenever the page hides; take a new one on return.
-      if (document.visibilityState === "visible" && (!lockRef.current || lockRef.current.released)) void request();
-    };
-
-    void request();
-    document.addEventListener("visibilitychange", onVisibility);
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisibility);
-      void lockRef.current?.release().catch(() => undefined);
-      lockRef.current = null;
-    };
-  }, [enabled]);
+    void activateKeepAwakeAsync(tag).catch(() => undefined);
+    return () => { void Promise.resolve(deactivateKeepAwake(tag)).catch(() => undefined); };
+  }, [enabled, tag]);
 }

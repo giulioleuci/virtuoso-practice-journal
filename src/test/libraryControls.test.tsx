@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 import { I18nContext, translate } from "@/lib/i18n";
 import type { LibraryItem } from "@/domain/entities/library";
 import Library from "@/pages/Library";
@@ -187,7 +187,7 @@ describe("library controls", () => {
     openRow(t("routine.when"));
     fireEvent.click(screen.getByRole("button", { name: /lunedì/i }));
     closeSheet();
-    fireEvent.submit(screen.getByRole("textbox", { name: t("studyRoutine.name") }).closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: /^(routine\.(save|create)|Salva routine|Crea routine|Save routine|Create routine)$/ }));
     expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({ groups: [expect.objectContaining({ pool: [{ type: "item", id: 1 }, { type: "segment", id: 11 }] })] }));
   }, 10000);
 
@@ -216,7 +216,7 @@ describe("library controls", () => {
     fireEvent.click(screen.getByRole("button", { name: `${t("segments.moveUp")}: Arpeggi` }));
     expect(screen.getByRole("button", { name: `${t("segments.moveDown")}: Scale` })).toHaveAttribute("aria-disabled", "true");
     closeSheet();
-    fireEvent.submit(screen.getByRole("textbox", { name: t("studyRoutine.name") }).closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: /^(routine\.(save|create)|Salva routine|Crea routine|Save routine|Create routine)$/ }));
     expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({ groups: [
       expect.objectContaining({ id: "arpeggios", pool: [{ type: "item", id: 3 }] }),
       expect.objectContaining({ id: "scales", pool: [{ type: "item", id: 1 }, { type: "item", id: 2 }] }),

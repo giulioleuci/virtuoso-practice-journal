@@ -1,5 +1,5 @@
 import { matchesSearch } from "@/lib/domain/listFilters";
-import { Check, ChevronDown, CheckSquare, Link2, Unlink } from "lucide-react";
+import { Check, ChevronDown, CheckSquare, Link2, Unlink } from "@/ui/icons";
 import type { LibraryItem } from "@/domain/entities/library";
 import type { StudyPoolEntry } from "@/domain/entities/studyRoutine";
 import { LIBRARY_KINDS } from "@/lib/constants";
@@ -18,6 +18,7 @@ import { MethodsPicker } from "../MethodsField";
 import { RepetitionsEditor } from "../RepetitionsEditor";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "../SubtaskOrderFields";
 import type { RoutineDraft } from "./useRoutineDraft";
+import { P, Span, Div, Label, Ul, Li, Ol, Details, Summary } from "@/ui/html";
 
 const POOL_PAGE = 12;
 type Row = { key: string; title: string; composer?: string; entry: StudyPoolEntry; itemId?: number; kindLabel: string };
@@ -55,7 +56,7 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
   const pager = usePagination(rows, 8);
   const pin = () => d.setPinned(new Set(allRows.filter((r) => isPicked(r.entry, r.itemId)).map((r) => r.key)));
 
-  if (!active) return <p className="text-xs text-muted-foreground">{t("routine.groupsHint")}</p>;
+  if (!active) return <P className="text-xs text-muted-foreground">{t("routine.groupsHint")}</P>;
   const has = d.has, setEntries = d.setEntries;
 
   // ── order tab ───────────────────────────────────────────────────
@@ -101,7 +102,7 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
     <>
       {groups.length > 1 && <ChoiceGroup label={t("routine.assignTo")} columns={Math.min(groups.length, 2)} value={active.id}
         onChange={(id) => { d.setActiveGroupId(id); d.setOnlySelected(false); d.setPoolPage(0); }}
-        options={groups.map((g) => ({ value: g.id, label: <>{g.name || t("routine.groupFallback")} <span className="font-numeric opacity-70">{g.pool.length}</span></> }))} />}
+        options={groups.map((g) => ({ value: g.id, label: <>{g.name || t("routine.groupFallback")} <Span className="font-numeric opacity-70">{g.pool.length}</Span></> }))} />}
 
       <Tabs defaultValue="pick">
         <TabsList className={underlineTabList}>
@@ -111,14 +112,14 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
         </TabsList>
 
         <TabsContent value="pick" className="mt-0 space-y-3">
-          {selectedCollection && <div className="space-y-2 border-b border-border pb-3">
+          {selectedCollection && <Div className="space-y-2 border-b border-border pb-3">
             <Button type="button" variant="ghost" className="h-11" onClick={() => { d.setCollectionId(undefined); d.setKindFilter("collection"); d.setOpenSections(null); pager.reset(); }}>{t("filters.backToCollections")}</Button>
-            <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+            <Label className="flex min-h-11 items-center gap-3 text-sm font-medium">
               <Checkbox checked={has(active, { type: "collection", id: selectedCollection.id! })} onCheckedChange={(on) => setEntries(active.id, [{ type: "collection", id: selectedCollection.id! }], on === true)} />
               {selectedCollection.name}
-            </label>
-            <p className="text-xs text-muted-foreground">{t("filters.collectionSelectionHint")}</p>
-          </div>}
+            </Label>
+            <P className="text-xs text-muted-foreground">{t("filters.collectionSelectionHint")}</P>
+          </Div>}
           <FilterPanel
             search={{ value: d.search, onChange: (value) => { d.setSearch(value); pager.reset(); }, placeholder: t("bulk.searchPlaceholder") }}
             filters={d.kindFilter === "all" ? [] : [{ key: "kind", label: d.kindFilter === "collection" ? t("studyRoutine.collections") : d.kindFilter === "repertoire" ? t("repertoire.title") : t(`library.kind.${d.kindFilter}`), onRemove: () => { d.setKindFilter("all"); pager.reset(); } }]}
@@ -130,16 +131,16 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
               ...(d.collectionId === undefined && collections?.length ? [{ value: "collection", label: t("studyRoutine.collections") }] : []),
             ]} />
           </FilterPanel>
-          <div className="flex flex-wrap gap-2">
+          <Div className="flex flex-wrap gap-2">
             <Button type="button" variant={d.onlySelected ? "secondary" : "outline"} className="min-h-11" aria-pressed={d.onlySelected} onClick={() => { if (!d.onlySelected) pin(); d.setOnlySelected(!d.onlySelected); pager.reset(); }}><Check />{t("routine.onlySelected")}</Button>
             <Button type="button" variant="outline" className="min-h-11" disabled={!rows.length} onClick={() => setEntries(active.id, rows.map((r) => r.entry), true)}><CheckSquare />{t("routine.selectVisible", { n: rows.length })}</Button>
             <Button type="button" variant="outline" className="min-h-11" disabled={!rows.length} onClick={() => setEntries(active.id, rows.map((r) => r.entry), false)}>{t("routine.clearVisible")}</Button>
-          </div>
+          </Div>
           {rows.length === 0 ? (
-            kinds.length === 0 && !collections?.length ? <EmptyState title={t("routine.noMaterials")} hint={t("routine.noMaterialsHint")} /> : <p className="py-6 text-center text-sm text-muted-foreground">{d.onlySelected ? t("routine.noneSelected", { group: active.name }) : t("common.noResults")}</p>
+            kinds.length === 0 && !collections?.length ? <EmptyState title={t("routine.noMaterials")} hint={t("routine.noMaterialsHint")} /> : <P className="py-6 text-center text-sm text-muted-foreground">{d.onlySelected ? t("routine.noneSelected", { group: active.name }) : t("common.noResults")}</P>
           ) : (
             <>
-              <ul className="divide-y divide-border border-y border-border">
+              <Ul className="divide-y divide-border border-y border-border">
                 {pager.pageItems.map((r) => {
                   const segs = r.itemId === undefined ? [] : segmentsByItem.get(r.itemId) ?? [];
                   const segOn = segs.filter((sg) => has(active, { type: "segment", id: sg.id! })).length;
@@ -147,15 +148,15 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                   const others = groups.filter((g) => g.id !== active.id && has(g, r.entry)).map((g) => g.name || t("routine.groupFallback"));
                   const expanded = d.openSections === r.itemId && r.itemId !== undefined;
                   return (
-                    <li key={r.key} className="py-2.5">
-                      <div className="flex items-center gap-3">
+                    <Li key={r.key} className="py-2.5">
+                      <Div className="flex items-center gap-3">
                         <Checkbox id={`pool-${r.key}`} className="h-5 w-5" checked={has(active, r.entry)} onCheckedChange={(on) => setEntries(active.id, [r.entry], on === true)} />
-                        <label htmlFor={`pool-${r.key}`} className="min-w-0 flex-1 cursor-pointer">
-                          <span className="block text-sm font-medium wrap-anywhere">{r.title}</span>
-                          <span className="block text-xs text-muted-foreground wrap-anywhere">
+                        <Label htmlFor={`pool-${r.key}`} className="min-w-0 flex-1 cursor-pointer">
+                          <Span className="block text-sm font-medium wrap-anywhere">{r.title}</Span>
+                          <Span className="block text-xs text-muted-foreground wrap-anywhere">
                             {[r.composer, d.kindFilter === "all" ? r.kindLabel : undefined, others.length ? t("routine.alsoIn", { groups: others.join(", ") }) : undefined].filter(Boolean).join(" · ")}
-                          </span>
-                        </label>
+                          </Span>
+                        </Label>
                         {r.entry.type === "collection" && <Button type="button" size="sm" variant="outline" className="min-h-11 shrink-0" aria-label={t("filters.collectionContents", { name: r.title })} onClick={() => { d.setCollectionId(r.entry.id); d.setKindFilter("all"); d.setSearch(""); d.setOpenSections(null); pager.reset(); }}><ChevronDown aria-hidden="true" />{t("collection.items")}</Button>}
                         {segs.length > 0 && (
                           <Button type="button" size="sm" variant="outline" className="min-h-11 shrink-0 tabular-nums" aria-expanded={expanded}
@@ -164,29 +165,29 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                             {t("routine.sectionsCount", { on: segOn, n: segs.length })}<ChevronDown className={cn("transition-transform", expanded && "rotate-180")} />
                           </Button>
                         )}
-                      </div>
+                      </Div>
                       {expanded && (
-                        <div className="mt-2 rounded-md bg-secondary/30 p-3">
-                          <div className="mb-3 grid grid-cols-2 gap-2">
+                        <Div className="mt-2 rounded-md bg-secondary/30 p-3">
+                          <Div className="mb-3 grid grid-cols-2 gap-2">
                             <Button type="button" size="sm" variant="ghost" className="h-auto min-h-11 whitespace-normal" onClick={() => setEntries(active.id, segs.map((sg) => ({ type: "segment", id: sg.id! })), true)}>{t("common.selectAll")}</Button>
                             <Button type="button" size="sm" variant="ghost" className="h-auto min-h-11 whitespace-normal" onClick={() => setEntries(active.id, segs.map((sg) => ({ type: "segment", id: sg.id! })), false)}>{t("common.removeAll")}</Button>
                             <Button type="button" size="sm" variant={d.onlySelectedSegs ? "secondary" : "ghost"} aria-pressed={d.onlySelectedSegs} className="col-span-2 h-auto min-h-11 whitespace-normal" onClick={() => { d.setOnlySelectedSegs(!d.onlySelectedSegs); d.setSegmentPage(0); }}><Check />{t("routine.onlySelected")}</Button>
-                          </div>
-                          <ul className="divide-y divide-border border-y border-border">
+                          </Div>
+                          <Ul className="divide-y divide-border border-y border-border">
                             {shownSegs.slice(d.segmentPage * 5, d.segmentPage * 5 + 5).map((sg) => {
                               const entry: StudyPoolEntry = { type: "segment", id: sg.id! };
-                              return <li key={sg.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
+                              return <Li key={sg.id}><Label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
                                 <Checkbox checked={has(active, entry)} onCheckedChange={(on) => setEntries(active.id, [entry], on === true)} />{sg.label}
-                              </label></li>;
+                              </Label></Li>;
                             })}
-                          </ul>
+                          </Ul>
                           <Pager page={d.segmentPage} totalPages={Math.ceil(shownSegs.length / 5)} onChange={d.setSegmentPage} />
-                        </div>
+                        </Div>
                       )}
-                    </li>
+                    </Li>
                   );
                 })}
-              </ul>
+              </Ul>
               <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
             </>
           )}
@@ -194,65 +195,65 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
 
         <TabsContent value="order" className="mt-0 space-y-3">
           <SubtaskOrderSelect value={subtaskOrder} onChange={d.setSubtaskOrder} />
-          {!canArrange ? <p className="text-xs text-muted-foreground">{t("routine.orderEmpty")}</p> : custom ? (
+          {!canArrange ? <P className="text-xs text-muted-foreground">{t("routine.orderEmpty")}</P> : custom ? (
             <>
-              <ol aria-label={t("tasks.subtaskOrder")} className="divide-y divide-border rounded-md border border-border px-3">
+              <Ol aria-label={t("tasks.subtaskOrder")} className="divide-y divide-border rounded-md border border-border px-3">
                 {shown.slice(from, from + POOL_PAGE).map((entry, offset) => {
                   const index = from + offset, label = labelOf(entry);
                   const title = piece(index);
-                  return <li key={poolEntryKey(entry)} className="flex flex-wrap items-center gap-x-1 text-sm">
-                    {title && <p className="basis-full pt-2 text-xs font-medium text-muted-foreground wrap-anywhere">{title}</p>}
-                    <span className="min-w-0 flex-1 wrap-break-word py-2">{entry.type === "segment" ? sectionLabel(entry) : label}</span>
+                  return <Li key={poolEntryKey(entry)} className="flex flex-wrap items-center gap-x-1 text-sm">
+                    {title && <P className="basis-full pt-2 text-xs font-medium text-muted-foreground wrap-anywhere">{title}</P>}
+                    <Span className="min-w-0 flex-1 wrap-break-word py-2">{entry.type === "segment" ? sectionLabel(entry) : label}</Span>
                     {/* The link keeps its column, so a row without one leaves the slot empty. */}
-                    {unlink(entry)}{link(index) || <span aria-hidden="true" className="w-11 shrink-0" />}
+                    {unlink(entry)}{link(index) || <Span aria-hidden="true" className="w-11 shrink-0" />}
                     {active.pool.length > 1 && <SubtaskMoveButtons label={label} index={index} count={active.pool.length} onMove={(to) => editPool((pool) => {
                       const next = [...pool];
                       [next[index], next[to]] = [next[to], next[index]];
                       return next;
                     })} />}
-                  </li>;
+                  </Li>;
                 })}
-              </ol>
+              </Ol>
               {orderPager}
             </>
           ) : (
             <>
-              <p className="text-xs text-muted-foreground">{t("tasks.joinHint")}</p>
-              <ol aria-label={t("practice.segmentsLabel")} className="flex flex-wrap items-center">
+              <P className="text-xs text-muted-foreground">{t("tasks.joinHint")}</P>
+              <Ol aria-label={t("practice.segmentsLabel")} className="flex flex-wrap items-center">
                 {shown.slice(from, from + POOL_PAGE).map((entry, offset) => {
                   const index = from + offset, title = piece(index);
-                  return <li key={poolEntryKey(entry)} className={cn("flex items-center", title && "basis-full flex-wrap")}>
-                    {title && <p className="basis-full pb-1 pt-2 text-xs font-medium text-muted-foreground wrap-anywhere">{title}</p>}
+                  return <Li key={poolEntryKey(entry)} className={cn("flex items-center", title && "basis-full flex-wrap")}>
+                    {title && <P className="basis-full pb-1 pt-2 text-xs font-medium text-muted-foreground wrap-anywhere">{title}</P>}
                     {link(index)}
-                    <span className="inline-flex min-h-11 items-center rounded-full border border-border bg-card pl-3 text-[0.8125rem] font-medium wrap-anywhere [&:not(:has(button))]:pr-3">
+                    <Span className="inline-flex min-h-11 items-center rounded-full border border-border bg-card pl-3 text-[0.8125rem] font-medium wrap-anywhere [&:not(:has(button))]:pr-3">
                       {entry.type === "segment" ? sectionLabel(entry) : labelOf(entry)}{unlink(entry)}
-                    </span>
-                  </li>;
+                    </Span>
+                  </Li>;
                 })}
-              </ol>
+              </Ol>
               {orderPager}
             </>
           )}
         </TabsContent>
 
         <TabsContent value="reps" className="mt-0">
-          {active.pool.length === 0 ? <p className="text-xs text-muted-foreground">{t("routine.noneSelected", { group: active.name })}</p> : (
-            <div className="divide-y divide-border border-y border-border">
+          {active.pool.length === 0 ? <P className="text-xs text-muted-foreground">{t("routine.noneSelected", { group: active.name })}</P> : (
+            <Div className="divide-y divide-border border-y border-border">
               {active.pool.map((entry) => {
                 const section = entry.type === "segment" ? allSegments?.find((s) => s.id === entry.id) : undefined;
                 const item = library?.find((i) => i.id === (section?.itemId ?? (entry.type === "item" ? entry.id : undefined)));
                 const label = labelOf(entry);
                 if (!label || label === "—") return null;
                 const sections = entry.type === "item" ? segmentsByItem.get(entry.id) : section ? [section] : undefined;
-                return <details key={poolEntryKey(entry)}>
-                  <summary className="min-h-12 cursor-pointer py-3 text-sm wrap-anywhere">{label}{!!entry.methods?.length && <span className="block text-xs text-muted-foreground">{entry.methods.join(", ")}</span>}</summary>
-                  <div className="mb-3"><MethodsPicker options={subjects?.find((s) => s.id === subject)?.practiceModifiers} methods={entry.methods}
+                return <Details key={poolEntryKey(entry)}>
+                  <Summary className="min-h-12 cursor-pointer py-3 text-sm wrap-anywhere">{label}{!!entry.methods?.length && <Span className="block text-xs text-muted-foreground">{entry.methods.join(", ")}</Span>}</Summary>
+                  <Div className="mb-3"><MethodsPicker options={subjects?.find((s) => s.id === subject)?.practiceModifiers} methods={entry.methods}
                     onChange={({ methods }) => d.setGroups((current) => current.map((group) => group.id !== active.id ? group : {
                       ...group, pool: group.pool.map((currentEntry) => poolEntryKey(currentEntry) !== poolEntryKey(entry) ? currentEntry : { ...currentEntry, methods }),
-                    }))} /></div>
+                    }))} /></Div>
                   {(sections?.length ? sections : [undefined]).map((segment) => (
-                    <div key={segment?.id ?? "whole"} className="mb-3">
-                      {entry.type === "item" && segment && <p className="py-2 text-sm font-medium wrap-anywhere">{segment.label}</p>}
+                    <Div key={segment?.id ?? "whole"} className="mb-3">
+                      {entry.type === "item" && segment && <P className="py-2 text-sm font-medium wrap-anywhere">{segment.label}</P>}
                       <RepetitionsEditor rows={entry.repetitions?.find((row) => row.segmentId === segment?.id)?.repetitions}
                         modifiers={subjects?.find((s) => s.id === subject)?.practiceModifiers} noteVal={segment?.noteVal ?? item?.noteVal}
                         onChange={(repetitions) => d.setGroups((current) => current.map((group) => group.id !== active.id ? group : {
@@ -262,11 +263,11 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                               ...(repetitions.length ? [{ segmentId: segment?.id, repetitions }] : [])],
                           }),
                         }))} />
-                    </div>
+                    </Div>
                   ))}
-                </details>;
+                </Details>;
               })}
-            </div>
+            </Div>
           )}
         </TabsContent>
       </Tabs>

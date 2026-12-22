@@ -12,6 +12,7 @@ import { weekdayName } from "@/components/schedule/weekday";
 import { expandTaskRecurrence } from "@/lib/recurrence";
 import { useI18n } from "@/lib/i18n";
 import { buildRecurrence, type RecurrenceState, type EndMode } from "@/lib/domain/taskForm";
+import { P, Div, Span } from "@/ui/html";
 
 interface Props {
   state: RecurrenceState;
@@ -50,7 +51,7 @@ export function RecurrenceFields({ state, setState, nextLessonDate }: Props) {
 
   return (
     <EditSection id="task-repeat" label={t("recurrence.repeat")} summary={summary} hint={hint} description={t("recurrence.scheduleDesc")}>
-      <p className="text-xs font-medium text-muted-foreground">{t("recurrence.pattern")}</p>
+      <P className="text-xs font-medium text-muted-foreground">{t("recurrence.pattern")}</P>
       <ChoiceGroup label={t("recurrence.pattern")} columns={2} value={preset} onChange={choose} options={[
         { value: "none", label: t("recurrence.none") },
         { value: "daily", label: t("quick.repeat.daily") },
@@ -64,14 +65,14 @@ export function RecurrenceFields({ state, setState, nextLessonDate }: Props) {
           {state.kind === "weekdays" ? (
             <WeekdayPicker label={t("routine.studyDays")} days={state.days} onToggle={(d, on) => setState({ days: on ? [...state.days, d] : state.days.filter((x) => x !== d) })} />
           ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-medium">{t("recurrence.every")}</span>
+            <Div className="flex flex-wrap items-center gap-3">
+              <Span className="text-sm font-medium">{t("recurrence.every")}</Span>
               <NumberStepper value={state.everyX} min={1} max={60} label={t("recurrence.every")} lessLabel={t("schedule.less")} moreLabel={t("schedule.more")} onChange={(everyX) => setState({ everyX })} />
-              <span className="text-sm text-muted-foreground">{t("recurrence.daysWord")}</span>
-            </div>
+              <Span className="text-sm text-muted-foreground">{t("recurrence.daysWord")}</Span>
+            </Div>
           )}
 
-          <p className="text-xs font-medium text-muted-foreground">{t("recurrence.ends")}</p>
+          <P className="text-xs font-medium text-muted-foreground">{t("recurrence.ends")}</P>
           <ChoiceGroup label={t("recurrence.ends")} columns={2} value={state.endMode} onChange={(endMode: EndMode) => setState({ endMode })} options={[
             { value: "never", label: t("recurrence.endSchoolYear") },
             { value: "nextLesson", label: `${t("recurrence.untilNextLesson")}${nextLessonDate ? ` (${nextLessonDate})` : ` ${t("recurrence.untilNextLessonNone")}`}`, disabled: !nextLessonDate },
@@ -79,16 +80,16 @@ export function RecurrenceFields({ state, setState, nextLessonDate }: Props) {
             { value: "count", label: t("recurrence.afterNOccurrences") },
           ]} />
           {state.endMode === "date" && (
-            <div className="grid gap-1.5">
+            <Div className="grid gap-1.5">
               <Label htmlFor="rec-end" className="text-xs font-medium text-foreground">{t("recurrence.onADate")}</Label>
               <Input id="rec-end" type="date" value={state.endDate} onChange={(e) => setState({ endDate: e.target.value })} />
-            </div>
+            </Div>
           )}
           {state.endMode === "count" && (
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-medium">{t("recurrence.afterNOccurrences")}</span>
+            <Div className="flex flex-wrap items-center gap-3">
+              <Span className="text-sm font-medium">{t("recurrence.afterNOccurrences")}</Span>
               <NumberStepper value={state.occurrences} min={1} max={200} label={t("recurrence.afterNOccurrences")} lessLabel={t("schedule.less")} moreLabel={t("schedule.more")} onChange={(occurrences) => setState({ occurrences })} />
-            </div>
+            </Div>
           )}
 
           <MonthPreview dates={dates} anchor={state.startDate} />

@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 import { afterEach, expect, it } from "vitest";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { SessionFAB } from "./SessionFAB";

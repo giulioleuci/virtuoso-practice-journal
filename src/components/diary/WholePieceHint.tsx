@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import type { Task } from "@/domain/entities/task";
 import type { LibraryItem } from "@/domain/entities/library";
 import { entryKey, entryLabel, mergeCandidate, mergeKey, planSegmentIds, type MethodHint } from "@/domain/logic/plan";
@@ -12,6 +12,7 @@ import { useBusyAction } from "@/hooks/useBusyAction";
 import { MethodsHint } from "./MethodsHint";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { Button } from "@/components/ui/button";
+import { P, Div } from "@/ui/html";
 
 type HintProps = { task: Task; item: LibraryItem; onApplied?: (plan: Task["plan"]) => void; className?: string };
 
@@ -35,15 +36,15 @@ function WholePieceHint({ task, item, onApplied, className }: HintProps) {
   if (task.done || item.wholeHintDismissed || !planSegmentIds(task.plan).length || !sections || !latest || !wholePieceReady(sections, item, latest, minConfidence)) return null;
   return (
     <StateNotice tone="success" className={className}>
-      <p>{t("wholeHint.text", { stars: minConfidence })}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <P>{t("wholeHint.text", { stars: minConfidence })}</P>
+      <Div className="mt-2 flex flex-wrap gap-2">
         <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void run(async () => {
           const plan = await tasksService.studyWhole(task.id!);
           if (plan) onApplied?.(plan);
           toast.success(t("wholeHint.applied"));
         })}>{t("wholeHint.apply")}</Button>
         <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => void run(() => libraryService.dismissWholeHint(item.id!))}>{t("wholeHint.ignore")}</Button>
-      </div>
+      </Div>
     </StateNotice>
   );
 }
@@ -69,9 +70,9 @@ function MergeHint({ task, item, onApplied, className }: HintProps) {
   const names = { names: new Intl.ListFormat(lang, { type: "conjunction" }).format(labels) };
   return (
     <StateNotice tone="success" className={className}>
-      <p className="font-medium">{labels.join(" + ")}</p>
-      <p className="mt-1">{t("mergeHint.text", { stars: minConfidence })}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <P className="font-medium">{labels.join(" + ")}</P>
+      <P className="mt-1">{t("mergeHint.text", { stars: minConfidence })}</P>
+      <Div className="mt-2 flex flex-wrap gap-2">
         <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void act(async () => {
           if (routine) {
             const pool = (e: Task["plan"][number]) => ({ type: "segment" as const, id: e.segmentId!, with: e.with, ...(e.methods?.length && { methods: e.methods }) });
@@ -85,7 +86,7 @@ function MergeHint({ task, item, onApplied, className }: HintProps) {
           toast.success(t("mergeHint.applied", names));
         })}>{t("mergeHint.apply")}</Button>
         <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => void act(() => libraryService.dismissMergeHint(item.id!, mergeKey(run)))}>{t("wholeHint.ignore")}</Button>
-      </div>
+      </Div>
     </StateNotice>
   );
 }

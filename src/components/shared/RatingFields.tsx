@@ -1,9 +1,10 @@
 import type { SegmentMark } from "@/domain/entities/common";
 import type { ReactNode } from "react";
-import { Heart } from "lucide-react";
+import { Heart } from "@/ui/icons";
 import { useI18n } from "@/lib/i18n";
 import { Textarea } from "@/components/ui/textarea";
 import { RatingScale } from "./RatingScale";
+import { Div, Details, Summary } from "@/ui/html";
 
 /** Mood, focus, relaxation (hearts) and confidence of one section. Confidence is required for a new session, relaxation only when the section's progression rule counts it, mood and focus never.
  *  `compact` is practice mode: "How did it go?" and "How relaxed were you?" each on a single row, the optional extras folded below. */
@@ -20,35 +21,35 @@ export function RatingFields({ mark, onChange, requireRatings = true, showErrors
   };
   // The log page splits the compact form: the stars stay on the card, the optional rest opens from its "Other" row.
   const note = <Textarea rows={2} maxLength={2000} aria-label={t("rating.sectionNote")} value={mark.notes ?? ""} onChange={(e) => onChange({ notes: e.target.value || undefined })} placeholder={t("rating.sectionNote")} />;
-  if (compact && part === "confidence") return <div>{scale("confidence")}{scale("relaxation")}</div>;
-  if (compact && part === "extras") return <div className="space-y-1">{scale("mood")}{scale("focus")}{note}</div>;
+  if (compact && part === "confidence") return <Div>{scale("confidence")}{scale("relaxation")}</Div>;
+  if (compact && part === "extras") return <Div className="space-y-1">{scale("mood")}{scale("focus")}{note}</Div>;
   // In practice the question stays on one line; mood, focus and a note share one optional fold below it.
   if (compact) return (
-    <div>
+    <Div>
       {scale("confidence")}
       {scale("relaxation")}
-      <details open={!!(mark.mood || mark.focus || mark.notes)} className="border-t border-border">
-        <summary className="tap-44 min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground max-[699px]:min-h-8 max-[699px]:py-1.5">{t("rating.moreDetails")}</summary>
-        <div className="space-y-1 pb-2">
+      <Details open={!!(mark.mood || mark.focus || mark.notes)} className="border-t border-border">
+        <Summary className="tap-44 min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground max-[699px]:min-h-8 max-[699px]:py-1.5">{t("rating.moreDetails")}</Summary>
+        <Div className="space-y-1 pb-2">
           {scale("mood")}{scale("focus")}
           {note}
-        </div>
-      </details>
-    </div>
+        </Div>
+      </Details>
+    </Div>
   );
   return (
-    <div className="space-y-4">
+    <Div className="space-y-4">
       {scale("confidence")}
       {scale("relaxation")}
       {children}
-      <details className="border-t border-border pt-3">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">{t("rating.optionalContext")}</summary>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">{scale("mood")}{scale("focus")}</div>
-      </details>
-      <details open={!!mark.notes} className="border-t border-border pt-3">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">{t("rating.sectionNote")}</summary>
+      <Details className="border-t border-border pt-3">
+        <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">{t("rating.optionalContext")}</Summary>
+        <Div className="mt-3 grid gap-4 sm:grid-cols-2">{scale("mood")}{scale("focus")}</Div>
+      </Details>
+      <Details open={!!mark.notes} className="border-t border-border pt-3">
+        <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">{t("rating.sectionNote")}</Summary>
         <Textarea rows={2} maxLength={2000} aria-label={t("rating.sectionNote")} value={mark.notes ?? ""} onChange={(e) => onChange({ notes: e.target.value || undefined })} placeholder={t("session.notesPlaceholder")} />
-      </details>
-    </div>
+      </Details>
+    </Div>
   );
 }

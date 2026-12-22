@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { BookOpen } from "lucide-react";
+import { BookOpen } from "@/ui/icons";
 import { describe, expect, it, vi } from "vitest";
 import { EmptyState } from "./EmptyState";
 

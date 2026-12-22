@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-imports -- Uses real queries to check what the user sees. */
 import "fake-indexeddb/auto";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { db } from "@/infrastructure/dexie/db";

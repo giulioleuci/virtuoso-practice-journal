@@ -10,14 +10,15 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, MessageCircleQuestion, MessageSquareQuote, ChevronRight } from "lucide-react";
+import { CheckCircle2, MessageCircleQuestion, MessageSquareQuote, ChevronRight } from "@/ui/icons";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { Link } from "react-router-dom";
-import { toast } from "sonner";
+import { Link } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { subjectColorCss } from "@/lib/subjectColors";
 import { useOnChange } from "@/hooks/useOnChange";
+import { P, Div, Section, H3, Span, Ul, Li, Button as HtmlButton } from "@/ui/html";
 
 interface Props {
   open: boolean;
@@ -116,7 +117,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
         </SheetHeader>
 
         {/* Full-width segmented tabs */}
-        {saveError && <p role="alert" className="mt-4 text-sm text-destructive">{saveError}</p>}
+        {saveError && <P role="alert" className="mt-4 text-sm text-destructive">{saveError}</P>}
         <Tabs value={tab} onValueChange={value => setTab(value as Tab)}>
         <TabsList aria-label={t("recap.title")} className="mt-4 grid h-auto grid-cols-2 gap-1 p-1 bg-muted/60">
           {(["open", "answered"] as Tab[]).map((tk) => (
@@ -132,8 +133,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
         </TabsList>
         <TabsContent value={tab}>
 
-        <div className="mt-4 space-y-4">
-          {helpRequests === undefined || items === undefined || subjects === undefined ? <div className="paper-skeleton h-24" /> : list.length === 0 ? (
+        <Div className="mt-4 space-y-4">
+          {helpRequests === undefined || items === undefined || subjects === undefined ? <Div className="paper-skeleton h-24" /> : list.length === 0 ? (
             <EmptyState title={tab === "open" ? t("recap.noOpenQuestions") : t("recap.noAnswers")} />
           ) : (
             <>
@@ -143,8 +144,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                 </Button>
               )}
               {grouped.map((g) => (
-                <section key={g.subjectName} className="space-y-2">
-                  <h3 className="text-xs uppercase tracking-widest text-muted-foreground px-1">{g.subjectName}</h3>
+                <Section key={g.subjectName} className="space-y-2">
+                  <H3 className="text-xs uppercase tracking-widest text-muted-foreground px-1">{g.subjectName}</H3>
                   <Accordion type="multiple" className="space-y-2">
                     {Array.from(g.items.entries()).map(([itemKey, b]) => (
                       <AccordionItem
@@ -153,19 +154,19 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                         className="paper-card border-none overflow-hidden"
                       >
                         <AccordionTrigger className="group px-3.5 py-3 hover:no-underline gap-2 w-full min-w-0">
-                          <div className="flex items-center gap-2 flex-1 min-w-0 text-left">
-                            <span
+                          <Div className="flex items-center gap-2 flex-1 min-w-0 text-left">
+                            <Span
                               aria-hidden
                               className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: subjectColorCss(g.subjectColor, g.subjectType, g.subjectCustomColor) }}
                             />
-                            <span className="font-serif text-base flex-1 min-w-0 block group-data-[state=closed]:truncate group-data-[state=open]:whitespace-normal group-data-[state=open]:wrap-break-word leading-snug">
+                            <Span className="font-serif text-base flex-1 min-w-0 block group-data-[state=closed]:truncate group-data-[state=open]:whitespace-normal group-data-[state=open]:wrap-break-word leading-snug">
                               {b.itemTitle}
-                            </span>
-                            <span className="text-xs tabular-nums text-muted-foreground shrink-0 rounded-full bg-accent/60 px-2 py-0.5">
+                            </Span>
+                            <Span className="text-xs tabular-nums text-muted-foreground shrink-0 rounded-full bg-accent/60 px-2 py-0.5">
                               {b.reqs.length}
-                            </span>
-                          </div>
+                            </Span>
+                          </Div>
                         </AccordionTrigger>
                         <AccordionContent className="px-3.5 pb-3.5">
                           {b.itemId && items?.some(item => item.id === b.itemId) && (
@@ -177,46 +178,46 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                               {t("recap.openInLibrary")} <ChevronRight className="h-3 w-3" />
                             </Link>
                           )}
-                          <ul className="space-y-3">
+                          <Ul className="space-y-3">
                             {b.reqs.map((r) => {
                               const isAnswering = answeringId === r.id;
                               return (
-                                <li key={r.id} className="rounded-lg border border-border/50 bg-background/40 overflow-hidden">
+                                <Li key={r.id} className="rounded-lg border border-border/50 bg-background/40 overflow-hidden">
                                   {/* Question */}
-                                  <div className="flex items-start gap-2 p-3 pb-2">
+                                  <Div className="flex items-start gap-2 p-3 pb-2">
                                     {r.resolved ? (
                                       <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                                     ) : (
                                       <MessageCircleQuestion className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                     )}
-                                    <div className="min-w-0 flex-1">
-                                      {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <p className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</p>}
-                                      <p className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
+                                    <Div className="min-w-0 flex-1">
+                                      {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <P className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</P>}
+                                      <P className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
                                         {r.question}
-                                      </p>
-                                    </div>
-                                  </div>
+                                      </P>
+                                    </Div>
+                                  </Div>
 
                                   {/* Answer */}
                                   {r.answer && !isAnswering && (
-                                    <div className="px-3 pb-2 flex items-start gap-2 bg-accent/30">
+                                    <Div className="px-3 pb-2 flex items-start gap-2 bg-accent/30">
                                       <MessageSquareQuote className="h-4 w-4 mt-3 shrink-0 text-muted-foreground" />
-                                      <div className="flex-1 py-2">
-                                        <p className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
+                                      <Div className="flex-1 py-2">
+                                        <P className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
                                           {r.answer}
-                                        </p>
+                                        </P>
                                         {r.answeredAt && (
-                                          <div className="text-xs uppercase tracking-wider text-muted-foreground tabular-nums mt-1">
+                                          <Div className="text-xs uppercase tracking-wider text-muted-foreground tabular-nums mt-1">
                                             {formatDate(new Date(r.answeredAt), lang, "medium")}
-                                          </div>
+                                          </Div>
                                         )}
-                                      </div>
-                                    </div>
+                                      </Div>
+                                    </Div>
                                   )}
 
                                   {/* Inline answer editor */}
                                   {isAnswering && (
-                                    <div className="px-3 pb-3 space-y-2">
+                                    <Div className="px-3 pb-3 space-y-2">
                                       <Textarea
                                         aria-label={t("recap.editAnswer")}
                                         disabled={saving}
@@ -226,53 +227,53 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                         onChange={(e) => setAnswerDraft(e.target.value)}
                                         placeholder={t("recap.answerPlaceholder")}
                                       />
-                                      <div className="flex gap-2">
+                                      <Div className="flex gap-2">
                                         <Button variant="outline" disabled={saving} className="flex-1 min-h-11" onClick={() => setAnsweringId(null)}>
                                           {t("common.cancel")}
                                         </Button>
                                         <Button disabled={saving} className="flex-2 min-h-11" onClick={() => r.id && saveAnswer(r.id)}>
                                           {t("recap.saveAnswer")}
                                         </Button>
-                                      </div>
-                                    </div>
+                                      </Div>
+                                    </Div>
                                   )}
 
                                   {/* Action row */}
                                   {!isAnswering && (
-                                    <div className="flex items-stretch border-t border-border/50 divide-x divide-border/50">
-                                      <button
+                                    <Div className="flex items-stretch border-t border-border/50 divide-x divide-border/50">
+                                      <HtmlButton
                                         disabled={saving}
                                         onClick={() => startAnswer(r)}
                                         className="flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-primary hover:bg-primary/10 active:bg-primary/15"
                                       >
                                         <MessageSquareQuote className="h-3.5 w-3.5" />
                                         {r.answer ? t("recap.editAnswer") : t("recap.recordAnswer")}
-                                      </button>
+                                      </HtmlButton>
                                       {!r.resolved && (
-                                        <button
+                                        <HtmlButton
                                           disabled={saving}
                                           onClick={() => r.id && resolve(r.id)}
                                           className="flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/40"
                                         >
                                           <CheckCircle2 className="h-3.5 w-3.5" />
                                           {t("recap.resolve")}
-                                        </button>
+                                        </HtmlButton>
                                       )}
-                                    </div>
+                                    </Div>
                                   )}
-                                </li>
+                                </Li>
                               );
                             })}
-                          </ul>
+                          </Ul>
                         </AccordionContent>
                       </AccordionItem>
                     ))}
                   </Accordion>
-                </section>
+                </Section>
               ))}
             </>
           )}
-        </div>
+        </Div>
         </TabsContent>
         </Tabs>
       </SheetContent>

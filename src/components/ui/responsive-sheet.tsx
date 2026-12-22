@@ -1,65 +1,53 @@
-import * as React from "react";
+import { type ReactNode } from "react";
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useKeyboardInset } from "@/hooks/useKeyboardInset";
-import { cn } from "@/lib/utils";
-import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Div } from "@/ui/html";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-/**
- * Adaptive container: a bottom Drawer (Vaul) on mobile, a Dialog on desktop.
- * Mobile forms get keyboard-aware padding and dynamic viewport heights, and
- * autofocus is suppressed so the keyboard doesn't jump up on open.
- */
+/** Adaptive container: a bottom drawer on phones, a dialog on wide screens. */
 interface ResponsiveSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  footer?: React.ReactNode;
-  children: React.ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
 }
 
 export function ResponsiveSheet({ open, onOpenChange, title, description, footer, children }: ResponsiveSheetProps) {
   const isMobile = useIsMobile();
-  const keyboardInset = useKeyboardInset();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent
-          {...(!description ? { "aria-describedby": undefined } : {})}
-          className="max-h-[92dvh] p-0 flex flex-col"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-        >
-          <DrawerHeader className="text-left px-4 pt-3 pb-2 min-[700px]:px-5">
-            <DrawerTitle className="font-serif text-2xl">{title}</DrawerTitle>
-            {description && <DrawerDescription>{description}</DrawerDescription>}
-          </DrawerHeader>
-          <div
-            className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4 space-y-4 min-[700px]:px-5", !footer && "pb-[calc(1rem+env(safe-area-inset-bottom))]")}
-            style={{ paddingBottom: keyboardInset ? keyboardInset + 16 : undefined }}
-          >
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent side="bottom" className="p-0 gap-0 overflow-hidden" style={{ maxHeight: height * 0.92, paddingBottom: 0 }}>
+          <Div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+          <SheetHeader className="px-4 pt-3 pb-2 gap-1.5">
+            <SheetTitle className="font-serif text-2xl">{title}</SheetTitle>
+            {description ? <SheetDescription>{description}</SheetDescription> : null}
+          </SheetHeader>
+          <Div className="shrink overflow-y-auto px-4 pb-4 space-y-4" style={{ paddingBottom: footer ? 16 : 16 + insets.bottom }}>
             {children}
-          </div>
-          {footer && (
-            <DrawerFooter className="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border min-[700px]:px-5">
-              {footer}
-            </DrawerFooter>
-          )}
-        </DrawerContent>
-      </Drawer>
+          </Div>
+          {footer ? <Div className="flex flex-col gap-2 border-t border-border px-4 pt-4" style={{ paddingBottom: 16 + insets.bottom }}>{footer}</Div> : null}
+        </SheetContent>
+      </Sheet>
     );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent {...(!description ? { "aria-describedby": undefined } : {})} className="max-h-[85dvh] flex flex-col">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto space-y-4">{children}</div>
-        {footer && <DialogFooter>{footer}</DialogFooter>}
+        <Div className="flex flex-col space-y-4">{children}</Div>
+        {footer ? <DialogFooter>{footer}</DialogFooter> : null}
       </DialogContent>
     </Dialog>
   );

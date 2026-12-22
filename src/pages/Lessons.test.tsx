@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "@/ui/router";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { formatDate, today } from "@/lib/date";

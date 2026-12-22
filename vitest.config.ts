@@ -3,6 +3,8 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import path from "path";
 
+const stand = (file: string) => path.resolve(import.meta.dirname, "./src/test/native", file);
+
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   test: {
@@ -15,6 +17,12 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
   },
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    alias: [
+      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+      { find: /^react-native$/, replacement: stand("react-native.tsx") },
+      { find: /^react-native-svg$/, replacement: stand("svg.tsx") },
+      { find: /^lucide-react-native$/, replacement: "lucide-react" },
+      { find: /^(expo(-[a-z-]+)?|react-native-(audio-api|view-shot|safe-area-context)|@react-native-community\/[a-z]+|@rn-primitives\/portal|uniwind)$/, replacement: stand("modules.tsx") },
+    ],
   },
 });

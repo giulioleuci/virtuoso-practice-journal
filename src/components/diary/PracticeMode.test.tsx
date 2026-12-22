@@ -368,7 +368,7 @@ it("keeps one finish button and moves finishing later into the menu", async () =
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><PracticeMode task={bareTask} onClose={onClose} onFinish={() => {}} /></I18nContext.Provider>);
   await screen.findByRole("button", { name: t("practice.start") });
   expect(screen.queryByRole("button", { name: t("draft.leave") })).not.toBeInTheDocument();
-  fireEvent.keyDown(screen.getByRole("button", { name: t("common.more") }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("button", { name: t("common.more") }));
   fireEvent.click(await screen.findByRole("menuitem", { name: t("draft.leave") }));
   expect(onClose).toHaveBeenCalled();
 });

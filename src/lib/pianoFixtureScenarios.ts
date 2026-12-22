@@ -1,5 +1,5 @@
 import { db } from "@/infrastructure/dexie/db";
-import { audioDb } from "@/infrastructure/dexie/audioDb";
+import { deviceAudio } from "@/infrastructure/audio/deviceAudio";
 import { addDays, dayKey } from "./date";
 import { buildSessionSnapshot } from "@/infrastructure/repositories/dexie/sessionRepository";
 import { sessionContext } from "@/domain/logic/sessionContext";
@@ -127,6 +127,6 @@ export async function seedPianoScenarios(anchor: Date, now: number, pianoId: num
   text(36, "data"); view.setUint32(40, samples * 2, true);
   for (let i = 0; i < samples; i++) view.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 4000 * Math.min(i / 400, (samples - i) / 400, 1)), true);
   const uid = crypto.randomUUID();
-  await audioDb.clips.put({ uid, data: bytes, mimeType: "audio/wav" });
+  await deviceAudio.store(uid, new Uint8Array(bytes));
   await db.recordings.add({ uid, sessionId: partialSessionId, segmentId: intro.id, title: "Esempio sintetico — La 440 Hz", date: key(0), mimeType: "audio/wav", durationMs: 2000, createdAt: now });
 }

@@ -2,7 +2,7 @@
 import { resetPage, seedSubject } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import Tasks from "./Tasks";
@@ -27,10 +27,10 @@ it("offers routine templates under Import and an Export action per routine", asy
   const subjectId = await seedSubject(1);
   await db.studyRoutines.add({ name: "Daily", subjectId, groups: [], matrix: {}, weeksAhead: 1, repetitionCap: 1, startDate: "2026-12-14", createdAt: 1 } as never);
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={["/?tab=routines"]}><Tasks /></MemoryRouter></I18nContext.Provider>);
-  fireEvent.keyDown(await screen.findByRole("button", { name: t("routine.import") }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("button", { name: t("routine.import") }));
   expect(await screen.findByRole("menuitem", { name: t("template.technique") })).toBeInTheDocument();
   expect(screen.getByRole("menuitem", { name: t("template.reading") })).toBeInTheDocument();
   fireEvent.keyDown(document, { key: "Escape" });
-  fireEvent.keyDown(await screen.findByRole("button", { name: t("routine.more", { name: "Daily" }) }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("button", { name: t("routine.more", { name: "Daily" }) }));
   expect(await screen.findByRole("menuitem", { name: t("routine.export") })).toBeInTheDocument();
 });

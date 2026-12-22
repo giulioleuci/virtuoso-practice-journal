@@ -5,7 +5,8 @@ import { tasksService } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CarryOverIcon, HideIcon } from "@/lib/icons";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
+import { Div, Label } from "@/ui/html";
 
 export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectionChange }: {
   tasks: Task[];
@@ -38,20 +39,20 @@ export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectio
     }
   };
   return (
-    <div className="mb-3 space-y-2 border-y border-border py-3" aria-busy={busy}>
-      <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+    <Div className="mb-3 space-y-2 border-y border-border py-3" aria-busy={busy}>
+      <Label className="inline-flex min-h-11 items-center gap-2 text-sm">
         <Checkbox checked={allSelected ? true : selected.length ? "indeterminate" : false}
           disabled={busy} onCheckedChange={() => onSelectionChange(allSelected ? [] : ids)} />
         {t("diary.selectAll", { count: ids.length })}
-      </label>
-      {!!selected.length && <div className="flex flex-wrap gap-2">
+      </Label>
+      {!!selected.length && <Div className="flex flex-wrap gap-2">
         <Button size="sm" className="max-sm:min-h-11" disabled={busy} onClick={() => apply(false)}>
           <CarryOverIcon className="mr-2 h-4 w-4" />{t("diary.moveSelected", { count: selected.length })}
         </Button>
         <Button size="sm" variant="outline" className="max-sm:min-h-11" disabled={busy} onClick={() => apply(true)}>
           <HideIcon className="mr-2 h-4 w-4" />{t("diary.archiveSelected")}
         </Button>
-      </div>}
-    </div>
+      </Div>}
+    </Div>
   );
 }

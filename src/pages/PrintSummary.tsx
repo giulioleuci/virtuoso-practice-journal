@@ -1,6 +1,6 @@
-import { Fragment, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ChevronLeft, Printer } from "lucide-react";
+import { Fragment, useState } from "react";
+import { Link, useSearchParams } from "@/ui/router";
+import { ChevronLeft, Printer } from "@/ui/icons";
 import { useLibrary, useAssignments, useLessons, useProfile, useSegments, useSessionsInRange, useSubjects } from "@/presentation/hooks/useEntities";
 import { useLastLoaded } from "@/hooks/useLastLoaded";
 import { useI18n } from "@/lib/i18n";
@@ -14,14 +14,14 @@ import { Tabs, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/c
 import { Button } from "@/components/ui/button";
 import { SettingRow } from "@/components/schedule/EditSection";
 import { StateNotice } from "@/components/shared/StateNotice";
-import { printElement } from "@/lib/platform";
+import { escapeHtml, printPage } from "@/lib/print";
+import { Div, H1, Label, Header, P, Section, H2, Table, Colgroup, Col, Thead, Tr, Th, Tbody, Td, Span, Ul, Li, Footer } from "@/ui/html";
 
 const NOTES_SHOWN = 8;
 
 /** Print-optimised practice summary for the teacher over a chosen period (Save as PDF via the print dialog). */
 export default function PrintSummary() {
   const { t, lang } = useI18n();
-  const pageRef = useRef<HTMLDivElement>(null);
   const profile = useProfile();
   const [searchParams] = useSearchParams();
   const subjectParam = searchParams.get("subject");
@@ -51,20 +51,41 @@ export default function PrintSummary() {
   const notes = list.filter((session) => session.notes?.trim()).slice(0, NOTES_SHOWN);
 
   if ([profile, subjects, sessions, items, allLessons, assignments].some(value => value === undefined)) return <PageSkeleton />;
-  if (subjectParam !== null && !subjectName) return <div className="space-y-4">
-    <h1 className="font-serif text-3xl">{t("print.title")}</h1>
+  if (subjectParam !== null && !subjectName) return <Div className="space-y-4">
+    <H1 className="font-serif text-3xl">{t("print.title")}</H1>
     <StateNotice action={<Link className="inline-flex min-h-11 items-center text-primary hover:underline" to="/print/weekly">{t("library.allSubjects")}</Link>}>{t("subjects.notFound")}</StateNotice>
-  </div>;
+  </Div>;
+
+  const range = `${formatDate(from, lang, "medium")} – ${formatDate(to, lang, "medium")}`;
+  const bpm = (top?: { noteVal: Parameters<typeof tempoLabel>[0]; bpm: number }, delta?: number) =>
+    `${top ? tempoLabel(top.noteVal, top.bpm) : "—"}${delta === undefined ? "" : `<div class="small">${t("print.bpmDelta", { value: delta > 0 ? `+${delta}` : `${delta}` })}</div>`}`;
+  const row = (title: string, top: Parameters<typeof bpm>[0], delta: number | undefined, count: number, sub = "") =>
+    `<tr class="${sub}"><td class="${sub}">${title}</td><td class="num">${bpm(top, delta)}</td><td class="num">${escapeHtml(t("history.sessions", { count }))}</td></tr>`;
+  const list_ = (rows: string[], empty: string) => (rows.length ? `<ul>${rows.map((r) => `<li>${r}</li>`).join("")}</ul>` : `<p class="muted">${empty}</p>`);
+  const printBody = () => [
+    `<h1>${t("print.title")}</h1><p class="muted">${range}</p><p class="muted">${escapeHtml([profile?.name, subjectName].filter(Boolean).join(" · "))}</p>`,
+    `<p>${t("print.sessions")}: <b>${list.length}</b> · ${t("print.practiceDays")}: <b>${practiceDays} / ${days}</b></p>`,
+    `<h2>${t("print.pieces")}</h2>`,
+    pieces.length
+      ? `<table><tr><th>${t("progress.item")}</th><th class="num">${t("progress.bpm")}</th><th class="num">${t("print.sessions")}</th></tr>${pieces.map((piece) =>
+          row(escapeHtml(piece.title) + (piece.composer ? ` <i class="muted">· ${escapeHtml(piece.composer)}</i>` : ""), piece.top, piece.delta, piece.count) +
+          piece.fragments.map((frag) => row(`↳ ${escapeHtml(frag.title)}`, frag.top, frag.delta, frag.count, "sub small")).join("")).join("")}</table>`
+      : `<p class="muted">${t("print.noPieces")}</p>`,
+    `<h2>${t("print.assignments")}</h2>`,
+    list_(homework.map((a) => escapeHtml(a.text)), t("print.noAssignments")),
+    notes.length ? `<h2>${t("print.notes")}</h2>${list_(notes.map((s) => `<span class="muted">${formatDate(s.date, lang, "dayMonth")} —</span> ${escapeHtml(s.notes!)}`), "")}` : "",
+    `<p class="small muted">${t("print.generated", { date: formatDate(today, lang, "medium") })}</p>`,
+  ].join("");
 
   return (
-    <div ref={pageRef} className="print-summary min-w-0 bg-background text-foreground wrap-anywhere max-w-3xl mx-auto pb-8 print:px-5 print:py-6">
-      <div className="no-print mb-5">
-        <div className="mb-3 flex items-center justify-between gap-3">
+    <Div className="print-summary min-w-0 bg-background text-foreground wrap-anywhere max-w-3xl mx-auto pb-8 print:px-5 print:py-6">
+      <Div className="no-print mb-5">
+        <Div className="mb-3 flex items-center justify-between gap-3">
           <Button asChild variant="ghost" className="-ml-3 min-h-11 text-muted-foreground">
             <Link to="/history"><ChevronLeft /> {t("common.back")}</Link>
           </Button>
-          <Button type="button" onClick={() => pageRef.current && printElement(pageRef.current, t("print.title"))}><Printer /> {t("print.print")}</Button>
-        </div>
+          <Button type="button" onClick={() => void printPage(printBody()).catch(() => undefined)}><Printer /> {t("print.print")}</Button>
+        </Div>
         <Tabs value={preset} onValueChange={(value) => setPreset(value as SummaryPreset)}>
           <TabsList aria-label={t("print.period")} className={underlineTabList}>
             {SUMMARY_PRESETS.map((key) => (
@@ -73,114 +94,114 @@ export default function PrintSummary() {
           </TabsList>
         </Tabs>
         {preset === "custom" && (
-          <div className="mb-3 grid grid-cols-2 gap-3">
+          <Div className="mb-3 grid grid-cols-2 gap-3">
             {(["from", "to"] as const).map((key) => (
-              <label key={key} className="grid gap-1 text-xs font-medium">
+              <Label key={key} className="grid gap-1 text-xs font-medium">
                 {t(`common.${key}`)}
                 <Input type="date" value={custom[key]} max={key === "from" ? custom.to || undefined : undefined} min={key === "to" ? custom.from || undefined : undefined}
                   onChange={(e) => e.target.value && setCustom({ ...custom, [key]: e.target.value })} className="min-w-0 font-normal" />
-              </label>
+              </Label>
             ))}
-          </div>
+          </Div>
         )}
-        <div className="border-b border-border">
+        <Div className="border-b border-border">
           <SettingRow label={t("print.sinceLesson")}><Switch aria-label={t("print.sinceLesson")} checked={sinceLesson} onCheckedChange={setSinceLesson} /></SettingRow>
-        </div>
-      </div>
+        </Div>
+      </Div>
 
-      <header className="border-b border-border pb-3 mb-4">
-        <h1 className="font-serif text-3xl leading-tight text-balance">{t("print.title")}</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground font-numeric">
+      <Header className="border-b border-border pb-3 mb-4">
+        <H1 className="font-serif text-3xl leading-tight text-balance">{t("print.title")}</H1>
+        <P className="mt-1.5 text-sm text-muted-foreground font-numeric">
           {formatDate(from, lang, "medium")} – {formatDate(to, lang, "medium")}
-        </p>
+        </P>
         {(profile?.name || subjectName) && (
-          <p className="text-sm text-muted-foreground">{[profile?.name, subjectName].filter(Boolean).join(" · ")}</p>
+          <P className="text-sm text-muted-foreground">{[profile?.name, subjectName].filter(Boolean).join(" · ")}</P>
         )}
-      </header>
+      </Header>
 
-      <section className="mb-6 grid grid-cols-2 divide-x divide-border border-y border-border">
-        <div className="py-3 pr-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("print.sessions")}</p>
-          <p className="font-numeric text-2xl">{list.length}</p>
-        </div>
-        <div className="py-3 pl-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("print.practiceDays")}</p>
-          <p className="font-numeric text-2xl">{practiceDays} / {days}</p>
-        </div>
-      </section>
+      <Section className="mb-6 grid grid-cols-2 divide-x divide-border border-y border-border">
+        <Div className="py-3 pr-3">
+          <P className="text-xs font-medium text-muted-foreground">{t("print.sessions")}</P>
+          <P className="font-numeric text-2xl">{list.length}</P>
+        </Div>
+        <Div className="py-3 pl-3">
+          <P className="text-xs font-medium text-muted-foreground">{t("print.practiceDays")}</P>
+          <P className="font-numeric text-2xl">{practiceDays} / {days}</P>
+        </Div>
+      </Section>
 
-      <section className="mb-5">
-        <h2 className="font-serif text-xl mb-2">{t("print.pieces")}</h2>
+      <Section className="mb-5">
+        <H2 className="font-serif text-xl mb-2">{t("print.pieces")}</H2>
         {pieces.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("print.noPieces")}</p>
+          <P className="text-sm text-muted-foreground">{t("print.noPieces")}</P>
         ) : (
-          <table className="w-full table-fixed text-sm border-collapse">
-            <colgroup><col className="w-[48%]" /><col className="w-[24%]" /><col className="w-[28%]" /></colgroup>
-            <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th scope="col" className="py-2">{t("progress.item")}</th><th scope="col" className="py-2 text-right">{t("progress.bpm")}</th><th scope="col" className="py-2 pl-3 text-right">{t("print.sessions")}</th></tr></thead>
-            <tbody>
+          <Table className="w-full table-fixed text-sm border-collapse">
+            <Colgroup><Col className="w-[48%]" /><Col className="w-[24%]" /><Col className="w-[28%]" /></Colgroup>
+            <Thead><Tr className="border-b border-border text-left text-xs text-muted-foreground"><Th className="py-2">{t("progress.item")}</Th><Th className="py-2 text-right">{t("progress.bpm")}</Th><Th className="py-2 pl-3 text-right">{t("print.sessions")}</Th></Tr></Thead>
+            <Tbody>
               {pieces.map((piece) => (
                 <Fragment key={piece.key}>
-                <tr className="border-b border-border/60 align-top">
-                  <td className="py-1.5 pr-2">
-                    <span className="wrap-break-word">{piece.title}</span>
-                    {piece.composer && <span className="text-muted-foreground italic"> · {piece.composer}</span>}
-                  </td>
-                  <td className="py-1.5 text-right tabular-nums text-muted-foreground">
+                <Tr className="border-b border-border/60 align-top">
+                  <Td className="py-1.5 pr-2">
+                    <Span className="wrap-break-word">{piece.title}</Span>
+                    {piece.composer && <Span className="text-muted-foreground italic"> · {piece.composer}</Span>}
+                  </Td>
+                  <Td className="py-1.5 text-right tabular-nums text-muted-foreground">
                     {piece.top ? tempoLabel(piece.top.noteVal, piece.top.bpm) : "—"}
                     <BpmDelta value={piece.delta} />
-                  </td>
-                  <td className="py-1.5 pl-3 text-right tabular-nums text-muted-foreground">
+                  </Td>
+                  <Td className="py-1.5 pl-3 text-right tabular-nums text-muted-foreground">
                     {t("history.sessions", { count: piece.count })}
-                  </td>
-                </tr>
+                  </Td>
+                </Tr>
                 {piece.fragments.map((frag) => (
-                  <tr key={frag.key} className="border-b border-border/40 align-top text-xs">
-                    <td className="py-1 pl-4 pr-2 text-muted-foreground"><span className="wrap-break-word">↳ {frag.title}</span></td>
-                    <td className="py-1 text-right tabular-nums text-muted-foreground">
+                  <Tr key={frag.key} className="border-b border-border/40 align-top text-xs">
+                    <Td className="py-1 pl-4 pr-2 text-muted-foreground"><Span className="wrap-break-word">↳ {frag.title}</Span></Td>
+                    <Td className="py-1 text-right tabular-nums text-muted-foreground">
                       {frag.top ? tempoLabel(frag.top.noteVal, frag.top.bpm) : "—"}
                       <BpmDelta value={frag.delta} />
-                    </td>
-                    <td className="py-1 pl-3 text-right tabular-nums text-muted-foreground">{t("history.sessions", { count: frag.count })}</td>
-                  </tr>
+                    </Td>
+                    <Td className="py-1 pl-3 text-right tabular-nums text-muted-foreground">{t("history.sessions", { count: frag.count })}</Td>
+                  </Tr>
                 ))}
                 </Fragment>
               ))}
-            </tbody>
-          </table>
+            </Tbody>
+          </Table>
         )}
-      </section>
+      </Section>
 
-      <section className="mb-5">
-        <h2 className="font-serif text-xl mb-2">{t("print.assignments")}</h2>
+      <Section className="mb-5">
+        <H2 className="font-serif text-xl mb-2">{t("print.assignments")}</H2>
         {homework.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("print.noAssignments")}</p>
+          <P className="text-sm text-muted-foreground">{t("print.noAssignments")}</P>
         ) : (
-          <ul className="space-y-1 text-sm list-disc pl-5">
+          <Ul className="space-y-1 text-sm pl-1">
             {homework.map((assignment) => (
-              <li key={assignment.id} className="wrap-break-word">{assignment.text}</li>
+              <Li key={assignment.id} className="wrap-break-word">• {assignment.text}</Li>
             ))}
-          </ul>
+          </Ul>
         )}
-      </section>
+      </Section>
 
       {notes.length > 0 && (
-        <section>
-          <h2 className="font-serif text-xl mb-2">{t("print.notes")}</h2>
-          <ul className="space-y-1.5 text-sm">
+        <Section>
+          <H2 className="font-serif text-xl mb-2">{t("print.notes")}</H2>
+          <Ul className="space-y-1.5 text-sm">
             {notes.map((session) => (
-              <li key={session.id} className="wrap-break-word">
-                <span className="tabular-nums text-muted-foreground">{formatDate(session.date, lang, "dayMonth")} — </span>
+              <Li key={session.id} className="wrap-break-word">
+                <Span className="tabular-nums text-muted-foreground">{formatDate(session.date, lang, "dayMonth")} — </Span>
                 {session.notes}
-              </li>
+              </Li>
             ))}
-          </ul>
-        </section>
+          </Ul>
+        </Section>
       )}
 
-      <footer className="mt-6 pt-3 border-t border-border text-xs text-muted-foreground">
+      <Footer className="mt-6 pt-3 border-t border-border text-xs text-muted-foreground">
         {t("print.generated", { date: formatDate(today, lang, "medium") })}
-      </footer>
-    </div>
+      </Footer>
+    </Div>
   );
 }
 
@@ -189,5 +210,5 @@ function BpmDelta({ value }: { value?: number }) {
   const { t } = useI18n();
   if (value === undefined) return null;
   const text = value > 0 ? `+${value}` : `${value}`;
-  return <span className="block text-[0.6875rem] text-foreground/70" title={t("print.bpmDeltaHint")}>{t("print.bpmDelta", { value: text })}</span>;
+  return <Span className="block text-[0.6875rem] text-foreground/70" title={t("print.bpmDeltaHint")}>{t("print.bpmDelta", { value: text })}</Span>;
 }

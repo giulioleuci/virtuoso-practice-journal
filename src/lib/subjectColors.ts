@@ -1,3 +1,4 @@
+import { color as themeColor } from "@/ui/theme";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
 
 /** Ordered palette for assigning default colors to subjects. */
@@ -23,5 +24,5 @@ export function getSubjectColor(color?: ColorKey, type?: SubjectType): ColorKey 
 /** Resolve a CSS color string for a subject, preferring a custom color when set. */
 export function subjectColorCss(color?: ColorKey, type?: SubjectType, customColor?: string): string {
   if (customColor) return customColor;
-  return `hsl(var(--key-${getSubjectColor(color, type)}))`;
+  return themeColor(`key-${getSubjectColor(color, type)}`);
 }

@@ -1,3 +1,4 @@
+import { color as themeColor } from "@/ui/theme";
 import { useMemo } from "react";
 import { useItem, useProfile } from "@/presentation/hooks/useEntities";
 import type { Lang } from "@/domain/entities/common";
@@ -10,6 +11,8 @@ import { ChartData } from "@/components/shared/ChartData";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { weeklySessionCounts } from "@/lib/domain/analytics";
 import { formatDate, getDefaultWeekStartsOn } from "@/lib/date";
+import Svg, { Line, Path, Circle } from "react-native-svg";
+import { Div, Span, P, Section, H2 } from "@/ui/html";
 
 
 interface ChartPoint { x: number; y: number; label: string }
@@ -35,34 +38,34 @@ function LineChart({ points, target, color }: { points: ChartPoint[]; target: nu
   const plotted = points.map((point, index) => ({ point, index })).filter(({ index }) => index % Math.ceil(points.length / 200) === 0 || index === points.length - 1);
 
   return (
-    <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ height: h }} preserveAspectRatio="none">
-      <line x1={0} y1={targetY} x2={w} y2={targetY} stroke="hsl(var(--muted-foreground))" strokeWidth={1} strokeDasharray="4 3" />
-      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <Svg aria-hidden viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none">
+      <Line x1={0} y1={targetY} x2={w} y2={targetY} stroke={themeColor("muted-foreground")} strokeWidth={1} strokeDasharray="4 3" />
+      <Path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       {plotted.map(({ point, index }) => (
-        <circle key={index} cx={toX(index)} cy={toY(point.y)} r={3} fill={color} />
+        <Circle key={index} cx={toX(index)} cy={toY(point.y)} r={3} fill={color} />
       ))}
-    </svg>
+    </Svg>
   );
 }
 
 function BarChart({ data }: { data: { label: string; count: number; color: string }[] }) {
   const max = Math.max(1, ...data.map((d) => d.count));
   return (
-    <div className="flex items-end gap-1 h-14 min-[700px]:gap-2" aria-hidden="true">
+    <Div className="flex items-end gap-1 h-14 min-[700px]:gap-2" aria-hidden="true">
       {data.map((d, i) => (
-        <div key={i} className="flex min-w-0 flex-col items-center gap-1 flex-1">
-          <div
+        <Div key={i} className="flex min-w-0 flex-col items-center gap-1 flex-1">
+          <Div
             className="w-full rounded-t-sm"
             style={{
-              height: `${Math.max(2, (d.count / max) * 48)}px`,
+              height: Math.max(2, (d.count / max) * 48),
               backgroundColor: d.color,
               opacity: d.count === 0 ? 0.2 : 1,
             }}
           />
-          <span className="text-xs text-muted-foreground max-[699px]:text-[0.625rem]">{d.label}</span>
-        </div>
+          <Span className="text-xs text-muted-foreground max-[699px]:text-[0.625rem]">{d.label}</Span>
+        </Div>
       ))}
-    </div>
+    </Div>
   );
 }
 
@@ -95,7 +98,7 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
     }));
   }, [sessions, lang, profile]);
 
-  if (!item) return <p className="text-muted-foreground">{t("common.loading")}</p>;
+  if (!item) return <P className="text-muted-foreground">{t("common.loading")}</P>;
 
   const panel = "space-y-3 border-t border-border pt-4";
 
@@ -104,36 +107,36 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-x-8 gap-y-6 min-[900px]:grid-cols-2">
+    <Div className="grid grid-cols-1 gap-x-8 gap-y-6 min-[900px]:grid-cols-2">
       {!isTheory && sessions?.some(s => s.marks.some(m => m.bpm !== undefined)) && (
-        <section className={panel}>
-          <div className="flex items-center gap-2">
+        <Section className={panel}>
+          <Div className="flex items-center gap-2">
             <TrendIcon className="h-4 w-4 text-primary" />
-            <h2 className="font-serif text-xl font-semibold">{t("analysis.bpmTrend")}</h2>
-          </div>
+            <H2 className="font-serif text-xl font-semibold">{t("analysis.bpmTrend")}</H2>
+          </Div>
           <BpmTimelineChart sessions={sessions ?? []} targetBpm={item.targetBpm} targetNoteVal={item.noteVal} />
-        </section>
+        </Section>
       )}
 
       {confidencePoints.length > 0 && (
-        <section className={panel}>
-          <h2 className="font-serif text-xl font-semibold">{t("analysis.confidenceTrend")}</h2>
-          <LineChart points={confidencePoints} target={5} color="hsl(var(--key-plum))" />
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{confidencePoints[0]?.label}</span>
-            <span>{confidencePoints[confidencePoints.length - 1]?.label}</span>
-          </div>
+        <Section className={panel}>
+          <H2 className="font-serif text-xl font-semibold">{t("analysis.confidenceTrend")}</H2>
+          <LineChart points={confidencePoints} target={5} color={themeColor("key-plum")} />
+          <Div className="flex items-center justify-between text-xs text-muted-foreground">
+            <Span>{confidencePoints[0]?.label}</Span>
+            <Span>{confidencePoints[confidencePoints.length - 1]?.label}</Span>
+          </Div>
           <ChartData points={confidencePoints} label={t("analysis.confidenceTrend")} />
-        </section>
+        </Section>
       )}
 
       {sessionsPerWeek.length > 1 && (
-        <section className={panel}>
-          <h2 className="font-serif text-xl font-semibold">{t("analysis.sessionsPerWeek")}</h2>
-          <BarChart data={sessionsPerWeek.map((p) => ({ label: p.label.split(" ")[0] ?? "", count: p.y, color: "hsl(var(--key-sage))" }))} />
+        <Section className={panel}>
+          <H2 className="font-serif text-xl font-semibold">{t("analysis.sessionsPerWeek")}</H2>
+          <BarChart data={sessionsPerWeek.map((p) => ({ label: p.label.split(" ")[0] ?? "", count: p.y, color: themeColor("key-sage") }))} />
           <ChartData points={sessionsPerWeek} label={t("analysis.sessionsPerWeek")} />
-        </section>
+        </Section>
       )}
-    </div>
+    </Div>
   );
 }

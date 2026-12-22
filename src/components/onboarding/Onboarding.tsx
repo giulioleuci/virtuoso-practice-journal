@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Piano, BookOpen, Check, X, Plus } from "lucide-react";
+import { focusNode } from "@/ui/focus";
+import { Piano, BookOpen, Check, X, Plus } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Lang, SubjectType } from "@/domain/entities/common";
@@ -7,6 +8,7 @@ import { profileService } from "@/lib/services";
 import { useAndroidBackButton } from "@/hooks/useAndroidBackButton";
 import { SUPPORTED_LANGS, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Div, Header, Main, Section, H2, P, Button as HtmlButton, Form, Footer, H3, Span } from "@/ui/html";
 
 interface DraftSubject { name: string; type: SubjectType }
 
@@ -28,11 +30,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   });
 
   // Each new step announces itself: focus its question (the name step focuses its field instead).
-  const heading = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<any>(null);
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
-    if (step !== 1) heading.current?.focus();
+    if (step !== 1) focusNode(heading.current);
   }, [step]);
 
   const PRESET_INSTRUMENTS = useMemo(
@@ -81,24 +83,24 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <header className="px-6 pt-10 pb-4 max-w-xl w-full mx-auto">
-        <div className="flex items-center gap-2 mb-1">
+    <Div className="flex-1 flex flex-col pt-safe">
+      <Header className="px-6 pt-10 pb-4 max-w-xl w-full mx-auto">
+        <Div className="flex items-center gap-2 mb-1">
           {Array.from({ length: LAST_STEP + 1 }, (_, i) => (
-            <div key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
+            <Div key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
           ))}
-        </div>
-      </header>
+        </Div>
+      </Header>
 
-      <main className="flex-1 px-6 max-w-xl w-full mx-auto pb-32 animate-fade-in motion-reduce:animate-none">
+      <Main className="flex-1 overflow-y-auto px-6 max-w-xl w-full self-center pb-8">
         {step === 0 && (
-          <section>
-            <h2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 focus-visible:outline-none">{t("onb.welcome")}</h2>
-            <p className="text-muted-foreground mb-8">{t("onb.welcome.sub")}</p>
-            <p className="text-sm font-medium mb-3 uppercase tracking-wider text-muted-foreground">{t("onb.lang")}</p>
-            <div className="grid grid-cols-2 gap-3">
+          <Section>
+            <H2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 focus-visible:outline-none">{t("onb.welcome")}</H2>
+            <P className="text-muted-foreground mb-8">{t("onb.welcome.sub")}</P>
+            <P className="text-sm font-medium mb-3 uppercase tracking-wider text-muted-foreground">{t("onb.lang")}</P>
+            <Div className="grid grid-cols-2 gap-3">
               {SUPPORTED_LANGS.map((l) => (
-                <button
+                <HtmlButton
                   key={l.code}
                   type="button"
                   aria-pressed={lang === l.code}
@@ -108,18 +110,18 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                     lang === l.code ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
                   )}
                 >
-                  <div className="font-serif text-2xl">{l.label}</div>
-                  <div aria-hidden className="text-xs text-muted-foreground tracking-widest">{l.flag}</div>
-                </button>
+                  <Div className="font-serif text-2xl">{l.label}</Div>
+                  <Div aria-hidden className="text-xs text-muted-foreground tracking-widest">{l.flag}</Div>
+                </HtmlButton>
               ))}
-            </div>
-          </section>
+            </Div>
+          </Section>
         )}
 
         {step === 1 && (
-          <section>
-            <h2 id="onb-name" className="font-serif text-4xl mb-8">{t("onb.name")}</h2>
-            <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
+          <Section>
+            <H2 id="onb-name" className="font-serif text-4xl mb-8">{t("onb.name")}</H2>
+            <Form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
             <Input
               aria-labelledby="onb-name"
               value={name}
@@ -128,14 +130,14 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               className="text-lg h-14 bg-card border-border"
               autoFocus
             />
-            </form>
-          </section>
+            </Form>
+          </Section>
         )}
 
         {step === 2 && (
-          <section>
-            <h2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 focus-visible:outline-none">{t("onb.subjects")}</h2>
-            <p className="text-muted-foreground mb-6">{t("onb.subjects.sub")}</p>
+          <Section>
+            <H2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 focus-visible:outline-none">{t("onb.subjects")}</H2>
+            <P className="text-muted-foreground mb-6">{t("onb.subjects.sub")}</P>
 
             <SubjectGroup
               icon={<Piano className="h-5 w-5 text-primary" />}
@@ -152,7 +154,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               onRemoveChip={(n) => setChosen(chosen.filter((x) => x.name !== n))}
             />
 
-            <div className="h-6" />
+            <Div className="h-6" />
 
             <SubjectGroup
               icon={<BookOpen className="h-5 w-5 text-primary" />}
@@ -168,13 +170,13 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               extraChips={chosen.filter((s) => s.type === "theory" && !ALL_PRESETS.find((p) => p.name === s.name))}
               onRemoveChip={(n) => setChosen(chosen.filter((x) => x.name !== n))}
             />
-          </section>
+          </Section>
         )}
 
-      </main>
+      </Main>
 
-      <footer className="fixed bottom-0 inset-x-0 px-6 pt-4 bg-background/80 backdrop-blur border-t border-border" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
-        <div className="max-w-xl mx-auto flex gap-3">
+      <Footer className="px-6 pt-4 pb-safe-offset-4 bg-background border-t border-border">
+        <Div className="max-w-xl mx-auto flex gap-3">
           {step > 0 && (
             <Button variant="ghost" onClick={() => setStep(step - 1)} className="flex-1">
               {t("common.back")}
@@ -189,9 +191,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               {t("onb.finish")}
             </Button>
           )}
-        </div>
-      </footer>
-    </div>
+        </Div>
+      </Footer>
+    </Div>
   );
 }
 
@@ -217,16 +219,16 @@ function SubjectGroup({
 }: SubjectGroupProps) {
   const { t } = useI18n();
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
+    <Div>
+      <Div className="flex items-center gap-2 mb-3">
         {icon}
-        <h3 className="font-serif text-xl">{title}</h3>
-      </div>
-      <div className="grid grid-cols-2 gap-2 mb-3">
+        <H3 className="font-serif text-xl">{title}</H3>
+      </Div>
+      <Div className="grid grid-cols-2 gap-2 mb-3">
         {presets.map((p) => {
           const active = !!chosen.find((s) => s.name === p.name);
           return (
-            <button
+            <HtmlButton
               key={p.name}
               type="button"
               aria-pressed={active}
@@ -236,24 +238,24 @@ function SubjectGroup({
                 active ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
               )}
             >
-              <span className="font-medium truncate">{p.name}</span>
+              <Span className="font-medium truncate">{p.name}</Span>
               {active && <Check className="h-4 w-4 ml-auto shrink-0 text-primary" />}
-            </button>
+            </HtmlButton>
           );
         })}
-      </div>
+      </Div>
 
       {extraChips.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-3">
+        <Div className="flex flex-wrap gap-2 mb-3">
           {extraChips.map((s) => (
             <Button key={s.name} type="button" variant="secondary" size="sm" onClick={() => onRemoveChip(s.name)} aria-label={t("common.removeItem", { label: s.name })} className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1.5 text-left">
-              <span className="min-w-0 wrap-break-word">{s.name}</span><X aria-hidden="true" />
+              <Span className="min-w-0 wrap-break-word">{s.name}</Span><X aria-hidden="true" />
             </Button>
           ))}
-        </div>
+        </Div>
       )}
 
-      <div className="paper-card p-2 flex flex-col sm:flex-row gap-2 sm:items-center focus-within:ring-2 focus-within:ring-ring">
+      <Div className="paper-card p-2 flex flex-col sm:flex-row gap-2 sm:items-center focus-within:ring-2 focus-within:ring-ring">
         <Input
           value={customValue}
           onChange={(e) => setCustomValue(e.target.value)}
@@ -270,7 +272,7 @@ function SubjectGroup({
           <Plus className="h-4 w-4 mr-1" />
           {addLabel}
         </Button>
-      </div>
-    </div>
+      </Div>
+    </Div>
   );
 }

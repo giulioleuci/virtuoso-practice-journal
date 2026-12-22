@@ -1,8 +1,10 @@
-import { useCallback, useRef, useState } from "react";
-import { FileDown, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { useCallback, useRef, useState , type ComponentRef } from "react";
+import { FileDown, Loader2 } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { Button } from "@/components/ui/button";
-import { exportElementToPdf } from "@/lib/pdfExport";
+import { captureRef } from "react-native-view-shot";
+import { View } from "react-native";
+import { escapeHtml, sharePdf } from "@/lib/print";
 import { formatDate, dayKey, shiftDay, today } from "@/lib/date";
 import type { ProgressFilterLabels } from "@/components/diary/ProgressDashboard";
 import { useSessionCount, useSessionsInRange } from "@/presentation/hooks/useEntities";
@@ -13,6 +15,7 @@ import { FilterPanel, FilterDateRange } from "@/components/shared/FilterPanel";
 import { ProgressTabs } from "@/components/shared/ProgressTabs";
 import { StatsDashboard } from "@/components/diary/StatsDashboard";
 import { ProgressDashboard } from "@/components/diary/ProgressDashboard";
+import { Div, Span } from "@/ui/html";
 
 /** Practice analytics: charts and trends, separate from the chronological session log. */
 export default function Analytics() {
@@ -20,7 +23,7 @@ export default function Analytics() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
   const [labels, setLabels] = useState<ProgressFilterLabels>({ weeks: 12 });
   const [busy, setBusy] = useState(false);
   const onFilters = useCallback((f: ProgressFilterLabels) => setLabels(f), []);
@@ -29,17 +32,15 @@ export default function Analytics() {
     setBusy(true);
     try {
       const all = t("common.all");
-      await exportElementToPdf(ref.current, {
-        fileName: `analytics-${dayKey(new Date())}.pdf`,
-        title: t("analytics.title"),
-        lines: [
-          `${t("analytics.pdfPeriod")}: ${from ? formatDate(from, lang) : "…"} – ${to ? formatDate(to, lang) : "…"}`,
-          `${t("common.subject")}: ${labels.subject ?? all}`,
-          `${t("progress.item")}: ${labels.item ?? t("progress.allItems")}`,
-          `${t("progress.segment")}: ${labels.segment ?? t("progress.allSegments")}`,
-          `${t("analytics.pdfWeeks")}: ${labels.weeks}`,
-        ],
-      });
+      const lines = [
+        `${t("analytics.pdfPeriod")}: ${from ? formatDate(from, lang) : "…"} – ${to ? formatDate(to, lang) : "…"}`,
+        `${t("common.subject")}: ${labels.subject ?? all}`,
+        `${t("progress.item")}: ${labels.item ?? t("progress.allItems")}`,
+        `${t("progress.segment")}: ${labels.segment ?? t("progress.allSegments")}`,
+        `${t("analytics.pdfWeeks")}: ${labels.weeks}`,
+      ];
+      const image = await captureRef(ref, { format: "png", result: "data-uri" });
+      await sharePdf(`<h1>${t("analytics.title")}</h1>${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}<img src="${image}">`, `analytics-${dayKey(new Date())}.pdf`);
       toast.success(t("analytics.pdfDone"));
     } catch {
       toast.error(t("analytics.pdfError"));
@@ -54,14 +55,14 @@ export default function Analytics() {
   const total = useSessionCount(from || undefined, to || undefined);
 
   return (
-    <div ref={ref} className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("nav.progress")}
 
         actions={
-          <Button data-pdf-ignore="true" variant="outline" onClick={exportPdf} disabled={busy} aria-label={t("analytics.exportPdf")}>
+          <Button variant="outline" onClick={exportPdf} disabled={busy} aria-label={t("analytics.exportPdf")}>
             {busy ? <Loader2 className="animate-spin" /> : <FileDown />}
-            <span>{t("analytics.exportPdfShort")}</span>
+            <Span>{t("analytics.exportPdfShort")}</Span>
           </Button>
         }
       />
@@ -73,9 +74,11 @@ export default function Analytics() {
       ]} onReset={() => { setFrom(""); setTo(""); }}>
         <FilterDateRange from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </FilterPanel>
-      {sessions === undefined || total === undefined ? <div className="paper-skeleton h-40" /> : <StatsDashboard from={from || undefined} to={to || undefined} sessions={sessions} total={total} />}
+      <View ref={ref} collapsable={false} className="bg-background">
+      {sessions === undefined || total === undefined ? <Div className="paper-skeleton h-40" /> : <StatsDashboard from={from || undefined} to={to || undefined} sessions={sessions} total={total} />}
 
       <ProgressDashboard from={from || undefined} to={to || undefined} onFiltersChange={onFilters} />
-    </div>
+      </View>
+    </Div>
   );
 }

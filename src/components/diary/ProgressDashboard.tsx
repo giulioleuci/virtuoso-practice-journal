@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { PlotChart } from "@/components/shared/PlotChart";
 import { useLastLoaded } from "@/hooks/useLastLoaded";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 
 import type { ProgressWeek } from "@/domain/logic/progress";
 import { useI18n } from "@/lib/i18n";
 import { ChartData } from "@/components/shared/ChartData";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { addDays, dayKey, formatDate, parseDayKey } from "@/lib/date";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { useOnChange } from "@/hooks/useOnChange";
+import { Div, Section, P } from "@/ui/html";
 
 const WEEK_OPTIONS = [4, 12, 26] as const;
 
@@ -44,14 +45,14 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
   const progress = useLastLoaded(usePresentationRead("progress.weekly", [{ subjectId, itemId, segmentId, from, to }, weeks, end]));
   const data = useMemo(() => (progress ?? []).map((w) => ({ ...w, label: w.weekKey.slice(5) })), [progress]);
 
-  if ([progress, firstDay, subjects, library, segments].some(value => value === undefined)) return <div className="paper-skeleton h-40" />;
+  if ([progress, firstDay, subjects, library, segments].some(value => value === undefined)) return <Div className="paper-skeleton h-40" />;
   const start = dayKey(addDays(parseDayKey(end), -(weeks * 7 - 1)));
 
   return (
-    <section className="space-y-4">
-      <FilterPanel lead={<div className="space-y-1">
-        <p className="text-sm">{t("progress.subtitle")}</p>
-      </div>} filters={[
+    <Section className="space-y-4">
+      <FilterPanel lead={<Div className="space-y-1">
+        <P className="text-sm">{t("progress.subtitle")}</P>
+      </Div>} filters={[
         ...(subjectId != null ? [{ key: "subject", label: `${t("common.subject")}: ${subjects?.find(s => s.id === subjectId)?.name ?? subjectId}`, onRemove: () => pickSubject(undefined) }] : []),
         ...(itemId != null ? [{ key: "item", label: library?.find(i => i.id === itemId)?.title ?? String(itemId), onRemove: () => { setItemId(undefined); setSegmentId(undefined); } }] : []),
         ...(segmentId != null ? [{ key: "segment", label: segments?.find(s => s.id === segmentId)?.label ?? String(segmentId), onRemove: () => setSegmentId(undefined) }] : []),
@@ -62,24 +63,24 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
         {itemId != null && itemSegments.length > 0 && <FilterSelect label={t("progress.segment")} value={segmentId == null ? "all" : String(segmentId)} onChange={value => setSegmentId(value === "all" ? undefined : Number(value))} options={[{ value: "all", label: t("progress.allSegments") }, ...itemSegments.map(s => ({ value: String(s.id), label: s.label }))]} />}
         <FilterSelect label={t("analytics.pdfWeeks")} value={String(weeks)} onChange={value => setWeeks(Number(value))} options={WEEK_OPTIONS.map(n => ({ value: String(n), label: t("progress.weeks", { count: n }) }))} />
       </FilterPanel>
-      <div className="flex items-center justify-between gap-2">
+      <Div className="flex items-center justify-between gap-2">
         <Button type="button" variant="ghost" size="icon" className="h-11 w-11" disabled={!firstDay || end < firstDay} onClick={() => setBack(back + 1)} aria-label={t("progress.previousPeriod")}><ChevronLeft /></Button>
-        <p className="font-numeric text-sm tabular-nums text-muted-foreground">{formatDate(start, lang, "medium")} – {formatDate(end, lang, "medium")}</p>
+        <P className="font-numeric text-sm tabular-nums text-muted-foreground">{formatDate(start, lang, "medium")} – {formatDate(end, lang, "medium")}</P>
         <Button type="button" variant="ghost" size="icon" className="h-11 w-11" disabled={back === 0} onClick={() => setBack(back - 1)} aria-label={t("progress.nextPeriod")}><ChevronRight /></Button>
-      </div>
+      </Div>
       <ChartCard title={t("progress.confidence")} data={data} dataKey="confidence" kind="line" domain={[1, 5]} />
       <ChartCard title={t("progress.mood")} data={data} dataKey="mood" kind="line" domain={[1, 5]} />
       <ChartCard title={t("progress.focus")} data={data} dataKey="focus" kind="line" domain={[1, 5]} />
       <ChartCard title={t("progress.relaxation")} data={data} dataKey="relaxation" kind="line" domain={[1, 5]} />
-      <p className="text-xs italic text-muted-foreground">{t("progress.contextHint")}</p>
+      <P className="text-xs italic text-muted-foreground">{t("progress.contextHint")}</P>
       <ChartCard title={t("progress.consistency")} data={data} dataKey="activeDays" kind="bar" domain={[0, 7]} />
       <ChartCard title={t("progress.goals")} data={data} dataKey="goalRate" kind="line" domain={[0, 100]} unit="%" />
       {itemId != null ? (
         <ChartCard title={`${t("progress.bpm")} · ${t("note.quarter")}`} data={data} dataKey="bpm" kind="line" />
       ) : (
-        <p className="text-xs text-muted-foreground italic text-center">{t("progress.bpmHint")}</p>
+        <P className="text-xs text-muted-foreground italic text-center">{t("progress.bpmHint")}</P>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -89,37 +90,21 @@ function ChartCard({ title, data, dataKey, kind, domain, unit }: { title: string
   const { t, lang } = useI18n();
   const values = data.map((d) => d[dataKey]).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const latest = values.at(-1);
-  const axis = { fontSize: 10, fill: "hsl(var(--muted-foreground))" };
   return (
-    <div className="space-y-2 border-t border-border pt-4">
-      <div className="flex items-baseline justify-between">
-        <div className="text-xs uppercase tracking-wider text-muted-foreground">{title}</div>
-        <div className="font-numeric text-lg">{latest != null ? `${Math.round(latest * 10) / 10}${unit ?? ""}` : "—"}</div>
-      </div>
+    <Div className="space-y-2 border-t border-border pt-4">
+      <Div className="flex items-baseline justify-between">
+        <Div className="text-xs uppercase tracking-wider text-muted-foreground">{title}</Div>
+        <Div className="font-numeric text-lg">{latest != null ? `${Math.round(latest * 10) / 10}${unit ?? ""}` : "—"}</Div>
+      </Div>
       {values.length === 0 ? (
-        <p className="text-xs text-muted-foreground italic py-6 text-center">{t("progress.noData")}</p>
+        <P className="text-xs text-muted-foreground italic py-6 text-center">{t("progress.noData")}</P>
       ) : (
-        <div className="h-36" aria-hidden="true">
-          <ResponsiveContainer width="100%" height="100%">
-            {kind === "line" ? (
-              <LineChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={axis} interval="preserveStartEnd" />
-                <YAxis tick={axis} domain={domain ?? ["auto", "auto"]} allowDecimals={false} />
-                <Line type="monotone" dataKey={dataKey} stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} connectNulls />
-              </LineChart>
-            ) : (
-              <BarChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={axis} interval="preserveStartEnd" />
-                <YAxis tick={axis} domain={domain} allowDecimals={false} />
-                <Bar dataKey={dataKey} fill="hsl(var(--primary) / 0.7)" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            )}
-          </ResponsiveContainer>
-        </div>
+        <Div className="h-36" aria-hidden="true">
+          <PlotChart kind={kind} domain={domain} dashedGrid xMax={data.length - 1} xLabel={(x) => data[x]?.label ?? ""}
+            data={data.map((row, x) => { const y = row[dataKey]; return { x, y: typeof y === "number" && Number.isFinite(y) ? y : null }; })} />
+        </Div>
       )}
       <ChartData label={title} valueLabel={`${title}${unit ? ` (${unit})` : ""}`} points={data.map(row => { const value = row[dataKey]; return { label: formatDate(row.weekKey, lang, "medium"), y: typeof value === "number" ? value : null }; })} />
-    </div>
+    </Div>
   );
 }

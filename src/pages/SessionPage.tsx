@@ -1,9 +1,9 @@
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/ui/router";
 import { useGoBack } from "@/hooks/useGoBack";
-import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronLeft, Pencil, Trash2 } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
@@ -30,12 +30,13 @@ import { SectionHeader } from "@/components/shared/SectionHeader";
 import { MarksEditor } from "@/components/diary/MarksEditor";
 import { ClipList, Recorder } from "@/components/diary/Recorder";
 import { UpdateNextTaskPanel } from "@/components/diary/UpdateNextTaskPanel";
+import { Div, P, Form, Section, Ul, Li, Span, Aside, H2 } from "@/ui/html";
 
 /** One logged session: read-only summary with its historical snapshot, plus edit and delete. */
 export default function SessionPage() {
   const { id } = useParams();
   const found = usePresentationRead("sessions.one", [Number(id) || 0]);
-  if (found === undefined) return <div className="paper-skeleton h-40 w-full" />;
+  if (found === undefined) return <Div className="paper-skeleton h-40 w-full" />;
   if (!found) return <EmptyStateNotFound />;
   // Only the newest session of a material may push its results into the next task: older ones would roll targets back.
   return <SessionView key={found.session.id} {...found} />;
@@ -91,7 +92,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const segLabels = sections.map((s) => s.label);
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <Link to="/history" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
         <ChevronLeft className="h-4 w-4" />{t("nav.history")}
       </Link>
@@ -106,113 +107,113 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
         )}
       />
 
-      <p className="-mt-4 mb-6 text-sm tabular-nums text-muted-foreground">{formatDate(session.date, lang, "long")}</p>
+      <P className="-mt-4 mb-6 text-sm tabular-nums text-muted-foreground">{formatDate(session.date, lang, "long")}</P>
 
       {editing ? (
-        <form onSubmit={save} className="max-w-[820px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
-          <div className="mb-6 grid gap-1.5 sm:max-w-xs">
+        <Form onSubmit={save} className="max-w-[820px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
+          <Div className="mb-6 grid gap-1.5 sm:max-w-xs">
             <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
             <Input type="date" required aria-label={t("common.date")} value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
+          </Div>
           <MarksEditor marks={marks} onChange={setMarks} sections={sections} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} />
-          <div className="mt-6 space-y-2 border-t border-border pt-6">
+          <Div className="mt-6 space-y-2 border-t border-border pt-6">
             <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
             <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("session.notesPlaceholder")} />
-          </div>
+          </Div>
           <FormErrors errors={errors} className="mt-6" />
           <FloatingActions>
             <Button type="button" variant="ghost" onClick={() => { setEditing(false); setMarks(session.marks); setNotes(session.notes ?? ""); setDate(session.date); }}>{t("common.cancel")}</Button>
             <Button type="submit" disabled={errors.length > 0}>{t("common.save")}</Button>
           </FloatingActions>
-        </form>
+        </Form>
       ) : (
-        <div className="grid gap-8 min-[901px]:grid-cols-[minmax(0,1fr)_260px] min-[1151px]:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-10">
+        <Div className="grid gap-8 min-[901px]:grid-cols-[minmax(0,1fr)_260px] min-[1151px]:grid-cols-[minmax(0,1fr)_340px]">
+          <Div className="min-w-0 space-y-10">
             {task && <BpmSuggestion task={task} sourceSession={session} />}
-            <section>
+            <Section>
               <SectionHeader title={t("sessionPage.measures")} />
-              <ul className="divide-y divide-border border-t border-border">
+              <Ul className="divide-y divide-border border-t border-border">
                 {session.marks.map((m) => (
-                  <li key={m.segmentId ?? "whole"} className="space-y-1 py-3">
-                    {m.segmentId !== undefined && <div className="text-sm font-medium">{sections.find((s) => s.id === m.segmentId)?.label}</div>}
-                    <div className="flex flex-wrap gap-x-4 text-sm tabular-nums">
-                      {m.bpm ? <span>{tempoLabel(m.noteVal, m.bpm)}</span> : null}
-                      {m.assisted && <span className="font-medium">{t("methods.assisted")}</span>}
-                      {m.targetBpm !== undefined && <span className="text-muted-foreground">{t("library.targetTempo")}: {tempoLabel(m.targetNoteVal, m.targetBpm)}</span>}
+                  <Li key={m.segmentId ?? "whole"} className="space-y-1 py-3">
+                    {m.segmentId !== undefined && <Div className="text-sm font-medium">{sections.find((s) => s.id === m.segmentId)?.label}</Div>}
+                    <Div className="flex flex-wrap gap-x-4 text-sm tabular-nums">
+                      {m.bpm ? <Span>{tempoLabel(m.noteVal, m.bpm)}</Span> : null}
+                      {m.assisted && <Span className="font-medium">{t("methods.assisted")}</Span>}
+                      {m.targetBpm !== undefined && <Span className="text-muted-foreground">{t("library.targetTempo")}: {tempoLabel(m.targetNoteVal, m.targetBpm)}</Span>}
                       {RATING_KEYS.map((key) => m[key] === undefined ? null : (
-                        <span key={key}>{key === "confidence" ? `${t("session.confidenceLabel")} ${confidenceLabel(m[key]!)}` : `${t(`rating.${key}`)} ${m[key]}`}</span>
+                        <Span key={key}>{key === "confidence" ? `${t("session.confidenceLabel")} ${confidenceLabel(m[key]!)}` : `${t(`rating.${key}`)} ${m[key]}`}</Span>
                       ))}
-                    </div>
-                    {!!m.methods?.length && <p className="text-xs text-muted-foreground">{t("methods.used", { names: m.methods.join(", ") })}</p>}
-                    {!!m.repetitions?.length && <ul aria-label={t("reps.title")} className="divide-y divide-border">
-                      {m.repetitions.map(row => <li key={row.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                        <div className="min-w-0 wrap-anywhere">
-                          <p>{row.fragment || t("reps.whole")}</p>
-                          <p className="text-xs text-muted-foreground">
+                    </Div>
+                    {!!m.methods?.length && <P className="text-xs text-muted-foreground">{t("methods.used", { names: m.methods.join(", ") })}</P>}
+                    {!!m.repetitions?.length && <Ul aria-label={t("reps.title")} className="divide-y divide-border">
+                      {m.repetitions.map(row => <Li key={row.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                        <Div className="min-w-0 wrap-anywhere">
+                          <P>{row.fragment || t("reps.whole")}</P>
+                          <P className="text-xs text-muted-foreground">
                             {[...row.modifiers, row.bpm === undefined ? undefined : tempoLabel(row.noteVal ?? m.noteVal, row.bpm)].filter(Boolean).join(" · ")}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-numeric tabular-nums" aria-label={`${row.count} ${t("reps.count")}${row.targetCount === undefined ? "" : ` · ${t("reps.goal", { n: row.targetCount })}`}`}>
+                          </P>
+                        </Div>
+                        <Span className="shrink-0 font-numeric tabular-nums" aria-label={`${row.count} ${t("reps.count")}${row.targetCount === undefined ? "" : ` · ${t("reps.goal", { n: row.targetCount })}`}`}>
                           {row.count}{row.targetCount === undefined ? "" : ` / ${row.targetCount}`}
-                        </span>
-                      </li>)}
-                    </ul>}
+                        </Span>
+                      </Li>)}
+                    </Ul>}
                     {(!!m.layers.length || !!m.techniques.length) && (
-                      <div className="text-xs text-muted-foreground">
+                      <Div className="text-xs text-muted-foreground">
                         {[...m.layers.map(layerLabel), ...m.techniques.flatMap((tid) => techName(tid) ?? [])].join(" · ")}
-                      </div>
+                      </Div>
                     )}
-                  </li>
+                  </Li>
                 ))}
-              </ul>
+              </Ul>
               {!!session.notStudied?.length && (
-                <p className="mt-3 text-sm text-muted-foreground">{t("rating.notStudied")}: {session.notStudied.map((id) => sections.find((s) => s.id === id)?.label ?? "—").join(", ")}</p>
+                <P className="mt-3 text-sm text-muted-foreground">{t("rating.notStudied")}: {session.notStudied.map((id) => sections.find((s) => s.id === id)?.label ?? "—").join(", ")}</P>
               )}
-            </section>
+            </Section>
 
             {session.notes && (
-              <section>
+              <Section>
                 <SectionHeader title={t("session.notes")} />
-                <p className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session.notes}</p>
-              </section>
+                <P className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session.notes}</P>
+              </Section>
             )}
 
             {(["improved", "nextFocus"] as const).map((key) => session[key] && (
-              <section key={key}>
+              <Section key={key}>
                 <SectionHeader title={t(`reflection.${key}`)} />
-                <p className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session[key]}</p>
-              </section>
+                <P className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session[key]}</P>
+              </Section>
             ))}
 
-            <section>
+            <Section>
               <SectionHeader title={t("audio.title")} />
               <Recorder sections={sections} onClip={async (clip) => {
                 try { await applicationCommands.recordings.add({ ...clip, sessionId: session.id, date: session.date, createdAt: Date.now() }); }
                 catch { await applicationCommands.audio.discard([clip.uid]); toast.error(t("errors.couldNotSave")); }
               }} />
-              {recordings.length > 0 && <div className="mt-4"><ClipList recordings={recordings} sections={sections} /></div>}
-            </section>
+              {recordings.length > 0 && <Div className="mt-4"><ClipList recordings={recordings} sections={sections} /></Div>}
+            </Section>
             {others.length > 0 && (
-              <section>
+              <Section>
                 <SectionHeader title={t("audio.other")} />
                 <ClipList recordings={others} sections={sections} />
-              </section>
+              </Section>
             )}
-          </div>
+          </Div>
 
-          <aside className="min-w-0">
-            <h2 className="mb-2 font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("sessionPage.context")}</h2>
-            {itemTitle && <p className="text-sm text-muted-foreground">{session.itemId && item && !item.deletedAt ? <Link to={`/library/item/${session.itemId}`} className="hover:underline underline-offset-4">{itemTitle}</Link> : itemTitle}{itemComposer ? ` · ${itemComposer}` : ""}</p>}
-            {!!segLabels.length && <p className="mt-2 text-sm italic text-muted-foreground">{segLabels.length > 1 ? t("session.segmentTitle_plural") : t("session.segmentTitle")}: {segLabels.join(", ")}</p>}
-            {snap?.collectionName && <p className="text-sm italic text-muted-foreground">{t("session.collectionLabel")}: {snap.collectionName}</p>}
-            {snap && <p className="mt-3 text-xs text-muted-foreground">{snap.subjectName}</p>}
-            {latest && <div className="mt-8"><UpdateNextTaskPanel session={session} /></div>}
-          </aside>
-        </div>
+          <Aside className="min-w-0">
+            <H2 className="mb-2 font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("sessionPage.context")}</H2>
+            {itemTitle && <P className="text-sm text-muted-foreground">{session.itemId && item && !item.deletedAt ? <Link to={`/library/item/${session.itemId}`} className="hover:underline underline-offset-4">{itemTitle}</Link> : itemTitle}{itemComposer ? ` · ${itemComposer}` : ""}</P>}
+            {!!segLabels.length && <P className="mt-2 text-sm italic text-muted-foreground">{segLabels.length > 1 ? t("session.segmentTitle_plural") : t("session.segmentTitle")}: {segLabels.join(", ")}</P>}
+            {snap?.collectionName && <P className="text-sm italic text-muted-foreground">{t("session.collectionLabel")}: {snap.collectionName}</P>}
+            {snap && <P className="mt-3 text-xs text-muted-foreground">{snap.subjectName}</P>}
+            {latest && <Div className="mt-8"><UpdateNextTaskPanel session={session} /></Div>}
+          </Aside>
+        </Div>
       )}
 
       <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title={t("session.delete")}
         description={`${t("dialog.deleteSessionDesc")}${recordings.length ? ` ${t("audio.deleteSessionClips", { count: recordings.length })}` : ""}`} onConfirm={remove} />
-    </div>
+    </Div>
   );
 }

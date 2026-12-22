@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/ui/router";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { SessionIcon } from "@/lib/icons";

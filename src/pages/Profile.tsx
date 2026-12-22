@@ -1,9 +1,11 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { confirm } from "@/ui/app";
+import { reloadAppAsync } from "expo";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/ui/router";
 import { profileService } from "@/lib/services";
 import { applicationCommands } from "@/lib/applicationCommands";
-import { ensureNotificationPermission, isNative } from "@/lib/platform";
+import { ensureNotificationPermission } from "@/lib/platform";
 import { DEFAULT_ALERT_TIME, DEFAULT_MISSED_AFTER } from "@/lib/domain/taskAlerts";
 import { getDefaultWeekStartsOn } from "@/lib/date";
 import { useI18n, SUPPORTED_LANGS } from "@/lib/i18n";
@@ -15,8 +17,8 @@ import { REMINDER_PRESETS, getReminderBodies, type ReminderPreset } from "@/lib/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
-import { Download, Upload, Trash2, BookMarked, Info, FileSpreadsheet, ChevronRight } from "lucide-react";
+import { toast } from "@/ui/toast";
+import { Download, Upload, Trash2, BookMarked, Info, FileSpreadsheet, ChevronRight } from "@/ui/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -25,6 +27,8 @@ import { EditSection, RowBody, RowButton, RowTail, SettingRow, rowClass } from "
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { AudioNotice } from "@/components/diary/Recorder";
+import { Div, Section, P, Span, Label, Button as HtmlButton, Code } from "@/ui/html";
+import { Input as HtmlInput } from "@/ui/input";
 
 const APP_VERSION = "0.3alpha";
 
@@ -46,7 +50,7 @@ export default function Profile() {
   const { submit: saveProfile, submitting: saving, error: saveError } = useSessionSubmission(profileService.update);
 
   const runSeed = async (set: "full" | "guitar") => {
-    if (seeding || !confirm(t("profile.sampleDataWarning"))) return;
+    if (seeding || !(await confirm(t("profile.sampleDataWarning"), t("common.cancel")))) return;
     setSeeding(true);
     try {
       if (set === "full") {
@@ -58,13 +62,13 @@ export default function Profile() {
       }
       setSampleOpen(false);
       toast.success(t("toast.sampleDataCreated"));
-      setTimeout(() => location.reload(), 400);
+      setTimeout(() => void reloadAppAsync(), 400);
     } catch {
       setSeeding(false);
       toast.error(t("profile.sampleFailed"));
     }
   };
-  if (!profile) return <div className="paper-skeleton h-40" />;
+  if (!profile) return <Div className="paper-skeleton h-40" />;
 
   const update = async (patch: Partial<typeof profile>) => {
     const saved = await saveProfile(patch);
@@ -119,16 +123,16 @@ export default function Profile() {
   const choiceChip = (on: boolean) => "min-h-11 rounded-md border px-2 py-2 text-xs font-medium transition-colors wrap-break-word " + (on ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-accent");
   const numberInput = `${nativeSelect} w-20 tabular-nums`;
   const section = (id: string, title: string, children: React.ReactNode, destructive = false) => (
-    <section id={`settings-${id}`} className="mb-8 min-w-0">
+    <Section id={`settings-${id}`} className="mb-8 min-w-0">
       <SectionHeader title={title} className={destructive ? "[&_h2]:text-destructive" : undefined} />
-      <div className="border-b border-border">{children}</div>
-    </section>
+      <Div className="border-b border-border">{children}</Div>
+    </Section>
   );
 
   return (
-    <div className="min-w-0 max-w-[720px] pb-8">
+    <Div className="min-w-0 max-w-[720px] pb-8">
       <PageHeader title={t("nav.settings")} />
-      {saveError && !editingName && <p role="alert" className="mb-4 text-sm text-destructive">{t("errors.couldNotSave")}</p>}
+      {saveError && !editingName && <P role="alert" className="mb-4 text-sm text-destructive">{t("errors.couldNotSave")}</P>}
 
       <Dialog open={editingName} onOpenChange={value => { if (!saving) setEditingName(value); }}>
         <DialogContent aria-describedby={undefined}>
@@ -150,7 +154,7 @@ export default function Profile() {
               }
             }}
           />
-          {saveError && <p role="alert" className="text-sm text-destructive">{t("errors.couldNotSave")}</p>}
+          {saveError && <P role="alert" className="text-sm text-destructive">{t("errors.couldNotSave")}</P>}
           <DialogFooter>
             <Button disabled={saving} variant="ghost" onClick={() => setEditingName(false)}>{t("common.cancel")}</Button>
             <Button disabled={saving} onClick={() => void saveName()}>{t("common.save")}</Button>
@@ -160,7 +164,7 @@ export default function Profile() {
 
       {section("preferences", t("settings.preferences"), <>
         <RowButton label={t("common.name")}
-          summary={profile.name || <span className="italic text-muted-foreground">{t("common.unnamed")}</span>}
+          summary={profile.name || <Span className="italic text-muted-foreground">{t("common.unnamed")}</Span>}
           onClick={() => { setNameDraft(profile.name ?? ""); setEditingName(true); }} />
         <SettingRow label={t("onb.lang")}>
           <Select value={lang} onValueChange={async (value) => {
@@ -175,7 +179,7 @@ export default function Profile() {
             aria-label={t("profile.reminderEnabled")}
             checked={remindersOn}
             onCheckedChange={async (v) => {
-              if (v && isNative() && !(await ensureNotificationPermission())) {
+              if (v && !(await ensureNotificationPermission())) {
                 toast.error(t("profile.reminderPermissionDenied"));
                 return;
               }
@@ -184,94 +188,93 @@ export default function Profile() {
           />
         </SettingRow>
         {remindersOn && (
-          <EditSection label={t("profile.reminder")} title={t("profile.reminderEnabled")} summary={<span className="tabular-nums">{profile.reminderTime} · {t(`onb.freq.${freq}`)}</span>}>
-            <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          <EditSection label={t("profile.reminder")} title={t("profile.reminderEnabled")} summary={<Span className="tabular-nums">{profile.reminderTime} · {t(`onb.freq.${freq}`)}</Span>}>
+            <Label className="flex items-center justify-between gap-3 text-sm font-medium">
               {t("profile.reminder")}
-              <input aria-label={t("profile.reminder")} type="time" value={profile.reminderTime}
+              <HtmlInput aria-label={t("profile.reminder")} type="time" value={profile.reminderTime}
                 onChange={(e) => { if (e.target.value) void update({ reminderTime: e.target.value }); }} className={nativeSelect} />
-            </label>
-            <div className="grid grid-cols-2 gap-1.5 min-[440px]:grid-cols-3">
+            </Label>
+            <Div className="grid grid-cols-2 gap-1.5 min-[440px]:grid-cols-3">
               {(["daily", "weekdays", "custom"] as const).map((f) => (
-                <button key={f} type="button" aria-pressed={freq === f} title={t(`onb.freq.${f}`)} className={choiceChip(freq === f)}
+                <HtmlButton key={f} type="button" aria-pressed={freq === f} title={t(`onb.freq.${f}`)} className={choiceChip(freq === f)}
                   onClick={() => update({ reminderFreq: f, reminderDays: f === "custom" ? (profile.reminderDays?.length ? profile.reminderDays : [1, 2, 3, 4, 5]) : f === "weekdays" ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6] })}>
                   {t(`onb.freq.${f}`)}
-                </button>
+                </HtmlButton>
               ))}
-            </div>
+            </Div>
             {freq === "custom" && (
-              <div className="flex flex-wrap gap-1">
+              <Div className="flex flex-wrap gap-1">
                 {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                   const sel = profile.reminderDays?.includes(i) ?? false;
                   return (
-                    <button key={i} type="button" className={dayChip(sel)} aria-label={t(`weekday.${i}`)} aria-pressed={sel}
+                    <HtmlButton key={i} type="button" className={dayChip(sel)} aria-label={t(`weekday.${i}`)} aria-pressed={sel}
                       onClick={() => { const cur = profile.reminderDays ?? []; update({ reminderDays: sel ? cur.filter((d) => d !== i) : [...cur, i].sort() }); }}>
                       {t(`weekday.${i}`).slice(0, 1)}
-                    </button>
+                    </HtmlButton>
                   );
                 })}
-              </div>
+              </Div>
             )}
-            <div className="space-y-2 border-t border-border pt-4">
-              <span className="text-sm font-medium">{t("profile.reminderMessages")}</span>
-              <div className="grid grid-cols-2 gap-1.5 min-[440px]:grid-cols-3">
+            <Div className="space-y-2 border-t border-border pt-4">
+              <Span className="text-sm font-medium">{t("profile.reminderMessages")}</Span>
+              <Div className="grid grid-cols-2 gap-1.5 min-[440px]:grid-cols-3">
                 {([...REMINDER_PRESETS, "custom"] as ReminderPreset[]).map((p) => (
-                  <button key={p} type="button" aria-pressed={preset === p} className={choiceChip(preset === p)} onClick={() => update({ reminderPreset: p })}>
+                  <HtmlButton key={p} type="button" aria-pressed={preset === p} className={choiceChip(preset === p)} onClick={() => update({ reminderPreset: p })}>
                     {t(`profile.reminderPresets.${p}.label`)}
-                  </button>
+                  </HtmlButton>
                 ))}
-              </div>
+              </Div>
               {preset === "custom" ? (
-                <div className="space-y-2 pt-1">
+                <Div className="space-y-2 pt-1">
                   <Input aria-label={t("profile.reminderCustomTitle.ph")} value={profile.reminderCustomTitle ?? ""} placeholder={t("profile.reminderCustomTitle.ph")} onChange={(e) => update({ reminderCustomTitle: e.target.value })} />
                   <Input aria-label={t("profile.reminderCustomBody.ph")} value={profile.reminderCustomBody ?? ""} placeholder={t("profile.reminderCustomBody.ph")} onChange={(e) => update({ reminderCustomBody: e.target.value })} />
-                </div>
+                </Div>
               ) : (
-                <p className="pt-1 text-xs italic text-muted-foreground">{getReminderBodies(lang, preset as Exclude<ReminderPreset, "custom">)[0] ?? ""}</p>
+                <P className="pt-1 text-xs italic text-muted-foreground">{getReminderBodies(lang, preset as Exclude<ReminderPreset, "custom">)[0] ?? ""}</P>
               )}
-              <label className="flex items-center justify-between gap-3 pt-1 text-sm">
+              <Label className="flex items-center justify-between gap-3 pt-1 text-sm">
                 {t("profile.reminderIncludeContext")}
                 <Switch aria-label={t("profile.reminderIncludeContext")} checked={profile.reminderIncludeContext ?? false} onCheckedChange={(v) => update({ reminderIncludeContext: v })} />
-              </label>
-            </div>
+              </Label>
+            </Div>
           </EditSection>
         )}
         <EditSection label={t("alerts.title")}
           summary={[profile.recurringAlertEnabled && t("alerts.recurringEnabled"), profile.missedAlertEnabled && t("alerts.missedEnabled")].filter(Boolean).join(" · ") || "—"}>
-          {!isNative() && <p className="text-xs text-muted-foreground">{t("alerts.nativeOnly")}</p>}
-          <label className="flex items-center justify-between gap-3 text-sm">
+          <Label className="flex items-center justify-between gap-3 text-sm">
             {t("alerts.recurringEnabled")}
             <Switch aria-label={t("alerts.recurringEnabled")} checked={profile.recurringAlertEnabled === true} onCheckedChange={(v) => update({ recurringAlertEnabled: v })} />
-          </label>
+          </Label>
           {profile.recurringAlertEnabled === true && (
-            <div className="flex flex-wrap gap-1">
+            <Div className="flex flex-wrap gap-1">
               {[0, 1, 2, 3, 4, 5, 6].map((i) => {
                 const sel = alertDays.includes(i);
                 return (
-                  <button key={i} type="button" aria-label={t(`weekday.${i}`)} aria-pressed={sel} className={dayChip(sel)}
+                  <HtmlButton key={i} type="button" aria-label={t(`weekday.${i}`)} aria-pressed={sel} className={dayChip(sel)}
                     // The last selected day stays on: an empty list would mean every day.
                     onClick={() => { const next = sel ? alertDays.filter((d) => d !== i) : [...alertDays, i].sort(); if (next.length) void update({ recurringAlertDays: next }); }}>
                     {t(`weekday.${i}`).slice(0, 1)}
-                  </button>
+                  </HtmlButton>
                 );
               })}
-            </div>
+            </Div>
           )}
-          <label className="flex items-center justify-between gap-3 text-sm">
+          <Label className="flex items-center justify-between gap-3 text-sm">
             {t("alerts.missedEnabled")}
             <Switch aria-label={t("alerts.missedEnabled")} checked={profile.missedAlertEnabled === true} onCheckedChange={(v) => update({ missedAlertEnabled: v })} />
-          </label>
+          </Label>
           {profile.missedAlertEnabled === true && (
-            <label className="flex items-center justify-between gap-3 text-sm">
+            <Label className="flex items-center justify-between gap-3 text-sm">
               {t("alerts.missedAfter")}
               <NumberField label={t("alerts.missedAfter")} min={1} max={30} value={profile.missedAlertAfter ?? DEFAULT_MISSED_AFTER} onCommit={(v) => update({ missedAlertAfter: v })} className={numberInput} />
-            </label>
+            </Label>
           )}
           {(profile.recurringAlertEnabled === true || profile.missedAlertEnabled === true) && (
-            <label className="flex items-center justify-between gap-3 text-sm">
+            <Label className="flex items-center justify-between gap-3 text-sm">
               {t("alerts.time")}
-              <input aria-label={t("alerts.time")} type="time" value={profile.alertTime ?? DEFAULT_ALERT_TIME}
+              <HtmlInput aria-label={t("alerts.time")} type="time" value={profile.alertTime ?? DEFAULT_ALERT_TIME}
                 onChange={(e) => { if (e.target.value) void update({ alertTime: e.target.value }); }} className={nativeSelect} />
-            </label>
+            </Label>
           )}
         </EditSection>
       </>)}
@@ -287,7 +290,7 @@ export default function Profile() {
         <SettingRow label={t("profile.carryover")}>
           <NumberField label={t("profile.carryover")} min={0} max={14} value={profile.carryoverDays ?? 2} onCommit={(v) => update({ carryoverDays: v })} className={numberInput} />
         </SettingRow>
-        <EditSection label={t("skip.title")} summary={<span className="tabular-nums">{(profile.skipLevels ?? DEFAULT_SKIP_LEVELS).join(" · ")}</span>}>
+        <EditSection label={t("skip.title")} summary={<Span className="tabular-nums">{(profile.skipLevels ?? DEFAULT_SKIP_LEVELS).join(" · ")}</Span>}>
           <SkipLevelsFields value={{ skipLevels: profile.skipLevels ?? DEFAULT_SKIP_LEVELS, skipWindow: profile.skipWindow ?? DEFAULT_SKIP_WINDOW, skipRunDays: profile.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS }} onChange={(value) => void update(value)} fallback={{ skipLevels: DEFAULT_SKIP_LEVELS, skipWindow: DEFAULT_SKIP_WINDOW, skipRunDays: DEFAULT_SKIP_RUN_DAYS }} />
         </EditSection>
         <SettingRow label={t("profile.weekStartsOn")}>
@@ -316,15 +319,15 @@ export default function Profile() {
       {section("data", t("profile.data"), <>
         <RowButton label={t("profile.exportData")} icon={Download} disabled={backupBusy} onClick={onExport} />
         <RowButton label={t("profile.import")} icon={Upload} disabled={backupBusy} onClick={() => setImportOpen(true)} />
-        <EditSection label={t("profile.exportCsv")} summary={<span className="tabular-nums">{csvFrom || "…"} – {csvTo || "…"}</span>}>
-          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-            <label className="grid gap-1 text-xs font-medium">{t("profile.csvFrom")}<Input className="min-w-0" type="date" value={csvFrom} max={csvTo || undefined} onChange={(e) => setCsvFrom(e.target.value)} /></label>
-            <label className="grid gap-1 text-xs font-medium">{t("profile.csvTo")}<Input className="min-w-0" type="date" value={csvTo} min={csvFrom || undefined} onChange={(e) => setCsvTo(e.target.value)} /></label>
-          </div>
-          <p className="text-xs text-muted-foreground">{t("profile.csvHint")}</p>
+        <EditSection label={t("profile.exportCsv")} summary={<Span className="tabular-nums">{csvFrom || "…"} – {csvTo || "…"}</Span>}>
+          <Div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+            <Label className="grid gap-1 text-xs font-medium">{t("profile.csvFrom")}<Input className="min-w-0" type="date" value={csvFrom} max={csvTo || undefined} onChange={(e) => setCsvFrom(e.target.value)} /></Label>
+            <Label className="grid gap-1 text-xs font-medium">{t("profile.csvTo")}<Input className="min-w-0" type="date" value={csvTo} min={csvFrom || undefined} onChange={(e) => setCsvTo(e.target.value)} /></Label>
+          </Div>
+          <P className="text-xs text-muted-foreground">{t("profile.csvHint")}</P>
           <Button variant="outline" onClick={() => void onExportCsv()} className="w-full"><FileSpreadsheet />{t("profile.exportCsv")}</Button>
         </EditSection>
-        <div className="border-t border-border py-3"><AudioNotice /></div>
+        <Div className="border-t border-border py-3"><AudioNotice /></Div>
       </>)}
 
       {section("advanced", t("profile.dev"), (
@@ -335,31 +338,31 @@ export default function Profile() {
         <RowButton label={t("profile.wipe")} icon={Trash2} destructive onClick={() => setConfirming(true)} />
       ), true)}
 
-      <button type="button" onClick={() => setAboutOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground">
+      <HtmlButton type="button" onClick={() => setAboutOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground">
         <Info className="h-3.5 w-3.5" />{t("profile.about")}
-      </button>
+      </HtmlButton>
 
       <ResponsiveSheet open={confirming} onOpenChange={(open) => { if (!wiping) { setConfirming(open); if (!open) setConfirmText(""); } }}
         title={t("profile.wipe")} description={t("profile.wipeAudio")}
-        footer={<div className="flex gap-2">
+        footer={<Div className="flex gap-2">
           <Button variant="ghost" className="min-h-11 flex-1" disabled={wiping} onClick={() => { setConfirming(false); setConfirmText(""); }}>{t("common.cancel")}</Button>
           <Button variant="destructive" className="min-h-11 flex-1" disabled={confirmText !== "DELETE" || wiping}
             onClick={async () => {
               if (wiping) return;
               setWiping(true);
-              try { await applicationCommands.backups.wipe(); location.reload(); }
+              try { await applicationCommands.backups.wipe(); void reloadAppAsync(); }
               catch { toast.error(t("errors.couldNotSave")); }
               finally { setWiping(false); }
             }}>
             {t("common.confirm")}
           </Button>
-        </div>}>
-        <p className="text-sm text-muted-foreground">
+        </Div>}>
+        <P className="text-sm text-muted-foreground">
           {(() => {
             const [pre, post] = t("profile.typeDelete").split("DELETE");
-            return <>{pre}<code className="rounded bg-muted px-1">DELETE</code>{post}</>;
+            return <>{pre}<Code className="rounded bg-muted px-1">DELETE</Code>{post}</>;
           })()}
-        </p>
+        </P>
         <Input aria-label={t("profile.typeDelete")} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
       </ResponsiveSheet>
 
@@ -368,23 +371,23 @@ export default function Profile() {
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{t("profile.sampleDataChoose")}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-2">
+          <Div className="space-y-2">
             {([
               { key: "full" as const, label: t("profile.sampleDataSetFull"), desc: t("profile.sampleDataSetFullDesc") },
               { key: "guitar" as const, label: t("profile.sampleDataSetGuitar"), desc: t("profile.sampleDataSetGuitarDesc") },
             ]).map((o) => (
-              <button
+              <HtmlButton
                 key={o.key}
                 type="button"
                 disabled={seeding}
                 onClick={() => runSeed(o.key)}
                 className="w-full text-left rounded-lg border border-border bg-background px-3 py-3 transition-colors hover:bg-accent disabled:opacity-60"
               >
-                <span className="block text-sm font-medium">{o.label}</span>
-                <span className="block text-xs text-muted-foreground mt-0.5">{o.desc}</span>
-              </button>
+                <Span className="block text-sm font-medium">{o.label}</Span>
+                <Span className="block text-xs text-muted-foreground mt-0.5">{o.desc}</Span>
+              </HtmlButton>
             ))}
-          </div>
+          </Div>
           <DialogFooter>
             <Button variant="ghost" className="w-full" disabled={seeding} onClick={() => setSampleOpen(false)}>
               {t("common.cancel")}
@@ -400,13 +403,13 @@ export default function Profile() {
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{t("app.name")}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 text-center">
-            <p className="text-sm text-muted-foreground italic">{t("app.tagline")}</p>
-            <p className="text-sm">{t("profile.aboutDescription")}</p>
-            <p className="text-xs text-muted-foreground">
+          <Div className="space-y-3 text-center">
+            <P className="text-sm text-muted-foreground italic">{t("app.tagline")}</P>
+            <P className="text-sm">{t("profile.aboutDescription")}</P>
+            <P className="text-xs text-muted-foreground">
               {t("profile.version")} {APP_VERSION}
-            </p>
-          </div>
+            </P>
+          </Div>
           <DialogFooter>
             <Button variant="ghost" className="w-full" onClick={() => setAboutOpen(false)}>
               {t("common.close")}
@@ -414,7 +417,7 @@ export default function Profile() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Div>
   );
 }
 
@@ -422,7 +425,7 @@ export default function Profile() {
 function NumberField({ label, value, min, max, onCommit, className }: { label: string; value: number; min: number; max: number; onCommit: (value: number) => unknown; className?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <input aria-label={label} type="number" inputMode="numeric" min={min} max={max} className={className}
+    <HtmlInput aria-label={label} type="number" inputMode="numeric" min={min} max={max} className={className}
       value={draft ?? value}
       onChange={(e) => { setDraft(e.target.value); if (e.target.value && e.target.validity.valid) void onCommit(Number(e.target.value)); }}
       onBlur={() => setDraft(null)} />

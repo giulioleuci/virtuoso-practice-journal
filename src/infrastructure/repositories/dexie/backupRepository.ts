@@ -1,3 +1,4 @@
+import { storageKeys } from "@/lib/storageKeys";
 import { db } from "@/infrastructure/dexie/db";
 import { pruneSchedule } from "@/infrastructure/dexie/schedulePrune";
 import { today } from "@/lib/date";
@@ -5,7 +6,7 @@ import type { BackupData } from "@/domain/entities/backup";
 
 /** Forgets the results `usePresentationRead` saved for the first paint after a restart: they show the data just replaced. */
 function clearSavedReads() {
-  for (const key of Object.keys(localStorage)) if (key.startsWith("read:")) localStorage.removeItem(key);
+  for (const key of storageKeys()) if (key.startsWith("read:")) localStorage.removeItem(key);
 }
 
 export const backupRepository = {

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useI18n } from "@/lib/i18n";
 
 /** One write at a time: `busy` while an action runs, a "could not save" toast when it fails. `run` resolves whether it succeeded. */

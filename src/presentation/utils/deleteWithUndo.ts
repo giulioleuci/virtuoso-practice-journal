@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useI18n } from "@/lib/i18n";
 
 interface UndoToast {

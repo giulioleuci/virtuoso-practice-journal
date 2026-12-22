@@ -1,21 +1,22 @@
-import { Link } from "react-router-dom";
-import { Compass } from "lucide-react";
+import { Link } from "@/ui/router";
+import { Compass } from "@/ui/icons";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Div } from "@/ui/html";
 
 /** Unknown address: shown inside the shell so navigation stays available. */
 const NotFound = () => {
   const { t } = useI18n();
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader title={t("notFound.heading")}  />
       <EmptyState icon={Compass} title={t("notFound.body")} />
-      <div className="mt-4 flex justify-center">
+      <Div className="mt-4 flex justify-center">
         <Button asChild><Link to="/">{t("notFound.returnHome")}</Link></Button>
-      </div>
-    </div>
+      </Div>
+    </Div>
   );
 };
 

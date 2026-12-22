@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, MoreVertical, Trash2 } from "lucide-react";
+import { Bookmark, MoreVertical, Trash2 } from "@/ui/icons";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

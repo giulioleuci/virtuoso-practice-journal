@@ -6,7 +6,7 @@ import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { RecurrenceSheet } from "./RecurrenceSheet";
 import { TeacherRecapSheet } from "./TeacherRecapSheet";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 
 const t = (key: string) => translate("en", key);
 beforeEach(async () => { await db.delete(); await db.open(); });

@@ -1,7 +1,7 @@
 import { matchesSearch } from "@/lib/domain/listFilters";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { Flag, ChevronLeft, MoreVertical, BookmarkCheck, Pencil, ListPlus, Plus, Trash2 } from "lucide-react";
+import { Link, useSearchParams } from "@/ui/router";
+import { Flag, ChevronLeft, MoreVertical, BookmarkCheck, Pencil, ListPlus, Plus, Trash2 } from "@/ui/icons";
 import { usePerformanceEvents, usePerformanceLinks, useRepertoire } from "@/presentation/hooks/useEntities";
 import { useReadiness } from "@/presentation/hooks/useReadiness";
 import type { LibraryItem } from "@/domain/entities/library";
@@ -20,7 +20,8 @@ import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PerformanceEventSheet } from "@/components/library/PerformanceEventSheet";
 import { performancesService, repertoireService } from "@/lib/services";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
+import { Div, Ul, Li, H2, P, Button as HtmlButton, Span } from "@/ui/html";
 
 type Tab = "repertoire" | "performances";
 
@@ -66,10 +67,10 @@ export default function Repertoire() {
     toast.success(t("toast.deleted"));
   };
 
-  if (items === undefined || events === undefined || links === undefined || !ready) return <div className="paper-skeleton h-40 w-full" />;
+  if (items === undefined || events === undefined || links === undefined || !ready) return <Div className="paper-skeleton h-40 w-full" />;
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <Link to="/library" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
         <ChevronLeft className="h-4 w-4" /> {t("item.back")}
       </Link>
@@ -107,21 +108,21 @@ export default function Repertoire() {
         sortedItems.length === 0 && !!items?.length ? <EmptyState title={t("common.noResults")} /> : sortedItems.length === 0 ? (
           <EmptyState icon={BookmarkCheck} title={t("repertoire.emptyTitle")} hint={t("repertoire.emptyBody")} />
         ) : (
-          <ul className="divide-y divide-border border-t border-border">
+          <Ul className="divide-y divide-border border-t border-border">
             {sortedItems.map((item) => {
               const ev = evidenceFor(item);
               return (
-                <li key={item.id} className="space-y-2.5 py-4">
-                  <div className="flex items-start gap-2">
-                    <div className="flex-1 min-w-0 wrap-anywhere">
-                      <h2 className="font-serif text-xl leading-tight wrap-break-word">{item.title}</h2>
-                      {item.composer && <p className="text-sm text-muted-foreground italic">{item.composer}</p>}
-                    </div>
+                <Li key={item.id} className="space-y-2.5 py-4">
+                  <Div className="flex items-start gap-2">
+                    <Div className="flex-1 min-w-0 wrap-anywhere">
+                      <H2 className="font-serif text-xl leading-tight wrap-break-word">{item.title}</H2>
+                      {item.composer && <P className="text-sm text-muted-foreground italic">{item.composer}</P>}
+                    </Div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className="h-11 w-11 shrink-0 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label={`${t("common.more")}: ${item.title}`}>
+                        <HtmlButton className="h-11 w-11 shrink-0 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label={`${t("common.more")}: ${item.title}`}>
                           <MoreVertical className="h-[18px] w-[18px]" />
-                        </button>
+                        </HtmlButton>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => removeFromRepertoire(item)}>
@@ -129,19 +130,19 @@ export default function Repertoire() {
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </div>
+                  </Div>
 
                   <Button asChild size="sm" variant="outline" className="min-h-11">
                     <Link to="/tasks/new" state={{ date: todayKey, prefill: { itemId: item.id, itemTitle: item.title, itemSubjectId: item.subjectId } }}><ListPlus />{t("library.practiceThis")}</Link>
                   </Button>
 
-                  <p className="text-xs tabular-nums text-muted-foreground">
+                  <P className="text-xs tabular-nums text-muted-foreground">
                     <EvidenceCoverage evidence={ev} />{ev.toDo.length ? ` · ${t("evidence.programmeToDo", { count: ev.toDo.length })}` : ""}
-                  </p>
-                </li>
+                  </P>
+                </Li>
               );
             })}
-          </ul>
+          </Ul>
         )
       )}
 
@@ -149,7 +150,7 @@ export default function Repertoire() {
         sortedEvents.length === 0 && !!events?.length ? <EmptyState title={t("common.noResults")} /> : sortedEvents.length === 0 ? (
           <EmptyState icon={Flag} title={t("performances.emptyTitle")} hint={t("performances.emptyBody")} cta={{ label: t("performances.new"), onClick: () => setEventSheet({ open: true, event: null }) }} />
         ) : (
-          <ul className="divide-y divide-border border-t border-border">
+          <Ul className="divide-y divide-border border-t border-border">
             {sortedEvents.map((event) => {
               const pieces = (links ?? []).filter((link) => link.eventId === event.id).flatMap((link) => {
                 const item = itemsById.get(link.itemId);
@@ -158,37 +159,37 @@ export default function Repertoire() {
               const toDo = pieces.reduce((sum, ev) => sum + ev.toDo.length, 0);
               const daysLeft = Math.round((parseDayKey(event.date).getTime() - parseDayKey(todayKey).getTime()) / 86_400_000);
               return (
-                <li key={event.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-                  <div className="min-w-[calc(100%-6rem)] flex-1 min-[700px]:min-w-0 wrap-anywhere">
-                    <h2 className="wrap-break-word font-serif text-xl font-semibold leading-tight">
+                <Li key={event.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+                  <Div className="min-w-[73%] flex-1 min-[700px]:min-w-0 wrap-anywhere">
+                    <H2 className="wrap-break-word font-serif text-xl font-semibold leading-tight">
                       <Link to={`/library/events/${event.id}`} className="hover:underline underline-offset-4">{event.name}</Link>
-                    </h2>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    </H2>
+                    <P className="mt-0.5 text-xs text-muted-foreground">
                       {t(`performances.kind.${event.kind}`)} · {formatDate(event.date, lang, "medium")}{event.venue ? ` · ${event.venue}` : ""} · {t("performances.pieces", { count: pieces.length })}
-                    </p>
-                    <div className="mt-2 flex items-center gap-3 text-xs">
-                      <span className="tabular-nums text-muted-foreground">
+                    </P>
+                    <Div className="mt-2 flex items-center gap-3 text-xs">
+                      <Span className="tabular-nums text-muted-foreground">
                         {daysLeft >= 0 ? t("performances.daysLeft", { days: daysLeft }) : t("performances.past")}
-                      </span>
-                      <span className="tabular-nums">{t("evidence.programmeToDo", { count: toDo })}</span>
-                    </div>
-                  </div>
+                      </Span>
+                      <Span className="tabular-nums">{t("evidence.programmeToDo", { count: toDo })}</Span>
+                    </Div>
+                  </Div>
                   <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/events/${event.id}`}>{t("event.preparation")}</Link></Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40" aria-label={`${t("common.more")}: ${event.name}`}>
+                      <HtmlButton className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40" aria-label={`${t("common.more")}: ${event.name}`}>
                         <MoreVertical className="h-[18px] w-[18px]" />
-                      </button>
+                      </HtmlButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => setEventSheet({ open: true, event })}><Pencil className="mr-2 h-4 w-4" /> {t("common.edit")}</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeletingEvent(event)}><Trash2 className="mr-2 h-4 w-4" /> {t("common.delete")}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </li>
+                </Li>
               );
             })}
-          </ul>
+          </Ul>
         )
       )}
       </TabsContent>
@@ -201,6 +202,6 @@ export default function Repertoire() {
         programme={(links ?? []).filter((link) => link.eventId === eventSheet.event?.id).map((link) => link.itemId)}
       />
       <ConfirmDialog open={deletingEvent !== null} onOpenChange={open => { if (!open) setDeletingEvent(null); }} title={t("event.deleteTitle")} description={t("event.deleteDesc")} onConfirm={deleteEvent} />
-    </div>
+    </Div>
   );
 }

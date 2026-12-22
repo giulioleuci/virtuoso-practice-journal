@@ -2,8 +2,8 @@
 import { resetPage } from "@/test/journalFixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { toast } from "sonner";
+import { MemoryRouter, Route, Routes } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { PerformanceEventSheet } from "@/components/library/PerformanceEventSheet";
@@ -30,7 +30,7 @@ it("requires confirmation before deleting an event from the list", async () => {
   const id = await db.performances.add({ name: "Recital", kind: "concert", date: "2099-01-01", createdAt: 1 });
   show("/library/repertoire?tab=performances");
   const menu = await screen.findByRole("button", { name: `${t("common.more")}: Recital` });
-  fireEvent.keyDown(menu, { key: "Enter" });
+  fireEvent.click(menu);
   fireEvent.click(await screen.findByRole("menuitem", { name: t("common.delete") }));
   const dialog = await screen.findByRole("alertdialog");
   expect(await db.performances.get(id)).toBeDefined();
@@ -38,7 +38,7 @@ it("requires confirmation before deleting an event from the list", async () => {
   expect(await db.performances.get(id)).toBeDefined();
   const error = vi.spyOn(toast, "error");
   vi.spyOn(db.performances, "delete").mockRejectedValueOnce(new Error("Disk unavailable"));
-  fireEvent.keyDown(menu, { key: "Enter" });
+  fireEvent.click(menu);
   fireEvent.click(await screen.findByRole("menuitem", { name: t("common.delete") }));
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: t("common.delete") }));
   await waitFor(() => expect(error).toHaveBeenCalled());

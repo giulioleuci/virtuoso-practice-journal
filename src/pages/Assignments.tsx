@@ -2,7 +2,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useRef, useState } from "react";
 import { useAssignedTasks, useAssignments, useTasksInRange, useLessons, useSubjects } from "@/presentation/hooks/useEntities";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@/ui/router";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import type { Assignment } from "@/domain/entities/lesson";
@@ -10,14 +10,15 @@ import { lessonsService, tasksService } from "@/lib/services";
 import { formatDate, shiftDay, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Plus, X, ChevronLeft, Link2 } from "lucide-react";
-import { toast } from "sonner";
+import { Plus, X, ChevronLeft, Link2 } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { SubjectDot } from "@/components/shared/SubjectDot";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Pager } from "@/components/shared/Pager";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { nativeSelect } from "@/components/diary/WhenFields";
+import { Div, P, Button as HtmlButton, Section, Ul, Li, Fieldset } from "@/ui/html";
 
 const PAGE_SIZE = 8;
 const DAYS_AHEAD = 7;
@@ -70,11 +71,11 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
   };
 
   return (
-    <div className="mt-3 w-full space-y-3 border-t border-border pt-3">
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("assignments.pickDays")}>
+    <Div className="mt-3 w-full space-y-3 border-t border-border pt-3">
+      {error && <P role="alert" className="text-sm text-destructive">{error}</P>}
+      <Div className="flex flex-wrap gap-1.5" role="group" aria-label={t("assignments.pickDays")}>
         {options.map((date) => (
-          <button
+          <HtmlButton
             key={date}
             type="button"
             aria-pressed={days.includes(date) || completed.includes(date)}
@@ -83,10 +84,10 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
             className={cn("min-h-11 min-w-14 rounded-paper border px-3 text-xs font-medium transition-colors disabled:opacity-60", days.includes(date) || completed.includes(date) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground")}
           >
             {date === today() ? t("common.today") : formatDate(date, lang, "weekdayShort")}
-          </button>
+          </HtmlButton>
         ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+      </Div>
+      <Div className="flex flex-wrap items-center gap-2">
         <Button size="sm" className="min-h-11" disabled={!days.length || busy || subjectId === undefined} onClick={create}><Plus />{t("assignments.create", { count: Math.max(1, days.length) })}</Button>
         <Button size="sm" className="min-h-11" variant="ghost" disabled={busy} onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { subjectId, title: assignment.text, assignmentId: assignment.id } } })}>{t("assignments.moreOptions")}</Button>
         {!!openTasks.length && (
@@ -95,8 +96,8 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
             {openTasks.map((task) => <SelectItem key={task.id} value={String(task.id)}>{formatDate(task.date, lang)} · {task.title}</SelectItem>)}
           </SelectContent></Select>
         )}
-      </div>
-    </div>
+      </Div>
+    </Div>
   );
 }
 
@@ -116,27 +117,27 @@ export default function Assignments() {
   const { page, setPage, totalPages, pageItems } = usePagination(pending, PAGE_SIZE);
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <Link to="/lessons" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
         <ChevronLeft className="h-4 w-4" /> {t("common.back")}
       </Link>
       <PageHeader title={t("assignments.title")}  />
 
-      {assignments === undefined || lessons === undefined || subjects === undefined || tasks === undefined ? <div className="paper-skeleton h-40" /> : pending.length === 0 ? (
+      {assignments === undefined || lessons === undefined || subjects === undefined || tasks === undefined ? <Div className="paper-skeleton h-40" /> : pending.length === 0 ? (
         <EmptyState title={t("assignments.allCaughtUp")} hint={t("assignments.noneWaiting")} />
       ) : (
-        <section>
-          <ul className="divide-y divide-border border-t border-border">
+        <Section>
+          <Ul className="divide-y divide-border border-t border-border">
             {pageItems.map((a) => {
               const lesson = lessons?.find((l) => l.id === a.lessonId);
               const subject = subjects?.find((s) => s.id === lesson?.subjectId);
               return (
-                <li key={a.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-4">
+                <Li key={a.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-4">
                   <SubjectDot subject={subject} className="mt-1.5" />
-                  <div className="min-w-[calc(100%-8rem)] flex-1 min-[700px]:min-w-0">
-                    <p className="text-sm leading-snug wrap-anywhere">{a.text}</p>
-                    {lesson && <p className="mt-1 text-xs text-muted-foreground">{formatDate(lesson.date, lang)}</p>}
-                  </div>
+                  <Div className="min-w-[65%] flex-1 min-[700px]:min-w-0">
+                    <P className="text-sm leading-snug wrap-anywhere">{a.text}</P>
+                    {lesson && <P className="mt-1 text-xs text-muted-foreground">{formatDate(lesson.date, lang)}</P>}
+                  </Div>
                   <Button size="sm" className="min-h-11" disabled={planningBusy} variant={planning === a.id ? "secondary" : "outline"} aria-expanded={planning === a.id} onClick={() => setPlanning(planning === a.id ? null : a.id)}>
                     <Link2 /> {t("assignments.makeTask")}
                   </Button>
@@ -151,13 +152,13 @@ export default function Assignments() {
                     <X />
                   </Button>
                   {planning === a.id && <PlanHomework assignment={a} subjectId={lesson?.subjectId} onComplete={() => setPlanning(null)} onBusy={setPlanningBusy} />}
-                </li>
+                </Li>
               );
             })}
-          </ul>
-          <fieldset disabled={planningBusy}><Pager page={page} totalPages={totalPages} onChange={value => { setPage(value); setPlanning(null); }} /></fieldset>
-        </section>
+          </Ul>
+          <Fieldset disabled={planningBusy}><Pager page={page} totalPages={totalPages} onChange={value => { setPage(value); setPlanning(null); }} /></Fieldset>
+        </Section>
       )}
-    </div>
+    </Div>
   );
 }

@@ -1,5 +1,6 @@
-import { Star, X, type LucideIcon } from "lucide-react";
+import { Star, X, type LucideIcon } from "@/ui/icons";
 import { cn } from "@/lib/utils";
+import { Button, Div, P, Fieldset, Legend } from "@/ui/html";
 
 /**
  * Five symbols (stars, or hearts for relaxation) for one 1-5 rating. The meaning of the chosen star (or the scale, before any choice) is spelled out,
@@ -31,43 +32,43 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
     const n = i + 1;
     const filled = value !== undefined && n <= value;
     return (
-      <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
+      <Button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
         className={cn("grid place-items-center rounded-md transition-colors hover:bg-secondary/40",
           compact ? "h-11 w-8" : "h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px]", filled ? tone : "text-muted-foreground")}>
         <Icon className={cn(compact ? "h-5 w-5" : "h-6 w-6", filled && "fill-current")} aria-hidden />
-      </button>
+      </Button>
     );
   });
   if (compact) return (
-    <div role="group" aria-label={name} aria-invalid={invalid || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
-      <p className="min-w-0 text-sm font-medium">{label}</p>
-      <div className="flex shrink-0 items-center">
+    <Div id={invalid ? "invalid-rating" : undefined} role="group" aria-label={name} aria-invalid={invalid || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
+      <P className="min-w-0 text-sm font-medium">{label}</P>
+      <Div className="flex shrink-0 items-center">
         {buttons}
-        <button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
+        <Button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
           className={cn("grid h-11 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
           <X className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-      {invalid && <p className="w-full text-xs font-medium text-destructive">{unanswered}</p>}
-    </div>
+        </Button>
+      </Div>
+      {invalid && <P className="w-full text-xs font-medium text-destructive">{unanswered}</P>}
+    </Div>
   );
   return (
-    <fieldset className="min-w-0 space-y-1.5">
-      <legend className="text-xs font-medium text-foreground">{label}</legend>
-      <div role="group" aria-label={label} className="flex gap-1" aria-invalid={invalid || undefined}>
+    <Fieldset className="min-w-0 space-y-1.5">
+      <Legend className="text-xs font-medium text-foreground">{label}</Legend>
+      <Div role="group" aria-label={label} className="flex gap-1" aria-invalid={invalid || undefined}>
         {buttons}
-      </div>
-      <div className="flex min-h-12 items-center justify-between gap-2">
-        <p aria-live="polite" className={cn("text-xs", invalid ? "font-medium text-destructive" : "text-muted-foreground")}>
+      </Div>
+      <Div className="flex min-h-12 items-center justify-between gap-2">
+        <P aria-live="polite" className={cn("text-xs", invalid ? "font-medium text-destructive" : "text-muted-foreground")}>
           {value === undefined ? `${required ? `${unanswered} · ` : ""}${scaleHint}` : labels[value - 1]}
-        </p>
+        </P>
         {value !== undefined && (
-          <button type="button" aria-label={`${clearLabel}: ${label}`} onClick={() => onChange(undefined)}
+          <Button type="button" aria-label={`${clearLabel}: ${label}`} onClick={() => onChange(undefined)}
             className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">
             <X className="h-3.5 w-3.5" aria-hidden />{clearLabel}
-          </button>
+          </Button>
         )}
-      </div>
-    </fieldset>
+      </Div>
+    </Fieldset>
   );
 }

@@ -1,14 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { onEvent } from "@/ui/app";
 import { LIVE_LESSON_EVENT, clearLiveLesson, readLiveLesson } from "@/lib/liveLesson";
 import { useLesson, useRecurrences } from "@/presentation/hooks/useEntities";
 
-const subscribe = (cb: () => void) => {
-  window.addEventListener(LIVE_LESSON_EVENT, cb);
-  window.addEventListener("storage", cb);
-  return () => { window.removeEventListener(LIVE_LESSON_EVENT, cb); window.removeEventListener("storage", cb); };
-};
+const subscribe = (cb: () => void) => onEvent(LIVE_LESSON_EVENT, cb);
 
-/** The path of the lesson in progress, kept in sync across tabs. A lesson or teacher deleted since is dropped, never linked to. */
+/** The path of the lesson in progress, kept in sync across screens. A lesson or teacher deleted since is dropped, never linked to. */
 export function useLiveLesson() {
   const path = useSyncExternalStore(subscribe, readLiveLesson);
   const recurrences = useRecurrences();

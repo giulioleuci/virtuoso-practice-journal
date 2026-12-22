@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, Trash2 } from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "@/ui/router";
+import { CalendarDays, Trash2 } from "@/ui/icons";
 import { useAssignmentsForLesson, useLessons, useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
 import { lessonsService } from "@/lib/services";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { lessonNotes } from "@/domain/entities/lesson";
 import { clearLiveLesson, readLessonDraft, setLiveLesson, writeLessonDraft } from "@/lib/liveLesson";
 import { today } from "@/lib/date";
@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { LessonEntryField, LessonEntryList } from "@/components/lessons/LessonEntryList";
 import { LessonExtraActions } from "@/components/lessons/LessonExtraActions";
+import { Div, P, Label } from "@/ui/html";
 
 /** A lesson kept open from start to end: homework and notes are saved as they are typed. */
 export default function LessonLive() {
@@ -89,32 +90,32 @@ export default function LessonLive() {
   };
 
   return (
-    <div className="max-w-2xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] [&>header]:mb-1.5">
+    <Div className="max-w-2xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] [&>header]:mb-1.5">
       <PageHeader title={t("lessonLive.title")} actions={<Button className="min-h-11" onClick={() => void finish()}>{t("lessonLive.finish")}</Button>} />
-      <div className="mb-5 grid gap-1">
-        <p className="wrap-break-word text-sm font-medium">{[recurrence?.teacher ?? lesson?.snapshot?.teacher, subject?.name ?? lesson?.snapshot?.subjectName].filter(Boolean).join(" · ")}</p>
-        <div className="flex flex-wrap items-center gap-x-5">
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Div className="mb-5 grid gap-1">
+        <P className="wrap-break-word text-sm font-medium">{[recurrence?.teacher ?? lesson?.snapshot?.teacher, subject?.name ?? lesson?.snapshot?.subjectName].filter(Boolean).join(" · ")}</P>
+        <Div className="flex flex-wrap items-center gap-x-5">
+          <Label className="flex items-center gap-2 text-sm text-muted-foreground">
             {t("common.date")}
             <Input type="date" name="date" required aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={dateValue} className="min-h-11 w-auto max-w-full text-foreground"
               onChange={(e) => setTyped({ base: date, value: e.target.value })} onBlur={commitDate} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) commitDate(); }} />
-          </label>
+          </Label>
           <LessonExtraActions subjectId={subjectId} />
           <Button asChild variant="ghost" className="min-h-11 px-2"><Link to="/"><CalendarDays className="h-4 w-4" /> {t("lessonLive.toDiary")}</Link></Button>
           <Button variant="ghost" className="min-h-11 px-2 text-destructive hover:text-destructive" onClick={() => setConfirmDiscard(true)}><Trash2 className="h-4 w-4" /> {t("lessonLive.discard")}</Button>
           <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title={t("dialog.deleteLesson")} description={t("dialog.deleteLessonDesc")} onConfirm={discard} />
-        </div>
-        {dateError && <p id="lesson-live-date-error" role="alert" className="text-sm text-destructive">{dateError}</p>}
-      </div>
+        </Div>
+        {dateError && <P id="lesson-live-date-error" role="alert" className="text-sm text-destructive">{dateError}</P>}
+      </Div>
       {/* Capture first: both fields under the header, the entries below the rule. */}
-      <div className="space-y-3.5">
+      <Div className="space-y-3.5">
         <LessonEntryField key={`${scope}-homework`} id="lesson-live-homework" draftScope={`${scope}-homework`} label={t("lessonLive.homework")} placeholder={t("homework.textPlaceholder")} addLabel={t("homework.add")}
           onAdd={async (text) => lessonsService.addAssignment(await lessonId(), text)} />
         <LessonEntryField multiline key={`${scope}-notes`} id="lesson-live-notes" draftScope={`${scope}-notes`} label={t("lessonLive.notes")} placeholder={t("lessonLive.notePlaceholder")} addLabel={t("lessonLive.addNote")}
           onAdd={async (text) => lessonsService.addNote(await lessonId(), text)} />
-      </div>
+      </Div>
       {(homework.length > 0 || notes.length > 0) && (
-        <div key={scope} className="mt-8 space-y-7 border-t border-border pt-8">
+        <Div key={scope} className="mt-8 space-y-7 border-t border-border pt-8">
           <LessonEntryList title={t("lessonLive.homework")} entries={homework} addFieldId="lesson-live-homework"
             onEdit={(id, text) => lessonsService.updateAssignment(Number(id), text)}
             onRemove={(id) => lessonsService.removeAssignment(Number(id))}
@@ -123,8 +124,8 @@ export default function LessonLive() {
             onEdit={async (id, text) => lessonsService.updateNote(await lessonId(), String(id), text)}
             onRemove={async (id) => lessonsService.removeNote(await lessonId(), String(id))}
             onRestore={async (note, index) => lessonsService.reinsertNote(await lessonId(), note, index)} />
-        </div>
+        </Div>
       )}
-    </div>
+    </Div>
   );
 }

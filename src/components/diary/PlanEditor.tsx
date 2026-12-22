@@ -1,4 +1,4 @@
-import { Copy, Link2, Unlink } from "lucide-react";
+import { Copy, Link2, Unlink } from "@/ui/icons";
 import type { Subject, SegmentEntry } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import type { SubtaskOrder } from "@/domain/entities/task";
 import { MethodsPicker } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "./SubtaskOrderFields";
+import { Div, P, Section, H3, Label } from "@/ui/html";
 
 /** Tempo, layers and techniques planned for each selected section of a task. */
 export function PlanEditor({ plan, onChange, sections, subject, order, onOrderChange, onReorder = onChange }: {
@@ -27,20 +28,20 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
   const labelOf = (entry: SegmentEntry) => entryLabel(entry, sections) ?? "—";
 
   return (
-    <div className="space-y-6">
+    <Div className="space-y-6">
       {order && onOrderChange && <SubtaskOrderSelect value={order} onChange={onOrderChange} />}
       {plan.length > 1 && (
         <Button type="button" size="sm" variant="outline" onClick={() => onChange(plan.map((e) => ({ ...ordered[0], segmentId: e.segmentId, with: e.with, repetitions: e.repetitions })))}>
           <Copy />{t("tasks.copyFirstToAll")}
         </Button>
       )}
-      {ordered.filter(e => e.segmentId !== undefined).length > 1 && <p className="text-xs text-muted-foreground">{t("tasks.joinHint")}</p>}
+      {ordered.filter(e => e.segmentId !== undefined).length > 1 && <P className="text-xs text-muted-foreground">{t("tasks.joinHint")}</P>}
       {ordered.map((entry, i) => {
         const label = labelOf(entry), previous = ordered[i - 1];
         return (
-          <section key={entryKey(entry)} className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
-            {entry.segmentId !== undefined && <div className="flex items-center justify-between gap-1">
-              <h3 className="min-w-0 flex-1 wrap-break-word font-serif text-lg font-semibold">{label}</h3>
+          <Section key={entryKey(entry)} className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
+            {entry.segmentId !== undefined && <Div className="flex items-center justify-between gap-1">
+              <H3 className="min-w-0 flex-1 wrap-break-word font-serif text-lg font-semibold">{label}</H3>
               {/* Icons keep the header on one line: unlink splits this group, link joins this subtask with the one above. */}
               {!!entry.with?.length && (
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground" title={t("tasks.splitGroup")} aria-label={t("tasks.splitGroupLabel", { label })} onClick={() => split(entry)}>
@@ -57,21 +58,21 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
                 [next[i], next[to]] = [next[to], next[i]];
                 onReorder(next);
               }} />}
-            </div>}
-            <label className="grid gap-1.5 text-xs font-medium">
+            </Div>}
+            <Label className="grid gap-1.5 text-xs font-medium">
               {t("tasks.blockMinutes")}
               <Input type="number" inputMode="numeric" min={1} max={180} className="w-28 font-numeric tabular-nums" value={entry.minutes ?? ""}
                 onChange={(e) => patch(entry, { minutes: e.target.value === "" ? undefined : Math.min(180, Math.max(1, Math.round(Number(e.target.value)))) })} />
-            </label>
+            </Label>
             <BpmCoupler bpm={entry.bpm} noteVal={entry.noteVal} onChange={({ bpm, noteVal }) => patch(entry, { bpm, noteVal })} label={t("tasks.targetTempo")} />
             <MultiChipPicker label={t("tasks.layersToPractice")} options={layerOptions} value={entry.layers} onChange={(layers) => patch(entry, { layers })} emptyHint={t("tasks.defineLayersHint")} />
             <MultiChipPicker label={t("tasks.techniquesToFocus")} options={techniqueOptions} value={entry.techniques} onChange={(techniques) => patch(entry, { techniques })} emptyHint={t("tasks.addTechniquesHint")} />
             <MethodsPicker options={subject?.practiceModifiers} methods={entry.methods} onChange={({ methods }) => patch(entry, { methods })} />
             <RepetitionsEditor rows={entry.repetitions} modifiers={subject?.practiceModifiers} noteVal={entry.noteVal}
               onChange={repetitions => patch(entry, { repetitions, methods: withRepetitionMethods(entry.methods, repetitions, subject?.practiceModifiers) })} />
-          </section>
+          </Section>
         );
       })}
-    </div>
+    </Div>
   );
 }

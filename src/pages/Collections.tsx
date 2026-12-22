@@ -1,13 +1,14 @@
 import { matchesSearch } from "@/lib/domain/listFilters";
+import { color as themeColor } from "@/ui/theme";
 import { useMemo, useState, useEffect } from "react";
 import { useCollectionLinks, useCollections } from "@/presentation/hooks/useEntities";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/ui/router";
 import type { Collection } from "@/domain/entities/collection";
 import type { CollectionKind } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
-import { Plus, Pencil, Trash2, ChevronLeft, FolderOpen, BookMarked } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronLeft, FolderOpen, BookMarked } from "@/ui/icons";
 import { collectionsService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -16,6 +17,7 @@ import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet"
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { Pager } from "@/components/shared/Pager";
 import { usePagination } from "@/hooks/usePagination";
+import { Div, Ul, Li, Span } from "@/ui/html";
 
 export default function Collections() {
   const { t } = useI18n();
@@ -70,7 +72,7 @@ export default function Collections() {
   const pager = usePagination(sorted, 5);
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <Link to="/library" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
         <ChevronLeft className="h-4 w-4" /> {t("nav.library")}
       </Link>
@@ -100,7 +102,7 @@ export default function Collections() {
       </FilterPanel>
 
       {allCollections === undefined ? (
-        <div className="space-y-2"><div className="paper-skeleton h-20" /><div className="paper-skeleton h-20" /></div>
+        <Div className="space-y-2"><Div className="paper-skeleton h-20" /><Div className="paper-skeleton h-20" /></Div>
       ) : !sorted.length && collections.length > 0 ? (
         <EmptyState title={t("common.noResults")} />
       ) : !sorted.length ? (
@@ -110,27 +112,27 @@ export default function Collections() {
           cta={{ label: t(`collections.newByKind.${active}`), onClick: openCreate }}
         />
       ) : (
-        <ul className="divide-y divide-border border-t border-border">
+        <Ul className="divide-y divide-border border-t border-border">
           {pager.pageItems.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
-              <span
+            <Li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
+              <Span
                 className="h-3 w-3 shrink-0 rounded-full"
-                style={{ backgroundColor: c.color ? `hsl(var(--key-${c.color}))` : "hsl(var(--muted))" }}
+                style={{ backgroundColor: themeColor(c.color ? `key-${c.color}` : "muted") }}
                 aria-hidden
               />
-              <div className="min-w-[calc(100%-2rem)] flex-1 min-[700px]:min-w-0">
+              <Div className="min-w-[90%] flex-1 min-[700px]:min-w-0">
                 <Link to={`/library/collections/${c.id}`} className="block wrap-break-word font-serif text-xl font-semibold leading-tight hover:underline underline-offset-4">{c.name}</Link>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-muted-foreground wrap-anywhere">
-                  {(c.composer || c.catalog) && <span className="italic">{[c.composer, c.catalog, c.edition].filter(Boolean).join(" · ")}</span>}
-                  <span className="inline-flex items-center gap-1"><BookMarked className="h-3 w-3" /> {t("collections.materialCount", { count: countFor(c.id) })}</span>
-                </div>
-              </div>
+                <Div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-muted-foreground wrap-anywhere">
+                  {(c.composer || c.catalog) && <Span className="italic">{[c.composer, c.catalog, c.edition].filter(Boolean).join(" · ")}</Span>}
+                  <Span className="inline-flex items-center gap-1"><BookMarked className="h-3 w-3" /> {t("collections.materialCount", { count: countFor(c.id) })}</Span>
+                </Div>
+              </Div>
               <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/collections/${c.id}`}><FolderOpen />{t("collection.manage")}</Link></Button>
               <Button size="icon" variant="ghost" className="h-11 w-11" onClick={() => openEdit(c)} aria-label={`${t("common.edit")} ${c.name}`}><Pencil /></Button>
               <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" onClick={() => deleteCollection(c)} aria-label={`${t("common.delete")} ${c.name}`}><Trash2 /></Button>
-            </li>
+            </Li>
           ))}
-        </ul>
+        </Ul>
       )}
 
       <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
@@ -143,6 +145,6 @@ export default function Collections() {
         collection={editing}
         kind={active}
       />
-    </div>
+    </Div>
   );
 }

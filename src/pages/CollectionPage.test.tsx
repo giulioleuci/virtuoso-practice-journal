@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "@/ui/router";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { collectionsService } from "@/lib/services";
@@ -51,12 +51,12 @@ describe("CollectionPage", () => {
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
     fireEvent.click(screen.getByRole("button", { name: /Filtri/ }));
-    fireEvent.keyDown(screen.getByLabelText(t("collection.author")), { key: "ArrowDown" });
-    fireEvent.keyDown(screen.getByRole("option", { name: "Author A" }), { key: "Enter" });
+    fireEvent.click(screen.getByLabelText(t("collection.author")));
+    fireEvent.click(screen.getByRole("option", { name: "Author A" }));
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
     expect(screen.getByText("Material 01")).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByLabelText(t("collection.author")), { key: "ArrowDown" });
-    fireEvent.keyDown(screen.getAllByRole("option")[0], { key: "Enter" });
+    fireEvent.click(screen.getByLabelText(t("collection.author")));
+    fireEvent.click(screen.getAllByRole("option")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
     fireEvent.click(screen.getByRole("button", { name: "Pagina successiva" }));
     expect(screen.getByText("3 / 3")).toBeInTheDocument();

@@ -46,12 +46,12 @@ export function LinkTargetFields({
 
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
+    <Div className="space-y-4">
+      <Div className="space-y-2">
         <Label className="text-xs font-medium text-foreground">{t("link.linkTo")}</Label>
-        <div className="flex flex-wrap gap-1.5">
+        <Div className="flex flex-wrap gap-1.5">
           {LINK_TYPE_VALS.map((val) => (
-            <button
+            <Button
               key={val}
               type="button"
               aria-pressed={linkType === val}
@@ -66,10 +66,10 @@ export function LinkTargetFields({
                   ? "bg-primary text-primary-foreground border-primary"
                   : "border-border text-muted-foreground hover:text-foreground"
               )}
-            >{val === "free" ? t("link.freeTask") : val === "item" ? t("link.item") : t("link.collection")}</button>
+            >{val === "free" ? t("link.freeTask") : val === "item" ? t("link.item") : t("link.collection")}</Button>
           ))}
-        </div>
-      </div>
+        </Div>
+      </Div>
 
       {linkType === "item" && (
         <ItemPicker key={subjectId}
@@ -93,7 +93,7 @@ export function LinkTargetFields({
       )}
 
       {linkType === "collection" && (
-        <div className="space-y-2">
+        <Div className="space-y-2">
           <Label className="text-xs font-medium text-foreground">{t("link.collection")}</Label>
           <Select
             value={collectionId?.toString() ?? ""}
@@ -102,7 +102,7 @@ export function LinkTargetFields({
             <SelectTrigger aria-label={t("link.collection")}><SelectValue placeholder={t("link.pickCollection")} /></SelectTrigger>
             <SelectContent>
               {(allCollections ?? []).length === 0 && (
-                <div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noCollections")}</div>
+                <Div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noCollections")}</Div>
               )}
               {(allCollections ?? []).map((c) => (
                 <SelectItem key={c.id} value={c.id.toString()}>
@@ -111,13 +111,14 @@ export function LinkTargetFields({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Div>
       )}
-    </div>
+    </Div>
   );
 }
 
 import { useState } from "react";
+import { Div, Button } from "@/ui/html";
 
 function ItemPicker({
   subjectId, library, allCollections, allCollectionItems, itemId, setItemId,
@@ -144,7 +145,7 @@ function ItemPicker({
   }, [library, subjectId, kindFilter, collectionFilter, sortBy, allCollectionItems, search, lang]);
 
   return (
-    <div className="space-y-3">
+    <Div className="space-y-3">
       <FilterPanel search={{ value: search, onChange: setSearch, placeholder: t("library.searchTitleComposer") }}
         filters={[
           ...(kindFilter !== "all" ? [{ key: "kind", label: kindFilter === "repertoire" ? t("repertoire.title") : t(`library.kind.${kindFilter}`), onRemove: () => setKindFilter("all") }] : []),
@@ -154,7 +155,7 @@ function ItemPicker({
         <FilterSelect label={t("link.filterByKind")} value={kindFilter} onChange={setKindFilter} options={KIND_VALS.map(value => ({ value, label: value === "all" ? t("common.all") : value === "repertoire" ? t("repertoire.title") : t(`library.kind.${value}`) }))} />
         {allCollections.length > 0 && <FilterSelect label={t("link.filterByCollection")} value={String(collectionFilter)} onChange={value => setCollectionFilter(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: t("link.allCollections") }, ...allCollections.map(c => ({ value: String(c.id), label: c.name }))]} />}
       </FilterPanel>
-      <div className="space-y-2">
+      <Div className="space-y-2">
         <Label className="text-xs font-medium text-foreground">{t("link.item")}</Label>
         <Select
           value={itemId?.toString() ?? ""}
@@ -166,7 +167,7 @@ function ItemPicker({
           </SelectTrigger>
           <SelectContent>
             {items.length === 0 && (
-              <div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noItems")}</div>
+              <Div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noItems")}</Div>
             )}
             {items.map((i) => (
               <SelectItem key={i.id} value={i.id.toString()}>
@@ -175,7 +176,7 @@ function ItemPicker({
             ))}
           </SelectContent>
         </Select>
-      </div>
-    </div>
+      </Div>
+    </Div>
   );
 }

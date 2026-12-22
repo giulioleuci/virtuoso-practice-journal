@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportBackupUseCase } from "./exportBackup";
 import { ImportBackupUseCase } from "./importBackup";
 import type { BackupData } from "@/domain/entities/backup";
-import { browserAudio } from "@/infrastructure/audio/browserAudio";
+import { deviceAudio } from "@/infrastructure/audio/deviceAudio";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 
@@ -17,7 +17,7 @@ function store(exported: BackupData = {}) {
 /** An import whose file picker returns `content` (null = cancelled). */
 function importPicked(content: string | null = null) {
   vi.spyOn(backupFiles, "pick").mockResolvedValue(content);
-  return new ImportBackupUseCase(backupRepository, backupFiles, browserAudio);
+  return new ImportBackupUseCase(backupRepository, backupFiles, deviceAudio);
 }
 const valid = (): BackupData => ({
   subjects: [{ id: 1, name: "Piano", type: "instrument", createdAt: 1 }],

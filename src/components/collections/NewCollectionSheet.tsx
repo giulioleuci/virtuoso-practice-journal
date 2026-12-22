@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { color as themeColor } from "@/ui/theme";
 import { useSubjects } from "@/presentation/hooks/useEntities";
 import type { Collection } from "@/domain/entities/collection";
 import type { ColorKey, CollectionKind } from "@/domain/entities/common";
@@ -16,7 +17,8 @@ import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { collectionsService } from "@/lib/services";
 import { collectionInputSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
+import { Div, Label as HtmlLabel, Button as HtmlButton } from "@/ui/html";
 
 const COLORS: ColorKey[] = ["terracotta", "sage", "gold", "blue", "plum"];
 
@@ -106,13 +108,13 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
-          <label className="grid gap-1.5 text-xs font-medium">{t("collections.kind")}
+        <Div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
+          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("collections.kind")}
             <Select value={effectiveKind} onValueChange={(value) => setEffectiveKind(value as CollectionKind)} ><SelectTrigger aria-label={t("collections.kind")} className="h-11 rounded-t-[8px] rounded-b-none border-0 border-b-2 border-input bg-muted px-3 text-base"><SelectValue /></SelectTrigger><SelectContent>
               {(["manual", "collection"] as const).map(k => <SelectItem key={k} value={String(k)}>{t(`collections.kind.${k}`)}</SelectItem>)}
             </SelectContent></Select>
-          </label>
-          <div className="space-y-2">
+          </HtmlLabel>
+          <Div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">{t("common.name")}</Label>
             <Input
               aria-label={t("common.name")}
@@ -123,33 +125,33 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
               className="bg-card text-lg h-12"
               autoFocus
             />
-          </div>
+          </Div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-2">
+          <Div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Div className="space-y-2">
               <Label className="text-xs font-medium text-foreground">
                 {effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")}
               </Label>
               <Input aria-label={effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")} maxLength={120} value={composer} onChange={(e) => setField("composer", e.target.value)} placeholder={effectiveKind === "manual" ? "Hanon" : "Chopin"} className="bg-card" />
-            </div>
-            <div className="space-y-2">
+            </Div>
+            <Div className="space-y-2">
               <Label className="text-xs font-medium text-foreground">{t("collections.labelCatalog")}</Label>
               <Input aria-label={t("collections.labelCatalog")} maxLength={60} value={catalog} onChange={(e) => setField("catalog", e.target.value)} placeholder="Op. 9" className="bg-card" />
-            </div>
-          </div>
+            </Div>
+          </Div>
 
-          <label className="grid gap-1.5 text-xs font-medium">{t("collections.edition")}<Input maxLength={120} value={edition} onChange={e => setField("edition", e.target.value)} /></label>
-          <div className="space-y-2">
+          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("collections.edition")}<Input maxLength={120} value={edition} onChange={e => setField("edition", e.target.value)} /></HtmlLabel>
+          <Div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">{t("collections.labelColor")}</Label>
-            <div className="flex flex-wrap gap-2">
-              <button
+            <Div className="flex flex-wrap gap-2">
+              <HtmlButton
                 type="button"
                 aria-pressed={!color}
                 onClick={() => setField("color", undefined)}
                 className={cn("min-h-11 px-3 rounded-full text-xs border", !color ? "border-foreground" : "border-input text-muted-foreground")}
-              >{t("common.none")}</button>
+              >{t("common.none")}</HtmlButton>
               {COLORS.map((c) => (
-                <button
+                <HtmlButton
                   key={c}
                   type="button"
                   onClick={() => setField("color", c)}
@@ -159,31 +161,31 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
                     "h-11 w-11 rounded-full border-2 transition-colors",
                     color === c ? "border-foreground" : "border-transparent"
                   )}
-                  style={{ backgroundColor: `hsl(var(--key-${c}))` }}
+                  style={{ backgroundColor: themeColor(`key-${c}`) }}
                 />
               ))}
-            </div>
-          </div>
+            </Div>
+          </Div>
 
-          <div className="space-y-2">
+          <Div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">{t("collections.labelDefaultSubject")}</Label>
             <SubjectSelect subjects={subjects} value={defaultSubjectId} noneLabel={t("common.none")} onChange={(id) => setField("defaultSubjectId", id)}
               placeholder={t("common.optional")} aria-label={t("collections.labelDefaultSubject")} className="bg-card" />
-          </div>
+          </Div>
 
-          <div className="space-y-2">
+          <Div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">{t("collections.labelNotesOptional")}</Label>
             <Textarea aria-label={t("collections.labelNotesOptional")} maxLength={2000} value={notes} onChange={(e) => setField("notes", e.target.value)} placeholder={t("collections.notesPlaceholder")} className="bg-card" rows={3} />
-          </div>
-        </div>
+          </Div>
+        </Div>
 
         <SheetFooter className="shrink-0 px-6 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border bg-background">
-          <div className="flex gap-3 w-full">
+          <Div className="flex gap-3 w-full">
             <Button variant="ghost" onClick={() => onOpenChange(false)} className="flex-1">{t("common.cancel")}</Button>
             <Button onClick={save} disabled={!canSave || submitting} className="flex-1 whitespace-normal">
               {isEdit ? t("collections.saveChanges") : t("collections.createCollection")}
             </Button>
-          </div>
+          </Div>
         </SheetFooter>
       </SheetContent>
     </Sheet>

@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "@/ui/router";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { subjectsService } from "@/lib/services";
@@ -140,7 +140,7 @@ describe("study subjects", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Analisi della partitura" } });
     fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
     await screen.findByRole("button", { name: "Analisi della partitura" });
-    fireEvent.keyDown(screen.getByRole("button", { name: `${t("common.more")}: Contesto storico` }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: `${t("common.more")}: Contesto storico` }));
     fireEvent.click(await screen.findByRole("menuitem", { name: t("common.remove") }));
     await waitFor(async () => expect((await db.subjects.get(theoryId))?.layers).toEqual(["conceptual", "Analisi della partitura", "aural", "compositional", "reading"]));
     expect((await db.sessions.get(sessionId))?.marks[0].layers).toEqual(["analytical"]);

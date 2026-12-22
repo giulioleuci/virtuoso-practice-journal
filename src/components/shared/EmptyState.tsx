@@ -1,5 +1,6 @@
-import { Plus, type LucideIcon } from "lucide-react";
+import { Plus, type LucideIcon } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
+import { Div, P } from "@/ui/html";
 
 interface Props {
   title?: string;
@@ -13,26 +14,26 @@ interface Props {
 /** Friendly empty state with optional onboarding CTA. */
 export function EmptyState({ title, hint, icon: Icon, cta, secondary, quote }: Props) {
   return (
-    <div className="w-full border-y border-border px-4 py-10 text-center">
+    <Div className="w-full border-y border-border px-4 py-10 text-center">
       {quote && (
-        <div className="mb-4">
-          <p className="font-serif text-xl italic leading-snug text-foreground/85">"{quote.text}"</p>
-          <p className="mt-2 text-xs text-muted-foreground">{quote.author}</p>
-        </div>
+        <Div className="mb-4">
+          <P className="font-serif text-xl italic leading-snug text-foreground/85">"{quote.text}"</P>
+          <P className="mt-2 text-xs text-muted-foreground">{quote.author}</P>
+        </Div>
       )}
       {Icon && <Icon className="mx-auto mb-3 h-7 w-7 text-muted-foreground/60" />}
-      {title && <p className="font-serif text-xl font-semibold leading-snug">{title}</p>}
-      {hint && <p className="mx-auto mt-2 max-w-[60ch] text-sm text-muted-foreground">{hint}</p>}
+      {title && <P className="font-serif text-xl font-semibold leading-snug">{title}</P>}
+      {hint && <P className="mx-auto mt-2 max-w-[480px] text-sm text-muted-foreground">{hint}</P>}
       {(cta || secondary) && (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <Div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           {cta && (
             <Button onClick={cta.onClick}>
               {cta.icon ? <cta.icon /> : <Plus />} {cta.label}
             </Button>
           )}
           {secondary && <Button variant="ghost" onClick={secondary.onClick}>{secondary.label}</Button>}
-        </div>
+        </Div>
       )}
-    </div>
+    </Div>
   );
 }

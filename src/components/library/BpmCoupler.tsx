@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
+import { Button, Div, Span } from "@/ui/html";
 
 interface Props {
   bpm: number | undefined;
@@ -15,7 +16,7 @@ interface Props {
 export function BpmCoupler({ bpm, noteVal, onChange, label }: Props) {
   const { t } = useI18n();
   const note = (n: NoteVal) => (
-    <button
+    <Button
       key={n}
       type="button"
       aria-label={t(`note.${n}`)}
@@ -28,13 +29,13 @@ export function BpmCoupler({ bpm, noteVal, onChange, label }: Props) {
       )}
     >
       {NOTE_GLYPH[n]}
-    </button>
+    </Button>
   );
   return (
-    <div className="space-y-2">
+    <Div className="space-y-2">
       <Label className="text-xs font-medium text-foreground">{label ?? t("library.targetTempo")}</Label>
-      <div className="paper-card space-y-1 p-2 focus-within:ring-2 focus-within:ring-ring">
-        <div className="flex items-center gap-2 px-2">
+      <Div className="paper-card space-y-1 p-2 focus-within:ring-2 focus-within:ring-ring">
+        <Div className="flex items-center gap-2 px-2">
           <Input
             type="number"
             inputMode="numeric"
@@ -46,14 +47,14 @@ export function BpmCoupler({ bpm, noteVal, onChange, label }: Props) {
             aria-label={label ?? t("library.targetTempo")}
             className="h-11 w-24 border-0 bg-transparent px-0 font-numeric text-2xl tabular-nums focus-visible:ring-0 md:text-2xl"
           />
-          <span className="text-xs text-muted-foreground">BPM</span>
-        </div>
-        <div className="grid grid-cols-5 gap-1 border-t border-border pt-1" role="group" aria-label={t("note.group")}>
+          <Span className="text-xs text-muted-foreground">BPM</Span>
+        </Div>
+        <Div className="grid grid-cols-5 gap-1 border-t border-border pt-1" role="group" aria-label={t("note.group")}>
           {SIMPLE_NOTES.map(note)}
-          <span aria-hidden className="col-span-full h-px bg-border" />
+          <Span aria-hidden className="col-span-full h-px bg-border" />
           {COMPOUND_NOTES.map(note)}
-        </div>
-      </div>
-    </div>
+        </Div>
+      </Div>
+    </Div>
   );
 }

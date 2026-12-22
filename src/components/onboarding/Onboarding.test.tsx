@@ -46,7 +46,7 @@ it("continues with Enter from the name and moves focus to the next question", ()
   const name = screen.getByRole("textbox", { name: "What should we call you?" });
   expect(name).toHaveFocus();
   fireEvent.change(name, { target: { value: "Clara" } });
-  fireEvent.submit(name);
+  fireEvent.keyDown(name, { key: "Enter" });
   expect(screen.getByRole("heading", { name: "What do you study?" })).toHaveFocus();
 });
 

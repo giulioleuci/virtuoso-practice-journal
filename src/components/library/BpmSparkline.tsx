@@ -6,6 +6,9 @@ import { useMemo } from "react";
 import { convertTempo } from "@/domain/logic/tempo";
 import { topMark } from "@/domain/logic/sessionMetrics";
 import { useI18n } from "@/lib/i18n";
+import { Div, Span } from "@/ui/html";
+import Svg, { Path } from "react-native-svg";
+import { color } from "@/ui/theme";
 
 const weeks = 8;
 
@@ -63,11 +66,11 @@ export function BpmSparkline({ itemId }: { itemId: number }) {
     .join(" ");
 
   return (
-    <div className="flex items-center gap-1.5" title={t("library.bpmSparklineTitle", { min, max, count: weeks })}>
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-5 w-20" preserveAspectRatio="none">
-        <path d={path} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="text-xs text-muted-foreground tabular-nums">{NOTE_GLYPH.quarter} = {max}</span>
-    </div>
+    <Div className="flex items-center gap-1.5" title={t("library.bpmSparklineTitle", { min, max, count: weeks })}>
+      <Svg width={80} height={20} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+        <Path d={path} fill="none" stroke={color("primary")} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+      <Span className="text-xs text-muted-foreground tabular-nums">{NOTE_GLYPH.quarter} = {max}</Span>
+    </Div>
   );
 }

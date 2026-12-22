@@ -40,7 +40,7 @@ export function translate(lang: Lang, key: string, vars?: TranslationVars): stri
 
 /** Supported language of the browser, English otherwise. For screens outside a profile (onboarding, root errors). */
 export function browserLang(): Lang {
-  const code = (typeof navigator !== "undefined" ? navigator.language : "en").slice(0, 2);
+  const code = (globalThis.navigator?.language ?? Intl.DateTimeFormat().resolvedOptions().locale).slice(0, 2);
   return code in dicts ? (code as Lang) : "en";
 }
 

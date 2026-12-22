@@ -1,7 +1,9 @@
+import { storageKeys } from "@/lib/storageKeys";
+import { emit } from "@/ui/app";
 const POINTER = "virtuoso-lesson-live";
 const DRAFT = "virtuoso-lesson-draft-";
 export const LIVE_LESSON_EVENT = "virtuoso-live-lesson";
-const notify = () => window.dispatchEvent(new Event(LIVE_LESSON_EVENT));
+const notify = () => emit(LIVE_LESSON_EVENT);
 
 /** `lesson=` opens a logged lesson on its own date; a teacher or subject slot needs the `date`. */
 export function liveLessonPath(at: { lessonId?: number; recurrenceId?: number; subjectId?: number; date?: string }) {
@@ -23,7 +25,7 @@ export function setLiveLesson(path: string) {
 export function clearLiveLesson() {
   try {
     localStorage.removeItem(POINTER);
-    for (const key of Object.keys(localStorage)) if (key.startsWith(DRAFT)) localStorage.removeItem(key);
+    for (const key of storageKeys()) if (key.startsWith(DRAFT)) localStorage.removeItem(key);
   } catch { /* nothing to clear */ }
   notify();
 }

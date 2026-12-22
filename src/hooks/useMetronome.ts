@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AudioContext, type OscillatorType } from "react-native-audio-api";
+import { appHidden } from "@/ui/app";
 import type { BeatAccent, ClickLevel, Dropout, Meter } from "@/domain/constants/clickLevels";
 import { accentAt, audible, barBeats, beatSeconds, beatSubdivisions, countInBeats } from "@/domain/logic/click";
 import { dropoutDecider } from "@/domain/logic/dropout";
@@ -48,9 +50,7 @@ export function useMetronome(settings: Settings) {
 
   const ensureCtx = () => {
     if (!ctxRef.current) {
-      const Ctor: typeof AudioContext =
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ?? AudioContext;
-      ctxRef.current = new Ctor();
+      ctxRef.current = new AudioContext();
     }
     if (ctxRef.current.state === "suspended") ctxRef.current.resume().catch(() => undefined);
     return ctxRef.current;
@@ -71,9 +71,9 @@ export function useMetronome(settings: Settings) {
     let dropoutKey = JSON.stringify(first.dropout);
     let decide = dropoutDecider(first.dropout);
     let barSilent = false;
-    const pulses = new Set<number>();
+    const pulses = new Set<ReturnType<typeof setTimeout>>();
     const atBeat = (fn: () => void) => {
-      const timer = window.setTimeout(() => {
+      const timer = setTimeout(() => {
         pulses.delete(timer);
         fn();
       }, Math.max(0, (next - ctx.currentTime) * 1000));
@@ -126,7 +126,7 @@ export function useMetronome(settings: Settings) {
       }
       const beatsPerBar = barBeats(meter, live.current.beatsPerBar);
       syncClock(beatsPerBar);
-      const horizon = ctx.currentTime + (document.hidden ? 1.5 : 0.1);
+      const horizon = ctx.currentTime + (appHidden() ? 1.5 : 0.1);
       while (next < horizon) {
         const length = beatSeconds(meter, beat, bpm);
         if (beat < 0) {
@@ -145,8 +145,8 @@ export function useMetronome(settings: Settings) {
       }
     };
     schedule();
-    const id = window.setInterval(schedule, 25);
-    return () => { clearInterval(id); pulses.forEach(timer => window.clearTimeout(timer)); setPulse(0); setCount(0); };
+    const id = setInterval(schedule, 25);
+    return () => { clearInterval(id); pulses.forEach(timer => clearTimeout(timer)); setPulse(0); setCount(0); };
   }, [on, run, live]);
 
   useEffect(() => () => { ctxRef.current?.close().catch(() => undefined); }, []);

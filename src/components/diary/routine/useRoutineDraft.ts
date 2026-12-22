@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirm } from "@/ui/app";
 import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
 import type { SkipSettings } from "@/domain/logic/skipAlert";
 import type { SubtaskOrder } from "@/domain/entities/task";
@@ -113,8 +114,8 @@ export function useRoutineDraft(initial?: StudyRoutine) {
     setGroups((prev) => prev.filter((g) => g.id !== id));
     setMatrix((prev) => Object.fromEntries(Object.entries(prev).map(([d, row]) => [d, Object.fromEntries(Object.entries(row).filter(([gid]) => gid !== id))])));
   };
-  const changeSubject = (id: number) => {
-    if (groups.some((g) => g.pool.length) && !window.confirm(t("routine.subjectChangeWarning"))) return;
+  const changeSubject = async (id: number) => {
+    if (groups.some((g) => g.pool.length) && !(await confirm(t("routine.subjectChangeWarning"), t("common.cancel")))) return;
     setSubjectId(id);
     setCollectionId(undefined);
     setOpenSections(null);

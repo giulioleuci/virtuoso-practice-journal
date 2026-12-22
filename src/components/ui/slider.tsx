@@ -1,24 +1,28 @@
-import * as React from "react";
-import * as SliderPrimitive from "@radix-ui/react-slider";
+import { View } from "react-native";
+import RNSlider from "@react-native-community/slider";
 
 import { cn } from "@/lib/utils";
+import { color } from "@/ui/theme";
 
-const Slider = React.forwardRef<
-  React.ElementRef<typeof SliderPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(({ className, "aria-label": label, "aria-valuetext": valueText, ...props }, ref) => (
-  <SliderPrimitive.Root
-    ref={ref}
-    className={cn("relative flex w-full touch-none select-none items-center", className)}
-    {...props}
-  >
-    <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-secondary">
-      <SliderPrimitive.Range className="absolute h-full bg-primary" />
-    </SliderPrimitive.Track>
-    {/* The name belongs on the thumb (role=slider); the pseudo-element widens its touch target to 44px. */}
-    <SliderPrimitive.Thumb aria-label={label} aria-valuetext={valueText} className="relative block h-5 w-5 rounded-full before:absolute before:-inset-3.5 before:content-[''] border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" />
-  </SliderPrimitive.Root>
-));
-Slider.displayName = SliderPrimitive.Root.displayName;
+export interface SliderProps {
+  value: number[];
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number[]) => void;
+  className?: string;
+  "aria-label"?: string;
+  "aria-valuetext"?: string;
+}
 
-export { Slider };
+export function Slider({ value, min = 0, max = 100, step = 1, disabled, onValueChange, className, ...props }: SliderProps) {
+  return (
+    <View className={cn("w-full", className)}>
+    <RNSlider style={{ width: "100%", height: 44 }} value={value[0]} minimumValue={min} maximumValue={max} step={step} disabled={disabled}
+      onValueChange={(next) => onValueChange?.([next])}
+      minimumTrackTintColor={color("primary")} maximumTrackTintColor={color("secondary")} thumbTintColor={color("primary")}
+      accessibilityLabel={props["aria-label"]} aria-valuetext={props["aria-valuetext"]} />
+    </View>
+  );
+}

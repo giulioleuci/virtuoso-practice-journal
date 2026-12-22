@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/ui/router";
 import { entryKey, entryLabel, members, recentRuns, snapshotLabel, type EntryRef } from "@/domain/logic/plan";
 import type { Segment } from "@/domain/entities/library";
 import { formatDate } from "@/lib/date";
@@ -7,6 +7,7 @@ import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { MarkResult } from "./MarkResult";
+import { Div, P, Ol, Li } from "@/ui/html";
 
 interface Props { open: boolean; onOpenChange: (open: boolean) => void; entry: EntryRef; itemId?: number; segments?: Segment[] }
 
@@ -25,24 +26,24 @@ export function RecentRunsSheet({ open, onOpenChange, entry, itemId, segments }:
 function Runs({ entry, itemId }: { entry: EntryRef; itemId?: number }) {
   const { t, lang } = useI18n();
   const sessions = usePresentationRead("sessions.studying", [itemId, members(entry)]);
-  if (!sessions) return <div className="paper-skeleton h-40 w-full" />;
+  if (!sessions) return <Div className="paper-skeleton h-40 w-full" />;
   const runs = recentRuns(sessions, entry);
-  if (!runs.length) return <p className="text-sm text-muted-foreground">{t("methods.lastRunsEmpty")}</p>;
+  if (!runs.length) return <P className="text-sm text-muted-foreground">{t("methods.lastRunsEmpty")}</P>;
   return (
-    <ol className="space-y-3">
+    <Ol className="space-y-3">
       {runs.map(({ session, marks }) => (
-        <li key={session.id} className="space-y-3 rounded-paper border border-border bg-card px-4 py-3">
+        <Li key={session.id} className="space-y-3 rounded-paper border border-border bg-card px-4 py-3">
           <Link to={`/sessions/${session.id}`} className="tap-44 block text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(session.date, lang, "weekdayShort")}</Link>
           {marks.map((mark) => {
             const label = entryKey(mark) !== entryKey(entry) ? snapshotLabel(mark, session.snapshot?.segments) : undefined;
             return (
-              <div key={entryKey(mark)} className="space-y-0.5 border-t border-border pt-3 first:border-t-0 first:pt-0">
-                <MarkResult mark={mark}>{label && <p className="text-xs font-medium">{label}</p>}</MarkResult>
-              </div>
+              <Div key={entryKey(mark)} className="space-y-0.5 border-t border-border pt-3 first:border-t-0 first:pt-0">
+                <MarkResult mark={mark}>{label && <P className="text-xs font-medium">{label}</P>}</MarkResult>
+              </Div>
             );
           })}
-        </li>
+        </Li>
       ))}
-    </ol>
+    </Ol>
   );
 }

@@ -1,3 +1,4 @@
+import { AccessibilityInfo, useWindowDimensions } from "react-native";
 import { useEffect, useMemo, useState } from "react";
 import { useAssignedTasks, useAssignments, useSessionCount, useSessionDays, useSessionsInRange, useStudyRoutines, useTask } from "@/presentation/hooks/useEntities";
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
@@ -16,7 +17,7 @@ import { diaryTaskGroups, type DiaryTaskOrder } from "@/lib/domain/taskOrder";
 import { planTempoLabel, sessionLabel } from "@/lib/format";
 import { subjectColorCss } from "@/lib/subjectColors";
 import { CompleteIcon, PlayIcon, CarryOverIcon, ResetIcon, HideIcon, ArrowRightIcon, SessionIcon, MetronomeIcon } from "@/lib/icons";
-import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useSearchParams } from "@/ui/router";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PracticeMode } from "@/components/diary/PracticeMode";
@@ -27,7 +28,7 @@ import { MethodsHint } from "@/components/diary/MethodsHint";
 import { CarryoverBatchActions } from "@/components/diary/CarryoverBatchActions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
-import { Check, ClipboardList, CheckSquare, MessageSquareQuote, Pencil, Trash2, AudioLines } from "lucide-react";
+import { Check, ClipboardList, CheckSquare, MessageSquareQuote, Pencil, Trash2, AudioLines } from "@/ui/icons";
 import { SessionFAB } from "@/components/diary/SessionFAB";
 import { CompletionBar } from "@/components/diary/CompletionBar";
 import { WeekStrip } from "@/components/diary/WeekStrip";
@@ -43,10 +44,10 @@ import { pickQuote } from "@/lib/quotes";
 import { liveLessonPath } from "@/lib/liveLesson";
 import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
 import { cn } from "@/lib/utils";
-import { isNative } from "@/lib/platform";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
 import { usePagination } from "@/hooks/usePagination";
+import { Span, Div, Section, Progress, P, H2, Ul, Li, Button as HtmlButton, Details, Summary, Aside, Strong, Figure, Figcaption } from "@/ui/html";
 
 /** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
 const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:inset-[-6px] max-[699px]:before:content-['']";
@@ -54,6 +55,7 @@ const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px
 export default function Diary() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const wide = useWindowDimensions().width >= 700;
   const { profile } = useOutletContext<{ profile: Profile }>();
   const todayKey = today();
   const [params, setParams] = useSearchParams();
@@ -138,7 +140,7 @@ export default function Diary() {
   const progress = usePresentationRead("tasks.progress", [date]) ?? {};
 
   const dot = (s?: Subject, decorative = false) => (
-    <span
+    <Span
       className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
       style={{ backgroundColor: subjectColorCss(s?.color, s?.type, s?.customColor) }}
       {...(decorative ? { "aria-hidden": true } : { title: s?.name, role: "img", "aria-label": s?.name })}
@@ -188,36 +190,36 @@ export default function Diary() {
   const stopSelecting = () => { setSelecting(false); setPickedIds([]); };
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
 
       <PageHeader
         title={isToday ? t("diary.hello", { name: profile?.name ?? "Musician" }) : t("diary.dayTasks")}
         actions={<>
-          {(tasks?.length !== 0 || sessionCount !== 0) && <SessionFAB className="leading-tight max-[699px]:min-w-0 max-[699px]:flex-1 max-[699px]:px-3" />}
+          {(tasks?.length !== 0 || sessionCount !== 0) && <SessionFAB className="leading-tight max-[699px]:min-w-0 max-[699px]:shrink max-[699px]:px-3" />}
           <Button asChild variant="outline" size="icon" className="h-12 w-12" title={t("practice.metronome")}><Link to="/metronome" aria-label={t("practice.metronome")}><MetronomeIcon aria-hidden /></Link></Button>
           <Button variant="outline" size="icon" className="h-12 w-12" title={t("tuner.title")} aria-label={t("tuner.title")} onClick={() => setTunerOpen(true)}><AudioLines aria-hidden /></Button>
         </>}
       />
       {todayLessons.length > 0 && (
-        <div className="mb-6 space-y-4">
+        <Div className="mb-6 space-y-4">
           {todayLessons.map(({ rec, slot }) => (
             <LessonTodayBanner key={`${rec.id}-${slot?.dayOfWeek}-${slot?.startTime}`} rec={rec} slot={slot} subjects={subjects ?? []} t={t} />
           ))}
-        </div>
+        </Div>
       )}
-      <div className="mb-6 min-[700px]:-mt-3">
+      <Div className="mb-6 min-[700px]:-mt-3">
         <WeekStrip date={date} onSelect={selectDay} />
-      </div>
+      </Div>
 
-      <div className="grid gap-8 min-[1151px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-6">
-          {isToday && isNative() && sessionCount === 1 && profile?.reminderEnabled === false && (
+      <Div className="grid gap-8 min-[1151px]:grid-cols-[minmax(0,1fr)_300px]">
+        <Div className="min-w-0 space-y-6">
+          {isToday && sessionCount === 1 && profile?.reminderEnabled === false && (
             <Button variant="outline" asChild><Link to="/profile#settings-preferences">{t("diary.setupReminder")}</Link></Button>
           )}
           {pendingCount > 0 && (
             <Link to="/lessons/assignments" className="flex items-center gap-3 rounded-lg bg-warning-subtle px-3 py-3 text-sm font-medium text-warning hover:underline underline-offset-4">
               <ClipboardList className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 flex-1 tabular-nums">{t("diary.homework", { count: pendingCount })}</span>
+              <Span className="min-w-0 flex-1 tabular-nums">{t("diary.homework", { count: pendingCount })}</Span>
               <ArrowRightIcon className="h-4 w-4 shrink-0" />
             </Link>
           )}
@@ -226,10 +228,10 @@ export default function Diary() {
             <EndOfDaySummary count={tasks.length} t={t} navigate={navigate} />
           )}
 
-          <section>
+          <Section>
             {(() => {
               const lead = <>
-                {!!totalCount && <span className="tabular-nums">{t("diary.doneSummary", { done: doneCount, total: totalCount })}</span>}
+                {!!totalCount && <Span className="tabular-nums">{t("diary.doneSummary", { done: doneCount, total: totalCount })}</Span>}
                 {!isToday && <Button size="sm" variant="ghost" className="max-sm:min-h-11" onClick={() => selectDay(todayKey)}>{t("diary.backToToday")}</Button>}
                 {!!totalCount && (
                   <Button size="sm" variant="ghost" className="ml-auto max-sm:min-h-11" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
@@ -249,15 +251,15 @@ export default function Diary() {
                     ...subjectFilterOptions.map(s => ({ value: String(s.id), label: `${s.name} (${tasks?.filter(task => task.subjectId === s.id).length ?? 0})` })),
                   ]} />}
                 </FilterPanel>
-              ) : !isToday && <div className="mb-2 flex items-center text-[0.8125rem] text-muted-foreground">{lead}</div>;
+              ) : !isToday && <Div className="mb-2 flex items-center text-[0.8125rem] text-muted-foreground">{lead}</Div>;
             })()}
-            {!!totalCount && <progress value={doneCount} max={totalCount} className="mb-3 block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
+            {!!totalCount && <Progress value={doneCount} max={totalCount} className="mb-3 block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
 
             {tasks === undefined ? (
-              <div className="space-y-2">
-                <div className="paper-skeleton h-20" />
-                <div className="paper-skeleton h-20" />
-              </div>
+              <Div className="space-y-2">
+                <Div className="paper-skeleton h-20" />
+                <Div className="paper-skeleton h-20" />
+              </Div>
             ) : !tasks?.length ? (
               sessionCount === 0 ? (
                 <EmptyState
@@ -274,30 +276,34 @@ export default function Diary() {
                 />
               )
             ) : !filteredTasks?.length ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">{t("common.noResults")}</p>
+              <P className="py-6 text-center text-sm text-muted-foreground">{t("common.noResults")}</P>
             ) : (
-              <div className="space-y-6">
+              <Div className="space-y-6">
                 {taskGroups.map(({ subjectId, items }, groupIndex) => {
                   const groupSubject = subjectMap.get(subjectId);
                   const completed = items.filter((task) => task.done).length;
                   return (
-                    <section key={`${subjectId}-${groupIndex}`}>
-                      <div className="mb-1 flex items-center justify-between gap-3">
-                        <h2 className="flex min-w-0 items-center gap-2 font-serif text-xl font-semibold">
+                    <Section key={`${subjectId}-${groupIndex}`}>
+                      <Div className="mb-1 flex items-center justify-between gap-3">
+                        <H2 className="flex min-w-0 items-center gap-2 font-serif text-xl font-semibold">
                           {dot(groupSubject, true)}
-                          <span className="wrap-break-word">{groupSubject?.name ?? t("diary.otherSubject")}</span>
-                        </h2>
-                        {taskGroups.length > 1 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("diary.groupProgress", { done: completed, total: items.length })}</span>}
-                      </div>
-                      <ul className="divide-y divide-border">
+                          <Span className="wrap-break-word">{groupSubject?.name ?? t("diary.otherSubject")}</Span>
+                        </H2>
+                        {taskGroups.length > 1 && <Span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("diary.groupProgress", { done: completed, total: items.length })}</Span>}
+                      </Div>
+                      <Ul className="divide-y divide-border">
                         {items.map((task) => {
                           const sess = (task.id && sessionsByTask[task.id]) || [];
                           const last = sess[sess.length - 1];
                           const { attained, confidence, relaxation } = progress[task.id!] ?? {};
+                          const start = !selecting && !task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:before:inset-[-7px] max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
+                                  <PlayIcon />
+                                </Button>;
                           return (
-                            <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-3 min-[700px]:py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
+                            <Li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-3 min-[700px]:py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
-                              <div className="flex flex-col items-center gap-[12px] min-[700px]:contents">
+                              <Div className="flex flex-col items-center gap-[12px] min-[700px]:contents">
+                              {!wide && start}
                               {selecting ? (
                                 <Checkbox
                                   className="my-[6px] h-5 w-5 min-[700px]:mt-1"
@@ -306,107 +312,105 @@ export default function Diary() {
                                   onCheckedChange={(on) => task.id !== undefined && togglePicked(task.id, on === true)}
                                 />
                               ) : (
-                                <button
+                                <HtmlButton
                                   type="button"
                                   aria-label={task.done ? t("diary.markNotDone") : t("tasks.markDone")}
                                   title={task.done ? t("diary.markNotDone") : t("tasks.markDone")}
-                                  // detail 0: activated from the keyboard, so the completion bar takes focus.
-                                  onClick={(e) => void (task.done ? reopen(task) : complete(task, e.detail === 0))}
+                                  // With a screen reader on, the completion bar takes focus.
+                                  onClick={() => void (task.done ? reopen(task) : AccessibilityInfo.isScreenReaderEnabled().then((reader) => complete(task, reader)))}
                                   className={cn(
-                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:inset-[-8px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-3",
+                                    "relative grid h-[32px] w-[32px] shrink-0 before:absolute before:inset-[-8px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-3",
                                     task.done ? "border-success bg-success" : "border-muted-foreground hover:border-primary",
                                   )}
                                 >
                                   {task.done && <CompleteIcon className="h-3.5 w-3.5 text-success-foreground" strokeWidth={3} />}
-                                </button>
+                                </HtmlButton>
                               )}
                               {!selecting && (
-                                <div className="max-[699px]:contents min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex min-[700px]:gap-1">
-                                {!task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-1 max-[699px]:before:inset-[-7px] max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
-                                  <PlayIcon />
-                                </Button>}
-                                {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-3 max-[699px]:bg-secondary")}>
+                                <Div className="max-[699px]:contents min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex min-[700px]:gap-1">
+                                {wide && start}
+                                {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:bg-secondary")}>
                                   <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} title={t("common.edit")}><Pencil /></Link>
                                 </Button>}
-                                <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-4 max-[699px]:bg-secondary")}>
+                                <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:bg-secondary")}>
                                   <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} title={t("diary.logResults")}><SessionIcon /></Link>
                                 </Button>
-                                </div>
+                                </Div>
                               )}
-                              </div>
+                              </Div>
 
-                              <div className="flex min-w-0 flex-col gap-1 min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
-                                <div className={cn("text-left text-base font-medium leading-snug wrap-break-word", task.done && "text-muted-foreground line-through")}>
+                              <Div className="flex min-w-0 flex-col gap-1 min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
+                                <Div className={cn("text-left text-base font-medium leading-snug wrap-break-word", task.done && "text-muted-foreground line-through")}>
                                   {task.title}
-                                </div>
+                                </Div>
                                 {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
-                                  <div className="text-xs text-muted-foreground">{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</div>
+                                  <Div className="text-xs text-muted-foreground">{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</Div>
                                 )}
                                 {(attained !== undefined || confidence !== undefined || relaxation !== undefined) && (
-                                  <div className="flex items-center gap-2">
+                                  <Div className="flex items-center gap-2">
                                     {attained !== undefined && (
-                                      <progress value={Math.min(attained, 1)} max={1} aria-label={t("diary.tempoReached", { pct: Math.round(attained * 100) })}
+                                      <Progress value={Math.min(attained, 1)} max={1} aria-label={t("diary.tempoReached", { pct: Math.round(attained * 100) })}
                                         className={cn("block h-1 min-w-0 max-w-24 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary",
                                           attained > 1 ? "[&::-webkit-progress-value]:bg-info [&::-moz-progress-bar]:bg-info" : attained === 1 ? "[&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" : "[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary")} />
                                     )}
-                                    <span className="ml-auto flex items-center gap-2">
+                                    <Span className="ml-auto flex items-center gap-2">
                                       {confidence !== undefined && <StarMeter value={confidence} label={t("diary.confidenceAvg", { value: confidence.toFixed(1) })} />}
                                       {relaxation !== undefined && <HeartMeter value={relaxation} label={t("diary.relaxationAvg", { value: relaxation.toFixed(1) })} />}
-                                    </span>
-                                  </div>
+                                    </Span>
+                                  </Div>
                                 )}
                                 {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
                                 <MethodsHint task={task} hints={methodHints?.[task.id!]} />
                                 {task.itemId && answeredItemIds.has(task.itemId) && (
-                                  <button
+                                  <HtmlButton
                                     onClick={() => setAnswersFor({ itemId: task.itemId!, title: task.title })}
                                     className="flex min-h-11 w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline underline-offset-4"
                                   >
                                     <MessageSquareQuote className="h-3.5 w-3.5" />
                                     {t("teacherAnswers.openLabel")}
-                                  </button>
+                                  </HtmlButton>
                                 )}
-                              </div>
+                              </Div>
 
-                            </li>
+                            </Li>
                           );
                         })}
-                      </ul>
-                    </section>
+                      </Ul>
+                    </Section>
                   );
                 })}
-              </div>
+              </Div>
             )}
-          </section>
+          </Section>
 
           {!!freeSessions.length && (
-            <section>
+            <Section>
               <SectionHeader title={t("diary.freeSessions")} />
-              <ul className="divide-y divide-border">
+              <Ul className="divide-y divide-border">
                 {freeSessions.map((s) => (
-                  <li key={s.id}>
+                  <Li key={s.id}>
                     <Link to={`/sessions/${s.id}`} className="flex min-h-11 items-center justify-between gap-3 py-3 hover:underline underline-offset-4">
-                      <span className="min-w-0 wrap-break-word text-sm font-medium">{s.snapshot?.taskTitle ?? t("logPage.free")}</span>
-                      {sessionLabel(s.marks) && <span className="shrink-0 text-xs tabular-nums text-primary">{sessionLabel(s.marks)}</span>}
+                      <Span className="min-w-0 wrap-break-word text-sm font-medium">{s.snapshot?.taskTitle ?? t("logPage.free")}</Span>
+                      {sessionLabel(s.marks) && <Span className="shrink-0 text-xs tabular-nums text-primary">{sessionLabel(s.marks)}</Span>}
                     </Link>
-                  </li>
+                  </Li>
                 ))}
-              </ul>
-            </section>
+              </Ul>
+            </Section>
           )}
 
           {isToday && !!carryoverTasks?.length && (
-            <section>
+            <Section>
               <SectionHeader
                 title={t("diary.unfinished")}
-                action={<span className="text-xs tabular-nums text-muted-foreground">{t("diary.fromLastDays", { count: carryoverDays })}</span>}
+                action={<Span className="text-xs tabular-nums text-muted-foreground">{t("diary.fromLastDays", { count: carryoverDays })}</Span>}
               />
               {carryoverTasks.length > 1 && <CarryoverBatchActions tasks={carryoverTasks} todayKey={todayKey} selectedIds={selectedCarryIds} onSelectionChange={setSelectedCarryIds} />}
-              <ul className="divide-y divide-border">
+              <Ul className="divide-y divide-border">
                 {carryPager.pageItems.map((task) => {
                   const subject = subjectMap.get(task.subjectId);
                   return (
-                    <li key={task.id} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
+                    <Li key={task.id} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
                       <Checkbox
                         checked={task.id !== undefined && selectedCarryIds.includes(task.id)}
                         aria-label={t("diary.selectTask", { title: task.title })}
@@ -416,14 +420,14 @@ export default function Diary() {
                           setSelectedCarryIds((previous) => (checked ? [...previous.filter((value) => value !== id), id] : previous.filter((value) => value !== id)));
                         }}
                       />
-                      <div className="min-w-0 flex-1">
-                        <div className="wrap-break-word text-sm font-medium">{task.title}</div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
+                      <Div className="min-w-0 flex-1">
+                        <Div className="wrap-break-word text-sm font-medium">{task.title}</Div>
+                        <Div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
                           {dot(subject)}
-                          <span>{formatDate(task.date, lang, "short", true)}</span>
-                          {planTempoLabel(task.plan) && <span>{planTempoLabel(task.plan)}</span>}
-                        </div>
-                      </div>
+                          <Span>{formatDate(task.date, lang, "short", true)}</Span>
+                          {planTempoLabel(task.plan) && <Span>{planTempoLabel(task.plan)}</Span>}
+                        </Div>
+                      </Div>
                       <Button
                         size="sm"
                         variant="outline"
@@ -450,29 +454,29 @@ export default function Diary() {
                       >
                         <HideIcon />
                       </Button>
-                    </li>
+                    </Li>
                   );
                 })}
-              </ul>
+              </Ul>
               <Pager page={carryPager.page} totalPages={carryPager.totalPages} onChange={carryPager.setPage} />
-            </section>
+            </Section>
           )}
 
           {isToday && !!ignoredTasks?.length && (
-            <details className="group border-t border-border pt-4">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground">
+            <Details className="group border-t border-border pt-4">
+              <Summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground">
                 <HideIcon className="h-4 w-4" /> {t("diary.ignored", { count: ignoredTasks.length })}
-              </summary>
-              <ul className="mt-3 divide-y divide-border">
+              </Summary>
+              <Ul className="mt-3 divide-y divide-border">
                 {ignoredPager.pageItems.map((task) => (
-                  <li key={task.id} className="flex items-center gap-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="wrap-break-word text-sm font-medium">{task.title}</div>
-                      <div className="text-xs tabular-nums text-muted-foreground">
+                  <Li key={task.id} className="flex items-center gap-3 py-3">
+                    <Div className="min-w-0 flex-1">
+                      <Div className="wrap-break-word text-sm font-medium">{task.title}</Div>
+                      <Div className="text-xs tabular-nums text-muted-foreground">
                         {formatDate(task.date, lang, "short", true)}
                         {planTempoLabel(task.plan) && <> · {planTempoLabel(task.plan)}</>}
-                      </div>
-                    </div>
+                      </Div>
+                    </Div>
                     <Button
                       size="sm"
                       className="max-sm:min-h-11"
@@ -485,36 +489,36 @@ export default function Diary() {
                     >
                       <ResetIcon /> {t("diary.unignore")}
                     </Button>
-                  </li>
+                  </Li>
                 ))}
-              </ul>
+              </Ul>
               <Pager page={ignoredPager.page} totalPages={ignoredPager.totalPages} onChange={ignoredPager.setPage} />
-            </details>
+            </Details>
           )}
-        </div>
+        </Div>
 
-        <aside className="min-w-0 space-y-6 min-[901px]:space-y-8">
+        <Aside className="min-w-0 space-y-6 min-[901px]:space-y-8">
           {streak > 0 && (
-            <section>
-              <h2 className="mb-1 font-sans text-sm font-medium text-muted-foreground">{t("diary.continuity")}</h2>
-              <p className="flex items-baseline gap-2">
-                <strong className="font-numeric text-xl font-semibold tabular-nums">{t("common.daysShort", { count: streak })}</strong>
-                {bestStreak > streak && <span className="text-xs text-muted-foreground">· {t("diary.bestStreak", { count: bestStreak })}</span>}
-              </p>
+            <Section>
+              <H2 className="mb-1 font-sans text-sm font-medium text-muted-foreground">{t("diary.continuity")}</H2>
+              <P className="flex items-baseline gap-2">
+                <Strong className="font-numeric text-xl font-semibold tabular-nums">{t("common.daysShort", { count: streak })}</Strong>
+                {bestStreak > streak && <Span className="text-xs text-muted-foreground">· {t("diary.bestStreak", { count: bestStreak })}</Span>}
+              </P>
               <Link to="/analytics" className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
                 {t("nav.progress")} <ArrowRightIcon className="h-3.5 w-3.5" />
               </Link>
-            </section>
+            </Section>
           )}
 
           {showHeroQuote && (
-            <figure className="border-t border-border pt-5">
-              <p className="font-serif text-xl italic leading-snug text-foreground/80">«{heroQuote.text}»</p>
-              <figcaption className="mt-1.5 text-xs text-muted-foreground">{heroQuote.author}</figcaption>
-            </figure>
+            <Figure className="border-t border-border pt-5">
+              <P className="font-serif text-xl italic leading-snug text-foreground/80">«{heroQuote.text}»</P>
+              <Figcaption className="mt-1.5 text-xs text-muted-foreground">{heroQuote.author}</Figcaption>
+            </Figure>
           )}
-        </aside>
-      </div>
+        </Aside>
+      </Div>
 
       {completed && (
         <CompletionBar
@@ -533,12 +537,12 @@ export default function Diary() {
           aria-label={t("diary.selectionBar")}
           className="max-w-[760px] flex-wrap justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 [&_button]:max-sm:min-h-11"
         >
-          <span className="text-sm"><strong className="font-numeric font-semibold tabular-nums">{t("diary.selectedCount", { count: picked.length })}</strong></span>
-          <span className="flex gap-1">
+          <Span className="text-sm"><Strong className="font-numeric font-semibold tabular-nums">{t("diary.selectedCount", { count: picked.length })}</Strong></Span>
+          <Span className="flex gap-1">
             <Button size="sm" variant="ghost" onClick={() => setPickedIds((filteredTasks ?? []).flatMap((x) => (x.id === undefined ? [] : [x.id])))}>{t("common.all")}</Button>
             <Button size="sm" variant="ghost" onClick={() => setPickedIds([])}>{t("common.none")}</Button>
-          </span>
-          <span className="flex flex-wrap gap-1.5">
+          </Span>
+          <Span className="flex flex-wrap gap-1.5">
             <Button size="sm" disabled={bulkBusy || !picked.length} onClick={() => runBulk((ids) => tasksService.bulkSetDone(ids, true), pickedOpen, "toast.tasksBulkDone")}>
               <Check />{t("diary.bulkComplete")}
             </Button>
@@ -551,7 +555,7 @@ export default function Diary() {
             <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" disabled={bulkBusy || !picked.length} onClick={() => setConfirmBulkDelete(true)}>
               <Trash2 />{t("common.delete")}
             </Button>
-          </span>
+          </Span>
         </FloatingActions>
       )}
 
@@ -587,7 +591,7 @@ export default function Diary() {
           await sessionsService.deleteByTask(confirmUncomplete.id);
           toast.success(t("toast.taskReopened"));
         }} />
-    </div>
+    </Div>
   );
 }
 
@@ -609,14 +613,14 @@ function LessonTodayBanner({
   const path = liveLessonPath({ recurrenceId: rec.id, date: today() });
   const resume = useLiveLesson() === path;
   return (
-    <div className="rounded-lg bg-info-subtle p-4 shadow-soft sm:p-6">
-      <h2 className="font-sans text-sm font-semibold text-info">
+    <Div className="rounded-lg bg-info-subtle p-4 shadow-soft sm:p-6">
+      <H2 className="font-sans text-sm font-semibold text-info">
         {rec.teacher ? t("diary.lessonTodayWith", { teacher: rec.teacher }) : t("diary.lessonToday")}
-      </h2>
+      </H2>
       {(subject || slot) && (
-        <p className="mt-1 wrap-break-word text-sm text-info">
+        <P className="mt-1 wrap-break-word text-sm text-info">
           {subject?.name}{subject && slot ? " · " : ""}{slot ? slot.startTime : ""}
-        </p>
+        </P>
       )}
       <Button asChild className="mt-3 min-h-11">
         <Link to={path}>
@@ -624,7 +628,7 @@ function LessonTodayBanner({
         </Link>
       </Button>
       <LessonExtraActions subjectId={rec.subjectId} />
-    </div>
+    </Div>
   );
 }
 
@@ -638,14 +642,14 @@ function EndOfDaySummary({
   navigate: ReturnType<typeof useNavigate>;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-success-subtle px-4 py-3">
-      <p className="flex items-center gap-2 text-sm font-medium text-success">
+    <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-success-subtle px-4 py-3">
+      <P className="flex items-center gap-2 text-sm font-medium text-success">
         <SessionIcon className="h-5 w-5 shrink-0" />
         {t("toast.tasksBulkDone", { count })}
-      </p>
+      </P>
       <Button size="sm" variant="ghost" className="text-success max-sm:min-h-11" onClick={() => navigate("/history")}>
         {t("diary.viewHistory")} <ArrowRightIcon className="ml-1 h-3.5 w-3.5" />
       </Button>
-    </div>
+    </Div>
   );
 }

@@ -7,7 +7,7 @@ const t = (key: string, vars?: Record<string, string | number>) => translate("en
 beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const show = (ui: React.ReactNode) => render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}>{ui}</I18nContext.Provider>);
-const open = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+const open = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 it("cycles a beat's accent on tap", () => {
   const onAccents = vi.fn();

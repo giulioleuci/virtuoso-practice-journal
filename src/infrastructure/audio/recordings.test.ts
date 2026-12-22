@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, expect, it } from "vitest";
 import { db } from "@/infrastructure/dexie/db";
 import { audioDb } from "@/infrastructure/dexie/audioDb";
-import { browserAudio } from "./browserAudio";
+import { deviceAudio } from "./deviceAudio";
 import { backupRepository } from "@/infrastructure/repositories/dexie/backupRepository";
 import { sessionRepository } from "@/infrastructure/repositories/dexie/sessionRepository";
 import { taskRepository } from "@/infrastructure/repositories/dexie/taskRepository";
@@ -52,19 +52,19 @@ it("exports clip metadata but no audio, and import keeps local audio, matched by
   expect(exported).not.toMatch(/"data"|base64|blob:|file:\/\//);
 
   // A backup from another device reuses session id 1 and recording id 1 for a different clip.
-  const summary = await new ImportBackupUseCase(backupRepository, backupFiles, browserAudio).importContent(JSON.stringify({ version: 4, data: {
+  const summary = await new ImportBackupUseCase(backupRepository, backupFiles, deviceAudio).importContent(JSON.stringify({ version: 4, data: {
     sessions: [{ id: 1, date: "2026-10-02", marks: [], createdAt: 2 }],
     recordings: [{ id: 1, uid: OTHER, sessionId: 1, date: "2026-10-02", mimeType: "audio/webm", durationMs: 500, createdAt: 2 }],
   } }));
 
   expect(summary).toEqual({ recordings: 1, available: 0 });
   expect(await audioDb.clips.get(LOCAL)).toBeDefined();
-  expect(await browserAudio.url(OTHER)).toBeNull();
+  expect(await deviceAudio.url(OTHER)).toBeNull();
 });
 
 it("rejects recordings that carry audio payloads or point at missing sessions, without touching data", async () => {
   await db.subjects.add({ name: "Kept", type: "instrument", createdAt: 1 });
-  const useCase = new ImportBackupUseCase(backupRepository, backupFiles, browserAudio);
+  const useCase = new ImportBackupUseCase(backupRepository, backupFiles, deviceAudio);
   const base = { uid: OTHER, sessionId: 1, date: "2026-10-02", mimeType: "audio/webm", durationMs: 500, createdAt: 2 };
   await expect(useCase.importContent(JSON.stringify({ version: 4, data: { sessions: [{ id: 1, date: "2026-10-02", marks: [], createdAt: 2 }], recordings: [{ ...base, data: "AAAA" }] } }))).rejects.toThrow();
   await expect(useCase.importContent(JSON.stringify({ version: 4, data: { recordings: [base] } }))).rejects.toThrow(/missing session/);

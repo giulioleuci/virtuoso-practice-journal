@@ -1,99 +1,37 @@
-import * as React from "react";
-import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
+import { useContext } from "react";
+import { View } from "react-native";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { Dialog, DialogCtx } from "@/components/ui/dialog";
+import { Overlay } from "@/ui/overlay";
+import { Button as HtmlButton, Div, H2, P, type ButtonHtmlProps, type HtmlProps } from "@/ui/html";
 
-const AlertDialog = AlertDialogPrimitive.Root;
+export const AlertDialog = Dialog;
 
-const AlertDialogPortal = AlertDialogPrimitive.Portal;
+export function AlertDialogContent({ className, children, ...props }: HtmlProps) {
+  const { open, setOpen } = useContext(DialogCtx);
+  if (!open) return null;
+  return (
+    <Overlay onClose={() => setOpen(false)} onPressOutside={null}>
+      <View className="flex-1 items-center justify-center px-2" pointerEvents="box-none">
+        <View role="alertdialog" aria-modal className="w-full max-w-lg rounded-lg border border-border bg-background shadow-raised">
+          <Div className={cn("flex flex-col gap-3 p-4 min-[700px]:gap-4 min-[700px]:p-6", className)} {...props}>{children}</Div>
+        </View>
+      </View>
+    </Overlay>
+  );
+}
 
-const AlertDialogOverlay = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-80 bg-foreground/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className,
-    )}
-    {...props}
-    ref={ref}
-  />
-));
-AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
+export const AlertDialogHeader = ({ className, ...props }: HtmlProps) => <Div className={cn("flex flex-col gap-2 text-center", className)} {...props} />;
+export const AlertDialogFooter = ({ className, ...props }: HtmlProps) => <Div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
+export const AlertDialogTitle = ({ className, ...props }: HtmlProps) => <H2 className={cn("font-sans text-lg font-semibold", className)} {...props} />;
+export const AlertDialogDescription = ({ className, ...props }: HtmlProps) => <P className={cn("text-sm text-muted-foreground", className)} {...props} />;
 
-const AlertDialogContent = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <AlertDialogPortal>
-    <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[calc(50%+(env(safe-area-inset-top)-env(safe-area-inset-bottom))/2)] z-80 grid max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] w-[calc(100%-1rem)] max-w-lg min-[700px]:w-[calc(100%-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-3 border bg-background p-4 shadow-raised min-[700px]:gap-4 min-[700px]:p-6 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 rounded-lg",
-        className,
-      )}
-      {...props}
-    />
-  </AlertDialogPortal>
-));
-AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
+function Closing({ className, onClick, ...props }: ButtonHtmlProps) {
+  const { setOpen } = useContext(DialogCtx);
+  return <HtmlButton type="button" className={className} onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) setOpen(false); }} {...props} />;
+}
 
-const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
-);
-AlertDialogHeader.displayName = "AlertDialogHeader";
-
-const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)} {...props} />
-);
-AlertDialogFooter.displayName = "AlertDialogFooter";
-
-const AlertDialogTitle = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Title ref={ref} className={cn("text-lg font-semibold", className)} {...props} />
-));
-AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName;
-
-const AlertDialogDescription = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
-));
-AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName;
-
-const AlertDialogAction = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />
-));
-AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
-
-const AlertDialogCancel = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel
-    ref={ref}
-    className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)}
-    {...props}
-  />
-));
-AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName;
-
-export {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogAction,
-  AlertDialogCancel,
-};
+export const AlertDialogAction = ({ className, ...props }: ButtonHtmlProps) => <Closing className={cn(buttonVariants(), className)} {...props} />;
+export const AlertDialogCancel = ({ className, ...props }: ButtonHtmlProps) => <Closing className={cn(buttonVariants({ variant: "outline" }), className)} {...props} />;

@@ -1,6 +1,6 @@
 import type { Recording } from "@/domain/entities/audio";
 import { db } from "@/infrastructure/dexie/db";
-import { browserAudio } from "@/infrastructure/audio/browserAudio";
+import { deviceAudio } from "@/infrastructure/audio/deviceAudio";
 
 export const recordingRepository = {
   add: (recording: Omit<Recording, "id">) => db.recordings.add(recording) as Promise<number>,
@@ -8,6 +8,6 @@ export const recordingRepository = {
   // Metadata first: a failed audio delete leaves preserved audio, never a row that promises missing audio.
   async remove(recording: Recording) {
     if (recording.id !== undefined) await db.recordings.delete(recording.id);
-    await browserAudio.discard([recording.uid]);
+    await deviceAudio.discard([recording.uid]);
   },
 };

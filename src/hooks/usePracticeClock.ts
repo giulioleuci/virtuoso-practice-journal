@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { appHidden, onAppVisibility } from "@/ui/app";
 
 const SLOT_MS = 15000;
 
@@ -10,11 +11,11 @@ export function usePracticeClock(initialMs: number, paused: boolean) {
   const [slot, setSlot] = useState(Math.floor(initialMs / SLOT_MS));
   useEffect(() => {
     const bank = () => { if (since.current !== null) { banked.current += Date.now() - since.current; since.current = null; } };
-    const sync = () => { bank(); if (!paused && document.visibilityState === "visible") since.current = Date.now(); setSlot(Math.floor(read() / SLOT_MS)); };
+    const sync = () => { bank(); if (!paused && !appHidden()) since.current = Date.now(); setSlot(Math.floor(read() / SLOT_MS)); };
     sync();
-    document.addEventListener("visibilitychange", sync);
-    const id = window.setInterval(() => setSlot(Math.floor(read() / SLOT_MS)), 1000);
-    return () => { bank(); document.removeEventListener("visibilitychange", sync); clearInterval(id); };
+    const unsubscribe = onAppVisibility(sync);
+    const id = setInterval(() => setSlot(Math.floor(read() / SLOT_MS)), 1000);
+    return () => { bank(); unsubscribe(); clearInterval(id); };
   }, [paused, read]);
   return { read, slot };
 }

@@ -11,8 +11,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { performancesService } from "@/lib/services";
 import { today } from "@/lib/date";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
+import { Div, P, Ul, Li, Label as HtmlLabel, Span } from "@/ui/html";
 
 const KINDS: PerformanceKind[] = ["concert", "exam", "audition"];
 
@@ -103,20 +104,20 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
       title={isEdit ? t("performances.edit") : t("performances.new")}
       description={t("performances.hint")}
       footer={
-        <div className="flex gap-3 w-full">
+        <Div className="flex gap-3 w-full">
           <Button variant="ghost" className="flex-1" disabled={saving} onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
           <Button className="flex-1" disabled={!canSave || saving} onClick={save}>{t("common.save")}</Button>
-        </div>
+        </Div>
       }
     >
-      {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
-      <div className="space-y-2">
+      {saveError && <P role="alert" className="text-sm text-destructive">{saveError}</P>}
+      <Div className="space-y-2">
         <Label className="text-xs font-medium text-foreground">{t("common.name")}</Label>
         <Input aria-label={t("common.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("performances.namePlaceholder")} className="bg-card h-12" />
-      </div>
+      </Div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
+      <Div className="grid grid-cols-2 gap-3">
+        <Div className="space-y-2">
           <Label className="text-xs font-medium text-foreground">{t("performances.kind")}</Label>
           <Select value={kind} onValueChange={(value) => setKind(value as PerformanceKind)}>
             <SelectTrigger aria-label={t("performances.kind")} className="bg-card"><SelectValue /></SelectTrigger>
@@ -126,19 +127,19 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div className="space-y-2">
+        </Div>
+        <Div className="space-y-2">
           <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
           <Input aria-label={t("common.date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-card" />
-        </div>
-      </div>
+        </Div>
+      </Div>
 
-      <div className="space-y-2">
+      <Div className="space-y-2">
         <Label className="text-xs font-medium text-foreground">{t("performances.venue")}</Label>
         <Input aria-label={t("performances.venue")} value={venue} onChange={(e) => setVenue(e.target.value)} className="bg-card" />
-      </div>
+      </Div>
 
-      <div className="space-y-2">
+      <Div className="space-y-2">
         <Label className="text-xs font-medium text-foreground">{t("common.subject")}</Label>
         <Select value={subjectId !== undefined ? String(subjectId) : ""} onValueChange={(value) => setSubjectId(Number(value))}>
           <SelectTrigger aria-label={t("common.subject")} className="bg-card"><SelectValue placeholder={t("tasks.pickSubject")} /></SelectTrigger>
@@ -148,32 +149,32 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Div>
 
-      <div className="space-y-2">
+      <Div className="space-y-2">
         <Label className="text-xs font-medium text-foreground">
           {t("performances.programme")} · {itemIds.length}
         </Label>
         <Input type="search" aria-label={t("library.searchTitleComposer")} placeholder={t("library.searchTitleComposer")} value={search} onChange={event => setSearch(event.target.value)} />
-        {pieces !== undefined && sortedPieces.length === 0 && <p className="text-sm text-muted-foreground">{t("common.noResults")}</p>}
-        <ul className="space-y-1">
+        {pieces !== undefined && sortedPieces.length === 0 && <P className="text-sm text-muted-foreground">{t("common.noResults")}</P>}
+        <Ul className="space-y-1">
           {sortedPieces.map((piece) => (
-            <li key={piece.id}>
-              <label className="paper-card flex items-start gap-3 p-3 min-h-[44px]">
+            <Li key={piece.id}>
+              <HtmlLabel className="paper-card flex items-start gap-3 p-3 min-h-[44px]">
                 <Checkbox
                   checked={piece.id !== undefined && itemIds.includes(piece.id)}
                   onCheckedChange={() => piece.id !== undefined && toggle(piece.id)}
                   className="mt-1"
                 />
-                <span className="min-w-0 wrap-anywhere">
-                  <span className="block font-serif text-base leading-tight wrap-break-word">{piece.title}</span>
-                  {piece.composer && <span className="block text-xs text-muted-foreground italic">{piece.composer}</span>}
-                </span>
-              </label>
-            </li>
+                <Span className="min-w-0 wrap-anywhere">
+                  <Span className="block font-serif text-base leading-tight wrap-break-word">{piece.title}</Span>
+                  {piece.composer && <Span className="block text-xs text-muted-foreground italic">{piece.composer}</Span>}
+                </Span>
+              </HtmlLabel>
+            </Li>
           ))}
-        </ul>
-      </div>
+        </Ul>
+      </Div>
     </ResponsiveSheet>
   );
 }

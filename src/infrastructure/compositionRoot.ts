@@ -8,7 +8,7 @@ import { ExportBackupUseCase } from "@/application/useCases/exportBackup";
 import { ImportBackupUseCase } from "@/application/useCases/importBackup";
 import { routineFiles } from "./gateways/routineFiles";
 import { metronomePresetFiles } from "./gateways/metronomePresets";
-import { browserAudio } from "./audio/browserAudio";
+import { deviceAudio } from "./audio/deviceAudio";
 import { today } from "@/lib/date";
 import { clearSessionDrafts } from "@/lib/sessionDrafts";
 import { clearLiveLesson } from "@/lib/liveLesson";
@@ -27,7 +27,7 @@ async function exportCsv(from?: string, to?: string): Promise<void> {
 export const application = {
   tempoProgression: new TempoProgressionUseCase(tempoProgressionRepository),
   sessions: { log: new LogSessionUseCase(sessionRepository) },
-  audio: browserAudio,
+  audio: deviceAudio,
   recordings: recordingRepository,
   routines: { create: studyRoutineRepository.create, update: studyRoutineRepository.update, adapt: studyRoutineRepository.adapt },
   schedule: {
@@ -38,7 +38,7 @@ export const application = {
   backups: {
     export: new ExportBackupUseCase(backupRepository, backupFiles),
     csv: exportCsv,
-    import: new ImportBackupUseCase(backupRepository, backupFiles, browserAudio),
-    wipe: async () => { await backupRepository.wipeAll(); await browserAudio.wipe(); clearSessionDrafts(); clearLiveLesson(); },
+    import: new ImportBackupUseCase(backupRepository, backupFiles, deviceAudio),
+    wipe: async () => { await backupRepository.wipeAll(); await deviceAudio.wipe(); clearSessionDrafts(); clearLiveLesson(); },
   },
 };

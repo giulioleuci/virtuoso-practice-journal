@@ -1,4 +1,5 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
+import { focusById } from "@/ui/focus";
 import { ApplyScopeSection } from "@/components/schedule/ApplyScopeSection";
 import { EditSection } from "@/components/schedule/EditSection";
 import { DEFAULT_SCOPE, inRange, scopeProblem, scopeRange, type ApplyScope } from "@/lib/domain/applyScope";
@@ -12,7 +13,7 @@ import { taskErrors } from "@/lib/domain/formErrors";
 import { taskPatch } from "@/lib/domain/taskForm";
 import { useMemo, useState } from "react";
 import { useCollection, useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
-import { useParams } from "react-router-dom";
+import { useParams } from "@/ui/router";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { entryLabel, planSegmentIds, scheduledSubtaskOrder, seriesRootId } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
@@ -24,9 +25,10 @@ import { TaskDetailsFields, TaskFormActions, TaskSubjectField } from "@/componen
 import { useGoBack } from "@/hooks/useGoBack";
 import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Div, Form, P } from "@/ui/html";
 
 export default function EditTaskPage() {
   const { t } = useI18n();
@@ -35,12 +37,12 @@ export default function EditTaskPage() {
 
   if (task === undefined) {
     return (
-      <div className="space-y-4">
-        <div className="paper-skeleton h-10 w-48" />
-        <div className="paper-skeleton h-12 w-full" />
-        <div className="paper-skeleton h-12 w-full" />
-        <div className="paper-skeleton h-12 w-full" />
-      </div>
+      <Div className="space-y-4">
+        <Div className="paper-skeleton h-10 w-48" />
+        <Div className="paper-skeleton h-12 w-full" />
+        <Div className="paper-skeleton h-12 w-full" />
+        <Div className="paper-skeleton h-12 w-full" />
+      </Div>
     );
   }
   if (task === null) return <EmptyState title={t("tasks.notFound")} />;
@@ -103,7 +105,7 @@ function EditTaskForm({ task }: { task: Task }) {
     if (!task.id || errors.length || !tempoValid || subjectId === undefined) {
       setAttempted(true);
       const first = !subjectId ? "task-subject" : !title.trim() ? "task-title" : "task-errors";
-      requestAnimationFrame(() => document.getElementById(first)?.focus());
+      requestAnimationFrame(() => focusById(first));
       return;
     }
     setSaving(true); setSaveError("");
@@ -136,61 +138,61 @@ function EditTaskForm({ task }: { task: Task }) {
   const labelCls = "text-xs font-medium";
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("tasks.editTask")}
       />
 
-      <form
+      <Form
         onSubmit={(e) => { e.preventDefault(); void save(); }}
         className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6 [&_input]:min-w-0 [&_textarea]:min-w-0"
       >
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <div className="grid min-w-0 gap-1.5">
+        <Div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <Div className="grid min-w-0 gap-1.5">
             <Label htmlFor="task-date" className={labelCls}>{t("common.date")}</Label>
             <Input id="task-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
+          </Div>
           <TaskSubjectField subjects={subjects} value={subjectId} attempted={attempted}
             onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }} />
-          <div className="grid min-w-0 gap-1.5 sm:col-span-2">
+          <Div className="grid min-w-0 gap-1.5 sm:col-span-2">
             <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
             <Input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
-          </div>
-        </div>
+          </Div>
+        </Div>
 
         {series ? (
-          <div className="mt-6">
+          <Div className="mt-6">
             <EditSection id="task-target" label={t("link.linkTo")} summary={targetSummary} hint={targetHint}>{target}</EditSection>
             {hints}
             {plan.length > 0 && <EditSection id="task-plan" label={t("practice.segmentsLabel")} summary={plan.map((e) => entryLabel(e, sections) ?? item?.title ?? "—").join(", ")}>{planEditor}</EditSection>}
             <EditSection id="task-details" label={t("importance.label")} summary={[t(`importance.${importance}`), executionNotes.trim()].filter(Boolean).join(" · ")}>
-              <div className="[&>div:first-child]:mt-0 [&>div:first-child]:border-0 [&>div:first-child]:pt-0">{details}</div>
+              <Div className="[&>div:first-child]:mt-0 [&>div:first-child]:border-0 [&>div:first-child]:pt-0">{details}</Div>
             </EditSection>
-          </div>
+          </Div>
         ) : (
           <>
-            <div className={sectionCls}>{target}</div>
+            <Div className={sectionCls}>{target}</Div>
             {hints}
-            {plan.length > 0 && <div className={sectionCls}>{planEditor}</div>}
+            {plan.length > 0 && <Div className={sectionCls}>{planEditor}</Div>}
             {details}
           </>
         )}
 
         {series && root && (
-          <div>
+          <Div>
             {canRepeatInSeries && <ApplyScopeSection id="task-scope" scope={scope} onChange={setScope} day={task.date} />}
             <EditSection label={t("schedule.advanced")} description={t("tempo.seriesRule")}
               summary={[(tempoChanged ? tempoRule : root.tempoRule)?.enabled && t("tempo.title"), (skipEdit ?? root).skipLevels && t("skip.title")].filter(Boolean).join(" · ") || t("schedule.defaults")}>
               <TempoProgressionFields key={root.id} value={tempoChanged ? tempoRule : root.tempoRule} onChange={value => { setTempoChanged(true); setTempoRule(value); }} onValidityChange={setTempoValid} disabled={saving} />
               <SkipLevelsFields inherit value={skipEdit ?? root} onChange={setSkipEdit} fallback={skipFallback} />
             </EditSection>
-            <div className="border-t border-border" />
-          </div>
+            <Div className="border-t border-border" />
+          </Div>
         )}
-        {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+        {saveError && <P role="alert" className="text-sm text-destructive">{saveError}</P>}
         <TaskFormActions errors={attempted ? errors : []} onCancel={handleCancel}
           disabled={saving || !tempoValid} submitLabel={t("common.save")} />
-      </form>
-    </div>
+      </Form>
+    </Div>
   );
 }

@@ -1,7 +1,7 @@
 import { segmentMarkSchema } from "@/lib/schemas";
 import type { SegmentMark } from "@/domain/entities/common";
 import { db } from "@/infrastructure/dexie/db";
-import { browserAudio } from "@/infrastructure/audio/browserAudio";
+import { deviceAudio } from "@/infrastructure/audio/deviceAudio";
 import type { Recording } from "@/domain/entities/audio";
 import { sessionTempoIndexes, type Session } from "@/domain/entities/session";
 import type { SessionTarget } from "@/domain/entities/session";
@@ -57,7 +57,7 @@ async function deleteSessions(ids: () => number[] | Promise<number[]>, taskId?: 
     if (taskId !== undefined) await syncTaskDone(taskId);
     return rows;
   });
-  await browserAudio.discard(clips.map((clip) => clip.uid));
+  await deviceAudio.discard(clips.map((clip) => clip.uid));
 }
 export const sessionRepository = {
   list: () => db.sessions.toArray(),

@@ -1,8 +1,8 @@
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useMemo, useState } from "react";
-import { ChevronLeft, Check, FolderOpen, ListMusic } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
+import { ChevronLeft, Check, FolderOpen, ListMusic } from "@/ui/icons";
+import { Link, useNavigate, useSearchParams } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { filterLibrary, matchesSearch } from "@/lib/domain/listFilters";
 import { bulkTasks, MAX_BULK_TASKS, presetDates, presetRecurrence, resolveWhen, type RepeatPreset, type When } from "@/lib/domain/taskPresets";
@@ -19,6 +19,7 @@ import type { SubtaskOrder } from "@/domain/entities/task";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSegments, useCollectionLinks, useCollections, useLibrary, useSubjects } from "@/presentation/hooks/useEntities";
+import { Div, Form, Label, Section, H2, Ul, Li, Span, Strong, Details, Summary, P } from "@/ui/html";
 
 /** Add many library items to the plan at once: whole kinds, whole collections or single sections. */
 export default function BulkAddTasksPage() {
@@ -88,27 +89,27 @@ export default function BulkAddTasksPage() {
   };
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("bulk.title")}
 
         actions={<Button asChild variant="outline"><Link to="/tasks/new"><ChevronLeft />{t("bulk.back")}</Link></Button>}
       />
 
-      <form onSubmit={submit} className="rounded-lg bg-card p-4 shadow-soft sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-xs font-medium">
+      <Form onSubmit={submit} className="rounded-lg bg-card p-4 shadow-soft sm:p-6">
+        <Div className="grid gap-4 sm:grid-cols-2">
+          <Label className="grid gap-1.5 text-xs font-medium">
             {t("common.subject")}
             <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSectionIds(new Set()); }} className={nativeSelect} />
-          </label>
+          </Label>
           <FilterPanel search={{ value: query, onChange: setQuery, placeholder: t("bulk.searchPlaceholder") }}
             filters={repertoireOnly ? [{ key: "repertoire", label: t("repertoire.title"), onRemove: () => setRepertoireOnly(false) }] : []}
             onReset={() => { setQuery(""); setRepertoireOnly(false); }} resultCount={library === undefined ? undefined : items.length}>
-            <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</label>
+            <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</Label>
           </FilterPanel>
-        </div>
+        </Div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <Div className="mt-4 flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => setMany(items.map((i) => i.id!), true)}><Check />{t("bulk.selectAll")}</Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setMany(items.map((i) => i.id!), false)}>{t("common.none")}</Button>
           {shownCollections.map((c) => (
@@ -124,79 +125,79 @@ export default function BulkAddTasksPage() {
               <FolderOpen />+ {c.name}
             </Button>
           ))}
-        </div>
+        </Div>
 
         {kinds.length === 0 ? (
-          <div className="mt-6">
+          <Div className="mt-6">
             <EmptyState title={t("bulk.emptyTitle")} hint={t("bulk.emptyHint")} />
-          </div>
+          </Div>
         ) : (
           kinds.map(({ key, tKey }) => {
             const ofKind = items.filter((i) => i.kind === key);
             return (
-              <section key={key} className="mt-7 border-t border-border pt-6">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <h2 className="font-serif text-2xl font-semibold">{t(tKey)}</h2>
-                  <div className="flex gap-1">
+              <Section key={key} className="mt-7 border-t border-border pt-6">
+                <Div className="mb-2 flex items-center justify-between gap-3">
+                  <H2 className="font-serif text-2xl font-semibold">{t(tKey)}</H2>
+                  <Div className="flex gap-1">
                     <Button type="button" size="sm" variant="ghost" onClick={() => setMany(ofKind.map((i) => i.id!), true)}>{t("common.all")}</Button>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setMany(ofKind.map((i) => i.id!), false)}>{t("common.none")}</Button>
-                  </div>
-                </div>
-                <ul className="divide-y divide-border">
+                  </Div>
+                </Div>
+                <Ul className="divide-y divide-border">
                   {ofKind.map((item) => {
                     const segs = (allSegments ?? []).filter((s) => s.itemId === item.id);
                     return (
-                      <li key={item.id} className="py-3">
-                        <label className="flex min-h-11 items-center gap-3">
+                      <Li key={item.id} className="py-3">
+                        <Label className="flex min-h-11 items-center gap-3">
                           <Checkbox checked={itemIds.has(item.id!)} onCheckedChange={(on) => setMany([item.id!], on === true)} />
-                          <span className="min-w-0">
-                            <strong className="font-medium">{item.title}</strong>{" "}
-                            <span className="text-xs text-muted-foreground">{item.composer}</span>
-                          </span>
-                        </label>
+                          <Span className="min-w-0">
+                            <Strong className="font-medium">{item.title}</Strong>{" "}
+                            <Span className="text-xs text-muted-foreground">{item.composer}</Span>
+                          </Span>
+                        </Label>
                         {segs.length > 0 && (
-                          <details className="ml-8 mt-1">
-                            <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                          <Details className="ml-8 mt-1">
+                            <Summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
                               <ListMusic className="h-3.5 w-3.5" />{t("bulk.sections", { count: segs.length })}
-                            </summary>
-                            <div role="group" aria-label={t("bulk.sectionsOf", { title: item.title })} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            </Summary>
+                            <Div role="group" aria-label={t("bulk.sectionsOf", { title: item.title })} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                               {segs.map((s) => (
-                                <label key={s.id} className="inline-flex min-h-11 items-center gap-2 text-[0.8125rem]">
+                                <Label key={s.id} className="inline-flex min-h-11 items-center gap-2 text-[0.8125rem]">
                                   <Checkbox
                                     checked={sectionIds.has(s.id)}
                                     onCheckedChange={(on) => { toggleSection(s.id, on === true); if (on === true) setMany([item.id!], true); }}
                                   />
                                   {s.label}
-                                </label>
+                                </Label>
                               ))}
-                            </div>
-                          </details>
+                            </Div>
+                          </Details>
                         )}
-                      </li>
+                      </Li>
                     );
                   })}
-                </ul>
-              </section>
+                </Ul>
+              </Section>
             );
           })
         )}
 
-        <section className="mt-7 flex flex-wrap items-end gap-x-7 gap-y-4 border-t border-border pt-6">
+        <Section className="mt-7 flex flex-wrap items-end gap-x-7 gap-y-4 border-t border-border pt-6">
           <WhenFields when={when} custom={custom} repeat={repeat} onWhen={setWhen} onCustom={setCustom} onRepeat={setRepeat} />
           {repeat !== "none" && <>
             <SubtaskOrderSelect value={subtaskOrder} onChange={setSubtaskOrder} />
-            <p className="basis-full text-xs text-muted-foreground">{t("quick.repeatHelp")}{subtaskOrder === "custom" && ` ${t("bulk.customSubtaskOrderHint")}`}</p>
+            <P className="basis-full text-xs text-muted-foreground">{t("quick.repeatHelp")}{subtaskOrder === "custom" && ` ${t("bulk.customSubtaskOrderHint")}`}</P>
           </>}
-        </section>
+        </Section>
 
-        <div className="mt-8 flex justify-end gap-2 border-t border-border pt-5">
+        <Div className="mt-8 flex justify-end gap-2 border-t border-border pt-5">
           <Button asChild variant="ghost"><Link to="/">{t("common.cancel")}</Link></Button>
           <Button type="submit" disabled={busy || !selected.length}>
             {/* The count is tasks, not materials: every material lands on every chosen day. */}
             <Check />{t("bulk.addN", { count: selected.length * presetDates(when, custom, repeat).length })}
           </Button>
-        </div>
-      </form>
-    </div>
+        </Div>
+      </Form>
+    </Div>
   );
 }

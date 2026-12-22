@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { onAppVisibility } from "@/ui/app";
 import { nextPhase, type BlockPhase } from "@/domain/logic/blocks";
 import { scheduleBlockEnd } from "@/lib/platform";
 import { useCountdown } from "./useCountdown";
@@ -53,9 +54,7 @@ export function usePracticeBlocks({ minutes, metronome, notice, onSection, onDon
   const { title, body } = notice;
   useEffect(() => {
     if (endAt === undefined) return;
-    const onVisibility = () => void scheduleBlockEnd(document.visibilityState === "hidden" ? new Date(endAt) : undefined, title, body);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    return onAppVisibility((hidden) => void scheduleBlockEnd(hidden ? new Date(endAt) : undefined, title, body));
   }, [endAt, title, body]);
   useEffect(() => () => void scheduleBlockEnd(undefined, "", ""), []);
 

@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { MessageCircleQuestion, FileText } from "lucide-react";
+import { useNavigate } from "@/ui/router";
+import { MessageCircleQuestion, FileText } from "@/ui/icons";
 import { useLibrary, useHelpRequests } from "@/presentation/hooks/useEntities";
 import { TeacherRecapSheet } from "@/components/lessons/TeacherRecapSheet";
 import { useI18n } from "@/lib/i18n";
+import { Div, Button, Span } from "@/ui/html";
 
 interface Props {
   subjectId: number;
@@ -26,17 +27,17 @@ export function LessonExtraActions({ subjectId }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-5">
-        <button onClick={() => setRecapOpen(true)} className={link}>
+      <Div className="flex flex-wrap items-center gap-x-5">
+        <Button onClick={() => setRecapOpen(true)} className={link}>
           <MessageCircleQuestion className="h-4 w-4" /> {t("lessons.questionsShort")}
           {openCount > 0 && (
-            <span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openCount}</span>
+            <Span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openCount}</Span>
           )}
-        </button>
-        <button onClick={() => navigate(`/print/weekly?subject=${subjectId}`)} className={link}>
+        </Button>
+        <Button onClick={() => navigate(`/print/weekly?subject=${subjectId}`)} className={link}>
           <FileText className="h-4 w-4" /> {t("lessons.summaryShort")}
-        </button>
-      </div>
+        </Button>
+      </Div>
       {recapOpen && <TeacherRecapSheet open onOpenChange={setRecapOpen} subjectId={subjectId} />}
     </>
   );

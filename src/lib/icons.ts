@@ -9,7 +9,7 @@ import {
   TrendingUp,
   BookPlus,
   Bookmark,
-} from "lucide-react";
+} from "@/ui/icons";
 
 export {
   Check as CompleteIcon,

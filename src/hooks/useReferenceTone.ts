@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AudioContext, type GainNode, type OscillatorNode } from "react-native-audio-api";
+import { onAppVisibility } from "@/ui/app";
 
 /** Concert A; independent of metronome tempo and beat accent. */
 export function useReferenceTone() {
@@ -37,9 +39,8 @@ export function useReferenceTone() {
   }, [stop]);
 
   useEffect(() => {
-    const hide = () => { if (document.hidden) stop(); };
-    document.addEventListener("visibilitychange", hide);
-    return () => { document.removeEventListener("visibilitychange", hide); stop(); };
+    const unsubscribe = onAppVisibility((hidden) => { if (hidden) stop(); });
+    return () => { unsubscribe(); stop(); };
   }, [stop]);
   return { playing, toggle, stop };
 }

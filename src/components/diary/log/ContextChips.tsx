@@ -12,6 +12,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
 import { LastSessionStrip } from "@/components/diary/LastSessionStrip";
+import { Div, P, Span, Button as HtmlButton } from "@/ui/html";
 
 const chip = "inline-flex min-h-11 max-w-full items-center rounded-full border border-input bg-background px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
 
@@ -29,13 +30,13 @@ export function ContextChips({ task, onRestart, onInitialized, showTempo }: {
   const hasTempo = showTempo && !!tempoOwner(task);
   if (!last && !hasTempo) return null;
   return (
-    <div className="mb-5 space-y-2">
-    {last?.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{last.nextFocus}</p>}
-    <div className="flex flex-wrap gap-2">
-      {last && <button type="button" className={chip} onClick={() => setSheet("last")}>
-        <span className="truncate">{t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(last.date, t)}</span>
-      </button>}
-      {hasTempo && <button type="button" className={chip} onClick={() => setSheet("tempo")}>{t("tempo.title")}</button>}
+    <Div className="mb-5 space-y-2">
+    {last?.nextFocus && <P className="text-sm"><Span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </Span>{last.nextFocus}</P>}
+    <Div className="flex flex-wrap gap-2">
+      {last && <HtmlButton type="button" className={chip} onClick={() => setSheet("last")}>
+        <Span className="truncate">{t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(last.date, t)}</Span>
+      </HtmlButton>}
+      {hasTempo && <HtmlButton type="button" className={chip} onClick={() => setSheet("tempo")}>{t("tempo.title")}</HtmlButton>}
       <ResponsiveSheet open={sheet === "last"} onOpenChange={(open) => !open && setSheet(undefined)} title={t("session.lastSession")}
         footer={<Button type="button" className="min-h-11 w-full" onClick={() => setSheet(undefined)}>{t("schedule.done")}</Button>}>
         <LastSessionStrip task={task} onRestart={(marks) => { onRestart(marks); setSheet(undefined); }} />
@@ -44,7 +45,7 @@ export function ContextChips({ task, onRestart, onInitialized, showTempo }: {
         footer={<Button type="button" className="min-h-11 w-full" onClick={() => setSheet(undefined)}>{t("schedule.done")}</Button>}>
         <BpmSuggestion task={task} bare onInitialized={onInitialized} />
       </ResponsiveSheet>
-    </div>
-    </div>
+    </Div>
+    </Div>
   );
 }

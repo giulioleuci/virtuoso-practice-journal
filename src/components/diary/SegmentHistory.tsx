@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { covers } from "@/domain/logic/plan";
-import { Link } from "react-router-dom";
+import { Link } from "@/ui/router";
 import type { NoteVal } from "@/domain/entities/common";
 import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { MarkResult } from "./MarkResult";
 import { BpmTimelineChart } from "@/components/library/BpmTimelineChart";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { Div, Section, Span, Ul, Li, P } from "@/ui/html";
 
 /**
  * Chronological history of every session that rated one section of a library item
@@ -22,37 +23,37 @@ export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: 
     [all, segmentId],
   );
 
-  if (all === undefined) return <div className="paper-skeleton h-40 w-full" />;
+  if (all === undefined) return <Div className="paper-skeleton h-40 w-full" />;
 
   return (
-    <div className="space-y-8">
+    <Div className="space-y-8">
       {sessions.some((s) => s.marks.some((m) => covers(m, segmentId) && m.bpm)) && (
-        <section>
+        <Section>
           <SectionHeader title={t("segment.tempo")} />
           <BpmTimelineChart sessions={sessions} segmentId={segmentId} targetBpm={targetBpm} targetNoteVal={targetNoteVal} />
-        </section>
+        </Section>
       )}
 
-      <section>
-        <SectionHeader title={t("segment.ratings")} action={<span className="text-xs tabular-nums text-muted-foreground">{t("segment.observations", { count: sessions.length })}</span>} />
+      <Section>
+        <SectionHeader title={t("segment.ratings")} action={<Span className="text-xs tabular-nums text-muted-foreground">{t("segment.observations", { count: sessions.length })}</Span>} />
         {sessions.length === 0 ? (
           <EmptyState title={t("segment.emptyTitle")} hint={t("segment.emptyHint")} />
         ) : (
-          <ul className="divide-y divide-border border-t border-border">
+          <Ul className="divide-y divide-border border-t border-border">
             {sessions.map((s) => {
               const m = s.marks.find((mark) => covers(mark, segmentId))!;
               const historical = s.snapshot?.segments?.find(segment => segment.id === String(segmentId));
               return (
-                <li key={s.id} className="py-3.5">
+                <Li key={s.id} className="py-3.5">
                   <MarkResult mark={m} lead={<Link to={`/sessions/${s.id}`} className="tap-44 flex-1 text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(s.date, lang, "weekdayShort")}</Link>}>
-                    {historical?.barStart !== undefined && <p className="text-xs text-muted-foreground">{historical.label} · {t("segments.bars", { start: historical.barStart, end: historical.barEnd! })}</p>}
+                    {historical?.barStart !== undefined && <P className="text-xs text-muted-foreground">{historical.label} · {t("segments.bars", { start: historical.barStart, end: historical.barEnd! })}</P>}
                   </MarkResult>
-                </li>
+                </Li>
               );
             })}
-          </ul>
+          </Ul>
         )}
-      </section>
-    </div>
+      </Section>
+    </Div>
   );
 }

@@ -1,30 +1,13 @@
 import { useEffect, useState } from "react";
+import { Keyboard } from "react-native";
 
-/**
- * Reports the height of the on-screen keyboard in CSS pixels.
- *
- * Uses VisualViewport when available (Android Chrome WebView, modern browsers,
- * Capacitor when KeyboardResize is set to "none"). Returns 0 when there's no
- * keyboard, or when the API is unsupported.
- */
+/** Height of the on-screen keyboard, 0 when hidden. The app is edge to edge, so the keyboard covers it. */
 export function useKeyboardInset(): number {
   const [inset, setInset] = useState(0);
   useEffect(() => {
-    const vv = typeof window !== "undefined" ? window.visualViewport : null;
-    if (!vv) return;
-    const update = () => {
-      // Difference between layout viewport and visual viewport gives keyboard height
-      const diff = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      // Treat tiny diffs (URL bar) as zero
-      setInset(diff > 80 ? diff : 0);
-    };
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-    };
+    const show = Keyboard.addListener("keyboardDidShow", (event) => setInset(event.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setInset(0));
+    return () => { show.remove(); hide.remove(); };
   }, []);
   return inset;
 }

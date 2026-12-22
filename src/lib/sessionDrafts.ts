@@ -1,3 +1,4 @@
+import { storageKeys } from "@/lib/storageKeys";
 import { z } from "zod";
 import { segmentMarkSchema } from "@/lib/schemas";
 import type { SegmentMark } from "@/domain/entities/common";
@@ -62,7 +63,7 @@ export function dropLegacyMarks(taskId: number) {
 
 /** An explicit data wipe must also remove unsaved personal notes and old rating drafts. */
 export function clearSessionDrafts() {
-  for (const key of Object.keys(localStorage)) {
+  for (const key of storageKeys()) {
     if (key.startsWith("virtuoso-session-") || key.startsWith("virtuoso-marks-")) localStorage.removeItem(key);
   }
 }

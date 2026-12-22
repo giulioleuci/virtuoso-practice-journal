@@ -1,14 +1,5 @@
-import { useEffect, useState } from "react";
-
-const QUERY = "(max-width: 767px)";
+import { useWindowDimensions } from "react-native";
 
 export function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia(QUERY).matches);
-  useEffect(() => {
-    const mql = window.matchMedia(QUERY);
-    const onChange = () => setIsMobile(mql.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-  return isMobile;
+  return useWindowDimensions().width < 768;
 }

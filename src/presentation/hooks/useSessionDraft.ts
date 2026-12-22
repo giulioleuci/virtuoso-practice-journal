@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { emit, onEvent } from "@/ui/app";
 import { readSessionDraft, sessionDraftKey, type SessionDraft } from "@/lib/sessionDrafts";
 
 /** Write at the event boundary: even a recording that finishes during unmount keeps its reference. */
@@ -16,7 +17,7 @@ export function useSessionDraft(scope: string, initial: SessionDraft, prefill?: 
     current.current = next;
     try {
       localStorage.setItem(sessionDraftKey(scope), JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent("virtuoso-session-draft", { detail: scope }));
+      emit("virtuoso-session-draft", scope);
       setStorageFailed(false);
     }
     catch { setStorageFailed(true); }
@@ -27,24 +28,13 @@ export function useSessionDraft(scope: string, initial: SessionDraft, prefill?: 
     try { localStorage.removeItem(sessionDraftKey(scope)); }
     catch { setStorageFailed(true); }
   };
-  useEffect(() => {
-    const sync = (event: Event) => {
-      if (event instanceof StorageEvent ? event.key !== sessionDraftKey(scope) : (event as CustomEvent<string>).detail !== scope) return;
-      const saved = readSessionDraft(scope);
-      if (saved && active.current) { current.current = saved; setDraft(saved); }
-    };
-    window.addEventListener("virtuoso-session-draft", sync);
-    window.addEventListener("storage", sync);
-    return () => { window.removeEventListener("virtuoso-session-draft", sync); window.removeEventListener("storage", sync); };
-  }, [scope]);
+  useEffect(() => onEvent("virtuoso-session-draft", (changed) => {
+    if (changed !== scope) return;
+    const saved = readSessionDraft(scope);
+    if (saved && active.current) { current.current = saved; setDraft(saved); }
+  }), [scope]);
   // Writes the starting draft once so a reload resumes it; storage is the external system here.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (!restored || prefilled) update({}); }, [restored, prefilled, update]);
-  useEffect(() => {
-    if (!storageFailed) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [storageFailed]);
   return { draft, update, clear, storageFailed, restored: restored !== undefined };
 }

@@ -1,6 +1,6 @@
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@/ui/router";
 import { LIBRARY_QUOTES, pickQuote } from "@/lib/quotes";
 import type { LibraryKind } from "@/domain/entities/common";
 import type { LibraryItem, Segment } from "@/domain/entities/library";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { today } from "@/lib/date";
-import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, ListPlus, Star, BookmarkCheck } from "lucide-react";
+import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, ListPlus, Star, BookmarkCheck } from "@/ui/icons";
 import { filterLibrary, matchesSearch, sortLibrary, type LibrarySort } from "@/lib/domain/listFilters";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { repertoireService } from "@/lib/services";
@@ -34,8 +34,9 @@ import { libraryService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { SubjectDot } from "@/components/shared/SubjectDot";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
+import { Li, Div, H2, Span, Button as HtmlButton, Section, P, Ul, Label } from "@/ui/html";
 
 export default function Library() {
   const { t, lang } = useI18n();
@@ -138,25 +139,25 @@ export default function Library() {
       .filter(Boolean) as string[];
     const hasSparkline = !!it.id && it.kind !== "theory";
     return (
-      <li key={it.id} className="grid grid-cols-1 gap-3 py-4 min-[700px]:py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
-        <div className="min-w-0">
-          <h2 className="font-serif text-xl font-semibold leading-tight wrap-break-word">
+      <Li key={it.id} className="grid grid-cols-1 gap-3 py-4 min-[700px]:py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
+        <Div className="min-w-0">
+          <H2 className="font-serif text-xl font-semibold leading-tight wrap-break-word">
             <Link to={`/library/item/${it.id}`} className="hover:underline underline-offset-4">{it.title}</Link>
             {it.inRepertoire && <BookmarkCheck className="ml-2 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
-          </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums wrap-anywhere">
+          </H2>
+          <Div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums wrap-anywhere">
             <SubjectDot subject={subject} />
-            {it.composer && <span className="italic">{it.composer}</span>}
-            {it.kind === "technique" && (it.startBpm || it.targetBpm) && <span>{it.startBpm ?? "—"} → {it.targetBpm ?? "—"} BPM</span>}
-            {it.kind !== "technique" && it.targetBpm && <span>{it.noteVal ? NOTE_GLYPH[it.noteVal] : NOTE_GLYPH.quarter} = {it.targetBpm}</span>}
-            {segs.length > 0 && <span>{t("library.segments", { count: segs.length })}</span>}
-            {it.catalog && <span>{it.catalog}</span>}
-            {it.tags?.map((tag) => <span key={`tag-${tag}`}>#{tag}</span>)}
-            {techNames.map((name) => <span key={name}>{name}</span>)}
-          </div>
-        </div>
-        {hasSparkline && <div className="hidden min-[700px]:block"><BpmSparkline itemId={it.id!} /></div>}
-        <div className="flex items-center gap-1 max-[699px]:[&>button:first-child]:mr-auto">
+            {it.composer && <Span className="italic">{it.composer}</Span>}
+            {it.kind === "technique" && (it.startBpm || it.targetBpm) && <Span>{it.startBpm ?? "—"} → {it.targetBpm ?? "—"} BPM</Span>}
+            {it.kind !== "technique" && it.targetBpm && <Span>{it.noteVal ? NOTE_GLYPH[it.noteVal] : NOTE_GLYPH.quarter} = {it.targetBpm}</Span>}
+            {segs.length > 0 && <Span>{t("library.segments", { count: segs.length })}</Span>}
+            {it.catalog && <Span>{it.catalog}</Span>}
+            {it.tags?.map((tag) => <Span key={`tag-${tag}`}>#{tag}</Span>)}
+            {techNames.map((name) => <Span key={name}>{name}</Span>)}
+          </Div>
+        </Div>
+        {hasSparkline && <Div className="hidden min-[700px]:block"><BpmSparkline itemId={it.id!} /></Div>}
+        <Div className="flex items-center gap-1 max-[699px]:[&>button:first-child]:mr-auto">
           <Button
             size="sm"
             variant="outline"
@@ -172,21 +173,21 @@ export default function Library() {
           }}>
             <Star className={cn(it.isFavorite && "fill-current text-primary")} />
           </Button>
-          <button
+          <HtmlButton
             onClick={() => setHelpItem(it)}
             className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-primary"
             aria-label={`${t("library.askTeacher")}: ${it.title}${itemHelp.length ? ` (${itemHelp.length})` : ""}`}
           >
             <MessageCircleQuestion className="h-[18px] w-[18px]" />
             {itemHelp.length > 0 && (
-              <span aria-hidden="true" className={`absolute right-1 top-1 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums ${openHelp ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{itemHelp.length}</span>
+              <Span aria-hidden="true" className={`absolute right-1 top-1 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums ${openHelp ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{itemHelp.length}</Span>
             )}
-          </button>
+          </HtmlButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-foreground" aria-label={`${t("common.more")}: ${it.title}`}>
+              <HtmlButton className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-foreground" aria-label={`${t("common.more")}: ${it.title}`}>
                 <MoreVertical className="h-[18px] w-[18px]" />
-              </button>
+              </HtmlButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => openEdit(it)}><Pencil className="mr-2 h-4 w-4" /> {t("common.edit")}</DropdownMenuItem>
@@ -200,8 +201,8 @@ export default function Library() {
               <DropdownMenuItem onClick={() => askDeleteItem(it)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> {t("common.delete")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </li>
+        </Div>
+      </Li>
     );
   };
 
@@ -230,28 +231,28 @@ export default function Library() {
       const uncollected = filteredItems.filter((i) => !inAnyCollection.has(i.id));
       const all = [...groups, ...(uncollected.length ? [{ key: "__uncollected", title: t("library.uncollected"), collection: undefined, items: uncollected }] : [])];
       return (
-        <div className="space-y-8">
+        <Div className="space-y-8">
           {all.map((g) => {
             const totalPages = Math.max(1, Math.ceil(g.items.length / PAGE_SIZE));
             const p = Math.min(pageByGroup[g.key] ?? 1, totalPages);
             return (
-              <section key={g.key}>
+              <Section key={g.key}>
                 <SectionHeader
                   title={g.title}
                   action={g.collection && <Link to={`/library/collections/${g.collection.id}`} className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4"><FolderOpen className="h-4 w-4" />{t("library.collections")}</Link>}
                 />
                 {g.items.length === 0 ? (
-                  <p className="border-t border-border py-4 text-xs italic text-muted-foreground">{t("library.emptyCollection")}</p>
+                  <P className="border-t border-border py-4 text-xs italic text-muted-foreground">{t("library.emptyCollection")}</P>
                 ) : (
                   <>
-                    <ul className="divide-y divide-border border-t border-border">{paginate(g.items, p).map(renderRow)}</ul>
+                    <Ul className="divide-y divide-border border-t border-border">{paginate(g.items, p).map(renderRow)}</Ul>
                     <Pager page={p - 1} totalPages={totalPages} onChange={(np) => setGroupPage(g.key, np + 1)} />
                   </>
                 )}
-              </section>
+              </Section>
             );
           })}
-        </div>
+        </Div>
       );
     }
 
@@ -259,7 +260,7 @@ export default function Library() {
     const currentPage = Math.min(page, totalPages);
     return (
       <>
-        <ul className="divide-y divide-border border-t border-border">{paginate(filteredItems, currentPage).map(renderRow)}</ul>
+        <Ul className="divide-y divide-border border-t border-border">{paginate(filteredItems, currentPage).map(renderRow)}</Ul>
         <Pager page={currentPage - 1} totalPages={totalPages} onChange={(np) => setPage(np + 1)} />
       </>
     );
@@ -269,7 +270,7 @@ export default function Library() {
   const linkCls = "flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight text-muted-foreground hover:bg-secondary/40 hover:text-foreground min-[700px]:flex-row min-[700px]:gap-1.5 min-[700px]:px-3 min-[700px]:text-[0.8125rem]";
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("nav.library")}
 
@@ -277,7 +278,7 @@ export default function Library() {
       />
 
       <Tabs value={active} onValueChange={value => setActive(value as LibraryKind)}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 min-[700px]:border-b min-[700px]:border-border max-[699px]:block">
+      <Div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 min-[700px]:border-b min-[700px]:border-border max-[699px]:block">
         <TabsList aria-label={t("library.materials")} className={cn(underlineTabList, "mb-0 min-[700px]:-mb-px min-[700px]:shadow-none")}>
           {LIBRARY_KINDS.map(({ key, tKey }) => (
             <TabsTrigger
@@ -289,12 +290,12 @@ export default function Library() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <div className="grid grid-cols-3 gap-1 pb-1 max-[699px]:mt-3 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-3 min-[700px]:flex min-[700px]:flex-wrap">
+        <Div className="grid grid-cols-3 gap-1 pb-1 max-[699px]:mt-3 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-3 min-[700px]:flex min-[700px]:flex-wrap">
           <Link to="/library/collections" className={linkCls}><FolderOpen className="h-4 w-4" />{t("library.collections")}</Link>
           <Link to="/library/repertoire" className={linkCls}><BookmarkCheck className="h-4 w-4" />{t("repertoire.tab")}</Link>
           <Link to="/library/repertoire?tab=performances" className={linkCls}><Flag className="h-4 w-4" />{t("library.events")}</Link>
-        </div>
-      </div>
+        </Div>
+      </Div>
 
       <TabsContent value={active}>
       <FilterPanel
@@ -312,16 +313,16 @@ export default function Library() {
         sorting={<>
           <FilterSelect label={t("link.sortBy")} value={sortBy} onChange={setSortBy} options={[{ value: "recent", label: t("library.sortRecent") }, { value: "title", label: t("library.sortTitle") }, { value: "titleDesc", label: t("library.sortTitleDesc") }, { value: "composer", label: t("library.sortComposer") }]} />
           <Button type="button" variant={groupByCollection ? "secondary" : "outline"} className="min-h-11" aria-pressed={groupByCollection} onClick={() => setGroupByCollection(v => !v)}><Layers />{groupByCollection ? t("library.groupedByCollection") : t("library.groupByCollection")}</Button>
-          <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={favoritesFirst} onCheckedChange={on => setFavoritesFirst(on === true)} />{t("library.favoritesFirst")}</label>
-          <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireFirst} onCheckedChange={on => setRepertoireFirst(on === true)} />{t("library.repertoireFirst")}</label>
+          <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={favoritesFirst} onCheckedChange={on => setFavoritesFirst(on === true)} />{t("library.favoritesFirst")}</Label>
+          <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireFirst} onCheckedChange={on => setRepertoireFirst(on === true)} />{t("library.repertoireFirst")}</Label>
         </>}
       >
         <FilterSelect label={t("common.subject")} value={subjectFilter} onChange={setSubjectFilter} options={[{ value: "all", label: t("library.allSubjects") }, ...(subjects ?? []).map(s => ({ value: String(s.id), label: s.name }))]} />
         <FilterSelect label={t("collection.author")} value={composerFilter} onChange={setComposerFilter} options={[{ value: "all", label: t("collection.allAuthors") }, ...Array.from(new Set((items ?? []).map(i => i.composer).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b, lang)).map(value => ({ value, label: value }))]} />
         <FilterSelect label={t("link.filterByCollection")} value={collectionFilter} onChange={setCollectionFilter} options={[{ value: "all", label: t("link.allCollections") }, ...(allCollections ?? []).map(c => ({ value: String(c.id), label: c.name }))]} />
         <FilterSelect label={t("filters.technique")} value={techniqueFilter} onChange={setTechniqueFilter} options={[{ value: "all", label: t("common.all") }, ...(allTechniques ?? []).map(tech => ({ value: String(tech.id), label: tech.name }))]} />
-        <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={favoritesOnly} onCheckedChange={on => setFavoritesOnly(on === true)} />{t("filters.favoritesOnly")}</label>
-        <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</label>
+        <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={favoritesOnly} onCheckedChange={on => setFavoritesOnly(on === true)} />{t("filters.favoritesOnly")}</Label>
+        <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</Label>
       </FilterPanel>
       {list}
       </TabsContent>
@@ -348,6 +349,6 @@ export default function Library() {
 
       <ConfirmDialog open={deletingId !== null} onOpenChange={(o) => { if (!o) setDeletingId(null); }} title={t("dialog.deleteItem")} description={t("dialog.deleteItemDesc")} onConfirm={confirmDelete} />
 
-    </div>
+    </Div>
   );
 }

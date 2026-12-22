@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
-import { toast } from "sonner";
+import { focusById } from "@/ui/focus";
+import { Check } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { tempoRuleSchema } from "@/lib/schemas";
 import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { today } from "@/lib/date";
@@ -17,6 +18,7 @@ import { RoutineGroupsEditor } from "./routine/RoutineGroupsEditor";
 import { RoutineMaterialsEditor } from "./routine/RoutineMaterialsEditor";
 import { RoutineWhenEditor } from "./routine/RoutineWhenEditor";
 import { useRoutineDraft } from "./routine/useRoutineDraft";
+import { Form, Div, Label, P, Ul, Li } from "@/ui/html";
 
 /** Routine editor: a summary of four rows, each opening one sheet (groups, materials, when, advanced). */
 export function RoutineBuilder({ initial, onDone, onCancel }: {
@@ -34,7 +36,7 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
     if (d.errors.length || !d.tempoValid || d.subject === undefined) {
       setAttempted(true);
       const first = missing.groups.length ? "routine-groups" : missing.materials.length ? "routine-materials" : missing.when.length ? "routine-when" : "routine-scope";
-      requestAnimationFrame(() => document.getElementById(first)?.focus());
+      requestAnimationFrame(() => focusById(first));
       return;
     }
     if (d.tempoRule) tempoRuleSchema.parse(d.tempoRule);
@@ -49,19 +51,19 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
 
   return (
     <>
-    <form onSubmit={save} className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1.5 text-xs font-medium">
+    <Form onSubmit={save} className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
+      <Div className="grid gap-4 sm:grid-cols-2">
+        <Label className="grid gap-1.5 text-xs font-medium">
           {t("studyRoutine.name")}
           <Input value={d.name} onChange={(e) => d.setName(e.target.value)} maxLength={100} placeholder={d.suggestedName} />
-        </label>
-        <label className="grid gap-1.5 text-xs font-medium">
+        </Label>
+        <Label className="grid gap-1.5 text-xs font-medium">
           {t("common.subject")}
           <SubjectSelect subjects={d.subjects} value={d.subject} onChange={d.changeSubject} className={nativeSelect} />
-        </label>
-      </div>
+        </Label>
+      </Div>
 
-      <div className="mt-6">
+      <Div className="mt-6">
         <EditSection id="routine-groups" label={t("routine.groups")} summary={groupNames || "—"} hint={hint(missing.groups)}>
           <RoutineGroupsEditor d={d} />
         </EditSection>
@@ -79,22 +81,22 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
           <RoutineAdvancedEditor d={d} />
         </EditSection>
         {d.isEdit && <ApplyScopeSection id="routine-scope" scope={d.scope} onChange={d.setScope} day={today()} />}
-        <div className="border-t border-border" />
-      </div>
+        <Div className="border-t border-border" />
+      </Div>
 
-      <p className="mt-4 text-sm tabular-nums">{t("routine.previewMax", { n: d.perWeek * d.weeks, weeks: d.weeks })}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{t("routine.previewNote")}</p>
-      {attempted && d.errors.length > 0 && <p role="alert" className="mt-4 text-sm text-warning">{t("routine.errorsTitle")}</p>}
+      <P className="mt-4 text-sm tabular-nums">{t("routine.previewMax", { n: d.perWeek * d.weeks, weeks: d.weeks })}</P>
+      <P className="mt-1 text-xs text-muted-foreground">{t("routine.previewNote")}</P>
+      {attempted && d.errors.length > 0 && <P role="alert" className="mt-4 text-sm text-warning">{t("routine.errorsTitle")}</P>}
 
       <FloatingActions className="flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
         <Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
         <Button type="submit" disabled={d.submitting}><Check />{t(d.isEdit ? "routine.save" : "routine.create")}</Button>
       </FloatingActions>
-    </form>
+    </Form>
 
     <ConfirmDialog open={d.uniformOpen} onOpenChange={d.setUniformOpen} title={t("routine.uniformize")} description={t("routine.uniformizeDesc", { day: d.firstDay === undefined ? "" : d.dayName(d.firstDay) })}
         confirmLabel={t("common.confirm")} destructive={false} onConfirm={() => d.copyDay(d.firstDay, d.activeDays)}>
-        <ul className="text-sm tabular-nums">{d.uniformChanges.map((c) => <li key={c}>{c}</li>)}</ul>
+        <Ul className="text-sm tabular-nums">{d.uniformChanges.map((c) => <Li key={c}>{c}</Li>)}</Ul>
     </ConfirmDialog>
     </>
   );

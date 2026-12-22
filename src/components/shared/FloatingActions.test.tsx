@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes } from "@/ui/router";
 import { describe, expect, it } from "vitest";
 import { FloatingActions } from "./FloatingActions";
 

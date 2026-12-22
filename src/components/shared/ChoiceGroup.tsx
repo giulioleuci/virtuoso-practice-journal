@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Div, Button, Span } from "@/ui/html";
 
 export interface Choice<T extends string | number> {
   value: T;
@@ -19,17 +20,23 @@ export function ChoiceGroup<T extends string | number>({ label, value, options, 
   disabled?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-      {options.map((option) => {
-        const checked = option.value === value;
-        return (
-          <button key={option.value} type="button" role="radio" aria-checked={checked} aria-label={option.name} disabled={disabled || option.disabled} onClick={() => onChange(option.value)}
-            className={cn("min-h-11 min-w-0 rounded-md border px-1.5 py-1 text-sm font-medium leading-tight tabular-nums transition-colors disabled:opacity-40",
-              checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background hover:bg-secondary/40")}>
-            <span className="block wrap-anywhere">{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <Div role="radiogroup" aria-label={label} className="flex flex-row flex-wrap gap-1.5">
+      {Array.from({ length: Math.ceil(options.length / columns) }, (_, row) => (
+        <Div key={row} className="flex w-full flex-row gap-1.5">
+          {Array.from({ length: columns }, (_, column) => {
+            const option = options[row * columns + column];
+            if (!option) return <Div key={column} className="flex-1" />;
+            const checked = option.value === value;
+            return (
+              <Button key={option.value} type="button" role="radio" aria-checked={checked} aria-label={option.name} disabled={disabled || option.disabled} onClick={() => onChange(option.value)}
+                className={cn("min-h-11 min-w-0 flex-1 rounded-md border px-1.5 py-1 text-sm font-medium leading-tight tabular-nums disabled:opacity-40",
+                  checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background")}>
+                <Span className="block wrap-anywhere">{option.label}</Span>
+              </Button>
+            );
+          })}
+        </Div>
+      ))}
+    </Div>
   );
 }

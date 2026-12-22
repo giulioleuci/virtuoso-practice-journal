@@ -2,7 +2,7 @@ import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { useMemo, useState } from "react";
 import { useAllCollections, useLibrary, useSegments, useSessionCount, useSessionDays, useSessionsInRange, useTasksByIds } from "@/presentation/hooks/useEntities";
 import { useLastLoaded } from "@/hooks/useLastLoaded";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/ui/router";
 
 import type { LibraryKind } from "@/domain/entities/common";
 import { subjectColorCss } from "@/lib/subjectColors";
@@ -12,7 +12,7 @@ import { groupSessions, type HistoryGrouping, type SortDirection } from "@/lib/d
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { ChevronRight, SearchX } from "lucide-react";
+import { ChevronRight, SearchX } from "@/ui/icons";
 import { rowClass } from "@/components/schedule/EditSection";
 import { cn } from "@/lib/utils";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
@@ -28,6 +28,7 @@ import { Pager } from "@/components/shared/Pager";
 
 import { sessionLabel } from "@/lib/format";
 import { useOnChange } from "@/hooks/useOnChange";
+import { Div, H2, Span, Ul, Li, Button } from "@/ui/html";
 
 const PAGE_SIZE = 15;
 const KINDS: ("all" | LibraryKind)[] = ["all", "piece", "study", "technique", "exercise", "theory"];
@@ -96,7 +97,7 @@ export default function History() {
   };
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader title={t("nav.progress")} actions={<SessionFAB />} />
       <ProgressTabs />
 
@@ -126,20 +127,20 @@ export default function History() {
         <EmptyState icon={SearchX} title={t("history.noSessionsMatch")} />
       ) : (
         <>
-        <h2 className="sr-only">{t("nav.history")}</h2>
+        <H2 className="sr-only">{t("nav.history")}</H2>
         <Accordion type="multiple" className="border-b border-border">
           {pageGroups.map((g) => (
             // Keyed by the group itself, so paging or filtering never opens a different group.
             <AccordionItem key={g.key} value={g.key} className="border-b-0 border-t border-border">
               <AccordionTrigger className="min-h-14 py-3 hover:no-underline gap-3">
-                <div className="flex items-start justify-between gap-2 flex-1 min-w-0 text-left">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-serif text-xl leading-snug wrap-break-word flex items-center gap-2 flex-wrap">
+                <Div className="flex items-start justify-between gap-2 flex-1 min-w-0 text-left">
+                  <Div className="min-w-0 flex-1">
+                    <Div className="font-serif text-xl leading-snug wrap-break-word flex items-center gap-2 flex-wrap">
                       {(groupBy === "task" && titles.get(g.sessions[0].taskId)) || g.label}
                       {g.subjectIds.map((sid) => {
                         const subj = subjectMap.get(sid);
                         return (
-                          <span
+                          <Span
                             key={sid}
                             role="img"
                             aria-label={subj?.name}
@@ -149,45 +150,45 @@ export default function History() {
                           />
                         );
                       })}
-                    </div>
-                    {g.sub && <div className="text-xs text-muted-foreground wrap-break-word">{g.sub}</div>}
-                  </div>
-                  <span className="font-numeric text-xs text-muted-foreground shrink-0 mt-1.5">
+                    </Div>
+                    {g.sub && <Div className="text-xs text-muted-foreground wrap-break-word">{g.sub}</Div>}
+                  </Div>
+                  <Span className="font-numeric text-xs text-muted-foreground shrink-0 mt-1.5">
                     {t("history.sessions", { count: g.sessions.length })}
-                  </span>
-                </div>
+                  </Span>
+                </Div>
               </AccordionTrigger>
               <AccordionContent className="pb-2">
-                <ul>
+                <Ul>
                   {(expanded.has(g.key) ? g.sessions : g.sessions.slice(0, 6)).map((s) => {
                     const subj = s.subjectId != null ? subjectMap.get(s.subjectId) : undefined;
                     return (
-                      <li key={s.id}>
+                      <Li key={s.id}>
                         <Link
                           to={`/sessions/${s.id}`}
                           className={cn(rowClass, "min-h-12 gap-2 py-2 text-muted-foreground")}
                         >
-                          <span
+                          <Span
                             className="h-2 w-2 rounded-full shrink-0 mt-1.5"
                             style={{ backgroundColor: subjectColorCss(subj?.color, subj?.type, subj?.customColor) }}
                           />
-                          <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                            <span className="text-sm wrap-break-word text-foreground">{groupBy === "day" ? titles.get(s.taskId) ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</span>
-                            {sessionLabel(s.marks) && <span className="text-xs tabular-nums">{sessionLabel(s.marks)}</span>}
-                          </div>
+                          <Div className="flex flex-col gap-0.5 flex-1 min-w-0">
+                            <Span className="text-sm wrap-break-word text-foreground">{groupBy === "day" ? titles.get(s.taskId) ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</Span>
+                            {sessionLabel(s.marks) && <Span className="text-xs tabular-nums">{sessionLabel(s.marks)}</Span>}
+                          </Div>
                           <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />
                         </Link>
-                      </li>
+                      </Li>
                     );
                   })}
                   {g.sessions.length > 6 && !expanded.has(g.key) && (
-                    <li>
-                      <button type="button" onClick={() => setExpanded((all) => new Set(all).add(g.key))} className="min-h-11 border-t border-border w-full text-left text-xs font-medium text-primary hover:underline underline-offset-4">
+                    <Li>
+                      <Button type="button" onClick={() => setExpanded((all) => new Set(all).add(g.key))} className="min-h-11 border-t border-border w-full text-left text-xs font-medium text-primary hover:underline underline-offset-4">
                         {t("history.more", { count: g.sessions.length - 6 })}
-                      </button>
-                    </li>
+                      </Button>
+                    </Li>
                   )}
-                </ul>
+                </Ul>
               </AccordionContent>
             </AccordionItem>
           ))}
@@ -197,6 +198,6 @@ export default function History() {
 
       <Pager page={page} totalPages={totalPages} onChange={setPage} />
 
-    </div>
+    </Div>
   );
 }

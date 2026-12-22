@@ -1,7 +1,6 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Dialog, DialogPortal, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogScreen, DialogTitle } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
@@ -19,7 +18,8 @@ import { entryFor, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, pl
 import { arrangeMarks, blankMarks, DEFAULT_BPM, startingMark } from "@/domain/logic/practiceMarks";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "@/lib/constants";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
+import { confirm } from "@/ui/app";
 import { useNoteSessions, useProfile, useTask, useTechniques } from "@/presentation/hooks/useEntities";
 import { useSessionDraft } from "@/presentation/hooks/useSessionDraft";
 import { taskDraftScope } from "@/lib/sessionDrafts";
@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "lucide-react";
+import { X, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "@/ui/icons";
 import { clampBpm } from "@/domain/logic/tempo";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
@@ -47,6 +47,7 @@ import { useMetronome } from "@/hooks/useMetronome";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { formatClock } from "@/lib/format";
 import { usePracticeBlocks } from "@/hooks/usePracticeBlocks";
+import { Div, P, Details, Summary, H2, Span, Ol, Li, Button as HtmlButton, Section, H3 } from "@/ui/html";
 
 interface Props {
   task: Task;
@@ -85,7 +86,11 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const setMarks = (value: SegmentMark[]) => update({ marks: value });
   const setClips = (value: AudioDraft[] | ((all: AudioDraft[]) => AudioDraft[])) => update({ clips: typeof value === "function" ? value(clips) : value });
   const [current, setCurrent] = useState(0);
-  useEffect(() => { document.querySelector("[data-seg-current]")?.scrollIntoView?.({ inline: "center", block: "nearest" }); }, [current]);
+  // The current section stays in view in the pager.
+  const pager = useRef<any>(null);
+  const tabX = useRef<number[]>([]);
+  useEffect(() => { pager.current?.scrollTo?.({ x: Math.max(0, (tabX.current[current] ?? 0) - 96), animated: true }); }, [current]);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const noteSessions = useNoteSessions(task.itemId);
@@ -98,8 +103,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const go = (i: number) => { show(i); if (meterOn) restart(); blocks.jumpTo(i); };
   const [hasHint, setHasHint] = useState(false);
   const [recording, setRecording] = useState(false);
-  const returnFocus = useRef(document.activeElement as HTMLElement | null);
-  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) closeOverlay(); };
+  const onClose = () => { void (async () => { if (!storageFailed || await confirm(t("draft.leaveWarning"), t("common.cancel"))) closeOverlay(); })(); };
   const mark = marks[current] ?? marks[0] ?? marksFromPlan(task.plan)[0];
   const bpm = mark.bpm ?? DEFAULT_BPM;
   const noteVal = mark.noteVal;
@@ -173,30 +177,28 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogPortal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-80 bg-background" />
-    <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} className="fixed inset-0 z-80 flex flex-col overflow-y-auto bg-background animate-fade-in motion-reduce:animate-none pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 max-[699px]:gap-1.5 max-[699px]:pb-24 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
+    <DialogScreen label={t("practice.practiceMode")}>
+      <Div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 max-[699px]:gap-1.5 max-[699px]:pb-24 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
         <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
-        {storageFailed && <p role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</p>}
+        {storageFailed && <P role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</P>}
 
         {/* Piece context folds behind the title; secondary actions live in one menu. */}
-        <div className="flex items-start justify-between gap-2">
-          <details className="group min-w-0 flex-1">
-            <summary className="tap-44 flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0 [&::-webkit-details-marker]:hidden">
-              <h2 className="min-w-0 wrap-break-word font-serif text-lg font-semibold leading-tight line-clamp-1 group-open:line-clamp-none">{task.title}</h2>
-              <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
-            </summary>
-            <div className="space-y-1 pb-1">
-              {item && <p className="text-sm text-muted-foreground">{item.title}{item.composer ? ` · ${item.composer}` : ""}</p>}
-              {collection && <p className="text-sm italic text-muted-foreground">{t("practice.collectionLabel")}: {collection.name}</p>}
+        <Div className="flex items-start justify-between gap-2">
+          <Details className="min-w-0 flex-1" onToggle={(e) => setAboutOpen(e.currentTarget.open)}>
+            <Summary className="tap-44 flex min-h-11 list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0">
+              <H2 className={cn("min-w-0 shrink wrap-break-word font-serif text-lg font-semibold leading-tight", !aboutOpen && "line-clamp-1")}>{task.title}</H2>
+              <ChevronRight aria-hidden="true" className={cn("mt-1 h-4 w-4 shrink-0 text-muted-foreground", aboutOpen && "rotate-90")} />
+            </Summary>
+            <Div className="space-y-1 pb-1">
+              {item && <P className="text-sm text-muted-foreground">{item.title}{item.composer ? ` · ${item.composer}` : ""}</P>}
+              {collection && <P className="text-sm italic text-muted-foreground">{t("practice.collectionLabel")}: {collection.name}</P>}
               {(!!mark.layers.length || !!focusTechniques.length) && (
-                <p className="text-xs text-muted-foreground">{[...mark.layers, ...focusTechniques].join(", ")}</p>
+                <P className="text-xs text-muted-foreground">{[...mark.layers, ...focusTechniques].join(", ")}</P>
               )}
-              {task.executionNotes && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{task.executionNotes}</p>}
-            </div>
-          </details>
-          <div className="flex shrink-0">
+              {task.executionNotes && <P className="whitespace-pre-wrap text-xs text-muted-foreground">{task.executionNotes}</P>}
+            </Div>
+          </Details>
+          <Div className="flex shrink-0">
             <ClockChip read={elapsed} endAt={blocks.endAt} frozenMs={blocks.frozenMs} onBreak={blocks.onBreak} paused={blocks.paused} onToggle={blocks.togglePause} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -211,18 +213,18 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
                 {blocks.on && <>
                   <DropdownMenuSeparator />
-                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.rounds")}</p>
+                  <P aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.rounds")}</P>
                   <DropdownMenuRadioGroup aria-label={t("practice.rounds")} value={String(blocks.rounds)} onValueChange={(v) => blocks.setRounds(Number(v))}>
                     {[1, 2, 3, 4].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
-                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.breaks")}</p>
+                  <P aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.breaks")}</P>
                   <DropdownMenuRadioGroup aria-label={t("practice.breaks")} value={String(blocks.breakMinutes)} onValueChange={(v) => blocks.setBreakMinutes(Number(v))}>
                     {[0, 1, 2, 5].map((n) => <DropdownMenuRadioItem key={n} value={String(n)}>{n ? t("practice.breakMinutes", { count: n }) : t("practice.noBreak")}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                 </>}
                 {marks.length > 1 && <>
                   <DropdownMenuSeparator />
-                  <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("tasks.subtaskOrder")}</p>
+                  <P aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("tasks.subtaskOrder")}</P>
                   <DropdownMenuRadioGroup aria-label={t("tasks.subtaskOrder")} value={order} onValueChange={(v) => chooseOrder(SUBTASK_ORDERS.find((o) => o === v) ?? "library")}>
                     {SUBTASK_ORDERS.map((o) => <DropdownMenuRadioItem key={o} value={o}>{t(subtaskOrderLabel[o])}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
@@ -230,47 +232,47 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
               </DropdownMenuContent>
             </DropdownMenu>
             <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={onClose} aria-label={t("practice.close")}><X /></Button>
-          </div>
-        </div>
+          </Div>
+        </Div>
 
         <PieceHints taskId={task.id} className="" onApplied={() => go(0)} onMethods={(hints) => setMarks(withHintedMethods(marks, hints))} />
-        {lastSession?.nextFocus && <p className="line-clamp-2 text-xs text-muted-foreground"><span>{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
+        {lastSession?.nextFocus && <P className="line-clamp-2 text-xs text-muted-foreground"><Span>{t("reflection.lastNextFocus")}: </Span>{lastSession.nextFocus}</P>}
 
         {/* Section tabs; with several sections the pager arrows flank them, so the card needs no row of its own. */}
         {(marks.length > 1 || !!sectionName) && (
-          <div className="flex items-center gap-1">
+          <Div className="flex items-center gap-1">
             {marks.length > 1 && <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:w-[44px] max-[699px]:min-w-[44px]" disabled={current === 0} onClick={() => go(current - 1)} aria-label={t("practice.prevSection")}><ChevronLeft /></Button>}
-            <ol className="flex min-w-0 flex-1 flex-nowrap gap-x-4 overflow-x-auto px-1 text-xs text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
+            <Ol ref={pager} className="flex min-w-0 flex-1 flex-nowrap gap-x-4 overflow-x-auto px-1 text-xs text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
               {marks.map((m, i) => (
-                <li key={entryKey(m)} className="shrink-0">
-                  <button type="button" aria-current={i === current} data-seg-current={i === current || undefined} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1 max-[699px]:min-h-[44px]", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
-                    <span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</span>
-                    {skipOf(m) && <span className={cn("inline-flex", i === current && "min-[700px]:hidden")}><SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} /></span>}
-                  </button>
-                </li>
+                <Li key={entryKey(m)} className="shrink-0" onLayout={(e) => { tabX.current[i] = e.nativeEvent.layout.x; }}>
+                  <HtmlButton type="button" aria-current={i === current} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1 max-[699px]:min-h-[44px]", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
+                    <Span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</Span>
+                    {skipOf(m) && <Span className={cn("inline-flex", i === current && "min-[700px]:hidden")}><SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} /></Span>}
+                  </HtmlButton>
+                </Li>
               ))}
-            </ol>
+            </Ol>
             {marks.length > 1 && <>
-              <p className="sr-only">{t("session.segmentIndicator", { current: String(current + 1), total: String(marks.length) })}</p>
+              <P className="sr-only">{t("session.segmentIndicator", { current: String(current + 1), total: String(marks.length) })}</P>
               <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:w-[44px] max-[699px]:min-w-[44px]" disabled={current === marks.length - 1} onClick={() => go(current + 1)} aria-label={t("practice.nextSection")}><ChevronRight /></Button>
             </>}
-          </div>
+          </Div>
         )}
 
-        {skipOf(mark) && <div className={cn(marks.length > 1 && "max-[699px]:hidden")}><SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} /></div>}
+        {skipOf(mark) && <Div className={cn(marks.length > 1 && "max-[699px]:hidden")}><SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} /></Div>}
         <MethodChips compact key={entryKey(mark)} options={subject?.practiceModifiers} planned={entryFor(task.plan, mark)?.methods} methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
 
-        <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
-        <section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft max-[699px]:gap-1.5 min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
-          <div className="flex flex-wrap items-center justify-between gap-2 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-1.5">
-            <div className="flex items-center gap-2">
+        <Div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
+        <Section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft max-[699px]:gap-1.5 min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
+          <Div className="flex flex-wrap items-center justify-between gap-2 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-1.5">
+            <Div className="flex items-center gap-2">
               <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
               {task.itemId !== undefined && <Button type="button" size="icon" variant="outline" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={() => setAsking(true)} aria-label={t("practice.askTeacher")}><MessageCircleQuestion /></Button>}
-            </div>
+            </Div>
             {skipTempo ? (
               <Button type="button" variant="secondary" className="min-h-11 whitespace-normal max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed onClick={toggleSkipTempo}><TimerOff />{t("practice.skipTempo")}</Button>
             ) : click !== "none" && (
-              <div className="flex items-center gap-2">
+              <Div className="flex items-center gap-2">
                 <ClickOptions beatsPerBar={beatsPerBar} meter={meter} noteVal={noteVal ?? "quarter"} click={click} dropout={mark.dropout} polyBeats={mark.polyBeats} subdivisionPulse={subdivisionPulse} subdivisionClicks={subdivisionClicks}
                   onBeats={(n) => patchMark({ beatsPerBar: n, accents: undefined })} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} onPoly={(polyBeats) => patchMark({ polyBeats })}
                   onMeter={(m) => patchMark({ meter: m, accents: undefined })} onNote={setNoteVal} onClick={(level) => pick({ click: level })} onDropout={(dropout) => pick({ dropout })}
@@ -278,50 +280,50 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 <Button className="min-h-11 min-w-24 max-[699px]:h-[48px] max-[699px]:min-h-[48px]" onClick={() => { if (!meterOn && mark.bpm === undefined) patchMark({ bpm }); toggle(); }} aria-pressed={meterOn}>
                   {meterOn ? t("practice.stop") : t("practice.start")}
                 </Button>
-              </div>
+              </Div>
             )}
-          </div>
+          </Div>
 
           {!skipTempo && <>
-            <div className="flex items-center justify-between gap-1.5">
-              <div className="flex gap-1">
+            <Div className="flex items-center justify-between gap-1.5">
+              <Div className="flex gap-1">
                 {[-5, -1].map((d) => (
                   <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
                 ))}
-              </div>
-              <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[min(3.25rem,12vw)] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
-              <div className="flex gap-1">
+              </Div>
+              <P aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[3rem] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><Span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</Span>{count > 0 ? <Span aria-hidden="true" className="text-muted-foreground">{count}</Span> : bpm}</P>
+              <Div className="flex gap-1">
                 {[1, 5].map((d) => (
                   <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
                 ))}
-              </div>
-            </div>
+              </Div>
+            </Div>
             <Slider value={[Math.min(bpm, SLIDER_BPM_MAX)]} min={BPM_MIN} max={SLIDER_BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
             <BeatDots dense on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={mark.accents} onAccents={(accents) => patchMark({ accents })} polyBeats={mark.polyBeats} />
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 max-[699px]:grid-cols-[auto_minmax(0,1fr)]">
-              <button type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 items-center gap-1.5 rounded-sm hover:bg-secondary/40 max-[699px]:flex-row min-[700px]:flex-col min-[700px]:gap-0.5">
+            <Div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 max-[699px]:grid-cols-[auto_minmax(0,1fr)]">
+              <HtmlButton type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 items-center gap-1.5 rounded-sm hover:bg-secondary/40 max-[699px]:flex-row min-[700px]:flex-col min-[700px]:gap-0.5">
                 <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="max-[699px]:h-9 max-[699px]:w-9" />
-                <span className="text-[0.6875rem] text-muted-foreground">{t("metronome.tap")}</span>
-              </button>
+                <Span className="text-[0.6875rem] text-muted-foreground">{t("metronome.tap")}</Span>
+              </HtmlButton>
               {/* Where the section stands: target, last tempo, last safety. Each reads in full for assistive technology. */}
-              <p className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 font-numeric tabular-nums">
+              <P className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 font-numeric tabular-nums">
                 {!!mark.targetBpm && <TempoBadge icon={Target} full={t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}>{targetGlyph} {mark.targetBpm}</TempoBadge>}
                 {last?.bpm !== undefined && <TempoBadge icon={History} onClick={() => setHistoryOpen(true)} full={`${t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}. ${t("methods.lastRuns")}`}>{NOTE_GLYPH[last.noteVal ?? "quarter"]} {last.bpm}</TempoBadge>}
                 {last?.confidence !== undefined && <TempoBadge icon={Star} tone="success" full={t("practice.lastSafety", { stars: last.confidence })}>{last.confidence}</TempoBadge>}
-              </p>
-            </div>
+              </P>
+            </Div>
             <TempoHint task={task} mark={mark} segments={segments} onPick={pick} onPresence={setHasHint} />
           </>}
-        </section>
+        </Section>
 
         {/* Study fragments and the section's outcome share one slot: counting while playing, rating after. */}
         <Tabs value={tab} onValueChange={setTab} className="min-w-0">
           <TabsList className="flex h-auto w-full justify-start gap-x-6 rounded-none border-b border-border bg-transparent p-0">
             <TabsTrigger value="reps" className={tabClass}>
-              {t("reps.title")}{!!mark.repetitions?.length && <span className="font-numeric tabular-nums text-muted-foreground">{reps}</span>}
+              {t("reps.title")}{!!mark.repetitions?.length && <Span className="font-numeric tabular-nums text-muted-foreground">{reps}</Span>}
             </TabsTrigger>
             <TabsTrigger value="outcome" className={tabClass}>
-              {t("practice.outcome")}{mark.confidence !== undefined && <span className="font-numeric tabular-nums text-muted-foreground">{mark.confidence}★</span>}
+              {t("practice.outcome")}{mark.confidence !== undefined && <Span className="font-numeric tabular-nums text-muted-foreground">{mark.confidence}★</Span>}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="reps" className="mt-1">
@@ -332,25 +334,24 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             <AssistedChoice compact methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
             <RatingFields compact mark={mark} onChange={patchMark} />
             {clips.length > 0 && (
-              <div className="space-y-3 border-t border-border pt-3">
-                <h3 className="font-sans text-sm font-medium">{t("audio.title")}</h3>
+              <Div className="space-y-3 border-t border-border pt-3">
+                <H3 className="font-sans text-sm font-medium">{t("audio.title")}</H3>
                 <ClipDraftList clips={clips} onChange={setClips} sections={segments?.map((s) => ({ id: s.id, label: s.label })) ?? []} />
-              </div>
+              </Div>
             )}
           </TabsContent>
         </Tabs>
-        </div>
+        </Div>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
-        <FloatingActions className="mx-auto max-w-[760px] bottom-[calc(12px+env(safe-area-inset-bottom))] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8 max-[699px]:[&>button]:h-auto max-[699px]:[&>button]:min-h-11 max-[699px]:[&>button]:flex-1 max-[699px]:[&>button]:whitespace-normal short-landscape:static short-landscape:mt-4">
-          <Button disabled={recording} onClick={finish}>{t("practice.finishLog")}</Button>
+        <FloatingActions fullScreen className="mx-auto max-w-[760px] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8">
+          <Button disabled={recording} onClick={finish} className="max-[699px]:h-auto max-[699px]:min-h-11 max-[699px]:flex-1 max-[699px]:whitespace-normal">{t("practice.finishLog")}</Button>
         </FloatingActions>
-      </div>
+      </Div>
       <RecentRunsSheet open={historyOpen} onOpenChange={setHistoryOpen} entry={mark} itemId={task.itemId} segments={segments} />
       {task.itemId !== undefined && <ItemHelpSheet open={asking} onOpenChange={setAsking} itemId={task.itemId} itemTitle={item?.title ?? task.title} segmentId={mark.segmentId} />}
       {!!noteSessions.length && <NotesHistory sessions={noteSessions} open={readingNotes} onOpenChange={setReadingNotes} />}
-    </DialogPrimitive.Content>
-    </DialogPortal>
+    </DialogScreen>
     </Dialog>
   );
 }
@@ -359,7 +360,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read: () => number; endAt?: number; frozenMs?: number; onBreak: boolean; paused: boolean; onToggle: () => void }) {
   const { t } = useI18n();
   const [now, setNow] = useState(Date.now);
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }, []);
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }, []);
   const remaining = frozenMs ?? (endAt === undefined ? undefined : Math.max(0, endAt - now));
   const time = remaining === undefined ? formatClock(read()) : onBreak ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
   return (
@@ -372,10 +373,10 @@ function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read:
 
 /** A small pill for one fact about the section; the short visible text is spoken in full. */
 function TempoBadge({ icon: Icon, full, tone, onClick, children }: { icon: LucideIcon; full: string; tone?: "success"; onClick?: () => void; children: ReactNode }) {
-  const Tag = onClick ? "button" : "span";
+  const Tag: any = onClick ? HtmlButton : Span;
   return (
-    <Tag {...(onClick && { type: "button" as const, onClick })} className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background", onClick && "tap-44 hover:bg-secondary/40")}>
-      <Icon aria-hidden="true" className={cn("h-3.5 w-3.5", tone === "success" && "fill-current")} /><span className="sr-only">{full}</span><span aria-hidden="true">{children}</span>
+    <Tag {...(onClick && { type: "button" as const, onClick })} className={cn("inline-flex h-7 flex-row items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background", onClick && "tap-44")}>
+      <Icon aria-hidden="true" className={cn("h-3.5 w-3.5", tone === "success" && "fill-current")} /><Span className="sr-only">{full}</Span><Span aria-hidden="true">{children}</Span>
     </Tag>
   );
 }
@@ -400,10 +401,10 @@ function TempoHintButton({ owner, context, mark, onPick, onPresence }: { owner: 
   const level = suggestion.click && t(`click.${suggestion.click}`);
   const label = level ? t(!view.state?.click || view.state.click === "all" ? "practice.suggestRelease" : "practice.suggestClick", { level }) : t("practice.suggestBpm", { note: NOTE_GLYPH[suggestion.tempo.noteVal], bpm: suggestion.tempo.bpm });
   return (
-    <button type="button" aria-label={label} onClick={() => onPick(suggestion.click ? { ...suggestion.tempo, click: suggestion.click } : suggestion.tempo)}
+    <HtmlButton type="button" aria-label={label} onClick={() => onPick(suggestion.click ? { ...suggestion.tempo, click: suggestion.click } : suggestion.tempo)}
       className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-foreground px-3 text-left text-base font-semibold text-background shadow-soft hover:opacity-90 max-[699px]:min-h-[44px]">
-      <span className="inline-flex min-w-0 items-center gap-1.5"><Arrow aria-hidden="true" className="h-4 w-4 shrink-0" />{label}</span>
-      <span aria-hidden="true" className="shrink-0 rounded-md bg-background px-2.5 py-1 text-xs font-semibold text-foreground">{t("practice.applySuggestion")}</span>
-    </button>
+      <Span className="inline-flex min-w-0 items-center gap-1.5"><Arrow aria-hidden="true" className="h-4 w-4 shrink-0" />{label}</Span>
+      <Span aria-hidden="true" className="shrink-0 rounded-md bg-background px-2.5 py-1 text-xs font-semibold text-foreground">{t("practice.applySuggestion")}</Span>
+    </HtmlButton>
   );
 }

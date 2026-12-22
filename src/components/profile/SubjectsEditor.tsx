@@ -1,6 +1,6 @@
 import { nameTaken } from "@/lib/domain/listFilters";
-import { useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "@/ui/router";
 import { useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import type { Subject, SubjectType, Technique } from "@/domain/entities/common";
@@ -27,9 +27,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronLeft, Plus, Trash2, ChevronRight, MoreVertical, Pencil, Check } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronLeft, Plus, Trash2, ChevronRight, MoreVertical, Pencil, Check } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { cn } from "@/lib/utils";
+import { Div, Section, H2, Span, Ul, Li, P, Form, Button as HtmlButton, Label } from "@/ui/html";
+import { Input as HtmlInput } from "@/ui/input";
+import { PageScrollCtx } from "@/ui/context";
+import { focusNode } from "@/ui/focus";
+import { color as themeColor } from "@/ui/theme";
 
 export function SubjectsEditor() {
   const { t } = useI18n();
@@ -40,15 +45,16 @@ export function SubjectsEditor() {
   const location = useLocation();
   const listPosition = useRef(0);
   const previousId = useRef(id);
-  const heading = useRef<HTMLDivElement>(null);
+  const heading = useRef<any>(null);
+  const pageScroll = useContext(PageScrollCtx);
 
   useLayoutEffect(() => {
     if (id !== previousId.current) {
-      window.scrollTo(0, id ? 0 : listPosition.current);
-      heading.current?.focus({ preventScroll: true });
+      pageScroll.scrollTo(id ? 0 : listPosition.current);
+      focusNode(heading.current);
       previousId.current = id;
     }
-  }, [id]);
+  }, [id, pageScroll]);
 
   const back = () => {
     if (location.state?.fromStudySetup) navigate(-1);
@@ -57,15 +63,15 @@ export function SubjectsEditor() {
 
   if (!subjects || !techniques)
     return (
-      <div aria-label={t("common.loading")} role="status" className="space-y-4">
-        <div className="paper-skeleton h-20" />
-        <div className="paper-skeleton h-40" />
-      </div>
+      <Div aria-label={t("common.loading")} role="status" className="space-y-4">
+        <Div className="paper-skeleton h-20" />
+        <Div className="paper-skeleton h-40" />
+      </Div>
     );
   const subject = subjects.find((s) => String(s.id) === id);
 
   return (
-    <div ref={heading} tabIndex={-1} className="min-w-0 pb-8 focus:outline-none [&_h1]:wrap-anywhere">
+    <Div ref={heading} tabIndex={-1} className="min-w-0 pb-8">
       {id ? (
         <>
           <Button
@@ -91,7 +97,7 @@ export function SubjectsEditor() {
       ) : (
         <>
           <PageHeader title={t("nav.studySetup")}  />
-          <div className="space-y-8">
+          <Div className="space-y-8">
             <SubjectGroup
               title={t("onb.subjects.instruments")}
               addLabel={t("onb.subjects.addInstrument")}
@@ -100,7 +106,7 @@ export function SubjectsEditor() {
               techniques={techniques}
               all={subjects}
               onOpen={() => {
-                listPosition.current = window.scrollY;
+                listPosition.current = pageScroll.offset();
               }}
             />
             <SubjectGroup
@@ -111,13 +117,13 @@ export function SubjectsEditor() {
               techniques={techniques}
               all={subjects}
               onOpen={() => {
-                listPosition.current = window.scrollY;
+                listPosition.current = pageScroll.offset();
               }}
             />
-          </div>
+          </Div>
         </>
       )}
-    </div>
+    </Div>
   );
 }
 
@@ -151,36 +157,36 @@ function SubjectGroup({
   };
 
   return (
-    <section aria-label={title}>
-      <h2 className="mb-2 flex items-center justify-between font-serif text-2xl font-semibold">
+    <Section aria-label={title}>
+      <H2 className="mb-2 flex items-center justify-between font-serif text-2xl font-semibold">
         {title}
-        <span className="font-numeric text-sm font-normal text-muted-foreground">{items.length}</span>
-      </h2>
-      <ul className="border-b border-border">
+        <Span className="font-numeric text-sm font-normal text-muted-foreground">{items.length}</Span>
+      </H2>
+      <Ul className="border-b border-border">
         {items.map((subject) => (
-          <li key={subject.id}>
+          <Li key={subject.id}>
             <Link to={`/study-setup/${subject.id}`} state={{ fromStudySetup: true }} onClick={onOpen} className={cn(rowClass, "min-h-18")}>
-              <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject.color, subject.type, subject.customColor) }} aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block wrap-break-word font-serif text-xl leading-snug">{subject.name}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {t("subjects.layers")}: <span className="font-numeric">{getSubjectLayers(subject).length}</span> · {t("subjects.techniques")}: <span className="font-numeric">{techniques.filter((tech) => tech.subjectId === subject.id).length}</span> · {t("reps.modifiers")}: <span className="font-numeric">{subject.practiceModifiers?.length ?? 0}</span>
-                </span>
-              </span>
+              <Span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: subjectColorCss(subject.color, subject.type, subject.customColor) }} aria-hidden />
+              <Span className="min-w-0 flex-1">
+                <Span className="block wrap-break-word font-serif text-xl leading-snug">{subject.name}</Span>
+                <Span className="mt-0.5 block text-xs text-muted-foreground">
+                  {t("subjects.layers")}: <Span className="font-numeric">{getSubjectLayers(subject).length}</Span> · {t("subjects.techniques")}: <Span className="font-numeric">{techniques.filter((tech) => tech.subjectId === subject.id).length}</Span> · {t("reps.modifiers")}: <Span className="font-numeric">{subject.practiceModifiers?.length ?? 0}</Span>
+                </Span>
+              </Span>
               <RowTail icon={ChevronRight} />
             </Link>
-          </li>
+          </Li>
         ))}
-      </ul>
-      {!items.length && <p className="py-3 text-sm text-muted-foreground">{t("common.noneDefinedYet")}</p>}
-      <div>
+      </Ul>
+      {!items.length && <P className="py-3 text-sm text-muted-foreground">{t("common.noneDefinedYet")}</P>}
+      <Div>
         {adding ? (
           <InlineEdit label={addLabel} onSave={submit} onCancel={() => setAdding(false)} adding />
         ) : (
           <RowButton label={addLabel} icon={Plus} className="border-t-0" onClick={() => setAdding(true)} />
         )}
-      </div>
-    </section>
+      </Div>
+    </Section>
   );
 }
 
@@ -204,7 +210,7 @@ function InlineEdit({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   return (
-    <form
+    <Form
       className="space-y-3 py-2"
       onSubmit={async (event) => {
         event.preventDefault();
@@ -237,19 +243,19 @@ function InlineEdit({
         className="h-12"
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <P role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </P>
       )}
-      <div className="flex flex-wrap gap-2">
+      <Div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || !draft.trim()} className="min-h-11">
           {saving ? t("common.loading") : adding ? t("common.add") : t("common.save")}
         </Button>
         {onCancel && <Button type="button" variant="ghost" disabled={saving} onClick={onCancel} className="min-h-11">
           {t("common.cancel")}
         </Button>}
-      </div>
-    </form>
+      </Div>
+    </Form>
   );
 }
 
@@ -267,7 +273,7 @@ function OptionRow({
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   return (
-    <li className="border-b border-border">
+    <Li className="border-b border-border">
       {editing ? (
         <InlineEdit
           value={label}
@@ -279,15 +285,15 @@ function OptionRow({
           onCancel={() => setEditing(false)}
         />
       ) : (
-        <div className="flex items-center gap-2">
-          <button
+        <Div className="flex items-center gap-2">
+          <HtmlButton
             disabled={disabled}
             onClick={() => setEditing(true)}
             className="flex min-h-12 min-w-0 flex-1 items-center gap-2 wrap-anywhere rounded-md py-3 text-left text-base hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
-            <span className="min-w-0">{label}</span>
+            <Span className="min-w-0">{label}</Span>
             <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          </button>
+          </HtmlButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -310,9 +316,9 @@ function OptionRow({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </Div>
       )}
-    </li>
+    </Li>
   );
 }
 
@@ -360,7 +366,7 @@ function SubjectDetail({
           {error}
         </StateNotice>
       )}
-      <div className="border-b border-border">
+      <Div className="border-b border-border">
         <EditSection label={t("common.name")} title={t("subjects.editSubjectName")} summary={subject.name}>
           <InlineEdit
             label={t("subjects.editSubjectName")}
@@ -373,15 +379,15 @@ function SubjectDetail({
           />
         </EditSection>
         <EditSection label={`${t("subjects.layers")} · ${layers.length}`} title={t("subjects.layers")}
-          summary={<span className="line-clamp-2">{layers.length ? layers.map(layerLabel).join(", ") : t("subjects.layersHint")}</span>}>
-          <p className="text-sm text-muted-foreground">{t("subjects.layersHelp")}</p>
-          <ul>
+          summary={<Span className="line-clamp-2">{layers.length ? layers.map(layerLabel).join(", ") : t("subjects.layersHint")}</Span>}>
+          <P className="text-sm text-muted-foreground">{t("subjects.layersHelp")}</P>
+          <Ul>
             {layers.map((layer) => (
               <OptionRow key={layer} label={layerLabel(layer)} disabled={saving}
                 onSave={(name) => subjectsService.renameLayer(id, layer, name)}
                 onRemove={() => void update(() => subjectsService.removeLayer(id, layer))} />
             ))}
-          </ul>
+          </Ul>
           {addingLayer ? (
             <InlineEdit label={t("subjects.addLayer")} adding onCancel={() => setAddingLayer(false)}
               onSave={async (name) => { await subjectsService.addLayer(id, name); setAddingLayer(false); }} />
@@ -390,15 +396,15 @@ function SubjectDetail({
           )}
         </EditSection>
         <EditSection label={`${t("subjects.techniques")} · ${techniques.length}`} title={t("subjects.techniques")}
-          summary={<span className="line-clamp-2">{techniques.length ? techniques.map((tech) => tech.name).join(", ") : t("subjects.techniquesHint")}</span>}>
-          {!techniques.length && <p className="text-sm text-muted-foreground">{t("subjects.techniquesHint")}</p>}
-          <ul>
+          summary={<Span className="line-clamp-2">{techniques.length ? techniques.map((tech) => tech.name).join(", ") : t("subjects.techniquesHint")}</Span>}>
+          {!techniques.length && <P className="text-sm text-muted-foreground">{t("subjects.techniquesHint")}</P>}
+          <Ul>
             {techniques.map((tech) => (
               <OptionRow key={tech.id} label={tech.name} disabled={saving}
                 onSave={(name) => subjectsService.renameTechnique(tech.id, name)}
                 onRemove={() => void update(() => subjectsService.removeTechnique(tech.id))} />
             ))}
-          </ul>
+          </Ul>
           {addingTechnique ? (
             <InlineEdit label={t("subjects.addTechnique")} adding onCancel={() => setAddingTechnique(false)}
               onSave={async (name) => {
@@ -411,45 +417,46 @@ function SubjectDetail({
           )}
         </EditSection>
         <EditSection label={`${t("reps.modifiers")} · ${modifiers.length}`} title={t("reps.modifiers")}
-          summary={<span className="line-clamp-2">{modifiers.length ? modifiers.join(", ") : t("reps.modifierHint")}</span>}>
-          <p className="text-sm text-muted-foreground">{t("reps.modifierHint")}</p>
-          <ul>
+          summary={<Span className="line-clamp-2">{modifiers.length ? modifiers.join(", ") : t("reps.modifierHint")}</Span>}>
+          <P className="text-sm text-muted-foreground">{t("reps.modifierHint")}</P>
+          <Ul>
             {modifiers.map((name) => <OptionRow key={name} label={name} disabled={saving}
               onSave={(value) => subjectsService.setPracticeModifiers(id, modifiers.map((modifier) => modifier === name ? value : modifier))}
               onRemove={() => void update(() => subjectsService.setPracticeModifiers(id, modifiers.filter((modifier) => modifier !== name)))} />)}
-          </ul>
+          </Ul>
           {addingModifier ? <InlineEdit label={t("reps.addModifier")} adding maxLength={120} onCancel={() => setAddingModifier(false)} onSave={async (name) => {
             await subjectsService.setPracticeModifiers(id, [...modifiers, name]);
             setAddingModifier(false);
           }} /> : <Button variant="outline" className="min-h-11" onClick={() => setAddingModifier(true)}><Plus />{t("reps.addModifier")}</Button>}
         </EditSection>
         <EditSection label={t("subjects.appearance")}
-          summary={<span className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} aria-hidden />{subject.customColor ?? t(`subjects.color.${getSubjectColor(subject.color, subject.type)}`)}</span>}>
-          <p className="text-sm text-muted-foreground">{t("subjects.colorLabel")}</p>
-          <div className="grid max-w-sm grid-cols-4 gap-3 min-[380px]:grid-cols-5">
+          summary={<Span className="flex items-center gap-2"><Span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} aria-hidden />{subject.customColor ?? t(`subjects.color.${getSubjectColor(subject.color, subject.type)}`)}</Span>}>
+          <P className="text-sm text-muted-foreground">{t("subjects.colorLabel")}</P>
+          <Div className="grid max-w-sm grid-cols-4 gap-3 min-[380px]:grid-cols-5">
             {COLOR_KEYS.map((color) => {
               const selected = !subject.customColor && getSubjectColor(subject.color, subject.type) === color;
               return (
-                <button key={color} disabled={saving} onClick={() => void update(() => subjectsService.setColor(id, color))}
+                <HtmlButton key={color} disabled={saving} onClick={() => void update(() => subjectsService.setColor(id, color))}
                   className={cn("flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50", selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background")}
-                  style={{ backgroundColor: `hsl(var(--key-${color}))` }} aria-label={t(`subjects.color.${color}`)} aria-pressed={selected}>
+                  style={{ backgroundColor: themeColor(`key-${color}`) }} aria-label={t(`subjects.color.${color}`)} aria-pressed={selected}>
                   {selected && <Check className="h-5 w-5 text-white" aria-hidden />}
-                </button>
+                </HtmlButton>
               );
             })}
-          </div>
-          <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 text-sm">
-            <input type="color" disabled={saving} value={subject.customColor ?? "#a0522d"}
-              onChange={(e) => void update(() => subjectsService.setCustomColor(id, e.target.value))}
-              className="h-12 w-12 cursor-pointer rounded border border-border bg-card p-1" />
+          </Div>
+          <Label className="flex min-h-12 items-center gap-3 text-sm">
+            <Span aria-hidden className="h-12 w-12 rounded border border-border" style={{ backgroundColor: dotColor }} />
+            <HtmlInput key={subject.customColor ?? ""} disabled={saving} defaultValue={subject.customColor ?? ""} placeholder="#a0522d" maxLength={7}
+              onBlur={(e) => { const hex = e.target.value.trim().toLowerCase(); if (/^#[0-9a-f]{6}$/.test(hex) && hex !== subject.customColor) void update(() => subjectsService.setCustomColor(id, hex)); }}
+              className="h-12 w-28 rounded border border-border bg-card px-2" />
             {t("subjects.customColor")}
-          </label>
+          </Label>
           {subject.customColor && <Button variant="ghost" disabled={saving} className="min-h-11" onClick={() => void update(() => subjectsService.setCustomColor(id, undefined))}>{t("common.reset")}</Button>}
         </EditSection>
-      </div>
-      <div className="mt-8 border-b border-border">
+      </Div>
+      <Div className="mt-8 border-b border-border">
         <RowButton label={t("subjects.deleteSubject")} icon={Trash2} destructive disabled={saving} onClick={() => setConfirmDelete(true)} />
-      </div>
+      </Div>
       <AlertDialog
         open={confirmDelete}
         onOpenChange={(open) => {
@@ -462,9 +469,9 @@ function SubjectDetail({
             <AlertDialogDescription>{t("dialog.deleteSubjectDesc")}</AlertDialogDescription>
           </AlertDialogHeader>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <P role="alert" className="text-sm text-destructive">
               {error}
-            </p>
+            </P>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving} className="min-h-11">{t("common.cancel")}</AlertDialogCancel>

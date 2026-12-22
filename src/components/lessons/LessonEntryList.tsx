@@ -1,33 +1,18 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { useId, useRef, useState } from "react";
+import { Pencil, Plus, Trash2 } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { readLessonDraft, writeLessonDraft } from "@/lib/liveLesson";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { Button } from "@/components/ui/button";
 import { Textarea, type TextareaProps } from "@/components/ui/textarea";
+import { focusById, focusNode } from "@/ui/focus";
+import { Div, Label, Form, P, Section, H2, Ul, Li, Button as HtmlButton } from "@/ui/html";
 
 /** Text stays in view while typing: grows with its content up to 40% of the screen, notes retain line breaks. */
-function GrowField({ className, onKeyDown, ...props }: TextareaProps) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  // field-sizing does the growing where supported; older Android WebViews get the height from scrollHeight.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-  }, [props.value]);
-  // An edit opens with the caret after the text, where a correction or an addition usually goes.
-  useLayoutEffect(() => { const el = ref.current; if (el && props.autoFocus) el.setSelectionRange(el.value.length, el.value.length); }, [props.autoFocus]);
-  return (
-    <Textarea ref={ref} rows={1} {...props}
-      className={cn("min-h-11 max-h-[40vh] resize-none py-2.5 text-base leading-snug caret-primary field-sizing-content focus-visible:ring-[3px] md:text-[0.8125rem]", className)}
-      onKeyDown={(e) => {
-        if (props.enterKeyHint !== "enter" && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
-        onKeyDown?.(e);
-      }} />
-  );
+function GrowField({ className, ...props }: TextareaProps) {
+  return <Textarea rows={1} {...props} className={cn("min-h-11 max-h-[40vh] py-2.5 text-base leading-snug md:text-[0.8125rem]", className)} />;
 }
 
 type EntryId = string | number;
@@ -52,14 +37,14 @@ export function LessonEntryField({ id, label, placeholder, addLabel, draftScope,
   };
 
   return (
-    <div>
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
-      <form className="mt-1.5 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+    <Div>
+      <Label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</Label>
+      <Form className="mt-1.5 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <GrowField id={id} value={draft} onChange={(e) => type(e.target.value)} placeholder={placeholder} enterKeyHint={multiline ? "enter" : "send"} className="min-w-0 flex-1" />
         <Button type="submit" variant="outline" className="min-h-11 shrink-0" disabled={!draft.trim()} aria-label={addLabel}><Plus aria-hidden="true" /></Button>
-      </form>
-      <p role="status" className="sr-only">{added}</p>
-    </div>
+      </Form>
+      <P role="status" className="sr-only">{added}</P>
+    </Div>
   );
 }
 
@@ -96,36 +81,35 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
 
   if (!entries.length) return null;
   return (
-    <section>
-      <h2 className="text-xl font-semibold leading-snug">{title}</h2>
-      <ul className="mt-1 divide-y divide-border/60">
+    <Section>
+      <H2 className="text-xl font-semibold leading-snug">{title}</H2>
+      <Ul className="mt-1 divide-y divide-border/60">
         {/* Newest first; index stays the stored position for undo. */}
         {entries.map((entry, index) => [entry, index] as const).reverse().map(([entry, index]) => (
-          <li key={entry.id}>
+          <Li key={entry.id}>
             {editing?.id === entry.id ? (
-              <form className="flex flex-wrap gap-2 py-2" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
+              <Form className="flex flex-wrap gap-2 py-2" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
                 <GrowField autoFocus value={editing.text} aria-invalid={editing.invalid} aria-describedby={editing.invalid ? errorId : undefined} aria-label={`${t("common.edit")}: ${entry.text}`} disabled={savingEdit} enterKeyHint={multiline ? "enter" : "done"}
-                  onChange={(e) => setEditing({ id: entry.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") closeEdit(); }} className="min-w-0 basis-full aria-invalid:border-destructive" />
+                  onChange={(e) => setEditing({ id: entry.id, text: e.target.value })} className={cn("min-w-0 basis-full", editing.invalid && "border-destructive")} />
                 <Button type="button" variant="outline" className="ml-auto min-h-11" disabled={savingEdit} onClick={closeEdit}>{t("common.cancel")}</Button>
                 <Button type="submit" className="min-h-11" disabled={savingEdit}>{t("common.save")}</Button>
-                {editing.invalid && <p id={errorId} role="alert" className="basis-full text-xs text-destructive">{t("lessonLive.emptyEdit")}</p>}
-              </form>
+                {editing.invalid && <P id={errorId} role="alert" className="basis-full text-xs text-destructive">{t("lessonLive.emptyEdit")}</P>}
+              </Form>
             ) : (
-              <div className="flex items-start gap-1">
-                <p className="min-w-0 flex-1 py-2.5 text-sm leading-snug whitespace-pre-wrap wrap-anywhere">{entry.text}</p>
-                <button type="button" ref={(el) => { if (el && returnFocus.current === entry.id) { returnFocus.current = undefined; el.focus(); } }} className={iconBtn} aria-label={`${t("common.edit")}: ${entry.text}`} onClick={() => setEditing({ id: entry.id, text: entry.text })}><Pencil className="h-4 w-4" /></button>
-                <button type="button" className={`${iconBtn} hover:text-destructive`} aria-label={`${t("common.delete")}: ${entry.text}`}
-                  onClick={(e) => {
-                    // Focus moves to the neighbouring row, or to the add field when the last row goes, instead of falling to the page.
-                    const row = e.currentTarget.closest("li");
-                    ((row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector("button") ?? document.getElementById(addFieldId) ?? document.getElementById("main-content"))?.focus();
+              <Div className="flex items-start gap-1">
+                <P className="min-w-0 flex-1 py-2.5 text-sm leading-snug whitespace-pre-wrap wrap-anywhere">{entry.text}</P>
+                <HtmlButton type="button" ref={(el) => { if (el && returnFocus.current === entry.id) { returnFocus.current = undefined; focusNode(el); } }} className={iconBtn} aria-label={`${t("common.edit")}: ${entry.text}`} onClick={() => setEditing({ id: entry.id, text: entry.text })}><Pencil className="h-4 w-4" /></HtmlButton>
+                <HtmlButton type="button" className={`${iconBtn} hover:text-destructive`} aria-label={`${t("common.delete")}: ${entry.text}`}
+                  onClick={() => {
+                    // Focus moves to the add field when the last row goes, instead of falling to the page.
+                    if (entries.length === 1) focusById(addFieldId);
                     void deleteWithUndo({ remove: () => onRemove(entry.id), restore: () => onRestore(entry, index), message: t("lessonLive.removed") });
-                  }}><Trash2 className="h-4 w-4" /></button>
-              </div>
+                  }}><Trash2 className="h-4 w-4" /></HtmlButton>
+              </Div>
             )}
-          </li>
+          </Li>
         ))}
-      </ul>
-    </section>
+      </Ul>
+    </Section>
   );
 }

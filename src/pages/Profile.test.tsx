@@ -1,9 +1,9 @@
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "@/ui/router";
 /* eslint-disable no-restricted-imports -- Settings integration exercises real persistence. */
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { db } from "@/infrastructure/dexie/db";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { I18nProvider } from "@/lib/I18nProvider";
@@ -52,8 +52,8 @@ it("retains a failed name edit and exposes settings names and selected states", 
 
 it("saves the count-in length", async () => {
   show();
-  fireEvent.keyDown(await screen.findByRole("combobox", { name: t("profile.countIn") }), { key: "ArrowDown" });
-  fireEvent.keyDown(screen.getByRole("option", { name: "2 bars" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("combobox", { name: t("profile.countIn") }));
+  fireEvent.click(screen.getByRole("option", { name: "2 bars" }));
   await waitFor(async () => expect((await db.profile.get("me"))?.metronomeCountIn).toBe(2));
 });
 

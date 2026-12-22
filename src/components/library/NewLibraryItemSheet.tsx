@@ -33,8 +33,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { libraryService } from "@/lib/services";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
+import { Div, Label as HtmlLabel, Details, Summary, P } from "@/ui/html";
 
 interface Props {
   open: boolean;
@@ -210,7 +211,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="h-[92vh] max-h-[92dvh] rounded-t-lg bg-background p-0 flex flex-col"
+        className="h-[92vh] max-h-[92vh] rounded-t-lg bg-background p-0 flex flex-col"
       >
         <SheetHeader className="px-6 pt-6 pb-2 text-left">
           <SheetTitle className="font-serif text-3xl">{titleLabel}</SheetTitle>
@@ -219,20 +220,20 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
-          <label className="grid gap-1.5 text-xs font-medium">{t("library.materialType")}
+        <Div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
+          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.materialType")}
             <Select value={editingKind} onValueChange={(value) => setEditingKind(value as LibraryKind)} ><SelectTrigger aria-label={t("library.materialType")} className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>{LIBRARY_KINDS.map(k => <SelectItem key={k.key} value={String(k.key)}>{t(k.tKey)}</SelectItem>)}</SelectContent></Select>
-          </label>
+          </HtmlLabel>
           {/* Subject */}
-          <div className="space-y-2">
+          <Div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">
               {t("common.subject")}
             </Label>
             <SubjectSelect subjects={subjects} value={subjectId} onChange={setSubjectId} placeholder={t("tasks.pickSubject")} aria-label={t("common.subject")} className="bg-card" />
-          </div>
+          </Div>
 
           {/* Title */}
-          <div className="space-y-2">
+          <Div className="space-y-2">
             <Label className="text-xs font-medium text-foreground">
               {t("common.title")}
             </Label>
@@ -246,16 +247,16 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
               className="bg-card text-lg h-12"
               autoFocus
             />
-          </div>
+          </Div>
 
-          <details className="space-y-3">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t("library.optionalDetails")}</summary>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-xs font-medium">{t("library.authorComposer")}<Input maxLength={120} value={composer} onChange={e => setComposer(e.target.value)} /></label>
-            <label className="grid gap-1.5 text-xs font-medium">{t("library.catalog")}<Input maxLength={60} value={catalog} onChange={e => setCatalog(e.target.value)} /></label>
-          </div>
-          <label className="grid gap-1.5 text-xs font-medium">{t("library.stableNotes")}<Textarea rows={2} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} /></label>
-          </details>
+          <Details className="space-y-3">
+            <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t("library.optionalDetails")}</Summary>
+          <Div className="grid gap-4 sm:grid-cols-2">
+            <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.authorComposer")}<Input maxLength={120} value={composer} onChange={e => setComposer(e.target.value)} /></HtmlLabel>
+            <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.catalog")}<Input maxLength={60} value={catalog} onChange={e => setCatalog(e.target.value)} /></HtmlLabel>
+          </Div>
+          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.stableNotes")}<Textarea rows={2} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} /></HtmlLabel>
+          </Details>
 
           {showTechnique && <TechniqueSpecFields value={technique} onChange={changeTechnique} modifierOptions={subjectModifiers} />}
 
@@ -275,19 +276,19 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
             onCreateCollection={() => setNewCollectionOpen(true)}
           />
 
-          {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
-        </div>
+          {saveError && <P role="alert" className="text-sm text-destructive">{saveError}</P>}
+        </Div>
 
         <SheetFooter className="shrink-0 flex-col gap-2 px-6 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border bg-background sm:flex-col sm:space-x-0">
-          {errors.length > 0 && <p id="library-save-errors" aria-live="polite" className="text-xs text-muted-foreground">{errors.join(" · ")}</p>}
-          <div className="flex gap-3 w-full">
+          {errors.length > 0 && <P id="library-save-errors" aria-live="polite" className="text-xs text-muted-foreground">{errors.join(" · ")}</P>}
+          <Div className="flex gap-3 w-full">
             <Button variant="ghost" onClick={() => onOpenChange(false)} className="flex-1">
               {t("common.cancel")}
             </Button>
             <Button onClick={save} disabled={!canSave} aria-describedby={errors.length ? "library-save-errors" : undefined} className="flex-1 whitespace-normal">
               {isEdit ? t("collections.saveChanges") : t("library.saveToLibrary")}
             </Button>
-          </div>
+          </Div>
         </SheetFooter>
       </SheetContent>
       <NewCollectionSheet

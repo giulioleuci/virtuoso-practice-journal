@@ -2,8 +2,8 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { toast } from "sonner";
+import { MemoryRouter, Route, Routes, useLocation } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import { db } from "@/infrastructure/dexie/db";
 import { I18nContext, translate } from "@/lib/i18n";
 import { readLiveLesson, setLiveLesson } from "@/lib/liveLesson";
@@ -35,7 +35,9 @@ const renderPage = (path = `/lessons/live?recurrence=${recurrenceId}&date=${DATE
 );
 const noteInput = () => screen.findByRole("textbox", { name: t("lessonLive.notes") });
 const homeworkInput = () => screen.getByRole("textbox", { name: t("lessonLive.homework") });
-const add = (input: HTMLElement, text: string) => { fireEvent.change(input, { target: { value: text } }); fireEvent.submit(input.closest("form")!); };
+/** Presses the add button beside a field. */
+const submit = (input: HTMLElement) => fireEvent.click(screen.getByRole("button", { name: t(input === screen.queryByRole("textbox", { name: t("lessonLive.homework") }) ? "lessonLive.addHomework" : "lessonLive.addNote") }));
+const add = (input: HTMLElement, text: string) => { fireEvent.change(input, { target: { value: text } }); submit(input); };
 
 it("adding a note creates the lesson and lists the note", async () => {
   renderPage();
@@ -157,7 +159,7 @@ it("a failed add keeps the text in the field and says so", async () => {
   add(notes, "Keep me");
   await waitFor(() => expect(error).toHaveBeenCalledWith(t("lessonLive.notSaved")));
   expect(notes).toHaveValue("Keep me");
-  fireEvent.submit(notes.closest("form")!);
+  submit(notes);
   expect(await screen.findByText("Keep me")).toBeInTheDocument();
   expect(notes).toHaveValue("");
 });
@@ -166,7 +168,7 @@ it("two quick adds create one lesson", async () => {
   renderPage();
   const notes = await noteInput();
   add(notes, "First");
-  fireEvent.submit(notes.closest("form")!); // a second Enter on the same text adds nothing
+  submit(notes); // a second Enter on the same text adds nothing
   add(notes, "Second");
   add(homeworkInput(), "Scales at 80");
   for (const text of ["First", "Second", "Scales at 80"]) expect(await screen.findByText(text)).toBeInTheDocument();
@@ -233,7 +235,7 @@ it("unsent text is restored after remount", async () => {
   const second = renderPage();
   expect(await noteInput()).toHaveValue("Half typed");
   expect(homeworkInput()).toHaveValue("Homework typed");
-  fireEvent.submit((await noteInput()).closest("form")!);
+  submit(await noteInput());
   expect(await screen.findByText("Half typed")).toBeInTheDocument();
   second.unmount();
   renderPage();

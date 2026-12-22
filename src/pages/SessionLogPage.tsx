@@ -1,9 +1,11 @@
 import { tempoContextKey, resolveTempoContext } from "@/domain/logic/tempoProgression";
+import { confirm } from "@/ui/app";
+import { focusById } from "@/ui/focus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronLeft, MessageSquareQuote } from "lucide-react";
-import { toast } from "sonner";
+import { Link, useLocation, useNavigate, useSearchParams } from "@/ui/router";
+import { ChevronLeft, MessageSquareQuote } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
 import { alignMarks, entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
@@ -41,6 +43,7 @@ import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useGoBack } from "@/hooks/useGoBack";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { useLatest } from "@/hooks/useLatest";
+import { Div, P, Button as HtmlButton, Span, Form, Label as HtmlLabel } from "@/ui/html";
 
 type Prefill = { marks?: SegmentMark[]; notes?: string; clips?: AudioDraft[]; durationMs?: number };
 const panel = "max-w-3xl rounded-lg bg-card p-4 shadow-soft sm:p-6";
@@ -70,14 +73,14 @@ export default function SessionLogPage() {
   }, [prefill, task, navigate, location.pathname, location.search]);
 
   if (taskId === undefined) return <FreeSessionForm />;
-  if (task === undefined) return <div className="paper-skeleton h-40 w-full" />;
+  if (task === undefined) return <Div className="paper-skeleton h-40 w-full" />;
   if (task === null) return <EmptyState title={t("logPage.taskNotFound")} />;
   return <TaskSessionForm key={task.id} task={task} prefill={prefill} />;
 }
 
 /** After a failed save, bring the first unanswered required rating into view and focus, so the musician sees which section. */
 function focusFirstInvalid() {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="group"][aria-invalid="true"] button')?.focus());
+  requestAnimationFrame(() => focusById("invalid-rating"));
 }
 
 
@@ -107,7 +110,7 @@ function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () =>
   const profile = useProfile();
   const savedId = useRef<number | undefined>(undefined);
   const [summary, setSummary] = useState<SummaryRow[]>();
-  const leave = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) goBack(); };
+  const leave = () => { void (async () => { if (!storageFailed || await confirm(t("draft.leaveWarning"), t("common.cancel"))) goBack(); })(); };
   const discard = async () => {
     try {
       await applicationCommands.audio.discard(clips.map(c => c.uid));
@@ -185,25 +188,25 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   };
 
   return (
-    <div className="pb-32">
+    <Div className="pb-32">
       {summarySheet}
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <Div className="mb-4 flex items-center justify-between gap-2">
         <BackLink onClick={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
         <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || submission.submitting} />
-      </div>
+      </Div>
       <PageHeader title={t("logPage.title")}  />
-      <div className="-mt-3 mb-5 space-y-1">
-        <p className="wrap-break-word text-base font-semibold">{task.title}</p>
-        {item && item.title !== task.title && <p className="wrap-break-word text-sm text-muted-foreground">{item.title}</p>}
-        {task.executionNotes && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{task.executionNotes}</p>}
-      </div>
-      <div>
+      <Div className="-mt-3 mb-5 space-y-1">
+        <P className="wrap-break-word text-base font-semibold">{task.title}</P>
+        {item && item.title !== task.title && <P className="wrap-break-word text-sm text-muted-foreground">{item.title}</P>}
+        {task.executionNotes && <P className="whitespace-pre-wrap text-sm text-muted-foreground">{task.executionNotes}</P>}
+      </Div>
+      <Div>
         {task.itemId && answeredCount > 0 && (
-          <button type="button" onClick={() => setShowAnswers(true)} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-            <MessageSquareQuote className="h-4 w-4" />{t("teacherAnswers.openLabel")} <span className="tabular-nums opacity-70">· {answeredCount}</span>
-          </button>
+          <HtmlButton type="button" onClick={() => setShowAnswers(true)} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+            <MessageSquareQuote className="h-4 w-4" />{t("teacherAnswers.openLabel")} <Span className="tabular-nums opacity-70">· {answeredCount}</Span>
+          </HtmlButton>
         )}
-        <form onSubmit={save} className={`${panel} min-w-0`}>
+        <Form onSubmit={save} className={`${panel} min-w-0`}>
           <PieceHints taskId={task.id} />
           <ContextChips task={task} showTempo={showTempo} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} onInitialized={(state, reference) => {
             changeMarks(latestMarks.current.map(mark => {
@@ -213,17 +216,17 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           }} />
           <SubtaskCards marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} showErrors={attempted} />
 
-          <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></div>
+          <Div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></Div>
 
           <SessionBlock draft={draft} update={update} itemTitle={item?.title} itemId={task.itemId} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
           <Footer busy={submission.submitting} recording={recording} />
-        </form>
-        <div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></div>
+        </Form>
+        <Div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></Div>
 
-      </div>
+      </Div>
       {task.itemId && <TeacherAnswersSheet open={showAnswers} onOpenChange={setShowAnswers} itemId={task.itemId} itemTitle={item?.title ?? task.title} />}
-    </div>
+    </Div>
   );
 }
 
@@ -286,53 +289,53 @@ function FreeSessionForm() {
   };
 
   return (
-    <div className="pb-32">
+    <Div className="pb-32">
       {summarySheet}
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <Div className="mb-4 flex items-center justify-between gap-2">
         <BackLink onClick={leave} />
         <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || busy} />
-      </div>
+      </Div>
       <PageHeader title={t("logPage.free")}  />
-      <div>
-        <form onSubmit={save} className={`${panel} min-w-0`}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5">
+      <Div>
+        <Form onSubmit={save} className={`${panel} min-w-0`}>
+          <Div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Div className="grid gap-1.5">
               <Label className="text-xs font-medium text-foreground">{t("logPage.dateLabel")}</Label>
               <Input type="date" required aria-label={t("logPage.dateLabel")} value={date} min={minDate} max={todayKey} onChange={(e) => update({ date: e.target.value })} />
-            </div>
+            </Div>
             {(subjects?.length ?? 0) > 1 && (
-              <label className="grid gap-1.5 text-xs font-medium">
+              <HtmlLabel className="grid gap-1.5 text-xs font-medium">
                 {t("common.subject")}
                 <SubjectSelect subjects={subjects} value={subjId} onChange={(subjectId) => update({ subjectId, itemId: undefined, helpSegmentId: undefined })} className={nativeSelect} />
-              </label>
+              </HtmlLabel>
             )}
-            <label className="grid gap-1.5 text-xs font-medium">
+            <HtmlLabel className="grid gap-1.5 text-xs font-medium">
               {t("logPage.itemOptional")}
               <Select value={itemId === undefined ? "__none" : String(itemId)} onValueChange={(value) => update({ itemId: value === "__none" ? undefined : Number(value), helpSegmentId: undefined })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
                 <SelectItem value="__none">{t("common.none")}</SelectItem>
                 {pieces?.map((i) => <SelectItem key={i.id} value={String(i.id)}>{i.title}</SelectItem>)}
               </SelectContent></Select>
-            </label>
+            </HtmlLabel>
             {!itemId && (
-              <label className="grid gap-1.5 text-xs font-medium">
+              <HtmlLabel className="grid gap-1.5 text-xs font-medium">
                 {t("logPage.titleLabel")}
                 <Input value={title} maxLength={160} onChange={(e) => update({ title: e.target.value })} placeholder={t("logPage.free")} />
-              </label>
+              </HtmlLabel>
             )}
-          </div>
+          </Div>
 
-          <div className={section}>
+          <Div className={section}>
             <SubtaskCards marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} showErrors={attempted} />
-          </div>
+          </Div>
 
-          <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></div>
+          <Div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></Div>
 
           <SessionBlock draft={draft} update={update} itemTitle={item?.title} itemId={itemId} />
           <FormErrors errors={attempted ? errors : []} className="mt-6" />
           <Footer busy={busy} recording={recording} />
-        </form>
-        <div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></div>
-      </div>
-    </div>
+        </Form>
+        <Div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></Div>
+      </Div>
+    </Div>
   );
 }

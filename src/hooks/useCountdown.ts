@@ -9,7 +9,7 @@ export function useCountdown(endAt: number | undefined, onDone: () => void): voi
     let fired = false;
     const tick = () => { if (!fired && Date.now() >= endAt) { fired = true; done.current(); } };
     tick();
-    const id = window.setInterval(tick, 250);
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [endAt, done]);
 }

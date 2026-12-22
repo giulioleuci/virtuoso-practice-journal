@@ -1,4 +1,5 @@
 import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
+import { focusById } from "@/ui/focus";
 import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
 import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
@@ -6,7 +7,7 @@ import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
 import { tempoRuleSchema } from "@/lib/schemas";
 import { useMemo, useState } from "react";
 import { useCollection, useItem, useLessons, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/ui/router";
 import type { SubtaskOrder, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { nextLessonDate } from "@/lib/domain/lessonSchedule";
 import { useI18n } from "@/lib/i18n";
@@ -24,8 +25,9 @@ import { recurrenceErrors, taskErrors } from "@/lib/domain/formErrors";
 import { buildRecurrence, linkedTitle, type RecurrenceState } from "@/lib/domain/taskForm";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { tasksService, lessonsService } from "@/lib/services";
-import { toast } from "sonner";
+import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
+import { Div, Form } from "@/ui/html";
 
 interface LocationState {
   date?: string;
@@ -130,7 +132,7 @@ export default function NewTaskPage() {
     if (errors.length || (rec.enabled && !tempoValid) || subjectId === undefined) {
       setAttempted(true);
       const first = !subjectId ? "task-subject" : !title.trim() ? "task-title" : "task-errors";
-      requestAnimationFrame(() => document.getElementById(first)?.focus());
+      requestAnimationFrame(() => focusById(first));
       return;
     }
     const baseTask = {
@@ -168,21 +170,21 @@ export default function NewTaskPage() {
   const labelCls = "text-xs font-medium";
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("tasks.newTask")}
       />
 
-      <form
+      <Form
         onSubmit={(e) => { e.preventDefault(); void save(); }}
         className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6 [&_input]:min-w-0 [&_textarea]:min-w-0"
       >
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <Div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <TaskSubjectField subjects={subjects} value={subjectId} attempted={attempted}
             onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }} />
-        </div>
+        </Div>
 
-        <div className={sectionCls}>
+        <Div className={sectionCls}>
           <LinkTargetFields
             subjectId={subjectId}
             linkType={linkType}
@@ -194,30 +196,30 @@ export default function NewTaskPage() {
             collectionId={collectionId}
             setCollectionId={setCollectionId}
           />
-        </div>
+        </Div>
 
-        <div className={`${sectionCls} grid min-w-0 gap-4 sm:grid-cols-2`}>
-          <div className="grid min-w-0 gap-1.5">
+        <Div className={`${sectionCls} grid min-w-0 gap-4 sm:grid-cols-2`}>
+          <Div className="grid min-w-0 gap-1.5">
             <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
             <Input id="task-title" value={title} onChange={(e) => { setTitleTouched(true); setTitle(e.target.value); }} placeholder={t("tasks.taskTitle")}
               aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
-          </div>
-          <div className="grid min-w-0 gap-1.5">
+          </Div>
+          <Div className="grid min-w-0 gap-1.5">
             <Label htmlFor="task-date" className={labelCls}>{t(rec.enabled ? "teacher.startDate" : "common.date")}</Label>
             <Input id="task-date" type="date" required value={rec.startDate} onChange={(e) => setRec({ startDate: e.target.value })} />
-          </div>
-        </div>
+          </Div>
+        </Div>
 
         {plan.length > 0 && (
-          <div className={sectionCls}>
+          <Div className={sectionCls}>
             <PlanEditor plan={plan} onChange={setPlan} sections={selectedSegments} subject={selectedSubject}
               order={rec.enabled ? subtaskOrder : undefined} onOrderChange={setSubtaskOrder} />
-          </div>
+          </Div>
         )}
 
         <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />
 
-        <div className="mt-6">
+        <Div className="mt-6">
           <RecurrenceFields state={rec} setState={setRec} nextLessonDate={nextLessonDateValue} />
           {rec.enabled && (
             <EditSection label={t("schedule.advanced")} summary={[tempoRule?.enabled && t("tempo.title"), skip.skipLevels && t("skip.title")].filter(Boolean).join(" · ") || t("schedule.defaults")}>
@@ -225,11 +227,11 @@ export default function NewTaskPage() {
               <SkipLevelsFields inherit value={skip} onChange={setSkip} fallback={skipFallback} />
             </EditSection>
           )}
-          <div className="border-t border-border" />
-        </div>
+          <Div className="border-t border-border" />
+        </Div>
         <TaskFormActions errors={attempted ? errors : []} onCancel={handleCancel}
           disabled={saving || (rec.enabled && !tempoValid)} submitLabel={t("tasks.addTask")} />
-      </form>
-    </div>
+      </Form>
+    </Div>
   );
 }

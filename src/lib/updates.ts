@@ -1,3 +1,5 @@
+import { nativeApplicationVersion } from "expo-application";
+
 const REPO = "giulioleuci/virtuoso-practice-journal";
 export const APK_URL = `https://github.com/${REPO}/releases/latest/download/virtuoso.apk`;
 
@@ -15,7 +17,7 @@ export async function newerRelease(): Promise<string | null> {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
     if (!res.ok) return null;
     const tag: string = (await res.json()).tag_name;
-    return isNewer(tag, __APP_VERSION__) ? tag.replace(/^v/, "") : null;
+    return isNewer(tag, nativeApplicationVersion ?? "0") ? tag.replace(/^v/, "") : null;
   } catch {
     return null;
   }

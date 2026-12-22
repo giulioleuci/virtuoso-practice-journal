@@ -33,3 +33,8 @@ dist-ssr
 BU.json
 bu.json
 virtuoso-backup-*.json
+
+# Expo
+.expo/
+android/
+src/uniwind-types.d.ts

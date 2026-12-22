@@ -7,13 +7,15 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { MessageCircleQuestion, MessageSquareQuote, Plus, X, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { MessageCircleQuestion, MessageSquareQuote, Plus, X, CheckCircle2 } from "@/ui/icons";
+import { toast } from "@/ui/toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useBusyAction } from "@/hooks/useBusyAction";
+import { Label, Div, Span, Button as HtmlButton } from "@/ui/html";
+import { NativeSelect, Option } from "@/components/ui/select";
 
 interface Props {
   open: boolean;
@@ -30,13 +32,13 @@ export function QuestionSectionSelect({ itemId, value, onChange }: { itemId?: nu
   const segments = useSegmentsByItem(itemId);
   if (!segments?.length) return null;
   return (
-    <label className="grid gap-1 text-sm">
+    <Label className="grid gap-1 text-sm">
       {t("help.section")}
-      <select className={nativeSelect} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}>
-        <option value="">{t("progress.allSegments")}</option>
-        {segments.map((segment) => <option key={segment.id} value={segment.id}>{segment.label}</option>)}
-      </select>
-    </label>
+      <NativeSelect className={nativeSelect} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}>
+        <Option value="">{t("progress.allSegments")}</Option>
+        {segments.map((segment) => <Option key={segment.id} value={segment.id}>{segment.label}</Option>)}
+      </NativeSelect>
+    </Label>
   );
 }
 
@@ -74,12 +76,12 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
   const sorted = (reqs ?? []).toSorted((a, b) => Number(a.resolved) - Number(b.resolved) || b.createdAt - a.createdAt);
 
   return (
-    <div className="space-y-4">
+    <Div className="space-y-4">
           {/* New question composer */}
-          <div className="paper-card border-none p-4 space-y-3">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+          <Div className="paper-card border-none p-4 space-y-3">
+            <Div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("help.newQuestion")}
-            </div>
+            </Div>
             <Textarea
               aria-label={t("help.newQuestion")}
               rows={3}
@@ -97,9 +99,9 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
               <Plus className="h-4 w-4" />
               {t("help.newQuestion")}
             </Button>
-          </div>
+          </Div>
 
-          {reqs === undefined ? <div className="paper-skeleton h-24" /> : sorted.length === 0 ? (
+          {reqs === undefined ? <Div className="paper-skeleton h-24" /> : sorted.length === 0 ? (
             <EmptyState title={t("help.noQuestions")} />
           ) : (
             <Accordion type="single" collapsible className="border-t border-border">
@@ -112,38 +114,38 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                     className="overflow-hidden border-b border-border"
                   >
                     <AccordionTrigger className="group px-3 py-3 hover:no-underline gap-2">
-                      <div className="flex items-start gap-2 flex-1 min-w-0 text-left">
+                      <Div className="flex items-start gap-2 flex-1 min-w-0 text-left">
                         {r.resolved ? (
                           <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                         ) : (
                           <MessageCircleQuestion className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
                         )}
-                        <span className="flex-1 min-w-0">
-                          {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <span className="block text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</span>}
-                          <span className="block text-sm leading-snug group-data-[state=closed]:line-clamp-2 group-data-[state=open]:whitespace-pre-wrap group-data-[state=open]:wrap-break-word">
+                        <Span className="flex-1 min-w-0">
+                          {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <Span className="block text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</Span>}
+                          <Span className="block text-sm leading-snug group-data-[state=closed]:line-clamp-2 group-data-[state=open]:whitespace-pre-wrap group-data-[state=open]:wrap-break-word">
                             {r.question}
-                          </span>
-                        </span>
-                      </div>
+                          </Span>
+                        </Span>
+                      </Div>
                     </AccordionTrigger>
                     <AccordionContent className="p-0">
                       {r.answer && !isAnswering ? (
-                        <div className="px-4 py-3 bg-accent/30 space-y-1.5">
-                          <div className="text-xs uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
+                        <Div className="px-4 py-3 bg-accent/30 space-y-1.5">
+                          <Div className="text-xs uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
                             <MessageSquareQuote className="h-3.5 w-3.5" />
                             {t("recap.saveAnswer")}
-                          </div>
-                          <div className="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
+                          </Div>
+                          <Div className="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
                             {r.answer}
-                          </div>
+                          </Div>
                           {r.answeredAt && (
-                            <div className="text-xs text-muted-foreground tabular-nums pt-0.5">
+                            <Div className="text-xs text-muted-foreground tabular-nums pt-0.5">
                               {formatDate(new Date(r.answeredAt), lang, "medium")}
-                            </div>
+                            </Div>
                           )}
-                        </div>
+                        </Div>
                       ) : isAnswering ? (
-                        <div className="px-4 py-3 bg-accent/30 space-y-2">
+                        <Div className="px-4 py-3 bg-accent/30 space-y-2">
                           <Textarea
                             aria-label={t("recap.editAnswer")}
                             rows={4}
@@ -153,7 +155,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                             className="resize-none text-sm bg-background"
                             autoFocus
                           />
-                          <div className="flex gap-2">
+                          <Div className="flex gap-2">
                             <Button
                               variant="outline"
                               onClick={() => setAnswers((a) => { const c = { ...a }; delete c[r.id!]; return c; })}
@@ -168,31 +170,31 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                             >
                               {t("recap.saveAnswer")}
                             </Button>
-                          </div>
-                        </div>
+                          </Div>
+                        </Div>
                       ) : null}
 
                       {/* Action bar */}
-                      <div className="flex items-stretch border-t border-border/50 divide-x divide-border/50">
+                      <Div className="flex items-stretch border-t border-border/50 divide-x divide-border/50">
                         {!isAnswering && (
-                          <button
+                          <HtmlButton
                             disabled={pending}
                             onClick={() => setAnswers((a) => ({ ...a, [r.id!]: r.answer ?? "" }))}
                             className="flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-primary hover:bg-primary/10 active:bg-primary/15"
                           >
                             <MessageSquareQuote className="h-3.5 w-3.5" />
                             {r.answer ? t("recap.editAnswer") : t("recap.recordAnswer")}
-                          </button>
+                          </HtmlButton>
                         )}
-                        <button
+                        <HtmlButton
                           disabled={pending}
                           onClick={() => r.id !== undefined && setDeleteId(r.id)}
                           className="flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                         >
                           <X className="h-3.5 w-3.5" />
                           {t("common.delete")}
-                        </button>
-                      </div>
+                        </HtmlButton>
+                      </Div>
                     </AccordionContent>
                   </AccordionItem>
                 );
@@ -200,7 +202,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
             </Accordion>
           )}
       <ConfirmDialog open={deleteId !== null} onOpenChange={(open) => { if (!open) setDeleteId(null); }} title={t("help.deleteQuestion")} description={t("help.deleteQuestionDesc")} onConfirm={() => helpRequestsService.remove(deleteId!)} />
-    </div>
+    </Div>
   );
 }
 
@@ -210,16 +212,16 @@ export function ItemHelpSheet({ open, onOpenChange, itemId, itemTitle, segmentId
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="h-[85vh] max-h-[85dvh] rounded-t-lg bg-background p-0 flex flex-col"
+        className="h-[85vh] max-h-[85vh] rounded-t-lg bg-background p-0 flex flex-col"
       >
         <SheetHeader className="px-6 pt-6 text-left">
           <SheetTitle className="font-serif text-2xl">{t("recap.title")}</SheetTitle>
           <SheetDescription>{itemTitle}</SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] mt-4">
+        <Div className="flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] mt-4">
           {open && <ItemQuestions itemId={itemId} segmentId={segmentId} />}
-        </div>
+        </Div>
       </SheetContent>
     </Sheet>
   );

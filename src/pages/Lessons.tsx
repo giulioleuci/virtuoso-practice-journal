@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
-import { ChevronRight, MessageCircleQuestion, Plus, ClipboardList } from "lucide-react";
+import { Link, Route, Routes } from "@/ui/router";
+import { ChevronRight, MessageCircleQuestion, Plus, ClipboardList } from "@/ui/icons";
 import { useAssignedTasks, useAssignments, useOpenHelpRequestCount } from "@/presentation/hooks/useEntities";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
@@ -13,6 +13,7 @@ import { RecurrenceSheet } from "@/components/lessons/RecurrenceSheet";
 import { UpcomingLessons } from "@/components/lessons/UpcomingLessons";
 import { RecordedLessons } from "@/components/lessons/RecordedLessons";
 import { TeachersList } from "@/components/lessons/TeachersList";
+import { Div, Span } from "@/ui/html";
 
 /** Lessons area: upcoming, recorded and teachers are subpages under one header. */
 export default function Lessons() {
@@ -29,13 +30,13 @@ export default function Lessons() {
   const openRecap = (subjectId?: number) => { setRecapSubjectId(subjectId); setRecapOpen(true); };
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("nav.lessons")}
         actions={<>
           <Button variant="outline" onClick={() => openRecap()}>
             <MessageCircleQuestion /> {t("lessons.recap")}
-            {openHelpCount ? <span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openHelpCount}</span> : null}
+            {openHelpCount ? <Span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openHelpCount}</Span> : null}
           </Button>
           <Button variant="outline" onClick={() => openRec()}><Plus /> {t("lessons.addRecurrence")}</Button>
         </>}
@@ -44,7 +45,7 @@ export default function Lessons() {
       {pending > 0 && (
         <Link to="/lessons/assignments" className="mb-5 flex items-center gap-3 border-y border-primary/30 py-3 text-sm font-medium text-primary hover:bg-primary/5">
           <ClipboardList className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 wrap-break-word">{t("lessons.assignments", { count: pending })}</span>
+          <Span className="min-w-0 flex-1 wrap-break-word">{t("lessons.assignments", { count: pending })}</Span>
           <ChevronRight className="h-4 w-4 shrink-0" />
         </Link>
       )}
@@ -60,6 +61,6 @@ export default function Lessons() {
       <RecurrenceSheet open={recOpen} onOpenChange={(o) => { setRecOpen(o); if (!o) setEditingRec(null); }} recurrence={editingRec} />
 
       {recapOpen && <TeacherRecapSheet open onOpenChange={setRecapOpen} subjectId={recapSubjectId} />}
-    </div>
+    </Div>
   );
 }

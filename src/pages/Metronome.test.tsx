@@ -40,7 +40,7 @@ it("taps with T unless typing", () => {
 });
 it("starts from the default every visit", () => {
   const first = show();
-  fireEvent.keyDown(screen.getByRole("button", { name: new RegExp(`^${t("practice.beatsPerBar")}`) }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("practice.beatsPerBar")}`) }));
   fireEvent.click(screen.getByRole("menuitemradio", { name: "3" }));
   fireEvent.click(screen.getByRole("button", { name: "Beat 2: Weak" }));
   first.unmount();

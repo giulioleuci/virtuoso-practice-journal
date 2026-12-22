@@ -8,7 +8,7 @@ import { formatDate, today } from "@/lib/date";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
-import { Check, MoreVertical, Pencil, Plus, RefreshCw, SearchX, Trash2 } from "lucide-react";
+import { Check, MoreVertical, Pencil, Plus, RefreshCw, SearchX, Trash2 } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -22,8 +22,8 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { SubjectDot } from "@/components/shared/SubjectDot";
 import { WeekdayDots } from "@/components/shared/WeekdayDots";
 import { TaskCalendarView } from "@/components/diary/TaskCalendarView";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
+import { Link, useNavigate, useSearchParams } from "@/ui/router";
+import { toast } from "@/ui/toast";
 import { ListSkeleton } from "@/components/shared/Loading";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -33,6 +33,7 @@ import { firstTempo, seriesRootId } from "@/domain/logic/plan";
 import { filterPlan } from "@/lib/domain/listFilters";
 import { routineDays } from "@/lib/domain/studyRoutineGenerator";
 import { usePagination } from "@/hooks/usePagination";
+import { Div, Button as HtmlButton, Ul, Li, H2, Span, P } from "@/ui/html";
 
 const PAGE_SIZE = 8;
 type Tab = "tasks" | "series" | "routines" | "calendar";
@@ -141,7 +142,7 @@ export default function Tasks() {
   const setTab = (next: Tab) => { setParams(next === "tasks" ? {} : { tab: next }, { replace: true }); setPage(0); };
 
   return (
-    <div className="pb-24">
+    <Div className="pb-24">
       <PageHeader
         title={t("nav.plan")}
         actions={<>
@@ -160,9 +161,9 @@ export default function Tasks() {
         </>}
       />
 
-      <div role="tablist" className={underlineTabList}>
+      <Div role="tablist" className={underlineTabList}>
         {TABS.map((id) => (
-          <button
+          <HtmlButton
             key={id}
             role="tab"
             aria-selected={tab === id}
@@ -170,9 +171,9 @@ export default function Tasks() {
             className={underlineTab}
           >
             {t(`plan.tab.${id}`)}
-          </button>
+          </HtmlButton>
         ))}
-      </div>
+      </Div>
 
       {tab === "calendar" ? (
         tasks !== undefined && <TaskCalendarView subjects={subjects ?? []} />
@@ -184,20 +185,20 @@ export default function Tasks() {
             cta={{ label: t("plan.createRoutine"), onClick: () => navigate("/tasks/routines/new") }}
           />
         ) : (
-          <ul className="divide-y divide-border border-t border-border">
+          <Ul className="divide-y divide-border border-t border-border">
             {routines.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 py-3 min-[700px]:py-4">
-                <div className="min-w-0 flex-1">
-                  <h2 className="wrap-break-word text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</h2>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
+              <Li key={r.id} className="flex items-center gap-3 py-3 min-[700px]:py-4">
+                <Div className="min-w-0 flex-1">
+                  <H2 className="wrap-break-word text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</H2>
+                  <Div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
                     <SubjectDot subject={subjectOf(r.subjectId)} />
-                    <span>{r.groups.length} {t("studyRoutine.groupsLabel", { count: r.groups.length })}</span>
+                    <Span>{r.groups.length} {t("studyRoutine.groupsLabel", { count: r.groups.length })}</Span>
                     <WeekdayDots days={routineDays(r.matrix)} lang={lang} />
-                  </div>
-                </div>
+                  </Div>
+                </Div>
                 <Button size="sm" variant="outline" onClick={() => handleRegenerate(r)} disabled={regeneratingId === r.id}>
                   <RefreshCw className={regeneratingId === r.id ? "animate-spin" : ""} />
-                  <span className="max-[699px]:sr-only">{t("studyRoutine.regenerate")}</span>
+                  <Span className="max-[699px]:sr-only">{t("studyRoutine.regenerate")}</Span>
                 </Button>
                 <Button size="icon" variant="ghost" className="h-11 w-11" aria-label={`${t("common.edit")} ${r.name ?? ""}`} onClick={() => navigate(`/tasks/routines/edit/${r.id}`)}><Pencil /></Button>
                 <DropdownMenu>
@@ -207,9 +208,9 @@ export default function Tasks() {
                     <DropdownMenuItem className="min-h-11 text-destructive focus:text-destructive" onSelect={() => setDelRoutineId(r.id)}>{t("common.delete")}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </li>
+              </Li>
             ))}
-          </ul>
+          </Ul>
         )
       ) : (
         <>
@@ -233,25 +234,25 @@ export default function Tasks() {
           ) : pageItems.length === 0 ? (
             <EmptyState icon={SearchX} title={t("plan.noMatch")} hint={t("plan.noMatchHint")} />
           ) : (
-            <ul className="divide-y divide-border border-t border-border">
+            <Ul className="divide-y divide-border border-t border-border">
               {pageItems.map((task) => (
-                <li key={task.id} className="flex items-center gap-1 py-3 min-[700px]:py-3.5">
-                  <div className="mr-2 min-w-0 flex-1">
-                    <p className={`wrap-break-word text-base font-medium leading-snug ${task.done ? "text-muted-foreground line-through" : ""}`}>{task.title}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+                <Li key={task.id} className="flex items-center gap-1 py-3 min-[700px]:py-3.5">
+                  <Div className="mr-2 min-w-0 flex-1">
+                    <P className={`wrap-break-word text-base font-medium leading-snug ${task.done ? "text-muted-foreground line-through" : ""}`}>{task.title}</P>
+                    <Div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                       <SubjectDot subject={subjectOf(task.subjectId)} />
-                      {task.done && <span className="inline-flex items-center gap-1 text-primary"><Check className="h-3.5 w-3.5" />{t("plan.done")}</span>}
-                      <span>{task.recurrence ? t("tasks.fromDate", { date: formatDate(task.date, lang) }) : formatDate(task.date, lang, "medium")}</span>
+                      {task.done && <Span className="inline-flex items-center gap-1 text-primary"><Check className="h-3.5 w-3.5" />{t("plan.done")}</Span>}
+                      <Span>{task.recurrence ? t("tasks.fromDate", { date: formatDate(task.date, lang) }) : formatDate(task.date, lang, "medium")}</Span>
                       {task.recurrence?.kind === "weekdays" && <WeekdayDots days={task.recurrence.days ?? []} lang={lang} />}
-                      {task.recurrence && summarizeRecurrence(task.recurrence, t, lang) && <span>{summarizeRecurrence(task.recurrence, t, lang)}</span>}
-                      {firstTempo(task.plan) && <span>{NOTE_GLYPH[firstTempo(task.plan)!.noteVal ?? "quarter"]} = {firstTempo(task.plan)!.bpm}</span>}
-                    </div>
-                  </div>
+                      {task.recurrence && summarizeRecurrence(task.recurrence, t, lang) && <Span>{summarizeRecurrence(task.recurrence, t, lang)}</Span>}
+                      {firstTempo(task.plan) && <Span>{NOTE_GLYPH[firstTempo(task.plan)!.noteVal ?? "quarter"]} = {firstTempo(task.plan)!.bpm}</Span>}
+                    </Div>
+                  </Div>
                   <Button asChild size="icon" variant="ghost" className="h-11 w-11"><Link to={`/tasks/edit/${task.id}`} aria-label={t("plan.editTask", { title: task.title })}><Pencil /></Link></Button>
                   <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={t("plan.deleteTask", { title: task.title })} onClick={() => askDelete(task)}><Trash2 /></Button>
-                </li>
+                </Li>
               ))}
-            </ul>
+            </Ul>
           )}
 
           <Pager page={page} totalPages={totalPages} onChange={setPage} />
@@ -270,22 +271,22 @@ export default function Tasks() {
         onOpenChange={(o) => { if (!o) setDelId(null); }}
         title={t("dialog.deleteTask")}
         description={delTarget?.recurrence || delTarget?.recurrenceTaskId ? (
-          <span className="block space-y-2">
-            <span>{t("tasks.partOfSeries")}</span>
-            <span className="flex gap-2 mt-2">
+          <Span className="block space-y-2">
+            <Span>{t("tasks.partOfSeries")}</Span>
+            <Span className="flex gap-2 mt-2">
               {(["one", "series"] as const).map((mode) => (
-                <button
+                <HtmlButton
                   key={mode}
                   onClick={() => setDelMode(mode)}
                   aria-pressed={delMode === mode}
                   className={`min-h-11 text-xs px-3 py-1 rounded-full border ${delMode === mode ? "bg-primary text-primary-foreground border-primary" : "border-border"}`}
-                >{t(mode === "one" ? "tasks.justThisOne" : "tasks.entireSeries")}</button>
+                >{t(mode === "one" ? "tasks.justThisOne" : "tasks.entireSeries")}</HtmlButton>
               ))}
-            </span>
-          </span>
+            </Span>
+          </Span>
         ) : t("tasks.cannotBeUndone")}
         onConfirm={confirmDelete}
       />
-    </div>
+    </Div>
   );
 }
