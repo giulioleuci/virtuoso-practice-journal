@@ -39,6 +39,6 @@ export const application = {
     export: new ExportBackupUseCase(backupRepository, backupFiles),
     csv: exportCsv,
     import: new ImportBackupUseCase(backupRepository, backupFiles, deviceAudio),
-    wipe: async () => { await backupRepository.wipeAll(); await deviceAudio.wipe(); clearSessionDrafts(); clearLiveLesson(); },
+    wipe: async () => { await backupRepository.wipeAll(); await deviceAudio.wipe(); backupFiles.wipe(); clearSessionDrafts(); clearLiveLesson(); },
   },
 };
