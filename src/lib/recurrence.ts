@@ -112,3 +112,7 @@ export function slotForDate(rec: LessonRecurrence, dateKey: string): LessonSched
   }
   return undefined;
 }
+
+/** Lessons falling on a date, each with its slot. */
+export const lessonsOn = (recurrences: LessonRecurrence[], dateKey: string): { rec: LessonRecurrence; slot: LessonScheduleSlot }[] =>
+  recurrences.flatMap((rec) => { const slot = slotForDate(rec, dateKey); return slot ? [{ rec, slot }] : []; });

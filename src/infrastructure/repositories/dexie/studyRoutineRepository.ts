@@ -255,6 +255,13 @@ export const studyRoutineRepository = {
   regenerateFromDate(routine: StudyRoutine, fromDate: string, options?: RegenerateOptions) {
     return serialized(routine.id, () => regenerate(routine, fromDate, options));
   },
+  /** Re-plans an adaptive routine from `fromDate` once a session was logged; false when it has nothing to adapt. */
+  async adapt(id: number, fromDate: string): Promise<boolean> {
+    const routine = await db.studyRoutines.get(id);
+    if (!routine || routineAdaptivity(routine) === "uniform") return false;
+    await studyRoutineRepository.regenerateFromDate(routine, fromDate);
+    return true;
+  },
   /** Tops every live routine up to the rolling window; returns tasks added. */
   async extend(todayKey: string) {
     let added = 0;

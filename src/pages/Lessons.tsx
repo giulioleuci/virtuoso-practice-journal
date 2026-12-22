@@ -1,12 +1,12 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import { ChevronRight, MessageCircleQuestion, Plus, ClipboardList } from "lucide-react";
-import { useActiveTasks, useAssignments, useOpenHelpRequestCount } from "@/presentation/hooks/useEntities";
+import { useAssignedTasks, useAssignments, useOpenHelpRequestCount } from "@/presentation/hooks/useEntities";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { TeacherRecapSheet } from "@/components/lessons/TeacherRecapSheet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionTabs } from "@/components/shared/ProgressTabs";
 import { RecurrenceSheet } from "@/components/lessons/RecurrenceSheet";
@@ -14,12 +14,10 @@ import { UpcomingLessons } from "@/components/lessons/UpcomingLessons";
 import { RecordedLessons } from "@/components/lessons/RecordedLessons";
 import { TeachersList } from "@/components/lessons/TeachersList";
 
-const TeacherRecapSheet = lazy(() => import("@/components/lessons/TeacherRecapSheet").then(module => ({ default: module.TeacherRecapSheet })));
-
 /** Lessons area: upcoming, recorded and teachers are subpages under one header. */
 export default function Lessons() {
   const { t } = useI18n();
-  const pending = assignmentsToPlan(useAssignments(), useActiveTasks()).length;
+  const pending = assignmentsToPlan(useAssignments(), useAssignedTasks()).length;
   const openHelpCount = useOpenHelpRequestCount();
 
   const [recOpen, setRecOpen] = useState(false);
@@ -61,9 +59,7 @@ export default function Lessons() {
 
       <RecurrenceSheet open={recOpen} onOpenChange={(o) => { setRecOpen(o); if (!o) setEditingRec(null); }} recurrence={editingRec} />
 
-      {recapOpen && <Suspense fallback={<ResponsiveSheet open onOpenChange={setRecapOpen} title={t("recap.title")} description={t("recap.subtitle")}><p role="status" className="text-sm text-muted-foreground">{t("common.loading")}</p></ResponsiveSheet>}>
-        <TeacherRecapSheet open onOpenChange={setRecapOpen} subjectId={recapSubjectId} />
-      </Suspense>}
+      {recapOpen && <TeacherRecapSheet open onOpenChange={setRecapOpen} subjectId={recapSubjectId} />}
     </div>
   );
 }

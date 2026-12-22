@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { weeklyProgress } from "./progress";
+import type { Session } from "../entities/session";
+import type { Task } from "../entities/task";
+import { taskProgress, weeklyProgress } from "./progress";
 
 const entry = { layers: [], techniques: [],noteVal: "quarter" as const };
 const tasks = [{ id: 1, subjectId: 10, plan: [{ ...entry, bpm: 100 }] }, { id: 2, subjectId: 20 }];
@@ -44,4 +46,17 @@ it("compares reached and historical planned figures exactly, without inventing m
     { ...entry,bpm: 400,noteVal: undefined,targetBpm: 1,targetNoteVal: "quarter" as const },
   ] }];
   expect(weeklyProgress(sessions,[],1,1,"2026-10-22")[0]).toMatchObject({ bpm: 50,goalRate: 50 });
+});
+
+it("measures a task by the latest result of each planned section, against the section's goal before the material's", () => {
+  const mark = (segmentId: number, bpm: number, confidence?: number) => ({ ...entry, segmentId, bpm, confidence });
+  const history = [
+    { id: 1, itemId: 5, date: "2026-10-05", createdAt: 1, marks: [mark(7, 30, 1), mark(8, 60, 4), mark(9, 10, 1)] },
+    { id: 2, itemId: 5, date: "2026-10-06", createdAt: 2, marks: [mark(7, 40, 2)] },
+    { id: 3, itemId: 6, date: "2026-10-07", createdAt: 3, marks: [mark(7, 200, 5)] },
+  ] as Session[];
+  const task = { id: 1, itemId: 5, subjectId: 1, plan: [{ ...entry, segmentId: 7, with: [8] }] } as unknown as Task;
+  const items = [{ id: 5, targetBpm: 120, noteVal: "quarter" }] as never, segments = [{ id: 7, targetBpm: 80, noteVal: "quarter" }, { id: 8 }] as never;
+  expect(taskProgress(task, history, items, segments)).toEqual({ attained: 0.5, confidence: 3, relaxation: undefined });
+  expect(taskProgress({ ...task, itemId: undefined }, history, items, segments)).toEqual({});
 });

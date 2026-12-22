@@ -1,11 +1,9 @@
-import { useMemo } from "react";
 import { Copy, Link2, Unlink } from "lucide-react";
 import type { Subject, SegmentEntry } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
-import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { useTechniques } from "@/presentation/hooks/useEntities";
+import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { Button } from "@/components/ui/button";
 import { BpmCoupler } from "@/components/library/BpmCoupler";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
@@ -21,9 +19,7 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
   order?: SubtaskOrder; onOrderChange?: (order: SubtaskOrder) => void; onReorder?: (plan: SegmentEntry[]) => void;
 }) {
   const { t, lang } = useI18n();
-  const techniques = useTechniques();
-  const layerOptions = useMemo(() => getSubjectLayers(subject).map((l) => ({ value: l, label: getSubjectLayerLabel(subject, l, t) })), [subject, t]);
-  const techniqueOptions = useMemo(() => (techniques ?? []).filter((x) => x.subjectId === subject?.id).map((x) => ({ value: x.id, label: x.name })), [techniques, subject?.id]);
+  const { layerOptions, techniqueOptions } = useSubjectOptions(subject);
   const ordered = orderSubtasks(plan, order, sections, lang);
   const patch = (entry: SegmentEntry, p: Partial<SegmentEntry>) => onChange(plan.map(e => e === entry ? { ...e, ...p } : e));
   const join = (a: SegmentEntry, b: SegmentEntry) => onChange(plan.flatMap(e => e === a ? [mergeEntries(a, b)] : e === b ? [] : [e]));

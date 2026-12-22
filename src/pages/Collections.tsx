@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/domain/listFilters";
 import { useMemo, useState, useEffect } from "react";
 import { useCollectionLinks, useCollections } from "@/presentation/hooks/useEntities";
 import { Link, useSearchParams } from "react-router-dom";
@@ -63,7 +64,7 @@ export default function Collections() {
   };
 
   const sorted = collections.filter(c => (composer === "all" || c.composer === composer) &&
-    (!search.trim() || `${c.name} ${c.composer ?? ""} ${c.catalog ?? ""} ${c.edition ?? ""}`.toLowerCase().includes(search.trim().toLowerCase())))
+    matchesSearch(search, c.name, c.composer, c.catalog, c.edition))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const pager = usePagination(sorted, 5);

@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import type { LibraryItem } from "@/domain/entities/library";
 import type { Session } from "@/domain/entities/session";
 import { pieceEvidence } from "@/domain/logic/readiness";
-import { useLibrary, useSegments, useSessions } from "./useEntities";
+import { useLibrary, useSegments } from "./useEntities";
+import { usePresentationRead } from "./usePresentationQuery";
 
-/** Readiness lookups for library items: sessions and segments per item, and the readiness breakdown. */
-export function useReadiness() {
+/** Readiness lookups for the library items `itemIds`: sessions and segments per item, and the readiness breakdown. */
+export function useReadiness(itemIds: number[] = []) {
   const library = useLibrary();
-  const sessions = useSessions();
+  const sessions = usePresentationRead("sessions.items", [itemIds]);
   const segments = useSegments();
 
   return useMemo(() => {

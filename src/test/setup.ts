@@ -5,9 +5,9 @@ import { afterEach, vi } from "vitest";
 
 configure({ asyncUtilTimeout: 3000 });
 
-// Live-read results are cached per page visit; no test may see another test's data.
+// Live-read results are cached per page visit, some across restarts; no test may see another test's data.
 // Imported lazily so each test file still chooses its own IndexedDB before Dexie loads.
-afterEach(async () => { (await vi.importActual<{ presentationCache: typeof presentationCache }>("@/presentation/hooks/usePresentationQuery")).presentationCache.clear(); });
+afterEach(async () => { (await vi.importActual<{ presentationCache: typeof presentationCache }>("@/presentation/hooks/usePresentationQuery")).presentationCache.clear(); globalThis.localStorage?.clear(); });
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,

@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import type { Lang } from "@/domain/entities/common";
 import type { Profile } from "@/domain/entities/profile";
-import { planAlerts } from "@/lib/domain/taskAlerts";
+import { shiftDay, today } from "@/lib/date";
+import { ALERT_AHEAD_DAYS, ALERT_LOOKBACK_DAYS, planAlerts } from "@/lib/domain/taskAlerts";
 import { translate } from "@/lib/i18n";
 import { scheduleAlerts } from "@/lib/platform";
-import { useAllTasks, useSessions } from "@/presentation/hooks/useEntities";
+import { useSessionDays, useTasksInRange } from "@/presentation/hooks/useEntities";
 
 /**
  * Keeps the recurring-task and missed-practice notifications in sync with the data, app-wide.
@@ -12,8 +13,9 @@ import { useAllTasks, useSessions } from "@/presentation/hooks/useEntities";
  * a practised day therefore cancels its pending alert. No-op on the web (scheduleAlerts returns early).
  */
 export function useAlertSchedule(profile: Profile, lang: Lang): void {
-  const tasks = useAllTasks();
-  const sessions = useSessions();
+  const from = shiftDay(today(), -ALERT_LOOKBACK_DAYS);
+  const tasks = useTasksInRange(from, shiftDay(today(), ALERT_AHEAD_DAYS));
+  const sessions = useSessionDays(from);
   const days = profile.recurringAlertDays?.join(",");
   useEffect(() => {
     if (!tasks || !sessions) return;

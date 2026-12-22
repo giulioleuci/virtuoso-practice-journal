@@ -1,4 +1,4 @@
-import { BPM_MAX, BPM_MIN } from "../constants/noteValues";
+import { clampBpm } from "./tempo";
 
 /** Taps further apart than this start a new measurement. */
 const RESET_MS = 2000;
@@ -10,5 +10,5 @@ export function tap(taps: readonly number[], now: number): { taps: number[]; bpm
   const next = last === undefined || now - last > RESET_MS ? [now] : [...taps, now].slice(-KEEP);
   if (next.length < 2) return { taps: next };
   const mean = (now - next[0]) / (next.length - 1);
-  return { taps: next, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(60000 / mean))) };
+  return { taps: next, bpm: clampBpm(Math.round(60000 / mean)) };
 }

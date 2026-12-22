@@ -1,8 +1,10 @@
-import { compareTempos, convertTempo } from "./tempo";
+import { compareTempos, convertTempo, goalOf } from "./tempo";
 import { RATING_KEYS, type SegmentEntry, type SegmentMark, type Tempo } from "../entities/common";
+import type { LibraryItem, Segment } from "../entities/library";
 import type { Session } from "../entities/session";
-import { covers, entryFor } from "./plan";
-import { meanRating } from "./sessionMetrics";
+import type { Task } from "../entities/task";
+import { covers, entryFor, latestMarks, members } from "./plan";
+import { meanConfidence, meanRating, tempoAttainment } from "./sessionMetrics";
 
 export interface ProgressWeek {
   weekKey: string;
@@ -111,4 +113,22 @@ export function weeklyProgress(
       goalRate: a.tracked ? Math.round((a.hit / a.tracked) * 100) : null,
     };
   });
+}
+
+/** Where a task stands: mean tempo reached against its goals (1 = there) and mean ratings, each absent without results. */
+export interface TaskProgress { attained?: number; confidence?: number; relaxation?: number }
+
+/** Latest result per subtask over the whole history of the task's material (or of the task itself, if free-form), measured against the
+ *  section's goal tempo, else the material's, else the target saved with the result. */
+export function taskProgress(task: Task, sessions: Session[], items: LibraryItem[], segments: Segment[]): TaskProgress {
+  const history = sessions.filter((s) => (task.itemId !== undefined ? s.itemId === task.itemId : s.taskId === task.id));
+  // A whole-piece entry covers every section; a group covers each of its members.
+  const inPlan = (m: SegmentMark) => !task.plan.length || task.plan.some((e) => !members(e).length || members(m).some((id) => covers(e, id)));
+  const latest = (has?: (m: SegmentMark) => boolean) => [...latestMarks(history, has).values()].filter(inPlan);
+  const item = items.find((i) => i.id === task.itemId);
+  return {
+    attained: tempoAttainment(latest(), (m) => goalOf(segments.find((x) => x.id === m.segmentId)) ?? goalOf(item)),
+    confidence: meanConfidence(latest((m) => m.confidence !== undefined)),
+    relaxation: meanRating(latest((m) => m.relaxation !== undefined), "relaxation"),
+  };
 }

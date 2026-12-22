@@ -6,7 +6,7 @@ import type { ReadOperation, ReadParameters, ReadResult } from "@/lib/applicatio
 export const presentationCache = new Map<string, unknown>();
 
 /** Reads whose last result survives a restart (small, plain JSON): the first paint shows it, the live read then replaces it. One entry per read, so storage stays bounded. */
-const PERSISTED = new Set<string>(["tasks.skipAlerts"]);
+const PERSISTED = new Set<string>(["profile.current", "subjects.active", "tasks.diaryDate", "tasks.progress", "tasks.skipAlerts"]);
 const storageKey = (operation: string) => `read:${operation}`;
 function lastKnown(operation: string, cacheKey: string): unknown {
   if (presentationCache.has(cacheKey)) return presentationCache.get(cacheKey);

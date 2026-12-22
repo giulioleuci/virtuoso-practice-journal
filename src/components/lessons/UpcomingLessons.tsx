@@ -3,8 +3,9 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { NotebookPen } from "lucide-react";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
-import { upcomingLessonDates, slotForDate } from "@/lib/recurrence";
-import { dayKey, formatDate } from "@/lib/date";
+import { lessonAgenda } from "@/lib/domain/lessonSchedule";
+import { slotForDate } from "@/lib/recurrence";
+import { formatDate, today } from "@/lib/date";
 import { liveLessonPath } from "@/lib/liveLesson";
 import { useI18n } from "@/lib/i18n";
 import { usePagination } from "@/hooks/usePagination";
@@ -23,15 +24,7 @@ export function UpcomingLessons({ onAddTeacher, onQuestions }: { onAddTeacher: (
   const navigate = useNavigate();
   const { recurrences, subjectMap, empty } = useTeacherSchedule(onAddTeacher);
 
-  const { next, later } = useMemo(() => {
-    const todayKey = dayKey(new Date());
-    const all: { rec: LessonRecurrence; date: string; isToday: boolean }[] = [];
-    for (const rec of recurrences ?? []) for (const date of upcomingLessonDates(rec, 3)) all.push({ rec, date, isToday: date === todayKey });
-    all.sort((a, b) => a.date.localeCompare(b.date) || (slotForDate(a.rec, a.date)?.startTime ?? "").localeCompare(slotForDate(b.rec, b.date)?.startTime ?? ""));
-    const seen = new Set<number | undefined>();
-    const next = all.filter(({ rec }) => !seen.has(rec.id) && seen.add(rec.id));
-    return { next, later: all.filter((u) => !next.includes(u)) };
-  }, [recurrences]);
+  const { next, later } = useMemo(() => lessonAgenda(recurrences ?? []), [recurrences]);
   const pager = usePagination(later, PAGE_SIZE);
 
   if (empty) return empty;
@@ -50,16 +43,16 @@ export function UpcomingLessons({ onAddTeacher, onQuestions }: { onAddTeacher: (
         <section>
           <SectionHeader title={t("lessons.later")} />
           <ul className="divide-y divide-border border-t border-border">
-            {pager.pageItems.map(({ rec, date, isToday }) => {
+            {pager.pageItems.map(({ rec, date }) => {
               const slot = slotForDate(rec, date);
               return (
                 <li key={`${rec.id}-${date}`} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
                   <SubjectDot subject={subjectMap.get(rec.subjectId)} />
                   <div className="min-w-0 flex-1 wrap-anywhere">
                     <div className="wrap-break-word text-sm font-medium">{rec.teacher} · {subjectMap.get(rec.subjectId)?.name ?? "—"}</div>
-                    <div className="text-xs text-muted-foreground tabular-nums">{isToday ? t("common.today") : formatDate(date, lang)}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}</div>
+                    <div className="text-xs text-muted-foreground tabular-nums">{date === today() ? t("common.today") : formatDate(date, lang)}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}</div>
                   </div>
-                  <Button size="sm" className="min-h-11" variant={isToday ? "default" : "outline"} onClick={() => log(rec, date)}><NotebookPen />{t("lessons.log")}</Button>
+                  <Button size="sm" className="min-h-11" variant={date === today() ? "default" : "outline"} onClick={() => log(rec, date)}><NotebookPen />{t("lessons.log")}</Button>
                 </li>
               );
             })}

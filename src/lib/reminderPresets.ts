@@ -8,6 +8,7 @@
  * can be appended as a localized suffix.
  */
 import { db } from "@/infrastructure/dexie/db";
+import { presentationReads } from "@/infrastructure/dexie/presentationReads";
 import type { Lang } from "@/domain/entities/common";
 import { translate } from "./i18n";
 import { computeStreakFromSessions } from "./domain/streak";
@@ -46,7 +47,7 @@ async function gatherReminderContext(): Promise<ReminderContext> {
   const today = todayISO();
   const [tasks, sessions] = await Promise.all([
     db.tasks.where("date").equals(today).toArray(),
-    db.sessions.toArray(),
+    presentationReads.read("sessions.days"),
   ]);
   const taskCount = tasks.filter((t) => !t.done && !t.deletedAt).length;
   const { streak } = computeStreakFromSessions(sessions);

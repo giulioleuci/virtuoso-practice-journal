@@ -37,3 +37,19 @@ it("counts a session under every section it marks and keeps a deleted material's
   fireEvent.mouseDown(screen.getByRole("tab", { name: t("history.groupItem") }), { button: 0 });
   expect(await screen.findByRole("button", { name: /Ballade/ })).toBeInTheDocument();
 });
+
+it("reads one page of days at a time and keeps the count of the whole history", async () => {
+  await db.sessions.clear();
+  const subjectId = (await db.subjects.toArray())[0].id!;
+  for (let day = 1; day <= 20; day++) await db.sessions.add({ subjectId, date: `2026-10-${String(day).padStart(2, "0")}`, marks: [], snapshot: { taskTitle: `Day ${day}`, subjectName: "Piano" }, createdAt: day } as never);
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={["/history"]}><History /></MemoryRouter></I18nContext.Provider>);
+  expect(await screen.findAllByRole("button", { name: /1 session/ })).toHaveLength(15);
+  fireEvent.click(screen.getByRole("button", { name: t("pager.next") }));
+  await vi.waitFor(() => expect(screen.getAllByRole("button", { name: /1 session/ })).toHaveLength(5));
+});
+
+it("shows no session when the chosen days hold none", async () => {
+  render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><MemoryRouter initialEntries={["/history?from=2020-01-01&to=2020-01-02"]}><History /></MemoryRouter></I18nContext.Provider>);
+  expect(await screen.findByText(t("history.noSessionsMatch"))).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /sessions/ })).not.toBeInTheDocument();
+});

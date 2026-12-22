@@ -1,5 +1,6 @@
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
-import { useTasksByItem } from "@/presentation/hooks/useEntities";
+import { useSessionsInRange } from "@/presentation/hooks/useEntities";
+import { shiftDay, today as todayKey } from "@/lib/date";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useMemo } from "react";
 import { convertTempo } from "@/domain/logic/tempo";
@@ -14,14 +15,16 @@ const weeks = 8;
  */
 export function BpmSparkline({ itemId }: { itemId: number }) {
   const { t } = useI18n();
-  const tasks = useTasksByItem(itemId);
-  const sessions = usePresentationRead("sessions.segmentHistory", [itemId]);
+  const taskCount = usePresentationRead("tasks.itemCount", [itemId]);
+  // One read of the weeks drawn, shared by every card of the list.
+  const sessions = useSessionsInRange(shiftDay(todayKey(), -weeks * 7));
 
   const { points, max, min } = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const buckets: (number | null)[] = Array(weeks).fill(null);
     for (const s of sessions ?? []) {
+      if (s.itemId !== itemId) continue;
       const mark = topMark(s.marks);
       const bpm = mark?.bpm !== undefined && mark.noteVal ? convertTempo({ bpm: mark.bpm,noteVal: mark.noteVal },"quarter") : undefined;
       if (!bpm) continue;
@@ -45,9 +48,9 @@ export function BpmSparkline({ itemId }: { itemId: number }) {
       max: nonZero.length ? Math.max(...nonZero) : 0,
       min: nonZero.length ? Math.min(...nonZero) : 0,
     };
-  }, [sessions]);
+  }, [sessions, itemId]);
 
-  if (!tasks?.length || max === 0) return null;
+  if (!taskCount || max === 0) return null;
 
   const w = 80, h = 22;
   const range = Math.max(1, max - min);

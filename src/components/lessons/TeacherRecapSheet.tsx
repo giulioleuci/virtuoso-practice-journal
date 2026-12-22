@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useLibrary, useHelpRequests, useQuestionSections, useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
 import type { HelpRequest } from "@/domain/entities/helpRequest";
+import { questionsOn } from "@/domain/logic/assignments";
 import { helpRequestsService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
@@ -44,14 +45,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   useOnChange([open], () => { if (!open) { setAnsweringId(null); setAnswerDraft(""); } });
 
   const list = useMemo(() => {
-    const all = helpRequests ?? [];
-    const subjectOf = new Map((items ?? []).map((i) => [i.id, i.subjectId]));
-    const scoped =
-      subjectId === undefined
-        ? all
-        : all.filter((h) => h.itemId !== undefined && subjectOf.get(h.itemId) === subjectId);
-    const filtered = tab === "open" ? scoped.filter((h) => !h.resolved) : scoped.filter((h) => h.resolved);
-    return filtered.sort((a, b) => b.createdAt - a.createdAt);
+    const scoped = subjectId === undefined ? helpRequests ?? [] : questionsOn(subjectId, helpRequests ?? [], items ?? []);
+    return scoped.filter((h) => h.resolved === (tab === "answered")).sort((a, b) => b.createdAt - a.createdAt);
   }, [helpRequests, tab, items, subjectId]);
 
   const grouped = useMemo(() => {

@@ -2,9 +2,12 @@ import type { NoteVal, PracticeRepetition, SegmentEntry, SegmentMark } from "../
 import type { Session } from "../entities/session";
 import type { SubtaskOrder, Task } from "../entities/task";
 import type { Segment } from "../entities/library";
-import { isClean, slowest, tempoShortfall } from "./tempo";
+import { compareTempos, isClean, slowest, tempoShortfall } from "./tempo";
 
 export const emptyEntry = (segmentId?: number): SegmentEntry => ({ segmentId, layers: [], techniques: [] });
+
+/** The task holding the series `task` belongs to, itself included; undefined for a one-off. */
+export const seriesRootId = (task: Pick<Task, "id" | "recurrence" | "recurrenceTaskId">): number | undefined => task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined);
 
 export type EntryRef = Pick<SegmentEntry, "segmentId" | "with">;
 
@@ -145,6 +148,12 @@ export const tempoProposal = (plan: SegmentEntry[], marks: SegmentMark[]): (numb
     return m?.bpm !== undefined && isClean(m) && (m.bpm !== e.bpm || (m.noteVal ?? e.noteVal) !== e.noteVal) ? [e.segmentId] : [];
   });
 
+/** Of those, the real progress: a faster tempo than planned. A slower or unplanned one is left to the musician. */
+export const fasterThanPlan = (plan: SegmentEntry[], marks: SegmentMark[]): (number | undefined)[] => tempoProposal(plan, marks).filter((id) => {
+  const e = plan.find((x) => x.segmentId === id), m = e && entryFor(marks, e);
+  return !!e?.bpm && !!e.noteVal && !!m?.bpm && !!m.noteVal && compareTempos({ bpm: m.bpm, noteVal: m.noteVal }, { bpm: e.bpm, noteVal: e.noteVal }) > 0;
+});
+
 /** Current marks restarted from a previous result's tempo, layers and techniques; ratings are never copied. */
 export const restartFrom = (marks: SegmentMark[], previous: SegmentMark[]): SegmentMark[] =>
   marks.map((m) => {
@@ -255,6 +264,12 @@ export const recentRuns = <S extends { marks: SegmentMark[]; date: string; id?: 
 
 /** Study methods planned for a subtask on `methods`' behalf. */
 export interface MethodHint { segmentId?: number; with?: number[]; methods: string[] }
+
+/** Entries (or marks) with the hinted methods added to the subtasks they belong to. */
+export const withHintedMethods = <E extends EntryRef & { methods?: string[] }>(entries: E[], hints: MethodHint[]): E[] => entries.map((entry) => {
+  const hint = entryFor(hints, entry);
+  return hint ? { ...entry, methods: [...new Set([...entry.methods ?? [], ...hint.methods])] } : entry;
+});
 
 /** The methods added on the fly the last time `e` was studied (used, not planned that day) that its plan still lacks. `runs` newest first:
  *  a subtask merged since reads the runs of its sections. */

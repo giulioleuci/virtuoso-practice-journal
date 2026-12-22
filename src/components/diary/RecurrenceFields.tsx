@@ -11,7 +11,7 @@ import { WeekdayPicker } from "@/components/schedule/WeekdayPicker";
 import { weekdayName } from "@/components/schedule/weekday";
 import { expandTaskRecurrence } from "@/lib/recurrence";
 import { useI18n } from "@/lib/i18n";
-import { buildRecurrence, type RecurrenceState, type EndMode } from "./recurrence-state";
+import { buildRecurrence, type RecurrenceState, type EndMode } from "@/lib/domain/taskForm";
 
 interface Props {
   state: RecurrenceState;

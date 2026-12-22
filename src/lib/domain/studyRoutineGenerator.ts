@@ -146,6 +146,10 @@ function buildTask(
 }
 
 /** Resolve the adaptivity of a routine, accepting the legacy boolean flag. */
+/** Weekdays on which the routine draws something. */
+export const routineDays = (matrix: StudyRoutine["matrix"]): number[] =>
+  Object.keys(matrix).map(Number).filter((day) => Object.values(matrix[day]).some((count) => count > 0));
+
 export function routineAdaptivity(routine: Pick<StudyRoutine, "adaptivity" | "useSpacedRepetition">): StudyAdaptivity {
   if (routine.adaptivity) return routine.adaptivity;
   return routine.useSpacedRepetition ? "balanced" : "uniform";

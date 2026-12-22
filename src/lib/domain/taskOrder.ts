@@ -40,3 +40,14 @@ export function sortDiaryTasks(tasks: Task[], routines: StudyRoutine[], order: D
     return a.createdAt - b.createdAt || (a.id ?? 0) - (b.id ?? 0);
   });
 }
+
+/** The day's tasks in order, with neighbours of the same subject gathered under one heading. */
+export function diaryTaskGroups(tasks: Task[], routines: StudyRoutine[], order: DiaryTaskOrder, locale: string): { subjectId: number; items: Task[] }[] {
+  const groups: { subjectId: number; items: Task[] }[] = [];
+  for (const task of sortDiaryTasks(tasks, routines, order, locale)) {
+    const previous = groups.at(-1);
+    if (previous?.subjectId === task.subjectId) previous.items.push(task);
+    else groups.push({ subjectId: task.subjectId, items: [task] });
+  }
+  return groups;
+}

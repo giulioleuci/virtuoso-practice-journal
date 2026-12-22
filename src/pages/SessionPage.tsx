@@ -4,18 +4,19 @@ import { Link, useParams } from "react-router-dom";
 import { useGoBack } from "@/hooks/useGoBack";
 import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
+import { getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
-import { members, methodsPending } from "@/domain/logic/plan";
+import { loggedSections, notStudiedIds } from "@/domain/logic/loggedSession";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { formatDate } from "@/lib/date";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { flattenErrors, sessionInputSchema } from "@/lib/schemas";
+import { editedSessionErrors } from "@/lib/domain/formErrors";
 import { sessionsService } from "@/lib/services";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
-import { useSessions, useTechniques } from "@/presentation/hooks/useEntities";
+import { useTechniques } from "@/presentation/hooks/useEntities";
+import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,14 +34,11 @@ import { UpdateNextTaskPanel } from "@/components/diary/UpdateNextTaskPanel";
 /** One logged session: read-only summary with its historical snapshot, plus edit and delete. */
 export default function SessionPage() {
   const { id } = useParams();
-  const sessions = useSessions();
-  const session = sessions?.find((s) => s.id === Number(id));
-  if (sessions === undefined) return <div className="paper-skeleton h-40 w-full" />;
-  if (!session) return <EmptyStateNotFound />;
+  const found = usePresentationRead("sessions.one", [Number(id) || 0]);
+  if (found === undefined) return <div className="paper-skeleton h-40 w-full" />;
+  if (!found) return <EmptyStateNotFound />;
   // Only the newest session of a material may push its results into the next task: older ones would roll targets back.
-  const newer = sessions.some((o) => o.id !== session.id && (session.itemId !== undefined ? o.itemId === session.itemId : session.taskId !== undefined && o.taskId === session.taskId)
-    && (o.date > session.date || (o.date === session.date && o.createdAt > session.createdAt)));
-  return <SessionView key={session.id} session={session} latest={!newer} />;
+  return <SessionView key={found.session.id} {...found} />;
 }
 
 function EmptyStateNotFound() {
@@ -58,7 +56,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const recordings = usePresentationRead("recordings.session", [session.id]) ?? [];
   const sameContent = usePresentationRead("recordings.item", [session.itemId]) ?? [];
   const others = sameContent.filter((r) => r.sessionId !== session.id);
-  const isTheory = subject?.type === "theory";
+  const { isTheory, layerOptions, techniqueOptions, showTempo } = useSubjectOptions(subject, item);
 
   const [editing, setEditing] = useState(false);
   const [date, setDate] = useState(session.date);
@@ -67,32 +65,17 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const snap = session.snapshot;
-  const snapSections = (snap?.segments ?? []).map((s) => ({ id: Number(s.id), label: s.barStart === undefined ? s.label : `${s.label} · ${t("segments.bars", { start: s.barStart, end: s.barEnd! })}` }));
-  // A group practiced as one keeps one row, under its first section, named after all of them.
-  const grouped = new Set(session.marks.flatMap((m) => m.with ?? []));
-  const sections = snapSections.filter((s) => !grouped.has(s.id)).map((s) => {
-    const group = session.marks.find((m) => m.segmentId === s.id && m.with?.length);
-    return group ? { ...s, label: members(group).map((id) => snapSections.find((x) => x.id === id)?.label ?? "—").join(" + ") } : s;
-  });
-  const layerOptions = getSubjectLayers(subject).map(l => ({ value: l, label: getSubjectLayerLabel(subject, l, t) }));
-  const techniqueOptions = (techniques ?? []).filter((x) => x.subjectId === session.subjectId).map((x) => ({ value: x.id, label: x.name }));
+  const sections = loggedSections(session, (s) => s.barStart === undefined ? s.label : `${s.label} · ${t("segments.bars", { start: s.barStart, end: s.barEnd! })}`);
   const techName = (tid: number) => techniques?.find((x) => x.id === tid)?.name;
   const layerLabel = (l: string) => getSubjectLayerLabel(subject, l, t);
 
-  const errors = useMemo(() => {
-    const e = date ? [] : [t("session.dateRequired")];
-    if (!marks.length) e.push(t("rating.pickStudied"));
-    const unanswered = methodsPending(marks);
-    if (unanswered) e.push(t("methods.missingSummary", { count: unanswered }));
-    return [...e, ...flattenErrors(sessionInputSchema.safeParse({ notes, marks }))];
-  }, [date, notes, marks, t]);
+  const errors = useMemo(() => editedSessionErrors(date, notes, marks, t), [date, notes, marks, t]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (errors.length) return;
-    const studied = new Set(marks.map((m) => m.segmentId));
-    const notStudied = session.taskId === undefined ? [] : sections.map((s) => s.id).filter((id) => !studied.has(id));
-    await sessionsService.update(session.id, { date, notes: notes.trim() || undefined, marks, notStudied: notStudied.length ? notStudied : undefined });
+    const planned = session.taskId === undefined ? [] : sections.map((s) => s.id);
+    await sessionsService.update(session.id, { date, notes: notes.trim() || undefined, marks, notStudied: notStudiedIds(planned, marks) });
     toast.success(t("toast.sessionUpdated"));
     setEditing(false);
   };
@@ -131,7 +114,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
             <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
             <Input type="date" required aria-label={t("common.date")} value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <MarksEditor marks={marks} onChange={setMarks} sections={sections} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} />
+          <MarksEditor marks={marks} onChange={setMarks} sections={sections} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} />
           <div className="mt-6 space-y-2 border-t border-border pt-6">
             <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
             <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("session.notesPlaceholder")} />

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { useLastLoaded } from "@/hooks/useLastLoaded";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 
-import { weeklyProgress, type ProgressWeek } from "@/domain/logic/progress";
+import type { ProgressWeek } from "@/domain/logic/progress";
 import { useI18n } from "@/lib/i18n";
 import { ChartData } from "@/components/shared/ChartData";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -17,8 +18,7 @@ export interface ProgressFilterLabels { subject?: string; item?: string; segment
 
 export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string; to?: string; onFiltersChange?: (f: ProgressFilterLabels) => void }) {
   const { t, lang } = useI18n();
-  const sessions = usePresentationRead("sessions.all");
-  const tasks = usePresentationRead("tasks.all");
+  const firstDay = usePresentationRead("sessions.firstDay");
   const subjects = usePresentationRead("subjects.active");
   const [subjectId, setSubjectId] = useState<number | undefined>();
   const [weeks, setWeeks] = useState<number>(12);
@@ -41,15 +41,10 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
   const end = dayKey(addDays(parseDayKey(to || dayKey(new Date())), -back * weeks * 7));
   const pickSubject = (id?: number) => { setSubjectId(id); setItemId(undefined); setSegmentId(undefined); };
 
-  const data = useMemo(
-    () =>
-      weeklyProgress(sessions ?? [], (tasks ?? []).map((x) => ({ id: x.id, subjectId: x.subjectId, itemId: x.itemId, plan: x.plan })), { subjectId, itemId, segmentId, from, to }, weeks, end)
-        .map((w) => ({ ...w, label: w.weekKey.slice(5) })),
-    [sessions, tasks, subjectId, itemId, segmentId, from, to, weeks, end],
-  );
+  const progress = useLastLoaded(usePresentationRead("progress.weekly", [{ subjectId, itemId, segmentId, from, to }, weeks, end]));
+  const data = useMemo(() => (progress ?? []).map((w) => ({ ...w, label: w.weekKey.slice(5) })), [progress]);
 
-  if ([sessions, tasks, subjects, library, segments].some(value => value === undefined)) return <div className="paper-skeleton h-40" />;
-  const earliest = (sessions ?? []).reduce((min, s) => s.date < min ? s.date : min, "9999-12-31");
+  if ([progress, firstDay, subjects, library, segments].some(value => value === undefined)) return <div className="paper-skeleton h-40" />;
   const start = dayKey(addDays(parseDayKey(end), -(weeks * 7 - 1)));
 
   return (
@@ -68,7 +63,7 @@ export function ProgressDashboard({ from, to, onFiltersChange }: { from?: string
         <FilterSelect label={t("analytics.pdfWeeks")} value={String(weeks)} onChange={value => setWeeks(Number(value))} options={WEEK_OPTIONS.map(n => ({ value: String(n), label: t("progress.weeks", { count: n }) }))} />
       </FilterPanel>
       <div className="flex items-center justify-between gap-2">
-        <Button type="button" variant="ghost" size="icon" className="h-11 w-11" disabled={end < earliest} onClick={() => setBack(back + 1)} aria-label={t("progress.previousPeriod")}><ChevronLeft /></Button>
+        <Button type="button" variant="ghost" size="icon" className="h-11 w-11" disabled={!firstDay || end < firstDay} onClick={() => setBack(back + 1)} aria-label={t("progress.previousPeriod")}><ChevronLeft /></Button>
         <p className="font-numeric text-sm tabular-nums text-muted-foreground">{formatDate(start, lang, "medium")} – {formatDate(end, lang, "medium")}</p>
         <Button type="button" variant="ghost" size="icon" className="h-11 w-11" disabled={back === 0} onClick={() => setBack(back - 1)} aria-label={t("progress.nextPeriod")}><ChevronRight /></Button>
       </div>

@@ -151,3 +151,11 @@ export function inheritTempoProgressions(task: Task, states: readonly TempoProgr
     return state ? { ...entry, ...state.tempo, click: state.click, progression: { id: state.id, cycle: state.cycle, minConfidence: rule.minConfidence, minRelaxation: rule.minRelaxation } } : entry;
   }) };
 }
+
+type TempoSuggestion = NonNullable<TempoEvaluation["suggestion"]>;
+/** The engine's suggestion as offered at the tempo being played: nothing when it changes nothing (only a click change may keep the tempo), else pointing where the tempo goes from there, not where the progression came from. */
+export function tempoOffer(suggestion: TempoSuggestion | undefined, playing: Partial<Tempo>): TempoSuggestion | undefined {
+  if (!suggestion || suggestion.click || playing.bpm === undefined || !playing.noteVal) return suggestion;
+  const way = compareTempos(suggestion.tempo, { bpm: playing.bpm, noteVal: playing.noteVal });
+  return way === 0 ? undefined : { ...suggestion, direction: way < 0 ? "decrease" : "increase" };
+}

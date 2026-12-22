@@ -1,12 +1,13 @@
+import { usePagination } from "@/hooks/usePagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useRef, useState } from "react";
-import { useActiveTasks, useAssignments, useLessons, useSubjects } from "@/presentation/hooks/useEntities";
+import { useAssignedTasks, useAssignments, useTasksInRange, useLessons, useSubjects } from "@/presentation/hooks/useEntities";
 import { Link, useNavigate } from "react-router-dom";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import type { Assignment } from "@/domain/entities/lesson";
 import { lessonsService, tasksService } from "@/lib/services";
-import { addDays, dayKey, formatDate, parseDayKey, today } from "@/lib/date";
+import { formatDate, shiftDay, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Plus, X, ChevronLeft, Link2 } from "lucide-react";
@@ -25,17 +26,16 @@ const DAYS_AHEAD = 7;
 function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignment: Assignment; subjectId?: number; onComplete: () => void; onBusy: (busy: boolean) => void }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const tasks = useActiveTasks();
+  const tasks = useTasksInRange(today(), "9999-12-31");
   const [days, setDays] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [completed, setCompleted] = useState<string[]>([]);
   // shortcut: retry checkpoints last only in this planner; use atomic create/link for recovery after leaving.
   const created = useRef(new Map<string, number>());
-  const base = parseDayKey(today());
-  const options = Array.from({ length: DAYS_AHEAD }, (_, i) => dayKey(addDays(base, i)));
+  const options = Array.from({ length: DAYS_AHEAD }, (_, i) => shiftDay(today(), i));
   const openTasks = useMemo(
-    () => (tasks ?? []).filter((task) => task.subjectId === subjectId && !task.done && !task.skipped && task.date >= today()).sort((a, b) => a.date.localeCompare(b.date)),
+    () => (tasks ?? []).filter((task) => task.subjectId === subjectId && !task.done && !task.skipped).sort((a, b) => a.date.localeCompare(b.date)),
     [tasks, subjectId],
   );
 
@@ -106,17 +106,14 @@ export default function Assignments() {
   const assignments = useAssignments();
   const lessons = useLessons();
   const subjects = useSubjects();
-  const tasks = useActiveTasks();
+  const tasks = useAssignedTasks();
 
-  const [page, setPage] = useState(0);
   const [planning, setPlanning] = useState<number | null>(null);
   const [planningBusy, setPlanningBusy] = useState(false);
 
   const pendingIds = new Set(assignmentsToPlan(assignments, tasks).map(assignment => assignment.id));
   const pending = (assignments ?? []).filter(assignment => pendingIds.has(assignment.id) || assignment.id === planning);
-  const totalPages = Math.max(1, Math.ceil(pending.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages - 1);
-  const slice = pending.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const { page, setPage, totalPages, pageItems } = usePagination(pending, PAGE_SIZE);
 
   return (
     <div className="pb-24">
@@ -130,7 +127,7 @@ export default function Assignments() {
       ) : (
         <section>
           <ul className="divide-y divide-border border-t border-border">
-            {slice.map((a) => {
+            {pageItems.map((a) => {
               const lesson = lessons?.find((l) => l.id === a.lessonId);
               const subject = subjects?.find((s) => s.id === lesson?.subjectId);
               return (
@@ -158,7 +155,7 @@ export default function Assignments() {
               );
             })}
           </ul>
-          <fieldset disabled={planningBusy}><Pager page={safePage} totalPages={totalPages} onChange={value => { setPage(value); setPlanning(null); }} /></fieldset>
+          <fieldset disabled={planningBusy}><Pager page={page} totalPages={totalPages} onChange={value => { setPage(value); setPlanning(null); }} /></fieldset>
         </section>
       )}
     </div>

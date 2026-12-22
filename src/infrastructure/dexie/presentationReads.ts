@@ -1,5 +1,7 @@
-import { addedMethods, emptyEntry, latestMarks, type MethodHint } from "@/domain/logic/plan";
-import { addDays, dayKey, parseDayKey } from "@/lib/date";
+import { addedMethods, emptyEntry, latestMarks, seriesRootId, type MethodHint } from "@/domain/logic/plan";
+import { isNewestOfMaterial } from "@/domain/logic/loggedSession";
+import { taskProgress, weeklyProgress, type ProgressFilter, type TaskProgress } from "@/domain/logic/progress";
+import { addDays, dayKey, parseDayKey, shiftDay } from "@/lib/date";
 import { DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW, taskSkipAlert, type SkipAlert } from "@/domain/logic/skipAlert";
 import { application } from "../compositionRoot";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
@@ -14,19 +16,26 @@ const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 
 const openTasksOn = (date: string) => db.tasks.where("date").equals(date).filter(row => active(row) && !row.done).toArray();
 
-async function earlierOccurrences(task: Task) {
-  const rootId = task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined);
-  const sameSeries = (row: Task) => active(row) && row.date < task.date && row.title === task.title;
-  if (task.studyRoutineId !== undefined) {
-    const earlier = await db.tasks.where("studyRoutineId").equals(task.studyRoutineId).filter(sameSeries).toArray();
-    return { earlier, root: undefined };
-  }
-  if (rootId === undefined) return { earlier: [], root: undefined };
-  const earlier = await db.tasks.where("recurrenceTaskId").equals(rootId).filter(sameSeries).toArray();
-  const root = await db.tasks.get(rootId);
-  if (root && sameSeries(root)) earlier.push(root);
-  return { earlier, root };
+/** How far back a method hint looks for the last studied occurrence. */
+const HINT_DAYS = 90;
+
+/** The series or routine a task repeats in, with its title; undefined for a one-off. */
+function seriesKey(task: Task) {
+  const root = seriesRootId(task);
+  return task.studyRoutineId !== undefined ? `r${task.studyRoutineId}|${task.title}` : root !== undefined ? `s${root}|${task.title}` : undefined;
 }
+
+/** Earlier occurrences by series, dated from `from` up to `date`, newest first: one read by date, however old the series are. */
+async function earlierOccurrences(from: string, date: string) {
+  const bySeries = new Map<string, Task[]>();
+  for (const row of (await db.tasks.where("date").between(from, date, true, false).toArray()).reverse()) {
+    const key = active(row) ? seriesKey(row) : undefined;
+    if (key) bySeries.set(key, [...(bySeries.get(key) ?? []), row]);
+  }
+  return bySeries;
+}
+
+const tasksById = async (ids: readonly number[]) => (await db.tasks.bulkGet([...new Set(ids)])).flatMap((task) => task ?? []);
 
 async function sessionsForTasks(tasks: Task[]) {
   const ids = tasks.flatMap(task => task.id === undefined ? [] : [task.id]);
@@ -53,10 +62,20 @@ const reads = {
   "segments.ids": async (ids: readonly number[]) => ids?.length ? db.segments.where("id").anyOf(ids.filter((id) => typeof id === "number")).toArray() : [],
   "performances.active": () => db.performances.filter(active).toArray(),
   "performances.links": () => db.performanceItems.toArray(),
-  "tasks.active": () => db.tasks.filter(active).toArray(),
-  "tasks.all": () => db.tasks.toArray(),
+  /** The plan page: every series (dated at its start, however old) and the tasks from `from` on, or all of them. */
+  "tasks.plan": async (seriesOnly: boolean, from?: string) => {
+    if (!seriesOnly && !from) return db.tasks.filter(active).toArray();
+    const [series, upcoming] = await Promise.all([
+      db.tasks.orderBy("recurrence.kind").filter(active).toArray(),
+      seriesOnly ? [] : db.tasks.where("date").aboveOrEqual(from!).filter((task) => active(task) && !task.recurrence).toArray(),
+    ]);
+    return [...series, ...upcoming].sort((a, b) => a.id! - b.id!);
+  },
+  /** The live tasks some homework is linked to. */
+  "tasks.assigned": async () => (await tasksById((await db.assignments.toArray()).flatMap((assignment) => assignment.taskIds))).filter(active),
+  "tasks.ids": tasksById,
   "tasks.one": async (id?: number) => id === undefined ? null : (await db.tasks.get(id)) ?? null,
-  "tasks.item": async (itemId?: number) => itemId === undefined ? [] : db.tasks.where("itemId").equals(itemId).toArray(),
+  "tasks.itemCount": (itemId: number) => db.tasks.where("itemId").equals(itemId).count(),
   "tasks.range": async (from?: string, to?: string) => from && to ? db.tasks.where("date").between(from, to, true, true).filter(active).toArray() : [],
   "tasks.diaryDate": async (date?: string) => {
     if (!date) return { tasks: [], sessionsByTask: {} as Record<number, Session[]> };
@@ -69,43 +88,74 @@ const reads = {
   "tasks.ignored": async (from?: string, to?: string) => from && to
     ? db.tasks.where("date").between(from, to, true, false).filter((task) => active(task) && !!task.skipped && !task.done).toArray()
     : [],
+  /** Where each task of `date` stands. ponytail: reads the whole history of the day's materials; index sessions by [itemId+date] if one material alone reaches many thousands. */
+  "tasks.progress": async (date: string) => Object.fromEntries(await Promise.all((await db.tasks.where("date").equals(date).filter(active).toArray()).map(async (task) => {
+    const { itemId } = task;
+    const [sessions, item, segments] = await Promise.all([
+      itemId !== undefined ? db.sessions.where("itemId").equals(itemId).toArray() : db.sessions.where("taskId").equals(task.id!).toArray(),
+      itemId === undefined ? undefined : db.library.get(itemId),
+      itemId === undefined ? [] : db.segments.where("itemId").equals(itemId).filter(active).toArray(),
+    ]);
+    return [task.id!, taskProgress(task, sessions, item && active(item) ? [item] : [], segments)] as const;
+  }))) as Record<number, TaskProgress | undefined>,
   /** Per task of `date`: earlier occurrences of its series (same title) that went unexecuted: the run right before today, and those within the look-back window. */
   "tasks.skipAlerts": async (date?: string) => {
     const out: Record<number, SkipAlert> = {};
     if (!date) return out;
     const settings = await db.profile.get("me");
-    await Promise.all((await openTasksOn(date)).map(async (task) => {
-      const found = await earlierOccurrences(task);
-      if (!found.earlier.length) return;
-      const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : found.root;
+    const back = (days: number) => dayKey(addDays(parseDayKey(date), -days));
+    const open = await Promise.all((await openTasksOn(date)).filter(seriesKey).map(async (task) => {
+      const own = task.studyRoutineId !== undefined ? await db.studyRoutines.get(task.studyRoutineId) : await db.tasks.get(seriesRootId(task)!);
       const days = own?.skipWindow ?? settings?.skipWindow ?? DEFAULT_SKIP_WINDOW;
-      const runSince = dayKey(addDays(parseDayKey(date), -(own?.skipRunDays ?? settings?.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS)));
-      const since = days > 0 ? dayKey(addDays(parseDayKey(date), -days)) : undefined;
-      // Older occurrences never change the notice (streaks and counts stop at runSince/since): skip loading their sessions.
-      const from = since !== undefined && since < runSince ? since : runSince;
-      const earlier = found.earlier.filter(row => row.date >= from).sort((a, b) => b.date.localeCompare(a.date));
-      if (!earlier.length) return;
-      const alert = taskSkipAlert(task, earlier, await sessionsForTasks(earlier), { since, runSince, days, levels: own?.skipLevels });
-      if (alert) out[task.id!] = alert;
+      const runSince = back(own?.skipRunDays ?? settings?.skipRunDays ?? DEFAULT_SKIP_RUN_DAYS);
+      const since = days > 0 ? back(days) : undefined;
+      // Older occurrences never change the notice (streaks and counts stop at runSince/since).
+      return { task, from: since !== undefined && since < runSince ? since : runSince, options: { since, runSince, days, levels: own?.skipLevels } };
     }));
+    if (!open.length) return out;
+    const bySeries = await earlierOccurrences(open.map((row) => row.from).sort()[0], date);
+    const rows = open.map((row) => ({ ...row, earlier: (bySeries.get(seriesKey(row.task)!) ?? []).filter((task) => task.date >= row.from) }));
+    const byTask = await sessionsForTasks(rows.flatMap((row) => row.earlier));
+    for (const { task, earlier, options } of rows) {
+      const alert = earlier.length ? taskSkipAlert(task, earlier, byTask, options) : undefined;
+      if (alert) out[task.id!] = alert;
+    }
     return out;
   },
   /** Per open task of `date` in a series or routine: the methods its last studied occurrence added on the fly that its plan still lacks, per subtask. */
   "tasks.methodHints": async (date?: string) => {
     const out: Record<number, MethodHint[]> = {};
     if (!date) return out;
-    for (const task of await openTasksOn(date)) {
-      const { earlier } = await earlierOccurrences(task);
-      if (!earlier.length) continue;
-      const plans = new Map(earlier.map((row) => [row.id!, row.plan]));
-      const runs = (await db.sessions.where("taskId").anyOf([...plans.keys()]).toArray()).toSorted((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
-        .map((session) => ({ plan: plans.get(session.taskId!)!, marks: session.marks }));
+    const open = (await openTasksOn(date)).filter(seriesKey);
+    if (!open.length) return out;
+    const bySeries = await earlierOccurrences(dayKey(addDays(parseDayKey(date), -HINT_DAYS)), date);
+    const byTask = await sessionsForTasks(open.flatMap((task) => bySeries.get(seriesKey(task)!) ?? []));
+    for (const task of open) {
+      const runs = (bySeries.get(seriesKey(task)!) ?? []).flatMap(({ id, plan }) => (byTask[id!] ?? []).map((session) => ({ session, plan, marks: session.marks })))
+        .sort((a, b) => b.session.date.localeCompare(a.session.date) || b.session.id - a.session.id);
       const hints = (task.plan.length ? task.plan : [emptyEntry()]).flatMap((entry) => { const methods = addedMethods(entry, runs); return methods.length ? [{ segmentId: entry.segmentId, with: entry.with, methods }] : []; });
       if (hints.length) out[task.id!] = hints;
     }
     return out;
   },
-  "sessions.all": () => db.sessions.toArray(),
+  /** A session, and whether nothing newer was logged on its material. */
+  "sessions.one": async (id: number) => {
+    const session = await db.sessions.get(id);
+    if (!session) return null;
+    const same = session.itemId !== undefined ? db.sessions.where("itemId").equals(session.itemId) : db.sessions.where("taskId").equals(session.taskId ?? -1);
+    return { session, latest: isNewestOfMaterial(session, await same.toArray()) };
+  },
+  "sessions.count": (from = "", to = "\uffff") => db.sessions.where("date").between(from, to, true, true).count(),
+  "sessions.firstDay": async () => (await db.sessions.orderBy("date").first())?.date ?? null,
+  /** The days practiced, oldest first, read from the index alone. */
+  "sessions.days": async (from = "", to = "\uffff") => (await db.sessions.where("date").between(from, to, true, true).uniqueKeys()).map((date) => ({ date: date as string })),
+  "sessions.items": async (itemIds: readonly number[] = []) => (await Promise.all([...new Set(itemIds)].map((id) => db.sessions.where("itemId").equals(id).toArray()))).flat(),
+  /** `weeks` weeks of progress ending at `end`, from the sessions of those weeks alone. */
+  "progress.weekly": async (filter: ProgressFilter, weeks: number, end: string) => {
+    // weeklyProgress counts whole Monday weeks, the one of `end` included to its Sunday.
+    const sessions = await db.sessions.where("date").between(shiftDay(end, -7 * weeks), shiftDay(end, 6), true, true).toArray();
+    return weeklyProgress(sessions, await tasksById(sessions.flatMap((s) => s.taskId ?? [])), filter, weeks, end);
+  },
   "sessions.range": (from?: string, to?: string) => {
     if (from && to) return db.sessions.where("date").between(from, to, true, true).toArray();
     if (from) return db.sessions.where("date").aboveOrEqual(from).toArray();
@@ -148,6 +198,7 @@ const reads = {
   "routines.active": () => db.studyRoutines.filter(active).toArray(),
   "routines.one": async (id?: number) => id === undefined ? null : (await db.studyRoutines.get(id)) ?? null,
   "recurrences.active": () => db.recurrences.filter(active).toArray(),
+  "lessons.one": async (id?: number) => id === undefined ? null : (await db.lessons.get(id)) ?? null,
   "lessons.all": () => db.lessons.orderBy("date").reverse().toArray(),
   "assignments.all": () => db.assignments.toArray(),
   "assignments.lesson": async (lessonId?: number) => lessonId === undefined ? [] : db.assignments.where("lessonId").equals(lessonId).toArray(),

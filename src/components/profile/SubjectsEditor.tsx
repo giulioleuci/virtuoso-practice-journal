@@ -1,3 +1,4 @@
+import { nameTaken } from "@/lib/domain/listFilters";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
@@ -142,7 +143,7 @@ function SubjectGroup({
   const [adding, setAdding] = useState(false);
 
   const submit = async (name: string) => {
-    if (all.some((s) => s.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
+    if (nameTaken(all, name))
       throw new Error(t("errors.subjectExists"));
     const id = await subjectsService.create(name, type);
     onOpen();
@@ -365,7 +366,7 @@ function SubjectDetail({
             label={t("subjects.editSubjectName")}
             value={subject.name}
             onSave={async (name) => {
-              if (all.some((s) => s.id !== id && s.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
+              if (nameTaken(all, name, id))
                 throw new Error(t("errors.subjectExists"));
               await subjectsService.rename(id, name);
             }}
@@ -401,7 +402,7 @@ function SubjectDetail({
           {addingTechnique ? (
             <InlineEdit label={t("subjects.addTechnique")} adding onCancel={() => setAddingTechnique(false)}
               onSave={async (name) => {
-                if (!techniques.some((tech) => tech.name.toLocaleLowerCase() === name.toLocaleLowerCase()))
+                if (!nameTaken(techniques, name))
                   await subjectsService.addTechnique(id, name);
                 setAddingTechnique(false);
               }} />

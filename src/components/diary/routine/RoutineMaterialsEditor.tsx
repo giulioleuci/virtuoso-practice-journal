@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/domain/listFilters";
 import { Check, ChevronDown, CheckSquare, Link2, Unlink } from "lucide-react";
 import type { LibraryItem } from "@/domain/entities/library";
 import type { StudyPoolEntry } from "@/domain/entities/studyRoutine";
@@ -24,7 +25,6 @@ type Row = { key: string; title: string; composer?: string; entry: StudyPoolEntr
 /** Sheet content: which materials feed each group, in what order, and how often each is repeated. */
 export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
   const { t, groups, activeGroup: active, library, allSegments, collections, collectionLinks, segmentsByItem, subtaskOrder, subjects, subject } = d;
-  const q = d.search.trim().toLowerCase();
   const selectedCollection = collections?.find((c) => c.id === d.collectionId);
   const collectionItems = (() => {
     const byId = new Map((library ?? []).map((item) => [item.id, item]));
@@ -32,11 +32,11 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
       .sort((a, b) => a.position - b.position).flatMap((link) => byId.get(link.itemId) ?? []);
   })();
   const sourceItems = d.collectionId === undefined ? library ?? [] : collectionItems;
-  const matchesItem = (i: LibraryItem) => !q || `${i.title} ${i.composer ?? ""} ${i.catalog ?? ""} ${(segmentsByItem.get(i.id!) ?? []).map((s) => s.label).join(" ")}`.toLowerCase().includes(q);
+  const matchesItem = (i: LibraryItem) => matchesSearch(d.search, i.title, i.composer, i.catalog, ...(segmentsByItem.get(i.id!) ?? []).map((s) => s.label));
   const items = sourceItems.filter(matchesItem);
   const kinds = LIBRARY_KINDS.filter((k) => sourceItems.some((i) => i.kind === k.key));
   const visibleCollections = (collections ?? []).filter((c) =>
-    !q || `${c.name} ${c.composer ?? ""}`.toLowerCase().includes(q) ||
+    matchesSearch(d.search, c.name, c.composer) ||
     (collectionLinks ?? []).some((link) => link.collectionId === c.id && (library ?? []).some((i) => i.id === link.itemId && matchesItem(i))),
   );
   const isPicked = (e: StudyPoolEntry, itemId?: number) => !!active && (

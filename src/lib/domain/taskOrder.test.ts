@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "@/domain/entities/task";
 import type { StudyRoutine } from "@/domain/entities/studyRoutine";
-import { routineTaskOrder, sortDiaryTasks } from "./taskOrder";
+import { diaryTaskGroups, routineTaskOrder, sortDiaryTasks } from "./taskOrder";
 
 const task = (id: number, title: string, extra: Partial<Task> = {}): Task => ({
   id, title, date: "2026-10-18", subjectId: 1, plan: [], done: false, createdAt: id, ...extra,
@@ -30,6 +30,11 @@ describe("diary task order", () => {
     expect(sortDiaryTasks(tasks, [], "title", "it").map(t => t.id)).toEqual([2, 3, 1]);
     expect(sortDiaryTasks(tasks, [], "created", "it").map(t => t.id)).toEqual([2, 3, 1]);
     expect(sortDiaryTasks([task(2, "A", { createdAt: 0 }), task(1, "A", { createdAt: 0 })], [], "routine", "it").map(t => t.id)).toEqual([1, 2]);
+  });
+
+  it("gathers only neighbours of the same subject, so the order is never broken to group them", () => {
+    const groups = diaryTaskGroups([task(1, "A"), task(2, "B"), task(3, "C", { subjectId: 2 }), task(4, "D")], [], "created", "it");
+    expect(groups.map((g) => [g.subjectId, g.items.map((x) => x.id)])).toEqual([[1, [1, 2]], [2, [3]], [1, [4]]]);
   });
 
   it("orders by importance before routine origin, treating a missing one as medium", () => {

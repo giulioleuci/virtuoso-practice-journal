@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { stubReads } from "@/test/stubReads";
 import {
-  useAllTasks,
+  useAssignedTasks,
   useCollectionItems,
   useItem,
   useLessons,
@@ -27,7 +27,7 @@ describe("presentation entity adapters", () => {
     ["library item", () => useItem(7), "library.item", { id: 7, title: "Prelude" }, { id: 7, title: "Fugue" }],
     ["item segment", () => useSegmentsByItem(7), "library.segments", [{ id: 1, label: "A" }], [{ id: 2, label: "B" }]],
     ["collection", () => useCollectionItems(3), "collections.items", [{ id: 1, itemId: 7 }], [{ id: 2, itemId: 8 }]],
-    ["history", () => useAllTasks(), "tasks.all", [{ id: 1, title: "Old" }], [{ id: 2, title: "New" }]],
+    ["homework task", () => useAssignedTasks(), "tasks.assigned", [{ id: 1, title: "Old" }], [{ id: 2, title: "New" }]],
     ["session", () => useSessionsInRange("2026-07-01", "2026-07-31"), "sessions.range", [{ id: 1 }], [{ id: 2 }]],
     ["lesson", () => useLessons(), "lessons.all", [{ id: 1 }], [{ id: 2 }]],
     ["profile", () => useProfile(), "profile.current", { id: "me", name: "Ada" }, { id: "me", name: "Grace" }],

@@ -1,12 +1,13 @@
+import { libraryItemErrors } from "@/lib/domain/formErrors";
+import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useCollectionLinksByItem, useCollections, useProfile, useSegmentsByItem, useSubjects, useTechniques } from "@/presentation/hooks/useEntities";
+import { useCollectionLinksByItem, useCollections, useProfile, useSegmentsByItem, useSubjects } from "@/presentation/hooks/useEntities";
 import type { LibraryKind } from "@/domain/entities/common";
 import type { LibraryItem, SegmentInput } from "@/domain/entities/library";
 import { type TechniqueSpec } from "@/domain/constants/keys";
 import { techniqueTitle } from "@/lib/format";
 import { TechniqueSpecFields } from "./TechniqueSpecFields";
 import { useI18n } from "@/lib/i18n";
-import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import {
   Sheet,
   SheetContent,
@@ -28,7 +29,6 @@ import {
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { LibraryItemKindFields } from "./LibraryItemKindFields";
 import { LIBRARY_KINDS } from "@/lib/constants";
-import { libraryItemInputSchema, segmentInputSchema } from "@/lib/schemas";
 import { Textarea } from "@/components/ui/textarea";
 import { nativeSelect } from "@/components/diary/WhenFields";
 import { libraryService } from "@/lib/services";
@@ -53,7 +53,6 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
 
   const subjects = useSubjects();
   const profile = useProfile();
-  const allTechniques = useTechniques();
   const existingSegments = useSegmentsByItem(item?.id);
 
   const [subjectId, setSubjectId] = useState<number | undefined>();
@@ -88,19 +87,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
     [allCollections]
   );
 
-  const subjectTechniqueOptions = useMemo(
-    () => (allTechniques ?? [])
-      .filter((t) => t.subjectId === subjectId)
-      .map((t) => ({ value: t.id, label: t.name })),
-    [allTechniques, subjectId]
-  );
-  const layerOptions = useMemo(
-    () => {
-      const subject = subjects?.find((s) => s.id === subjectId);
-      return getSubjectLayers(subject).map(layer => ({ value: layer, label: getSubjectLayerLabel(subject, layer, t) }));
-    },
-    [subjects, subjectId, t]
-  );
+  const { layerOptions, techniqueOptions } = useSubjectOptions(subjects?.find((s) => s.id === subjectId));
   // Default subject when sheet opens / subjects load (create mode)
   useOnChange([open, subjects, subjectId, isEdit], () => {
     if (open && !isEdit && subjects?.length && subjectId === undefined) {
@@ -196,16 +183,9 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
     generatedTitle.current = generated;
   };
   const titleLabel = isEdit ? t("library.editItem") : t("library.add");
-  const errors = useMemo(() => {
-    const result: string[] = [];
-    const parsed = libraryItemInputSchema.safeParse({ subjectId, kind: editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, technique: showTechnique ? technique : undefined });
-    if (!parsed.success) for (const issue of parsed.error.issues) {
-      const field = issue.path[0];
-      result.push(t(field === "title" ? "errors.titleRequired" : field === "subjectId" ? "errors.pickSubject" : field === "targetBpm" && (targetBpm === undefined || noteVal === undefined) ? "library.error.tempoPair" : "library.error.fields"));
-    }
-    if (segments.some(s => !segmentInputSchema.safeParse(s).success)) result.push(t("segments.invalid"));
-    return [...new Set(result)];
-  }, [subjectId, editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, technique, showTechnique, segments, t]);
+  const errors = useMemo(
+    () => libraryItemErrors({ subjectId, kind: editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, technique: showTechnique ? technique : undefined }, segments, t),
+    [subjectId, editingKind, title, composer, catalog, notes, startBpm, targetBpm, noteVal, techniqueIds, technique, showTechnique, segments, t]);
   const loading = isEdit && (existingSegments === undefined || existingMemberships === undefined);
   const canSave = errors.length === 0 && !saving && !loading;
 
@@ -287,7 +267,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
             noteVal={noteVal} setNoteVal={setNoteVal}
             techniqueIds={techniqueIds} setTechniqueIds={setTechniqueIds}
             segments={segments} setSegments={setSegments}
-            techniqueOptions={subjectTechniqueOptions}
+            techniqueOptions={techniqueOptions}
             layerOptions={layerOptions}
             collectionIds={collectionIds}
             setCollectionIds={setCollectionIds}

@@ -10,6 +10,7 @@ import { LIBRARY_KINDS } from "@/lib/constants";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { today } from "@/lib/date";
 import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, ListPlus, Star, BookmarkCheck } from "lucide-react";
+import { filterLibrary, matchesSearch, sortLibrary, type LibrarySort } from "@/lib/domain/listFilters";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { repertoireService } from "@/lib/services";
 
@@ -49,7 +50,7 @@ export default function Library() {
 
   const [search, setSearch] = useState("");
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<"recent" | "title" | "titleDesc" | "composer">("recent");
+  const [sortBy, setSortBy] = useState<LibrarySort>("recent");
   const [favoritesFirst, setFavoritesFirst] = useState(true);
   const [repertoireFirst, setRepertoireFirst] = useState(true);
   const [repertoireOnly, setRepertoireOnly] = useState(false);
@@ -72,30 +73,12 @@ export default function Library() {
   }, {});
 
   const filteredItems = useMemo(() => {
-    let arr = items ?? [];
-    if (subjectFilter !== "all") arr = arr.filter((i) => i.subjectId === Number(subjectFilter));
-    if (composerFilter !== "all") arr = arr.filter(i => i.composer === composerFilter);
-    if (collectionFilter !== "all") {
-      const ids = new Set((allCollectionLinks ?? []).filter(link => link.collectionId === Number(collectionFilter)).map(link => link.itemId));
-      arr = arr.filter(i => ids.has(i.id!));
-    }
-    if (techniqueFilter !== "all") arr = arr.filter(i => i.techniqueIds?.includes(Number(techniqueFilter)));
-    if (favoritesOnly) arr = arr.filter(i => i.isFavorite);
-    if (repertoireOnly) arr = arr.filter(i => i.inRepertoire);
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      arr = arr.filter(
-        (i) => [i.title, i.composer, i.catalog, i.notes, ...(i.tags ?? [])].filter(Boolean).join(" ").toLowerCase().includes(q)
-      );
-    }
-    return arr.toSorted((a, b) => {
-      if (repertoireFirst && !!a.inRepertoire !== !!b.inRepertoire) return a.inRepertoire ? -1 : 1;
-      if (favoritesFirst && !!a.isFavorite !== !!b.isFavorite) return a.isFavorite ? -1 : 1;
-      if (sortBy === "titleDesc") return b.title.localeCompare(a.title, lang);
-      if (sortBy === "title") return a.title.localeCompare(b.title, lang);
-      if (sortBy === "composer") return (a.composer ?? "").localeCompare(b.composer ?? "");
-      return b.createdAt - a.createdAt;
-    });
+    const chosen = (value: string) => value === "all" ? undefined : value;
+    const id = (value: string) => value === "all" ? undefined : Number(value);
+    const found = filterLibrary(items ?? [], {
+      subjectId: id(subjectFilter), composer: chosen(composerFilter), collectionId: id(collectionFilter), techniqueId: id(techniqueFilter), favoritesOnly, repertoireOnly,
+    }, allCollectionLinks).filter((i) => matchesSearch(search, i.title, i.composer, i.catalog, i.notes, ...(i.tags ?? [])));
+    return sortLibrary(found, sortBy, lang, { repertoire: repertoireFirst, favorites: favoritesFirst });
   }, [items, subjectFilter, search, sortBy, favoritesFirst, repertoireFirst, repertoireOnly, composerFilter, collectionFilter, techniqueFilter, favoritesOnly, allCollectionLinks, lang]);
 
   const PAGE_SIZE = 5;

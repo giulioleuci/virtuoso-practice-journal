@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, Pencil, Trash2, ClipboardList, X } from "lucide-react";
-import { useActiveTasks, useAssignments, useLessons, useRecurrences } from "@/presentation/hooks/useEntities";
+import { useAssignedTasks, useAssignments, useLessons, useRecurrences } from "@/presentation/hooks/useEntities";
 import { lessonNotes } from "@/domain/entities/lesson";
 import { lessonsService } from "@/lib/services";
 import { liveLessonPath } from "@/lib/liveLesson";
@@ -25,7 +25,7 @@ export function RecordedLessons() {
   const navigate = useNavigate();
   const lessons = useLessons();
   const assignments = useAssignments();
-  const tasks = useActiveTasks();
+  const tasks = useAssignedTasks();
   const recurrences = useRecurrences();
   const { subjects, subjectMap } = useSubjectIndex();
   const teacherOf = useMemo(() => new Map((recurrences ?? []).map((r) => [r.id, r.teacher])), [recurrences]);

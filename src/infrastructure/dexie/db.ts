@@ -85,6 +85,8 @@ class VirtuosoDB extends Dexie {
     });
     // v19: the schedule is written only a rolling window ahead; pre-window future rows are dropped unless touched.
     this.version(19).stores({}).upgrade(tx => pruneSchedule({ tasks: tx.table("tasks"), sessions: tx.table("sessions"), assignments: tx.table("assignments"), studyRoutines: tx.table("studyRoutines") }, today()));
+    // v20: index only, no row changes. It holds just the tasks with a recurrence, so series are found without reading every task.
+    this.version(20).stores({ tasks: "++id, date, subjectId, itemId, collectionId, done, deletedAt, studyRoutineId, recurrenceTaskId, recurrence.kind" });
   }
 }
 

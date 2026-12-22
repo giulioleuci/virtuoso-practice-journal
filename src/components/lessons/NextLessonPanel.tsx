@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
-import { useActiveTasks, useLibrary, useAssignments, useHelpRequests, useLessons } from "@/presentation/hooks/useEntities";
-import { isOpenAssignment } from "@/domain/logic/assignments";
+import { useAssignedTasks, useLibrary, useAssignments, useHelpRequests, useLessons } from "@/presentation/hooks/useEntities";
+import { openHomework, questionsOn } from "@/domain/logic/assignments";
 import { useI18n } from "@/lib/i18n";
 import { formatDate, LANG_LOCALE, parseDayKey, today } from "@/lib/date";
 import { slotForDate } from "@/lib/recurrence";
@@ -20,7 +20,7 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
 }) {
   const { t, lang } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
-  const tasks = useActiveTasks();
+  const tasks = useAssignedTasks();
   const lessons = useLessons();
   const assignments = useAssignments();
   const requests = useHelpRequests();
@@ -29,15 +29,8 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
   const slot = slotForDate(recurrence, date);
   const days = Math.round((parseDayKey(date).getTime() - parseDayKey(today()).getTime()) / 86400000);
   const countdown = new Intl.RelativeTimeFormat(LANG_LOCALE[lang], { numeric: "auto" }).format(days, "day");
-  const homework = useMemo(() => {
-    const lessonIds = new Set((lessons ?? []).filter(lesson => lesson.recurrenceId === recurrence.id && lesson.subjectId === recurrence.subjectId).map(lesson => lesson.id));
-    const activeTasks = new Map((tasks ?? []).map(task => [task.id, task]));
-    return (assignments ?? []).filter(assignment => lessonIds.has(assignment.lessonId) && isOpenAssignment(assignment, activeTasks)).sort((a, b) => a.createdAt - b.createdAt);
-  }, [assignments, lessons, tasks, recurrence.id, recurrence.subjectId]);
-  const questions = useMemo(() => {
-    const itemSubjects = new Map((items ?? []).map(item => [item.id, item.subjectId]));
-    return (requests ?? []).filter(request => !request.resolved && request.itemId !== undefined && itemSubjects.get(request.itemId) === recurrence.subjectId);
-  }, [requests, items, recurrence.subjectId]);
+  const homework = useMemo(() => openHomework(recurrence, assignments ?? [], lessons ?? [], tasks ?? []), [assignments, lessons, tasks, recurrence]);
+  const questions = useMemo(() => questionsOn(recurrence.subjectId, requests ?? [], items ?? []).filter((q) => !q.resolved), [requests, items, recurrence.subjectId]);
   const resolve = async (id: number) => {
     if (resolvingIds.includes(id)) return;
     setResolvingIds(previous => [...previous, id]);

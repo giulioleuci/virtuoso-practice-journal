@@ -33,6 +33,24 @@ export function addDays(date: Date, n: number): Date {
   return result;
 }
 
+/** The day key `n` days after `key`. */
+export const shiftDay = (key: string, n: number): string => dayKey(addDays(parseDayKey(key), n));
+
+/** First day of the month `n` months after the one holding `key`. */
+export function monthStart(key: string, n = 0): string {
+  const d = parseDayKey(key);
+  return dayKey(new Date(d.getFullYear(), d.getMonth() + n, 1));
+}
+
+/** Monday-first cells of the month holding `key`, in whole weeks; null outside the month. */
+export function monthGrid(key: string): (string | null)[] {
+  const next = monthStart(key, 1);
+  const cells: (string | null)[] = Array((parseDayKey(monthStart(key)).getDay() + 6) % 7).fill(null);
+  for (let day = monthStart(key); day < next; day = shiftDay(day, 1)) cells.push(day);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
 /** Start of the week containing `date` (local time). `weekStartsOn` is 0=Sun, 1=Mon, etc. */
 export function startOfWeek(date: Date, weekStartsOn: number = 1): Date {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());

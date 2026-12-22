@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/domain/listFilters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -52,12 +53,9 @@ export default function CollectionPage() {
   }, [library, links]);
   const candidates = useMemo(() => (library ?? []).filter((i) => !includedIds.has(i.id!)), [library, includedIds]);
   const composers = useMemo(() => [...new Set(candidates.map((c) => c.composer).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b)), [candidates]);
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return candidates
-      .filter((i) => (!composer || i.composer === composer) && (!q || `${i.title} ${i.composer ?? ""}`.toLowerCase().includes(q)))
-      .sort((a, b) => a.title.localeCompare(b.title));
-  }, [candidates, search, composer]);
+  const filtered = useMemo(() => candidates
+    .filter((i) => (!composer || i.composer === composer) && matchesSearch(search, i.title, i.composer))
+    .sort((a, b) => a.title.localeCompare(b.title)), [candidates, search, composer]);
 
   const pager = usePagination(filtered, 5);
 

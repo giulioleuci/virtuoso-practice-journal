@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import type { Task } from "@/domain/entities/task";
 import type { StudyRoutine } from "@/domain/entities/studyRoutine";
-import { useActiveTasks, useStudyRoutines, useSubjects } from "@/presentation/hooks/useEntities";
+import { useStudyRoutines, useSubjects } from "@/presentation/hooks/useEntities";
+import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useI18n } from "@/lib/i18n";
 import { formatDate, today } from "@/lib/date";
 import { studyRoutinesService, tasksService } from "@/lib/services";
@@ -28,7 +29,9 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Pager } from "@/components/shared/Pager";
 import { summarizeRecurrence } from "@/components/schedule/recurrenceSummary";
-import { firstTempo } from "@/domain/logic/plan";
+import { firstTempo, seriesRootId } from "@/domain/logic/plan";
+import { filterPlan } from "@/lib/domain/listFilters";
+import { routineDays } from "@/lib/domain/studyRoutineGenerator";
 import { usePagination } from "@/hooks/usePagination";
 
 const PAGE_SIZE = 8;
@@ -38,7 +41,6 @@ const TABS: Tab[] = ["tasks", "series", "routines", "calendar"];
 export default function Tasks() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const tasks = useActiveTasks();
   const subjects = useSubjects();
   const routines = useStudyRoutines() ?? [];
   const deleteWithUndo = useDeleteWithUndo();
@@ -48,6 +50,7 @@ export default function Tasks() {
   const [filter, setFilter] = useState<"all" | "active" | "done">("active");
   const [upcomingOnly, setUpcomingOnly] = useState(true);
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
+  const tasks = usePresentationRead("tasks.plan", [tab === "series", tab !== "series" && upcomingOnly ? today() : undefined]);
   const [q, setQ] = useState("");
 
   const [delRoutineId, setDelRoutineId] = useState<number | null>(null);
@@ -55,23 +58,10 @@ export default function Tasks() {
   const [delId, setDelId] = useState<number | null>(null);
   const [delMode, setDelMode] = useState<"one" | "series">("one");
 
-  const filtered = useMemo(() => {
-    let arr = (tasks ?? []).filter((task) => tab !== "series" || !!task.recurrence);
-    // a series root is dated at its start, so "from today" would hide every running series
-    if (upcomingOnly) arr = arr.filter((task) => task.recurrence || task.date >= today());
-    if (filter === "active") arr = arr.filter((task) => !task.done);
-    if (filter === "done") arr = arr.filter((task) => task.done);
-    if (subjectFilter !== "all") arr = arr.filter((task) => task.subjectId === Number(subjectFilter));
-    if (q.trim()) {
-      const needle = q.trim().toLowerCase();
-      arr = arr.filter((task) => task.title.toLowerCase().includes(needle));
-    }
-    return arr.toSorted((a, b) => {
-      if (a.done !== b.done) return a.done ? 1 : -1;
-      if (a.done) return b.date.localeCompare(a.date);
-      return a.date.localeCompare(b.date);
-    });
-  }, [tasks, tab, filter, upcomingOnly, subjectFilter, q]);
+  const filtered = useMemo(
+    () => filterPlan(tasks ?? [], { seriesOnly: tab === "series", upcomingOnly, status: filter, subjectId: subjectFilter === "all" ? undefined : Number(subjectFilter), query: q }, today()),
+    [tasks, tab, filter, upcomingOnly, subjectFilter, q],
+  );
 
   const { page, setPage, totalPages, pageItems } = usePagination(filtered, PAGE_SIZE);
 
@@ -81,15 +71,8 @@ export default function Tasks() {
 
   const askDelete = async (task: Task) => {
     if (!task.id) return;
-    const isSeries = !!(task.recurrence || task.recurrenceTaskId);
-    if (isSeries) {
-      // Series delete always needs a dialog (one vs. all choice)
-      setDelId(task.id);
-      setDelMode("one");
-      return;
-    }
-    if (await tasksService.hasSessions(task.id)) {
-      // Has sessions → will be archived (soft delete) — keep dialog so user knows data is preserved
+    // A series asks "one or all"; a studied task is only archived, and the dialog says its data is kept.
+    if (seriesRootId(task) !== undefined || await tasksService.hasSessions(task.id)) {
       setDelId(task.id);
       setDelMode("one");
       return;
@@ -106,7 +89,7 @@ export default function Tasks() {
   const confirmDelete = async () => {
     if (!delTarget) return;
     if (delMode === "series") {
-      const seriesId = delTarget.recurrence ? delTarget.id : delTarget.recurrenceTaskId;
+      const seriesId = seriesRootId(delTarget);
       const { soft } = seriesId
         ? await tasksService.removeSeries(seriesId)
         : await tasksService.bulkRemove([delTarget.id]);
@@ -120,8 +103,6 @@ export default function Tasks() {
   };
 
   // ── Study routine helpers ──────────────────────────────────────
-  const routineDays = (matrix: StudyRoutine["matrix"]) =>
-    Object.keys(matrix).map(Number).filter((d) => Object.values(matrix[String(d)] ?? {}).some((c) => c > 0));
   const confirmDeleteRoutine = async () => {
     await studyRoutinesService.remove(delRoutineId!);
     toast.success(t("toast.routineDeleted"));

@@ -4,18 +4,19 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { BPM_MIN, BPM_MAX, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
+import { BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
 import { tap } from "@/domain/logic/tapTempo";
 import { barBeats } from "@/domain/logic/click";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
 import { SUBTASK_ORDERS, type SubtaskOrder, type Task } from "@/domain/entities/task";
 import type { AudioDraft } from "@/domain/entities/audio";
-import { resolveTempoContext, tempoOwner } from "@/domain/logic/tempoProgression";
+import { resolveTempoContext, tempoOffer, tempoOwner } from "@/domain/logic/tempoProgression";
 import type { TempoContext, TempoOwner } from "@/domain/entities/tempoProgression";
 import { SkipBadge, SkipMark } from "./SkipBadge";
 import { worstSkip } from "@/domain/logic/skipAlert";
-import { alignMarks, entryFor, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, orderSubtasks, planSegmentIds, scheduledSubtaskOrder, withRepetitionMethods } from "@/domain/logic/plan";
+import { entryFor, entryKey, members, entryLabel, lastMarkFor, marksFromPlan, planSegmentIds, scheduledSubtaskOrder, withHintedMethods, withRepetitionMethods } from "@/domain/logic/plan";
+import { arrangeMarks, blankMarks, DEFAULT_BPM, startingMark } from "@/domain/logic/practiceMarks";
 import { studyRoutinesService, tasksService } from "@/lib/services";
 import { subtaskOrderLabel } from "@/lib/constants";
 import { toast } from "sonner";
@@ -30,7 +31,7 @@ import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
 import { X, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "lucide-react";
-import { compareTempos } from "@/domain/logic/tempo";
+import { clampBpm } from "@/domain/logic/tempo";
 import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
@@ -45,9 +46,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { useMetronome } from "@/hooks/useMetronome";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { formatClock } from "@/lib/format";
-import { nextPhase, type BlockPhase } from "@/domain/logic/blocks";
-import { useCountdown } from "@/hooks/useCountdown";
-import { scheduleBlockEnd } from "@/lib/platform";
+import { usePracticeBlocks } from "@/hooks/usePracticeBlocks";
 
 interface Props {
   task: Task;
@@ -55,8 +54,6 @@ interface Props {
   onFinish: (payload: { marks: SegmentMark[]; clips: AudioDraft[]; durationMs: number }) => void;
   onShowAnswers?: () => void;
 }
-
-const DEFAULT_BPM = 60;
 
 export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
   // Live: merging sections or going whole from here changes the subtasks at once.
@@ -79,19 +76,9 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
 
 
   // One mark per section: the metronome shows and edits the tempo of the current one.
-  // Planned methods are offered, not ticked: the ones used are the ones the user picks.
-  const unseeded = (plan: Task["plan"]) => marksFromPlan(plan).map((m) => ({ ...m, bpm: undefined, noteVal: undefined, methods: undefined }));
-  const { draft, update, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: unseeded(task.plan), notes: "", clips: [], needHelp: false, helpText: "" });
+  const { draft, update, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: blankMarks(task.plan), notes: "", clips: [], needHelp: false, helpText: "" });
   const [order, setOrder] = useState(() => scheduledSubtaskOrder(task));
-  const arrange = (by: SubtaskOrder, saved = draft.marks) => {
-    // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
-    const entries = saved.length ? alignMarks(task.plan, saved, unseeded(task.plan)) : unseeded(task.plan);
-    if (by === "custom") {
-      const rank = new Map(task.plan.map((entry, index) => [entry.segmentId, index]));
-      return entries.toSorted((a, b) => (rank.get(a.segmentId) ?? rank.size) - (rank.get(b.segmentId) ?? rank.size));
-    }
-    return orderSubtasks(entries, by, segments, lang, lastMarks);
-  };
+  const arrange = (by: SubtaskOrder, saved = draft.marks) => arrangeMarks(task.plan, saved, by, segments, lang, lastMarks);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const marks = useMemo(() => arrange(order), [draft.marks, task.plan, order, segments, lang, lastMarks]);
   const { clips } = draft;
@@ -106,17 +93,13 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   // Each section opens on its fragments when it has some; otherwise on the tab that closes it.
   const tabFor = (i: number) => (marks[i]?.repetitions?.length ? "reps" : "outcome");
   const [tab, setTab] = useState(() => tabFor(0));
-  // A section chosen by hand counts in again; Task 13 passes false for automatic advances.
-  const go = (i: number, restartClick = true) => {
-    setCurrent(i); setTab(tabFor(i));
-    if (!restartClick) return;
-    if (meterOn) restart();
-    if (blocksOn) begin({ kind: "block", index: i, round: phase.kind === "done" ? 0 : phase.round });
-  };
+  const show = (i: number) => { setCurrent(i); setTab(tabFor(i)); };
+  // A section chosen by hand counts in again; automatic advances only show it.
+  const go = (i: number) => { show(i); if (meterOn) restart(); blocks.jumpTo(i); };
   const [hasHint, setHasHint] = useState(false);
   const [recording, setRecording] = useState(false);
   const returnFocus = useRef(document.activeElement as HTMLElement | null);
-  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) { void scheduleBlockEnd(undefined, "", ""); closeOverlay(); } };
+  const onClose = () => { if (!storageFailed || window.confirm(t("draft.leaveWarning"))) closeOverlay(); };
   const mark = marks[current] ?? marks[0] ?? marksFromPlan(task.plan)[0];
   const bpm = mark.bpm ?? DEFAULT_BPM;
   const noteVal = mark.noteVal;
@@ -133,8 +116,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   };
   const focusTechniques = mark.techniques.map((id) => techniques?.find((x) => x.id === id)?.name).filter(Boolean) as string[];
 
-  // Seed the starting tempo once the history loads: each section's last reached tempo and note
-  // value win; otherwise half the target in the target's note value; otherwise 60 ♩.
+  // Seed the starting tempo once the history loads.
   // Seeds again when the subtasks change (merged or whole piece); a tempo already set stays.
   const planKey = task.plan.map(entryKey).join(",");
   const seededRef = useRef<string | undefined>(undefined);
@@ -142,15 +124,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
     if (seededRef.current === planKey || lastMarks === undefined) return;
     seededRef.current = planKey;
     // From the latest draft, not this render's marks: the user may have edited between the render and this effect.
-    update((latest) => ({ marks: arrange(order, latest.marks).map((m) => {
-      if (m.bpm !== undefined) return m;
-      const prev = lastMarkFor(lastMarks, m);
-      // Only the planned click level applies (a session without click is a per-session choice); the section resumes with its last meter.
-      const m2 = { ...m, beatsPerBar: m.beatsPerBar ?? prev?.beatsPerBar, meter: m.meter ?? prev?.meter, accents: m.accents ?? prev?.accents, dropout: m.dropout ?? prev?.dropout, polyBeats: m.polyBeats ?? prev?.polyBeats, subdivisionPulse: m.subdivisionPulse ?? prev?.subdivisionPulse, subdivisionClicks: m.subdivisionClicks ?? prev?.subdivisionClicks };
-      if (prev?.bpm !== undefined) return { ...m2, bpm: prev.bpm, noteVal: prev.noteVal ?? m.targetNoteVal ?? "quarter" };
-      if (m.targetBpm) return { ...m2, bpm: Math.max(30, Math.round(m.targetBpm / 2)), noteVal: m.targetNoteVal ?? "quarter" };
-      return { ...m2, bpm: DEFAULT_BPM, noteVal: m.targetNoteVal ?? "quarter" };
-    }) }));
+    update((latest) => ({ marks: arrange(order, latest.marks).map((m) => startingMark(m, lastMarks)) }));
     // Seeds once per plan and history: arrange/order are read as of this render and must not retrigger it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMarks, planKey, update]);
@@ -170,60 +144,19 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   // Without a click nothing sounds, so a running metronome stops when the level goes silent.
   const pick = (patch: Partial<SegmentMark>) => { if (patch.click === "none" && meterOn) toggle(); patchMark(patch); };
 
-  // Practice clock: counts only while visible and not paused; saved with the draft every 15 s so a reload resumes it.
-  const [paused, setPaused] = useState(false);
-  const { read: elapsed, slot } = usePracticeClock(draft.durationMs ?? 0, paused);
-  useEffect(() => { update({ durationMs: elapsed() }); }, [slot, elapsed, update]);
-
-  // Timed blocks: subtasks with minutes run one after another; rounds, breaks and the end cue belong to this practice session only.
-  const blocksOn = marks.some((m) => m.minutes);
-  const [phase, setPhase] = useState<BlockPhase>({ kind: "block", index: 0, round: 0 });
-  const [rounds, setRounds] = useState(1);
-  const [breakMinutes, setBreakMinutes] = useState(0);
-  const [endAt, setEndAt] = useState<number>();
-  const [frozenMs, setFrozenMs] = useState<number>();
-  const [pendingAdvance, setPendingAdvance] = useState<BlockPhase>();
-  const begin = (p: BlockPhase) => {
-    setPhase(p); setPendingAdvance(undefined);
-    const minutes = p.kind === "block" ? marks[p.index]?.minutes : p.kind === "break" ? breakMinutes : undefined;
-    const ms = minutes ? minutes * 60000 : undefined;
-    setEndAt(ms && !paused ? Date.now() + ms : undefined);
-    setFrozenMs(ms && paused ? ms : undefined);
-  };
-  const advance = (p: BlockPhase) => { go(p.kind === "done" ? current : p.index, false); begin(p); };
-  const endPhase = () => {
-    cue();
-    const next = nextPhase(phase, marks.length, rounds, breakMinutes);
-    setEndAt(undefined);
-    if (next.kind === "done") { setPhase(next); toast(t("practice.blocksDone")); return; }
-    if (next.kind === "break") { if (meterOn) toggle(); return begin(next); }
-    // The next section waits for the downbeat so the click is never cut mid-bar.
-    if (meterOn) setPendingAdvance(next); else advance(next);
-  };
-  useCountdown(endAt, endPhase);
-  const started = useRef(false);
-  useEffect(() => { if (!started.current && blocksOn) { started.current = true; begin(phase); } });
-  // Reacts to the metronome's downbeat (an external pulse), so it cannot be derived during render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  useEffect(() => { if (pendingAdvance && (!meterOn || (pulse > 0 && (pulse - 1) % beatsPerBar === 0))) advance(pendingAdvance); }, [pendingAdvance, pulse, meterOn]);
-  // Hidden mid-block, the phone notifies when it ends; back in view the notification is no longer needed.
-  useEffect(() => {
-    if (endAt === undefined) return;
-    const onVisibility = () => void scheduleBlockEnd(document.visibilityState === "hidden" ? new Date(endAt) : undefined, t("practice.blockEndTitle"), t("practice.blockEndBody", { section: segmentOf(marks[(current + 1) % marks.length]) ?? "" }));
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+  const blocks = usePracticeBlocks({
+    minutes: marks.map((m) => m.minutes), metronome: { on: meterOn, pulse, beatsPerBar, toggle, cue },
+    notice: { title: t("practice.blockEndTitle"), body: t("practice.blockEndBody", { section: segmentOf(marks[(current + 1) % marks.length]) ?? "" }) },
+    onSection: show, onDone: () => toast(t("practice.blocksDone")),
   });
-  const togglePause = () => {
-    if (!paused && endAt !== undefined) { setFrozenMs(Math.max(0, endAt - Date.now())); setEndAt(undefined); }
-    if (paused && frozenMs !== undefined) { setEndAt(Date.now() + frozenMs); setFrozenMs(undefined); }
-    setPaused(!paused);
-  };
+  // Practice clock: counts only while visible and not paused; saved with the draft every 15 s so a reload resumes it.
+  const { read: elapsed, slot } = usePracticeClock(draft.durationMs ?? 0, blocks.paused);
+  useEffect(() => { update({ durationMs: elapsed() }); }, [slot, elapsed, update]);
 
   // Read-through without the click: the ratings go on, the metronome tempo is left out of the log.
   const [skipTempo, setSkipTempo] = useState(false);
   const finish = () => {
     if (recording) return;
-    void scheduleBlockEnd(undefined, "", "");
     const durationMs = elapsed();
     update({ marks, clips, durationMs });
     onFinish({ marks: skipTempo ? marks.map((m) => ({ ...m, bpm: undefined, noteVal: undefined })) : marks, clips, durationMs });
@@ -264,7 +197,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             </div>
           </details>
           <div className="flex shrink-0">
-            <ClockChip read={elapsed} endAt={endAt} frozenMs={frozenMs} onBreak={phase.kind === "break"} paused={paused} onToggle={togglePause} />
+            <ClockChip read={elapsed} endAt={blocks.endAt} frozenMs={blocks.frozenMs} onBreak={blocks.onBreak} paused={blocks.paused} onToggle={blocks.togglePause} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" size="icon" variant="ghost" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" aria-label={t("common.more")}><MoreVertical /></Button>
@@ -276,14 +209,14 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
                 {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
                 {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
                 <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
-                {blocksOn && <>
+                {blocks.on && <>
                   <DropdownMenuSeparator />
                   <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.rounds")}</p>
-                  <DropdownMenuRadioGroup aria-label={t("practice.rounds")} value={String(rounds)} onValueChange={(v) => setRounds(Number(v))}>
+                  <DropdownMenuRadioGroup aria-label={t("practice.rounds")} value={String(blocks.rounds)} onValueChange={(v) => blocks.setRounds(Number(v))}>
                     {[1, 2, 3, 4].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                   <p aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.breaks")}</p>
-                  <DropdownMenuRadioGroup aria-label={t("practice.breaks")} value={String(breakMinutes)} onValueChange={(v) => setBreakMinutes(Number(v))}>
+                  <DropdownMenuRadioGroup aria-label={t("practice.breaks")} value={String(blocks.breakMinutes)} onValueChange={(v) => blocks.setBreakMinutes(Number(v))}>
                     {[0, 1, 2, 5].map((n) => <DropdownMenuRadioItem key={n} value={String(n)}>{n ? t("practice.breakMinutes", { count: n }) : t("practice.noBreak")}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                 </>}
@@ -300,7 +233,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           </div>
         </div>
 
-        <PieceHints taskId={task.id} className="" onApplied={() => go(0)} onMethods={(hints) => setMarks(marks.map((m) => { const hint = hints.find((h) => entryKey(h) === entryKey(m)); return hint ? { ...m, methods: [...new Set([...m.methods ?? [], ...hint.methods])] } : m; }))} />
+        <PieceHints taskId={task.id} className="" onApplied={() => go(0)} onMethods={(hints) => setMarks(withHintedMethods(marks, hints))} />
         {lastSession?.nextFocus && <p className="line-clamp-2 text-xs text-muted-foreground"><span>{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>}
 
         {/* Section tabs; with several sections the pager arrows flank them, so the card needs no row of its own. */}
@@ -353,13 +286,13 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex gap-1">
                 {[-5, -1].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
                 ))}
               </div>
               <p aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[min(3.25rem,12vw)] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</span>{count > 0 ? <span aria-hidden="true" className="text-muted-foreground">{count}</span> : bpm}</p>
               <div className="flex gap-1">
                 {[1, 5].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
+                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
                 ))}
               </div>
             </div>
@@ -422,7 +355,6 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   );
 }
 
-/** A small pill for one fact about the section; the short visible text is spoken in full. */
 /** The only part that redraws each second; counts up, or down to the end of a timed block or break. */
 function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read: () => number; endAt?: number; frozenMs?: number; onBreak: boolean; paused: boolean; onToggle: () => void }) {
   const { t } = useI18n();
@@ -438,6 +370,7 @@ function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read:
   );
 }
 
+/** A small pill for one fact about the section; the short visible text is spoken in full. */
 function TempoBadge({ icon: Icon, full, tone, onClick, children }: { icon: LucideIcon; full: string; tone?: "success"; onClick?: () => void; children: ReactNode }) {
   const Tag = onClick ? "button" : "span";
   return (
@@ -459,15 +392,11 @@ function TempoHint({ task, mark, segments, onPick, onPresence }: { task: Task; m
 function TempoHintButton({ owner, context, mark, onPick, onPresence }: { owner: TempoOwner; context: TempoContext; mark: SegmentMark; onPick: (patch: Partial<SegmentMark>) => void; onPresence: (present: boolean) => void }) {
   const { t } = useI18n();
   const view = usePresentationRead("tempo.progression", [owner, context]);
-  const raw = view?.evaluation?.suggestion;
-  const here = raw && mark.bpm !== undefined && mark.noteVal ? compareTempos(raw.tempo, { bpm: mark.bpm, noteVal: mark.noteVal }) : undefined;
-  // A tempo hint that changes nothing is noise: only a click change may keep the current tempo.
-  const suggestion = raw && (raw.click || here !== 0) ? raw : undefined;
-  useEffect(() => { onPresence(!!suggestion); return () => onPresence(false); }, [suggestion, onPresence]);
+  const suggestion = tempoOffer(view?.evaluation?.suggestion, mark);
+  const present = !!suggestion;
+  useEffect(() => { onPresence(present); return () => onPresence(false); }, [present, onPresence]);
   if (!suggestion) return null;
-  // A tempo hint points where the tempo goes from the metronome's current one, not where the progression came from.
-  const down = suggestion.click || here === undefined ? suggestion.direction === "decrease" : here < 0;
-  const Arrow = down ? ArrowDown : ArrowUp;
+  const Arrow = suggestion.direction === "decrease" ? ArrowDown : ArrowUp;
   const level = suggestion.click && t(`click.${suggestion.click}`);
   const label = level ? t(!view.state?.click || view.state.click === "all" ? "practice.suggestRelease" : "practice.suggestClick", { level }) : t("practice.suggestBpm", { note: NOTE_GLYPH[suggestion.tempo.noteVal], bpm: suggestion.tempo.bpm });
   return (

@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/domain/listFilters";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePerformableLibrary, useSubjects } from "@/presentation/hooks/useEntities";
 import type { PerformanceEvent, PerformanceKind } from "@/domain/entities/performance";
@@ -58,7 +59,7 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
   }, [open, event?.id]);
 
   const sortedPieces = useMemo(
-    () => (pieces ?? []).filter(piece => `${piece.title} ${piece.composer ?? ""}`.toLowerCase().includes(search.trim().toLowerCase())).sort((a, b) => a.title.localeCompare(b.title)),
+    () => (pieces ?? []).filter(piece => matchesSearch(search, piece.title, piece.composer)).sort((a, b) => a.title.localeCompare(b.title)),
     [pieces, search]
   );
 

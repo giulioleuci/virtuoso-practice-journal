@@ -23,7 +23,7 @@ export default function EventPage() {
   const eventId = Number(id);
   const events = usePerformanceEvents();
   const links = usePerformanceLinks();
-  const { ready, itemsById, evidenceFor } = useReadiness();
+  const { ready, itemsById, evidenceFor } = useReadiness(links?.filter((l) => l.eventId === eventId).map((l) => l.itemId));
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 

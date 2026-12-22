@@ -1,7 +1,7 @@
 /** Next-lesson-date resolution (pure), built on the canonical recurrence expander. */
 import type { Lesson, LessonRecurrence } from "@/domain/entities/lesson";
 import { addDays, parseDayKey } from "@/lib/date";
-import { upcomingLessonDates } from "@/lib/recurrence";
+import { slotForDate, upcomingLessonDates } from "@/lib/recurrence";
 
 export interface NextLessonOpts {
   /** Only consider this subject. */
@@ -43,4 +43,15 @@ export function nextLessonDate(
 
   candidates.sort();
   return candidates[0];
+}
+
+export interface PlannedLesson { rec: LessonRecurrence; date: string }
+
+/** Coming lessons by day and hour: the next one of each teacher, then the ones after. */
+export function lessonAgenda(recurrences: LessonRecurrence[], from = new Date()): { next: PlannedLesson[]; later: PlannedLesson[] } {
+  const startOf = ({ rec, date }: PlannedLesson) => slotForDate(rec, date)?.startTime ?? "";
+  const all = recurrences.flatMap((rec) => upcomingLessonDates(rec, 3, from).map((date) => ({ rec, date })))
+    .sort((a, b) => a.date.localeCompare(b.date) || startOf(a).localeCompare(startOf(b)));
+  const next = all.filter((l) => all.find((o) => o.rec.id === l.rec.id) === l);
+  return { next, later: all.filter((l) => !next.includes(l)) };
 }

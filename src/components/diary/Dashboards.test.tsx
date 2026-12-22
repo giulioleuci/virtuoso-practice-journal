@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Session } from "@/domain/entities/session";
 import { I18nContext, translate } from "@/lib/i18n";
 import { addDays, dayKey, formatDate, parseDayKey } from "@/lib/date";
+import { weeklyProgress } from "@/domain/logic/progress";
 import { ProgressDashboard } from "./ProgressDashboard";
 import { StatsDashboard } from "./StatsDashboard";
 
@@ -16,7 +17,7 @@ beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserv
 afterEach(() => { cleanup(); reads.clear(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("shows the latest zero goal rate instead of an older successful week", () => {
-  reads.set("sessions.all", [session(1, "2026-10-12"), session(2, "2026-10-19", 90)]);
+  reads.set("progress.weekly", weeklyProgress([session(1, "2026-10-12"), session(2, "2026-10-19", 90)], [], {}, 12, "2026-10-20"));
   show(<ProgressDashboard to="2026-10-20" />);
   expect(screen.getByText(t("progress.goals")).nextElementSibling).toHaveTextContent("0%");
 });
@@ -55,7 +56,8 @@ it("shows the busiest day, the weekday spread and the share of sessions", () => 
 });
 
 it("steps through earlier progress periods and back", () => {
-  reads.set("sessions.all", [session(1, "2026-10-12"), session(2, "2026-10-19", 90)]);
+  reads.set("sessions.firstDay", "2026-10-12");
+  reads.set("progress.weekly", []);
   show(<ProgressDashboard to="2026-10-20" />);
   const range = (end: string) => `${formatDate(dayKey(addDays(parseDayKey(end), -83)), "en", "medium")} – ${formatDate(end, "en", "medium")}`;
   const previous = screen.getByRole("button", { name: t("progress.previousPeriod") }), next = screen.getByRole("button", { name: t("progress.nextPeriod") });

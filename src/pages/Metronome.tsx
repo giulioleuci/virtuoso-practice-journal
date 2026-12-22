@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Music2, Square } from "lucide-react";
-import { BPM_MAX, BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
+import { BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
 import { useI18n } from "@/lib/i18n";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { BeatDots, BeatsMenu, ClickMenu, MeterMenu, Pendulum } from "@/component
 import type { MetronomeConfig } from "@/domain/entities/profile";
 import { barBeats } from "@/domain/logic/click";
 import { tap } from "@/domain/logic/tapTempo";
+import { clampBpm } from "@/domain/logic/tempo";
 import { useMetronome } from "@/hooks/useMetronome";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { useReferenceTone } from "@/hooks/useReferenceTone";
@@ -39,10 +40,7 @@ export default function Metronome() {
   const { on, pulse, count, toggle } = useMetronome({ bpm, beatsPerBar, muted, click, meter, subdivisionClicks, accents: config.accents, dropout: config.dropout, polyBeats: config.polyBeats, countIn: profile?.metronomeCountIn ?? 1 });
   const reference = useReferenceTone();
   useWakeLock(on || reference.playing);
-  const change = (next: number) => {
-    const value = Math.min(BPM_MAX, Math.max(BPM_MIN, next));
-    setBpm(value);
-  };
+  const change = (next: number) => setBpm(clampBpm(next));
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) change(r.bpm); };
   // The T key taps too, unless the musician is typing somewhere.

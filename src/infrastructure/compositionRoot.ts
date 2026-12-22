@@ -29,7 +29,7 @@ export const application = {
   sessions: { log: new LogSessionUseCase(sessionRepository) },
   audio: browserAudio,
   recordings: recordingRepository,
-  routines: { create: studyRoutineRepository.create, update: studyRoutineRepository.update, regenerate: studyRoutineRepository.regenerateFromDate },
+  routines: { create: studyRoutineRepository.create, update: studyRoutineRepository.update, adapt: studyRoutineRepository.adapt },
   schedule: {
     extend: async () => { const day = today(); await taskRepository.extendSeries(day); await studyRoutineRepository.extend(day); },
   },

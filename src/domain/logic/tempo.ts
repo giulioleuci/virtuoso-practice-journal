@@ -4,6 +4,7 @@ import type { SegmentMark, Tempo, TempoStep } from "../entities/common";
 const weights: Record<NoteVal, number> = { whole: 16, half: 8, quarter: 4, eighth: 2, sixteenth: 1, "dotted-half": 12, "dotted-quarter": 6, "dotted-eighth": 3 };
 export const normalizedTempo = (tempo: Tempo): number => tempo.bpm * weights[tempo.noteVal];
 export const convertTempo = (tempo: Tempo, noteVal: NoteVal): number => normalizedTempo(tempo) / weights[noteVal];
+export const clampBpm = (bpm: number): number => Math.min(BPM_MAX, Math.max(BPM_MIN, bpm));
 export const compareTempos = (a: Tempo, b: Tempo): number => Math.sign(normalizedTempo(a) - normalizedTempo(b));
 /** The slowest of `items` (earliest on ties): a missing note value counts as a quarter, a missing tempo as never slowest. */
 export const slowest = <T>(items: readonly T[], tempoOf: (item: T) => Partial<Tempo> = (item) => item as Partial<Tempo>): T => {
@@ -25,7 +26,8 @@ export function tempoShortfall(mark: SegmentMark, goal?: Tempo): number | undefi
 }
 
 type TempoGoal = { targetBpm?: number; noteVal?: NoteVal };
-const goalOf = (value: TempoGoal): Tempo | undefined => value.targetBpm !== undefined && value.noteVal !== undefined ? { bpm: value.targetBpm, noteVal: value.noteVal } : undefined;
+/** The target tempo stored on a material or section, when complete. */
+export const goalOf = (value?: TempoGoal): Tempo | undefined => value?.targetBpm !== undefined && value.noteVal !== undefined ? { bpm: value.targetBpm, noteVal: value.noteVal } : undefined;
 
 /** Every section has a latest result, alone or in a group, holding its target tempo (the section's, else the item's, else the one
  *  planned then) at `minConfidence` or more. */

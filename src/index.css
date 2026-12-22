@@ -54,8 +54,16 @@
 }
 
 @utility paper-skeleton {
-  @apply bg-muted/60 animate-pulse rounded-paper motion-reduce:animate-none;
+  @apply bg-muted/60 rounded-paper;
+  /* Transparent for its first 200ms: a page that loads faster never flashes its skeleton. */
+  animation: skeleton-in 1ms 200ms both, skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 201ms infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: skeleton-in 1ms 200ms both;
+  }
 }
+
+@keyframes skeleton-in { from { opacity: 0; } }
+@keyframes skeleton-pulse { 50% { opacity: 0.5; } }
 
 @utility no-scrollbar {
   scrollbar-width: none;

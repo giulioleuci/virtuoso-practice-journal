@@ -7,7 +7,7 @@ import { useAndroidBackButton } from "@/hooks/useAndroidBackButton";
 import { useAlertSchedule } from "@/hooks/useAlertSchedule";
 import { useScheduleTopUp } from "@/hooks/useScheduleTopUp";
 import { useReminderSchedule } from "@/hooks/useReminderSchedule";
-import { useActiveTasks, useAssignments } from "@/presentation/hooks/useEntities";
+import { useAssignedTasks, useAssignments } from "@/presentation/hooks/useEntities";
 import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
   const { t, lang } = useI18n();
   const location = useLocation();
   const pageKey = "/" + (location.pathname.split("/")[1] ?? "");
-  const pendingHomework = assignmentsToPlan(useAssignments(), useActiveTasks()).length;
+  const pendingHomework = assignmentsToPlan(useAssignments(), useAssignedTasks()).length;
   const liveLesson = useLiveLesson();
   const backToLesson = location.pathname === "/lessons/live" ? undefined : liveLesson;
   const items = [

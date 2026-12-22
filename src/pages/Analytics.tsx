@@ -3,9 +3,9 @@ import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { exportElementToPdf } from "@/lib/pdfExport";
-import { formatDate, dayKey } from "@/lib/date";
+import { formatDate, dayKey, shiftDay, today } from "@/lib/date";
 import type { ProgressFilterLabels } from "@/components/diary/ProgressDashboard";
-import { useSessionsInRange } from "@/presentation/hooks/useEntities";
+import { useSessionCount, useSessionsInRange } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
 
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -48,7 +48,10 @@ export default function Analytics() {
     }
   };
 
-  const sessions = useSessionsInRange(from || undefined, to || undefined);
+  // The charts draw 90 days at most: older sessions are only counted.
+  const since = shiftDay(to && to < today() ? to : today(), -89);
+  const sessions = useSessionsInRange(from > since ? from : since, to || undefined);
+  const total = useSessionCount(from || undefined, to || undefined);
 
   return (
     <div ref={ref} className="pb-24">
@@ -70,7 +73,7 @@ export default function Analytics() {
       ]} onReset={() => { setFrom(""); setTo(""); }}>
         <FilterDateRange from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </FilterPanel>
-      {sessions === undefined ? <div className="paper-skeleton h-40" /> : <StatsDashboard from={from || undefined} to={to || undefined} sessions={sessions} />}
+      {sessions === undefined || total === undefined ? <div className="paper-skeleton h-40" /> : <StatsDashboard from={from || undefined} to={to || undefined} sessions={sessions} total={total} />}
 
       <ProgressDashboard from={from || undefined} to={to || undefined} onFiltersChange={onFilters} />
     </div>

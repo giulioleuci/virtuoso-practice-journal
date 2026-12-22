@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/domain/listFilters";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Flag, ChevronLeft, MoreVertical, BookmarkCheck, Pencil, ListPlus, Plus, Trash2 } from "lucide-react";
@@ -31,8 +32,7 @@ export default function Repertoire() {
   const items = useRepertoire();
   const events = usePerformanceEvents();
   const links = usePerformanceLinks();
-  const { ready, itemsById, evidenceFor } = useReadiness();
-
+  const { ready, itemsById, evidenceFor } = useReadiness([...(items ?? []).map((item) => item.id), ...(links ?? []).map((link) => link.itemId)]);
 
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>(params.get("tab") === "performances" ? "performances" : "repertoire");
@@ -44,13 +44,13 @@ export default function Repertoire() {
   const [deletingEvent, setDeletingEvent] = useState<PerformanceEvent | null>(null);
 
   const sortedItems = useMemo(
-    () => (items ?? []).filter(i => (composer === "all" || i.composer === composer) && (!search.trim() || `${i.title} ${i.composer ?? ""} ${i.catalog ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))).sort((a, b) => a.title.localeCompare(b.title)),
+    () => (items ?? []).filter(i => (composer === "all" || i.composer === composer) && matchesSearch(search, i.title, i.composer, i.catalog)).sort((a, b) => a.title.localeCompare(b.title)),
     [items, search, composer]
   );
   const sortedEvents = useMemo(
     () => (events ?? []).filter(event => (eventKind === "all" || event.kind === eventKind) &&
       (period === "all" || (period === "upcoming" ? event.date >= todayKey : event.date < todayKey)) &&
-      (!search.trim() || `${event.name} ${event.venue ?? ""}`.toLowerCase().includes(search.trim().toLowerCase())))
+      matchesSearch(search, event.name, event.venue))
       .sort((a, b) => a.date.localeCompare(b.date)),
     [events, search, eventKind, period, todayKey]
   );

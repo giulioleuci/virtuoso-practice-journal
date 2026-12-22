@@ -21,7 +21,7 @@ export default function ReadinessPage() {
   const params = useParams();
   const eventId = Number(params.id);
   const itemId = Number(params.itemId);
-  const { ready, itemsById, sessionsOf, evidenceFor } = useReadiness();
+  const { ready, itemsById, sessionsOf, evidenceFor } = useReadiness([itemId]);
   const help = useHelpRequests();
   const events = usePerformanceEvents();
   const links = usePerformanceLinks();

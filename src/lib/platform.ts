@@ -13,8 +13,13 @@ export const isAndroid = (): boolean => Capacitor.getPlatform() === "android";
 
 const Print = registerPlugin<{ printHtml(o: { html: string; name: string }): Promise<void> }>("Print");
 
-/** Android WebView has no window.print(): hand a self-contained HTML document to the system print flow. */
-export const printHtml = (html: string, name: string): Promise<void> => Print.printHtml({ html, name });
+/** Prints the page showing `element`. Android WebView ignores window.print(): hand the element plus the stylesheet rules to the system print flow as one self-contained document. */
+export function printElement(element: HTMLElement, name: string): void {
+  if (!isAndroid()) return window.print();
+  const css = Array.from(document.styleSheets).map((sheet) => { try { return Array.from(sheet.cssRules).map((rule) => rule.cssText).join(""); } catch { return ""; } }).join("");
+  const html = `<!doctype html><html class="${document.documentElement.className}"><head><meta charset="utf-8"><style>${css}</style></head><body>${element.outerHTML}</body></html>`;
+  void Print.printHtml({ html, name }).catch(() => window.print());
+}
 
 /** Initialize platform UI plumbing: status bar, keyboard insets. Idempotent. */
 export async function configurePlatform(): Promise<void> {

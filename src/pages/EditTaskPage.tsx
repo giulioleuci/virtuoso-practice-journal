@@ -7,12 +7,14 @@ import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
 import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
-import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
+import { tempoRuleSchema } from "@/lib/schemas";
+import { taskErrors } from "@/lib/domain/formErrors";
+import { taskPatch } from "@/lib/domain/taskForm";
 import { useMemo, useState } from "react";
 import { useCollection, useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useParams } from "react-router-dom";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
-import { entryLabel, planSegmentIds, scheduledSubtaskOrder } from "@/domain/logic/plan";
+import { entryLabel, planSegmentIds, scheduledSubtaskOrder, seriesRootId } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
@@ -49,10 +51,9 @@ function EditTaskForm({ task }: { task: Task }) {
   const { t } = useI18n();
   const subjects = useSubjects();
 
-  const root = useTask(task.recurrenceTaskId ?? (task.recurrence ? task.id : undefined));
+  const root = useTask(seriesRootId(task));
   const [tempoRule,setTempoRule] = useState<TempoProgressionRule | undefined>(task.tempoRule);
   const [skipEdit,setSkipEdit] = useState<SkipSettings>();
-  const skipChanged = skipEdit !== undefined;
   const skipFallback = useSkipFallback();
   const [planChanged,setPlanChanged] = useState(false);
   // The activity edited is the "current day": the others reached follow the chosen scope.
@@ -78,7 +79,7 @@ function EditTaskForm({ task }: { task: Task }) {
   const collection = useCollection(collectionId);
   const sections = useSegmentsByIds(segmentIds);
   const [plan, setPlan] = useTaskPlan(task.plan, { linkType, itemId, segmentIds }, item, sections, selectedSubject);
-  const series = Boolean(task.recurrence || task.recurrenceTaskId !== undefined);
+  const series = seriesRootId(task) !== undefined;
   const canRepeatInSeries = !!root && root.subjectId === subjectId && root.itemId === itemId && root.collectionId === collectionId &&
     task.subjectId === subjectId && task.itemId === itemId && task.collectionId === collectionId;
   // A change of target stays on this activity: the series keeps its own.
@@ -88,17 +89,10 @@ function EditTaskForm({ task }: { task: Task }) {
   const shared = propagate && (scope.mode !== "custom" || inRange(task.date, range));
   const scopeError = series && canRepeatInSeries ? scopeProblem(scope) : undefined;
 
-  const errors = useMemo(() => {
-    const e: string[] = [];
-    if (!subjectId) e.push(t("errors.pickSubject"));
-    if (!title.trim()) e.push(t("errors.titleRequired"));
-    if (!date) e.push(t("errors.dateRequired"));
-    if (linkType === "item" && !itemId) e.push(t("errors.pickItem"));
-    if (linkType === "collection" && !collectionId) e.push(t("errors.pickCollection"));
-    if (plan.some((entry) => entry.bpm !== undefined && !bpmSchema.safeParse(entry.bpm).success)) e.push(t("errors.bpmRange"));
-    if (scopeError) e.push(t(`scope.${scopeError}`));
-    return e;
-  }, [subjectId, title, date, plan, linkType, itemId, collectionId, scopeError, t]);
+  const errors = useMemo(() => [
+    ...taskErrors({ subjectId, linkType, itemId, collectionId, title, date, plan }, t),
+    ...(scopeError ? [t(`scope.${scopeError}`)] : []),
+  ], [subjectId, title, date, plan, linkType, itemId, collectionId, scopeError, t]);
 
   const handleCancel = useGoBack("/tasks");
 
@@ -115,29 +109,11 @@ function EditTaskForm({ task }: { task: Task }) {
     setSaving(true); setSaveError("");
     try {
       if (tempoChanged && tempoRule) tempoRuleSchema.parse(tempoRule);
-      const sectionsTouched = planChanged || JSON.stringify(segmentIds) !== JSON.stringify(planSegmentIds(task.plan));
-      const manualChanged = sectionsTouched || subjectId !== task.subjectId || title.trim() !== task.title || date !== task.date ||
-        itemId !== task.itemId || collectionId !== task.collectionId ||
-        executionNotes.trim() !== (task.executionNotes ?? "") || importance !== (task.importance ?? "medium");
-      const seriesOrder = series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined;
-      const seriesChanges = {
-        ...(tempoChanged && { tempoRule }),
-        ...(skipEdit && { skipLevels: skipEdit.skipLevels, skipWindow: skipEdit.skipWindow, skipRunDays: skipEdit.skipRunDays }),
-        ...(seriesOrder && { subtaskOrder: seriesOrder }),
-      };
-      const seriesOnly = (tempoChanged || skipChanged || seriesOrder !== undefined) && !manualChanged;
-      await tasksService.update(task.id, seriesOnly ? seriesChanges : {
-        ...seriesChanges,
-        subjectId,
-        linkType,
-        itemId: linkType === "item" ? itemId : undefined,
-        collectionId: linkType === "collection" ? collectionId : undefined,
-        title: title.trim(), date, plan, importance,
-        executionNotes: executionNotes.trim() || undefined,
-        // A change applied to the series is not a one-off: the occurrence stays a template for the dates still to be written.
-        // Outside the chosen days this activity stays a one-off: later changes of the series leave it alone.
-        ...((task.studyRoutineId !== undefined || task.recurrenceTaskId !== undefined || task.recurrence) && manualChanged && !shared ? { customized: true } : {}),
-      }, reordered ? planSegmentIds(plan) : undefined, propagate && sectionsTouched, propagate ? range : undefined);
+      const { patch, sectionsTouched } = taskPatch(task,
+        { subjectId, linkType, itemId, collectionId, title, date, plan, importance, executionNotes, segmentIds, planChanged },
+        { tempo: tempoChanged ? { rule: tempoRule } : undefined, skip: skipEdit, order: series ? subtaskOrder ?? (reordered ? "custom" : undefined) : undefined },
+        shared);
+      await tasksService.update(task.id, patch, reordered ? planSegmentIds(plan) : undefined, propagate && sectionsTouched, propagate ? range : undefined);
       toast.success(t("toast.taskUpdated"));
       handleCancel();
     } catch { setSaveError(t("errors.couldNotSave")); } finally { setSaving(false); }

@@ -44,7 +44,7 @@ describe("presentation query adapter", () => {
     ["library.item", { id: 1, title: "Prelude" }, { id: 1, title: "Fugue" }],
     ["library.segments", [{ id: 1, label: "A" }], [{ id: 1, label: "B" }]],
     ["collections.items", [{ id: 1, itemId: 4 }], [{ id: 2, itemId: 5 }]],
-    ["sessions.all", [{ id: 1, date: "2026-07-19" }], [{ id: 2, date: "2026-07-20" }]],
+    ["sessions.range", [{ id: 1, date: "2026-07-19" }], [{ id: 2, date: "2026-07-20" }]],
     ["lessons.all", [{ id: 1, date: "2026-07-19" }], [{ id: 2, date: "2026-07-20" }]],
     ["profile.current", { id: "me", name: "Ada" }, { id: "me", name: "Grace" }],
   ])("updates %s DTO after fake notification", async (operation, initial, updated) => {

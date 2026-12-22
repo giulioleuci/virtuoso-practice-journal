@@ -4,18 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronLeft, MessageSquareQuote } from "lucide-react";
 import { toast } from "sonner";
-import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
-import type { SegmentMark, Subject } from "@/domain/entities/common";
+import type { SegmentMark } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
-import { methodsPending, alignMarks, entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
-import { missingRatings } from "@/domain/logic/sessionMetrics";
+import { alignMarks, entryKey, entryLabel, syncPlan, emptyEntry, marksFromHistory, marksFromPlan, orderSubtasks, planSegmentIds, restartFrom, scheduledSubtaskOrder } from "@/domain/logic/plan";
 import type { AudioDraft } from "@/domain/entities/audio";
 import type { SessionLogInput, SessionTarget } from "@/domain/entities/session";
-import { applicationCommands, presentationReads } from "@/lib/applicationCommands";
-import { addDays, dayKey, parseDayKey, today } from "@/lib/date";
+import { applicationCommands } from "@/lib/applicationCommands";
+import { shiftDay, today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import { flattenErrors, newSessionInputSchema, segmentMarkSchema } from "@/lib/schemas";
-import { taskDraftScope, draftHasContent } from "@/lib/sessionDrafts";
+import { newSessionErrors } from "@/lib/domain/formErrors";
+import { taskDraftScope, draftHasContent, dropLegacyMarks, readLegacyMarks } from "@/lib/sessionDrafts";
 import { SessionSummarySheet } from "@/components/diary/SessionSummarySheet";
 import { sessionSummary, type SummaryRow } from "@/domain/logic/sessionSummary";
 import { profileService } from "@/lib/services";
@@ -25,10 +23,10 @@ import { LogMenu } from "@/components/diary/log/LogMenu";
 import { ContextChips } from "@/components/diary/log/ContextChips";
 import { SubtaskCards } from "@/components/diary/log/SubtaskCards";
 import { SessionBlock } from "@/components/diary/log/SessionBlock";
-import { routineAdaptivity } from "@/lib/domain/studyRoutineGenerator";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useSessionSubmission } from "@/presentation/hooks/usePresentationControllers";
-import { useProfile, useSubjects, useTask, useTechniques } from "@/presentation/hooks/useEntities";
+import { useProfile, useSubjects, useTask } from "@/presentation/hooks/useEntities";
+import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,42 +43,13 @@ import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { useLatest } from "@/hooks/useLatest";
 
 type Prefill = { marks?: SegmentMark[]; notes?: string; clips?: AudioDraft[]; durationMs?: number };
-const marksDraftKey = (taskId: number) => `virtuoso-marks-${taskId}`;
 const panel = "max-w-3xl rounded-lg bg-card p-4 shadow-soft sm:p-6";
 const section = "mt-6 border-t border-border pt-6";
 
-const initialMarks = (task?: Task | null, prefill?: Prefill): SegmentMark[] => {
-  if (prefill?.marks) return prefill.marks;
-  if (task?.id) {
-    try {
-      const old = segmentMarkSchema.array().safeParse(JSON.parse(localStorage.getItem(marksDraftKey(task.id)) ?? "null"));
-      if (old.success) return old.data as SegmentMark[];
-    } catch { /* A corrupt legacy draft must not prevent logging. */ }
-  }
-  return marksFromPlan(task?.plan ?? []);
-};
-
-/** Blocking problems of a new session: something studied, every studied section fully rated, valid fields. */
-const markErrors = (notes: string, marks: SegmentMark[], t: ReturnType<typeof useI18n>["t"]) => {
-  if (!marks.length) return [t("rating.pickStudied")];
-  const unrated = marks.filter((m) => missingRatings(m).includes("confidence")).length;
-  if (unrated) return [t("rating.missingSummary", { count: unrated })];
-  const tense = marks.filter((m) => missingRatings(m).includes("relaxation")).length;
-  if (tense) return [t("rating.missingRelaxation", { count: tense })];
-  const unanswered = methodsPending(marks);
-  if (unanswered) return [t("methods.missingSummary", { count: unanswered })];
-  return flattenErrors(newSessionInputSchema.safeParse({ notes, marks }));
-};
-
-/** Marks as stored: tempo and note value only mean something outside theory subjects. */
-
-
 /** Adaptive routines re-plan after a log; the outcome is reported on its own, so a planning failure never touches the saved session. */
 async function refreshRoutine(routineId: number, fromDate: string, t: ReturnType<typeof useI18n>["t"], openPlan: () => void): Promise<void> {
-  const routine = await presentationReads.read("routines.one", [routineId]);
-  if (!routine || routineAdaptivity(routine) === "uniform") return;
   try {
-    await applicationCommands.routines.regenerate(routine, fromDate);
+    if (!await applicationCommands.routines.adapt(routineId, fromDate)) return;
     toast(t("routine.regenerated"), { description: t("routine.regeneratedKept"), action: { label: t("routine.openPlan"), onClick: openPlan } });
   } catch {
     toast.error(t("routine.regenerateFailed"), { action: { label: t("common.retry"), onClick: () => void refreshRoutine(routineId, fromDate, t, openPlan) } });
@@ -131,18 +100,6 @@ function Footer({ busy, recording }: { busy: boolean; recording: boolean }) {
   );
 }
 
-function useSubjectOptions(subject: Subject | undefined) {
-  const { t } = useI18n();
-  const techniques = useTechniques();
-  const isTheory = subject?.type === "theory";
-  const layerOptions = useMemo(
-    () => getSubjectLayers(subject).map(l => ({ value: l, label: getSubjectLayerLabel(subject, l, t) })),
-    [subject, t],
-  );
-  const techniqueOptions = useMemo(() => (techniques ?? []).filter((x) => x.subjectId === subject?.id).map((x) => ({ value: x.id, label: x.name })), [techniques, subject]);
-  return { isTheory, layerOptions, techniqueOptions };
-}
-
 function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () => void, taskId?: number) {
   const { t } = useI18n();
   const goBack = useGoBack();
@@ -155,7 +112,7 @@ function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () =>
     try {
       await applicationCommands.audio.discard(clips.map(c => c.uid));
       clear();
-      if (taskId !== undefined) localStorage.removeItem(marksDraftKey(taskId));
+      if (taskId !== undefined) dropLegacyMarks(taskId);
       goBack();
     } catch { toast.error(t("errors.couldNotSave")); }
   };
@@ -182,7 +139,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const navigate = useNavigate();
   const fromPractice = useSearchParams()[0].get("from") === "practice";
   const practiceUrl = `/?practice=${task.id}`;
-  const { draft, update, clear, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: initialMarks(task), notes: "", clips: [], needHelp: false, helpText: "" }, prefill);
+  const { draft, update, clear, storageFailed } = useSessionDraft(taskDraftScope(task), { marks: (task.id && readLegacyMarks(task.id)) || marksFromPlan(task.plan), notes: "", clips: [], needHelp: false, helpText: "" }, prefill);
   const { notes, clips, needHelp, helpText, helpSegmentId, durationMs, improved, nextFocus } = draft;
   // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
   const marks = alignMarks(task.plan, draft.marks);
@@ -196,7 +153,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const item = usePresentationRead("library.item", [task.itemId]);
   const sections = usePresentationRead("segments.ids", [planSegmentIds(task.plan)]);
   const answeredCount = usePresentationRead("helpRequests.answeredCount", [task.itemId]) ?? 0;
-  const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
+  const { isTheory, layerOptions, techniqueOptions, showTempo } = useSubjectOptions(subject, item);
   // Every planned section keeps a row even if the library segment was deleted; newly ticked rows start from the plan.
   // One row per subtask, keyed by its first section: within a plan every section belongs to one subtask.
   const history = usePresentationRead("sessions.lastMarks", [task.id, task.itemId, planSegmentIds(task.plan), task.date]);
@@ -207,7 +164,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   const earlierSessions = usePresentationRead("sessions.segmentHistory", [task.itemId]);
 
   const errors = useMemo(() => {
-    const e = markErrors(notes, marks, t);
+    const e = newSessionErrors(notes, marks, t);
     if (needHelp && !helpText.trim()) e.push(t("session.helpDescribe"));
     return e;
   }, [marks, notes, needHelp, helpText, t]);
@@ -223,7 +180,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     if (!ok) return void toast.error(submission.error ?? t("errors.couldNotSave"));
     if (task.studyRoutineId) void refreshRoutine(task.studyRoutineId, task.date, t, () => navigate("/tasks?tab=routines"));
     clear();
-    try { localStorage.removeItem(marksDraftKey(task.id)); } catch { /* Session is already saved. */ }
+    dropLegacyMarks(task.id);
     finish(savedId.current!, task.title, rowsToShow);
   };
 
@@ -248,13 +205,13 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
         )}
         <form onSubmit={save} className={`${panel} min-w-0`}>
           <PieceHints taskId={task.id} />
-          <ContextChips task={task} showTempo={item ? item.kind !== "theory" : !isTheory} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} onInitialized={(state, reference) => {
+          <ContextChips task={task} showTempo={showTempo} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} onInitialized={(state, reference) => {
             changeMarks(latestMarks.current.map(mark => {
               const context = resolveTempoContext(task, mark, sections ?? []);
               return context && tempoContextKey(context) === state.contextKey ? { ...mark, targetBpm: state.tempo.bpm, targetNoteVal: state.tempo.noteVal, progression: reference } : mark;
             }));
           }} />
-          <SubtaskCards marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
+          <SubtaskCards marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} showErrors={attempted} />
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></div>
 
@@ -276,7 +233,7 @@ function FreeSessionForm() {
   const { t } = useI18n();
   const subjects = useSubjects();
   const todayKey = today();
-  const { draft, update, clear, storageFailed, restored } = useSessionDraft("free", { marks: initialMarks(), notes: "", clips: [], needHelp: false, helpText: "", title: "", date: todayKey });
+  const { draft, update, clear, storageFailed, restored } = useSessionDraft("free", { marks: marksFromPlan([]), notes: "", clips: [], needHelp: false, helpText: "", title: "", date: todayKey });
   const { subjectId, itemId, marks, notes, durationMs, improved, nextFocus, clips, needHelp, helpText, helpSegmentId, title = "", date = todayKey } = draft;
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -298,11 +255,11 @@ function FreeSessionForm() {
   const history = usePresentationRead("sessions.lastMarks", [undefined, itemId, itemSegments?.map((s) => s.id), todayKey]);
   const earlierSessions = usePresentationRead("sessions.segmentHistory", [itemId]);
   const withHistory = (plan: ReturnType<typeof syncPlan>) => marksFromHistory(plan, new Map(history?.map((m) => [entryKey(m), m])));
-  const { isTheory, layerOptions, techniqueOptions } = useSubjectOptions(subject);
-  const minDate = useMemo(() => dayKey(addDays(parseDayKey(todayKey), -(profile?.lateRecoveryDays ?? 3))), [todayKey, profile?.lateRecoveryDays]);
+  const { isTheory, layerOptions, techniqueOptions, showTempo } = useSubjectOptions(subject, item);
+  const minDate = shiftDay(todayKey, -(profile?.lateRecoveryDays ?? 3));
 
   const errors = useMemo(() => {
-    const e = markErrors(notes, marks, t);
+    const e = newSessionErrors(notes, marks, t);
     if (subjId === undefined) e.push(t("errors.pickSubject"));
     if (!date) e.push(t("session.dateRequired"));
     if (needHelp && !helpText.trim()) e.push(t("session.helpDescribe"));
@@ -365,7 +322,7 @@ function FreeSessionForm() {
           </div>
 
           <div className={section}>
-            <SubtaskCards marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} showErrors={attempted} />
+            <SubtaskCards marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} showErrors={attempted} />
           </div>
 
           <div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></div>

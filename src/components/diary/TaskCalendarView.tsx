@@ -5,14 +5,10 @@ import { cn } from "@/lib/utils";
 import { subjectColorCss } from "@/lib/subjectColors";
 import type { Subject } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
-import { formatDate, today as todayKey } from "@/lib/date";
+import { formatDate, monthGrid, monthStart, parseDayKey, shiftDay, today as todayKey } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { useTasksInRange } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
-
-function utcDateStr(year: number, month: number, day: number): string {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
 
 interface Props {
   subjects: Subject[];
@@ -26,16 +22,8 @@ export function TaskCalendarView({ subjects }: Props) {
   const today = todayKey();
   const [selectedDate, setSelectedDate] = useState(today);
 
-  const [displayYear, setDisplayYear] = useState(parseInt(today.slice(0, 4)));
-  const [displayMonth, setDisplayMonth] = useState(parseInt(today.slice(5, 7)) - 1);
-
-  const monthFrom = utcDateStr(displayYear, displayMonth, 1);
-  const monthTo = utcDateStr(
-    displayYear,
-    displayMonth,
-    new Date(Date.UTC(displayYear, displayMonth + 1, 0)).getUTCDate(),
-  );
-  const tasks = useTasksInRange(monthFrom, monthTo);
+  const [month, setMonth] = useState(monthStart(today));
+  const tasks = useTasksInRange(month, shiftDay(monthStart(month, 1), -1));
 
   const tasksByDate = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -47,39 +35,14 @@ export function TaskCalendarView({ subjects }: Props) {
     return map;
   }, [tasks]);
 
-  const gridCells = useMemo(() => {
-    const firstDay = new Date(Date.UTC(displayYear, displayMonth, 1));
-    const lastDay = new Date(Date.UTC(displayYear, displayMonth + 1, 0));
-    const startOffset = (firstDay.getUTCDay() + 6) % 7; // Monday = 0
-    const cells: (string | null)[] = Array(startOffset).fill(null);
-    for (let d = 1; d <= lastDay.getUTCDate(); d++) {
-      cells.push(utcDateStr(displayYear, displayMonth, d));
-    }
-    while (cells.length % 7 !== 0) cells.push(null);
-    return cells;
-  }, [displayYear, displayMonth]);
-
-  const monthLabel = useMemo(() => {
-    const d = new Date(Date.UTC(displayYear, displayMonth, 1));
-    return d.toLocaleString(lang, { month: "long", year: "numeric", timeZone: "UTC" });
-  }, [displayYear, displayMonth, lang]);
+  const gridCells = useMemo(() => monthGrid(month), [month]);
+  const monthLabel = parseDayKey(month).toLocaleString(lang, { month: "long", year: "numeric" });
 
   // Monday-first day headers in the language's own short form (cutting "Dienstag" to "Die" is wrong); 2024-01-07 is a Sunday.
   const dayHeaders = [1, 2, 3, 4, 5, 6, 0].map((d) => new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(lang, { weekday: "short", timeZone: "UTC" }));
 
-  const goTo = (year: number, month: number) => {
-    setDisplayYear(year);
-    setDisplayMonth(month);
-    setSelectedDate(utcDateStr(year, month, 1));
-  };
-  const step = (n: number) => {
-    const d = new Date(Date.UTC(displayYear, displayMonth + n, 1));
-    goTo(d.getUTCFullYear(), d.getUTCMonth());
-  };
-  const goToday = () => {
-    goTo(parseInt(today.slice(0, 4)), parseInt(today.slice(5, 7)) - 1);
-    setSelectedDate(today);
-  };
+  const step = (n: number) => { setMonth(monthStart(month, n)); setSelectedDate(monthStart(month, n)); };
+  const goToday = () => { setMonth(monthStart(today)); setSelectedDate(today); };
 
   const selectedTasks = tasksByDate.get(selectedDate) ?? [];
   const subjectOf = (task: Task) => subjects.find((s) => s.id === task.subjectId);

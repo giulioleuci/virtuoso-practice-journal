@@ -89,7 +89,7 @@ export const taskRepository = {
   /** Tops every live recurring series up to the rolling window; returns rows added. */
   async extendSeries(todayKey: string) {
     let added = 0;
-    for (const id of await db.tasks.filter((t) => !!t.recurrence).primaryKeys() as number[]) added += await extendOne(id, todayKey);
+    for (const id of await db.tasks.orderBy("recurrence.kind").primaryKeys()) added += await extendOne(id, todayKey);
     return added;
   },
   /** `range`: the days of the series the edit reaches besides `id` itself (open, unstudied, untouched occurrences from today on):
@@ -223,6 +223,8 @@ export const taskRepository = {
       return newId;
     });
   },
+  bulkSkip: async (ids: number[]) => { await db.tasks.bulkUpdate(ids.map((key) => ({ key, changes: { skipped: true } }))); },
+  async bulkMove(ids: number[], date: string) { for (const id of ids) await taskRepository.update(id, { date }); },
   bulkSetDone: async (ids: number[], done: boolean) => { await db.tasks.bulkUpdate(ids.map((key) => ({ key, changes: { done } }))); },
   hasSessions: async (id: number) => (await db.sessions.where("taskId").equals(id).count()) > 0,
   hardDelete: async (id: number) => { await removeMany([id]); },

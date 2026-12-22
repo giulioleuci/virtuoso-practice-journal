@@ -1,4 +1,5 @@
 import { planSegmentIds } from "@/domain/logic/plan";
+import { notStudiedIds } from "@/domain/logic/loggedSession";
 import { sessionContext } from "@/domain/logic/sessionContext";
 import type { Session, SessionLogInput, SessionSnapshot, SessionTarget } from "@/domain/entities/session";
 import type { Recording } from "@/domain/entities/audio";
@@ -27,8 +28,6 @@ export class LogSessionUseCase {
     }
     const createdAt = this.clock();
     const helpText = input.helpText?.trim() || undefined;
-    const studied = new Set(input.marks.map((m) => m.segmentId));
-    const notStudied = target.id === undefined ? [] : planSegmentIds(target.plan).filter((id) => !studied.has(id));
     // Labels of planned and studied sections alike, so history survives renames and deletions.
     const snapshot = await this.sessions.buildSnapshot({ ...target, plan: [...target.plan, ...input.marks] });
     return this.sessions.transaction(async (transaction) => {
@@ -41,7 +40,7 @@ export class LogSessionUseCase {
         improved: input.improved?.trim() || undefined,
         nextFocus: input.nextFocus?.trim() || undefined,
         marks: input.marks,
-        notStudied: notStudied.length ? notStudied : undefined,
+        notStudied: notStudiedIds(target.id === undefined ? [] : planSegmentIds(target.plan), input.marks),
         snapshot,
         createdAt,
       });

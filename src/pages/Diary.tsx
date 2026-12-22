@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { useActiveTasks, useAssignments, useLibrary, useSegments, useSessions, useStudyRoutines, useSubjects, useTask } from "@/presentation/hooks/useEntities";
+import { useAssignedTasks, useAssignments, useSessionCount, useSessionDays, useSessionsInRange, useStudyRoutines, useTask } from "@/presentation/hooks/useEntities";
+import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { Task } from "@/domain/entities/task";
 import type { Profile } from "@/domain/entities/profile";
-import type { LessonRecurrence } from "@/domain/entities/lesson";
+import type { LessonRecurrence, LessonScheduleSlot } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
-import { covers, latestMarks, members } from "@/domain/logic/plan";
-import type { NoteVal, SegmentMark, Tempo } from "@/domain/entities/common";
-import { meanConfidence, meanRating, tempoAttainment } from "@/domain/logic/sessionMetrics";
 import { tasksService, sessionsService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
-import { today, dayKey, formatDate, now, addDays, parseDayKey } from "@/lib/date";
-import { slotForDate } from "@/lib/recurrence";
+import { today, formatDate, shiftDay } from "@/lib/date";
+import { lessonsOn } from "@/lib/recurrence";
 import { computeStreakFromSessions } from "@/lib/domain/streak";
-import { sortDiaryTasks, type DiaryTaskOrder } from "@/lib/domain/taskOrder";
+import { diaryTaskGroups, type DiaryTaskOrder } from "@/lib/domain/taskOrder";
 import { planTempoLabel, sessionLabel } from "@/lib/format";
 import { subjectColorCss } from "@/lib/subjectColors";
 import { CompleteIcon, PlayIcon, CarryOverIcon, ResetIcon, HideIcon, ArrowRightIcon, SessionIcon, MetronomeIcon } from "@/lib/icons";
@@ -48,17 +46,10 @@ import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/platform";
 import { toast } from "sonner";
 import { useOnChange } from "@/hooks/useOnChange";
-
-const memoizeBy = <K extends object, V>(compute: (key: K) => V) => {
-  const cache = new WeakMap<K, V>();
-  return (key: K) => { let value = cache.get(key); if (!value) cache.set(key, value = compute(key)); return value; };
-};
-
+import { usePagination } from "@/hooks/usePagination";
 
 /** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
 const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:inset-[-6px] max-[699px]:before:content-['']";
-
-interface Progress { attained?: number; confidence?: number; relaxation?: number }
 
 export default function Diary() {
   const { t, lang } = useI18n();
@@ -76,50 +67,23 @@ export default function Diary() {
   const skipAlerts = usePresentationRead("tasks.skipAlerts", [date]);
   const methodHints = usePresentationRead("tasks.methodHints", [date]);
   // Same rule as the nav badge and Lessons: homework whose tasks were all deleted is pending again.
-  const pendingCount = assignmentsToPlan(useAssignments(), useActiveTasks()).length;
+  const pendingCount = assignmentsToPlan(useAssignments(), useAssignedTasks()).length;
 
   const studyRoutines = useStudyRoutines();
-  const subjects = useSubjects();
-  const subjectMap = useMemo(() => {
-    const map = new Map<number, Subject>();
-    for (const s of subjects ?? []) {
-      if (s.id !== undefined) map.set(s.id, s);
-    }
-    return map;
-  }, [subjects]);
+  const { subjects, subjectMap } = useSubjectIndex();
+  const routineNames = useMemo(() => new Map((studyRoutines ?? []).map((r) => [r.id, r.name])), [studyRoutines]);
 
-  const routineNames = useMemo(() => {
-    const map = new Map<number, string>();
-    for (const r of studyRoutines ?? []) {
-      if (r.id !== undefined && r.name) map.set(r.id, r.name);
-    }
-    return map;
-  }, [studyRoutines]);
-
-  // Today's lessons from recurrences (with the matching slot for the day)
   const recurrences = usePresentationRead("recurrences.active");
-  const todayLessons = useMemo(() => {
-    const out: { rec: LessonRecurrence; slot: ReturnType<typeof slotForDate> }[] = [];
-    for (const r of recurrences ?? []) {
-      const slot = slotForDate(r, todayKey);
-      if (slot) out.push({ rec: r, slot });
-    }
-    return out;
-  }, [recurrences, todayKey]);
+  const todayLessons = useMemo(() => lessonsOn(recurrences ?? [], todayKey), [recurrences, todayKey]);
 
-
-  // All-time sessions for streak calculation
-  const allSessions = useSessions();
-  const { streak, best: bestStreak } = useMemo(() => computeStreakFromSessions(allSessions ?? []), [allSessions]);
+  const sessionCount = useSessionCount();
+  const practiced = useSessionDays();
+  const { streak, best: bestStreak } = useMemo(() => computeStreakFromSessions(practiced ?? []), [practiced]);
   // Sessions logged without a task have no row of their own: list them so a free session never vanishes from its day.
-  const freeSessions = useMemo(() => (allSessions ?? []).filter((s) => s.date === date && s.taskId === undefined), [allSessions, date]);
+  const freeSessions = (useSessionsInRange(date, date) ?? []).filter((s) => s.taskId === undefined);
 
   const carryoverDays = profile?.carryoverDays ?? 2;
-  const carryoverFrom = useMemo(() => {
-    const d = new Date(now());
-    d.setDate(d.getDate() - carryoverDays);
-    return dayKey(d);
-  }, [carryoverDays]);
+  const carryoverFrom = shiftDay(todayKey, -carryoverDays);
 
   const carryoverTasksRaw = usePresentationRead("tasks.carryover", [carryoverFrom, todayKey]);
   const carryoverTasks = useMemo(() => carryoverTasksRaw ? carryoverTasksRaw.toSorted((a, b) => b.date.localeCompare(a.date)) : carryoverTasksRaw, [carryoverTasksRaw]);
@@ -135,9 +99,7 @@ export default function Diary() {
   const [answersFor, setAnswersFor] = useState<{ itemId: number; title: string } | null>(null);
   const answeredItemIds = usePresentationRead("helpRequests.answeredItemIds") ?? new Set<number>();
   const [confirmUncomplete, setConfirmUncomplete] = useState<Task | null>(null);
-  const [carryPage, setCarryPage] = useState(0);
   const [selectedCarryIds, setSelectedCarryIds] = useState<number[]>([]);
-  const [ignoredPage, setIgnoredPage] = useState(0);
   const [selectedSubjectId, setSelectedSubjectId] = useState<number | null>(null);
   const [taskOrder, setTaskOrder] = useState<DiaryTaskOrder>("routine");
   const [completed, setCompleted] = useState<{ task: Task; viaKeyboard: boolean } | null>(null);
@@ -145,10 +107,10 @@ export default function Diary() {
   const [pickedIds, setPickedIds] = useState<number[]>([]);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  const CARRY_PAGE_SIZE = 4;
-  const IGNORED_PAGE_SIZE = 5;
 
   const ignoredTasks = usePresentationRead("tasks.ignored", [carryoverFrom, todayKey]);
+  const carryPager = usePagination(carryoverTasks ?? [], 4);
+  const ignoredPager = usePagination(ignoredTasks ?? [], 5);
 
   const doneCount = tasks?.filter((x) => x.done).length ?? 0;
   const totalCount = tasks?.length ?? 0;
@@ -167,46 +129,13 @@ export default function Diary() {
     return tasks.filter((t) => t.subjectId === selectedSubjectId);
   }, [tasks, selectedSubjectId]);
 
-  const taskGroups = useMemo(() => {
-    const groups: { subjectId: number; items: Task[] }[] = [];
-    for (const task of sortDiaryTasks(filteredTasks ?? [], studyRoutines ?? [], taskOrder, lang)) {
-      const previous = groups.at(-1);
-      if (previous?.subjectId === task.subjectId) previous.items.push(task);
-      else groups.push({ subjectId: task.subjectId, items: [task] });
-    }
-    return groups;
-  }, [filteredTasks, studyRoutines, taskOrder, lang]);
+  const taskGroups = useMemo(() => diaryTaskGroups(filteredTasks ?? [], studyRoutines ?? [], taskOrder, lang), [filteredTasks, studyRoutines, taskOrder, lang]);
 
   const emptyQuote = useMemo(() => pickQuote(undefined, lang), [lang]);
   const heroQuote = useMemo(() => pickQuote(undefined, lang, todayKey), [lang, todayKey]);
   const showHeroQuote = profile?.hideHeroQuote !== true;
 
-  const libraryItems = useLibrary(), allSegments = useSegments();
-  // Progress of a task = latest result per subtask over the whole history of its material (or of the task itself, if free-form),
-  // measured against the section's goal tempo, else the material's, else the target saved with the result.
-  // Sorting the history is the costly part and renders are frequent at launch: compute once per task until sessions, library or sections change.
-  // Last known progress of the day's cards: stars and hearts show at the first paint while the whole history is still loading.
-  const savedProgress = useMemo(() => { try { const saved = JSON.parse(localStorage.getItem("diary-progress") ?? "null"); return saved?.date === date ? saved.byTask as Record<number, Progress> : {}; } catch { return {}; } }, [date]);
-  const progressOf = useMemo(() => {
-    const computeProgress = (task: Task): Progress => {
-      const history = (allSessions ?? []).filter((s) => (task.itemId !== undefined ? s.itemId === task.itemId : s.taskId === task.id));
-      // A whole-piece entry covers every section; a group covers each of its members.
-      const inPlan = (m: SegmentMark) => !task.plan.length || task.plan.some((e) => !members(e).length || members(m).some((id) => covers(e, id)));
-      const item = libraryItems?.find((i) => i.id === task.itemId);
-      const goalOf = (g?: { targetBpm?: number; noteVal?: NoteVal }): Tempo | undefined => g?.targetBpm !== undefined && g.noteVal !== undefined ? { bpm: g.targetBpm, noteVal: g.noteVal } : undefined;
-      const goal = (m: SegmentMark) => goalOf(allSegments?.find((x) => x.id === m.segmentId)) ?? goalOf(item);
-      return {
-        attained: tempoAttainment([...latestMarks(history).values()].filter(inPlan), goal),
-        confidence: meanConfidence([...latestMarks(history, (m) => m.confidence !== undefined).values()].filter(inPlan)),
-        relaxation: meanRating([...latestMarks(history, (m) => m.relaxation !== undefined).values()].filter(inPlan), "relaxation"),
-      };
-    };
-    return memoizeBy((task: Task) => (allSessions === undefined && savedProgress[task.id!]) || computeProgress(task));
-  }, [allSessions, libraryItems, allSegments, savedProgress]);
-  useEffect(() => {
-    if (!allSessions || !tasks) return;
-    try { localStorage.setItem("diary-progress", JSON.stringify({ date, byTask: Object.fromEntries(tasks.map((task) => [task.id, progressOf(task)])) })); } catch { /* storage full or blocked */ }
-  }, [allSessions, tasks, progressOf, date]);
+  const progress = usePresentationRead("tasks.progress", [date]) ?? {};
 
   const dot = (s?: Subject, decorative = false) => (
     <span
@@ -239,13 +168,14 @@ export default function Diary() {
     toast(t("toast.taskReopened"));
   };
   const picked = (filteredTasks ?? []).filter((x) => x.id !== undefined && pickedIds.includes(x.id));
-  const tomorrow = dayKey(addDays(parseDayKey(todayKey), 1));
-  const runBulk = async (action: (items: Task[]) => Promise<void>, messageKey: string) => {
+  const pickedOpen = picked.filter((x) => !x.done);
+  const tomorrow = shiftDay(todayKey, 1);
+  const runBulk = async (action: (ids: number[]) => Promise<unknown>, items: Task[], messageKey: string) => {
     if (bulkBusy || !picked.length) return;
     const count = picked.length;
     setBulkBusy(true);
     try {
-      await action(picked);
+      await action(items.map((x) => x.id!));
       toast.success(t(messageKey, { count }));
       setPickedIds([]);
     } catch {
@@ -263,7 +193,7 @@ export default function Diary() {
       <PageHeader
         title={isToday ? t("diary.hello", { name: profile?.name ?? "Musician" }) : t("diary.dayTasks")}
         actions={<>
-          {(tasks?.length !== 0 || allSessions?.length !== 0) && <SessionFAB className="leading-tight max-[699px]:min-w-0 max-[699px]:flex-1 max-[699px]:px-3" />}
+          {(tasks?.length !== 0 || sessionCount !== 0) && <SessionFAB className="leading-tight max-[699px]:min-w-0 max-[699px]:flex-1 max-[699px]:px-3" />}
           <Button asChild variant="outline" size="icon" className="h-12 w-12" title={t("practice.metronome")}><Link to="/metronome" aria-label={t("practice.metronome")}><MetronomeIcon aria-hidden /></Link></Button>
           <Button variant="outline" size="icon" className="h-12 w-12" title={t("tuner.title")} aria-label={t("tuner.title")} onClick={() => setTunerOpen(true)}><AudioLines aria-hidden /></Button>
         </>}
@@ -281,7 +211,7 @@ export default function Diary() {
 
       <div className="grid gap-8 min-[1151px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">
-          {isToday && isNative() && allSessions?.length === 1 && profile?.reminderEnabled === false && (
+          {isToday && isNative() && sessionCount === 1 && profile?.reminderEnabled === false && (
             <Button variant="outline" asChild><Link to="/profile#settings-preferences">{t("diary.setupReminder")}</Link></Button>
           )}
           {pendingCount > 0 && (
@@ -329,7 +259,7 @@ export default function Diary() {
                 <div className="paper-skeleton h-20" />
               </div>
             ) : !tasks?.length ? (
-              allSessions?.length === 0 ? (
+              sessionCount === 0 ? (
                 <EmptyState
                   title={t("diary.firstTitle")}
                   hint={t("diary.firstHint")}
@@ -363,7 +293,7 @@ export default function Diary() {
                         {items.map((task) => {
                           const sess = (task.id && sessionsByTask[task.id]) || [];
                           const last = sess[sess.length - 1];
-                          const { attained, confidence, relaxation } = progressOf(task);
+                          const { attained, confidence, relaxation } = progress[task.id!] ?? {};
                           return (
                             <li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-3 min-[700px]:py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
@@ -472,110 +402,95 @@ export default function Diary() {
                 action={<span className="text-xs tabular-nums text-muted-foreground">{t("diary.fromLastDays", { count: carryoverDays })}</span>}
               />
               {carryoverTasks.length > 1 && <CarryoverBatchActions tasks={carryoverTasks} todayKey={todayKey} selectedIds={selectedCarryIds} onSelectionChange={setSelectedCarryIds} />}
-              {(() => {
-                const totalPages = Math.max(1, Math.ceil(carryoverTasks.length / CARRY_PAGE_SIZE));
-                const page = Math.min(carryPage, totalPages - 1);
-                const slice = carryoverTasks.slice(page * CARRY_PAGE_SIZE, page * CARRY_PAGE_SIZE + CARRY_PAGE_SIZE);
-                return (
-                  <>
-                    <ul className="divide-y divide-border">
-                      {slice.map((task) => {
-                        const subject = subjectMap.get(task.subjectId);
-                        return (
-                          <li key={task.id} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
-                            <Checkbox
-                              checked={task.id !== undefined && selectedCarryIds.includes(task.id)}
-                              aria-label={t("diary.selectTask", { title: task.title })}
-                              onCheckedChange={(checked) => {
-                                const id = task.id;
-                                if (id === undefined) return;
-                                setSelectedCarryIds((previous) => (checked ? [...previous.filter((value) => value !== id), id] : previous.filter((value) => value !== id)));
-                              }}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="wrap-break-word text-sm font-medium">{task.title}</div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
-                                {dot(subject)}
-                                <span>{formatDate(task.date, lang, "short", true)}</span>
-                                {planTempoLabel(task.plan) && <span>{planTempoLabel(task.plan)}</span>}
-                              </div>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="min-h-11 sm:min-h-0"
-                              aria-label={t("diary.moveToToday")}
-                              onClick={async () => {
-                                if (!task.id) return;
-                                await tasksService.carryOver(task, todayKey);
-                                toast.success(t("toast.movedToToday"));
-                              }}
-                            >
-                              <CarryOverIcon /> {t("common.today")}
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-11 w-11"
-                              aria-label={t("common.ignore")}
-                              onClick={async () => {
-                                if (!task.id) return;
-                                await tasksService.skip(task.id);
-                                toast(t("toast.ignored"));
-                              }}
-                            >
-                              <HideIcon />
-                            </Button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <Pager page={page} totalPages={totalPages} onChange={setCarryPage} />
-                  </>
-                );
-              })()}
+              <ul className="divide-y divide-border">
+                {carryPager.pageItems.map((task) => {
+                  const subject = subjectMap.get(task.subjectId);
+                  return (
+                    <li key={task.id} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
+                      <Checkbox
+                        checked={task.id !== undefined && selectedCarryIds.includes(task.id)}
+                        aria-label={t("diary.selectTask", { title: task.title })}
+                        onCheckedChange={(checked) => {
+                          const id = task.id;
+                          if (id === undefined) return;
+                          setSelectedCarryIds((previous) => (checked ? [...previous.filter((value) => value !== id), id] : previous.filter((value) => value !== id)));
+                        }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="wrap-break-word text-sm font-medium">{task.title}</div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
+                          {dot(subject)}
+                          <span>{formatDate(task.date, lang, "short", true)}</span>
+                          {planTempoLabel(task.plan) && <span>{planTempoLabel(task.plan)}</span>}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 sm:min-h-0"
+                        aria-label={t("diary.moveToToday")}
+                        onClick={async () => {
+                          if (!task.id) return;
+                          await tasksService.carryOver(task, todayKey);
+                          toast.success(t("toast.movedToToday"));
+                        }}
+                      >
+                        <CarryOverIcon /> {t("common.today")}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-11 w-11"
+                        aria-label={t("common.ignore")}
+                        onClick={async () => {
+                          if (!task.id) return;
+                          await tasksService.skip(task.id);
+                          toast(t("toast.ignored"));
+                        }}
+                      >
+                        <HideIcon />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Pager page={carryPager.page} totalPages={carryPager.totalPages} onChange={carryPager.setPage} />
             </section>
           )}
 
-          {isToday && !!ignoredTasks?.length &&
-            (() => {
-              const totalPages = Math.max(1, Math.ceil(ignoredTasks.length / IGNORED_PAGE_SIZE));
-              const page = Math.min(ignoredPage, totalPages - 1);
-              const slice = ignoredTasks.slice(page * IGNORED_PAGE_SIZE, page * IGNORED_PAGE_SIZE + IGNORED_PAGE_SIZE);
-              return (
-                <details className="group border-t border-border pt-4">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground">
-                    <HideIcon className="h-4 w-4" /> {t("diary.ignored", { count: ignoredTasks.length })}
-                  </summary>
-                  <ul className="mt-3 divide-y divide-border">
-                    {slice.map((task) => (
-                      <li key={task.id} className="flex items-center gap-3 py-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="wrap-break-word text-sm font-medium">{task.title}</div>
-                          <div className="text-xs tabular-nums text-muted-foreground">
-                            {formatDate(task.date, lang, "short", true)}
-                            {planTempoLabel(task.plan) && <> · {planTempoLabel(task.plan)}</>}
-                          </div>
-                        </div>
-                        <Button
-                          size="sm"
-                          className="max-sm:min-h-11"
-                          aria-label={t("diary.unignore")}
-                          onClick={async () => {
-                            if (!task.id) return;
-                            await tasksService.unskip(task.id);
-                            toast.success(t("toast.restored"));
-                          }}
-                        >
-                          <ResetIcon /> {t("diary.unignore")}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                  <Pager page={page} totalPages={totalPages} onChange={setIgnoredPage} />
-                </details>
-              );
-            })()}
+          {isToday && !!ignoredTasks?.length && (
+            <details className="group border-t border-border pt-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground">
+                <HideIcon className="h-4 w-4" /> {t("diary.ignored", { count: ignoredTasks.length })}
+              </summary>
+              <ul className="mt-3 divide-y divide-border">
+                {ignoredPager.pageItems.map((task) => (
+                  <li key={task.id} className="flex items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="wrap-break-word text-sm font-medium">{task.title}</div>
+                      <div className="text-xs tabular-nums text-muted-foreground">
+                        {formatDate(task.date, lang, "short", true)}
+                        {planTempoLabel(task.plan) && <> · {planTempoLabel(task.plan)}</>}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      className="max-sm:min-h-11"
+                      aria-label={t("diary.unignore")}
+                      onClick={async () => {
+                        if (!task.id) return;
+                        await tasksService.unskip(task.id);
+                        toast.success(t("toast.restored"));
+                      }}
+                    >
+                      <ResetIcon /> {t("diary.unignore")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <Pager page={ignoredPager.page} totalPages={ignoredPager.totalPages} onChange={ignoredPager.setPage} />
+            </details>
+          )}
         </div>
 
         <aside className="min-w-0 space-y-6 min-[901px]:space-y-8">
@@ -624,13 +539,13 @@ export default function Diary() {
             <Button size="sm" variant="ghost" onClick={() => setPickedIds([])}>{t("common.none")}</Button>
           </span>
           <span className="flex flex-wrap gap-1.5">
-            <Button size="sm" disabled={bulkBusy || !picked.length} onClick={() => runBulk(async (items) => { await tasksService.bulkSetDone(items.filter((x) => !x.done).flatMap((x) => (x.id === undefined ? [] : [x.id])), true); }, "toast.tasksBulkDone")}>
+            <Button size="sm" disabled={bulkBusy || !picked.length} onClick={() => runBulk((ids) => tasksService.bulkSetDone(ids, true), pickedOpen, "toast.tasksBulkDone")}>
               <Check />{t("diary.bulkComplete")}
             </Button>
-            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk(async (items) => { for (const x of items) if (!x.done) await tasksService.update(x.id!, { date: tomorrow }); }, "diary.bulkMoved")}>
+            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk((ids) => tasksService.bulkMove(ids, tomorrow), pickedOpen, "diary.bulkMoved")}>
               <CarryOverIcon />{t("diary.bulkTomorrow")}
             </Button>
-            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk(async (items) => { for (const x of items) await tasksService.skip(x.id!); }, "toast.ignored")}>
+            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk(tasksService.bulkSkip, picked, "toast.ignored")}>
               <HideIcon />{t("diary.bulkArchive")}
             </Button>
             <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" disabled={bulkBusy || !picked.length} onClick={() => setConfirmBulkDelete(true)}>
@@ -665,7 +580,7 @@ export default function Diary() {
         />
       )}
       <ConfirmDialog open={confirmBulkDelete} onOpenChange={setConfirmBulkDelete} title={t("diary.bulkDeleteTitle")} description={t("diary.bulkDeleteDesc")}
-        onConfirm={() => runBulk(async (items) => { await tasksService.bulkRemove(items.map((x) => x.id!)); }, "diary.bulkRemoved")} />
+        onConfirm={() => runBulk(tasksService.bulkRemove, picked, "diary.bulkRemoved")} />
       <ConfirmDialog open={confirmUncomplete !== null} onOpenChange={(o) => { if (!o) setConfirmUncomplete(null); }} title={t("dialog.markNotDone")} description={t("dialog.markNotDoneDesc")} confirmLabel={t("dialog.reopen")}
         onConfirm={async () => {
           if (confirmUncomplete?.id === undefined) return;
@@ -685,7 +600,7 @@ function LessonTodayBanner({
   t,
 }: {
   rec: LessonRecurrence;
-  slot?: ReturnType<typeof slotForDate>;
+  slot?: LessonScheduleSlot;
   subjects: Subject[];
   t: (k: string, v?: Record<string, string | number>) => string;
 }) {

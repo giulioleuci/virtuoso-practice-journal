@@ -4,8 +4,8 @@ import { ChevronLeft, Check, FolderOpen, ListMusic } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { LIBRARY_KINDS } from "@/lib/constants";
-import { expandTaskRecurrence } from "@/lib/recurrence";
-import { presetDates, presetRecurrence, resolveWhen, type RepeatPreset, type When } from "@/lib/domain/taskPresets";
+import { filterLibrary, matchesSearch } from "@/lib/domain/listFilters";
+import { bulkTasks, MAX_BULK_TASKS, presetDates, presetRecurrence, resolveWhen, type RepeatPreset, type When } from "@/lib/domain/taskPresets";
 import { useI18n } from "@/lib/i18n";
 import { tasksService } from "@/lib/services";
 import { today } from "@/lib/date";
@@ -18,10 +18,7 @@ import { SubtaskOrderSelect } from "@/components/diary/SubtaskOrderFields";
 import type { SubtaskOrder } from "@/domain/entities/task";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { syncPlan } from "@/domain/logic/plan";
 import { useSegments, useCollectionLinks, useCollections, useLibrary, useSubjects } from "@/presentation/hooks/useEntities";
-
-const MAX_TASKS = 400;
 
 /** Add many library items to the plan at once: whole kinds, whole collections or single sections. */
 export default function BulkAddTasksPage() {
@@ -38,7 +35,7 @@ export default function BulkAddTasksPage() {
   const [repertoireOnly, setRepertoireOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [itemIds, setItemIds] = useState<Set<number>>(new Set());
-  const [segKeys, setSegKeys] = useState<Set<string>>(new Set());
+  const [sectionIds, setSectionIds] = useState<Set<number>>(new Set());
   const [when, setWhen] = useState<When>("today");
   const [custom, setCustom] = useState(today());
   const [repeat, setRepeat] = useState<RepeatPreset>("none");
@@ -46,10 +43,7 @@ export default function BulkAddTasksPage() {
   const [busy, setBusy] = useState(false);
 
   const subject = subjectId ?? subjects?.[0]?.id;
-  const items = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (library ?? []).filter((i) => i.subjectId === subject && (!repertoireOnly || i.inRepertoire) && (!q || `${i.title} ${i.composer ?? ""}`.toLowerCase().includes(q)));
-  }, [library, subject, query, repertoireOnly]);
+  const items = useMemo(() => filterLibrary(library ?? [], { subjectId: subject, repertoireOnly }).filter((i) => i.subjectId === subject && matchesSearch(query, i.title, i.composer)), [library, subject, query, repertoireOnly]);
   const kinds = LIBRARY_KINDS.filter((k) => items.some((i) => i.kind === k.key));
   const collectionIdsByItem = useMemo(() => {
     const map = new Map<number, number[]>();
@@ -65,11 +59,11 @@ export default function BulkAddTasksPage() {
       ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
       return next;
     });
-  const toggleSeg = (key: string, on: boolean) =>
-    setSegKeys((prev) => {
+  const toggleSection = (id: number, on: boolean) =>
+    setSectionIds((prev) => {
       const next = new Set(prev);
-      if (on) next.add(key);
-      else next.delete(key);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
 
@@ -79,28 +73,12 @@ export default function BulkAddTasksPage() {
     if (!selected.length) return void toast.error(t("bulk.none"));
     const date = resolveWhen(when, custom);
     const recurrence = presetRecurrence(repeat, date);
-    const dates = recurrence ? expandTaskRecurrence(recurrence) : [date];
+    const dates = presetDates(when, custom, repeat);
     if (!dates.length) return void toast.error(t("bulk.noDates"));
-    if (dates.length * selected.length > MAX_TASKS) return void toast.error(t("bulk.tooMany"));
+    if (dates.length * selected.length > MAX_BULK_TASKS) return void toast.error(t("bulk.tooMany"));
     setBusy(true);
     try {
-      for (const item of selected) {
-        const sections = (allSegments ?? []).filter(s => s.itemId === item.id);
-        const segs = recurrence && subtaskOrder === "custom"
-          ? [...segKeys].flatMap(key => sections.find(s => key === `${item.id}:${s.id}`) ?? [])
-          : sections.filter(s => segKeys.has(`${item.id}:${s.id}`));
-        const first = segs[0];
-        await tasksService.create({
-          date,
-          subjectId: item.subjectId,
-          linkType: "item",
-          itemId: item.id,
-          title: segs.length === 1 ? `${item.title} — ${first.label}` : item.title,
-          plan: syncPlan([], segs, item),
-          recurrence,
-          ...(recurrence && { subtaskOrder }),
-        });
-      }
+      for (const input of bulkTasks(selected, allSegments ?? [], sectionIds, date, recurrence, subtaskOrder)) await tasksService.create(input);
       toast.success(t("bulk.done", { count: dates.length * selected.length }));
       navigate(`/?date=${dates[0]}`);
     } catch {
@@ -121,7 +99,7 @@ export default function BulkAddTasksPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5 text-xs font-medium">
             {t("common.subject")}
-            <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSegKeys(new Set()); }} className={nativeSelect} />
+            <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSectionIds(new Set()); }} className={nativeSelect} />
           </label>
           <FilterPanel search={{ value: query, onChange: setQuery, placeholder: t("bulk.searchPlaceholder") }}
             filters={repertoireOnly ? [{ key: "repertoire", label: t("repertoire.title"), onRemove: () => setRepertoireOnly(false) }] : []}
@@ -182,18 +160,15 @@ export default function BulkAddTasksPage() {
                               <ListMusic className="h-3.5 w-3.5" />{t("bulk.sections", { count: segs.length })}
                             </summary>
                             <div role="group" aria-label={t("bulk.sectionsOf", { title: item.title })} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                              {segs.map((s) => {
-                                const k = `${item.id}:${s.id}`;
-                                return (
-                                  <label key={s.id} className="inline-flex min-h-11 items-center gap-2 text-[0.8125rem]">
-                                    <Checkbox
-                                      checked={segKeys.has(k)}
-                                      onCheckedChange={(on) => { toggleSeg(k, on === true); if (on === true) setMany([item.id!], true); }}
-                                    />
-                                    {s.label}
-                                  </label>
-                                );
-                              })}
+                              {segs.map((s) => (
+                                <label key={s.id} className="inline-flex min-h-11 items-center gap-2 text-[0.8125rem]">
+                                  <Checkbox
+                                    checked={sectionIds.has(s.id)}
+                                    onCheckedChange={(on) => { toggleSection(s.id, on === true); if (on === true) setMany([item.id!], true); }}
+                                  />
+                                  {s.label}
+                                </label>
+                              ))}
                             </div>
                           </details>
                         )}

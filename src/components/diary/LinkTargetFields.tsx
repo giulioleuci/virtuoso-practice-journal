@@ -1,6 +1,7 @@
 /** Shared "Link to" picker used by the new and edit task pages.
  *  Enforces mutual exclusivity: free | item (+optional segments) | collection.
  */
+import { filterLibrary, matchesSearch, sortLibrary } from "@/lib/domain/listFilters";
 import { useMemo } from "react";
 import { useCollectionLinks, useLibrary } from "@/presentation/hooks/useEntities";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
@@ -128,35 +129,19 @@ function ItemPicker({
   itemId: number | undefined;
   setItemId: (id: number | undefined) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [kindFilter, setKindFilter] = useState<LibraryKind | "all" | "repertoire">("all");
   const [collectionFilter, setCollectionFilter] = useState<number | "all">("all");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"title" | "composer">("title");
 
   const items = useMemo(() => {
-    const byCol = new Map<number, Set<number>>();
-    for (const link of allCollectionItems) {
-      const set = byCol.get(link.collectionId) ?? new Set<number>();
-      set.add(link.itemId);
-      byCol.set(link.collectionId, set);
-    }
-    const colSet = collectionFilter !== "all" ? byCol.get(collectionFilter) ?? new Set<number>() : null;
-    const filtered = library.filter((l) => {
-      if (l.subjectId !== subjectId) return false;
-      if (search.trim() && !`${l.title} ${l.composer ?? ""} ${l.catalog ?? ""}`.toLowerCase().includes(search.trim().toLowerCase())) return false;
-      if (kindFilter === "repertoire" ? !l.inRepertoire : kindFilter !== "all" && l.kind !== kindFilter) return false;
-      if (colSet && !colSet.has(l.id)) return false;
-      return true;
-    });
-    return filtered.sort((a, b) => {
-      if (sortBy === "composer") {
-        const cmp = (a.composer ?? "").localeCompare(b.composer ?? "");
-        if (cmp !== 0) return cmp;
-      }
-      return a.title.localeCompare(b.title);
-    });
-  }, [library, subjectId, kindFilter, collectionFilter, sortBy, allCollectionItems, search]);
+    const found = filterLibrary(library, {
+      subjectId, collectionId: collectionFilter === "all" ? undefined : collectionFilter, repertoireOnly: kindFilter === "repertoire",
+      kind: kindFilter === "all" || kindFilter === "repertoire" ? undefined : kindFilter,
+    }, allCollectionItems).filter((i) => matchesSearch(search, i.title, i.composer, i.catalog));
+    return sortLibrary(found, sortBy, lang);
+  }, [library, subjectId, kindFilter, collectionFilter, sortBy, allCollectionItems, search, lang]);
 
   return (
     <div className="space-y-3">

@@ -1,16 +1,15 @@
-import { compareTempos } from "@/domain/logic/tempo";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { tempoOwner } from "@/domain/logic/tempoProgression";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import type { Session } from "@/domain/entities/session";
-import { carryMarksToPlan, entryFor, followUpTasks, members, planSegmentIds, tempoProposal } from "@/domain/logic/plan";
-import { formatDate, today } from "@/lib/date";
+import { carryMarksToPlan, entryFor, fasterThanPlan, followUpTasks, members, planSegmentIds } from "@/domain/logic/plan";
+import { formatDate, shiftDay, today } from "@/lib/date";
 import { tempoLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { tasksService } from "@/lib/services";
-import { useActiveTasks } from "@/presentation/hooks/useEntities";
+import { useTask, useTasksInRange } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -18,15 +17,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const tasks = useActiveTasks();
+  const tasks = useTasksInRange(shiftDay(today(), 1), "9999-12-31"); // updates never reach today
   const routines = usePresentationRead("routines.active");
   const [picked, setPicked] = useState<(number | undefined)[] | null>(null);
   const [extras, setExtras] = useState(false);
   const next = useMemo(() => followUpTasks(
     { id: session.taskId, date: session.date, subjectId: session.subjectId ?? -1, title: session.snapshot?.taskTitle ?? "", itemId: session.itemId, collectionId: session.collectionId },
     session.marks,
-    (tasks ?? []).filter((c) => c.date > today()), // updates never reach today
+    tasks ?? [],
   )[0], [session, tasks]);
+  const owner = next && tempoOwner(next);
+  const root = useTask(owner?.kind === "recurrence" ? owner.id : undefined);
   if (tasks === undefined) return null;
 
   const heading = <h2 id="next-task" className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("nextTask.title")}</h2>;
@@ -43,15 +44,10 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
     );
   }
 
-  // Pre-select only real progress: a faster tempo in the same figure. A slower or re-figured result stays opt-in.
-  const faster = (id: number | undefined) => {
-    const e = next.plan.find((x) => x.segmentId === id); const m = e && entryFor(session.marks, e);
-    return !!e?.bpm && !!e.noteVal && !!m?.bpm && !!m.noteVal && compareTempos({ bpm: m.bpm,noteVal: m.noteVal },{ bpm: e.bpm,noteVal: e.noteVal }) > 0;
-  };
-  const owner = tempoOwner(next);
-  const rule = owner?.kind === "routine" ? routines?.find(r => r.id === owner.id)?.tempoRule : owner ? tasks.find(t => t.id === owner.id)?.tempoRule : undefined;
-  const managed = (_id: number | undefined) => !!rule?.enabled;
-  const tempo = new Set((picked ?? tempoProposal(next.plan, session.marks).filter(id => !managed(id) && faster(id))).filter(id => !managed(id)));
+  const rule = owner?.kind === "routine" ? routines?.find(r => r.id === owner.id)?.tempoRule : root?.deletedAt ? undefined : root?.tempoRule;
+  // Under a tempo progression the targets are the engine's to move.
+  const managed = !!rule?.enabled;
+  const tempo = new Set(managed ? [] : picked ?? fasterThanPlan(next.plan, session.marks));
   const labels = new Map((session.snapshot?.segments ?? []).map((s) => [Number(s.id), s.label]));
   const rows = next.plan.flatMap((e) => { const m = entryFor(session.marks, e); return m ? [{ e, m }] : []; });
   const toggle = (segmentId: number | undefined, on: boolean) => setPicked([...tempo].filter((id) => id !== segmentId).concat(on ? [segmentId] : []));
@@ -72,10 +68,10 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
             <div className="tabular-nums text-muted-foreground">
               {t("nextTask.planned")}: {e.bpm ? tempoLabel(e.noteVal, e.bpm) : "—"} · {t("nextTask.reached")}: {m.bpm ? tempoLabel(m.noteVal, m.bpm) : "—"}
             </div>
-            {m.bpm && !managed(e.segmentId) ? (
+            {m.bpm && !managed ? (
               <label className="flex min-h-11 items-center gap-2"><Checkbox checked={tempo.has(e.segmentId)} onCheckedChange={(on) => toggle(e.segmentId, on === true)} />{t("nextTask.useAsTarget")}</label>
             ) : (
-              <p className="text-xs text-muted-foreground">{t(managed(e.segmentId) ? "tempo.title" : "nextTask.noTempo")}</p>
+              <p className="text-xs text-muted-foreground">{t(managed ? "tempo.title" : "nextTask.noTempo")}</p>
             )}
           </li>
         ))}

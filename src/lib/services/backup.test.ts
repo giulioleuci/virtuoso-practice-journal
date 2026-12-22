@@ -20,8 +20,10 @@ describe("backup export / import", () => {
     expect(parsed.data.subjects).toHaveLength(1);
     expect(parsed.data.library).toHaveLength(1);
 
+    localStorage.setItem("read:tasks.diaryDate", "{}");
     await backupRepository.wipeAll();
     expect(await db.subjects.count()).toBe(0);
+    expect(localStorage.getItem("read:tasks.diaryDate")).toBeNull();
 
     await applicationCommands.backups.import.importContent(json);
     const subjects = await db.subjects.toArray();

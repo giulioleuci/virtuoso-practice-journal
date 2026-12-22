@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey } from "@/domain/entities/common";
 import type { LessonRecurrence, LessonScheduleSlot, LessonFrequency } from "@/domain/entities/lesson";
+import { lessonRuleErrors } from "@/lib/domain/formErrors";
 import { lessonsService } from "@/lib/services";
 import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
@@ -73,20 +74,7 @@ export function RecurrenceSheet({ open, onOpenChange, recurrence }: Props) {
   const removeSlot = (idx: number) =>
     setSchedules((arr) => (arr.length <= 1 ? arr : arr.filter((_, i) => i !== idx)));
 
-  const errors = useMemo(() => {
-    const e: string[] = [];
-    if (!subjectId) e.push(t("errors.pickSubject"));
-    if (!teacher.trim()) e.push(t("errors.teacherRequired"));
-    if (!startDate) e.push(t("errors.dateRequired"));
-    if (!schedules.length) e.push(t("teacher.schedules"));
-    for (const s of schedules) {
-      if (!s.startTime || !s.endTime || s.startTime >= s.endTime) {
-        e.push(t("errors.endTimeAfterStart"));
-        break;
-      }
-    }
-    return e;
-  }, [subjectId, teacher, schedules, startDate, t]);
+  const errors = useMemo(() => lessonRuleErrors({ subjectId, teacher, schedules, startDate }, t), [subjectId, teacher, schedules, startDate, t]);
 
   const save = async () => {
     if (errors.length || subjectId === undefined || saving) return;

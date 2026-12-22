@@ -39,7 +39,7 @@ You have access to the `codebase-memory-mcp` tool, which maintains a compiled Kn
 
 ### Data Layer (`src/infrastructure/dexie/db.ts`)
 
-All tables are defined in `src/infrastructure/dexie/db.ts`; v13 reshaped tasks/sessions/assignments and clears pre-release data. v14 back-fills session subject/content references and wipes nothing. v19 prunes untouched future routine/recurrence tasks beyond the 14-day window (also on every backup import). Key tables:
+All tables are defined in `src/infrastructure/dexie/db.ts`; v13 reshaped tasks/sessions/assignments and clears pre-release data. v14 back-fills session subject/content references and wipes nothing. v19 prunes untouched future routine/recurrence tasks beyond the 14-day window (also on every backup import). v20 only adds the `recurrence.kind` index, which finds series roots without scanning tasks. Key tables:
 
 | Table | Purpose |
 |---|---|
@@ -68,7 +68,11 @@ All tables are defined in `src/infrastructure/dexie/db.ts`; v13 reshaped tasks/s
 
 ### Live Queries (`src/presentation/hooks/useEntities.ts`)
 
-All data-fetching hooks live here, built on `usePresentationQuery` (re-reads on Dexie `storagemutated`). Components import these hooks, never Dexie.
+All data-fetching hooks live here, built on `usePresentationQuery` (Dexie `liveQuery`: re-reads only when a range it read changes). Components import these hooks, never Dexie.
+
+`tasks` and `sessions` grow for years: read them by date range, id or item (`presentationReads.ts`), never whole. Small results shown on launch survive a restart in localStorage (`PERSISTED`); `backupRepository` clears them on wipe and import. Use `useLastLoaded` when a page or period changes, so the screen never blanks.
+
+Pages are imported directly in `Index.tsx`: a `lazy` page shows its skeleton for 300ms even when already loaded. Only the pages with `recharts` stay split, through `preloaded`.
 
 ### Internationalization (`src/lib/i18n.tsx`)
 

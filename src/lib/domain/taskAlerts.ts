@@ -6,8 +6,8 @@ import { addDays, dayKey } from "@/lib/date";
 
 export const DEFAULT_ALERT_TIME = "09:00";
 export const DEFAULT_MISSED_AFTER = 3;
-const AHEAD_DAYS = 14;
-const LOOKBACK_DAYS = 60;
+export const ALERT_AHEAD_DAYS = 14;
+export const ALERT_LOOKBACK_DAYS = 60;
 
 export interface PlannedAlert { at: Date; kind: "recurring" | "missed"; count: number }
 
@@ -25,7 +25,7 @@ function recurringAlerts(tasks: Task[], days: number[], now: Date, time: string)
     counts.set(task.date, (counts.get(task.date) ?? 0) + 1);
   }
   const alerts: PlannedAlert[] = [];
-  for (let i = 0; i < AHEAD_DAYS; i++) {
+  for (let i = 0; i < ALERT_AHEAD_DAYS; i++) {
     const day = addDays(now, i);
     const at = atTime(day, time);
     if (at <= now || (days.length && !days.includes(day.getDay()))) continue;
@@ -41,7 +41,7 @@ function missedDays(tasks: Task[], sessions: Pick<Session, "date">[], now: Date)
   if (practiced.has(dayKey(now))) return undefined;
   const planned = new Set(tasks.map(task => task.date));
   let missed = 0;
-  for (let i = 1; i <= LOOKBACK_DAYS; i++) {
+  for (let i = 1; i <= ALERT_LOOKBACK_DAYS; i++) {
     const key = dayKey(addDays(now, -i));
     if (practiced.has(key)) break;
     if (planned.has(key)) missed++;

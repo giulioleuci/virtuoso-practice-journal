@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { Session } from "@/domain/entities/session";
 import { useI18n } from "@/lib/i18n";
-import { addDays, dayKey, formatDate, getDefaultWeekStartsOn, parseDayKey } from "@/lib/date";
+import { formatDate, getDefaultWeekStartsOn, today } from "@/lib/date";
+import { sessionActivity } from "@/lib/domain/analytics";
 import { practiceStats, shareBy } from "@/domain/logic/practiceStats";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { cn } from "@/lib/utils";
@@ -11,43 +11,22 @@ import { ChartData } from "@/components/shared/ChartData";
 interface Props {
   from?: string;
   to?: string;
-  sessions?: Session[];
+  /** At least the days drawn: the last 12 weeks, or the last 90 days of the range. */
+  sessions: Session[];
+  /** Sessions of the whole period, when `sessions` holds only its last days. */
+  total?: number;
 }
 
-export function StatsDashboard({ from, to, sessions: sessionsProp }: Props = {}) {
+export function StatsDashboard({ from, to, sessions, total }: Props) {
   const { t, lang } = useI18n();
-  const liveSessions = usePresentationRead("sessions.all");
-  const sessions = sessionsProp ?? liveSessions;
   const hasRange = !!(from || to);
   const profile = useProfile();
   const [shareKind, setShareKind] = useState<"subject" | "item">("subject");
-  const { daily, spark, heatmap, totalWeek, rangeCount, span } = useMemo(() => {
-    const selected = (sessions ?? []).filter(session => (!from || session.date >= from) && (!to || session.date <= to));
-    const counts = new Map<string, number>();
-    for (const session of selected) counts.set(session.date, (counts.get(session.date) ?? 0) + 1);
-    const today = dayKey(new Date());
-    const end = parseDayKey(to || today);
-    const start = hasRange
-      ? parseDayKey(from && from > dayKey(addDays(end, -89)) ? from : dayKey(addDays(end, -89)))
-      : addDays(end, -83);
-    const daily: { key: string; count: number }[] = [];
-    for (let day = start; day <= end; day = addDays(day, 1)) {
-      const key = dayKey(day);
-      daily.push({ key, count: key > today ? -1 : counts.get(key) ?? 0 });
-    }
-    const offset = (start.getDay() + 6) % 7;
-    const padded = [...Array.from({ length: offset }, () => null), ...daily];
-    const heatmap = Array.from({ length: Math.ceil(padded.length / 7) }, (_, index) => padded.slice(index * 7, index * 7 + 7));
-    const monday = addDays(parseDayKey(today), -((parseDayKey(today).getDay() + 6) % 7));
-    let totalWeek = 0;
-    for (let day = monday; dayKey(day) <= today; day = addDays(day, 1)) totalWeek += counts.get(dayKey(day)) ?? 0;
-    return { daily, spark: hasRange ? daily : daily.slice(-14), heatmap, totalWeek, rangeCount: selected.length, span: { from: daily[0].key, to: daily[daily.length - 1].key } };
-  }, [sessions, from, to, hasRange]);
+  const { daily, recent: spark, weeks: heatmap, thisWeek: totalWeek, total: rangeCount, span } = useMemo(() => sessionActivity(sessions, from, to, today()), [sessions, from, to]);
 
-  const stats = useMemo(() => practiceStats(sessions ?? [], span.from, span.to), [sessions, span]);
-  const share = useMemo(() => shareBy((sessions ?? []).filter((s) => s.date >= span.from && s.date <= span.to),
+  const stats = useMemo(() => practiceStats(sessions, span.from, span.to), [sessions, span]);
+  const share = useMemo(() => shareBy(sessions.filter((s) => s.date >= span.from && s.date <= span.to),
     (s) => { const name = shareKind === "subject" ? s.snapshot?.subjectName : s.snapshot?.itemTitle; return name ? { key: name, label: name } : undefined; }), [sessions, span, shareKind]);
-  if (sessions === undefined) return <div className="paper-skeleton h-40" />;
   const weekStart = profile?.weekStartsOn ?? getDefaultWeekStartsOn(lang);
   const weekdays = Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7);
   const weekdayMax = Math.max(1, ...stats.weekdays);
@@ -64,7 +43,7 @@ export function StatsDashboard({ from, to, sessions: sessionsProp }: Props = {})
     <section className="space-y-4 border-y border-border py-5">
       <div className="grid max-w-lg grid-cols-2 gap-6 divide-x divide-border py-3 [&>*+*]:pl-6">
         <Stat label={t("stats.thisWeek")} value={totalWeek} sub={t("stats.sessions")} />
-        <Stat label={t(hasRange ? "stats.inRange" : "stats.allTime")} value={rangeCount} />
+        <Stat label={t(hasRange ? "stats.inRange" : "stats.allTime")} value={total ?? rangeCount} />
       </div>
       <div className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-4 min-[480px]:grid-cols-3">
         <Stat label={t("stats.perActiveDay")} value={stats.sessionsPerActiveDay?.toFixed(1) ?? "—"} />

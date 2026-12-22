@@ -48,6 +48,18 @@ export function readSessionDraft(scope: string): SessionDraft | undefined {
   } catch { return undefined; }
 }
 
+// Ratings used to be drafted on their own, one key per task: still read once, dropped when the session is saved or discarded.
+const legacyMarksKey = (taskId: number) => `virtuoso-marks-${taskId}`;
+export function readLegacyMarks(taskId: number): SegmentMark[] | undefined {
+  try {
+    const old = segmentMarkSchema.array().safeParse(JSON.parse(localStorage.getItem(legacyMarksKey(taskId)) ?? "null"));
+    return old.success ? old.data as SegmentMark[] : undefined;
+  } catch { return undefined; /* A corrupt legacy draft must not prevent logging. */ }
+}
+export function dropLegacyMarks(taskId: number) {
+  try { localStorage.removeItem(legacyMarksKey(taskId)); } catch { /* Storage blocked: the session itself is safe. */ }
+}
+
 /** An explicit data wipe must also remove unsaved personal notes and old rating drafts. */
 export function clearSessionDrafts() {
   for (const key of Object.keys(localStorage)) {

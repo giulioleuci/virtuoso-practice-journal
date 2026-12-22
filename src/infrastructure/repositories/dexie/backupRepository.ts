@@ -3,6 +3,11 @@ import { pruneSchedule } from "@/infrastructure/dexie/schedulePrune";
 import { today } from "@/lib/date";
 import type { BackupData } from "@/domain/entities/backup";
 
+/** Forgets the results `usePresentationRead` saved for the first paint after a restart: they show the data just replaced. */
+function clearSavedReads() {
+  for (const key of Object.keys(localStorage)) if (key.startsWith("read:")) localStorage.removeItem(key);
+}
+
 export const backupRepository = {
   async exportAll() {
     const data: BackupData = {};
@@ -18,8 +23,10 @@ export const backupRepository = {
       }
       await pruneSchedule(db, today());
     });
+    clearSavedReads();
   },
   async wipeAll() {
     await db.transaction("rw", db.tables, async () => { for (const table of db.tables) await table.clear(); });
+    clearSavedReads();
   },
 };

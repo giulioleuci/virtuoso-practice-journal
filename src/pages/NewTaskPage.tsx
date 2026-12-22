@@ -3,7 +3,7 @@ import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
 import type { SkipSettings } from "@/domain/logic/skipAlert";
 import { TempoProgressionFields } from "@/components/diary/TempoProgressionFields";
 import type { TempoProgressionRule } from "@/domain/entities/tempoProgression";
-import { bpmSchema, tempoRuleSchema } from "@/lib/schemas";
+import { tempoRuleSchema } from "@/lib/schemas";
 import { useMemo, useState } from "react";
 import { useCollection, useItem, useLessons, useRecurrences, useSegmentsByIds, useSubjects } from "@/presentation/hooks/useEntities";
 import { useLocation } from "react-router-dom";
@@ -20,7 +20,8 @@ import { useTaskPlan } from "@/components/diary/useTaskPlan";
 import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
 import { RecurrenceFields } from "@/components/diary/RecurrenceFields";
 import { EditSection } from "@/components/schedule/EditSection";
-import { buildRecurrence, type RecurrenceState } from "@/components/diary/recurrence-state";
+import { recurrenceErrors, taskErrors } from "@/lib/domain/formErrors";
+import { buildRecurrence, linkedTitle, type RecurrenceState } from "@/lib/domain/taskForm";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { tasksService, lessonsService } from "@/lib/services";
 import { toast } from "sonner";
@@ -88,12 +89,7 @@ export default function NewTaskPage() {
   const segmentIdsKey = segmentIds.join(",");
   useOnChange([linkType, itemId, segmentIdsKey, selectedItem, selectedSegments, titleTouched, t], () => {
     if (titleTouched || linkType !== "item" || !selectedItem) return;
-    const segLabel = selectedSegments?.length === 1
-      ? ` — ${selectedSegments[0].label}`
-      : selectedSegments && selectedSegments.length > 1
-        ? ` — ${t("library.segments", { count: selectedSegments.length })}`
-        : "";
-    setTitle(`${selectedItem.title}${segLabel}`);
+    setTitle(linkedTitle(selectedItem, selectedSegments ?? [], t));
   });
 
   // Auto-fill title from collection
@@ -115,22 +111,10 @@ export default function NewTaskPage() {
 
   const recurrence = useMemo(() => buildRecurrence(rec, nextLessonDateValue), [rec, nextLessonDateValue]);
 
-  const errors = useMemo(() => {
-    const e: string[] = [];
-    if (!subjectId) e.push(t("errors.pickSubject"));
-    if (linkType === "item" && !itemId) e.push(t("errors.pickItem"));
-    if (linkType === "collection" && !collectionId) e.push(t("errors.pickCollection"));
-    if (!title.trim()) e.push(t("errors.titleRequired"));
-    if (plan.some((entry) => entry.bpm !== undefined && !bpmSchema.safeParse(entry.bpm).success)) e.push(t("errors.bpmRange"));
-    if (rec.enabled) {
-      if (rec.kind === "weekdays" && !rec.days.length) e.push(t("errors.pickOneDay"));
-      if (rec.kind === "interval" && (rec.everyX < 1 || rec.everyX > 60)) e.push(t("errors.intervalRange"));
-      if (rec.endMode === "date" && !rec.endDate) e.push(t("errors.setEndDate"));
-      if (rec.endMode === "nextLesson" && !nextLessonDateValue) e.push(t("errors.noUpcomingLesson"));
-      if (rec.endMode === "count" && (rec.occurrences < 1 || rec.occurrences > 200)) e.push(t("errors.occurrencesRange"));
-    }
-    return e;
-  }, [subjectId, linkType, itemId, collectionId, title, plan, rec, nextLessonDateValue, t]);
+  const errors = useMemo(() => [
+    ...taskErrors({ subjectId, linkType, itemId, collectionId, title, date: rec.startDate, plan }, t),
+    ...recurrenceErrors(rec, nextLessonDateValue, t),
+  ], [subjectId, linkType, itemId, collectionId, title, plan, rec, nextLessonDateValue, t]);
 
   const handleCancel = useGoBack();
 

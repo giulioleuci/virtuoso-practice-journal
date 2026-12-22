@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ComponentType } from "react";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { browserLang, translate } from "@/lib/i18n";
@@ -9,50 +9,41 @@ import NotFound from "./NotFound";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { UpdateNotice } from "@/components/shared/UpdateNotice";
 
-// Daily practice, library and planning stay eager; other routes prefetch while idle.
+// Imported directly: React keeps a lazy page's skeleton on screen for 300ms even when its code is already loaded.
 import Diary from "./Diary";
 import Library from "./Library";
-const loadLessons = () => import("./Lessons");
-const Lessons = lazy(loadLessons);
+import Lessons from "./Lessons";
 import Tasks from "./Tasks";
-// Secondary pages stay lazy, but are prefetched once the app is idle.
-const loadCollections = () => import("./Collections");
-const loadRepertoire = () => import("./Repertoire");
-const loadAssignments = () => import("./Assignments");
-const loadHistory = () => import("./History");
-const loadAnalytics = () => import("./Analytics");
-const loadPrintSummary = () => import("./PrintSummary");
-const loadProfile = () => import("./Profile");
-const loadStudySetup = () => import("./StudySetup");
-const Collections = lazy(loadCollections);
-const Repertoire = lazy(loadRepertoire);
-const Assignments = lazy(loadAssignments);
-const History = lazy(loadHistory);
-const Analytics = lazy(loadAnalytics);
-const PrintSummary = lazy(loadPrintSummary);
-const Profile = lazy(loadProfile);
-const StudySetup = lazy(loadStudySetup);
-if (typeof window !== "undefined") {
-  setTimeout(() => {
-    [loadLessons, loadCollections, loadRepertoire, loadAssignments, loadHistory, loadAnalytics, loadPrintSummary, loadProfile, loadStudySetup,
-      () => import("./NewTaskPage"), () => import("./EditTaskPage"), () => import("./RoutinePage"), () => import("./ItemPage"),
-    ].forEach((load) => void load().catch(() => undefined));
-  }, 1500);
+import Collections from "./Collections";
+import Repertoire from "./Repertoire";
+import Assignments from "./Assignments";
+import History from "./History";
+import PrintSummary from "./PrintSummary";
+import Profile from "./Profile";
+import StudySetup from "./StudySetup";
+import NewTaskPage from "./NewTaskPage";
+import BulkAddTasksPage from "./BulkAddTasksPage";
+import EditTaskPage from "./EditTaskPage";
+import RoutinePage from "./RoutinePage";
+import CollectionPage from "./CollectionPage";
+import EventPage from "./EventPage";
+import SessionLogPage from "./SessionLogPage";
+import SessionPage from "./SessionPage";
+import LessonLive from "./LessonLive";
+import Metronome from "./Metronome";
+import Rhythms from "./Rhythms";
+// The pages with charts weigh as much as the rest of the app: their code loads while the app is idle and then renders at once,
+// because a thenable that answers synchronously never suspends.
+function preloaded(load: () => Promise<{ default: ComponentType }>) {
+  let page: { default: ComponentType } | undefined;
+  const ready = () => load().then((module) => (page = module));
+  setTimeout(() => void ready().catch(() => undefined), 1500);
+  return lazy(() => page ? { then: (done: (module: typeof page) => void) => done(page) } as unknown as Promise<typeof page> : ready());
 }
-const NewTaskPage = lazy(() => import("./NewTaskPage"));
-const BulkAddTasksPage = lazy(() => import("./BulkAddTasksPage"));
-const EditTaskPage = lazy(() => import("./EditTaskPage"));
-const RoutinePage = lazy(() => import("./RoutinePage"));
-const ItemPage = lazy(() => import("./ItemPage"));
-const SegmentPage = lazy(() => import("./SegmentPage"));
-const CollectionPage = lazy(() => import("./CollectionPage"));
-const EventPage = lazy(() => import("./EventPage"));
-const SessionLogPage = lazy(() => import("./SessionLogPage"));
-const SessionPage = lazy(() => import("./SessionPage"));
-const ReadinessPage = lazy(() => import("./ReadinessPage"));
-const LessonLive = lazy(() => import("./LessonLive"));
-const Metronome = lazy(() => import("./Metronome"));
-const Rhythms = lazy(() => import("./Rhythms"));
+const Analytics = preloaded(() => import("./Analytics"));
+const ItemPage = preloaded(() => import("./ItemPage"));
+const SegmentPage = preloaded(() => import("./SegmentPage"));
+const ReadinessPage = preloaded(() => import("./ReadinessPage"));
 
 /** Old public address of the item analysis; now a tab of the item page. */
 const LegacyItemAnalysis = () => <Navigate to={`/library/item/${useParams().id}?tab=analysis`} replace />;
