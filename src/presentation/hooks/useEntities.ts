@@ -1,6 +1,6 @@
 /** Named presentation DTO adapters. Persistence stays behind application ports. */
 import { useMemo } from "react";
-import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
+import type { LibraryKind } from "@/domain/entities/common";
 import { presentationReads } from "@/lib/applicationCommands";
 import { usePresentationRead as useRead, usePresentationReader } from "./usePresentationQuery";
 
@@ -22,7 +22,7 @@ export const useRecurrences = () => useRead("recurrences.active");
 export const useLessons = () => useRead("lessons.all");
 export const useAssignments = () => useRead("assignments.all");
 export const useHelpRequests = () => useRead("helpRequests.all");
-export const useCollections = (kind?: CollectionKind) => useRead("collections.active", [kind]);
+export const useCollections = () => useRead("collections.active");
 export const useCollectionLinks = () => useRead("collectionLinks.all");
 export const useCollectionLinksByItem = (itemId?: number) => useRead("collectionLinks.item", [itemId]);
 export const useAllTasks = () => useRead("tasks.all");

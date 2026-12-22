@@ -4,16 +4,15 @@ import { cn } from "@/lib/utils";
 import { weekdayName } from "./weekday";
 
 /** Seven toggles, week start by language (0 = Sunday). Shared by the repeat sheet and the routine's "when" sheet. */
-export function WeekdayPicker({ days, onToggle, label, className }: {
+export function WeekdayPicker({ days, onToggle, label }: {
   days: readonly number[];
   onToggle: (day: number, on: boolean) => void;
   label: string;
-  className?: string;
 }) {
   const { lang } = useI18n();
   const order = getDefaultWeekStartsOn(lang) === 1 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
   return (
-    <div role="group" aria-label={label} className={cn("grid grid-cols-7 gap-1", className)}>
+    <div role="group" aria-label={label} className="grid grid-cols-7 gap-1">
       {order.map((day) => {
         const on = days.includes(day);
         return (

@@ -14,16 +14,18 @@ async function seedItem(title: string, kind: "piece" | "theory" = "piece") {
   })) as number;
 }
 
+const collectionsOf = async (itemId: number) => (await db.collectionItems.where("itemId").equals(itemId).toArray()).map((link) => link.collectionId);
+
 describe("collectionsService", () => {
   it("keeps a mixed index ordered, deduplicated and undoable with its source metadata", async () => {
     const id = await collectionsService.create({ kind: "manual", name: "Mixed" });
     const a = await seedItem("Theory", "theory");
     const b = await seedItem("Piece");
     await collectionsService.addItems(id, [a, a, b]);
-    expect(await collectionsService.countItems(id)).toBe(2);
+    expect(await db.collectionItems.where("collectionId").equals(id).count()).toBe(2);
     await collectionsService.updateItemLink(id, a, { reference: "Chapter III", pageStart: 5, pageEnd: 8 });
     await collectionsService.reorderItems(id, [b, a]);
-    expect((await collectionsService.listItems(id)).map(i => i.id)).toEqual([b, a]);
+    expect((await collectionsService.items(id)).map(link => link.itemId)).toEqual([b, a]);
     const links = await collectionsService.items(id);
     for (const invalid of [[a, a], [a], [a, 999]]) {
       await expect(collectionsService.reorderItems(id, invalid)).rejects.toThrow();
@@ -43,7 +45,7 @@ describe("collectionsService", () => {
     await collectionsService.addItems(id, [item]);
 
     expect((await collectionsService.list()).length).toBe(1);
-    expect(await collectionsService.countItems(id)).toBe(1);
+    expect(await db.collectionItems.where("collectionId").equals(id).count()).toBe(1);
 
     await collectionsService.update(id, { catalog: "Op. 9" });
     expect((await collectionsService.get(id))!.catalog).toBe("Op. 9");
@@ -62,11 +64,11 @@ describe("collectionsService", () => {
     const item = await seedItem("Piece");
 
     await collectionsService.setItemCollections(item, [a, b]);
-    expect((await collectionsService.listForItem(item)).map((c) => c.id).sort())
+    expect((await collectionsOf(item)).sort())
       .toEqual([a, b].sort());
 
     await collectionsService.setItemCollections(item, [b, c]);
-    const after = (await collectionsService.listForItem(item)).map((x) => x.id).sort();
+    const after = (await collectionsOf(item)).sort();
     expect(after).toEqual([b, c].sort());
   });
 
@@ -75,44 +77,6 @@ describe("collectionsService", () => {
     const item = await seedItem("Piece");
     await collectionsService.addItems(id, [item]);
     await collectionsService.addItems(id, [item]);
-    expect(await collectionsService.countItems(id)).toBe(1);
-  });
-
-  it("groupLibraryByCollection includes uncollected bucket and multi-membership", async () => {
-    const a = await collectionsService.create({ kind: "collection", name: "Aaa" });
-    const b = await collectionsService.create({ kind: "collection", name: "Bbb" });
-    const i1 = await seedItem("In both");
-    const i2 = await seedItem("Only A");
-    const i3 = await seedItem("Uncollected");
-    await collectionsService.setItemCollections(i1, [a, b]);
-    await collectionsService.setItemCollections(i2, [a]);
-
-    const groups = await collectionsService.groupLibraryByCollection("piece");
-    // Last group is always Uncollected
-    expect(groups[groups.length - 1].collection).toBeNull();
-    expect(groups[groups.length - 1].items.map((i) => i.id)).toEqual([i3]);
-
-    const groupA = groups.find((g) => g.collection?.id === a)!;
-    const groupB = groups.find((g) => g.collection?.id === b)!;
-    expect(groupA.items.map((i) => i.id).sort()).toEqual([i1, i2].sort());
-    expect(groupB.items.map((i) => i.id)).toEqual([i1]);
-  });
-
-  it("uncollected bucket exists even when empty", async () => {
-    const a = await collectionsService.create({ kind: "collection", name: "A" });
-    const item = await seedItem("Piece");
-    await collectionsService.setItemCollections(item, [a]);
-    const groups = await collectionsService.groupLibraryByCollection("piece");
-    expect(groups[groups.length - 1].collection).toBeNull();
-    expect(groups[groups.length - 1].items).toEqual([]);
-  });
-
-  it("ignores non-repertoire items in grouping", async () => {
-    const a = await collectionsService.create({ kind: "collection", name: "A" });
-    const m = await seedItem("Theory", "theory");
-    await collectionsService.addItems(a, [m]);
-    const groups = await collectionsService.groupLibraryByCollection("piece");
-    const groupA = groups.find((g) => g.collection?.id === a)!;
-    expect(groupA.items.length).toBe(0);
+    expect(await db.collectionItems.where("collectionId").equals(id).count()).toBe(1);
   });
 });

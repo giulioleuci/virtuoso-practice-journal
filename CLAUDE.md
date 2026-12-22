@@ -64,7 +64,7 @@ All tables are defined in `src/infrastructure/dexie/db.ts`; v13 reshaped tasks/s
 
 ### Service Layer (`src/lib/services/`)
 
-`index.ts` re-exports the Dexie repositories (`src/infrastructure/repositories/dexie/`) under service names; `collections.ts` adds collection logic. Use cases live in `src/application/useCases/`. These are the place to add DB operations — not inside page components.
+`index.ts` re-exports the Dexie repositories (`src/infrastructure/repositories/dexie/`) under service names. Use cases live in `src/application/useCases/`. These are the place to add DB operations — not inside page components.
 
 ### Live Queries (`src/presentation/hooks/useEntities.ts`)
 

@@ -40,15 +40,13 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   kind: LibraryKind;
-  collectionId?: number;
-  defaultSubjectId?: number;
   /** When provided, the sheet opens in edit mode prefilled with this item. */
   item?: LibraryItem | null;
 }
 
 
 
-export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collectionId, defaultSubjectId }: Props) {
+export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
   const { t } = useI18n();
   const isEdit = !!item?.id;
   const [editingKind, setEditingKind] = useState<LibraryKind>(item?.kind ?? kind);
@@ -104,9 +102,9 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
     [subjects, subjectId, t]
   );
   // Default subject when sheet opens / subjects load (create mode)
-  useOnChange([open, subjects, subjectId, isEdit, defaultSubjectId], () => {
+  useOnChange([open, subjects, subjectId, isEdit], () => {
     if (open && !isEdit && subjects?.length && subjectId === undefined) {
-      setSubjectId(defaultSubjectId ?? subjects[0].id);
+      setSubjectId(subjects[0].id);
     }
   });
 
@@ -130,7 +128,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item, collection
       setTechniqueIds(item.techniqueIds ?? []);
       setTechnique(item.technique);
     }
-    if (open && !isEdit) setCollectionIds(collectionId === undefined ? [] : [collectionId]);
+    if (open && !isEdit) setCollectionIds([]);
   });
   // The title the technique form generated, kept to tell it apart from one the user typed.
   useEffect(() => {

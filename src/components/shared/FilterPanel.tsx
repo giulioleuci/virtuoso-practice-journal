@@ -19,11 +19,10 @@ interface SearchProps {
 }
 
 /** A controlled toolbar: pages own their criteria and filtering logic. */
-export function FilterPanel({ children, sorting, lead, active = false, search, filters = [], onReset, resultCount }: {
+export function FilterPanel({ children, sorting, lead, search, filters = [], onReset, resultCount }: {
   children?: ReactNode;
   lead?: ReactNode;
   sorting?: ReactNode;
-  active?: boolean;
   search?: SearchProps;
   filters?: ActiveFilter[];
   onReset?: () => void;
@@ -33,7 +32,7 @@ export function FilterPanel({ children, sorting, lead, active = false, search, f
   const [open, setOpen] = useState<"filters" | "sort" | null>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const focusToolbar = () => toolbar.current?.querySelector<HTMLElement>('input[type="search"],button[aria-haspopup]')?.focus();
-  const hasCriteria = active || filters.length > 0 || !!search?.value;
+  const hasCriteria = filters.length > 0 || !!search?.value;
   return (
     <div ref={toolbar} className={`min-w-0 space-y-2 ${lead ? "mb-2" : search ? "my-4" : "my-2"}`} data-pdf-ignore="true">
       <div className={`flex items-center gap-1.5 ${search || lead ? "" : "justify-end"}`}>
@@ -46,7 +45,7 @@ export function FilterPanel({ children, sorting, lead, active = false, search, f
           <PopoverTrigger asChild>
             <Button type="button" size="icon" variant={open === key ? "secondary" : "ghost"} className="relative h-11 w-11 shrink-0" title={label} aria-label={key === "filters" && filters.length ? `${label} (${filters.length})` : label}>
               <Icon aria-hidden="true" />
-              {key === "filters" && (filters.length > 0 ? <span aria-hidden="true" className="absolute right-0 top-0 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-4 text-primary-foreground tabular-nums">{filters.length}</span> : active && <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />)}
+              {key === "filters" && filters.length > 0 && <span aria-hidden="true" className="absolute right-0 top-0 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-4 text-primary-foreground tabular-nums">{filters.length}</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" aria-label={label} className={`${key === "filters" ? "w-[min(36rem,calc(100vw-2rem))]" : "w-[min(24rem,calc(100vw-2rem))]"} max-h-[min(70dvh,var(--radix-popover-content-available-height))] overflow-y-auto`}>

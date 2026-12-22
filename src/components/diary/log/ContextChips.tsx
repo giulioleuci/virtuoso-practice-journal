@@ -38,7 +38,7 @@ export function ContextChips({ task, onRestart, onInitialized, showTempo }: {
       {hasTempo && <button type="button" className={chip} onClick={() => setSheet("tempo")}>{t("tempo.title")}</button>}
       <ResponsiveSheet open={sheet === "last"} onOpenChange={(open) => !open && setSheet(undefined)} title={t("session.lastSession")}
         footer={<Button type="button" className="min-h-11 w-full" onClick={() => setSheet(undefined)}>{t("schedule.done")}</Button>}>
-        <LastSessionStrip task={task} bare onRestart={(marks) => { onRestart(marks); setSheet(undefined); }} />
+        <LastSessionStrip task={task} onRestart={(marks) => { onRestart(marks); setSheet(undefined); }} />
       </ResponsiveSheet>
       <ResponsiveSheet open={sheet === "tempo"} onOpenChange={(open) => !open && setSheet(undefined)} title={t("tempo.title")}
         footer={<Button type="button" className="min-h-11 w-full" onClick={() => setSheet(undefined)}>{t("schedule.done")}</Button>}>

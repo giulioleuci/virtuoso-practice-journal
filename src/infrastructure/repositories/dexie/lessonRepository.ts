@@ -38,9 +38,7 @@ export const lessonRepository = {
   removeAssignment: async (id: number) => { await db.assignments.delete(id); },
   reinsertAssignment: async (assignment: Assignment) => { await db.assignments.put(assignment); },
   async deleteLesson(id: number) { await db.transaction("rw", db.lessons, db.assignments, async () => { await db.assignments.where("lessonId").equals(id).delete(); await db.lessons.delete(id); }); },
-  assignmentsForLesson: (lessonId: number) => db.assignments.where("lessonId").equals(lessonId).toArray(),
   ignoreAssignment: async (id: number) => { await db.assignments.update(id, { ignored: true }); },
   restoreAssignment: async (id: number) => { await db.assignments.update(id, { ignored: false }); },
   async linkTask(id: number, taskId: number) { await db.assignments.where("id").equals(id).modify((a) => { if (!a.taskIds.includes(taskId)) a.taskIds.push(taskId); }); },
-  async unlinkTask(id: number, taskId: number) { await db.assignments.where("id").equals(id).modify((a) => { a.taskIds = a.taskIds.filter((t) => t !== taskId); }); },
 };

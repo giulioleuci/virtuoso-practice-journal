@@ -40,10 +40,7 @@ export const backupFiles = {
       input.onchange = () => {
         const file = input.files?.[0];
         if (!file) return settle(null);
-        const reader = new FileReader();
-        reader.onerror = () => settle(null);
-        reader.onload = () => settle(typeof reader.result === "string" ? reader.result : null);
-        reader.readAsText(file);
+        file.text().then(settle, () => settle(null));
       };
       input.oncancel = () => settle(null);
       window.addEventListener("focus", onFocus, { once: true });

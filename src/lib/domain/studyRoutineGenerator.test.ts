@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   poolEntryKey,
-  confidenceToWeight,
-  uniformSampleWithoutReplacement,
   weightedSampleWithoutReplacement,
   generateRoutineTasks,
   routineEnd,
@@ -30,22 +28,7 @@ describe("poolEntryKey", () => {
   });
 });
 
-describe("confidenceToWeight", () => {
-  it("maps low confidence to high weight and vice versa", () => {
-    expect(confidenceToWeight(null)).toBe(3);
-    expect(confidenceToWeight(1)).toBe(5);
-    expect(confidenceToWeight(2)).toBe(4);
-    expect(confidenceToWeight(3)).toBe(3);
-    expect(confidenceToWeight(4)).toBe(2);
-    expect(confidenceToWeight(5)).toBe(1);
-  });
-});
-
 describe("sampling", () => {
-  it("uniform returns all items when count >= length", () => {
-    const items = [item(1), item(2)];
-    expect(uniformSampleWithoutReplacement(items, 5)).toHaveLength(2);
-  });
   it("weighted returns all items when count >= length", () => {
     const items = [item(1), item(2)];
     expect(weightedSampleWithoutReplacement(items, 5, new Map())).toHaveLength(2);
@@ -81,7 +64,7 @@ describe("generateRoutineTasks", () => {
     const tasks = generateRoutineTasks({ routine: r, groupItems: new Map([
       ["scales", [item(2), item(1)]], ["arpeggios", [item(3)]],
     ]), stats: null, fromDate: "2026-05-18", createdAt: 0, rng: () => 0 });
-    expect(tasks.filter(t => t.date === "2026-05-18").map(t => t.itemId)).toEqual([1, 3]);
+    expect(tasks.filter(t => t.date === "2026-05-18").map(t => t.itemId)).toEqual([2, 3]);
     expect(tasks.filter(t => t.date === "2026-05-19").map(t => t.itemId)).toEqual([2, 1, 3]);
   });
 

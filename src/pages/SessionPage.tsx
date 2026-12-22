@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getSubjectLayers, getSubjectLayerLabel } from "@/lib/domain/subjectLayers";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
-import { emptyEntry, members, methodsPending } from "@/domain/logic/plan";
+import { members, methodsPending } from "@/domain/logic/plan";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { formatDate } from "@/lib/date";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
@@ -131,7 +131,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
             <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
             <Input type="date" required aria-label={t("common.date")} value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <MarksEditor marks={marks} onChange={setMarks} sections={sections} seed={(id) => emptyEntry(id)} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} requireRatings={false} />
+          <MarksEditor marks={marks} onChange={setMarks} sections={sections} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={item ? item.kind !== "theory" : !isTheory} />
           <div className="mt-6 space-y-2 border-t border-border pt-6">
             <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
             <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("session.notesPlaceholder")} />

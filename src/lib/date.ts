@@ -4,8 +4,8 @@
  * are user-facing day strings, so local time is the correct reference frame
  * (a session logged at 23:30 belongs to that local day, not the UTC day).
  *
- * All user-facing date rendering should go through `formatDate` (or the
- * `useDateFormat` hook) so locale conventions stay consistent app-wide.
+ * All user-facing date rendering should go through `formatDate` so locale
+ * conventions stay consistent app-wide.
  */
 
 import type { Lang } from "@/domain/entities/common";
@@ -132,12 +132,8 @@ export function formatDate(
  * within 3 days of today, otherwise returns null.
  */
 export function formatRelativeDate(input: string | Date, lang: Lang): string | null {
-  const d = toDate(input);
-  const t = parseDayKey(today());
-  // Normalize both to midnight for day-based difference
-  const dMid = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const tMid = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-  const diffDays = Math.round((dMid.getTime() - tMid.getTime()) / (1000 * 60 * 60 * 24));
+  const midnight = parseDayKey(dayKey(toDate(input)));
+  const diffDays = Math.round((midnight.getTime() - parseDayKey(today()).getTime()) / 86_400_000);
 
   if (Math.abs(diffDays) <= 3) {
     const rtf = new Intl.RelativeTimeFormat(LANG_LOCALE[lang], { numeric: "auto" });

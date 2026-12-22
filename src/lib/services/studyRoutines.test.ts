@@ -5,7 +5,7 @@
  * date-range logic are deterministic regardless of when the tests run.
  *
  * Routines use useSpacedRepetition: false to eliminate Math.random() from
- * sampling (uniformSampleWithoutReplacement returns all items when
+ * sampling (weightedSampleWithoutReplacement returns all items when
  * count >= pool.length, which is enforced by test setup).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";

@@ -1,5 +1,4 @@
 import { Plus, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 interface Props {
@@ -8,14 +7,13 @@ interface Props {
   icon?: LucideIcon;
   cta?: { label: string; onClick: () => void; icon?: LucideIcon };
   secondary?: { label: string; onClick: () => void };
-  className?: string;
   quote?: { text: string; author: string };
 }
 
 /** Friendly empty state with optional onboarding CTA. */
-export function EmptyState({ title, hint, icon: Icon, cta, secondary, className, quote }: Props) {
+export function EmptyState({ title, hint, icon: Icon, cta, secondary, quote }: Props) {
   return (
-    <div className={cn("w-full border-y border-border px-4 py-10 text-center", className)}>
+    <div className="w-full border-y border-border px-4 py-10 text-center">
       {quote && (
         <div className="mb-4">
           <p className="font-serif text-xl italic leading-snug text-foreground/85">"{quote.text}"</p>

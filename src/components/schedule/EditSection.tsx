@@ -39,10 +39,10 @@ export function RowButton({ label, summary, hint, icon, destructive, className, 
 }
 
 /** A row that holds its own control (switch, select, number) on the right instead of opening anything. */
-export function SettingRow({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
+export function SettingRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2">
-      <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{label}{hint && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{hint}</span>}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{label}</span>
       <span className="shrink-0">{children}</span>
     </div>
   );
@@ -52,7 +52,7 @@ export function SettingRow({ label, hint, children }: { label: ReactNode; hint?:
  * One row of a schedule editor and the sheet it opens. The row shows what is set now and a pencil; the sheet holds
  * the controls for that one job and edits the page's draft live, so "done" only closes it.
  */
-export function EditSection({ id, label, summary, hint, title = label, description, className, children }: {
+export function EditSection({ id, label, summary, hint, title = label, description, children }: {
   id?: string;
   label: string;
   summary: ReactNode;
@@ -60,14 +60,13 @@ export function EditSection({ id, label, summary, hint, title = label, descripti
   hint?: ReactNode;
   title?: string;
   description?: ReactNode;
-  className?: string;
   children: ReactNode;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <RowButton id={id} label={label} summary={summary} hint={hint} className={className} onClick={() => setOpen(true)} />
+      <RowButton id={id} label={label} summary={summary} hint={hint} onClick={() => setOpen(true)} />
       <ResponsiveSheet open={open} onOpenChange={setOpen} title={title} description={description}
         footer={<Button type="button" className="min-h-11 w-full" onClick={() => setOpen(false)}>{t("schedule.done")}</Button>}>
         {children}

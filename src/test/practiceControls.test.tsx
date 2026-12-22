@@ -25,7 +25,7 @@ describe("practice controls", () => {
     const submit = vi.fn((event) => event.preventDefault());
     function Form() {
       const [query, setQuery] = useState("Bach");
-      return <form onSubmit={submit}><FilterPanel active><input aria-label="Ricerca" value={query} onChange={event => setQuery(event.target.value)} /></FilterPanel></form>;
+      return <form onSubmit={submit}><FilterPanel><input aria-label="Ricerca" value={query} onChange={event => setQuery(event.target.value)} /></FilterPanel></form>;
     }
     renderControls(<Form />);
     const toggle = screen.getByRole("button", { name: /Filtri/ });

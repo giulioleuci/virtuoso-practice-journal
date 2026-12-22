@@ -39,26 +39,16 @@ export function poolEntryKey(entry: StudyPoolEntry): string {
   return entry.type === "segment" && entry.with?.length ? `segment:${entryKey({ segmentId: entry.id, with: entry.with })}` : `${entry.type}:${entry.id}`;
 }
 
-/** Map an average confidence (1-5, or null for no history) to a sampling weight. */
-export function confidenceToWeight(avg: number | null): number {
-  if (avg === null) return 3;
-  if (avg <= 1.5) return 5;
-  if (avg <= 2.5) return 4;
-  if (avg <= 3.5) return 3;
-  if (avg <= 4.5) return 2;
-  return 1;
-}
-
 /**
  * Average a list of confidence values ordered newest-first, giving recent
  * ratings more say than older ones. Returns null for an empty list.
  */
-export function decayedAverage(newestFirst: number[], decay = 0.75): number | null {
+export function decayedAverage(newestFirst: number[]): number | null {
   if (!newestFirst.length) return null;
   let weighted = 0;
   let total = 0;
   newestFirst.forEach((value, index) => {
-    const factor = decay ** index;
+    const factor = 0.75 ** index;
     weighted += value * factor;
     total += factor;
   });
@@ -131,20 +121,6 @@ export function weightedSampleWithoutReplacement(
   }
 
   return selected;
-}
-
-export function uniformSampleWithoutReplacement(
-  items: ResolvedPoolItem[],
-  count: number,
-  rng: () => number = Math.random,
-): ResolvedPoolItem[] {
-  if (count >= items.length) return [...items];
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr.slice(0, count);
 }
 
 function buildTask(
@@ -290,10 +266,7 @@ export function generateRoutineTasks({
 
     const toSelect = Math.min(count, pickFrom.length);
     const weights = buildWeights(pickFrom.map((item) => item.key), stats, adaptivity, dateStr);
-    const drawn =
-      adaptivity === "uniform"
-        ? uniformSampleWithoutReplacement(pickFrom, toSelect, rng)
-        : weightedSampleWithoutReplacement(pickFrom, toSelect, weights, rng);
+    const drawn = weightedSampleWithoutReplacement(pickFrom, toSelect, weights, rng);
     return routine.subtaskOrder === "custom" ? pickFrom.filter(item => drawn.includes(item)) : drawn;
   }
 

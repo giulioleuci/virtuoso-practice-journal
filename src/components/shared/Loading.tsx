@@ -1,11 +1,11 @@
 import { useI18n } from "@/lib/i18n";
 
 /** Reusable skeleton loaders: the page structure stays put while data arrives. */
-export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+export function ListSkeleton() {
   const { t } = useI18n();
   return (
     <ul className="space-y-2" aria-busy="true" aria-label={t("common.loading")}>
-      {Array.from({ length: rows }).map((_, i) => (
+      {Array.from({ length: 4 }).map((_, i) => (
         <li key={i} className="paper-skeleton h-20" />
       ))}
     </ul>

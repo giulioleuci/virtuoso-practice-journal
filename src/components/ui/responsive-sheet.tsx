@@ -16,11 +16,10 @@ interface ResponsiveSheetProps {
   title: React.ReactNode;
   description?: React.ReactNode;
   footer?: React.ReactNode;
-  className?: string;
   children: React.ReactNode;
 }
 
-export function ResponsiveSheet({ open, onOpenChange, title, description, footer, className, children }: ResponsiveSheetProps) {
+export function ResponsiveSheet({ open, onOpenChange, title, description, footer, children }: ResponsiveSheetProps) {
   const isMobile = useIsMobile();
   const keyboardInset = useKeyboardInset();
 
@@ -29,7 +28,7 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, footer
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent
           {...(!description ? { "aria-describedby": undefined } : {})}
-          className={cn("max-h-[92dvh] p-0 flex flex-col", className)}
+          className="max-h-[92dvh] p-0 flex flex-col"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           <DrawerHeader className="text-left px-4 pt-3 pb-2 min-[700px]:px-5">
@@ -54,7 +53,7 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, footer
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent {...(!description ? { "aria-describedby": undefined } : {})} className={cn("max-h-[85dvh] flex flex-col", className)}>
+      <DialogContent {...(!description ? { "aria-describedby": undefined } : {})} className="max-h-[85dvh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

@@ -3,7 +3,7 @@ import { useSubjects } from "@/presentation/hooks/useEntities";
 import type { Collection } from "@/domain/entities/collection";
 import type { ColorKey, CollectionKind } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
-import { useSheetForm } from "@/hooks/useSheetForm";
+import { useOnChange } from "@/hooks/useOnChange";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter,
 } from "@/components/ui/sheet";
@@ -20,6 +20,17 @@ import { toast } from "sonner";
 
 const COLORS: ColorKey[] = ["terracotta", "sage", "gold", "blue", "plum"];
 
+interface FormValues {
+  name: string;
+  composer: string;
+  catalog: string;
+  edition: string;
+  notes: string;
+  color?: ColorKey;
+  defaultSubjectId?: number;
+}
+const EMPTY: FormValues = { name: "", composer: "", catalog: "", edition: "", notes: "" };
+
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -33,66 +44,55 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
   const { t } = useI18n();
   const isEdit = !!collection?.id;
   const [effectiveKind, setEffectiveKind] = useState<CollectionKind>(collection?.kind ?? kind ?? "collection");
-  const showComposerLike = true;
   const subjects = useSubjects();
 
-  interface FormValues {
-    name: string;
-    composer: string;
-    catalog: string;
-    edition: string;
-    notes: string;
-    color?: ColorKey;
-    defaultSubjectId?: number;
-  }
-
-  const toInput = (v: FormValues) => ({
-    kind: effectiveKind,
-    name: v.name.trim(),
-    composer: showComposerLike ? (v.composer.trim() || undefined) : undefined,
-    catalog: v.catalog.trim() || undefined,
-    edition: v.edition.trim() || undefined,
-    notes: v.notes.trim() || undefined,
-    color: v.color,
-    defaultSubjectId: v.defaultSubjectId,
-  });
-
-  const { values, setField, canSave, submit, submitting } = useSheetForm<FormValues>({
-    open,
-    resetKey: collection?.id,
-    initial: { name: "", composer: "", catalog: "", edition: "", notes: "", color: undefined, defaultSubjectId: undefined },
-    prefill: () => {
-      setEffectiveKind(collection?.kind ?? kind ?? "collection");
-      return ({
-      name: collection?.name ?? "",
-      composer: collection?.composer ?? "",
-      catalog: collection?.catalog ?? "",
-      edition: collection?.edition ?? "",
-      notes: collection?.notes ?? "",
-      color: collection?.color,
-      defaultSubjectId: collection?.defaultSubjectId,
-    }); },
-    validate: (v) => ({ ok: collectionInputSchema.safeParse(toInput(v)).success }),
-    onSubmit: async (v) => {
-      const input = toInput(v);
-      try {
-        if (isEdit && collection?.id) {
-          await collectionsService.update(collection.id, input);
-          toast.success(t("toast.collectionUpdated"));
-          onSaved?.(collection.id);
-        } else {
-          const id = await collectionsService.create(input);
-          toast.success(t("toast.collectionCreated"));
-          onSaved?.(id);
-        }
-        onOpenChange(false);
-      } catch (e) {
-        toast.error(e instanceof Error && e.message.startsWith("collection.error.") ? t(e.message) : t("errors.couldNotSave"));
-      }
-    },
+  const [values, setValues] = useState<FormValues>(EMPTY);
+  const [submitting, setSubmitting] = useState(false);
+  const setField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => setValues((prev) => ({ ...prev, [key]: value }));
+  // Re-seed only when the sheet opens or closes, or another collection is edited, so live edits survive.
+  useOnChange([open, collection?.id], () => {
+    if (open) setEffectiveKind(collection?.kind ?? kind ?? "collection");
+    setValues(open && collection ? {
+      name: collection.name,
+      composer: collection.composer ?? "",
+      catalog: collection.catalog ?? "",
+      edition: collection.edition ?? "",
+      notes: collection.notes ?? "",
+      color: collection.color,
+      defaultSubjectId: collection.defaultSubjectId,
+    } : EMPTY);
   });
   const { name, composer, catalog, edition, notes, color, defaultSubjectId } = values;
-  const save = submit;
+  const input = {
+    kind: effectiveKind,
+    name: name.trim(),
+    composer: composer.trim() || undefined,
+    catalog: catalog.trim() || undefined,
+    edition: edition.trim() || undefined,
+    notes: notes.trim() || undefined,
+    color,
+    defaultSubjectId,
+  };
+  const canSave = collectionInputSchema.safeParse(input).success;
+  const save = async () => {
+    if (!canSave || submitting) return;
+    setSubmitting(true);
+    try {
+      if (isEdit && collection?.id) {
+        await collectionsService.update(collection.id, input);
+        toast.success(t("toast.collectionUpdated"));
+        onSaved?.(collection.id);
+      } else {
+        const id = await collectionsService.create(input);
+        toast.success(t("toast.collectionCreated"));
+        onSaved?.(id);
+      }
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error && e.message.startsWith("collection.error.") ? t(e.message) : t("errors.couldNotSave"));
+    }
+    setSubmitting(false);
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -125,20 +125,18 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
             />
           </div>
 
-          {showComposerLike && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label className="text-xs font-medium text-foreground">
-                  {effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")}
-                </Label>
-                <Input aria-label={effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")} maxLength={120} value={composer} onChange={(e) => setField("composer", e.target.value)} placeholder={effectiveKind === "manual" ? "Hanon" : "Chopin"} className="bg-card" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-xs font-medium text-foreground">{t("collections.labelCatalog")}</Label>
-                <Input aria-label={t("collections.labelCatalog")} maxLength={60} value={catalog} onChange={(e) => setField("catalog", e.target.value)} placeholder="Op. 9" className="bg-card" />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">
+                {effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")}
+              </Label>
+              <Input aria-label={effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")} maxLength={120} value={composer} onChange={(e) => setField("composer", e.target.value)} placeholder={effectiveKind === "manual" ? "Hanon" : "Chopin"} className="bg-card" />
             </div>
-          )}
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-foreground">{t("collections.labelCatalog")}</Label>
+              <Input aria-label={t("collections.labelCatalog")} maxLength={60} value={catalog} onChange={(e) => setField("catalog", e.target.value)} placeholder="Op. 9" className="bg-card" />
+            </div>
+          </div>
 
           <label className="grid gap-1.5 text-xs font-medium">{t("collections.edition")}<Input maxLength={120} value={edition} onChange={e => setField("edition", e.target.value)} /></label>
           <div className="space-y-2">

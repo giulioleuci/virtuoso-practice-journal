@@ -1,9 +1,7 @@
 import { db } from "@/infrastructure/dexie/db";
 import type { Collection, CollectionItem } from "@/domain/entities/collection";
-import type { LibraryItem } from "@/domain/entities/library";
-import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
 import { now } from "@/lib/date";
-import { collectionInputSchema, collectionLinkInputSchema } from "@/lib/schemas";
+import { collectionInputSchema, collectionLinkInputSchema, type CollectionInput } from "@/lib/schemas";
 const active = <T extends { deletedAt?: number }>(row: T) => !row.deletedAt;
 
 async function requireCollection(id: number) {
@@ -17,9 +15,9 @@ async function requireItems(ids: number[]) {
 }
 
 export const collectionRepository = {
-  async list(kind?: CollectionKind) { return (await db.collections.filter(row => active(row) && (!kind || row.kind === kind)).toArray()).sort((a, b) => a.name.localeCompare(b.name)); },
+  async list() { return (await db.collections.filter(active).toArray()).sort((a, b) => a.name.localeCompare(b.name)); },
   get: (id: number) => db.collections.get(id),
-  async create(row: Omit<Collection, "id">) { return db.collections.add({ ...row, ...collectionInputSchema.parse(row) }) as Promise<number>; },
+  async create(input: CollectionInput) { const ts = now(); return db.collections.add({ ...collectionInputSchema.parse(input), createdAt: ts, updatedAt: ts }) as Promise<number>; },
   async update(id: number, patch: Partial<Collection>) {
     const row = await requireCollection(id);
     const data = collectionInputSchema.parse({ ...row, ...patch });
@@ -44,17 +42,7 @@ export const collectionRepository = {
       }));
     });
   },
-  async listForItem(itemId: number) {
-    const links = await db.collectionItems.where("itemId").equals(itemId).toArray();
-    const rows = await db.collections.where("id").anyOf(links.map(link => link.collectionId)).toArray();
-    return rows.filter(active).sort((a, b) => a.name.localeCompare(b.name));
-  },
   async items(collectionId: number): Promise<CollectionItem[]> { return (await db.collectionItems.where("collectionId").equals(collectionId).toArray()).sort((a, b) => a.position - b.position || a.id - b.id); },
-  async listItems(collectionId: number) {
-    const links = await this.items(collectionId);
-    const rows = await db.library.bulkGet(links.map(link => link.itemId));
-    return rows.filter((item): item is LibraryItem => !!item && active(item));
-  },
   async setItemCollections(itemId: number, collectionIds: number[]) {
     const wanted = new Set(collectionIds);
     await db.transaction("rw", db.collectionItems, db.collections, db.library, async () => {
@@ -101,23 +89,5 @@ export const collectionRepository = {
   async removeItems(collectionId: number, itemIds: number[]) {
     const links = await db.collectionItems.where("collectionId").equals(collectionId).filter(link => itemIds.includes(link.itemId)).toArray();
     if (links.length) await db.collectionItems.bulkDelete(links.map(link => link.id));
-  },
-  countItems: (id: number) => db.collectionItems.where("collectionId").equals(id).count(),
-  async groupLibraryByCollection(kind?: LibraryKind): Promise<{ collection: Collection | null; items: LibraryItem[] }[]> {
-    const [collections, items, links] = await Promise.all([this.list(), db.library.filter(row => active(row) && (!kind || row.kind === kind)).toArray(), db.collectionItems.toArray()]);
-    const byId = new Map(items.map(item => [item.id!, item]));
-    const activeCollections = new Set(collections.map(row => row.id));
-    const memberIds = new Set<number>();
-    const grouped = new Map<number, LibraryItem[]>();
-    for (const link of links.sort((a, b) => a.position - b.position || a.id - b.id)) {
-      const item = byId.get(link.itemId);
-      if (item && activeCollections.has(link.collectionId)) {
-        memberIds.add(link.itemId);
-        const group = grouped.get(link.collectionId) ?? [];
-        group.push(item);
-        grouped.set(link.collectionId, group);
-      }
-    }
-    return [...collections.map(collection => ({ collection, items: grouped.get(collection.id!) ?? [] })), { collection: null, items: items.filter(item => !memberIds.has(item.id!)).sort((a, b) => a.title.localeCompare(b.title)) }];
   },
 };

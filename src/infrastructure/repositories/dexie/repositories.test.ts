@@ -116,9 +116,9 @@ describe("Dexie repositories", () => {
     expect((await db.library.toArray()).map((item) => item.title)).toEqual(["old item"]);
   });
 
-  it("implements collection links port and excludes deleted library items", async () => {
+  it("implements collection links port", async () => {
     const subject = await subjectId();
-    const collectionId = await collectionRepository.create({ kind: "collection", name: "Set", createdAt: 1, updatedAt: 1 });
+    const collectionId = await collectionRepository.create({ kind: "collection", name: "Set" });
     const activeItem = await db.library.add({ subjectId: subject, kind: "piece", title: "active", createdAt: 1 });
     const deletedItem = await db.library.add({ subjectId: subject, kind: "piece", title: "deleted", deletedAt: 2, createdAt: 1 });
     await db.collectionItems.bulkAdd([
@@ -126,14 +126,13 @@ describe("Dexie repositories", () => {
       { position: 0, collectionId, itemId: deletedItem, createdAt: 1 },
     ]);
     expect((await collectionRepository.items(collectionId)).map((link) => link.itemId)).toEqual([activeItem, deletedItem]);
-    expect((await collectionRepository.listItems(collectionId)).map((item) => item.title)).toEqual(["active"]);
   });
 
   it("implements lesson port reads, deletion, and assignment lookup", async () => {
     const subject = await subjectId();
     const lessonId = await lessonRepository.log(subject, undefined, "2026-01-01", ["practice"]);
     expect((await lessonRepository.list()).map((lesson) => lesson.id)).toEqual([lessonId]);
-    expect((await lessonRepository.assignmentsForLesson(lessonId)).map((assignment) => assignment.text)).toEqual(["practice"]);
+    expect((await db.assignments.where("lessonId").equals(lessonId).toArray()).map((assignment) => assignment.text)).toEqual(["practice"]);
     await lessonRepository.deleteLesson(lessonId);
     expect(await lessonRepository.get(lessonId)).toBeUndefined();
   });

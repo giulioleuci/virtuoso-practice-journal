@@ -108,7 +108,7 @@ export function useRoutineDraft(initial?: StudyRoutine) {
       return next;
     });
   };
-  const addGroup = (n = "") => setGroups((prev) => [...prev, { id: genId(), name: n, pool: [] }]);
+  const addGroup = () => setGroups((prev) => [...prev, { id: genId(), name: "", pool: [] }]);
   const removeGroup = (id: string) => {
     setGroups((prev) => prev.filter((g) => g.id !== id));
     setMatrix((prev) => Object.fromEntries(Object.entries(prev).map(([d, row]) => [d, Object.fromEntries(Object.entries(row).filter(([gid]) => gid !== id))])));

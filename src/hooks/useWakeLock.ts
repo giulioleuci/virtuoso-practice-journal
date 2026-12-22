@@ -13,9 +13,7 @@ export function useWakeLock(enabled: boolean) {
 
     const request = async () => {
       try {
-        const wakeLock = (navigator as Navigator & { wakeLock?: WakeLock }).wakeLock;
-        if (!wakeLock) return;
-        const sentinel = await wakeLock.request("screen");
+        const sentinel = await navigator.wakeLock.request("screen");
         if (cancelled) { await sentinel.release(); return; }
         lockRef.current = sentinel;
       } catch {

@@ -19,17 +19,9 @@ function formatDay(date: string, lang: Lang): string {
 }
 
 
-function LineChart({ points, target, color = "hsl(var(--primary))", targetColor = "hsl(var(--muted-foreground))" }: {
-  points: ChartPoint[];
-  target?: number;
-  color?: string;
-  targetColor?: string;
-}) {
+function LineChart({ points, target, color }: { points: ChartPoint[]; target: number; color: string }) {
   const w = 320, h = 80;
-  if (points.length === 0) return <div className="h-20 flex items-center justify-center text-xs text-muted-foreground italic">No data</div>;
-
-  const values = points.map((p) => p.y);
-  const allValues = target != null ? [...values, target] : values;
+  const allValues = [...points.map((p) => p.y), target];
   const lo = Math.min(...allValues) * 0.95;
   const hi = Math.max(...allValues) * 1.05;
   const range = Math.max(1, hi - lo);
@@ -39,14 +31,12 @@ function LineChart({ points, target, color = "hsl(var(--primary))", targetColor 
   const toY = (v: number) => h - ((v - lo) / range) * (h - 4) - 2;
 
   const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(p.y).toFixed(1)}`).join(" ");
-  const targetY = target != null ? toY(target) : null;
+  const targetY = toY(target);
   const plotted = points.map((point, index) => ({ point, index })).filter(({ index }) => index % Math.ceil(points.length / 200) === 0 || index === points.length - 1);
 
   return (
     <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ height: h }} preserveAspectRatio="none">
-      {targetY != null && (
-        <line x1={0} y1={targetY} x2={w} y2={targetY} stroke={targetColor} strokeWidth={1} strokeDasharray="4 3" />
-      )}
+      <line x1={0} y1={targetY} x2={w} y2={targetY} stroke="hsl(var(--muted-foreground))" strokeWidth={1} strokeDasharray="4 3" />
       <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       {plotted.map(({ point, index }) => (
         <circle key={index} cx={toX(index)} cy={toY(point.y)} r={3} fill={color} />

@@ -4,27 +4,19 @@ import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { SegmentMark } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
-import { confidenceLabel, daysAgoLabel, sessionLabel, tempoLabel } from "@/lib/format";
-import { meanConfidence, topMark } from "@/domain/logic/sessionMetrics";
+import { confidenceLabel, tempoLabel } from "@/lib/format";
+import { meanConfidence } from "@/domain/logic/sessionMetrics";
 import { today } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
-
 interface Props {
   task: Task;
-  /** If provided, the strip is shown inline (e.g. in a task card). */
-  compact?: boolean;
   /** Offers to restart the log form from the last result's tempo, layers and techniques. */
-  onRestart?: (marks: SegmentMark[]) => void;
-  /** Body only, no frame or fold: the log page shows it inside a sheet opened from a chip. */
-  bare?: boolean;
+  onRestart: (marks: SegmentMark[]) => void;
 }
 
-/**
- * Compact row showing the last recorded session for the same item/task.
- * Displayed at the top of SessionLogSheet and in task cards.
- */
-export function LastSessionStrip({ task, compact = false, onRestart, bare = false }: Props) {
+/** The last recorded session of the same item/task; the log page shows it inside a sheet opened from a chip. */
+export function LastSessionStrip({ task, onRestart }: Props) {
   const { t } = useI18n();
   const todayKey = today();
 
@@ -39,28 +31,15 @@ export function LastSessionStrip({ task, compact = false, onRestart, bare = fals
   }, [lastSession, t]);
 
   if (!lastSession) return null;
-  const top = topMark(lastSession.marks);
   const confidence = meanConfidence(lastSession.marks);
 
-  if (compact) {
-    return (
-      <div className="text-xs text-muted-foreground tabular-nums inline-flex items-center gap-1 flex-wrap">
-        <span className="font-medium">{t("session.lastSession")}:</span>
-        {sessionLabel(lastSession.marks) && <span>{sessionLabel(lastSession.marks)}</span>}
-        <span>· {daysAgoLabel(lastSession.date, t)}</span>
-      </div>
-    );
-  }
-
-  const details = (
-    <>
+  return (
+    <div className="space-y-2">
       {confidence !== undefined && <p className="text-sm tabular-nums text-muted-foreground">{confidenceLabel(confidence)}</p>}
 
-      {onRestart && (
-        <button type="button" onClick={() => onRestart(lastSession.marks)} className="inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-          {t("logPage.restartFrom")}
-        </button>
-      )}
+      <button type="button" onClick={() => onRestart(lastSession.marks)} className="inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+        {t("logPage.restartFrom")}
+      </button>
 
       {segmentBreakdown && (
         <div className="pt-2 mt-1 border-t border-border/40 space-y-1">
@@ -91,20 +70,6 @@ export function LastSessionStrip({ task, compact = false, onRestart, bare = fals
           </ul>
         </div>
       )}
-    </>
-  );
-  const nextFocus = lastSession.nextFocus && <p className="text-sm"><span className="text-muted-foreground">{t("reflection.lastNextFocus")}: </span>{lastSession.nextFocus}</p>;
-
-  if (bare) return <div className="space-y-2">{details}</div>;
-  return (
-    <div className="space-y-2 border-y border-border py-3">
-    {nextFocus}
-    <details className="space-y-1.5">
-      <summary className="min-h-11 cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
-        {t("session.lastSession")}{top?.bpm ? ` · ${tempoLabel(top.noteVal, top.bpm)}` : ""} · {daysAgoLabel(lastSession.date, t)}
-      </summary>
-      {details}
-    </details>
     </div>
   );
 }

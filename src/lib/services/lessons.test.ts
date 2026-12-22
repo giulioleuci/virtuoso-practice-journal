@@ -279,9 +279,6 @@ describe("lessonsService.linkTask", () => {
     const updated = (await db.assignments.get(id))!;
     expect(updated.taskIds).toEqual([taskId]);
     expect(await db.assignments.where("taskIds").equals(taskId).count()).toBe(1);
-
-    await lessonsService.unlinkTask(id, taskId);
-    expect((await db.assignments.get(id))!.taskIds).toEqual([]);
   });
 
   it("does not mutate other assignments on the same lesson", async () => {

@@ -6,16 +6,13 @@ import { convertTempo } from "@/domain/logic/tempo";
 import { topMark } from "@/domain/logic/sessionMetrics";
 import { useI18n } from "@/lib/i18n";
 
-interface Props {
-  itemId: number;
-  weeks?: number;
-}
+const weeks = 8;
 
 /**
  * Compact sparkline showing best BPM reached per week for sessions linked to
  * tasks belonging to a given library item.
  */
-export function BpmSparkline({ itemId, weeks = 8 }: Props) {
+export function BpmSparkline({ itemId }: { itemId: number }) {
   const { t } = useI18n();
   const tasks = useTasksByItem(itemId);
   const sessions = usePresentationRead("sessions.segmentHistory", [itemId]);
@@ -24,8 +21,6 @@ export function BpmSparkline({ itemId, weeks = 8 }: Props) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const buckets: (number | null)[] = Array(weeks).fill(null);
-
-
     for (const s of sessions ?? []) {
       const mark = topMark(s.marks);
       const bpm = mark?.bpm !== undefined && mark.noteVal ? convertTempo({ bpm: mark.bpm,noteVal: mark.noteVal },"quarter") : undefined;
@@ -50,7 +45,7 @@ export function BpmSparkline({ itemId, weeks = 8 }: Props) {
       max: nonZero.length ? Math.max(...nonZero) : 0,
       min: nonZero.length ? Math.min(...nonZero) : 0,
     };
-  }, [sessions, weeks]);
+  }, [sessions]);
 
   if (!tasks?.length || max === 0) return null;
 

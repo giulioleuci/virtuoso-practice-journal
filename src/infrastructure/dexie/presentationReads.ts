@@ -3,7 +3,7 @@ import { addDays, dayKey, parseDayKey } from "@/lib/date";
 import { DEFAULT_SKIP_RUN_DAYS, DEFAULT_SKIP_WINDOW, taskSkipAlert, type SkipAlert } from "@/domain/logic/skipAlert";
 import { application } from "../compositionRoot";
 import type { TempoOwner, TempoContext } from "@/domain/entities/tempoProgression";
-import type { CollectionKind, LibraryKind } from "@/domain/entities/common";
+import type { LibraryKind } from "@/domain/entities/common";
 import type { Task } from "@/domain/entities/task";
 import type { Session } from "@/domain/entities/session";
 import { liveQuery } from "dexie";
@@ -157,7 +157,7 @@ const reads = {
   "helpRequests.answeredItem": async (itemId?: number) => itemId === undefined ? [] : db.helpRequests.where("itemId").equals(itemId).filter((request) => !!request.answer).toArray(),
   "helpRequests.answeredCount": async (itemId?: number) => itemId === undefined ? 0 : db.helpRequests.where("itemId").equals(itemId).filter((request) => !!request.answer).count(),
   "helpRequests.answeredItemIds": async () => new Set((await db.helpRequests.filter((request) => !!request.answer && !!request.itemId).toArray()).map((request) => request.itemId!)),
-  "collections.active": (kind?: CollectionKind) => db.collections.filter((row) => active(row) && (!kind || row.kind === kind)).toArray(),
+  "collections.active": () => db.collections.filter(active).toArray(),
   "collections.all": () => db.collections.toArray(),
   "collections.one": async (id?: number) => id === undefined ? undefined : db.collections.get(id),
   "collections.items": async (collectionId?: number) => collectionId === undefined ? [] : db.collectionItems.where("collectionId").equals(collectionId).sortBy("position"),

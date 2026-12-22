@@ -27,9 +27,6 @@ interface Props {
   setSegmentIds: (ids: number[]) => void;
   collectionId: number | undefined;
   setCollectionId: (id: number | undefined) => void;
-  /** Optional callback fired when item/segment selection changes. */
-  onItemSelected?: (itemId: number | undefined) => void;
-  onSegmentsSelected?: (ids: number[]) => void;
 }
 
 const KIND_VALS: (LibraryKind | "all" | "repertoire")[] = ["all", "repertoire", "piece", "study", "technique", "exercise", "theory"];

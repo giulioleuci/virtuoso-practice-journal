@@ -1,7 +1,7 @@
 export { taskRepository as tasksService } from "@/infrastructure/repositories/dexie/taskRepository";
 export { sessionRepository as sessionsService } from "@/infrastructure/repositories/dexie/sessionRepository";
 export { libraryRepository as libraryService } from "@/infrastructure/repositories/dexie/libraryRepository";
-export { collectionsService } from "./collections";
+export { collectionRepository as collectionsService } from "@/infrastructure/repositories/dexie/collectionRepository";
 export { studyRoutineRepository as studyRoutinesService } from "@/infrastructure/repositories/dexie/studyRoutineRepository";
 export { profileRepository as profileService } from "@/infrastructure/repositories/dexie/profileRepository";
 export { subjectRepository as subjectsService } from "@/infrastructure/repositories/dexie/subjectRepository";

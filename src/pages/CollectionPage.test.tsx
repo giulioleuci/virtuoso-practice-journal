@@ -92,10 +92,10 @@ describe("CollectionPage", () => {
     fireEvent.click(screen.getByRole("button", { name: t("common.save") }));
     await waitFor(async () => expect((await collectionsService.items(collectionId))[1]).toMatchObject({ reference: "Chapter III", pageStart: 37 }));
     fireEvent.click(screen.getByRole("button", { name: t("collection.addNamed", { title: "B exercise" }) }));
-    await waitFor(async () => expect(await collectionsService.countItems(collectionId)).toBe(3));
+    await waitFor(async () => expect((await collectionsService.items(collectionId)).length).toBe(3));
     expect(await db.library.count()).toBe(3);
     fireEvent.click(screen.getByRole("button", { name: t("collection.removeNamed", { title: "Z theory" }) }));
-    await waitFor(async () => expect(await collectionsService.countItems(collectionId)).toBe(2));
+    await waitFor(async () => expect((await collectionsService.items(collectionId)).length).toBe(2));
     expect(await db.library.get(ids[0])).toBeDefined();
   });
 });

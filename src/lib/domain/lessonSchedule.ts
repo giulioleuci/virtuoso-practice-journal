@@ -10,8 +10,6 @@ export interface NextLessonOpts {
   after?: string;
   /** Already-logged lessons to consider alongside recurrence rules. */
   lessons?: Lesson[];
-  /** How far ahead to look (days). */
-  horizonDays?: number;
 }
 
 /**
@@ -23,12 +21,10 @@ export function nextLessonDate(
   recurrences: LessonRecurrence[],
   opts: NextLessonOpts,
 ): string | undefined {
-  const { subjectId, after, lessons = [], horizonDays = 365 } = opts;
+  const { subjectId, after, lessons = [] } = opts;
   const anchor = after ?? null;
   const from = anchor ? addDays(parseDayKey(anchor), 1) : new Date();
-  const limit = anchor
-    ? addDays(parseDayKey(anchor), horizonDays)
-    : addDays(new Date(), horizonDays);
+  const limit = addDays(anchor ? parseDayKey(anchor) : new Date(), 365);
 
   const candidates: string[] = [];
 
