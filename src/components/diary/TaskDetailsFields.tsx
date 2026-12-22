@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import type { Subject } from "@/domain/entities/common";
 import { FormErrors } from "@/components/shared/StateNotice";
 import { FloatingActions } from "@/components/shared/FloatingActions";
@@ -8,9 +9,8 @@ import { useI18n } from "@/lib/i18n";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ImportanceSelect } from "./ImportanceSelect";
-import { Div } from "@/ui/html";
+import { colors, sizes, useWide } from "@/ui/theme";
 
-const field = "mt-6 grid gap-1.5 border-t border-border pt-6";
 
 /** Importance and execution notes, shared by the new and edit task forms. */
 export function TaskDetailsFields({ importance, onImportance, notes, onNotes }: {
@@ -19,14 +19,14 @@ export function TaskDetailsFields({ importance, onImportance, notes, onNotes }: 
   const { t } = useI18n();
   return (
     <>
-      <Div className={field}>
-        <Label htmlFor="task-importance" className="text-xs font-medium">{t("importance.label")}</Label>
+      <View style={styles.ruledStack}>
+        <Label htmlFor="task-importance" textStyle={styles.xsMedium}>{t("importance.label")}</Label>
         <ImportanceSelect id="task-importance" value={importance} onChange={onImportance} />
-      </Div>
-      <Div className={field}>
-        <Label htmlFor="task-notes" className="text-xs font-medium">{t("tasks.executionNotes")}</Label>
-        <Textarea id="task-notes" value={notes} onChange={(e) => onNotes(e.target.value)} placeholder={t("tasks.executionNotesPlaceholder")} rows={3} />
-      </Div>
+      </View>
+      <View style={styles.ruledStack}>
+        <Label htmlFor="task-notes" textStyle={styles.xsMedium}>{t("tasks.executionNotes")}</Label>
+        <Textarea id="task-notes" value={notes} placeholder={t("tasks.executionNotesPlaceholder")} onChangeText={onNotes} />
+      </View>
     </>
   );
 }
@@ -37,25 +37,35 @@ export function TaskSubjectField({ subjects, value, onChange, attempted }: {
   const { t } = useI18n();
   const invalid = attempted && !value;
   return (
-    <Div className="grid min-w-0 gap-1.5">
-      <Label htmlFor="task-subject" className="text-xs font-medium">{t("common.subject")}</Label>
+    <View style={styles.stack}>
+      <Label htmlFor="task-subject" textStyle={styles.xsMedium}>{t("common.subject")}</Label>
       <SubjectSelect subjects={subjects} value={value} placeholder={t("tasks.pickSubject")} onChange={onChange}
         id="task-subject" aria-invalid={invalid || undefined} aria-describedby={invalid ? "task-errors" : undefined} />
-    </Div>
+    </View>
   );
 }
 
-export function TaskFormActions({ errors, onCancel, disabled, submitLabel }: {
-  errors: string[]; onCancel: () => void; disabled: boolean; submitLabel: string;
+export function TaskFormActions({ errors, onCancel, onSubmit, disabled, submitLabel }: {
+  errors: string[]; onCancel: () => void; onSubmit: () => void; disabled: boolean; submitLabel: string;
 }) {
+  const wide = useWide();
   const { t } = useI18n();
   return (
     <>
-      <FormErrors id="task-errors" errors={errors} className="mt-6" />
-      <FloatingActions className="flex-wrap min-[700px]:max-w-[920px] [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
-        <Button type="submit" disabled={disabled}>{submitLabel}</Button>
+      <FormErrors id="task-errors" errors={errors} style={styles.spaced} />
+      <FloatingActions style={[styles.box, wide && styles.columnWide]}>
+        <Button variant="ghost" onPress={onCancel}>{t("common.cancel")}</Button>
+        <Button disabled={disabled} onPress={onSubmit}>{submitLabel}</Button>
       </FloatingActions>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  ruledStack: { marginTop: 24, borderTopWidth: 1, borderColor: colors.border, paddingTop: 24, gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  stack: { gap: 6 },
+  spaced: { marginTop: 24 },
+  box: { flexWrap: "wrap" },
+  columnWide: { maxWidth: 920 },
+});

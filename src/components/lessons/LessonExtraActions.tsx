@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useNavigate } from "@/ui/router";
 import { MessageCircleQuestion, FileText } from "@/ui/icons";
 import { useLibrary, useHelpRequests } from "@/presentation/hooks/useEntities";
 import { TeacherRecapSheet } from "@/components/lessons/TeacherRecapSheet";
 import { useI18n } from "@/lib/i18n";
-import { Div, Button, Span } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 interface Props {
   subjectId: number;
@@ -23,22 +25,28 @@ export function LessonExtraActions({ subjectId }: Props) {
     return (helpRequests ?? []).filter((h) => !h.resolved && h.itemId !== undefined && bySubject.get(h.itemId) === subjectId).length;
   }, [helpRequests, items, subjectId]);
 
-  const link = "inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4";
 
   return (
     <>
-      <Div className="flex flex-wrap items-center gap-x-5">
-        <Button onClick={() => setRecapOpen(true)} className={link}>
-          <MessageCircleQuestion className="h-4 w-4" /> {t("lessons.questionsShort")}
+      <View style={styles.rowWrap}>
+        <Press onPress={() => setRecapOpen(true)} style={styles.row} textStyle={styles.smallMediumPrimary}>
+          <MessageCircleQuestion /> {t("lessons.questionsShort")}
           {openCount > 0 && (
-            <Span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openCount}</Span>
+            <Text style={styles.numericXsPrimaryForeground}>{openCount}</Text>
           )}
-        </Button>
-        <Button onClick={() => navigate(`/print/weekly?subject=${subjectId}`)} className={link}>
-          <FileText className="h-4 w-4" /> {t("lessons.summaryShort")}
-        </Button>
-      </Div>
+        </Press>
+        <Press onPress={() => navigate(`/print/weekly?subject=${subjectId}`)} style={styles.row} textStyle={styles.smallMediumPrimary}>
+          <FileText /> {t("lessons.summaryShort")}
+        </Press>
+      </View>
       {recapOpen && <TeacherRecapSheet open onOpenChange={setRecapOpen} subjectId={subjectId} />}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 20 },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, flexShrink: 1 },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  numericXsPrimaryForeground: { fontFamily: fonts.numeric, color: colors.primaryForeground, ...sizes.xs, borderRadius: radius.full, backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 1 },
+});

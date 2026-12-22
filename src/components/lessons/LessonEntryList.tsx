@@ -1,18 +1,20 @@
 import { useId, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Pencil, Plus, Trash2 } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { readLessonDraft, writeLessonDraft } from "@/lib/liveLesson";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { Button } from "@/components/ui/button";
 import { Textarea, type TextareaProps } from "@/components/ui/textarea";
 import { focusById, focusNode } from "@/ui/focus";
-import { Div, Label, Form, P, Section, H2, Ul, Li, Button as HtmlButton } from "@/ui/html";
+import { Press, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, shared, sizes, vh } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** Text stays in view while typing: grows with its content up to 40% of the screen, notes retain line breaks. */
-function GrowField({ className, ...props }: TextareaProps) {
-  return <Textarea rows={1} {...props} className={cn("min-h-11 max-h-[40vh] py-2.5 text-base leading-snug md:text-[0.8125rem]", className)} />;
+function GrowField({ style, ...props }: TextareaProps) {
+  return <Textarea {...props} style={[styles.text, style]} />;
 }
 
 type EntryId = string | number;
@@ -37,14 +39,14 @@ export function LessonEntryField({ id, label, placeholder, addLabel, draftScope,
   };
 
   return (
-    <Div>
-      <Label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</Label>
-      <Form className="mt-1.5 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <GrowField id={id} value={draft} onChange={(e) => type(e.target.value)} placeholder={placeholder} enterKeyHint={multiline ? "enter" : "send"} className="min-w-0 flex-1" />
-        <Button type="submit" variant="outline" className="min-h-11 shrink-0" disabled={!draft.trim()} aria-label={addLabel}><Plus aria-hidden="true" /></Button>
-      </Form>
-      <P role="status" className="sr-only">{added}</P>
-    </Div>
+    <View>
+      <LabelRow htmlFor={id} textStyle={styles.xsSemiboldMutedCaps}>{label}</LabelRow>
+      <View style={styles.row}>
+        <GrowField id={id} value={draft} onChangeText={type} placeholder={placeholder} enterKeyHint={multiline ? "enter" : "send"} onSubmit={multiline ? undefined : () => void add()} style={styles.grow} />
+        <Button variant="outline" disabled={!draft.trim()} aria-label={addLabel} onPress={() => void add()}><Plus /></Button>
+      </View>
+      <Text role="status" style={shared.srOnly}>{added}</Text>
+    </View>
   );
 }
 
@@ -60,7 +62,6 @@ interface ListProps<T extends { id: EntryId; text: string }> {
   onRestore(entry: T, index: number): Promise<unknown>;
 }
 
-const iconBtn = "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground";
 
 /** Entries of a live lesson list (homework or notes), newest first: edit in place, delete with undo. */
 export function LessonEntryList<T extends { id: EntryId; text: string }>({ title, multiline, addFieldId, entries, onEdit, onRemove, onRestore }: ListProps<T>) {
@@ -81,35 +82,49 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
 
   if (!entries.length) return null;
   return (
-    <Section>
-      <H2 className="text-xl font-semibold leading-snug">{title}</H2>
-      <Ul className="mt-1 divide-y divide-border/60">
+    <View>
+      <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>{title}</Text>
+      <Rows style={styles.spaced} role="list" line={alpha(colors.border, 0.6)}>
         {/* Newest first; index stays the stored position for undo. */}
         {entries.map((entry, index) => [entry, index] as const).reverse().map(([entry, index]) => (
-          <Li key={entry.id}>
-            {editing?.id === entry.id ? (
-              <Form className="flex flex-wrap gap-2 py-2" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
-                <GrowField autoFocus value={editing.text} aria-invalid={editing.invalid} aria-describedby={editing.invalid ? errorId : undefined} aria-label={`${t("common.edit")}: ${entry.text}`} disabled={savingEdit} enterKeyHint={multiline ? "enter" : "done"}
-                  onChange={(e) => setEditing({ id: entry.id, text: e.target.value })} className={cn("min-w-0 basis-full", editing.invalid && "border-destructive")} />
-                <Button type="button" variant="outline" className="ml-auto min-h-11" disabled={savingEdit} onClick={closeEdit}>{t("common.cancel")}</Button>
-                <Button type="submit" className="min-h-11" disabled={savingEdit}>{t("common.save")}</Button>
-                {editing.invalid && <P id={errorId} role="alert" className="basis-full text-xs text-destructive">{t("lessonLive.emptyEdit")}</P>}
-              </Form>
-            ) : (
-              <Div className="flex items-start gap-1">
-                <P className="min-w-0 flex-1 py-2.5 text-sm leading-snug whitespace-pre-wrap wrap-anywhere">{entry.text}</P>
-                <HtmlButton type="button" ref={(el) => { if (el && returnFocus.current === entry.id) { returnFocus.current = undefined; focusNode(el); } }} className={iconBtn} aria-label={`${t("common.edit")}: ${entry.text}`} onClick={() => setEditing({ id: entry.id, text: entry.text })}><Pencil className="h-4 w-4" /></HtmlButton>
-                <HtmlButton type="button" className={`${iconBtn} hover:text-destructive`} aria-label={`${t("common.delete")}: ${entry.text}`}
-                  onClick={() => {
+          <View key={entry.id} role="listitem">
+            {editing?.id === entry.id ? (<View style={styles.rowWrap}>
+                <GrowField autoFocus value={editing.text} aria-invalid={editing.invalid} aria-describedby={editing.invalid ? errorId : undefined} aria-label={`${t("common.edit")}: ${entry.text}`} disabled={savingEdit} enterKeyHint={multiline ? "enter" : "done"} onSubmit={multiline ? undefined : () => void saveEdit()}
+                  onChangeText={(text) => setEditing({ id: entry.id, text })} style={[styles.box, editing.invalid && styles.box2]} />
+                <Button variant="outline" disabled={savingEdit} onPress={closeEdit} style={styles.spaced2}>{t("common.cancel")}</Button>
+                <Button disabled={savingEdit} onPress={() => void saveEdit()}>{t("common.save")}</Button>
+                {editing.invalid && <Text id={errorId} role="alert" style={styles.xsDestructive}>{t("lessonLive.emptyEdit")}</Text>}
+              </View>) : (<View style={styles.row2}>
+                <Text style={styles.small}>{entry.text}</Text>
+                <Press ref={(el) => { if (el && returnFocus.current === entry.id) { returnFocus.current = undefined; focusNode(el); } }} style={styles.row3} aria-label={`${t("common.edit")}: ${entry.text}`} onPress={() => setEditing({ id: entry.id, text: entry.text })} textStyle={styles.muted}><Pencil /></Press>
+                <Press style={styles.row3} aria-label={`${t("common.delete")}: ${entry.text}`}
+                  onPress={() => {
                     // Focus moves to the add field when the last row goes, instead of falling to the page.
                     if (entries.length === 1) focusById(addFieldId);
                     void deleteWithUndo({ remove: () => onRemove(entry.id), restore: () => onRestore(entry, index), message: t("lessonLive.removed") });
-                  }}><Trash2 className="h-4 w-4" /></HtmlButton>
-              </Div>
-            )}
-          </Li>
+                  }} textStyle={styles.muted}><Trash2 /></Press>
+              </View>)}
+          </View>
         ))}
-      </Ul>
-    </Section>
+      </Rows>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  text: { lineHeight: 22, maxHeight: vh(40), paddingVertical: 10 },
+  xsSemiboldMutedCaps: { fontWeight: "600", textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6 },
+  row: { marginTop: 6, alignItems: "flex-end", flexDirection: "row", gap: 8 },
+  grow: { flex: 1 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 20, lineHeight: 27.5 },
+  spaced: { marginTop: 4 },
+  rowWrap: { flexWrap: "wrap", paddingVertical: 8, flexDirection: "row", gap: 8 },
+  box: { flexBasis: "100%" },
+  box2: { borderColor: colors.destructive },
+  spaced2: { marginLeft: "auto" },
+  xsDestructive: { color: colors.destructive, ...sizes.xs, flexBasis: "100%", flexShrink: 1 },
+  row2: { alignItems: "flex-start", flexDirection: "row", gap: 4 },
+  small: { fontSize: 14, lineHeight: 19.25, flex: 1, paddingVertical: 10 },
+  row3: { height: 48, width: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.md, flexDirection: "row" },
+  muted: { color: colors.mutedForeground },
+});

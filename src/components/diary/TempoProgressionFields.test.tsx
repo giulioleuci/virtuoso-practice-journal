@@ -10,7 +10,7 @@ it("keeps optional M absent, validates drafts and preserves the last valid disab
   function Harness() {
     const [value,onChange] = useState<TempoProgressionRule>();
     const [valid,onValidityChange] = useState(true);
-    return <><TempoProgressionFields {...{ value,onChange,onValidityChange }} /><button disabled={!valid} onClick={() => { saved=value; }}>Salva</button></>;
+    return <><TempoProgressionFields {...{ value,onChange,onValidityChange }} /><button disabled={!valid} onPress={() => { saved=value; }}>Salva</button></>;
   }
   render(<I18nContext.Provider value={{ lang: "it", setLang: () => {}, t: (k,v) => translate("it",k,v) }}><Harness /></I18nContext.Provider>);
   fireEvent.click(screen.getByRole("switch", { name: /progressione del tempo/i }));

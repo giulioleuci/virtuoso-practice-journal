@@ -1,8 +1,9 @@
+import { StyleSheet } from "react-native";
 import { getDefaultWeekStartsOn } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { weekdayName } from "./weekday";
-import { Div, Button } from "@/ui/html";
+import { Grid, Press } from "@/ui/elements";
+import { colors, radius, sizes } from "@/ui/theme";
 
 /** Seven toggles, week start by language (0 = Sunday). Shared by the repeat sheet and the routine's "when" sheet. */
 export function WeekdayPicker({ days, onToggle, label }: {
@@ -13,17 +14,25 @@ export function WeekdayPicker({ days, onToggle, label }: {
   const { lang } = useI18n();
   const order = getDefaultWeekStartsOn(lang) === 1 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
   return (
-    <Div role="group" aria-label={label} className="grid grid-cols-7 gap-1">
+    <Grid role="group" aria-label={label} columns={7} gap={4}>
       {order.map((day) => {
         const on = days.includes(day);
         return (
-          <Button key={day} type="button" aria-pressed={on} aria-label={weekdayName(day, lang, "long")} onClick={() => onToggle(day, !on)}
-            className={cn("min-h-12 min-w-0 rounded-md border px-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-              on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background text-muted-foreground hover:bg-secondary/40")}>
+          <Press key={day} aria-pressed={on} aria-label={weekdayName(day, lang, "long")} onPress={() => onToggle(day, !on)}
+            style={[styles.bordered, on ? styles.panel : styles.panel2]} textStyle={[styles.xsMedium, on ? styles.primaryForeground : styles.muted]}>
             {weekdayName(day, lang)}
-          </Button>
+          </Press>
         );
       })}
-    </Div>
+    </Grid>
   );
 }
+
+const styles = StyleSheet.create({
+  bordered: { minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  panel: { borderColor: colors.primary, backgroundColor: colors.primary },
+  panel2: { borderColor: colors.input, backgroundColor: colors.background },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  primaryForeground: { color: colors.primaryForeground },
+  muted: { color: colors.mutedForeground },
+});

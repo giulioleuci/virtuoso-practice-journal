@@ -1,5 +1,6 @@
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useAllCollections, useLibrary, useSegments, useSessionCount, useSessionDays, useSessionsInRange, useTasksByIds } from "@/presentation/hooks/useEntities";
 import { useLastLoaded } from "@/hooks/useLastLoaded";
 import { Link, useSearchParams } from "@/ui/router";
@@ -13,8 +14,6 @@ import { groupSessions, type HistoryGrouping, type SortDirection } from "@/lib/d
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ChevronRight, SearchX } from "@/ui/icons";
-import { rowClass } from "@/components/schedule/EditSection";
-import { cn } from "@/lib/utils";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 
 
@@ -28,7 +27,8 @@ import { Pager } from "@/components/shared/Pager";
 
 import { sessionLabel } from "@/lib/format";
 import { useOnChange } from "@/hooks/useOnChange";
-import { Div, H2, Span, Ul, Li, Button } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { colors, fonts, radius, shared, sizes } from "@/ui/theme";
 
 const PAGE_SIZE = 15;
 const KINDS: ("all" | LibraryKind)[] = ["all", "piece", "study", "technique", "exercise", "theory"];
@@ -97,17 +97,17 @@ export default function History() {
   };
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader title={t("nav.progress")} actions={<SessionFAB />} />
       <ProgressTabs />
 
       {/* These tabs regroup the list below and own no panel, so they must not point at one. */}
-      <Tabs className="mb-4" value={groupBy} onValueChange={value => { setGroupBy(value as HistoryGrouping); setPage(0); }}>
-        <TabsList className="flex h-auto w-full flex-wrap">
-          <TabsTrigger value="day" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupDay")}</TabsTrigger>
-          <TabsTrigger value="task" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupTask")}</TabsTrigger>
-          <TabsTrigger value="item" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupItem")}</TabsTrigger>
-          <TabsTrigger value="segment" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupSegment")}</TabsTrigger>
+      <Tabs value={groupBy} onValueChange={value => { setGroupBy(value as HistoryGrouping); setPage(0); }} style={styles.spaced}>
+        <TabsList boxed style={styles.rowWrap}>
+          <TabsTrigger boxed value="day" style={styles.grow}>{t("history.groupDay")}</TabsTrigger>
+          <TabsTrigger boxed value="task" style={styles.grow}>{t("history.groupTask")}</TabsTrigger>
+          <TabsTrigger boxed value="item" style={styles.grow}>{t("history.groupItem")}</TabsTrigger>
+          <TabsTrigger boxed value="segment" style={styles.grow}>{t("history.groupSegment")}</TabsTrigger>
         </TabsList>
       </Tabs>
       <FilterPanel filters={[
@@ -121,83 +121,95 @@ export default function History() {
         <FilterSelect label={t("link.filterByKind")} value={kindFilter} onChange={value => { setKindFilter(value); setPage(0); }} options={KINDS.map(k => ({ value: k, label: k === "all" ? t("history.allKinds") : t(`library.kind.${k}`) }))} />
         <FilterDateRange from={from} to={to} onFromChange={value => changeDate("from", value)} onToChange={value => changeDate("to", value)} />
       </FilterPanel>
-      {sessions === undefined ? (
-        <ListSkeleton />
-      ) : pageGroups.length === 0 ? (
-        <EmptyState icon={SearchX} title={t("history.noSessionsMatch")} />
-      ) : (
-        <>
-        <H2 className="sr-only">{t("nav.history")}</H2>
-        <Accordion type="multiple" className="border-b border-border">
+      {sessions === undefined ? (<ListSkeleton />) : pageGroups.length === 0 ? (<EmptyState icon={SearchX} title={t("history.noSessionsMatch")} />) : (<>
+        <Text style={shared.srOnly} role="heading" aria-level={2}>{t("nav.history")}</Text>
+        <Accordion style={styles.bordered}>
           {pageGroups.map((g) => (
             // Keyed by the group itself, so paging or filtering never opens a different group.
-            <AccordionItem key={g.key} value={g.key} className="border-b-0 border-t border-border">
-              <AccordionTrigger className="min-h-14 py-3 hover:no-underline gap-3">
-                <Div className="flex items-start justify-between gap-2 flex-1 min-w-0 text-left">
-                  <Div className="min-w-0 flex-1">
-                    <Div className="font-serif text-xl leading-snug wrap-break-word flex items-center gap-2 flex-wrap">
-                      {(groupBy === "task" && titles.get(g.sessions[0].taskId)) || g.label}
+            <AccordionItem key={g.key} value={g.key} style={styles.ruled}>
+              <AccordionTrigger style={styles.stack}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.grow2}>
+                    <View style={styles.rowWrap2}>
+                      <Text style={styles.serifDisplay}>{(groupBy === "task" && titles.get(g.sessions[0].taskId)) || g.label}</Text>
                       {g.subjectIds.map((sid) => {
                         const subj = subjectMap.get(sid);
                         return (
-                          <Span
+                          <View
                             key={sid}
                             role="img"
                             aria-label={subj?.name}
-                            className="h-2 w-2 rounded-full shrink-0 inline-block"
-                            style={{ backgroundColor: subjectColorCss(subj?.color, subj?.type, subj?.customColor) }}
-                            title={subj?.name}
-                          />
+                            style={[styles.box, { backgroundColor: subjectColorCss(subj?.color, subj?.type, subj?.customColor) }]} />
                         );
                       })}
-                    </Div>
-                    {g.sub && <Div className="text-xs text-muted-foreground wrap-break-word">{g.sub}</Div>}
-                  </Div>
-                  <Span className="font-numeric text-xs text-muted-foreground shrink-0 mt-1.5">
+                    </View>
+                    {g.sub && <Text style={styles.xsMuted}>{g.sub}</Text>}
+                  </View>
+                  <Text style={styles.numericXsMuted}>
                     {t("history.sessions", { count: g.sessions.length })}
-                  </Span>
-                </Div>
+                  </Text>
+                </View>
               </AccordionTrigger>
-              <AccordionContent className="pb-2">
-                <Ul>
+              <AccordionContent style={styles.padded2}>
+                <View role="list">
                   {(expanded.has(g.key) ? g.sessions : g.sessions.slice(0, 6)).map((s) => {
                     const subj = s.subjectId != null ? subjectMap.get(s.subjectId) : undefined;
                     return (
-                      <Li key={s.id}>
+                      <View key={s.id} role="listitem">
                         <Link
                           to={`/sessions/${s.id}`}
-                          className={cn(rowClass, "min-h-12 gap-2 py-2 text-muted-foreground")}
-                        >
-                          <Span
-                            className="h-2 w-2 rounded-full shrink-0 mt-1.5"
-                            style={{ backgroundColor: subjectColorCss(subj?.color, subj?.type, subj?.customColor) }}
-                          />
-                          <Div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                            <Span className="text-sm wrap-break-word text-foreground">{groupBy === "day" ? titles.get(s.taskId) ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</Span>
-                            {sessionLabel(s.marks) && <Span className="text-xs tabular-nums">{sessionLabel(s.marks)}</Span>}
-                          </Div>
-                          <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />
+                          style={styles.ruledRow} textStyle={styles.muted}>
+                          <View
+                            style={[styles.box2, { backgroundColor: subjectColorCss(subj?.color, subj?.type, subj?.customColor) }]} />
+                          <View style={styles.stack2}>
+                            <Text style={styles.smallForeground}>{groupBy === "day" ? titles.get(s.taskId) ?? s.snapshot?.taskTitle : formatDate(s.date, lang)}</Text>
+                            {sessionLabel(s.marks) && <Text style={styles.numericXs}>{sessionLabel(s.marks)}</Text>}
+                          </View>
+                          <ChevronRight />
                         </Link>
-                      </Li>
+                      </View>
                     );
                   })}
-                  {g.sessions.length > 6 && !expanded.has(g.key) && (
-                    <Li>
-                      <Button type="button" onClick={() => setExpanded((all) => new Set(all).add(g.key))} className="min-h-11 border-t border-border w-full text-left text-xs font-medium text-primary hover:underline underline-offset-4">
+                  {g.sessions.length > 6 && !expanded.has(g.key) && (<View role="listitem">
+                      <Press onPress={() => setExpanded((all) => new Set(all).add(g.key))} style={styles.ruled2} textStyle={styles.xsMediumPrimary}>
                         {t("history.more", { count: g.sessions.length - 6 })}
-                      </Button>
-                    </Li>
-                  )}
-                </Ul>
+                      </Press>
+                    </View>)}
+                </View>
               </AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
-        </>
-      )}
+        </>)}
 
       <Pager page={page} totalPages={totalPages} onChange={setPage} />
 
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingBottom: 96 },
+  spaced: { marginBottom: 16 },
+  rowWrap: { width: "100%", height: "auto", flexWrap: "wrap", flexDirection: "row" },
+  grow: { minHeight: 44, flex: 1 },
+  bordered: { borderBottomWidth: 1, borderColor: colors.border },
+  ruled: { borderBottomWidth: 0, borderTopWidth: 1, borderColor: colors.border },
+  stack: { minHeight: 56, paddingVertical: 12, gap: 12 },
+  rowBetween: { alignItems: "flex-start", justifyContent: "space-between", flex: 1, flexDirection: "row", gap: 8 },
+  grow2: { flex: 1 },
+  rowWrap2: { alignItems: "center", flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  serifDisplay: { textAlign: "left", fontFamily: fonts.serif, fontSize: 20, lineHeight: 27.5, flexShrink: 1 },
+  box: { height: 8, width: 8, borderRadius: radius.full },
+  xsMuted: { textAlign: "left", color: colors.mutedForeground, ...sizes.xs },
+  numericXsMuted: { textAlign: "left", fontFamily: fonts.numeric, color: colors.mutedForeground, ...sizes.xs, marginTop: 6 },
+  padded2: { paddingBottom: 8 },
+  ruledRow: { width: "100%", alignItems: "center", borderTopWidth: 1, borderColor: colors.border, minHeight: 48, paddingVertical: 8, flexDirection: "row", gap: 8 },
+  muted: { textAlign: "left", color: colors.mutedForeground },
+  box2: { height: 8, width: 8, borderRadius: radius.full, marginTop: 6 },
+  stack2: { flex: 1, gap: 2 },
+  smallForeground: { color: colors.foreground, ...sizes.sm },
+  numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs },
+  ruled2: { minHeight: 44, borderTopWidth: 1, borderColor: colors.border, width: "100%" },
+  xsMediumPrimary: { textAlign: "left", fontWeight: "500", color: colors.primary, ...sizes.xs },
+});

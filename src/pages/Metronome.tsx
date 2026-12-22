@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Volume2, VolumeX, Music2, Square } from "@/ui/icons";
 import { BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
 import { useI18n } from "@/lib/i18n";
@@ -17,12 +18,16 @@ import { useMetronome } from "@/hooks/useMetronome";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { useReferenceTone } from "@/hooks/useReferenceTone";
 import { toast } from "@/ui/toast";
-import { Div, Section, P, Span } from "@/ui/html";
+import { Grid, Text } from "@/ui/elements";
+import { colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
 
 const DEFAULT_CONFIG: MetronomeConfig = { beatsPerBar: 1, meter: "simple", click: "all" };
 
 /** Free-practice metronome: no task, no log, just tempo and meter. */
 export default function Metronome() {
+  const wide = useWide();
+  const { height } = useWindowDimensions();
+  const digits = wide ? 128 : Math.min(96, height * 0.11);
   const { t } = useI18n();
   const [bpm, setBpm] = useState(80);
   const [config, setConfig] = useState(DEFAULT_CONFIG);
@@ -44,54 +49,66 @@ export default function Metronome() {
   const taps = useRef<number[]>([]);
   const tapTempo = () => { const r = tap(taps.current, performance.now()); taps.current = r.taps; if (r.bpm) change(r.bpm); };
   return (
-    <Div>
-      <PageHeader title={t("practice.metronome")} actions={
-        <Div className="flex gap-2">
-          <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setPresetsOpen(true)} aria-label={t("metronome.presets")}><PresetIcon /></Button>
-          <Button type="button" size="icon" variant="outline" className="h-11 w-11" onClick={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? t("practice.unmute") : t("practice.mute")}>
+    <View>
+      <PageHeader title={t("practice.metronome")} actions={<View style={styles.row}>
+          <Button size="icon" variant="outline" onPress={() => setPresetsOpen(true)} aria-label={t("metronome.presets")}><PresetIcon /></Button>
+          <Button size="icon" variant="outline" onPress={() => setMuted((m) => !m)} aria-pressed={muted} aria-label={muted ? t("practice.unmute") : t("practice.mute")}>
             {muted ? <VolumeX /> : <Volume2 />}
           </Button>
-        </Div>
-      } />
+        </View>} />
       <PresetsSheet open={presetsOpen} onOpenChange={setPresetsOpen} current={{ ...config, beatsPerBar, bpm }}
         onLoad={({ bpm: tempo, beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }) => { change(tempo); configure({ beatsPerBar: beats, meter: m, click: c, accents, dropout, polyBeats }); }} />
 
-      <Section aria-label={t("practice.metronome")} className="mx-auto grid max-w-136 grid-cols-1 gap-3 rounded-lg bg-card p-4 shadow-soft min-[700px]:gap-4 min-[700px]:p-8">
-        <Div className="flex flex-col items-center gap-3">
-          <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="h-[min(8rem,13vh)] w-[min(8rem,13vh)]" />
+      <View aria-label={t("practice.metronome")} style={[styles.cardStack, wide && styles.stackWide]} role="region">
+        <View style={styles.stack}>
+          <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
           <BeatDots on={on} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={config.accents} onAccents={(accents) => configure({ accents })} polyBeats={config.polyBeats} />
-        </Div>
+        </View>
 
-        <P className="text-center font-numeric text-[min(6rem,11vh)] leading-none tabular-nums min-[700px]:text-[8rem]" aria-live="off">{count > 0 ? <Span aria-hidden="true" className="text-muted-foreground">{count}</Span> : bpm}</P>
+        <Text style={[styles.numeric, { fontSize: digits, lineHeight: digits }]} aria-live="off">{count > 0 ? <Text aria-hidden style={styles.muted}>{count}</Text> : bpm}</Text>
 
-        <Div className="grid grid-cols-5 gap-2">
+        <Grid columns={5} gap={8}>
           {[-5, -1, 0, 1, 5].map((d) => d === 0
-            ? <Button key="tap" type="button" variant="outline" onClick={tapTempo}>{t("metronome.tap")}</Button>
-            : <Button key={d} type="button" variant="outline" className="tabular-nums" onClick={() => change(bpm + d)}
-                aria-label={t(d < 0 ? "practice.bpmDecrease" : "practice.bpmIncrease", { step: Math.abs(d) })}>
+            ? <Button key="tap" variant="outline" onPress={tapTempo}>{t("metronome.tap")}</Button>
+            : <Button key={d} variant="outline" onPress={() => change(bpm + d)}
+                aria-label={t(d < 0 ? "practice.bpmDecrease" : "practice.bpmIncrease", { step: Math.abs(d) })} textStyle={styles.numeric2}>
                 {d > 0 ? `+${d}` : d}
               </Button>)}
-        </Div>
+        </Grid>
         <Slider value={[Math.min(bpm, SLIDER_BPM_MAX)]} min={BPM_MIN} max={SLIDER_BPM_MAX} step={1} onValueChange={(v) => change(v[0])} aria-label={t("practice.bpmUnit")} />
 
-        <Div className="grid grid-cols-3 gap-1 border-t border-border pt-2">
+        <Grid style={styles.ruled} columns={3} gap={4}>
           <BeatsMenu value={beatsPerBar} onChange={(n) => configure({ beatsPerBar: n, accents: undefined })} disabled={meter.includes("+")}
             onPattern={(accents) => configure({ beatsPerBar: accents.length, accents })} poly={config.polyBeats} onPoly={(polyBeats) => configure({ polyBeats })} />
           <MeterMenu meter={meter} onMeter={(m) => configure({ meter: m, accents: undefined })} pulse={subdivisionPulse} onPulse={setSubdivisionPulse} clicks={subdivisionClicks} onClicks={setSubdivisionClicks} />
           <ClickMenu value={click} onChange={(level) => configure({ click: level })} beatsPerBar={beatsPerBar} dropout={config.dropout} onDropout={(dropout) => configure({ dropout })} />
-        </Div>
+        </Grid>
 
-        <Div className="grid grid-cols-2 gap-2">
-          <Button type="button" className="h-12 text-base" onClick={() => { reference.stop(); toggle(); }} aria-pressed={on}>{on ? t("practice.stop") : t("practice.start")}</Button>
-          <Button type="button" variant={reference.playing ? "secondary" : "outline"} className="h-12 min-w-0 gap-2 whitespace-normal px-2 leading-tight" aria-pressed={reference.playing} onClick={() => {
+        <Grid columns={2} gap={8}>
+          <Button onPress={() => { reference.stop(); toggle(); }} aria-pressed={on} textStyle={styles.base}>{on ? t("practice.stop") : t("practice.start")}</Button>
+          <Button variant={reference.playing ? "secondary" : "outline"} aria-pressed={reference.playing} onPress={() => {
             if (on) toggle();
             void reference.toggle().catch(() => toast.error(t("practice.referenceError")));
-          }}>
-            {reference.playing ? <Square className="h-4 w-4 shrink-0" /> : <Music2 className="h-4 w-4 shrink-0" />}
+          }} style={styles.padded} textStyle={styles.text}>
+            {reference.playing ? <Square /> : <Music2 />}
             {t(reference.playing ? "practice.stopReference" : "practice.playReference")}
           </Button>
-        </Div>
-      </Section>
-    </Div>
+        </Grid>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", gap: 8 },
+  cardStack: { maxWidth: 544, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft, gap: 12, width: "100%", alignSelf: "center" },
+  stackWide: { padding: 32, gap: 16 },
+  stack: { alignItems: "center", gap: 12 },
+  numeric: { textAlign: "center", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  muted: { color: colors.mutedForeground },
+  numeric2: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  ruled: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 8 },
+  base: { ...sizes.base },
+  padded: { paddingHorizontal: 8 },
+  text: { lineHeight: 16.25 },
+});

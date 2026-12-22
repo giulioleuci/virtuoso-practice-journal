@@ -3,12 +3,12 @@ import { useSessionsInRange } from "@/presentation/hooks/useEntities";
 import { shiftDay, today as todayKey } from "@/lib/date";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { convertTempo } from "@/domain/logic/tempo";
 import { topMark } from "@/domain/logic/sessionMetrics";
-import { useI18n } from "@/lib/i18n";
-import { Div, Span } from "@/ui/html";
 import Svg, { Path } from "react-native-svg";
-import { color } from "@/ui/theme";
+import { colors, fonts, sizes } from "@/ui/theme";
+import { Text } from "@/ui/elements";
 
 const weeks = 8;
 
@@ -17,7 +17,6 @@ const weeks = 8;
  * tasks belonging to a given library item.
  */
 export function BpmSparkline({ itemId }: { itemId: number }) {
-  const { t } = useI18n();
   const taskCount = usePresentationRead("tasks.itemCount", [itemId]);
   // One read of the weeks drawn, shared by every card of the list.
   const sessions = useSessionsInRange(shiftDay(todayKey(), -weeks * 7));
@@ -66,11 +65,16 @@ export function BpmSparkline({ itemId }: { itemId: number }) {
     .join(" ");
 
   return (
-    <Div className="flex items-center gap-1.5" title={t("library.bpmSparklineTitle", { min, max, count: weeks })}>
+    <View style={styles.row}>
       <Svg width={80} height={20} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-        <Path d={path} fill="none" stroke={color("primary")} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={path} fill="none" stroke={colors.primary} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-      <Span className="text-xs text-muted-foreground tabular-nums">{NOTE_GLYPH.quarter} = {max}</Span>
-    </Div>
+      <Text style={styles.numericXsMuted}>{NOTE_GLYPH.quarter} = {max}</Text>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { alignItems: "center", flexDirection: "row", gap: 6 },
+  numericXsMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+});

@@ -1,11 +1,11 @@
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "@/ui/router";
+import { StyleSheet, View } from "react-native";
+import { Link, TextLink, useNavigate } from "@/ui/router";
 import { LIBRARY_QUOTES, pickQuote } from "@/lib/quotes";
 import type { LibraryKind } from "@/domain/entities/common";
 import type { LibraryItem, Segment } from "@/domain/entities/library";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { today } from "@/lib/date";
@@ -16,7 +16,7 @@ import { repertoireService } from "@/lib/services";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -36,9 +36,12 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { SubjectDot } from "@/components/shared/SubjectDot";
 import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
-import { Li, Div, H2, Span, Button as HtmlButton, Section, P, Ul, Label } from "@/ui/html";
+import { Grid, Press, Rows, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes, useWide } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 export default function Library() {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
   const libraryQuote = useMemo(() => pickQuote(LIBRARY_QUOTES, lang), [lang]);
@@ -139,70 +142,67 @@ export default function Library() {
       .filter(Boolean) as string[];
     const hasSparkline = !!it.id && it.kind !== "theory";
     return (
-      <Li key={it.id} className="grid grid-cols-1 gap-3 py-4 min-[700px]:py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
-        <Div className="min-w-0">
-          <H2 className="font-serif text-xl font-semibold leading-tight wrap-break-word">
-            <Link to={`/library/item/${it.id}`} className="hover:underline underline-offset-4">{it.title}</Link>
-            {it.inRepertoire && <BookmarkCheck className="ml-2 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
-          </H2>
-          <Div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums wrap-anywhere">
+      <Grid key={it.id} style={[styles.padded, wide && styles.paddedWide]} columns={wide ? [{ fr: 1 }, "auto", "auto"] : 1} gap={12} role="listitem">
+        <View>
+          <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>
+            <TextLink to={`/library/item/${it.id}`}>{it.title}</TextLink>
+            {it.inRepertoire && "  "}{it.inRepertoire && <BookmarkCheck aria-label={t("repertoire.title")} size={16} color={colors.primary} filled />}
+          </Text>
+          <View style={styles.rowWrap}>
             <SubjectDot subject={subject} />
-            {it.composer && <Span className="italic">{it.composer}</Span>}
-            {it.kind === "technique" && (it.startBpm || it.targetBpm) && <Span>{it.startBpm ?? "—"} → {it.targetBpm ?? "—"} BPM</Span>}
-            {it.kind !== "technique" && it.targetBpm && <Span>{it.noteVal ? NOTE_GLYPH[it.noteVal] : NOTE_GLYPH.quarter} = {it.targetBpm}</Span>}
-            {segs.length > 0 && <Span>{t("library.segments", { count: segs.length })}</Span>}
-            {it.catalog && <Span>{it.catalog}</Span>}
-            {it.tags?.map((tag) => <Span key={`tag-${tag}`}>#{tag}</Span>)}
-            {techNames.map((name) => <Span key={name}>{name}</Span>)}
-          </Div>
-        </Div>
-        {hasSparkline && <Div className="hidden min-[700px]:block"><BpmSparkline itemId={it.id!} /></Div>}
-        <Div className="flex items-center gap-1 max-[699px]:[&>button:first-child]:mr-auto">
+            {it.composer && <Text style={styles.numericXsMuted}>{it.composer}</Text>}
+            {it.kind === "technique" && (it.startBpm || it.targetBpm) && <Text style={styles.numericXsMuted2}>{it.startBpm ?? "—"} → {it.targetBpm ?? "—"} BPM</Text>}
+            {it.kind !== "technique" && it.targetBpm && <Text style={styles.numericXsMuted2}>{it.noteVal ? NOTE_GLYPH[it.noteVal] : NOTE_GLYPH.quarter} = {it.targetBpm}</Text>}
+            {segs.length > 0 && <Text style={styles.numericXsMuted2}>{t("library.segments", { count: segs.length })}</Text>}
+            {it.catalog && <Text style={styles.numericXsMuted2}>{it.catalog}</Text>}
+            {it.tags?.map((tag) => <Text key={`tag-${tag}`} style={styles.numericXsMuted2}>#{tag}</Text>)}
+            {techNames.map((name) => <Text key={name} style={styles.numericXsMuted2}>{name}</Text>)}
+          </View>
+        </View>
+        {hasSparkline && (wide ? <View><BpmSparkline itemId={it.id!} /></View> : null)}
+        <View style={styles.row}>
           <Button
             size="sm"
             variant="outline"
-            className="min-h-11 sm:min-h-0"
             aria-label={`${t("library.practiceThis")}: ${it.title}`}
-            onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId: it.id, itemTitle: it.title, itemSubjectId: it.subjectId } } })}
-          >
+            onPress={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId: it.id, itemTitle: it.title, itemSubjectId: it.subjectId } } })} style={wide ? styles.sizedWide : styles.first}>
             <ListPlus /> {t("library.plan")}
           </Button>
-          <Button size="icon" variant="ghost" className="h-11 w-11 text-muted-foreground" aria-pressed={!!it.isFavorite} aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onClick={async () => {
+          <Button size="icon" variant="ghost" aria-pressed={!!it.isFavorite} aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onPress={async () => {
             try { await libraryService.upsert({ ...it, isFavorite: !it.isFavorite }); }
             catch { toast.error(t("errors.couldNotSave")); }
-          }}>
-            <Star className={cn(it.isFavorite && "fill-current text-primary")} />
+          }} textStyle={styles.muted}>
+            <Star color={it.isFavorite ? colors.primary : undefined} filled={it.isFavorite} />
           </Button>
-          <HtmlButton
-            onClick={() => setHelpItem(it)}
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-primary"
-            aria-label={`${t("library.askTeacher")}: ${it.title}${itemHelp.length ? ` (${itemHelp.length})` : ""}`}
-          >
-            <MessageCircleQuestion className="h-[18px] w-[18px]" />
+          <Press
+            onPress={() => setHelpItem(it)}
+            style={styles.row2}
+            aria-label={`${t("library.askTeacher")}: ${it.title}${itemHelp.length ? ` (${itemHelp.length})` : ""}`} textStyle={styles.muted}>
+            <MessageCircleQuestion size={18} />
             {itemHelp.length > 0 && (
-              <Span aria-hidden="true" className={`absolute right-1 top-1 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums ${openHelp ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{itemHelp.length}</Span>
+              <View aria-hidden style={[styles.floatingRow, openHelp ? styles.panel : styles.panel2]}><Text style={[styles.numericXs, openHelp ? styles.primaryForeground : styles.muted]}>{itemHelp.length}</Text></View>
             )}
-          </HtmlButton>
+          </Press>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <HtmlButton className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-foreground" aria-label={`${t("common.more")}: ${it.title}`}>
-                <MoreVertical className="h-[18px] w-[18px]" />
-              </HtmlButton>
+            <DropdownMenuTrigger>
+              <Press style={styles.row3} aria-label={`${t("common.more")}: ${it.title}`} textStyle={styles.muted}>
+                <MoreVertical size={18} />
+              </Press>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => openEdit(it)}><Pencil className="mr-2 h-4 w-4" /> {t("common.edit")}</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => it.id && navigate(`/library/item/${it.id}?tab=analysis`)}><LineChart className="mr-2 h-4 w-4" /> {t("library.analysis.menu")}</DropdownMenuItem>
+              <DropdownMenuItem onPress={() => openEdit(it)}><Pencil /> {t("common.edit")}</DropdownMenuItem>
+              <DropdownMenuItem onPress={() => it.id && navigate(`/library/item/${it.id}?tab=analysis`)}><LineChart /> {t("library.analysis.menu")}</DropdownMenuItem>
               {isPerformable(it.kind) && (
-                <DropdownMenuItem onClick={() => toggleRepertoire(it)}>
-                  <BookmarkCheck className={cn("mr-2 h-4 w-4", it.inRepertoire && "fill-current text-primary")} />
+                <DropdownMenuItem onPress={() => toggleRepertoire(it)}>
+                  <BookmarkCheck color={it.inRepertoire ? colors.primary : undefined} filled={it.inRepertoire} />
                   {it.inRepertoire ? t("repertoire.remove") : t("repertoire.add")}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => askDeleteItem(it)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> {t("common.delete")}</DropdownMenuItem>
+              <DropdownMenuItem onPress={() => askDeleteItem(it)} textStyle={styles.destructive}><Trash2 /> {t("common.delete")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </Div>
-      </Li>
+        </View>
+      </Grid>
     );
   };
 
@@ -212,7 +212,7 @@ export default function Library() {
     if (items === undefined) return <ListSkeleton />;
     if (!filteredItems.length) {
       return items.length === 0
-        ? <EmptyState hint={t("library.empty")} quote={libraryQuote} cta={{ label: t("library.addToLibrary"), onClick: openCreate }} />
+        ? <EmptyState hint={t("library.empty")} quote={libraryQuote} cta={{ label: t("library.addToLibrary"), onPress: openCreate }} />
         : <EmptyState icon={SearchX} title={t("library.noItemsMatch")} />;
     }
 
@@ -231,28 +231,23 @@ export default function Library() {
       const uncollected = filteredItems.filter((i) => !inAnyCollection.has(i.id));
       const all = [...groups, ...(uncollected.length ? [{ key: "__uncollected", title: t("library.uncollected"), collection: undefined, items: uncollected }] : [])];
       return (
-        <Div className="space-y-8">
+        <View style={styles.stack}>
           {all.map((g) => {
             const totalPages = Math.max(1, Math.ceil(g.items.length / PAGE_SIZE));
             const p = Math.min(pageByGroup[g.key] ?? 1, totalPages);
             return (
-              <Section key={g.key}>
+              <View key={g.key}>
                 <SectionHeader
                   title={g.title}
-                  action={g.collection && <Link to={`/library/collections/${g.collection.id}`} className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4"><FolderOpen className="h-4 w-4" />{t("library.collections")}</Link>}
-                />
-                {g.items.length === 0 ? (
-                  <P className="border-t border-border py-4 text-xs italic text-muted-foreground">{t("library.emptyCollection")}</P>
-                ) : (
-                  <>
-                    <Ul className="divide-y divide-border border-t border-border">{paginate(g.items, p).map(renderRow)}</Ul>
+                  action={g.collection && <Link to={`/library/collections/${g.collection.id}`} style={styles.row4} textStyle={styles.smallMediumPrimary}><FolderOpen />{t("library.collections")}</Link>} />
+                {g.items.length === 0 ? (<Text style={styles.xsMuted}>{t("library.emptyCollection")}</Text>) : (<>
+                    <Rows style={styles.ruled} role="list">{paginate(g.items, p).map(renderRow)}</Rows>
                     <Pager page={p - 1} totalPages={totalPages} onChange={(np) => setGroupPage(g.key, np + 1)} />
-                  </>
-                )}
-              </Section>
+                  </>)}
+              </View>
             );
           })}
-        </Div>
+        </View>
       );
     }
 
@@ -260,42 +255,38 @@ export default function Library() {
     const currentPage = Math.min(page, totalPages);
     return (
       <>
-        <Ul className="divide-y divide-border border-t border-border">{paginate(filteredItems, currentPage).map(renderRow)}</Ul>
+        <Rows style={styles.ruled} role="list">{paginate(filteredItems, currentPage).map(renderRow)}</Rows>
         <Pager page={currentPage - 1} totalPages={totalPages} onChange={(np) => setPage(np + 1)} />
       </>
     );
   })();
 
   // phones: three equal tiles, icon over label; from 700px a row of inline links
-  const linkCls = "flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-xs font-medium leading-tight text-muted-foreground hover:bg-secondary/40 hover:text-foreground min-[700px]:flex-row min-[700px]:gap-1.5 min-[700px]:px-3 min-[700px]:text-[0.8125rem]";
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded2}>
       <PageHeader
         title={t("nav.library")}
 
-        actions={<Button onClick={openCreate}><Plus /> {t("library.add")}</Button>}
-      />
+        actions={<Button onPress={openCreate}><Plus /> {t("library.add")}</Button>} />
 
       <Tabs value={active} onValueChange={value => setActive(value as LibraryKind)}>
-      <Div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 min-[700px]:border-b min-[700px]:border-border max-[699px]:block">
-        <TabsList aria-label={t("library.materials")} className={cn(underlineTabList, "mb-0 min-[700px]:-mb-px min-[700px]:shadow-none")}>
+      <View style={[styles.box, !wide && styles.stackPhone, wide && styles.borderedRowBetweenWide]}>
+        <TabsList aria-label={t("library.materials")} style={styles.flush}>
           {LIBRARY_KINDS.map(({ key, tKey }) => (
             <TabsTrigger
               key={key}
-              value={key}
-              className={underlineTab}
-            >
+              value={key}>
               {t(tKey)}
             </TabsTrigger>
           ))}
         </TabsList>
-        <Div className="grid grid-cols-3 gap-1 pb-1 max-[699px]:mt-3 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-3 min-[700px]:flex min-[700px]:flex-wrap">
-          <Link to="/library/collections" className={linkCls}><FolderOpen className="h-4 w-4" />{t("library.collections")}</Link>
-          <Link to="/library/repertoire" className={linkCls}><BookmarkCheck className="h-4 w-4" />{t("repertoire.tab")}</Link>
-          <Link to="/library/repertoire?tab=performances" className={linkCls}><Flag className="h-4 w-4" />{t("library.events")}</Link>
-        </Div>
-      </Div>
+        <Grid style={[styles.padded3, !wide && styles.borderedPhone, wide && styles.rowWrapWide]} columns={3} gap={4}>
+          <Link to="/library/collections" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><FolderOpen />{t("library.collections")}</Link>
+          <Link to="/library/repertoire" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><BookmarkCheck />{t("repertoire.tab")}</Link>
+          <Link to="/library/repertoire?tab=performances" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><Flag />{t("library.events")}</Link>
+        </Grid>
+      </View>
 
       <TabsContent value={active}>
       <FilterPanel
@@ -312,17 +303,16 @@ export default function Library() {
         onReset={() => { setSearch(""); setSubjectFilter("all"); setComposerFilter("all"); setCollectionFilter("all"); setTechniqueFilter("all"); setFavoritesOnly(false); setRepertoireOnly(false); }}
         sorting={<>
           <FilterSelect label={t("link.sortBy")} value={sortBy} onChange={setSortBy} options={[{ value: "recent", label: t("library.sortRecent") }, { value: "title", label: t("library.sortTitle") }, { value: "titleDesc", label: t("library.sortTitleDesc") }, { value: "composer", label: t("library.sortComposer") }]} />
-          <Button type="button" variant={groupByCollection ? "secondary" : "outline"} className="min-h-11" aria-pressed={groupByCollection} onClick={() => setGroupByCollection(v => !v)}><Layers />{groupByCollection ? t("library.groupedByCollection") : t("library.groupByCollection")}</Button>
-          <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={favoritesFirst} onCheckedChange={on => setFavoritesFirst(on === true)} />{t("library.favoritesFirst")}</Label>
-          <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireFirst} onCheckedChange={on => setRepertoireFirst(on === true)} />{t("library.repertoireFirst")}</Label>
-        </>}
-      >
+          <Button variant={groupByCollection ? "secondary" : "outline"} aria-pressed={groupByCollection} onPress={() => setGroupByCollection(v => !v)}><Layers />{groupByCollection ? t("library.groupedByCollection") : t("library.groupByCollection")}</Button>
+          <LabelRow style={styles.row5} textStyle={styles.small}><Checkbox checked={favoritesFirst} onCheckedChange={on => setFavoritesFirst(on === true)} />{t("library.favoritesFirst")}</LabelRow>
+          <LabelRow style={styles.row5} textStyle={styles.small}><Checkbox checked={repertoireFirst} onCheckedChange={on => setRepertoireFirst(on === true)} />{t("library.repertoireFirst")}</LabelRow>
+        </>}>
         <FilterSelect label={t("common.subject")} value={subjectFilter} onChange={setSubjectFilter} options={[{ value: "all", label: t("library.allSubjects") }, ...(subjects ?? []).map(s => ({ value: String(s.id), label: s.name }))]} />
         <FilterSelect label={t("collection.author")} value={composerFilter} onChange={setComposerFilter} options={[{ value: "all", label: t("collection.allAuthors") }, ...Array.from(new Set((items ?? []).map(i => i.composer).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b, lang)).map(value => ({ value, label: value }))]} />
         <FilterSelect label={t("link.filterByCollection")} value={collectionFilter} onChange={setCollectionFilter} options={[{ value: "all", label: t("link.allCollections") }, ...(allCollections ?? []).map(c => ({ value: String(c.id), label: c.name }))]} />
         <FilterSelect label={t("filters.technique")} value={techniqueFilter} onChange={setTechniqueFilter} options={[{ value: "all", label: t("common.all") }, ...(allTechniques ?? []).map(tech => ({ value: String(tech.id), label: tech.name }))]} />
-        <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={favoritesOnly} onCheckedChange={on => setFavoritesOnly(on === true)} />{t("filters.favoritesOnly")}</Label>
-        <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</Label>
+        <LabelRow style={styles.row5} textStyle={styles.small}><Checkbox checked={favoritesOnly} onCheckedChange={on => setFavoritesOnly(on === true)} />{t("filters.favoritesOnly")}</LabelRow>
+        <LabelRow style={styles.row5} textStyle={styles.small}><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</LabelRow>
       </FilterPanel>
       {list}
       </TabsContent>
@@ -335,20 +325,57 @@ export default function Library() {
           if (!o) setEditing(null);
         }}
         kind={editing?.kind ?? active}
-        item={editing}
-      />
+        item={editing} />
 
-      {helpItem && (
-        <ItemHelpSheet
+      {helpItem && (<ItemHelpSheet
           open={helpItem !== null}
           onOpenChange={(o) => !o && setHelpItem(null)}
           itemId={helpItem.id}
-          itemTitle={helpItem.title}
-        />
-      )}
+          itemTitle={helpItem.title} />)}
 
       <ConfirmDialog open={deletingId !== null} onOpenChange={(o) => { if (!o) setDeletingId(null); }} title={t("dialog.deleteItem")} description={t("dialog.deleteItemDesc")} onConfirm={confirmDelete} />
 
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingVertical: 16 },
+  paddedWide: { paddingVertical: 20 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 20, lineHeight: 25 },
+  spaced: { marginLeft: 8 },
+  rowWrap: { marginTop: 4, flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 12, rowGap: 2 },
+  numericXsMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, fontStyle: "italic", flexShrink: 1 },
+  numericXsMuted2: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+  row: { alignItems: "center", flexDirection: "row", gap: 4 },
+  first: { marginRight: "auto" },
+  sizedWide: { minHeight: 0 },
+  muted: { color: colors.mutedForeground },
+  row2: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, flexDirection: "row" },
+  floatingRow: { position: "absolute", zIndex: 1, right: 4, top: 4, height: 14, minWidth: 14, alignItems: "center", justifyContent: "center", borderRadius: radius.full, paddingHorizontal: 4, flexDirection: "row", flexShrink: 1 },
+  panel: { backgroundColor: colors.primary },
+  panel2: { backgroundColor: colors.muted },
+  numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 12, flexShrink: 1 },
+  primaryForeground: { color: colors.primaryForeground },
+  row3: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, flexDirection: "row" },
+  destructive: { color: colors.destructive },
+  stack: { gap: 32 },
+  row4: { alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs, borderTopWidth: 1, borderColor: colors.border, paddingVertical: 16 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  padded2: { paddingBottom: 96 },
+  box: { marginBottom: 20, flexWrap: "wrap" },
+  stackPhone: { gap: 8 },
+  borderedRowBetweenWide: { alignItems: "flex-end", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row", columnGap: 24, rowGap: 8 },
+  flush: { marginBottom: 0 },
+  padded3: { paddingBottom: 12 },
+  borderedPhone: { marginTop: 12, borderBottomWidth: 1, borderColor: colors.border },
+  rowWrapWide: { paddingBottom: 4, flexWrap: "wrap", flexDirection: "row" },
+  stack2: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, paddingHorizontal: 4, paddingVertical: 8, gap: 4 },
+  rowWide: { paddingHorizontal: 12, flexDirection: "row", gap: 6 },
+  xsMediumMuted: { textAlign: "center", fontWeight: "500", color: colors.mutedForeground, fontSize: 12, lineHeight: 15 },
+  smallWide: { fontSize: 13, lineHeight: 16.25 },
+  row5: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8 },
+  small: { ...sizes.sm },
+});

@@ -1,9 +1,10 @@
-import { BPM_MIN, BPM_MAX, COMPOUND_NOTES, NOTE_GLYPH, SIMPLE_NOTES, type NoteVal } from "@/domain/constants/noteValues";
-import { cn } from "@/lib/utils";
+import { StyleSheet, View } from "react-native";
+import { COMPOUND_NOTES, NOTE_GLYPH, SIMPLE_NOTES, type NoteVal } from "@/domain/constants/noteValues";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
-import { Button, Div, Span } from "@/ui/html";
+import { FullRow, Grid, Press, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 interface Props {
   bpm: number | undefined;
@@ -16,45 +17,48 @@ interface Props {
 export function BpmCoupler({ bpm, noteVal, onChange, label }: Props) {
   const { t } = useI18n();
   const note = (n: NoteVal) => (
-    <Button
+    <Press
       key={n}
-      type="button"
       aria-label={t(`note.${n}`)}
       aria-pressed={noteVal === n}
-      title={t(`note.${n}`)}
-      onClick={() => onChange({ bpm, noteVal: n })}
-      className={cn(
-        "h-11 min-w-11 rounded-md px-1 text-lg leading-none transition-colors",
-        noteVal === n ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
-      )}
-    >
+      onPress={() => onChange({ bpm, noteVal: n })}
+      style={[styles.centered, noteVal === n && styles.panel]} textStyle={[styles.large, noteVal === n ? styles.primaryForeground : styles.foreground]}>
       {NOTE_GLYPH[n]}
-    </Button>
+    </Press>
   );
   return (
-    <Div className="space-y-2">
-      <Label className="text-xs font-medium text-foreground">{label ?? t("library.targetTempo")}</Label>
-      <Div className="paper-card space-y-1 p-2 focus-within:ring-2 focus-within:ring-ring">
-        <Div className="flex items-center gap-2 px-2">
+    <View style={styles.stack}>
+      <Label textStyle={styles.xsMediumForeground}>{label ?? t("library.targetTempo")}</Label>
+      <View style={styles.cardStack}>
+        <View style={styles.row}>
           <Input
-            type="number"
-            inputMode="numeric"
-            min={BPM_MIN}
-            max={BPM_MAX}
             value={bpm ?? ""}
-            onChange={(e) => onChange({ bpm: e.target.value ? Number(e.target.value) : undefined, noteVal })}
             placeholder="—"
-            aria-label={label ?? t("library.targetTempo")}
-            className="h-11 w-24 border-0 bg-transparent px-0 font-numeric text-2xl tabular-nums focus-visible:ring-0 md:text-2xl"
-          />
-          <Span className="text-xs text-muted-foreground">BPM</Span>
-        </Div>
-        <Div className="grid grid-cols-5 gap-1 border-t border-border pt-1" role="group" aria-label={t("note.group")}>
+            aria-label={label ?? t("library.targetTempo")} number onChangeText={(value) => onChange({ bpm: value ? Number(value) : undefined, noteVal })} style={styles.numericDisplay} />
+          <Text style={styles.xsMuted}>BPM</Text>
+        </View>
+        <Grid style={styles.ruled} role="group" aria-label={t("note.group")} columns={5} gap={4}>
           {SIMPLE_NOTES.map(note)}
-          <Span aria-hidden className="col-span-full h-px bg-border" />
+          <FullRow><View aria-hidden style={styles.panel2} /></FullRow>
           {COMPOUND_NOTES.map(note)}
-        </Div>
-      </Div>
-    </Div>
+        </Grid>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  centered: { height: 44, minWidth: 44, borderRadius: radius.md, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  panel: { backgroundColor: colors.primary },
+  large: { fontSize: 18, lineHeight: 18 },
+  primaryForeground: { color: colors.primaryForeground },
+  foreground: { color: colors.foreground },
+  stack: { gap: 8 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  cardStack: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 8, gap: 4 },
+  row: { alignItems: "center", paddingHorizontal: 8, flexDirection: "row", gap: 8 },
+  numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl2, width: 96, backgroundColor: colors.transparent, paddingHorizontal: 0 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 4 },
+  panel2: { height: 1, backgroundColor: colors.border },
+});

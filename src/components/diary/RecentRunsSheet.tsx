@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { Link } from "@/ui/router";
 import { entryKey, entryLabel, members, recentRuns, snapshotLabel, type EntryRef } from "@/domain/logic/plan";
 import type { Segment } from "@/domain/entities/library";
@@ -7,7 +8,8 @@ import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { MarkResult } from "./MarkResult";
-import { Div, P, Ol, Li } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes } from "@/ui/theme";
 
 interface Props { open: boolean; onOpenChange: (open: boolean) => void; entry: EntryRef; itemId?: number; segments?: Segment[] }
 
@@ -17,7 +19,7 @@ export function RecentRunsSheet({ open, onOpenChange, entry, itemId, segments }:
   const { t } = useI18n();
   const title = [t("methods.lastRuns"), entryLabel(entry, segments ?? [])].filter(Boolean).join(" · ");
   return (
-    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={title} footer={<Button onClick={() => onOpenChange(false)}>{t("common.close")}</Button>}>
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={title} footer={<Button onPress={() => onOpenChange(false)}>{t("common.close")}</Button>}>
       {open && <Runs entry={entry} itemId={itemId} />}
     </ResponsiveSheet>
   );
@@ -26,24 +28,34 @@ export function RecentRunsSheet({ open, onOpenChange, entry, itemId, segments }:
 function Runs({ entry, itemId }: { entry: EntryRef; itemId?: number }) {
   const { t, lang } = useI18n();
   const sessions = usePresentationRead("sessions.studying", [itemId, members(entry)]);
-  if (!sessions) return <Div className="paper-skeleton h-40 w-full" />;
+  if (!sessions) return <View style={styles.panel} />;
   const runs = recentRuns(sessions, entry);
-  if (!runs.length) return <P className="text-sm text-muted-foreground">{t("methods.lastRunsEmpty")}</P>;
+  if (!runs.length) return <Text style={styles.smallMuted}>{t("methods.lastRunsEmpty")}</Text>;
   return (
-    <Ol className="space-y-3">
+    <View style={styles.stack} role="list">
       {runs.map(({ session, marks }) => (
-        <Li key={session.id} className="space-y-3 rounded-paper border border-border bg-card px-4 py-3">
-          <Link to={`/sessions/${session.id}`} className="tap-44 block text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(session.date, lang, "weekdayShort")}</Link>
+        <View key={session.id} style={styles.cardStack} role="listitem">
+          <Link to={`/sessions/${session.id}`} hitSlop={8} textStyle={styles.numericSmallMedium}>{formatDate(session.date, lang, "weekdayShort")}</Link>
           {marks.map((mark) => {
             const label = entryKey(mark) !== entryKey(entry) ? snapshotLabel(mark, session.snapshot?.segments) : undefined;
             return (
-              <Div key={entryKey(mark)} className="space-y-0.5 border-t border-border pt-3 first:border-t-0 first:pt-0">
-                <MarkResult mark={mark}>{label && <P className="text-xs font-medium">{label}</P>}</MarkResult>
-              </Div>
+              <View key={entryKey(mark)} style={styles.ruledStack}>
+                <MarkResult mark={mark}>{label && <Text style={styles.xsMedium}>{label}</Text>}</MarkResult>
+              </View>
             );
           })}
-        </Li>
+        </View>
       ))}
-    </Ol>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  stack: { gap: 12 },
+  cardStack: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  numericSmallMedium: { fontWeight: "500", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+  ruledStack: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, gap: 2 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+});

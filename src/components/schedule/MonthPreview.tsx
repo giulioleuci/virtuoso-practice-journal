@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { addDays, dayKey, getDefaultWeekStartsOn, parseDayKey, startOfWeek, today as todayKey } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { weekdayName } from "./weekday";
-import { Div, P, Span } from "@/ui/html";
+import { Grid, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 /** One month with the days that get an activity marked; previous and next month are plain buttons. */
 export function MonthPreview({ dates, anchor }: { dates: ReadonlySet<string>; anchor: string }) {
@@ -22,25 +23,37 @@ export function MonthPreview({ dates, anchor }: { dates: ReadonlySet<string>; an
   const today = todayKey();
   const heads = cells.slice(0, 7);
   return (
-    <Div role="group" aria-label={t("schedule.monthPreview")}>
-      <Div className="flex items-center justify-between gap-2">
-        <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={t("schedule.prevMonth")} onClick={() => setOffset(offset - 1)}><ChevronLeft /></Button>
-        <P className="text-sm font-medium capitalize" aria-live="polite">{first.toLocaleDateString(lang, { month: "long", year: "numeric" })}</P>
-        <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={t("schedule.nextMonth")} onClick={() => setOffset(offset + 1)}><ChevronRight /></Button>
-      </Div>
-      <Div className="grid grid-cols-7 gap-y-1 text-center text-xs">
-        {heads.map((d) => <Span key={d.getDay()} aria-hidden="true" className="pb-1 text-muted-foreground">{weekdayName(d.getDay(), lang).slice(0, 2)}</Span>)}
+    <View role="group" aria-label={t("schedule.monthPreview")}>
+      <View style={styles.rowBetween}>
+        <Button size="icon" variant="ghost" aria-label={t("schedule.prevMonth")} onPress={() => setOffset(offset - 1)}><ChevronLeft /></Button>
+        <Text style={styles.smallMedium} aria-live="polite">{first.toLocaleDateString(lang, { month: "long", year: "numeric" })}</Text>
+        <Button size="icon" variant="ghost" aria-label={t("schedule.nextMonth")} onPress={() => setOffset(offset + 1)}><ChevronRight /></Button>
+      </View>
+      <Grid columns={7} gap={4}>
+        {heads.map((d) => <Text key={d.getDay()} aria-hidden style={styles.xsMuted}>{weekdayName(d.getDay(), lang).slice(0, 2)}</Text>)}
         {cells.map((d) => {
           const key = dayKey(d), marked = dates.has(key), inMonth = d.getMonth() === first.getMonth();
           return (
-            <Span key={key} aria-label={marked ? d.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }) : undefined}
-              className={cn("mx-auto grid h-9 w-9 place-items-center rounded-full font-numeric tabular-nums", !inMonth && "opacity-30",
-                marked ? "bg-primary text-primary-foreground" : "text-foreground", key === today && !marked && "ring-1 ring-primary")}>
-              {d.getDate()}
-            </Span>
+            <View key={key} aria-label={marked ? d.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }) : undefined}
+              style={[styles.centered, !inMonth && styles.box, marked && styles.panel, key === today && !marked && styles.box2]}>
+              <Text style={[styles.numericXs, marked ? styles.primaryForeground : styles.foreground]}>{d.getDate()}</Text>
+            </View>
           );
         })}
-      </Div>
-    </Div>
+      </Grid>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  rowBetween: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  smallMedium: { fontWeight: "500", textTransform: "capitalize", ...sizes.sm, flexShrink: 1 },
+  xsMuted: { textAlign: "center", ...sizes.xs, color: colors.mutedForeground, paddingBottom: 4 },
+  centered: { height: 36, width: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.full, alignSelf: "center" },
+  box: { opacity: 0.3 },
+  panel: { backgroundColor: colors.primary },
+  box2: { outlineWidth: 1, outlineColor: colors.primary },
+  numericXs: { textAlign: "center", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs },
+  primaryForeground: { color: colors.primaryForeground },
+  foreground: { color: colors.foreground },
+});

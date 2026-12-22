@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState , type ComponentRef } from "react";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
 import { FileDown, Loader2 } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import { Button } from "@/components/ui/button";
 import { captureRef } from "react-native-view-shot";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { escapeHtml, sharePdf } from "@/lib/print";
 import { formatDate, dayKey, shiftDay, today } from "@/lib/date";
 import type { ProgressFilterLabels } from "@/components/diary/ProgressDashboard";
@@ -15,7 +15,8 @@ import { FilterPanel, FilterDateRange } from "@/components/shared/FilterPanel";
 import { ProgressTabs } from "@/components/shared/ProgressTabs";
 import { StatsDashboard } from "@/components/diary/StatsDashboard";
 import { ProgressDashboard } from "@/components/diary/ProgressDashboard";
-import { Div, Span } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { alpha, colors, radius } from "@/ui/theme";
 
 /** Practice analytics: charts and trends, separate from the chronological session log. */
 export default function Analytics() {
@@ -55,17 +56,14 @@ export default function Analytics() {
   const total = useSessionCount(from || undefined, to || undefined);
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader
         title={t("nav.progress")}
 
-        actions={
-          <Button variant="outline" onClick={exportPdf} disabled={busy} aria-label={t("analytics.exportPdf")}>
-            {busy ? <Loader2 className="animate-spin" /> : <FileDown />}
-            <Span>{t("analytics.exportPdfShort")}</Span>
-          </Button>
-        }
-      />
+        actions={<Button variant="outline" onPress={exportPdf} disabled={busy} aria-label={t("analytics.exportPdf")}>
+            {busy ? <Loader2 spin /> : <FileDown />}
+            <Text style={styles.box}>{t("analytics.exportPdfShort")}</Text>
+          </Button>} />
       <ProgressTabs />
 
       <FilterPanel filters={[
@@ -74,11 +72,18 @@ export default function Analytics() {
       ]} onReset={() => { setFrom(""); setTo(""); }}>
         <FilterDateRange from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </FilterPanel>
-      <View ref={ref} collapsable={false} className="bg-background">
-      {sessions === undefined || total === undefined ? <Div className="paper-skeleton h-40" /> : <StatsDashboard from={from || undefined} to={to || undefined} sessions={sessions} total={total} />}
+      <View ref={ref} collapsable={false} style={styles.panel}>
+      {sessions === undefined || total === undefined ? <View style={styles.panel2} /> : <StatsDashboard from={from || undefined} to={to || undefined} sessions={sessions} total={total} />}
 
       <ProgressDashboard from={from || undefined} to={to || undefined} onFiltersChange={onFilters} />
       </View>
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingBottom: 96 },
+  box: { flexShrink: 1 },
+  panel: { backgroundColor: colors.background },
+  panel2: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160 },
+});

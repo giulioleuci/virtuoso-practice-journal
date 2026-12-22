@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Check, ChevronRight, Plus } from "@/ui/icons";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Check, Plus } from "@/ui/icons";
 import type { SegmentMark } from "@/domain/entities/common";
 import { usePagination } from "@/hooks/usePagination";
 import { Pager } from "@/components/shared/Pager";
@@ -7,9 +8,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollList } from "@/components/shared/ScrollList";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
-import { Details, Summary, Span, Fieldset, Legend, Label, Div, P, Button } from "@/ui/html";
-import { Input } from "@/ui/input";
+import { Details, Press, Summary, Text, OpenChevron } from "@/ui/elements";
+import { alpha, colors, fonts, radius, shared, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Patch = Pick<SegmentMark, "methods" | "assisted">;
 interface Props { options?: string[]; methods?: string[]; assisted?: boolean; showError?: boolean; onChange: (patch: Patch) => void }
@@ -31,56 +33,53 @@ export function MethodChips({ options = [], methods = [], assisted, compact = fa
   if (compact ? !shown.length && !more.length : !all.length) return null;
   const toggle = (name: string) => onChange(patchFor(methods.includes(name) ? methods.filter((x) => x !== name) : [...methods, name], assisted));
   if (!compact) return (
-    <Details className="group/methods min-w-0 border-t border-border">
-      <Summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        <Span>{t("methods.title")}{methods.length > 0 && <Span className="ml-2 font-numeric text-muted-foreground">{methods.length}</Span>}</Span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-open/methods:rotate-90" aria-hidden />
+    <Details style={styles.ruled}>
+      <Summary style={styles.rowBetween} marker={false} textStyle={styles.smallMedium}>
+        <Text style={styles.box}>{t("methods.title")}{methods.length > 0 && <Text style={styles.numericMuted}>  {methods.length}</Text>}</Text>
+        <OpenChevron />
       </Summary>
-      <Fieldset className="min-w-0">
-        <Legend className="sr-only">{t("methods.title")}</Legend>
+      <View role="group">
+        <Text style={shared.srOnly}>{t("methods.title")}</Text>
         {pager.pageItems.map((name) => (
-          <Label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm wrap-anywhere">
-            <Input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={methods.includes(name)} onChange={() => toggle(name)} />
+          <LabelRow key={name} style={styles.borderedRow} textStyle={styles.small}>
+            <Checkbox checked={methods.includes(name)} onCheckedChange={() => toggle(name)} style={styles.sized} />
             {name}
-          </Label>
+          </LabelRow>
         ))}
-        <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} className="pt-1" />
-      </Fieldset>
+        <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} style={styles.padded} />
+      </View>
     </Details>
   );
   return (
-    <Div role="group" aria-label={t("methods.title")} className="-my-1.5 flex items-center gap-1.5 overflow-x-auto py-1.5 scrollbar-none [&::-webkit-scrollbar]:hidden">
-      <P className="shrink-0 text-xs font-medium">{t("methods.title")}</P>
+    <ScrollView role="group" aria-label={t("methods.title")} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.scroller} contentContainerStyle={styles.row}>
+      <Text style={styles.xsMedium}>{t("methods.title")}</Text>
       {shown.map((name) => {
         const on = methods.includes(name);
         return (
-          <Button key={name} type="button" aria-pressed={on} onClick={() => toggle(name)}
-            className={cn("tap-44 inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors",
-              on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/40")}>
-            {on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}<Span>{name}</Span>
-          </Button>
+          <Press key={name} aria-pressed={on} onPress={() => toggle(name)}
+            style={[styles.borderedRow2, on ? styles.panel : styles.card]} hitSlop={8} textStyle={[styles.xsMedium, on ? styles.foreground : styles.muted]}>
+            {on && <Check size={14} />}<Text style={styles.box}>{name}</Text>
+          </Press>
         );
       })}
-      {!!more.length && (
-        <Popover modal>
-          <PopoverTrigger asChild>
-            <Button type="button" className="tap-44 inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-border px-3 text-xs font-medium text-muted-foreground hover:bg-secondary/40">
-              <Plus className="h-3.5 w-3.5" aria-hidden />{t("methods.add")}
-            </Button>
+      {!!more.length && (<Popover>
+          <PopoverTrigger>
+            <Press style={styles.borderedRow3} hitSlop={8} textStyle={styles.xsMediumMuted}>
+              <Plus size={14} />{t("methods.add")}
+            </Press>
           </PopoverTrigger>
-          <PopoverContent align="end" aria-label={t("methods.title")} className="w-[min(24rem,calc(100vw-2rem))] p-1">
+          <PopoverContent align="end" aria-label={t("methods.title")} width={384} style={styles.padded2}>
             <ScrollList>
               {more.map((name) => (
-                <Label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 px-2 py-2 text-sm wrap-anywhere">
-                  <Input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={methods.includes(name)} onChange={() => toggle(name)} />
+                <LabelRow key={name} style={styles.row2} textStyle={styles.small}>
+                  <Checkbox checked={methods.includes(name)} onCheckedChange={() => toggle(name)} style={styles.sized} />
                   {name}
-                </Label>
+                </LabelRow>
               ))}
             </ScrollList>
           </PopoverContent>
-        </Popover>
-      )}
-    </Div>
+        </Popover>)}
+    </ScrollView>
   );
 }
 
@@ -98,20 +97,54 @@ export function AssistedChoice({ methods = [], assisted, showError = false, comp
   if (!methods.length) return null;
   const invalid = showError && assisted === undefined;
   return (
-    <Div role="group" aria-label={t("methods.playedAs")} aria-invalid={invalid || undefined} className={cn(compact ? "space-y-1" : "space-y-1.5 pt-2")}>
-      <Div className={cn(compact ? "flex items-center gap-2" : "space-y-1.5")}>
-        <P className={cn("text-xs font-medium", compact && "shrink-0")}>{t(compact ? "methods.playedShort" : "methods.playedAs")}</P>
-        <Div className="flex min-w-0 flex-1 gap-2">
+    <View role="group" aria-label={t("methods.playedAs")} aria-invalid={invalid || undefined} style={compact ? styles.stack : styles.stack2}>
+      <View style={compact ? styles.row3 : styles.stack3}>
+        <Text style={styles.xsMedium}>{t(compact ? "methods.playedShort" : "methods.playedAs")}</Text>
+        <View style={styles.row4}>
           {([[false, "methods.without"], [true, "methods.with"]] as const).map(([value, label]) => (
-            <Button key={label} type="button" aria-pressed={assisted === value} onClick={() => onChange({ methods, assisted: value })}
-              className={cn("tap-44 inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full border px-2 font-medium transition-colors", compact ? "h-8 text-xs" : "min-h-12 gap-1.5 px-3 text-sm min-[700px]:min-h-11",
-                assisted === value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/40")}>
-              {assisted === value && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}<Span className="min-w-0 truncate">{t(label)}</Span>
-            </Button>
+            <Press key={label} aria-pressed={assisted === value} onPress={() => onChange({ methods, assisted: value })}
+              style={[styles.borderedRow4, compact ? styles.sized2 : styles.stack4, assisted === value ? styles.panel : styles.card]} hitSlop={8} textStyle={[styles.medium, compact ? styles.xs : styles.small, assisted === value ? styles.foreground : styles.muted]}>
+              {assisted === value && <Check size={14} />}<Text style={styles.box} numberOfLines={1}>{t(label)}</Text>
+            </Press>
           ))}
-        </Div>
-      </Div>
-      {invalid && <P className="text-xs font-medium text-destructive">{t("methods.unanswered")}</P>}
-    </Div>
+        </View>
+      </View>
+      {invalid && <Text style={styles.xsMediumDestructive}>{t("methods.unanswered")}</Text>}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  rowBetween: { minHeight: 48, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  box: { flexShrink: 1 },
+  numericMuted: { fontFamily: fonts.numeric, color: colors.mutedForeground },
+  borderedRow: { minHeight: 48, alignItems: "center", borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 8, flexDirection: "row", gap: 12 },
+  small: { ...sizes.sm },
+  sized: { height: 20, width: 20 },
+  padded: { paddingTop: 4 },
+  scroller: { flexGrow: 0, marginVertical: -6 },
+  row: { alignItems: "center", paddingVertical: 6, flexDirection: "row", gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  borderedRow2: { height: 32, alignItems: "center", borderRadius: radius.full, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", gap: 4, borderColor: colors.border },
+  panel: { borderColor: colors.primary, backgroundColor: alpha(colors.primary, 0.1) },
+  card: { borderColor: colors.border, backgroundColor: colors.card },
+  foreground: { color: colors.foreground },
+  muted: { color: colors.mutedForeground },
+  borderedRow3: { height: 32, alignItems: "center", borderRadius: radius.full, borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, paddingHorizontal: 12, flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
+  padded2: { padding: 4 },
+  row2: { minHeight: 48, alignItems: "center", padding: 8, flexDirection: "row", gap: 12 },
+  stack: { gap: 4 },
+  stack2: { paddingTop: 8, gap: 6 },
+  row3: { alignItems: "center", flexDirection: "row", gap: 8 },
+  stack3: { gap: 6 },
+  row4: { flex: 1, flexDirection: "row", gap: 8 },
+  borderedRow4: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, paddingHorizontal: 8, flexDirection: "row", gap: 4, borderColor: colors.border },
+  sized2: { height: 32 },
+  stack4: { minHeight: 48, paddingHorizontal: 12, gap: 6 },
+  medium: { fontWeight: "500" },
+  xs: { ...sizes.xs },
+  xsMediumDestructive: { fontWeight: "500", color: colors.destructive, ...sizes.xs },
+});

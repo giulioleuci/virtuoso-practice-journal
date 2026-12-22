@@ -1,14 +1,27 @@
 import type { ReactNode } from "react";
-import { Header, Div, H1 } from "@/ui/html";
+import { StyleSheet, View } from "react-native";
+import { Slot, Text } from "@/ui/elements";
+import { fonts, useWide } from "@/ui/theme";
 
 /** Shared page title and actions. */
-export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+export function PageHeader({ title, actions, narrow }: { title: string; actions?: ReactNode; narrow?: boolean }) {
+  const wide = useWide();
   return (
-    <Header className="mb-4 flex min-[700px]:mb-6 flex-wrap items-start justify-between gap-x-4 gap-y-3">
-      <Div className="min-w-38 flex-1">
-        <H1 className="text-balance wrap-break-word font-serif text-[2.25rem] font-semibold leading-[1.15] tracking-tight max-[699px]:text-[1.75rem]">{title}</H1>
-      </Div>
-      {actions && <Div className="mt-1.5 flex max-w-full flex-wrap items-center gap-2">{actions}</Div>}
-    </Header>
+    <View style={[styles.rowBetween, wide && styles.spacedWide]}>
+      <View style={styles.grow}>
+        <Text style={[styles.serifDisplaySemibold, wide && styles.displayWide, narrow && styles.narrow]} role="heading" aria-level={1}>{title}</Text>
+      </View>
+      {actions && <View style={styles.rowWrap}><Slot>{actions}</Slot></View>}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  rowBetween: { marginBottom: 16, flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", flexDirection: "row", columnGap: 16, rowGap: 12 },
+  spacedWide: { marginBottom: 24 },
+  grow: { minWidth: 152, flex: 1 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 28, lineHeight: 32.2, letterSpacing: -0.7 },
+  displayWide: { fontSize: 36, lineHeight: 41.4, letterSpacing: -0.9 },
+  narrow: { maxWidth: 260 },
+  rowWrap: { marginTop: 6, flexWrap: "wrap", alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+});

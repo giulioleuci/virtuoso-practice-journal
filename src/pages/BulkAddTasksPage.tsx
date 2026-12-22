@@ -1,7 +1,8 @@
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { ChevronLeft, Check, FolderOpen, ListMusic } from "@/ui/icons";
-import { Link, useNavigate, useSearchParams } from "@/ui/router";
+import { useNavigate, useSearchParams } from "@/ui/router";
 import { toast } from "@/ui/toast";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { filterLibrary, matchesSearch } from "@/lib/domain/listFilters";
@@ -13,16 +14,19 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { FilterPanel } from "@/components/shared/FilterPanel";
-import { WhenFields, nativeSelect } from "@/components/diary/WhenFields";
+import { WhenFields } from "@/components/diary/WhenFields";
 import { SubtaskOrderSelect } from "@/components/diary/SubtaskOrderFields";
 import type { SubtaskOrder } from "@/domain/entities/task";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSegments, useCollectionLinks, useCollections, useLibrary, useSubjects } from "@/presentation/hooks/useEntities";
-import { Div, Form, Label, Section, H2, Ul, Li, Span, Strong, Details, Summary, P } from "@/ui/html";
+import { Details, Grid, Rows, Summary, Text } from "@/ui/elements";
+import { colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** Add many library items to the plan at once: whole kinds, whole collections or single sections. */
 export default function BulkAddTasksPage() {
+  const wide = useWide();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -68,8 +72,7 @@ export default function BulkAddTasksPage() {
       return next;
     });
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     if (busy) return;
     if (!selected.length) return void toast.error(t("bulk.none"));
     const date = resolveWhen(when, custom);
@@ -89,115 +92,133 @@ export default function BulkAddTasksPage() {
   };
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader
         title={t("bulk.title")}
 
-        actions={<Button asChild variant="outline"><Link to="/tasks/new"><ChevronLeft />{t("bulk.back")}</Link></Button>}
-      />
+        actions={<Button variant="outline" to="/tasks/new"><ChevronLeft />{t("bulk.back")}</Button>} />
 
-      <Form onSubmit={submit} className="rounded-lg bg-card p-4 shadow-soft sm:p-6">
-        <Div className="grid gap-4 sm:grid-cols-2">
-          <Label className="grid gap-1.5 text-xs font-medium">
+      <View style={[styles.card, wide && styles.paddedWide]}>
+        <Grid columns={wide ? 2 : 1} gap={16}>
+          <LabelRow style={styles.stack} textStyle={styles.xsMedium}>
             {t("common.subject")}
-            <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSectionIds(new Set()); }} className={nativeSelect} />
-          </Label>
+            <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSectionIds(new Set()); }} />
+          </LabelRow>
           <FilterPanel search={{ value: query, onChange: setQuery, placeholder: t("bulk.searchPlaceholder") }}
             filters={repertoireOnly ? [{ key: "repertoire", label: t("repertoire.title"), onRemove: () => setRepertoireOnly(false) }] : []}
             onReset={() => { setQuery(""); setRepertoireOnly(false); }} resultCount={library === undefined ? undefined : items.length}>
-            <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</Label>
+            <LabelRow style={styles.row} textStyle={styles.small}><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</LabelRow>
           </FilterPanel>
-        </Div>
+        </Grid>
 
-        <Div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => setMany(items.map((i) => i.id!), true)}><Check />{t("bulk.selectAll")}</Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setMany(items.map((i) => i.id!), false)}>{t("common.none")}</Button>
+        <View style={styles.rowWrap}>
+          <Button size="sm" variant="outline" onPress={() => setMany(items.map((i) => i.id!), true)}><Check />{t("bulk.selectAll")}</Button>
+          <Button size="sm" variant="ghost" onPress={() => setMany(items.map((i) => i.id!), false)}>{t("common.none")}</Button>
           {shownCollections.map((c) => (
             <Button
               key={c.id}
-              type="button"
               size="sm"
               variant="outline"
-              className="h-auto min-h-11 max-w-full whitespace-normal text-left"
-              title={t("bulk.collectionHint")}
-              onClick={() => setMany(items.filter((i) => collectionIdsByItem.get(i.id!)?.includes(c.id!)).map((i) => i.id!), true)}
-            >
+              onPress={() => setMany(items.filter((i) => collectionIdsByItem.get(i.id!)?.includes(c.id!)).map((i) => i.id!), true)} textStyle={styles.text}>
               <FolderOpen />+ {c.name}
             </Button>
           ))}
-        </Div>
+        </View>
 
-        {kinds.length === 0 ? (
-          <Div className="mt-6">
+        {kinds.length === 0 ? (<View style={styles.spaced}>
             <EmptyState title={t("bulk.emptyTitle")} hint={t("bulk.emptyHint")} />
-          </Div>
-        ) : (
-          kinds.map(({ key, tKey }) => {
+          </View>) : (kinds.map(({ key, tKey }) => {
             const ofKind = items.filter((i) => i.kind === key);
             return (
-              <Section key={key} className="mt-7 border-t border-border pt-6">
-                <Div className="mb-2 flex items-center justify-between gap-3">
-                  <H2 className="font-serif text-2xl font-semibold">{t(tKey)}</H2>
-                  <Div className="flex gap-1">
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setMany(ofKind.map((i) => i.id!), true)}>{t("common.all")}</Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setMany(ofKind.map((i) => i.id!), false)}>{t("common.none")}</Button>
-                  </Div>
-                </Div>
-                <Ul className="divide-y divide-border">
+              <View key={key} style={styles.ruled}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>{t(tKey)}</Text>
+                  <View style={styles.row2}>
+                    <Button size="sm" variant="ghost" onPress={() => setMany(ofKind.map((i) => i.id!), true)}>{t("common.all")}</Button>
+                    <Button size="sm" variant="ghost" onPress={() => setMany(ofKind.map((i) => i.id!), false)}>{t("common.none")}</Button>
+                  </View>
+                </View>
+                <Rows role="list">
                   {ofKind.map((item) => {
                     const segs = (allSegments ?? []).filter((s) => s.itemId === item.id);
                     return (
-                      <Li key={item.id} className="py-3">
-                        <Label className="flex min-h-11 items-center gap-3">
+                      <View key={item.id} style={styles.padded2} role="listitem">
+                        <LabelRow style={styles.row3}>
                           <Checkbox checked={itemIds.has(item.id!)} onCheckedChange={(on) => setMany([item.id!], on === true)} />
-                          <Span className="min-w-0">
-                            <Strong className="font-medium">{item.title}</Strong>{" "}
-                            <Span className="text-xs text-muted-foreground">{item.composer}</Span>
-                          </Span>
-                        </Label>
-                        {segs.length > 0 && (
-                          <Details className="ml-8 mt-1">
-                            <Summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-                              <ListMusic className="h-3.5 w-3.5" />{t("bulk.sections", { count: segs.length })}
+                          <Text style={styles.box}>
+                            <Text style={styles.medium}>{item.title}</Text>{" "}
+                            <Text style={styles.xsMuted}>{item.composer}</Text>
+                          </Text>
+                        </LabelRow>
+                        {segs.length > 0 && (<Details style={styles.spaced2}>
+                            <Summary style={styles.row4} marker={false} textStyle={styles.xsMuted}>
+                              <ListMusic size={14} />{t("bulk.sections", { count: segs.length })}
                             </Summary>
-                            <Div role="group" aria-label={t("bulk.sectionsOf", { title: item.title })} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <View role="group" aria-label={t("bulk.sectionsOf", { title: item.title })} style={styles.rowWrap2}>
                               {segs.map((s) => (
-                                <Label key={s.id} className="inline-flex min-h-11 items-center gap-2 text-[0.8125rem]">
+                                <LabelRow key={s.id} style={styles.row5} textStyle={styles.small2}>
                                   <Checkbox
                                     checked={sectionIds.has(s.id)}
-                                    onCheckedChange={(on) => { toggleSection(s.id, on === true); if (on === true) setMany([item.id!], true); }}
-                                  />
+                                    onCheckedChange={(on) => { toggleSection(s.id, on === true); if (on === true) setMany([item.id!], true); }} />
                                   {s.label}
-                                </Label>
+                                </LabelRow>
                               ))}
-                            </Div>
-                          </Details>
-                        )}
-                      </Li>
+                            </View>
+                          </Details>)}
+                      </View>
                     );
                   })}
-                </Ul>
-              </Section>
+                </Rows>
+              </View>
             );
-          })
-        )}
+          }))}
 
-        <Section className="mt-7 flex flex-wrap items-end gap-x-7 gap-y-4 border-t border-border pt-6">
+        <View style={styles.ruledRowWrap}>
           <WhenFields when={when} custom={custom} repeat={repeat} onWhen={setWhen} onCustom={setCustom} onRepeat={setRepeat} />
           {repeat !== "none" && <>
             <SubtaskOrderSelect value={subtaskOrder} onChange={setSubtaskOrder} />
-            <P className="basis-full text-xs text-muted-foreground">{t("quick.repeatHelp")}{subtaskOrder === "custom" && ` ${t("bulk.customSubtaskOrderHint")}`}</P>
+            <Text style={styles.xsMuted2}>{t("quick.repeatHelp")}{subtaskOrder === "custom" && ` ${t("bulk.customSubtaskOrderHint")}`}</Text>
           </>}
-        </Section>
+        </View>
 
-        <Div className="mt-8 flex justify-end gap-2 border-t border-border pt-5">
-          <Button asChild variant="ghost"><Link to="/">{t("common.cancel")}</Link></Button>
-          <Button type="submit" disabled={busy || !selected.length}>
+        <View style={styles.ruledRow}>
+          <Button variant="ghost" to="/">{t("common.cancel")}</Button>
+          <Button disabled={busy || !selected.length} onPress={() => void submit()}>
             {/* The count is tasks, not materials: every material lands on every chosen day. */}
             <Check />{t("bulk.addN", { count: selected.length * presetDates(when, custom, repeat).length })}
           </Button>
-        </Div>
-      </Form>
-    </Div>
+        </View>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingBottom: 96 },
+  card: { borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
+  paddedWide: { padding: 24 },
+  stack: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8 },
+  small: { ...sizes.sm },
+  rowWrap: { marginTop: 16, flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  text: { textAlign: "left" },
+  spaced: { marginTop: 24 },
+  ruled: { marginTop: 28, borderTopWidth: 1, borderColor: colors.border, paddingTop: 24 },
+  rowBetween: { marginBottom: 8, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 12 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl2, flexShrink: 1 },
+  row2: { flexDirection: "row", gap: 4, flexShrink: 1 },
+  padded2: { paddingVertical: 12 },
+  row3: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 12 },
+  box: { flexShrink: 1 },
+  medium: { fontWeight: "500" },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  spaced2: { marginLeft: 32, marginTop: 4 },
+  row4: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, alignSelf: "flex-start" },
+  rowWrap2: { marginTop: 8, flexWrap: "wrap", flexDirection: "row", columnGap: 16, rowGap: 4 },
+  row5: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  small2: { fontSize: 13, lineHeight: 19.5 },
+  ruledRowWrap: { marginTop: 28, flexWrap: "wrap", alignItems: "flex-end", borderTopWidth: 1, borderColor: colors.border, paddingTop: 24, flexDirection: "row", columnGap: 28, rowGap: 16 },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs, flexBasis: "100%", flexShrink: 1 },
+  ruledRow: { marginTop: 32, justifyContent: "flex-end", borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, flexDirection: "row", gap: 8 },
+});

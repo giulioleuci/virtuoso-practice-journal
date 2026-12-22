@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Animated, ScrollView, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { type NativeScrollEvent, type NativeSyntheticEvent, Animated, Image, ScrollView, StyleSheet, View } from "react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HostCtx, PageScrollCtx, useClasses } from "@/ui/context";
+import { HostCtx, PageScrollCtx } from "@/ui/context";
 import { useReducedMotion } from "@/ui/overlay";
 import { Link, Outlet, useLocation } from "@/ui/router";
 import { BarChart3, BookMarked, CalendarDays, GraduationCap, ListChecks, MoreHorizontal, NotebookPen, Printer, Settings, Shapes } from "@/ui/icons";
@@ -15,16 +15,16 @@ import { useReminderSchedule } from "@/hooks/useReminderSchedule";
 import { useAssignedTasks, useAssignments } from "@/presentation/hooks/useEntities";
 import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
-import { cn } from "@/lib/utils";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Profile } from "@/domain/entities/profile";
-import { Div, Aside, Img, Nav, Span, Strong, Main, Button } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, shared, sizes, useWide, useSidebarWidth } from "@/ui/theme";
 
 const WIDE_PAGES = ["/", "/tasks", "/library", "/lessons", "/analytics", "/history", "/profile", "/log", "/sessions"];
-const SIDEBAR_W = "min-[700px]:ml-[195px] min-[1151px]:ml-[208px] min-[1600px]:ml-[250px]";
 
 export default function AppShell({ profile }: { profile: Profile }) {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const location = useLocation();
   const pageKey = "/" + (location.pathname.split("/")[1] ?? "");
@@ -57,8 +57,8 @@ export default function AppShell({ profile }: { profile: Profile }) {
   const [page] = useState(() => ({ scrollTo: (y: number) => scroller.current?.scrollTo({ y, animated: false }), offset: () => lastY.current }));
   const keyboardInset = useKeyboardInset();
   const insets = useSafeAreaInsets();
-  const padding = useClasses(cn("px-3.5 min-[700px]:px-7 min-[1151px]:px-9 min-[700px]:pb-[calc(4rem+env(safe-area-inset-bottom))]", backToLesson ? "pb-[calc(9.75rem+env(safe-area-inset-bottom))]" : "pb-[calc(7rem+env(safe-area-inset-bottom))]", "pt-4 min-[700px]:pt-7"));
-  const wide = useWindowDimensions().width >= 700;
+  const sidebar = useSidebarWidth();
+  const roomy = sidebar > 195;
   // Forms keep their save bar pinned low: no navigation beside Save while logging or planning.
   const onForm = ["/log", "/tasks/new", "/tasks/edit/", "/tasks/bulk", "/lessons/live"].some((p) => p.endsWith("/") ? location.pathname.startsWith(p) : location.pathname === p);
   const navHidden = hidden || keyboardInset > 0 || onForm;
@@ -87,24 +87,19 @@ export default function AppShell({ profile }: { profile: Profile }) {
     lastY.current = y;
   };
 
-  const mobileLink = (active: boolean) =>
-    cn(
-      "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs",
-      active ? "text-primary font-semibold" : "text-muted-foreground"
-    );
   /** The bar above the current tab. */
-  const marker = <Div aria-hidden className="absolute top-0 self-center h-[3px] w-[34px] rounded-b-[3px] bg-primary" />;
+  const marker = <View aria-hidden style={styles.floatingPanel} />;
 
   return (
     <HostCtx.Provider value="page">
     <PageScrollCtx.Provider value={page}>
-    <Div className="app-shell flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <Aside aria-label="Virtuoso" className="fixed inset-y-0 left-0 z-30 hidden w-[195px] flex-col border-r border-border bg-background px-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.75rem+env(safe-area-inset-top))] min-[700px]:flex min-[1151px]:w-[208px] min-[1151px]:px-5 min-[1600px]:w-[250px]">
-        <Link to="/" className="mb-9 ml-2.5 flex min-h-11 items-center gap-2.5 font-serif text-[1.75rem] font-semibold tracking-tight min-[1151px]:text-[2rem]">
-          <Img src={require("../../assets/icon-192.png")} alt="" className="h-8 w-8 rounded-lg" />
+    <View style={[styles.panel, { paddingTop: insets.top }]}>
+      {wide && <View aria-label="Virtuoso" style={[styles.sidebar, { width: sidebar, paddingHorizontal: roomy ? 20 : 12, paddingTop: 28 + insets.top, paddingBottom: 20 + insets.bottom }]}>
+        <Link to="/" style={styles.row} textStyle={[styles.serifDisplaySemibold, roomy && styles.brandWide]}>
+          <Image source={require("../../assets/icon-192.png")} alt="" style={styles.box} />
           Virtuoso
         </Link>
-        <Nav aria-label={t("nav.main")} className="grid gap-1.5">
+        <View aria-label={t("nav.main")} style={styles.stack} role="navigation">
           {items.map(({ to, label, icon: Icon, badge, also }) => {
             const active = isActive(to, also);
             return (
@@ -112,126 +107,148 @@ export default function AppShell({ profile }: { profile: Profile }) {
                 key={to}
                 to={to}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-[46px] items-center gap-3 rounded-lg px-2.5 py-3 text-[0.8125rem] font-medium transition-colors min-[1151px]:px-3.5 min-[1151px]:text-sm",
-                  active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary/40"
-                )}
-              >
-                <Icon className="h-5 w-5" strokeWidth={1.75} />
+                style={[styles.row2, active && styles.panel2]} textStyle={[styles.smallMedium, roomy && styles.linkWide, active ? styles.primary : styles.muted]}>
+                <Icon size={20} />
                 {label}
                 {!!badge && (
                   <>
-                    <Span aria-hidden className="ml-auto min-w-5 rounded bg-primary px-1.5 py-px text-center font-numeric text-xs font-semibold text-primary-foreground">
-                      {badge}
-                    </Span>
-                    <Span className="sr-only">{t("diary.homework", { count: badge })}</Span>
+                    <View aria-hidden style={styles.badge}><Text style={styles.badgeText}>{badge}</Text></View>
+                    <Text style={shared.srOnly}>{t("diary.homework", { count: badge })}</Text>
                   </>
                 )}
               </Link>
             );
           })}
-        </Nav>
-        {backToLesson && (
-          <Link to={backToLesson} className="mt-4 flex min-h-11 items-center gap-3 rounded-lg bg-primary/10 px-2.5 py-2 text-[0.8125rem] font-medium text-primary transition-colors hover:bg-primary/15 min-[1151px]:px-3.5 min-[1151px]:text-sm">
-            <NotebookPen className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+        </View>
+        {backToLesson && (<Link to={backToLesson} style={styles.panelRow} textStyle={styles.smallMediumPrimary}>
+            <NotebookPen size={20} />
             {t("lessonLive.backToLesson")}
-          </Link>
-        )}
-        <Div className="mt-auto grid gap-1.5">
+          </Link>)}
+        <View style={styles.stack2}>
           {secondary.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}
               aria-current={isActive(to) ? "page" : undefined}
-              className={cn(
-                "flex min-h-[46px] items-center gap-3 rounded-lg px-2.5 py-3 text-[0.8125rem] font-medium transition-colors min-[1151px]:px-3.5",
-                isActive(to) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary/40"
-              )}
-            >
-              <Icon className="h-5 w-5" strokeWidth={1.75} />
+              style={[styles.row2, isActive(to) && styles.panel2]} textStyle={[styles.smallMedium, roomy && styles.linkWide, isActive(to) ? styles.primary : styles.muted]}>
+              <Icon size={20} />
               {label}
             </Link>
           ))}
-          <Div className="mt-3 flex items-center gap-2.5 px-2.5 pt-4 text-xs text-muted-foreground">
-            <Span aria-hidden className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">
-              {profile.name?.[0]?.toUpperCase()}
-            </Span>
-            <Strong className="truncate text-[0.8125rem] font-semibold text-foreground">{profile.name}</Strong>
-          </Div>
-        </Div>
-      </Aside>
+          <View style={styles.row3}>
+            <View aria-hidden style={styles.panel3}>
+              <Text style={styles.xsSemiboldPrimary}>{profile.name?.[0]?.toUpperCase()}</Text>
+            </View>
+            <Text style={styles.smallSemiboldForeground} numberOfLines={1}>{profile.name}</Text>
+          </View>
+        </View>
+      </View>}
 
-      <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" className={SIDEBAR_W} contentContainerClassName={padding} contentContainerStyle={keyboardInset ? { paddingBottom: keyboardInset + 96 } : undefined}>
-        <Main>
+      <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" style={{ marginLeft: sidebar }}
+        contentContainerStyle={{ paddingHorizontal: roomy ? 36 : wide ? 28 : 14, paddingTop: wide ? 28 : 16, paddingBottom: keyboardInset ? keyboardInset + 96 : insets.bottom + (wide ? 64 : backToLesson ? 156 : 112) }}>
+        <View role="main">
           {/* ponytail: pages not yet ported to the new design stay in a 3xl column */}
-          <Div key={pageKey} className={cn("w-full self-center", WIDE_PAGES.includes(pageKey) ? "max-w-[1200px]" : "max-w-3xl")}>
+          <View key={pageKey} style={[styles.box2, WIDE_PAGES.includes(pageKey) ? styles.column : styles.column2]}>
             <ErrorBoundary inline resetKey={location.pathname}><Outlet context={{ profile, navHidden, navHeight }} /></ErrorBoundary>
-          </Div>
-        </Main>
+          </View>
+        </View>
       </ScrollView>
 
       <Animated.View pointerEvents={navHidden ? "none" : "auto"} style={{ position: "absolute", left: 0, right: 0, bottom: 0, transform: [{ translateY: slide }] }}>
-      <Nav
+      {!wide && <View
         aria-label={t("nav.main")}
         aria-hidden={navHidden}
-        className="border-t border-border bg-card px-2 min-[700px]:hidden"
-        style={{ paddingBottom: insets.bottom }}
-      >
-        {backToLesson && (
-          <Link to={backToLesson} className="flex min-h-11 items-center gap-2 px-3 pb-3 pt-1 text-sm font-medium text-primary">
-            <NotebookPen className="h-4 w-4 shrink-0" />
+        style={[styles.card, { paddingBottom: insets.bottom }]} role="navigation">
+        {backToLesson && (<Link to={backToLesson} style={styles.row4} textStyle={styles.smallMediumPrimary2}>
+            <NotebookPen />
             {t("lessonLive.backToLesson")}
-          </Link>
-        )}
-        <Div className="flex h-[72px] items-stretch justify-around">
+          </Link>)}
+        <View style={styles.row5}>
           {mobileItems.map(({ to, label, short, icon: Icon, also, badge }) => {
             const active = isActive(to, also);
             return (
-              <Link key={to} to={to} aria-current={active ? "page" : undefined} className={cn(mobileLink(active), "group")}>
+              <Link key={to} to={to} aria-current={active ? "page" : undefined} style={styles.stack3} textStyle={[styles.xs, active ? styles.semiboldPrimary : styles.muted]}>
                 {active && marker}
-                <Span className="relative">
-                  <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.3 : 1.75} />
-                  {!!badge && <Span aria-hidden className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />}
-                </Span>
-                <Span>{short ?? label}</Span>
-                {!!badge && <Span className="sr-only">{t("diary.homework", { count: badge })}</Span>}
+                <View>
+                  <Icon size={21} />
+                  {!!badge && <View aria-hidden style={styles.floatingPanel3} />}
+                </View>
+                <Text>{short ?? label}</Text>
+                {!!badge && <Text style={shared.srOnly}>{t("diary.homework", { count: badge })}</Text>}
               </Link>
             );
           })}
           <Popover open={moreOpen} onOpenChange={setMoreOpen}>
-            <PopoverTrigger asChild>
-              <Button type="button" className={mobileLink(moreActive)}>
+            <PopoverTrigger style={styles.more}>
+              <Press style={styles.stack3} textStyle={[styles.xs, moreActive ? styles.semiboldPrimary : styles.muted]}>
                 {moreActive && marker}
-                <MoreHorizontal className="h-[21px] w-[21px]" strokeWidth={moreActive ? 2.3 : 1.75} />
-                <Span>{t("nav.more")}</Span>
-              </Button>
+                <MoreHorizontal size={21} />
+                <Text>{t("nav.more")}</Text>
+              </Press>
             </PopoverTrigger>
-            <PopoverContent align="end" side="top" aria-label={t("nav.more")} className="w-52 p-1">
+            <PopoverContent align="end" side="top" aria-label={t("nav.more")} width={208} style={styles.moreMenu}>
               {moreItems.map(({ to, label, icon: Icon, also }) => (
                 <Link
                   key={to}
                   to={to}
-                  onClick={() => setMoreOpen(false)}
+                  onPress={() => setMoreOpen(false)}
                   aria-current={isActive(to, also) ? "page" : undefined}
-                  className={
-                    cn(
-                      "flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2.5 text-sm transition-colors",
-                      isActive(to, also) ? "bg-primary/10 text-primary" : "text-foreground hover:bg-secondary/40"
-                    )
-                  }
-                >
-                  <Icon className="h-4 w-4" />
-                  <Span>{label}</Span>
+                  style={[styles.row6, isActive(to, also) && styles.panel2]} textStyle={[styles.small, isActive(to, also) ? styles.primary : styles.foreground]}>
+                  <Icon />
+                  <Text style={styles.box4}>{label}</Text>
                 </Link>
               ))}
             </PopoverContent>
           </Popover>
-        </Div>
-      </Nav>
+        </View>
+      </View>}
       </Animated.View>
       <PortalHost name="page" />
-    </Div>
+    </View>
     </PageScrollCtx.Provider>
     </HostCtx.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  floatingPanel: { position: "absolute", zIndex: 1, top: 0, alignSelf: "center", height: 3, width: 34, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: colors.primary },
+  panel: { flex: 1, backgroundColor: colors.background },
+  sidebar: { position: "absolute", top: 0, bottom: 0, left: 0, zIndex: 30, borderRightWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  row: { marginBottom: 36, marginLeft: 10, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 10 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 28, lineHeight: 42, letterSpacing: -0.7 },
+  box: { height: 32, width: 32, borderRadius: radius.lg },
+  stack: { gap: 6 },
+  row2: { minHeight: 46, alignItems: "center", borderRadius: radius.lg, paddingHorizontal: 10, paddingVertical: 12, flexDirection: "row", gap: 12 },
+  panel2: { backgroundColor: alpha(colors.primary, 0.1) },
+  smallMedium: { fontWeight: "500", fontSize: 13, lineHeight: 19.5 },
+  primary: { color: colors.primary },
+  muted: { color: colors.mutedForeground },
+  badge: { marginLeft: "auto", minWidth: 20, borderRadius: 4, backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 1 },
+  badgeText: { textAlign: "center", fontFamily: fonts.numeric, fontWeight: "600", color: colors.primaryForeground, ...sizes.xs },
+  brandWide: { fontSize: 32, lineHeight: 48 },
+  linkWide: { ...sizes.sm },
+  panelRow: { marginTop: 16, minHeight: 44, alignItems: "center", borderRadius: radius.lg, backgroundColor: alpha(colors.primary, 0.1), paddingHorizontal: 10, paddingVertical: 8, flexDirection: "row", gap: 12 },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  stack2: { marginTop: "auto", gap: 6 },
+  row3: { marginTop: 12, alignItems: "center", paddingHorizontal: 10, paddingTop: 16, flexDirection: "row", gap: 10 },
+  panel3: { height: 34, width: 34, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: alpha(colors.primary, 0.1) },
+  xsSemiboldPrimary: { fontWeight: "600", color: colors.primary, ...sizes.xs },
+  smallSemiboldForeground: { color: colors.foreground, fontSize: 13, lineHeight: 19.5, fontWeight: "600", flexShrink: 1 },
+  box2: { width: "100%", alignSelf: "center" },
+  column: { maxWidth: 1200 },
+  column2: { maxWidth: 768 },
+  card: { borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 8 },
+  row4: { minHeight: 44, alignItems: "center", paddingHorizontal: 12, paddingBottom: 12, paddingTop: 4, flexDirection: "row", gap: 8 },
+  smallMediumPrimary2: { fontWeight: "500", color: colors.primary, ...sizes.sm },
+  row5: { height: 72, alignItems: "stretch", justifyContent: "space-around", flexDirection: "row" },
+  stack3: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  xs: { ...sizes.xs },
+  semiboldPrimary: { color: colors.primary, fontWeight: "600" },
+  floatingPanel3: { position: "absolute", zIndex: 1, right: -4, top: -2, height: 8, width: 8, borderRadius: radius.full, backgroundColor: colors.primary, outlineWidth: 2, outlineColor: colors.card },
+  moreMenu: { padding: 4 },
+  more: { flex: 1 },
+  row6: { minHeight: 44, alignItems: "center", borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", gap: 10 },
+  small: { ...sizes.sm },
+  foreground: { color: colors.foreground },
+  box4: { flexShrink: 1 },
+});

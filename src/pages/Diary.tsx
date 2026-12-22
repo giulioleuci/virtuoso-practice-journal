@@ -1,4 +1,4 @@
-import { AccessibilityInfo, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { useEffect, useMemo, useState } from "react";
 import { useAssignedTasks, useAssignments, useSessionCount, useSessionDays, useSessionsInRange, useStudyRoutines, useTask } from "@/presentation/hooks/useEntities";
 import { useSubjectIndex } from "@/presentation/hooks/useSubjectIndex";
@@ -43,19 +43,17 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { pickQuote } from "@/lib/quotes";
 import { liveLessonPath } from "@/lib/liveLesson";
 import { useLiveLesson } from "@/presentation/hooks/useLiveLesson";
-import { cn } from "@/lib/utils";
 import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
 import { usePagination } from "@/hooks/usePagination";
-import { Span, Div, Section, Progress, P, H2, Ul, Li, Button as HtmlButton, Details, Summary, Aside, Strong, Figure, Figcaption } from "@/ui/html";
-
-/** Round tool buttons on the phone rail: a 32px disc with a 44px hit area, in px so large text does not stretch the rail (the size variant's 48px minimum is lifted); square again from 700px. */
-const RAIL_BUTTON = "relative h-11 w-11 max-[699px]:h-[32px] max-[699px]:w-[32px] max-[699px]:rounded-full max-[699px]:min-h-0 max-[699px]:min-w-0 max-[699px]:[&_svg]:h-4 max-[699px]:[&_svg]:w-4 max-[699px]:before:absolute max-[699px]:before:inset-[-6px] max-[699px]:before:content-['']";
+import { Details, Grid, Press, Rows, Summary, Text, Progress } from "@/ui/elements";
+import { alpha, colors, fonts, radius, shadows, sizes, useWide, shared } from "@/ui/theme";
 
 export default function Diary() {
+  const wide = useWide();
+  const big = useWide(900);
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const wide = useWindowDimensions().width >= 700;
   const { profile } = useOutletContext<{ profile: Profile }>();
   const todayKey = today();
   const [params, setParams] = useSearchParams();
@@ -140,11 +138,9 @@ export default function Diary() {
   const progress = usePresentationRead("tasks.progress", [date]) ?? {};
 
   const dot = (s?: Subject, decorative = false) => (
-    <Span
-      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-      style={{ backgroundColor: subjectColorCss(s?.color, s?.type, s?.customColor) }}
-      {...(decorative ? { "aria-hidden": true } : { title: s?.name, role: "img", "aria-label": s?.name })}
-    />
+    <View
+      style={[styles.box, { backgroundColor: subjectColorCss(s?.color, s?.type, s?.customColor) }]}
+      {...(decorative ? { "aria-hidden": true } : { title: s?.name, role: "img", "aria-label": s?.name })} />
   );
 
   // One-tap completion marks the task done; results are logged separately and never invented.
@@ -190,54 +186,43 @@ export default function Diary() {
   const stopSelecting = () => { setSelecting(false); setPickedIds([]); };
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
 
       <PageHeader
         title={isToday ? t("diary.hello", { name: profile?.name ?? "Musician" }) : t("diary.dayTasks")}
         actions={<>
-          {(tasks?.length !== 0 || sessionCount !== 0) && <SessionFAB className="leading-tight max-[699px]:min-w-0 max-[699px]:shrink max-[699px]:px-3" />}
-          <Button asChild variant="outline" size="icon" className="h-12 w-12" title={t("practice.metronome")}><Link to="/metronome" aria-label={t("practice.metronome")}><MetronomeIcon aria-hidden /></Link></Button>
-          <Button variant="outline" size="icon" className="h-12 w-12" title={t("tuner.title")} aria-label={t("tuner.title")} onClick={() => setTunerOpen(true)}><AudioLines aria-hidden /></Button>
-        </>}
-      />
-      {todayLessons.length > 0 && (
-        <Div className="mb-6 space-y-4">
+          {(tasks?.length !== 0 || sessionCount !== 0) && <SessionFAB style={!wide && styles.boxPhone} />}
+          <Button variant="outline" size="icon" to="/metronome" aria-label={t("practice.metronome")}><MetronomeIcon /></Button>
+          <Button variant="outline" size="icon" aria-label={t("tuner.title")} onPress={() => setTunerOpen(true)}><AudioLines /></Button>
+        </>} />
+      {todayLessons.length > 0 && (<View style={styles.stack}>
           {todayLessons.map(({ rec, slot }) => (
             <LessonTodayBanner key={`${rec.id}-${slot?.dayOfWeek}-${slot?.startTime}`} rec={rec} slot={slot} subjects={subjects ?? []} t={t} />
           ))}
-        </Div>
-      )}
-      <Div className="mb-6 min-[700px]:-mt-3">
+        </View>)}
+      <View style={[styles.spaced, wide && styles.spacedWide]}>
         <WeekStrip date={date} onSelect={selectDay} />
-      </Div>
+      </View>
 
-      <Div className="grid gap-8 min-[1151px]:grid-cols-[minmax(0,1fr)_300px]">
-        <Div className="min-w-0 space-y-6">
-          {isToday && sessionCount === 1 && profile?.reminderEnabled === false && (
-            <Button variant="outline" asChild><Link to="/profile#settings-preferences">{t("diary.setupReminder")}</Link></Button>
-          )}
-          {pendingCount > 0 && (
-            <Link to="/lessons/assignments" className="flex items-center gap-3 rounded-lg bg-warning-subtle px-3 py-3 text-sm font-medium text-warning hover:underline underline-offset-4">
-              <ClipboardList className="h-4 w-4 shrink-0" />
-              <Span className="min-w-0 flex-1 tabular-nums">{t("diary.homework", { count: pendingCount })}</Span>
-              <ArrowRightIcon className="h-4 w-4 shrink-0" />
-            </Link>
-          )}
+      <View style={styles.stack2}>
+        <View style={styles.stack3}>
+          {isToday && sessionCount === 1 && profile?.reminderEnabled === false && (<Button style={shared.start} variant="outline" to="/profile#settings-preferences">{t("diary.setupReminder")}</Button>)}
+          {pendingCount > 0 && (<Link to="/lessons/assignments" style={styles.panelRow} textStyle={styles.smallMediumWarning}>
+              <ClipboardList />
+              <Text style={styles.numeric}>{t("diary.homework", { count: pendingCount })}</Text>
+              <ArrowRightIcon />
+            </Link>)}
 
-          {allDone && tasks && tasks.length > 0 && (
-            <EndOfDaySummary count={tasks.length} t={t} navigate={navigate} />
-          )}
+          {allDone && tasks && tasks.length > 0 && (<EndOfDaySummary count={tasks.length} t={t} navigate={navigate} />)}
 
-          <Section>
+          <View>
             {(() => {
               const lead = <>
-                {!!totalCount && <Span className="tabular-nums">{t("diary.doneSummary", { done: doneCount, total: totalCount })}</Span>}
-                {!isToday && <Button size="sm" variant="ghost" className="max-sm:min-h-11" onClick={() => selectDay(todayKey)}>{t("diary.backToToday")}</Button>}
-                {!!totalCount && (
-                  <Button size="sm" variant="ghost" className="ml-auto max-sm:min-h-11" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                {!!totalCount && <Text style={styles.numeric2}>{t("diary.doneSummary", { done: doneCount, total: totalCount })}</Text>}
+                {!isToday && <Button size="sm" variant="ghost" onPress={() => selectDay(todayKey)} style={!wide && styles.sizedPhone}>{t("diary.backToToday")}</Button>}
+                {!!totalCount && (<Button size="sm" variant="ghost" aria-pressed={selecting} onPress={() => (selecting ? stopSelecting() : setSelecting(true))} style={[styles.spaced2, !wide && styles.sizedPhone]}>
                     {selecting ? <Check /> : <CheckSquare />} {selecting ? t("diary.selectDone") : t("common.select")}
-                  </Button>
-                )}
+                  </Button>)}
               </>;
               return (!!totalCount || subjectFilterOptions.length > 1) ? (
                 <FilterPanel lead={lead} filters={selectedSubjectId === null ? [] : [{ key: "subject", label: `${t("common.subject")}: ${subjectMap.get(selectedSubjectId)?.name ?? selectedSubjectId}`, onRemove: () => setSelectedSubjectId(null) }]} onReset={() => setSelectedSubjectId(null)} resultCount={filteredTasks?.length}
@@ -251,166 +236,120 @@ export default function Diary() {
                     ...subjectFilterOptions.map(s => ({ value: String(s.id), label: `${s.name} (${tasks?.filter(task => task.subjectId === s.id).length ?? 0})` })),
                   ]} />}
                 </FilterPanel>
-              ) : !isToday && <Div className="mb-2 flex items-center text-[0.8125rem] text-muted-foreground">{lead}</Div>;
+              ) : !isToday && <View style={styles.row}>{lead}</View>;
             })()}
-            {!!totalCount && <Progress value={doneCount} max={totalCount} className="mb-3 block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} />}
+            {!!totalCount && <Progress value={doneCount} max={totalCount} color={colors.success} aria-label={t("diary.doneSummary", { done: doneCount, total: totalCount })} style={styles.panel} />}
 
-            {tasks === undefined ? (
-              <Div className="space-y-2">
-                <Div className="paper-skeleton h-20" />
-                <Div className="paper-skeleton h-20" />
-              </Div>
-            ) : !tasks?.length ? (
-              sessionCount === 0 ? (
-                <EmptyState
+            {tasks === undefined ? (<View style={styles.stack4}>
+                <View style={styles.panel2} />
+                <View style={styles.panel2} />
+              </View>) : !tasks?.length ? (sessionCount === 0 ? (<EmptyState
                   title={t("diary.firstTitle")}
                   hint={t("diary.firstHint")}
-                  cta={{ label: t("diary.logSession"), icon: SessionIcon, onClick: () => navigate("/log") }}
-                  secondary={{ label: t("diary.beginTask"), onClick: () => navigate("/tasks/new", { state: { date } }) }}
-                />
-              ) : (
-                <EmptyState
+                  cta={{ label: t("diary.logSession"), icon: SessionIcon, onPress: () => navigate("/log") }}
+                  secondary={{ label: t("diary.beginTask"), onPress: () => navigate("/tasks/new", { state: { date } }) }} />) : (<EmptyState
                   hint={t("diary.empty")}
                   quote={showHeroQuote ? undefined : emptyQuote}
-                  cta={{ label: t("diary.beginTask"), onClick: () => navigate("/tasks/new", { state: { date } }) }}
-                />
-              )
-            ) : !filteredTasks?.length ? (
-              <P className="py-6 text-center text-sm text-muted-foreground">{t("common.noResults")}</P>
-            ) : (
-              <Div className="space-y-6">
+                  cta={{ label: t("diary.beginTask"), onPress: () => navigate("/tasks/new", { state: { date } }) }} />)) : !filteredTasks?.length ? (<Text style={styles.smallMuted}>{t("common.noResults")}</Text>) : (<View style={styles.stack3}>
                 {taskGroups.map(({ subjectId, items }, groupIndex) => {
                   const groupSubject = subjectMap.get(subjectId);
                   const completed = items.filter((task) => task.done).length;
                   return (
-                    <Section key={`${subjectId}-${groupIndex}`}>
-                      <Div className="mb-1 flex items-center justify-between gap-3">
-                        <H2 className="flex min-w-0 items-center gap-2 font-serif text-xl font-semibold">
+                    <View key={`${subjectId}-${groupIndex}`}>
+                      <View style={styles.rowBetween}>
+                        <View style={styles.row2} role="heading" aria-level={2}>
                           {dot(groupSubject, true)}
-                          <Span className="wrap-break-word">{groupSubject?.name ?? t("diary.otherSubject")}</Span>
-                        </H2>
-                        {taskGroups.length > 1 && <Span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("diary.groupProgress", { done: completed, total: items.length })}</Span>}
-                      </Div>
-                      <Ul className="divide-y divide-border">
+                          <Text style={styles.serifDisplaySemibold}>{groupSubject?.name ?? t("diary.otherSubject")}</Text>
+                        </View>
+                        {taskGroups.length > 1 && <Text style={styles.numericXsMuted}>{t("diary.groupProgress", { done: completed, total: items.length })}</Text>}
+                      </View>
+                      <Rows role="list">
                         {items.map((task) => {
                           const sess = (task.id && sessionsByTask[task.id]) || [];
                           const last = sess[sess.length - 1];
                           const { attained, confidence, relaxation } = progress[task.id!] ?? {};
-                          const start = !selecting && !task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:before:inset-[-7px] max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
+                          const start = !selecting && !task.done && <Button variant="outline" size="icon" onPress={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} style={!wide && styles.panelPhone} hitSlop={7} textStyle={!wide && styles.primaryForegroundPhone}>
                                   <PlayIcon />
                                 </Button>;
-                          return (
-                            <Li key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3 py-3 min-[700px]:py-4 min-[700px]:grid-cols-[1.5rem_minmax(0,1fr)_auto] min-[700px]:gap-y-1">
-                              {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
-                              <Div className="flex flex-col items-center gap-[12px] min-[700px]:contents">
-                              {!wide && start}
-                              {selecting ? (
+                          const tick = selecting ? (
                                 <Checkbox
-                                  className="my-[6px] h-5 w-5 min-[700px]:mt-1"
                                   checked={task.id !== undefined && pickedIds.includes(task.id)}
                                   aria-label={t("diary.selectTask", { title: task.title })}
-                                  onCheckedChange={(on) => task.id !== undefined && togglePicked(task.id, on === true)}
-                                />
-                              ) : (
-                                <HtmlButton
-                                  type="button"
+                                  onCheckedChange={(on) => task.id !== undefined && togglePicked(task.id, on === true)} style={[styles.box2, wide && styles.spacedWide2]} />
+                          ) : (
+                                <Press
                                   aria-label={task.done ? t("diary.markNotDone") : t("tasks.markDone")}
-                                  title={task.done ? t("diary.markNotDone") : t("tasks.markDone")}
                                   // With a screen reader on, the completion bar takes focus.
-                                  onClick={() => void (task.done ? reopen(task) : AccessibilityInfo.isScreenReaderEnabled().then((reader) => complete(task, reader)))}
-                                  className={cn(
-                                    "relative grid h-[32px] w-[32px] shrink-0 before:absolute before:inset-[-8px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-3",
-                                    task.done ? "border-success bg-success" : "border-muted-foreground hover:border-primary",
-                                  )}
-                                >
-                                  {task.done && <CompleteIcon className="h-3.5 w-3.5 text-success-foreground" strokeWidth={3} />}
-                                </HtmlButton>
-                              )}
-                              {!selecting && (
-                                <Div className="max-[699px]:contents min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex min-[700px]:gap-1">
-                                {wide && start}
-                                {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:bg-secondary")}>
-                                  <Link to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} title={t("common.edit")}><Pencil /></Link>
-                                </Button>}
-                                <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:bg-secondary")}>
-                                  <Link to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} title={t("diary.logResults")}><SessionIcon /></Link>
-                                </Button>
-                                </Div>
-                              )}
-                              </Div>
+                                  onPress={() => void (task.done ? reopen(task) : AccessibilityInfo.isScreenReaderEnabled().then((reader) => complete(task, reader)))}
+                                  style={[styles.bordered, wide && styles.boxWide, task.done ? styles.panel3 : styles.box3]} hitSlop={8}>
+                                  {task.done && <CompleteIcon size={14} color={colors.primaryForeground} />}
+                                </Press>
+                          );
+                          const tools = !selecting && <>
+                                {task.done && last && <Button variant="ghost" size="icon" to={`/sessions/${last.id}`} aria-label={`${t("common.edit")}: ${task.title}`} style={!wide && styles.panelPhone2} hitSlop={6}><Pencil /></Button>}
+                                <Button variant="ghost" size="icon" to={`/log?task=${task.id}`} aria-label={`${t("diary.logResults")}: ${task.title}`} style={!wide && styles.panelPhone2} hitSlop={6}><SessionIcon /></Button>
+                          </>;
+                          return (
+                            <Grid key={task.id} style={[styles.padded2, wide && styles.paddedWide]} columns={wide ? [24, { fr: 1 }, "auto"] : [32, { fr: 1 }]} gap={12} align="flex-start" role="listitem">
+                              {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
+                              {wide ? tick : <View style={styles.rail}>{start}{tick}{tools}</View>}
 
-                              <Div className="flex min-w-0 flex-col gap-1 min-[700px]:grid min-[700px]:grid-cols-[minmax(0,1fr)_minmax(7rem,.45fr)] min-[700px]:gap-x-4 min-[700px]:gap-y-2 min-[700px]:[&>*:nth-child(n+3)]:col-span-full">
-                                <Div className={cn("text-left text-base font-medium leading-snug wrap-break-word", task.done && "text-muted-foreground line-through")}>
+                              <Grid columns={wide ? [{ fr: 1 }, { fr: 0.45 }] : 1} gap={wide ? 8 : 4}>
+                                <Text style={[styles.baseMedium, task.done && styles.muted]}>
                                   {task.title}
-                                </Div>
-                                {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (
-                                  <Div className="text-xs text-muted-foreground">{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</Div>
-                                )}
-                                {(attained !== undefined || confidence !== undefined || relaxation !== undefined) && (
-                                  <Div className="flex items-center gap-2">
-                                    {attained !== undefined && (
-                                      <Progress value={Math.min(attained, 1)} max={1} aria-label={t("diary.tempoReached", { pct: Math.round(attained * 100) })}
-                                        className={cn("block h-1 min-w-0 max-w-24 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-webkit-progress-bar]:bg-secondary",
-                                          attained > 1 ? "[&::-webkit-progress-value]:bg-info [&::-moz-progress-bar]:bg-info" : attained === 1 ? "[&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success" : "[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary")} />
-                                    )}
-                                    <Span className="ml-auto flex items-center gap-2">
+                                </Text>
+                                {task.studyRoutineId && routineNames.get(task.studyRoutineId) && (<Text style={styles.xsMuted}>{t("diary.routine")}: {routineNames.get(task.studyRoutineId)}</Text>)}
+                                {(attained !== undefined || confidence !== undefined || relaxation !== undefined) && (<View style={styles.row3}>
+                                    {attained !== undefined && (<Progress value={Math.min(attained, 1)} max={1} color={attained > 1 ? colors.info : attained === 1 ? colors.success : colors.primary} aria-label={t("diary.tempoReached", { pct: Math.round(attained * 100) })} style={styles.panel4} />)}
+                                    <View style={styles.row4}>
                                       {confidence !== undefined && <StarMeter value={confidence} label={t("diary.confidenceAvg", { value: confidence.toFixed(1) })} />}
                                       {relaxation !== undefined && <HeartMeter value={relaxation} label={t("diary.relaxationAvg", { value: relaxation.toFixed(1) })} />}
-                                    </Span>
-                                  </Div>
-                                )}
+                                    </View>
+                                  </View>)}
                                 {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
                                 <MethodsHint task={task} hints={methodHints?.[task.id!]} />
-                                {task.itemId && answeredItemIds.has(task.itemId) && (
-                                  <HtmlButton
-                                    onClick={() => setAnswersFor({ itemId: task.itemId!, title: task.title })}
-                                    className="flex min-h-11 w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline underline-offset-4"
-                                  >
-                                    <MessageSquareQuote className="h-3.5 w-3.5" />
+                                {task.itemId && answeredItemIds.has(task.itemId) && (<Press
+                                    onPress={() => setAnswersFor({ itemId: task.itemId!, title: task.title })}
+                                    style={styles.row5} textStyle={styles.xsMediumPrimary}>
+                                    <MessageSquareQuote size={14} />
                                     {t("teacherAnswers.openLabel")}
-                                  </HtmlButton>
-                                )}
-                              </Div>
-
-                            </Li>
+                                  </Press>)}
+                              </Grid>
+                              {wide && <View style={styles.rowWide}>{start}{tools}</View>}
+                            </Grid>
                           );
                         })}
-                      </Ul>
-                    </Section>
+                      </Rows>
+                    </View>
                   );
                 })}
-              </Div>
-            )}
-          </Section>
+              </View>)}
+          </View>
 
-          {!!freeSessions.length && (
-            <Section>
+          {!!freeSessions.length && (<View>
               <SectionHeader title={t("diary.freeSessions")} />
-              <Ul className="divide-y divide-border">
+              <Rows role="list">
                 {freeSessions.map((s) => (
-                  <Li key={s.id}>
-                    <Link to={`/sessions/${s.id}`} className="flex min-h-11 items-center justify-between gap-3 py-3 hover:underline underline-offset-4">
-                      <Span className="min-w-0 wrap-break-word text-sm font-medium">{s.snapshot?.taskTitle ?? t("logPage.free")}</Span>
-                      {sessionLabel(s.marks) && <Span className="shrink-0 text-xs tabular-nums text-primary">{sessionLabel(s.marks)}</Span>}
+                  <View key={s.id} role="listitem">
+                    <Link to={`/sessions/${s.id}`} style={styles.rowBetween2}>
+                      <Text style={styles.smallMedium}>{s.snapshot?.taskTitle ?? t("logPage.free")}</Text>
+                      {sessionLabel(s.marks) && <Text style={styles.numericXsPrimary}>{sessionLabel(s.marks)}</Text>}
                     </Link>
-                  </Li>
+                  </View>
                 ))}
-              </Ul>
-            </Section>
-          )}
+              </Rows>
+            </View>)}
 
-          {isToday && !!carryoverTasks?.length && (
-            <Section>
+          {isToday && !!carryoverTasks?.length && (<View>
               <SectionHeader
                 title={t("diary.unfinished")}
-                action={<Span className="text-xs tabular-nums text-muted-foreground">{t("diary.fromLastDays", { count: carryoverDays })}</Span>}
-              />
+                action={<Text style={styles.numericXsMuted}>{t("diary.fromLastDays", { count: carryoverDays })}</Text>} />
               {carryoverTasks.length > 1 && <CarryoverBatchActions tasks={carryoverTasks} todayKey={todayKey} selectedIds={selectedCarryIds} onSelectionChange={setSelectedCarryIds} />}
-              <Ul className="divide-y divide-border">
+              <Rows role="list">
                 {carryPager.pageItems.map((task) => {
                   const subject = subjectMap.get(task.subjectId);
                   return (
-                    <Li key={task.id} className="flex items-center gap-3 py-3 min-[700px]:py-3.5">
+                    <View key={task.id} style={[styles.row6, wide && styles.paddedWide2]} role="listitem">
                       <Checkbox
                         checked={task.id !== undefined && selectedCarryIds.includes(task.id)}
                         aria-label={t("diary.selectTask", { title: task.title })}
@@ -418,171 +357,142 @@ export default function Diary() {
                           const id = task.id;
                           if (id === undefined) return;
                           setSelectedCarryIds((previous) => (checked ? [...previous.filter((value) => value !== id), id] : previous.filter((value) => value !== id)));
-                        }}
-                      />
-                      <Div className="min-w-0 flex-1">
-                        <Div className="wrap-break-word text-sm font-medium">{task.title}</Div>
-                        <Div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
+                        }} />
+                      <View style={styles.grow}>
+                        <Text style={styles.smallMedium2}>{task.title}</Text>
+                        <View style={styles.rowWrap}>
                           {dot(subject)}
-                          <Span>{formatDate(task.date, lang, "short", true)}</Span>
-                          {planTempoLabel(task.plan) && <Span>{planTempoLabel(task.plan)}</Span>}
-                        </Div>
-                      </Div>
+                          <Text style={styles.numericXsMuted2}>{formatDate(task.date, lang, "short", true)}</Text>
+                          {planTempoLabel(task.plan) && <Text style={styles.numericXsMuted2}>{planTempoLabel(task.plan)}</Text>}
+                        </View>
+                      </View>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="min-h-11 sm:min-h-0"
                         aria-label={t("diary.moveToToday")}
-                        onClick={async () => {
+                        onPress={async () => {
                           if (!task.id) return;
                           await tasksService.carryOver(task, todayKey);
                           toast.success(t("toast.movedToToday"));
-                        }}
-                      >
+                        }} style={wide && styles.sizedWide}>
                         <CarryOverIcon /> {t("common.today")}
                       </Button>
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-11 w-11"
                         aria-label={t("common.ignore")}
-                        onClick={async () => {
+                        onPress={async () => {
                           if (!task.id) return;
                           await tasksService.skip(task.id);
                           toast(t("toast.ignored"));
-                        }}
-                      >
+                        }}>
                         <HideIcon />
                       </Button>
-                    </Li>
+                    </View>
                   );
                 })}
-              </Ul>
+              </Rows>
               <Pager page={carryPager.page} totalPages={carryPager.totalPages} onChange={carryPager.setPage} />
-            </Section>
-          )}
+            </View>)}
 
-          {isToday && !!ignoredTasks?.length && (
-            <Details className="group border-t border-border pt-4">
-              <Summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground">
-                <HideIcon className="h-4 w-4" /> {t("diary.ignored", { count: ignoredTasks.length })}
+          {isToday && !!ignoredTasks?.length && (<Details style={styles.ruled}>
+              <Summary style={styles.row7} marker={false} textStyle={styles.smallMuted2}>
+                <HideIcon /> {t("diary.ignored", { count: ignoredTasks.length })}
               </Summary>
-              <Ul className="mt-3 divide-y divide-border">
+              <Rows style={styles.spaced3} role="list">
                 {ignoredPager.pageItems.map((task) => (
-                  <Li key={task.id} className="flex items-center gap-3 py-3">
-                    <Div className="min-w-0 flex-1">
-                      <Div className="wrap-break-word text-sm font-medium">{task.title}</Div>
-                      <Div className="text-xs tabular-nums text-muted-foreground">
+                  <View key={task.id} style={styles.row6} role="listitem">
+                    <View style={styles.grow}>
+                      <Text style={styles.smallMedium2}>{task.title}</Text>
+                      <Text style={styles.numericXsMuted}>
                         {formatDate(task.date, lang, "short", true)}
                         {planTempoLabel(task.plan) && <> · {planTempoLabel(task.plan)}</>}
-                      </Div>
-                    </Div>
+                      </Text>
+                    </View>
                     <Button
                       size="sm"
-                      className="max-sm:min-h-11"
                       aria-label={t("diary.unignore")}
-                      onClick={async () => {
+                      onPress={async () => {
                         if (!task.id) return;
                         await tasksService.unskip(task.id);
                         toast.success(t("toast.restored"));
-                      }}
-                    >
+                      }} style={!wide && styles.sizedPhone}>
                       <ResetIcon /> {t("diary.unignore")}
                     </Button>
-                  </Li>
+                  </View>
                 ))}
-              </Ul>
+              </Rows>
               <Pager page={ignoredPager.page} totalPages={ignoredPager.totalPages} onChange={ignoredPager.setPage} />
-            </Details>
-          )}
-        </Div>
+            </Details>)}
+        </View>
 
-        <Aside className="min-w-0 space-y-6 min-[901px]:space-y-8">
-          {streak > 0 && (
-            <Section>
-              <H2 className="mb-1 font-sans text-sm font-medium text-muted-foreground">{t("diary.continuity")}</H2>
-              <P className="flex items-baseline gap-2">
-                <Strong className="font-numeric text-xl font-semibold tabular-nums">{t("common.daysShort", { count: streak })}</Strong>
-                {bestStreak > streak && <Span className="text-xs text-muted-foreground">· {t("diary.bestStreak", { count: bestStreak })}</Span>}
-              </P>
-              <Link to="/analytics" className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-                {t("nav.progress")} <ArrowRightIcon className="h-3.5 w-3.5" />
+        <View style={[styles.stack3, big && styles.stack2]}>
+          {streak > 0 && (<View>
+              <Text style={styles.smallMediumMuted} role="heading" aria-level={2}>{t("diary.continuity")}</Text>
+              <View style={styles.row8}>
+                <Text style={styles.numericDisplaySemibold}>{t("common.daysShort", { count: streak })}</Text>
+                {bestStreak > streak && <Text style={styles.xsMuted2}>· {t("diary.bestStreak", { count: bestStreak })}</Text>}
+              </View>
+              <Link to="/analytics" style={styles.row9} textStyle={styles.smallMediumPrimary}>
+                {t("nav.progress")} <ArrowRightIcon size={14} />
               </Link>
-            </Section>
-          )}
+            </View>)}
 
-          {showHeroQuote && (
-            <Figure className="border-t border-border pt-5">
-              <P className="font-serif text-xl italic leading-snug text-foreground/80">«{heroQuote.text}»</P>
-              <Figcaption className="mt-1.5 text-xs text-muted-foreground">{heroQuote.author}</Figcaption>
-            </Figure>
-          )}
-        </Aside>
-      </Div>
+          {showHeroQuote && (<View style={styles.ruled2}>
+              <Text style={styles.serifDisplayFaint}>«{heroQuote.text}»</Text>
+              <Text style={styles.xsMuted3}>{heroQuote.author}</Text>
+            </View>)}
+        </View>
+      </View>
 
-      {completed && (
-        <CompletionBar
+      {completed && (<CompletionBar
           key={completed.task.id}
           task={completed.task}
           focusUndo={completed.viaKeyboard}
           onClose={() => setCompleted(null)}
           onUndo={() => void undoComplete()}
-          onLog={() => { const id = completed.task.id; setCompleted(null); navigate(`/log?task=${id}`); }}
-        />
-      )}
+          onLog={() => { const id = completed.task.id; setCompleted(null); navigate(`/log?task=${id}`); }} />)}
 
-      {selecting && (
-        <FloatingActions
+      {selecting && (<FloatingActions
           role="toolbar"
-          aria-label={t("diary.selectionBar")}
-          className="max-w-[760px] flex-wrap justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 [&_button]:max-sm:min-h-11"
-        >
-          <Span className="text-sm"><Strong className="font-numeric font-semibold tabular-nums">{t("diary.selectedCount", { count: picked.length })}</Strong></Span>
-          <Span className="flex gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setPickedIds((filteredTasks ?? []).flatMap((x) => (x.id === undefined ? [] : [x.id])))}>{t("common.all")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setPickedIds([])}>{t("common.none")}</Button>
-          </Span>
-          <Span className="flex flex-wrap gap-1.5">
-            <Button size="sm" disabled={bulkBusy || !picked.length} onClick={() => runBulk((ids) => tasksService.bulkSetDone(ids, true), pickedOpen, "toast.tasksBulkDone")}>
+          aria-label={t("diary.selectionBar")} style={styles.stack6}>
+          <Text style={styles.small}><Text style={styles.numericSemibold}>{t("diary.selectedCount", { count: picked.length })}</Text></Text>
+          <View style={styles.row10}>
+            <Button size="sm" variant="ghost" onPress={() => setPickedIds((filteredTasks ?? []).flatMap((x) => (x.id === undefined ? [] : [x.id])))}>{t("common.all")}</Button>
+            <Button size="sm" variant="ghost" onPress={() => setPickedIds([])}>{t("common.none")}</Button>
+          </View>
+          <View style={styles.rowWrap2}>
+            <Button size="sm" disabled={bulkBusy || !picked.length} onPress={() => runBulk((ids) => tasksService.bulkSetDone(ids, true), pickedOpen, "toast.tasksBulkDone")}>
               <Check />{t("diary.bulkComplete")}
             </Button>
-            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk((ids) => tasksService.bulkMove(ids, tomorrow), pickedOpen, "diary.bulkMoved")}>
+            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onPress={() => runBulk((ids) => tasksService.bulkMove(ids, tomorrow), pickedOpen, "diary.bulkMoved")}>
               <CarryOverIcon />{t("diary.bulkTomorrow")}
             </Button>
-            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onClick={() => runBulk(tasksService.bulkSkip, picked, "toast.ignored")}>
+            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onPress={() => runBulk(tasksService.bulkSkip, picked, "toast.ignored")}>
               <HideIcon />{t("diary.bulkArchive")}
             </Button>
-            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" disabled={bulkBusy || !picked.length} onClick={() => setConfirmBulkDelete(true)}>
+            <Button size="sm" variant="outline" disabled={bulkBusy || !picked.length} onPress={() => setConfirmBulkDelete(true)} textStyle={styles.destructive}>
               <Trash2 />{t("common.delete")}
             </Button>
-          </Span>
-        </FloatingActions>
-      )}
+          </View>
+        </FloatingActions>)}
 
-      {practiceTask && (
-        <PracticeMode
+      {practiceTask && (<PracticeMode
           task={practiceTask}
           onClose={() => setPracticeTask(null)}
           onFinish={({ marks, clips, durationMs }) => {
             navigate(`/log?task=${practiceTask.id}&from=practice`, { state: { prefill: { marks, clips, durationMs } } });
             setPracticeTask(null);
           }}
-          onShowAnswers={
-            practiceTask.itemId && answeredItemIds.has(practiceTask.itemId)
+          onShowAnswers={practiceTask.itemId && answeredItemIds.has(practiceTask.itemId)
               ? () => setAnswersFor({ itemId: practiceTask.itemId!, title: practiceTask.title })
-              : undefined
-          }
-        />
-      )}
+              : undefined} />)}
       {tunerOpen && <Tuner onClose={() => setTunerOpen(false)} />}
-      {answersFor && (
-        <TeacherAnswersSheet
+      {answersFor && (<TeacherAnswersSheet
           open={answersFor !== null}
           onOpenChange={(o) => { if (!o) setAnswersFor(null); }}
           itemId={answersFor.itemId}
-          itemTitle={answersFor.title}
-        />
-      )}
+          itemTitle={answersFor.title} />)}
       <ConfirmDialog open={confirmBulkDelete} onOpenChange={setConfirmBulkDelete} title={t("diary.bulkDeleteTitle")} description={t("diary.bulkDeleteDesc")}
         onConfirm={() => runBulk(tasksService.bulkRemove, picked, "diary.bulkRemoved")} />
       <ConfirmDialog open={confirmUncomplete !== null} onOpenChange={(o) => { if (!o) setConfirmUncomplete(null); }} title={t("dialog.markNotDone")} description={t("dialog.markNotDoneDesc")} confirmLabel={t("dialog.reopen")}
@@ -591,7 +501,7 @@ export default function Diary() {
           await sessionsService.deleteByTask(confirmUncomplete.id);
           toast.success(t("toast.taskReopened"));
         }} />
-    </Div>
+    </View>
   );
 }
 
@@ -608,27 +518,24 @@ function LessonTodayBanner({
   subjects: Subject[];
   t: (k: string, v?: Record<string, string | number>) => string;
 }) {
+  const wide = useWide();
   const subject = subjects.find((s) => s.id === rec.subjectId);
   // Resume only this slot's lesson; any other lesson in progress is reached through the shell's chip.
   const path = liveLessonPath({ recurrenceId: rec.id, date: today() });
   const resume = useLiveLesson() === path;
   return (
-    <Div className="rounded-lg bg-info-subtle p-4 shadow-soft sm:p-6">
-      <H2 className="font-sans text-sm font-semibold text-info">
+    <View style={[styles.panel5, wide && styles.paddedWide3]}>
+      <Text style={styles.smallSemiboldInfo} role="heading" aria-level={2}>
         {rec.teacher ? t("diary.lessonTodayWith", { teacher: rec.teacher }) : t("diary.lessonToday")}
-      </H2>
-      {(subject || slot) && (
-        <P className="mt-1 wrap-break-word text-sm text-info">
+      </Text>
+      {(subject || slot) && (<Text style={styles.smallInfo}>
           {subject?.name}{subject && slot ? " · " : ""}{slot ? slot.startTime : ""}
-        </P>
-      )}
-      <Button asChild className="mt-3 min-h-11">
-        <Link to={path}>
-          {t(resume ? "lessonLive.resume" : "lessonLive.title")} <ArrowRightIcon className="h-3.5 w-3.5" />
-        </Link>
-      </Button>
+        </Text>)}
+      <Button to={path} style={[shared.start, styles.spaced3]}>
+          {t(resume ? "lessonLive.resume" : "lessonLive.title")} <ArrowRightIcon size={14} />
+        </Button>
       <LessonExtraActions subjectId={rec.subjectId} />
-    </Div>
+    </View>
   );
 }
 
@@ -641,15 +548,100 @@ function EndOfDaySummary({
   t: (k: string, v?: Record<string, string | number>) => string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
+  const wide = useWide();
   return (
-    <Div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-success-subtle px-4 py-3">
-      <P className="flex items-center gap-2 text-sm font-medium text-success">
-        <SessionIcon className="h-5 w-5 shrink-0" />
-        {t("toast.tasksBulkDone", { count })}
-      </P>
-      <Button size="sm" variant="ghost" className="text-success max-sm:min-h-11" onClick={() => navigate("/history")}>
-        {t("diary.viewHistory")} <ArrowRightIcon className="ml-1 h-3.5 w-3.5" />
+    <View style={styles.panelRowBetween}>
+      <View style={styles.row2}>
+        <SessionIcon size={20} color={colors.success} />
+        <Text style={styles.smallMediumSuccess}>{t("toast.tasksBulkDone", { count })}</Text>
+      </View>
+      <Button size="sm" variant="ghost" onPress={() => navigate("/history")} style={!wide && styles.sizedPhone} textStyle={styles.success}>
+        {t("diary.viewHistory")} <ArrowRightIcon style={styles.spaced4} size={14} />
       </Button>
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  box: { height: 10, width: 10, borderRadius: radius.full },
+  padded: { paddingBottom: 96 },
+  boxPhone: { flexShrink: 1, paddingHorizontal: 12 },
+  stack: { marginBottom: 24, gap: 16 },
+  spaced: { marginBottom: 24 },
+  spacedWide: { marginTop: -12 },
+  stack2: { gap: 32 },
+  stack3: { gap: 24 },
+  panelRow: { alignItems: "center", borderRadius: radius.lg, backgroundColor: colors.warningSubtle, padding: 12, flexDirection: "row", gap: 12 },
+  smallMediumWarning: { fontWeight: "500", color: colors.warning, ...sizes.sm },
+  numeric: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], flex: 1 },
+  numeric2: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  sizedPhone: { minHeight: 44 },
+  spaced2: { marginLeft: "auto" },
+  row: { marginBottom: 8, alignItems: "center", flexDirection: "row" },
+  panel: { marginBottom: 12, height: 6, width: "100%", overflow: "hidden", borderRadius: radius.full, borderWidth: 0, backgroundColor: colors.secondary },
+  stack4: { gap: 8 },
+  panel2: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 80 },
+  smallMuted: { textAlign: "center", color: colors.mutedForeground, ...sizes.sm, paddingVertical: 24 },
+  rowBetween: { marginBottom: 4, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 12 },
+  row2: { alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl, flexShrink: 1 },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs },
+  panelPhone: { height: 32, width: 32, borderRadius: radius.full, minHeight: 0, minWidth: 0, borderColor: colors.transparent, backgroundColor: colors.primary },
+  primaryForegroundPhone: { color: colors.primaryForeground },
+  padded2: { paddingVertical: 12 },
+  paddedWide: { paddingVertical: 16 },
+  rail: { alignItems: "center", gap: 12 },
+  box2: { marginVertical: 6, height: 20, width: 20 },
+  spacedWide2: { marginTop: 4 },
+  bordered: { height: 32, width: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 2, borderColor: colors.border },
+  boxWide: { marginTop: 2, height: 24, width: 24 },
+  panel3: { borderColor: colors.success, backgroundColor: colors.success },
+  box3: { borderColor: colors.mutedForeground },
+  rowWide: { marginVertical: -10, flexDirection: "row", gap: 4 },
+  panelPhone2: { height: 32, width: 32, borderRadius: radius.full, minHeight: 0, minWidth: 0, backgroundColor: colors.secondary },
+  baseMedium: { textAlign: "left", fontWeight: "500", fontSize: 16, lineHeight: 22 },
+  muted: { color: colors.mutedForeground, textDecorationLine: "line-through" },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  row3: { alignItems: "center", flexDirection: "row", gap: 8 },
+  panel4: { height: 4, maxWidth: 96, flex: 1, overflow: "hidden", borderRadius: radius.full, borderWidth: 0, backgroundColor: colors.secondary },
+  row4: { marginLeft: "auto", alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  row5: { minHeight: 44, alignSelf: "flex-start", alignItems: "center", flexDirection: "row", gap: 6 },
+  xsMediumPrimary: { fontWeight: "500", color: colors.primary, ...sizes.xs },
+  rowBetween2: { minHeight: 44, alignItems: "center", justifyContent: "space-between", paddingVertical: 12, flexDirection: "row", gap: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  numericXsPrimary: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.primary, ...sizes.xs },
+  row6: { alignItems: "center", paddingVertical: 12, flexDirection: "row", gap: 12 },
+  paddedWide2: { paddingVertical: 14 },
+  grow: { flex: 1 },
+  smallMedium2: { fontWeight: "500", ...sizes.sm },
+  rowWrap: { marginTop: 2, flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 12 },
+  numericXsMuted2: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+  sizedWide: { minHeight: 0 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 16 },
+  row7: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8 },
+  smallMuted2: { color: colors.mutedForeground, ...sizes.sm },
+  spaced3: { marginTop: 12 },
+  smallMediumMuted: { fontFamily: fonts.sans, fontWeight: "500", color: colors.mutedForeground, ...sizes.sm, marginBottom: 4 },
+  row8: { alignItems: "baseline", flexDirection: "row", gap: 8 },
+  numericDisplaySemibold: { fontFamily: fonts.numeric, fontWeight: "600", fontVariant: ["tabular-nums"], ...sizes.xl, flexShrink: 1 },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+  row9: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  ruled2: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 20 },
+  serifDisplayFaint: { fontFamily: fonts.serif, fontStyle: "italic", color: alpha(colors.foreground, 0.8), fontSize: 20, lineHeight: 27.5 },
+  xsMuted3: { color: colors.mutedForeground, ...sizes.xs, marginTop: 6 },
+  stack6: { maxWidth: 760, flexWrap: "wrap", paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
+  small: { ...sizes.sm },
+  numericSemibold: { fontFamily: fonts.numeric, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  row10: { flexDirection: "row", gap: 4 },
+  rowWrap2: { flexWrap: "wrap", flexDirection: "row", gap: 6 },
+  destructive: { color: colors.destructive },
+  panel5: { borderRadius: radius.lg, backgroundColor: colors.infoSubtle, padding: 16, boxShadow: shadows.soft },
+  paddedWide3: { padding: 24 },
+  smallSemiboldInfo: { fontFamily: fonts.sans, fontWeight: "600", color: colors.info, ...sizes.sm },
+  smallInfo: { color: colors.info, ...sizes.sm, marginTop: 4 },
+  panelRowBetween: { flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", borderRadius: radius.lg, backgroundColor: colors.successSubtle, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", columnGap: 16, rowGap: 8 },
+  smallMediumSuccess: { fontWeight: "500", color: colors.success, ...sizes.sm, flexShrink: 1 },
+  success: { color: colors.success },
+  spaced4: { marginLeft: 4 },
+});

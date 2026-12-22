@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Link, useSearchParams } from "@/ui/router";
 import { ChevronLeft, Printer } from "@/ui/icons";
 import { useLibrary, useAssignments, useLessons, useProfile, useSegments, useSessionsInRange, useSubjects } from "@/presentation/hooks/useEntities";
@@ -9,13 +10,15 @@ import { assignmentsBetween, pieceReport, SUMMARY_PRESETS, summaryPeriod, type S
 import { tempoLabel } from "@/lib/format";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
+import { DateField } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { SettingRow } from "@/components/schedule/EditSection";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { escapeHtml, printPage } from "@/lib/print";
-import { Div, H1, Label, Header, P, Section, H2, Table, Colgroup, Col, Thead, Tr, Th, Tbody, Td, Span, Ul, Li, Footer } from "@/ui/html";
+import { Grid, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 const NOTES_SHOWN = 8;
 
@@ -51,10 +54,10 @@ export default function PrintSummary() {
   const notes = list.filter((session) => session.notes?.trim()).slice(0, NOTES_SHOWN);
 
   if ([profile, subjects, sessions, items, allLessons, assignments].some(value => value === undefined)) return <PageSkeleton />;
-  if (subjectParam !== null && !subjectName) return <Div className="space-y-4">
-    <H1 className="font-serif text-3xl">{t("print.title")}</H1>
-    <StateNotice action={<Link className="inline-flex min-h-11 items-center text-primary hover:underline" to="/print/weekly">{t("library.allSubjects")}</Link>}>{t("subjects.notFound")}</StateNotice>
-  </Div>;
+  if (subjectParam !== null && !subjectName) return <View style={styles.stack}>
+    <Text style={styles.serifDisplay} role="heading" aria-level={1}>{t("print.title")}</Text>
+    <StateNotice action={<Link style={styles.row} to="/print/weekly" textStyle={styles.primary}>{t("library.allSubjects")}</Link>}>{t("subjects.notFound")}</StateNotice>
+  </View>;
 
   const range = `${formatDate(from, lang, "medium")} – ${formatDate(to, lang, "medium")}`;
   const bpm = (top?: { noteVal: Parameters<typeof tempoLabel>[0]; bpm: number }, delta?: number) =>
@@ -78,130 +81,112 @@ export default function PrintSummary() {
   ].join("");
 
   return (
-    <Div className="print-summary min-w-0 bg-background text-foreground wrap-anywhere max-w-3xl mx-auto pb-8 print:px-5 print:py-6">
-      <Div className="no-print mb-5">
-        <Div className="mb-3 flex items-center justify-between gap-3">
-          <Button asChild variant="ghost" className="-ml-3 min-h-11 text-muted-foreground">
-            <Link to="/history"><ChevronLeft /> {t("common.back")}</Link>
-          </Button>
-          <Button type="button" onClick={() => void printPage(printBody()).catch(() => undefined)}><Printer /> {t("print.print")}</Button>
-        </Div>
+    <View style={styles.panel}>
+      <View style={styles.spaced}>
+        <View style={styles.rowBetween}>
+          <Button variant="ghost" to="/history" style={styles.spaced2} textStyle={styles.muted}><ChevronLeft /> {t("common.back")}</Button>
+          <Button onPress={() => void printPage(printBody()).catch(() => undefined)}><Printer /> {t("print.print")}</Button>
+        </View>
         <Tabs value={preset} onValueChange={(value) => setPreset(value as SummaryPreset)}>
-          <TabsList aria-label={t("print.period")} className={underlineTabList}>
+          <TabsList aria-label={t("print.period")}>
             {SUMMARY_PRESETS.map((key) => (
-              <TabsTrigger key={key} value={key} aria-controls={undefined} className={underlineTab}>{t(`print.range.${key}`)}</TabsTrigger>
+              <TabsTrigger key={key} value={key} aria-controls={undefined}>{t(`print.range.${key}`)}</TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
-        {preset === "custom" && (
-          <Div className="mb-3 grid grid-cols-2 gap-3">
+        {preset === "custom" && (<Grid style={styles.spaced3} columns={2} gap={12}>
             {(["from", "to"] as const).map((key) => (
-              <Label key={key} className="grid gap-1 text-xs font-medium">
+              <LabelRow key={key} style={styles.stack2} textStyle={styles.xsMedium}>
                 {t(`common.${key}`)}
-                <Input type="date" value={custom[key]} max={key === "from" ? custom.to || undefined : undefined} min={key === "to" ? custom.from || undefined : undefined}
-                  onChange={(e) => e.target.value && setCustom({ ...custom, [key]: e.target.value })} className="min-w-0 font-normal" />
-              </Label>
+                <DateField value={custom[key]} max={key === "from" ? custom.to || undefined : undefined} min={key === "to" ? custom.from || undefined : undefined} onChange={(value) => value && setCustom({ ...custom, [key]: value })} textStyle={styles.text} />
+              </LabelRow>
             ))}
-          </Div>
-        )}
-        <Div className="border-b border-border">
+          </Grid>)}
+        <View style={styles.bordered}>
           <SettingRow label={t("print.sinceLesson")}><Switch aria-label={t("print.sinceLesson")} checked={sinceLesson} onCheckedChange={setSinceLesson} /></SettingRow>
-        </Div>
-      </Div>
+        </View>
+      </View>
 
-      <Header className="border-b border-border pb-3 mb-4">
-        <H1 className="font-serif text-3xl leading-tight text-balance">{t("print.title")}</H1>
-        <P className="mt-1.5 text-sm text-muted-foreground font-numeric">
+      <View style={styles.bordered2}>
+        <Text style={styles.serifDisplayForeground} role="heading" aria-level={1}>{t("print.title")}</Text>
+        <Text style={styles.numericSmallMuted}>
           {formatDate(from, lang, "medium")} – {formatDate(to, lang, "medium")}
-        </P>
-        {(profile?.name || subjectName) && (
-          <P className="text-sm text-muted-foreground">{[profile?.name, subjectName].filter(Boolean).join(" · ")}</P>
-        )}
-      </Header>
+        </Text>
+        {(profile?.name || subjectName) && (<Text style={styles.smallMuted}>{[profile?.name, subjectName].filter(Boolean).join(" · ")}</Text>)}
+      </View>
 
-      <Section className="mb-6 grid grid-cols-2 divide-x divide-border border-y border-border">
-        <Div className="py-3 pr-3">
-          <P className="text-xs font-medium text-muted-foreground">{t("print.sessions")}</P>
-          <P className="font-numeric text-2xl">{list.length}</P>
-        </Div>
-        <Div className="py-3 pl-3">
-          <P className="text-xs font-medium text-muted-foreground">{t("print.practiceDays")}</P>
-          <P className="font-numeric text-2xl">{practiceDays} / {days}</P>
-        </Div>
-      </Section>
+      <Rows style={styles.ruled} horizontal>
+        <View style={styles.padded}>
+          <Text style={styles.xsMediumMuted}>{t("print.sessions")}</Text>
+          <Text style={styles.numericDisplayForeground}>{list.length}</Text>
+        </View>
+        <View style={styles.padded2}>
+          <Text style={styles.xsMediumMuted}>{t("print.practiceDays")}</Text>
+          <Text style={styles.numericDisplayForeground}>{practiceDays} / {days}</Text>
+        </View>
+      </Rows>
 
-      <Section className="mb-5">
-        <H2 className="font-serif text-xl mb-2">{t("print.pieces")}</H2>
-        {pieces.length === 0 ? (
-          <P className="text-sm text-muted-foreground">{t("print.noPieces")}</P>
-        ) : (
-          <Table className="w-full table-fixed text-sm border-collapse">
-            <Colgroup><Col className="w-[48%]" /><Col className="w-[24%]" /><Col className="w-[28%]" /></Colgroup>
-            <Thead><Tr className="border-b border-border text-left text-xs text-muted-foreground"><Th className="py-2">{t("progress.item")}</Th><Th className="py-2 text-right">{t("progress.bpm")}</Th><Th className="py-2 pl-3 text-right">{t("print.sessions")}</Th></Tr></Thead>
-            <Tbody>
+      <View style={styles.spaced}>
+        <Text style={styles.serifDisplayForeground2} role="heading" aria-level={2}>{t("print.pieces")}</Text>
+        {pieces.length === 0 ? (<Text style={styles.smallMuted}>{t("print.noPieces")}</Text>) : (<View style={styles.sized} role="table">
+            <View role="rowgroup"><View style={styles.borderedRow} role="row"><Text style={styles.xsSemiboldMuted} role="columnheader">{t("progress.item")}</Text><Text style={styles.xsSemiboldMuted2} role="columnheader">{t("progress.bpm")}</Text><Text style={styles.xsSemiboldMuted3} role="columnheader">{t("print.sessions")}</Text></View></View>
+            <View role="rowgroup">
               {pieces.map((piece) => (
                 <Fragment key={piece.key}>
-                <Tr className="border-b border-border/60 align-top">
-                  <Td className="py-1.5 pr-2">
-                    <Span className="wrap-break-word">{piece.title}</Span>
-                    {piece.composer && <Span className="text-muted-foreground italic"> · {piece.composer}</Span>}
-                  </Td>
-                  <Td className="py-1.5 text-right tabular-nums text-muted-foreground">
-                    {piece.top ? tempoLabel(piece.top.noteVal, piece.top.bpm) : "—"}
+                <View style={styles.borderedRow2} role="row">
+                  <Text style={styles.grow} role="cell">
+                    <Text>{piece.title}</Text>
+                    {piece.composer && <Text style={styles.muted2}> · {piece.composer}</Text>}
+                  </Text>
+                  <View style={styles.grow2} role="cell">
+                    {piece.top ? <Text style={styles.numericMuted}>{tempoLabel(piece.top.noteVal, piece.top.bpm)}</Text> : <Text style={styles.numericMuted}>—</Text>}
                     <BpmDelta value={piece.delta} />
-                  </Td>
-                  <Td className="py-1.5 pl-3 text-right tabular-nums text-muted-foreground">
+                  </View>
+                  <Text style={styles.numericMuted2} role="cell">
                     {t("history.sessions", { count: piece.count })}
-                  </Td>
-                </Tr>
+                  </Text>
+                </View>
                 {piece.fragments.map((frag) => (
-                  <Tr key={frag.key} className="border-b border-border/40 align-top text-xs">
-                    <Td className="py-1 pl-4 pr-2 text-muted-foreground"><Span className="wrap-break-word">↳ {frag.title}</Span></Td>
-                    <Td className="py-1 text-right tabular-nums text-muted-foreground">
-                      {frag.top ? tempoLabel(frag.top.noteVal, frag.top.bpm) : "—"}
+                  <View key={frag.key} style={styles.borderedRow3} role="row">
+                    <Text style={styles.xsMuted} role="cell"><Text>↳ {frag.title}</Text></Text>
+                    <View style={styles.grow3} role="cell">
+                      {frag.top ? <Text style={styles.numericXsMuted}>{tempoLabel(frag.top.noteVal, frag.top.bpm)}</Text> : <Text style={styles.numericXsMuted}>—</Text>}
                       <BpmDelta value={frag.delta} />
-                    </Td>
-                    <Td className="py-1 pl-3 text-right tabular-nums text-muted-foreground">{t("history.sessions", { count: frag.count })}</Td>
-                  </Tr>
+                    </View>
+                    <Text style={styles.numericXsMuted2} role="cell">{t("history.sessions", { count: frag.count })}</Text>
+                  </View>
                 ))}
                 </Fragment>
               ))}
-            </Tbody>
-          </Table>
-        )}
-      </Section>
+            </View>
+          </View>)}
+      </View>
 
-      <Section className="mb-5">
-        <H2 className="font-serif text-xl mb-2">{t("print.assignments")}</H2>
-        {homework.length === 0 ? (
-          <P className="text-sm text-muted-foreground">{t("print.noAssignments")}</P>
-        ) : (
-          <Ul className="space-y-1 text-sm pl-1">
+      <View style={styles.spaced}>
+        <Text style={styles.serifDisplayForeground2} role="heading" aria-level={2}>{t("print.assignments")}</Text>
+        {homework.length === 0 ? (<Text style={styles.smallMuted}>{t("print.noAssignments")}</Text>) : (<View style={styles.stack3} role="list">
             {homework.map((assignment) => (
-              <Li key={assignment.id} className="wrap-break-word">• {assignment.text}</Li>
+              <Text key={assignment.id} style={styles.smallForeground} role="listitem">• {assignment.text}</Text>
             ))}
-          </Ul>
-        )}
-      </Section>
+          </View>)}
+      </View>
 
-      {notes.length > 0 && (
-        <Section>
-          <H2 className="font-serif text-xl mb-2">{t("print.notes")}</H2>
-          <Ul className="space-y-1.5 text-sm">
+      {notes.length > 0 && (<View>
+          <Text style={styles.serifDisplayForeground2} role="heading" aria-level={2}>{t("print.notes")}</Text>
+          <View style={styles.stack4} role="list">
             {notes.map((session) => (
-              <Li key={session.id} className="wrap-break-word">
-                <Span className="tabular-nums text-muted-foreground">{formatDate(session.date, lang, "dayMonth")} — </Span>
+              <Text key={session.id} style={styles.smallForeground} role="listitem">
+                <Text style={styles.numericMuted3}>{formatDate(session.date, lang, "dayMonth")} — </Text>
                 {session.notes}
-              </Li>
+              </Text>
             ))}
-          </Ul>
-        </Section>
-      )}
+          </View>
+        </View>)}
 
-      <Footer className="mt-6 pt-3 border-t border-border text-xs text-muted-foreground">
+      <Text style={styles.xsMuted2}>
         {t("print.generated", { date: formatDate(today, lang, "medium") })}
-      </Footer>
-    </Div>
+      </Text>
+    </View>
   );
 }
 
@@ -210,5 +195,54 @@ function BpmDelta({ value }: { value?: number }) {
   const { t } = useI18n();
   if (value === undefined) return null;
   const text = value > 0 ? `+${value}` : `${value}`;
-  return <Span className="block text-[0.6875rem] text-foreground/70" title={t("print.bpmDeltaHint")}>{t("print.bpmDelta", { value: text })}</Span>;
+  return <Text style={styles.tinyFaint}>{t("print.bpmDelta", { value: text })}</Text>;
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 16 },
+  serifDisplay: { fontFamily: fonts.serif, ...sizes.xl3 },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", alignSelf: "flex-start" },
+  primary: { color: colors.primary },
+  panel: { backgroundColor: colors.background, maxWidth: 768, paddingBottom: 32, width: "100%", alignSelf: "center" },
+  spaced: { marginBottom: 20 },
+  rowBetween: { marginBottom: 12, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 12 },
+  spaced2: { marginLeft: -12 },
+  muted: { color: colors.mutedForeground },
+  spaced3: { marginBottom: 12 },
+  stack2: { gap: 4 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  text: { fontWeight: "400" },
+  bordered: { borderBottomWidth: 1, borderColor: colors.border },
+  bordered2: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 12, marginBottom: 16 },
+  serifDisplayForeground: { color: colors.foreground, fontFamily: fonts.serif, fontSize: 30, lineHeight: 37.5 },
+  numericSmallMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, ...sizes.sm, marginTop: 6 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  ruled: { flexDirection: "row", marginBottom: 24, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  padded: { flex: 1, paddingVertical: 12, paddingRight: 12 },
+  xsMediumMuted: { color: colors.mutedForeground, fontWeight: "500", ...sizes.xs },
+  numericDisplayForeground: { color: colors.foreground, fontFamily: fonts.numeric, ...sizes.xl2 },
+  padded2: { flex: 1, paddingVertical: 12, paddingLeft: 12 },
+  serifDisplayForeground2: { color: colors.foreground, fontFamily: fonts.serif, ...sizes.xl, marginBottom: 8 },
+  sized: { width: "100%" },
+  borderedRow: { borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row" },
+  xsSemiboldMuted: { textAlign: "left", color: colors.mutedForeground, ...sizes.xs, fontWeight: "600", width: "48%", paddingVertical: 8 },
+  xsSemiboldMuted2: { textAlign: "right", color: colors.mutedForeground, ...sizes.xs, fontWeight: "600", width: "24%", paddingVertical: 8 },
+  xsSemiboldMuted3: { textAlign: "right", color: colors.mutedForeground, ...sizes.xs, fontWeight: "600", width: "28%", paddingVertical: 8, paddingLeft: 12 },
+  borderedRow2: { borderBottomWidth: 1, borderColor: alpha(colors.border, 0.6), flexDirection: "row" },
+  grow: { ...sizes.sm, width: "48%", paddingVertical: 6, paddingRight: 8 },
+  muted2: { color: colors.mutedForeground, fontStyle: "italic" },
+  grow2: { width: "24%", paddingVertical: 6 },
+  numericMuted: { ...sizes.sm,  textAlign: "right", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground },
+  numericMuted2: { ...sizes.sm,  textAlign: "right", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, width: "28%", paddingVertical: 6, paddingLeft: 12 },
+  borderedRow3: { borderBottomWidth: 1, borderColor: alpha(colors.border, 0.4), flexDirection: "row" },
+  xsMuted: { ...sizes.xs, color: colors.mutedForeground, width: "48%", paddingVertical: 4, paddingLeft: 16, paddingRight: 8 },
+  grow3: { width: "24%", paddingVertical: 4 },
+  numericXsMuted: { textAlign: "right", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs },
+  numericXsMuted2: { ...sizes.xs, textAlign: "right", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, width: "28%", paddingVertical: 4, paddingLeft: 12 },
+  stack3: { paddingLeft: 4, gap: 4 },
+  smallForeground: { color: colors.foreground, ...sizes.sm },
+  stack4: { gap: 6 },
+  numericMuted3: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs, marginTop: 24, paddingTop: 12, borderTopWidth: 1, borderColor: colors.border },
+  tinyFaint: { textAlign: "right",  color: alpha(colors.foreground, 0.7), fontSize: 11, lineHeight: 16.5 },
+});

@@ -1,6 +1,7 @@
 import { BpmSuggestion } from "@/components/diary/BpmSuggestion";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "@/ui/router";
+import { StyleSheet, View } from "react-native";
+import { Link, TextLink, useParams } from "@/ui/router";
 import { useGoBack } from "@/hooks/useGoBack";
 import { ChevronLeft, Pencil, Trash2 } from "@/ui/icons";
 import { toast } from "@/ui/toast";
@@ -18,7 +19,7 @@ import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useTechniques } from "@/presentation/hooks/useEntities";
 import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -30,13 +31,14 @@ import { SectionHeader } from "@/components/shared/SectionHeader";
 import { MarksEditor } from "@/components/diary/MarksEditor";
 import { ClipList, Recorder } from "@/components/diary/Recorder";
 import { UpdateNextTaskPanel } from "@/components/diary/UpdateNextTaskPanel";
-import { Div, P, Form, Section, Ul, Li, Span, Aside, H2 } from "@/ui/html";
+import { Grid, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
 
 /** One logged session: read-only summary with its historical snapshot, plus edit and delete. */
 export default function SessionPage() {
   const { id } = useParams();
   const found = usePresentationRead("sessions.one", [Number(id) || 0]);
-  if (found === undefined) return <Div className="paper-skeleton h-40 w-full" />;
+  if (found === undefined) return <View style={styles.panel} />;
   if (!found) return <EmptyStateNotFound />;
   // Only the newest session of a material may push its results into the next task: older ones would roll targets back.
   return <SessionView key={found.session.id} {...found} />;
@@ -48,6 +50,9 @@ function EmptyStateNotFound() {
 }
 
 function SessionView({ session, latest }: { session: Session; latest: boolean }) {
+  const wide = useWide();
+  const huge = useWide(1151);
+  const big = useWide(900);
   const { t, lang } = useI18n();
   const goBack = useGoBack("/history");
   const task = usePresentationRead("tasks.one", [session.taskId]);
@@ -72,8 +77,7 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
 
   const errors = useMemo(() => editedSessionErrors(date, notes, marks, t), [date, notes, marks, t]);
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     if (errors.length) return;
     const planned = session.taskId === undefined ? [] : sections.map((s) => s.id);
     await sessionsService.update(session.id, { date, notes: notes.trim() || undefined, marks, notStudied: notStudiedIds(planned, marks) });
@@ -92,128 +96,154 @@ function SessionView({ session, latest }: { session: Session; latest: boolean })
   const segLabels = sections.map((s) => s.label);
 
   return (
-    <Div className="pb-24">
-      <Link to="/history" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ChevronLeft className="h-4 w-4" />{t("nav.history")}
+    <View style={styles.padded}>
+      <Link to="/history" style={styles.row} textStyle={styles.smallMediumPrimary}>
+        <ChevronLeft />{t("nav.history")}
       </Link>
       <PageHeader
         title={snap?.taskTitle ?? task?.title ?? t("session.sessionTitle")}
 
         actions={!editing && (
           <>
-            <Button variant="outline" onClick={() => setEditing(true)}><Pencil />{t("common.edit")}</Button>
-            <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={t("session.delete")} onClick={() => setConfirmDelete(true)}><Trash2 /></Button>
+            <Button variant="outline" onPress={() => setEditing(true)}><Pencil />{t("common.edit")}</Button>
+            <Button size="icon" variant="ghost" aria-label={t("session.delete")} onPress={() => setConfirmDelete(true)}><Trash2 /></Button>
           </>
-        )}
-      />
+        )} />
 
-      <P className="-mt-4 mb-6 text-sm tabular-nums text-muted-foreground">{formatDate(session.date, lang, "long")}</P>
+      <Text style={styles.numericSmallMuted}>{formatDate(session.date, lang, "long")}</Text>
 
-      {editing ? (
-        <Form onSubmit={save} className="max-w-[820px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
-          <Div className="mb-6 grid gap-1.5 sm:max-w-xs">
-            <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
-            <Input type="date" required aria-label={t("common.date")} value={date} onChange={(e) => setDate(e.target.value)} />
-          </Div>
+      {editing ? (<View style={[styles.card, wide && styles.paddedWide]}>
+          <View style={[styles.stack, wide && styles.columnWide]}>
+            <Label textStyle={styles.xsMediumForeground}>{t("common.date")}</Label>
+            <DateField aria-label={t("common.date")} value={date} onChange={setDate} />
+          </View>
           <MarksEditor marks={marks} onChange={setMarks} sections={sections} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} />
-          <Div className="mt-6 space-y-2 border-t border-border pt-6">
-            <Label className="text-xs font-medium text-foreground">{t("session.notes")}</Label>
-            <Textarea rows={3} maxLength={2000} aria-label={t("session.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("session.notesPlaceholder")} />
-          </Div>
-          <FormErrors errors={errors} className="mt-6" />
+          <View style={styles.ruledStack}>
+            <Label textStyle={styles.xsMediumForeground}>{t("session.notes")}</Label>
+            <Textarea maxLength={2000} aria-label={t("session.notes")} value={notes} placeholder={t("session.notesPlaceholder")} onChangeText={setNotes} />
+          </View>
+          <FormErrors errors={errors} style={styles.spaced} />
           <FloatingActions>
-            <Button type="button" variant="ghost" onClick={() => { setEditing(false); setMarks(session.marks); setNotes(session.notes ?? ""); setDate(session.date); }}>{t("common.cancel")}</Button>
-            <Button type="submit" disabled={errors.length > 0}>{t("common.save")}</Button>
+            <Button variant="ghost" onPress={() => { setEditing(false); setMarks(session.marks); setNotes(session.notes ?? ""); setDate(session.date); }}>{t("common.cancel")}</Button>
+            <Button disabled={errors.length > 0} onPress={() => void save()}>{t("common.save")}</Button>
           </FloatingActions>
-        </Form>
-      ) : (
-        <Div className="grid gap-8 min-[901px]:grid-cols-[minmax(0,1fr)_260px] min-[1151px]:grid-cols-[minmax(0,1fr)_340px]">
-          <Div className="min-w-0 space-y-10">
+        </View>) : (<Grid style={big && styles.stack2} columns={big ? [{ fr: 1 }, huge ? 340 : 260] : 1} gap={32}>
+          <View style={styles.stack3}>
             {task && <BpmSuggestion task={task} sourceSession={session} />}
-            <Section>
+            <View>
               <SectionHeader title={t("sessionPage.measures")} />
-              <Ul className="divide-y divide-border border-t border-border">
+              <Rows style={styles.ruled} role="list">
                 {session.marks.map((m) => (
-                  <Li key={m.segmentId ?? "whole"} className="space-y-1 py-3">
-                    {m.segmentId !== undefined && <Div className="text-sm font-medium">{sections.find((s) => s.id === m.segmentId)?.label}</Div>}
-                    <Div className="flex flex-wrap gap-x-4 text-sm tabular-nums">
-                      {m.bpm ? <Span>{tempoLabel(m.noteVal, m.bpm)}</Span> : null}
-                      {m.assisted && <Span className="font-medium">{t("methods.assisted")}</Span>}
-                      {m.targetBpm !== undefined && <Span className="text-muted-foreground">{t("library.targetTempo")}: {tempoLabel(m.targetNoteVal, m.targetBpm)}</Span>}
+                  <View key={m.segmentId ?? "whole"} style={styles.stack4} role="listitem">
+                    {m.segmentId !== undefined && <Text style={styles.smallMedium}>{sections.find((s) => s.id === m.segmentId)?.label}</Text>}
+                    <View style={styles.rowWrap}>
+                      {m.bpm ? <Text style={styles.numericSmall}>{tempoLabel(m.noteVal, m.bpm)}</Text> : null}
+                      {m.assisted && <Text style={styles.numericSmallMedium}>{t("methods.assisted")}</Text>}
+                      {m.targetBpm !== undefined && <Text style={styles.numericSmallMuted2}>{t("library.targetTempo")}: {tempoLabel(m.targetNoteVal, m.targetBpm)}</Text>}
                       {RATING_KEYS.map((key) => m[key] === undefined ? null : (
-                        <Span key={key}>{key === "confidence" ? `${t("session.confidenceLabel")} ${confidenceLabel(m[key]!)}` : `${t(`rating.${key}`)} ${m[key]}`}</Span>
+                        <Text key={key} style={styles.numericSmall}>{key === "confidence" ? `${t("session.confidenceLabel")} ${confidenceLabel(m[key]!)}` : `${t(`rating.${key}`)} ${m[key]}`}</Text>
                       ))}
-                    </Div>
-                    {!!m.methods?.length && <P className="text-xs text-muted-foreground">{t("methods.used", { names: m.methods.join(", ") })}</P>}
-                    {!!m.repetitions?.length && <Ul aria-label={t("reps.title")} className="divide-y divide-border">
-                      {m.repetitions.map(row => <Li key={row.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                        <Div className="min-w-0 wrap-anywhere">
-                          <P>{row.fragment || t("reps.whole")}</P>
-                          <P className="text-xs text-muted-foreground">
+                    </View>
+                    {!!m.methods?.length && <Text style={styles.xsMuted}>{t("methods.used", { names: m.methods.join(", ") })}</Text>}
+                    {!!m.repetitions?.length && <Rows aria-label={t("reps.title")} role="list">
+                      {m.repetitions.map(row => <View key={row.id} style={styles.rowBetween} role="listitem">
+                        <View style={styles.box}>
+                          <Text style={styles.small}>{row.fragment || t("reps.whole")}</Text>
+                          <Text style={styles.xsMuted2}>
                             {[...row.modifiers, row.bpm === undefined ? undefined : tempoLabel(row.noteVal ?? m.noteVal, row.bpm)].filter(Boolean).join(" · ")}
-                          </P>
-                        </Div>
-                        <Span className="shrink-0 font-numeric tabular-nums" aria-label={`${row.count} ${t("reps.count")}${row.targetCount === undefined ? "" : ` · ${t("reps.goal", { n: row.targetCount })}`}`}>
+                          </Text>
+                        </View>
+                        <Text style={styles.numericSmall2} aria-label={`${row.count} ${t("reps.count")}${row.targetCount === undefined ? "" : ` · ${t("reps.goal", { n: row.targetCount })}`}`}>
                           {row.count}{row.targetCount === undefined ? "" : ` / ${row.targetCount}`}
-                        </Span>
-                      </Li>)}
-                    </Ul>}
-                    {(!!m.layers.length || !!m.techniques.length) && (
-                      <Div className="text-xs text-muted-foreground">
+                        </Text>
+                      </View>)}
+                    </Rows>}
+                    {(!!m.layers.length || !!m.techniques.length) && (<Text style={styles.xsMuted}>
                         {[...m.layers.map(layerLabel), ...m.techniques.flatMap((tid) => techName(tid) ?? [])].join(" · ")}
-                      </Div>
-                    )}
-                  </Li>
+                      </Text>)}
+                  </View>
                 ))}
-              </Ul>
-              {!!session.notStudied?.length && (
-                <P className="mt-3 text-sm text-muted-foreground">{t("rating.notStudied")}: {session.notStudied.map((id) => sections.find((s) => s.id === id)?.label ?? "—").join(", ")}</P>
-              )}
-            </Section>
+              </Rows>
+              {!!session.notStudied?.length && (<Text style={styles.smallMuted}>{t("rating.notStudied")}: {session.notStudied.map((id) => sections.find((s) => s.id === id)?.label ?? "—").join(", ")}</Text>)}
+            </View>
 
-            {session.notes && (
-              <Section>
+            {session.notes && (<View>
                 <SectionHeader title={t("session.notes")} />
-                <P className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session.notes}</P>
-              </Section>
-            )}
+                <Text style={styles.small2}>{session.notes}</Text>
+              </View>)}
 
             {(["improved", "nextFocus"] as const).map((key) => session[key] && (
-              <Section key={key}>
+              <View key={key}>
                 <SectionHeader title={t(`reflection.${key}`)} />
-                <P className="whitespace-pre-wrap border-t border-border pt-4 text-sm">{session[key]}</P>
-              </Section>
+                <Text style={styles.small2}>{session[key]}</Text>
+              </View>
             ))}
 
-            <Section>
+            <View>
               <SectionHeader title={t("audio.title")} />
               <Recorder sections={sections} onClip={async (clip) => {
                 try { await applicationCommands.recordings.add({ ...clip, sessionId: session.id, date: session.date, createdAt: Date.now() }); }
                 catch { await applicationCommands.audio.discard([clip.uid]); toast.error(t("errors.couldNotSave")); }
               }} />
-              {recordings.length > 0 && <Div className="mt-4"><ClipList recordings={recordings} sections={sections} /></Div>}
-            </Section>
-            {others.length > 0 && (
-              <Section>
+              {recordings.length > 0 && <View style={styles.spaced2}><ClipList recordings={recordings} sections={sections} /></View>}
+            </View>
+            {others.length > 0 && (<View>
                 <SectionHeader title={t("audio.other")} />
                 <ClipList recordings={others} sections={sections} />
-              </Section>
-            )}
-          </Div>
+              </View>)}
+          </View>
 
-          <Aside className="min-w-0">
-            <H2 className="mb-2 font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("sessionPage.context")}</H2>
-            {itemTitle && <P className="text-sm text-muted-foreground">{session.itemId && item && !item.deletedAt ? <Link to={`/library/item/${session.itemId}`} className="hover:underline underline-offset-4">{itemTitle}</Link> : itemTitle}{itemComposer ? ` · ${itemComposer}` : ""}</P>}
-            {!!segLabels.length && <P className="mt-2 text-sm italic text-muted-foreground">{segLabels.length > 1 ? t("session.segmentTitle_plural") : t("session.segmentTitle")}: {segLabels.join(", ")}</P>}
-            {snap?.collectionName && <P className="text-sm italic text-muted-foreground">{t("session.collectionLabel")}: {snap.collectionName}</P>}
-            {snap && <P className="mt-3 text-xs text-muted-foreground">{snap.subjectName}</P>}
-            {latest && <Div className="mt-8"><UpdateNextTaskPanel session={session} /></Div>}
-          </Aside>
-        </Div>
-      )}
+          <View>
+            <Text style={styles.xsMediumMutedCaps} role="heading" aria-level={2}>{t("sessionPage.context")}</Text>
+            {itemTitle && <Text style={styles.smallMuted2}>{session.itemId && item && !item.deletedAt ? <TextLink to={`/library/item/${session.itemId}`}>{itemTitle}</TextLink> : itemTitle}{itemComposer ? ` · ${itemComposer}` : ""}</Text>}
+            {!!segLabels.length && <Text style={styles.smallMuted3}>{segLabels.length > 1 ? t("session.segmentTitle_plural") : t("session.segmentTitle")}: {segLabels.join(", ")}</Text>}
+            {snap?.collectionName && <Text style={styles.smallMuted4}>{t("session.collectionLabel")}: {snap.collectionName}</Text>}
+            {snap && <Text style={styles.xsMuted3}>{snap.subjectName}</Text>}
+            {latest && <View style={styles.spaced3}><UpdateNextTaskPanel session={session} /></View>}
+          </View>
+        </Grid>)}
 
       <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title={t("session.delete")}
         description={`${t("dialog.deleteSessionDesc")}${recordings.length ? ` ${t("audio.deleteSessionClips", { count: recordings.length })}` : ""}`} onConfirm={remove} />
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  padded: { paddingBottom: 96 },
+  row: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  numericSmallMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.sm, marginTop: -16, marginBottom: 24 },
+  card: { maxWidth: 820, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
+  paddedWide: { padding: 24 },
+  stack: { marginBottom: 24, gap: 6 },
+  columnWide: { maxWidth: 320 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  ruledStack: { marginTop: 24, borderTopWidth: 1, borderColor: colors.border, paddingTop: 24, gap: 8 },
+  spaced: { marginTop: 24 },
+  stack2: { gap: 32 },
+  stack3: { gap: 40 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  stack4: { paddingVertical: 12, gap: 4 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", columnGap: 16 },
+  numericSmall: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm, flexShrink: 1 },
+  numericSmallMedium: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm, fontWeight: "500", flexShrink: 1 },
+  numericSmallMuted2: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm, color: colors.mutedForeground, flexShrink: 1 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  rowBetween: { alignItems: "flex-start", justifyContent: "space-between", paddingVertical: 8, flexDirection: "row", gap: 12 },
+  box: { flexShrink: 1 },
+  small: { ...sizes.sm },
+  xsMuted2: { ...sizes.xs, color: colors.mutedForeground },
+  numericSmall2: { ...sizes.sm, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, marginTop: 12 },
+  small2: { ...sizes.sm, borderTopWidth: 1, borderColor: colors.border, paddingTop: 16 },
+  spaced2: { marginTop: 16 },
+  xsMediumMutedCaps: { fontFamily: fonts.sans, fontWeight: "500", textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, marginBottom: 8 },
+  smallMuted2: { color: colors.mutedForeground, ...sizes.sm },
+  smallMuted3: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.sm, marginTop: 8 },
+  smallMuted4: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.sm },
+  xsMuted3: { color: colors.mutedForeground, ...sizes.xs, marginTop: 12 },
+  spaced3: { marginTop: 32 },
+});

@@ -1,9 +1,10 @@
-/** The subset of `sonner` the app uses; only the topmost `<Toaster>` (app or open modal) draws. */
+/** Short messages above the navigation, with an optional action; only the topmost `<Toaster>` (app or open modal) draws. */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, fonts, radius, shadows, sizes } from "./theme";
 
-type Options = { description?: string; duration?: number; id?: string | number; action?: { label: string; onClick: () => void } };
+type Options = { description?: string; duration?: number; id?: string | number; action?: { label: string; onPress: () => void } };
 type Item = Options & { id: string | number; message: string; kind: "plain" | "success" | "error" };
 
 let items: Item[] = [];
@@ -48,16 +49,16 @@ export function Toaster() {
   }, [self]);
   if (top !== self || !state.length) return null;
   return (
-    <View pointerEvents="box-none" className="absolute inset-x-4 gap-2" style={{ bottom: insets.bottom + 88 }}>
+    <View pointerEvents="box-none" style={[styles.host, { bottom: insets.bottom + 88 }]}>
       {state.map((item) => (
-        <View key={item.id} role="status" aria-live="polite" className="flex-row items-center gap-3 rounded-lg border border-border bg-background p-4 shadow-raised">
-          <Pressable className="flex-1 gap-0.5" onPress={() => dismiss(item.id)}>
-            <Text className="font-control text-[0.8125rem] font-medium text-foreground">{item.message}</Text>
-            {!!item.description && <Text className="font-control text-[0.8125rem] text-muted-foreground">{item.description}</Text>}
+        <View key={item.id} role="status" aria-live="polite" style={styles.toast}>
+          <Pressable style={styles.body} onPress={() => dismiss(item.id)}>
+            <Text style={styles.message}>{item.message}</Text>
+            {!!item.description && <Text style={styles.description}>{item.description}</Text>}
           </Pressable>
           {item.action && (
-            <Pressable role="button" className="h-11 items-center justify-center rounded-full bg-primary px-4" onPress={() => { item.action!.onClick(); dismiss(item.id); }}>
-              <Text className="font-control text-xs font-medium text-primary-foreground">{item.action.label}</Text>
+            <Pressable role="button" style={styles.action} onPress={() => { item.action!.onPress(); dismiss(item.id); }}>
+              <Text style={styles.actionText}>{item.action.label}</Text>
             </Pressable>
           )}
         </View>
@@ -65,3 +66,13 @@ export function Toaster() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  host: { position: "absolute", left: 16, right: 16, gap: 8, zIndex: 1 },
+  toast: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, padding: 16, boxShadow: shadows.raised },
+  body: { flex: 1, gap: 2 },
+  message: { fontFamily: fonts.control, fontSize: 13, lineHeight: 19.5, fontWeight: "500", color: colors.foreground },
+  description: { fontFamily: fonts.control, fontSize: 13, lineHeight: 19.5, color: colors.mutedForeground },
+  action: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.primary, paddingHorizontal: 16 },
+  actionText: { fontFamily: fonts.control, ...sizes.xs, fontWeight: "500", color: colors.primaryForeground },
+});

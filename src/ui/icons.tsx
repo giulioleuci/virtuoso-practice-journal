@@ -1,117 +1,120 @@
-/** lucide icons that, as on the web, take their size from `h-*`/`w-*` and their colour from the surrounding text. */
-import { useContext, type ComponentType } from "react";
-import { useResolveClassNames } from "uniwind";
-import * as lucide from "lucide-react-native";
-import { cn, has, native, split } from "./cls";
+/** The app's icons: Material Symbols, plus a metronome, drawn as text from the font built by `scripts/build-icons.py`. */
+import { useContext } from "react";
+import { StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
+import { TextStyleCtx } from "./elements";
 import { Tween, turn } from "./motion";
-import { IconSizeCtx, TextCtx, useClasses } from "./context";
+import { colors } from "./theme";
 
 export interface IconProps {
-  className?: string;
+  /** Defaults to the size and colour set by the button around it. */
   size?: number;
   color?: string;
-  strokeWidth?: number;
+  filled?: boolean;
+  spin?: boolean;
+  style?: StyleProp<TextStyle>;
   "aria-label"?: string;
-  "aria-hidden"?: boolean | "true";
-  role?: string;
-  [key: `data-${string}`]: unknown;
 }
-export type LucideIcon = ComponentType<IconProps>;
+export type IconType = (props: IconProps) => React.JSX.Element;
 
-function wrap(Icon: ComponentType<any>): LucideIcon {
-  return function WrappedIcon({ className, size, color, strokeWidth, ...props }: IconProps) {
-    const fallback = useContext(IconSizeCtx);
-    const inherited = useContext(TextCtx);
-    const [box, text] = split(useClasses(className));
-    const style = useResolveClassNames(native(cn("text-foreground", inherited, text, box.replace(/fill-\S+|animate-\S+/g, "")))) as Record<string, any>;
-    if (has(box, /^(hidden|sr-only)$/)) return null;
-    const { color: textColor, width, height, fontSize: _fontSize, lineHeight: _lineHeight, fontFamily: _family, fontWeight: _weight, ...rest } = style;
-    const tint = color ?? textColor;
-    const icon = <Icon size={size ?? width ?? height ?? fallback} color={tint} fill={has(box, /^fill-current$/) ? tint : "none"} strokeWidth={strokeWidth} style={rest} {...props} />;
-    return has(box, /^animate-spin$/) ? <Tween ms={1000} loop style={(p) => ({ transform: turn(p) })}>{icon}</Tween> : icon;
-  };
-}
-export const AlertCircle = wrap(lucide.AlertCircle);
-export const ArrowDown = wrap(lucide.ArrowDown);
-export const ArrowRight = wrap(lucide.ArrowRight);
-export const ArrowRightCircle = wrap(lucide.ArrowRightCircle);
-export const ArrowUp = wrap(lucide.ArrowUp);
-export const ArrowUpDown = wrap(lucide.ArrowUpDown);
-export const AudioLines = wrap(lucide.AudioLines);
-export const BarChart3 = wrap(lucide.BarChart3);
-export const Bookmark = wrap(lucide.Bookmark);
-export const BookmarkCheck = wrap(lucide.BookmarkCheck);
-export const BookMarked = wrap(lucide.BookMarked);
-export const BookOpen = wrap(lucide.BookOpen);
-export const BookPlus = wrap(lucide.BookPlus);
-export const CalendarClock = wrap(lucide.CalendarClock);
-export const CalendarDays = wrap(lucide.CalendarDays);
-export const CalendarOff = wrap(lucide.CalendarOff);
-export const Check = wrap(lucide.Check);
-export const CheckCircle2 = wrap(lucide.CheckCircle2);
-export const CheckSquare = wrap(lucide.CheckSquare);
-export const ChevronDown = wrap(lucide.ChevronDown);
-export const ChevronLeft = wrap(lucide.ChevronLeft);
-export const ChevronRight = wrap(lucide.ChevronRight);
-export const ChevronUp = wrap(lucide.ChevronUp);
-export const CircleDashed = wrap(lucide.CircleDashed);
-export const CircleDotDashed = wrap(lucide.CircleDotDashed);
-export const CircleSlash = wrap(lucide.CircleSlash);
-export const ClipboardList = wrap(lucide.ClipboardList);
-export const Compass = wrap(lucide.Compass);
-export const Copy = wrap(lucide.Copy);
-export const Delete = wrap(lucide.Delete);
-export const Download = wrap(lucide.Download);
-export const EyeOff = wrap(lucide.EyeOff);
-export const FileDown = wrap(lucide.FileDown);
-export const FileSpreadsheet = wrap(lucide.FileSpreadsheet);
-export const FileText = wrap(lucide.FileText);
-export const Flag = wrap(lucide.Flag);
-export const FolderOpen = wrap(lucide.FolderOpen);
-export const GraduationCap = wrap(lucide.GraduationCap);
-export const Heart = wrap(lucide.Heart);
-export const History = wrap(lucide.History);
-export const Info = wrap(lucide.Info);
-export const Layers = wrap(lucide.Layers);
-export const LineChart = wrap(lucide.LineChart);
-export const Link2 = wrap(lucide.Link2);
-export const ListChecks = wrap(lucide.ListChecks);
-export const ListMusic = wrap(lucide.ListMusic);
-export const ListPlus = wrap(lucide.ListPlus);
-export const Loader2 = wrap(lucide.Loader2);
-export const MessageCircleQuestion = wrap(lucide.MessageCircleQuestion);
-export const MessageSquareQuote = wrap(lucide.MessageSquareQuote);
-export const Mic = wrap(lucide.Mic);
-export const MicOff = wrap(lucide.MicOff);
-export const Minus = wrap(lucide.Minus);
-export const MoreHorizontal = wrap(lucide.MoreHorizontal);
-export const MoreVertical = wrap(lucide.MoreVertical);
-export const Music2 = wrap(lucide.Music2);
-export const NotebookPen = wrap(lucide.NotebookPen);
-export const NotebookText = wrap(lucide.NotebookText);
-export const Pause = wrap(lucide.Pause);
-export const Pencil = wrap(lucide.Pencil);
-export const Piano = wrap(lucide.Piano);
-export const Play = wrap(lucide.Play);
-export const Plus = wrap(lucide.Plus);
-export const Printer = wrap(lucide.Printer);
-export const RefreshCw = wrap(lucide.RefreshCw);
-export const RotateCcw = wrap(lucide.RotateCcw);
-export const Search = wrap(lucide.Search);
-export const SearchX = wrap(lucide.SearchX);
-export const Settings = wrap(lucide.Settings);
-export const Shapes = wrap(lucide.Shapes);
-export const SlidersHorizontal = wrap(lucide.SlidersHorizontal);
-export const Square = wrap(lucide.Square);
-export const Star = wrap(lucide.Star);
-export const Target = wrap(lucide.Target);
-export const TimerOff = wrap(lucide.TimerOff);
-export const Trash2 = wrap(lucide.Trash2);
-export const TrendingUp = wrap(lucide.TrendingUp);
-export const Unlink = wrap(lucide.Unlink);
-export const Upload = wrap(lucide.Upload);
-export const Volume2 = wrap(lucide.Volume2);
-export const VolumeX = wrap(lucide.VolumeX);
-export const X = wrap(lucide.X);
+const icon = (code: number): IconType => function Icon({ size, color, filled, spin, style, "aria-label": label }) {
+  const around = useContext(TextStyleCtx);
+  const side = size ?? around.iconSize ?? 24;
+  const tint = color ?? StyleSheet.flatten(around.style)?.color ?? colors.foreground;
+  const glyph = (
+    <Text allowFontScaling={false} role={label ? "img" : undefined} aria-label={label} aria-hidden={!label}
+      style={[styles.icon, { width: side, height: side, fontSize: side, lineHeight: side, color: tint }, filled && styles.filled, style]}>
+      {String.fromCharCode(code)}
+    </Text>
+  );
+  return spin ? <Tween ms={1000} loop style={(p) => ({ transform: turn(p) })}>{glyph}</Tween> : glyph;
+};
 
-export const createLucideIcon = (name: string, node: Parameters<typeof lucide.createLucideIcon>[1]): LucideIcon => wrap(lucide.createLucideIcon(name, node));
+const styles = StyleSheet.create({
+  icon: { fontFamily: "Icons", fontWeight: "400", includeFontPadding: false, flexShrink: 0 },
+  filled: { fontWeight: "700" },
+});
+
+export const Metronome = icon(0xf8f0);
+export const AlertCircle = icon(0xe000); // error
+export const ArrowDown = icon(0xe5db); // arrow_downward
+export const ArrowRight = icon(0xe5c8); // arrow_forward
+export const ArrowRightCircle = icon(0xeaaa); // arrow_circle_right
+export const ArrowUp = icon(0xe5d8); // arrow_upward
+export const ArrowUpDown = icon(0xe0c3); // swap_vert
+export const AudioLines = icon(0xe1b8); // graphic_eq
+export const BarChart3 = icon(0xe26b); // bar_chart
+export const Bookmark = icon(0xe866); // bookmark
+export const BookmarkCheck = icon(0xf457); // bookmark_check
+export const BookMarked = icon(0xf53e); // book_2
+export const BookOpen = icon(0xea19); // menu_book
+export const BookPlus = icon(0xea20); // post_add
+export const CalendarClock = icon(0xf540); // calendar_clock
+export const CalendarDays = icon(0xebcc); // calendar_month
+export const CalendarOff = icon(0xe615); // event_busy
+export const Check = icon(0xe5ca); // check
+export const CheckCircle2 = icon(0xe86c); // check_circle
+export const CheckSquare = icon(0xe834); // check_box
+export const ChevronDown = icon(0xe313); // keyboard_arrow_down
+export const ChevronLeft = icon(0xe408); // chevron_left
+export const ChevronRight = icon(0xe409); // chevron_right
+export const ChevronUp = icon(0xe316); // keyboard_arrow_up
+export const CircleDashed = icon(0xef4a); // circle
+export const CircleDotDashed = icon(0xe39e); // adjust
+export const CircleSlash = icon(0xe033); // block
+export const ClipboardList = icon(0xe85d); // assignment
+export const Clock = icon(0xe192); // schedule
+export const Compass = icon(0xe87a); // explore
+export const Copy = icon(0xe14d); // content_copy
+export const Delete = icon(0xe14a); // backspace
+export const Download = icon(0xe171); // download
+export const EyeOff = icon(0xe8f5); // visibility_off
+export const FileDown = icon(0xf17f); // file_save
+export const FileSpreadsheet = icon(0xe6cf); // csv
+export const FileText = icon(0xe873); // description
+export const Flag = icon(0xe153); // flag
+export const FolderOpen = icon(0xe2c8); // folder_open
+export const GraduationCap = icon(0xe80c); // school
+export const Heart = icon(0xe87d); // favorite
+export const History = icon(0xe28e); // history
+export const Info = icon(0xe88e); // info
+export const Layers = icon(0xe53b); // layers
+export const LineChart = icon(0xe6e1); // show_chart
+export const Link2 = icon(0xe157); // link
+export const ListChecks = icon(0xe6b1); // checklist
+export const ListMusic = icon(0xe03d); // queue_music
+export const ListPlus = icon(0xe03b); // playlist_add
+export const Loader2 = icon(0xe9d0); // progress_activity
+export const MessageCircleQuestion = icon(0xe94c); // contact_support
+export const MessageSquareQuote = icon(0xf18b); // mark_chat_read
+export const Mic = icon(0xe029); // mic
+export const MicOff = icon(0xe02b); // mic_off
+export const Minus = icon(0xe15b); // remove
+export const MoreHorizontal = icon(0xe5d3); // more_horiz
+export const MoreVertical = icon(0xe5d4); // more_vert
+export const Music2 = icon(0xe3a1); // music_note
+export const NotebookPen = icon(0xe745); // edit_note
+export const NotebookText = icon(0xef42); // article
+export const Pause = icon(0xe034); // pause
+export const Pencil = icon(0xe150); // edit
+export const Piano = icon(0xe521); // piano
+export const Play = icon(0xe037); // play_arrow
+export const Plus = icon(0xe145); // add
+export const Printer = icon(0xe555); // print
+export const RefreshCw = icon(0xe5d5); // refresh
+export const RotateCcw = icon(0xe042); // replay
+export const Search = icon(0xe8b6); // search
+export const SearchX = icon(0xea76); // search_off
+export const Settings = icon(0xe8b8); // settings
+export const Shapes = icon(0xe574); // category
+export const SlidersHorizontal = icon(0xe429); // tune
+export const Square = icon(0xe047); // stop
+export const Star = icon(0xe838); // star
+export const Target = icon(0xe719); // target
+export const TimerOff = icon(0xe426); // timer_off
+export const Trash2 = icon(0xe872); // delete
+export const TrendingUp = icon(0xe8e5); // trending_up
+export const Unlink = icon(0xe16f); // link_off
+export const Upload = icon(0xe2c6); // upload
+export const Volume2 = icon(0xe050); // volume_up
+export const VolumeX = icon(0xe04f); // volume_off
+export const X = icon(0xe14c); // close

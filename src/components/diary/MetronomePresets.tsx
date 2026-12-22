@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { MoreVertical } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,8 @@ import { profileService } from "@/lib/services";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { useOnChange } from "@/hooks/useOnChange";
-import { Div, Form, P, Ul, Li, Button as HtmlButton, Span } from "@/ui/html";
+import { Grid, Press, Rows, Text } from "@/ui/elements";
+import { colors, fonts, sizes } from "@/ui/theme";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; current: Omit<MetronomePreset, "id" | "name">; onLoad: (preset: MetronomePreset) => void };
 
@@ -46,43 +48,46 @@ export function PresetsSheet({ open, onOpenChange, current, onLoad }: Props) {
   const exportFile = () => applicationCommands.presets.export(presets);
 
   return (
-    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={t("metronome.presets")} footer={
-      <Div className="grid w-full gap-3">
-        <Form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save([...presets, { ...current, id: crypto.randomUUID(), name: name.trim() }]); }}>
-          <Input aria-label={t("presets.name")} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className="min-h-11" />
-          <Button type="submit" className="min-h-11 shrink-0">{t("presets.save")}</Button>
-        </Form>
-        <Div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => void importFile()}>{t("presets.import")}</Button>
-          <Button type="button" variant="outline" className="min-h-11" disabled={!presets.length} onClick={() => void exportFile()}>{t("presets.export")}</Button>
-        </Div>
-      </Div>
-    }>
-      {presets.length === 0 && <P className="text-sm text-muted-foreground">{t("presets.empty")}</P>}
-      <Ul className="divide-y divide-border">
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={t("metronome.presets")} footer={<View style={styles.stack}>
+        <View style={styles.row}>
+          <Input aria-label={t("presets.name")} value={name} maxLength={60} onChangeText={setName} onSubmit={() => { if (name.trim()) void save([...presets, { ...current, id: crypto.randomUUID(), name: name.trim() }]); }} />
+          <Button onPress={() => { if (name.trim()) void save([...presets, { ...current, id: crypto.randomUUID(), name: name.trim() }]); }}>{t("presets.save")}</Button>
+        </View>
+        <Grid columns={2} gap={8}>
+          <Button variant="outline" onPress={() => void importFile()}>{t("presets.import")}</Button>
+          <Button variant="outline" disabled={!presets.length} onPress={() => void exportFile()}>{t("presets.export")}</Button>
+        </Grid>
+      </View>}>
+      {presets.length === 0 && <Text style={styles.smallMuted}>{t("presets.empty")}</Text>}
+      <Rows role="list">
         {presets.map((p) => (
-          <Li key={p.id} className="flex items-center gap-1">
-            {renaming?.id === p.id ? (
-              <Input autoFocus aria-label={t("presets.rename")} value={renaming.value} maxLength={60} className="min-h-11"
-                onChange={(e) => setRenaming({ id: p.id, value: e.target.value })} onBlur={() => setRenaming(undefined)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) rename(); if (e.key === "Escape") setRenaming(undefined); }} />
-            ) : (
-              <HtmlButton type="button" className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center text-left" onClick={() => { onLoad(p); onOpenChange(false); }}>
-                <Span className="max-w-full truncate text-sm font-medium">{p.name}</Span>
-                <Span className="font-numeric text-xs tabular-nums text-muted-foreground">{p.bpm} · {p.beatsPerBar} · {meterLabel(p.meter, t, true)}</Span>
-              </HtmlButton>
-            )}
+          <View key={p.id} style={styles.row2} role="listitem">
+            {renaming?.id === p.id ? (<Input autoFocus aria-label={t("presets.rename")} value={renaming.value} maxLength={60} onSubmit={rename} onBlur={() => setRenaming(undefined)} onChangeText={(next) => setRenaming({ id: p.id, value: next })} />) : (<Press style={styles.grow} onPress={() => { onLoad(p); onOpenChange(false); }} textStyle={styles.text}>
+                <Text style={styles.smallMedium} numberOfLines={1}>{p.name}</Text>
+                <Text style={styles.numericXsMuted}>{p.bpm} · {p.beatsPerBar} · {meterLabel(p.meter, t, true)}</Text>
+              </Press>)}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={`${t("common.more")}: ${p.name}`}><MoreVertical /></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger><Button size="icon" variant="ghost" aria-label={`${t("common.more")}: ${p.name}`}><MoreVertical /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setRenaming({ id: p.id, value: p.name })}>{t("presets.rename")}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void duplicate(p)}>{t("presets.duplicate")}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void remove(p)}>{t("presets.delete")}</DropdownMenuItem>
+                <DropdownMenuItem onPress={() => setRenaming({ id: p.id, value: p.name })}>{t("presets.rename")}</DropdownMenuItem>
+                <DropdownMenuItem onPress={() => void duplicate(p)}>{t("presets.duplicate")}</DropdownMenuItem>
+                <DropdownMenuItem onPress={() => void remove(p)}>{t("presets.delete")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </Li>
+          </View>
         ))}
-      </Ul>
+      </Rows>
     </ResponsiveSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { width: "100%", gap: 12 },
+  row: { flexDirection: "row", gap: 8 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  row2: { alignItems: "center", flexDirection: "row", gap: 4 },
+  grow: { minHeight: 48, flex: 1, alignItems: "flex-start", justifyContent: "center" },
+  text: { textAlign: "left" },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs },
+});

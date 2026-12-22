@@ -34,6 +34,7 @@ export default {
           faces("AtkinsonUI", "atkinsonui", [400, 500, 600, 700]),
           faces("Cormorant", "cormorant", [400, 500, 600], [{ path: "./assets/fonts/cormorant_400_italic.ttf", weight: 400, style: "italic" }]),
           faces("Manrope", "manrope", [400, 600]),
+          faces("Icons", "icons", [400, 700]),
         ],
       },
     }],

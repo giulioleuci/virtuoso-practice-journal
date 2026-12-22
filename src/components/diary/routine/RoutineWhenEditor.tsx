@@ -1,13 +1,14 @@
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { Copy } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { MonthPreview } from "@/components/schedule/MonthPreview";
 import { NumberStepper } from "@/components/schedule/NumberStepper";
 import { WeekdayPicker } from "@/components/schedule/WeekdayPicker";
 import { addDays, dayKey, parseDayKey } from "@/lib/date";
-import { cn } from "@/lib/utils";
 import { DAYS, MAX_PER_CELL, WEEKDAYS, type RoutineDraft } from "./useRoutineDraft";
-import { Div, P, Span, Ul, Li, Section, H3, Button as HtmlButton } from "@/ui/html";
+import { Grid, Press, Text } from "@/ui/elements";
+import { colors, fonts, sizes, shared } from "@/ui/theme";
 
 /** Sheet content: the study days, how many of each group per day, and the days that result. */
 export function RoutineWhenEditor({ d }: { d: RoutineDraft }) {
@@ -21,62 +22,80 @@ export function RoutineWhenEditor({ d }: { d: RoutineDraft }) {
   return (
     <>
       <WeekdayPicker label={t("routine.studyDays")} days={activeDays} onToggle={d.setDayOn} />
-      <Div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => DAYS.forEach((day) => d.setDayOn(day, WEEKDAYS.includes(day)))}>{t("quick.repeat.weekdays")}</Button>
-      </Div>
-      <P className="text-xs text-muted-foreground">{t("routine.dayHint")}</P>
+      <View style={styles.rowWrap}>
+        <Button size="sm" variant="outline" onPress={() => DAYS.forEach((day) => d.setDayOn(day, WEEKDAYS.includes(day)))}>{t("quick.repeat.weekdays")}</Button>
+      </View>
+      <Text style={styles.xsMuted}>{t("routine.dayHint")}</Text>
 
-      {perDay !== undefined ? (
-        <Div className="flex flex-wrap items-center gap-3">
-          <Span className="text-sm font-medium">{t("routine.perDay")}</Span>
+      {perDay !== undefined ? (<View style={styles.rowWrap2}>
+          <Text style={styles.smallMedium}>{t("routine.perDay")}</Text>
           <NumberStepper value={perDay} min={1} max={MAX_PER_CELL} label={t("routine.perDay")} lessLabel={t("routine.lessOne", { group: single!.name })} moreLabel={t("routine.moreOne", { group: single!.name })} onChange={d.setPerDay} />
-        </Div>
-      ) : regular ? (
-        <P className="text-sm tabular-nums">{t("routine.perDayFixed", { n: d.dayTotal(firstDay) })}</P>
-      ) : activeDays.length > 0 && (
-        <Div className="space-y-2">
-          <P className="text-sm text-muted-foreground">{t("routine.irregularWeek")}</P>
-          <Ul className="text-sm tabular-nums">{activeDays.map((day) => <Li key={day}>{d.dayName(day)}: {d.dayTotal(day)}</Li>)}</Ul>
-          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => d.setUniformOpen(true)}>{t("routine.uniformize")}</Button>
-        </Div>
-      )}
+        </View>) : regular ? (<Text style={styles.numericSmall}>{t("routine.perDayFixed", { n: d.dayTotal(firstDay) })}</Text>) : activeDays.length > 0 && (<View style={styles.stack}>
+          <Text style={styles.smallMuted}>{t("routine.irregularWeek")}</Text>
+          <View role="list">{activeDays.map((day) => <Text key={day} style={styles.numericSmall} role="listitem">{d.dayName(day)}: {d.dayTotal(day)}</Text>)}</View>
+          <Button style={shared.start} size="sm" variant="outline" onPress={() => d.setUniformOpen(true)}>{t("routine.uniformize")}</Button>
+        </View>)}
 
-      <Section className="space-y-3 border-t border-border pt-4">
-        <H3 className="font-serif text-xl font-semibold">{t("routine.customizeWeek")}</H3>
-        <Div role="tablist" aria-label={t("routine.dayTabs")} className="grid grid-cols-7 gap-0.5 border-b border-border">
+      <View style={styles.ruledStack}>
+        <Text style={styles.serifDisplaySemibold} role="heading" aria-level={3}>{t("routine.customizeWeek")}</Text>
+        <Grid role="tablist" aria-label={t("routine.dayTabs")} style={styles.bordered} columns={7} gap={2}>
           {DAYS.map((day) => (
-            <HtmlButton key={day} type="button" role="tab" id={`day-tab-${day}`} aria-selected={activeDay === day} aria-controls={`day-panel-${day}`} onClick={() => d.setActiveDay(day)}
-              className={cn("-mb-px grid min-h-12 content-center justify-items-center border-b-2 py-1.5 text-xs", activeDay === day ? "border-primary text-primary" : "border-transparent text-muted-foreground")}>
-              <Span>{d.short(day)}</Span>
-              <Span className="h-4 font-numeric text-xs">{d.dayTotal(day) || ""}</Span>
-            </HtmlButton>
+            <Press key={day} role="tab" id={`day-tab-${day}`} aria-selected={activeDay === day} aria-controls={`day-panel-${day}`} onPress={() => d.setActiveDay(day)}
+              style={[styles.bordered2, activeDay === day ? styles.box : styles.box2]} textStyle={[styles.xs, activeDay === day ? styles.primary : styles.muted]}>
+              <Text>{d.short(day)}</Text>
+              <Text style={styles.numericXs}>{d.dayTotal(day) || ""}</Text>
+            </Press>
           ))}
-        </Div>
-        <Div role="tabpanel" id={`day-panel-${activeDay}`} aria-labelledby={`day-tab-${activeDay}`}>
+        </Grid>
+        <View role="tabpanel" id={`day-panel-${activeDay}`} aria-labelledby={`day-tab-${activeDay}`}>
           {groups.map((g) => (
-            <Div key={g.id} className="flex items-center justify-between gap-3 border-b border-border py-2.5">
-              <Span className="min-w-0 text-sm wrap-anywhere">{g.name}</Span>
+            <View key={g.id} style={styles.borderedRowBetween}>
+              <Text style={styles.small}>{g.name}</Text>
               <NumberStepper value={d.count(activeDay, g.id)} max={MAX_PER_CELL} label={`${g.name} ${d.dayName(activeDay)}`} lessLabel={t("routine.lessOne", { group: g.name })} moreLabel={t("routine.moreOne", { group: g.name })} onChange={(n) => d.setCount(activeDay, g.id, n)} />
-            </Div>
+            </View>
           ))}
-          {d.dayTotal(activeDay) === 0 && <P className="mt-2 text-xs text-muted-foreground">{t("routine.dayRest", { day: d.dayName(activeDay) })}</P>}
-          <Div className="mt-3 flex flex-wrap gap-1.5">
-            <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => d.copyDay(activeDay, WEEKDAYS)}><Copy />{t("routine.copyWeekdays")}</Button>
-            <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => d.copyDay(activeDay, DAYS)}>{t("routine.copyAll")}</Button>
-            <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => d.setDayOn(activeDay, false)}>{t("routine.rest")}</Button>
-          </Div>
-        </Div>
-      </Section>
+          {d.dayTotal(activeDay) === 0 && <Text style={styles.xsMuted2}>{t("routine.dayRest", { day: d.dayName(activeDay) })}</Text>}
+          <View style={styles.rowWrap3}>
+            <Button size="sm" variant="outline" onPress={() => d.copyDay(activeDay, WEEKDAYS)}><Copy />{t("routine.copyWeekdays")}</Button>
+            <Button size="sm" variant="outline" onPress={() => d.copyDay(activeDay, DAYS)}>{t("routine.copyAll")}</Button>
+            <Button size="sm" variant="outline" onPress={() => d.setDayOn(activeDay, false)}>{t("routine.rest")}</Button>
+          </View>
+        </View>
+      </View>
 
-      {d.warnings.length > 0 && (
-        <Ul aria-label={t("routine.warningsTitle")} className="space-y-1 text-xs text-warning">
+      {d.warnings.length > 0 && (<View aria-label={t("routine.warningsTitle")} style={styles.stack2} role="list">
           {d.warnings.filter((w, i) => d.warnings.findIndex((x) => x.groupName === w.groupName) === i).map((w, i) => (
-            <Li key={i}>{w.kind === "dayExceedsPool" ? t("routine.warnDayExceedsPool", { day: d.dayName(w.day ?? 0), group: w.groupName }) : t("routine.warnCapTooLow", { group: w.groupName })}</Li>
+            <Text key={i} style={styles.xsWarning} role="listitem">{w.kind === "dayExceedsPool" ? t("routine.warnDayExceedsPool", { day: d.dayName(w.day ?? 0), group: w.groupName }) : t("routine.warnCapTooLow", { group: w.groupName })}</Text>
           ))}
-        </Ul>
-      )}
+        </View>)}
 
       {activeDays.length > 0 && <MonthPreview dates={dates} anchor={d.startDate} />}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  rowWrap2: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", gap: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  numericSmall: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+  stack: { gap: 8 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  ruledStack: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 16, gap: 12 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl },
+  bordered: { borderBottomWidth: 1, borderColor: colors.border },
+  bordered2: { marginBottom: -1, minHeight: 48, justifyContent: "center", alignItems: "center", borderBottomWidth: 2, paddingVertical: 6, borderColor: colors.border },
+  box: { borderColor: colors.primary },
+  box2: { borderColor: colors.transparent },
+  xs: { ...sizes.xs },
+  primary: { color: colors.primary },
+  muted: { color: colors.mutedForeground },
+  numericXs: { fontFamily: fonts.numeric, ...sizes.xs, height: 16 },
+  borderedRowBetween: { alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 10, flexDirection: "row", gap: 12 },
+  small: { ...sizes.sm, flexShrink: 1 },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs, marginTop: 8 },
+  rowWrap3: { marginTop: 12, flexWrap: "wrap", flexDirection: "row", gap: 6 },
+  stack2: { gap: 4 },
+  xsWarning: { color: colors.warning, ...sizes.xs },
+});

@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { useProfile } from "@/presentation/hooks/useEntities";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { browserLang, translate } from "@/lib/i18n";
@@ -33,21 +34,23 @@ import SessionPage from "./SessionPage";
 import LessonLive from "./LessonLive";
 import Metronome from "./Metronome";
 import Rhythms from "./Rhythms";
-import { Div } from "@/ui/html";
+import { alpha, colors, radius } from "@/ui/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 /** Old public address of the item analysis; now a tab of the item page. */
 const LegacyItemAnalysis = () => <Navigate to={`/library/item/${useParams().id}?tab=analysis`} replace />;
 
 const Index = () => {
   const profile = useProfile();
+  const insets = useSafeAreaInsets();
   // undefined = loading; null = no profile yet
   if (profile === undefined) {
     return (
-      <Div role="status" aria-label={translate(browserLang(), "common.loading")} aria-busy="true" className="flex-1 px-6 pt-safe-offset-10 max-w-3xl w-full mx-auto space-y-4">
-        <Div className="paper-skeleton h-24 w-full" />
-        <Div className="paper-skeleton h-32 w-full" />
-        <Div className="paper-skeleton h-20 w-full" />
-        <Div className="paper-skeleton h-20 w-2/3" />
-      </Div>
+      <View role="status" aria-label={translate(browserLang(), "common.loading")} aria-busy style={[styles.stack, { paddingTop: insets.top + 40 }]}>
+        <View style={styles.panel} />
+        <View style={styles.panel2} />
+        <View style={styles.panel3} />
+        <View style={styles.panel4} />
+      </View>
     );
   }
 
@@ -103,3 +106,11 @@ const Index = () => {
 };
 
 export default Index;
+
+const styles = StyleSheet.create({
+  stack: { flex: 1, paddingHorizontal: 24, maxWidth: 768, width: "100%", gap: 16, alignSelf: "center" },
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 96, width: "100%" },
+  panel2: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 128, width: "100%" },
+  panel3: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 80, width: "100%" },
+  panel4: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 80, width: "66.6667%" },
+});

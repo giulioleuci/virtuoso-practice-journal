@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Link, useNavigate, useParams } from "@/ui/router";
 import { ChevronLeft, Pencil, Trash2 } from "@/ui/icons";
 import { toast } from "@/ui/toast";
@@ -14,10 +15,12 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { PerformanceEventSheet } from "@/components/library/PerformanceEventSheet";
-import { Div, Section, P, Ul, Li, Strong, Small } from "@/ui/html";
+import { Grid, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes, useWide } from "@/ui/theme";
 
 /** One concert, exam or audition: programme readiness per piece, with a link to the sources of each score. */
 export default function EventPage() {
+  const big = useWide(900);
   const { t } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams();
@@ -28,9 +31,9 @@ export default function EventPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (events === undefined || links === undefined || !ready) return <Div className="paper-skeleton h-40 w-full" />;
+  if (events === undefined || links === undefined || !ready) return <View style={styles.panel} />;
   const event = events.find((e) => e.id === eventId);
-  if (!event) return <EmptyState title={t("event.notFound")} cta={{ label: t("event.back"), icon: ChevronLeft, onClick: () => navigate("/library/repertoire?tab=performances") }} />;
+  if (!event) return <EmptyState title={t("event.notFound")} cta={{ label: t("event.back"), icon: ChevronLeft, onPress: () => navigate("/library/repertoire?tab=performances") }} />;
 
   const programme = links.filter((l) => l.eventId === eventId);
   const rows = programme.flatMap((l) => {
@@ -46,47 +49,58 @@ export default function EventPage() {
   };
 
   return (
-    <Div className="pb-24">
-      <Link to="/library/repertoire?tab=performances" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ChevronLeft className="h-4 w-4" />{t("event.back")}
+    <View style={styles.padded}>
+      <Link to="/library/repertoire?tab=performances" style={styles.row} textStyle={styles.smallMediumPrimary}>
+        <ChevronLeft />{t("event.back")}
       </Link>
       <PageHeader
         title={event.name}
 
-        actions={
-          <>
-            <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("event.editProgramme")}</Button>
-            <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={t("common.delete")} onClick={() => setConfirmDelete(true)}><Trash2 /></Button>
-          </>
-        }
-      />
+        actions={<>
+            <Button variant="outline" onPress={() => setEditOpen(true)}><Pencil />{t("event.editProgramme")}</Button>
+            <Button size="icon" variant="ghost" aria-label={t("common.delete")} onPress={() => setConfirmDelete(true)}><Trash2 /></Button>
+          </>} />
 
-      <Section className="mb-10">
+      <View style={styles.spaced}>
         <SectionHeader title={t("event.programme")} />
-        <P className="mb-4 max-w-[560px] text-sm text-muted-foreground">{t("event.programmeHint")}</P>
-        {rows.length === 0 ? (
-          <EmptyState title={t("event.emptyProgramme")} hint={t("event.emptyProgrammeHint")} cta={{ label: t("event.editProgramme"), icon: Pencil, onClick: () => setEditOpen(true) }} />
-        ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+        <Text style={styles.smallMuted}>{t("event.programmeHint")}</Text>
+        {rows.length === 0 ? (<EmptyState title={t("event.emptyProgramme")} hint={t("event.emptyProgrammeHint")} cta={{ label: t("event.editProgramme"), icon: Pencil, onPress: () => setEditOpen(true) }} />) : (<Rows style={styles.ruled} role="list">
             {rows.map(({ item, ev }) => (
-              <Li key={item.id} className="grid gap-x-6 gap-y-2 py-4 wrap-anywhere min-[900px]:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
-                <Link to={`/library/events/${eventId}/item/${item.id}`} className="min-w-0 hover:underline underline-offset-4">
-                  <Strong className="block wrap-break-word font-serif text-xl font-semibold leading-tight">{item.title}</Strong>
-                  {item.composer && <Small className="text-xs italic text-muted-foreground">{item.composer}</Small>}
+              <Grid key={item.id} style={[styles.padded2, big && styles.stackBig]} columns={big ? [{ fr: 1.3 }, { fr: 2 }] : 1} gap={8} role="listitem">
+                <Link to={`/library/events/${eventId}/item/${item.id}`}>
+                  <Text style={styles.serifDisplaySemibold}>{item.title}</Text>
+                  {item.composer && <Text style={styles.xsMuted}>{item.composer}</Text>}
                 </Link>
-                <Div className="min-w-0 space-y-1 text-sm">
-                  <P className="tabular-nums"><EvidenceCoverage evidence={ev} /></P>
-                  {ev.toDo.length > 0 && <P className="text-muted-foreground">{t("evidence.toDo", { list: ev.toDo.join(", ") })}</P>}
-                  {ev.lowConfidence.length > 0 && <P className="font-medium text-destructive">{t("evidence.lowConfidence", { list: ev.lowConfidence.map((l) => l || t("evidence.whole")).join(", ") })}</P>}
-                </Div>
-              </Li>
+                <View style={styles.stack}>
+                  <Text style={styles.numericSmall}><EvidenceCoverage evidence={ev} /></Text>
+                  {ev.toDo.length > 0 && <Text style={styles.smallMuted2}>{t("evidence.toDo", { list: ev.toDo.join(", ") })}</Text>}
+                  {ev.lowConfidence.length > 0 && <Text style={styles.smallMediumDestructive}>{t("evidence.lowConfidence", { list: ev.lowConfidence.map((l) => l || t("evidence.whole")).join(", ") })}</Text>}
+                </View>
+              </Grid>
             ))}
-          </Ul>
-        )}
-      </Section>
+          </Rows>)}
+      </View>
 
       <PerformanceEventSheet open={editOpen} onOpenChange={setEditOpen} event={event} programme={programme.map((l) => l.itemId)} />
       <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title={t("event.deleteTitle")} description={t("event.deleteDesc")} onConfirm={remove} />
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  padded: { paddingBottom: 96 },
+  row: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  spaced: { marginBottom: 40 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, marginBottom: 16, maxWidth: 560 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  padded2: { paddingVertical: 16 },
+  stackBig: { columnGap: 24, gap: 8 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 20, lineHeight: 25 },
+  xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs },
+  stack: { gap: 4 },
+  numericSmall: { ...sizes.sm, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  smallMuted2: { ...sizes.sm, color: colors.mutedForeground },
+  smallMediumDestructive: { ...sizes.sm, fontWeight: "500", color: colors.destructive },
+});

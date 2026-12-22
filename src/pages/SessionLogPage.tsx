@@ -3,7 +3,8 @@ import { confirm } from "@/ui/app";
 import { focusById } from "@/ui/focus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "@/ui/router";
+import { StyleSheet, View } from "react-native";
+import { useLocation, useNavigate, useSearchParams } from "@/ui/router";
 import { ChevronLeft, MessageSquareQuote } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import type { SegmentMark } from "@/domain/entities/common";
@@ -30,32 +31,30 @@ import { useSessionSubmission } from "@/presentation/hooks/usePresentationContro
 import { useProfile, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DateField, Input } from "@/components/ui/input";
+import { Label, LabelRow } from "@/components/ui/label";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FloatingActions } from "@/components/shared/FloatingActions";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FormErrors } from "@/components/shared/StateNotice";
 import { ClipDrafts } from "@/components/diary/Recorder";
 import { PieceHints } from "@/components/diary/WholePieceHint";
-import { nativeSelect } from "@/components/diary/WhenFields";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useGoBack } from "@/hooks/useGoBack";
 import { TeacherAnswersSheet } from "@/components/library/TeacherAnswersSheet";
 import { useLatest } from "@/hooks/useLatest";
-import { Div, P, Button as HtmlButton, Span, Form, Label as HtmlLabel } from "@/ui/html";
+import { Grid, Press, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
 
 type Prefill = { marks?: SegmentMark[]; notes?: string; clips?: AudioDraft[]; durationMs?: number };
-const panel = "max-w-3xl rounded-lg bg-card p-4 shadow-soft sm:p-6";
-const section = "mt-6 border-t border-border pt-6";
 
 /** Adaptive routines re-plan after a log; the outcome is reported on its own, so a planning failure never touches the saved session. */
 async function refreshRoutine(routineId: number, fromDate: string, t: ReturnType<typeof useI18n>["t"], openPlan: () => void): Promise<void> {
   try {
     if (!await applicationCommands.routines.adapt(routineId, fromDate)) return;
-    toast(t("routine.regenerated"), { description: t("routine.regeneratedKept"), action: { label: t("routine.openPlan"), onClick: openPlan } });
+    toast(t("routine.regenerated"), { description: t("routine.regeneratedKept"), action: { label: t("routine.openPlan"), onPress: openPlan } });
   } catch {
-    toast.error(t("routine.regenerateFailed"), { action: { label: t("common.retry"), onClick: () => void refreshRoutine(routineId, fromDate, t, openPlan) } });
+    toast.error(t("routine.regenerateFailed"), { action: { label: t("common.retry"), onPress: () => void refreshRoutine(routineId, fromDate, t, openPlan) } });
   }
 }
 
@@ -73,7 +72,7 @@ export default function SessionLogPage() {
   }, [prefill, task, navigate, location.pathname, location.search]);
 
   if (taskId === undefined) return <FreeSessionForm />;
-  if (task === undefined) return <Div className="paper-skeleton h-40 w-full" />;
+  if (task === undefined) return <View style={styles.panel} />;
   if (task === null) return <EmptyState title={t("logPage.taskNotFound")} />;
   return <TaskSessionForm key={task.id} task={task} prefill={prefill} />;
 }
@@ -84,21 +83,22 @@ function focusFirstInvalid() {
 }
 
 
-function BackLink({ onClick, to = "/", label }: { onClick?: () => void; to?: string; label?: string }) {
+function BackLink({ onPress, to = "/", label }: { onPress?: () => void; to?: string; label?: string }) {
   const { t } = useI18n();
   return (
-    <Link to={to} onClick={onClick ? (event) => { event.preventDefault(); onClick(); } : undefined} className="inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-      <ChevronLeft className="h-4 w-4" />{label ?? t("nav.today")}
-    </Link>
+    <Button variant="link" to={onPress ? undefined : to} onPress={onPress} style={styles.row} textStyle={styles.smallMediumPrimary}>
+      <ChevronLeft />{label ?? t("nav.today")}
+    </Button>
   );
 }
 
 /** One way to finish: save. Leaving for later and discarding live in the menu beside the back link. */
-function Footer({ busy, recording }: { busy: boolean; recording: boolean }) {
+function Footer({ busy, recording, onSave }: { busy: boolean; recording: boolean; onSave: () => void }) {
+  const wide = useWide();
   const { t } = useI18n();
   return (
-    <FloatingActions className="min-[700px]:max-w-3xl [&>button]:h-auto [&>button]:min-h-11 [&>button]:flex-1 [&>button]:whitespace-normal">
-      <Button type="submit" disabled={recording || busy}>{busy ? t("logPage.saving") : t("session.saveSession")}</Button>
+    <FloatingActions style={wide && styles.columnWide}>
+      <Button style={styles.save} onPress={onSave} disabled={recording || busy}>{busy ? t("logPage.saving") : t("session.saveSession")}</Button>
     </FloatingActions>
   );
 }
@@ -122,7 +122,7 @@ function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () =>
   const finish = (id: number, title: string, rows: SummaryRow[]) => {
     savedId.current = id;
     if (profile?.hideSessionSummary !== true && rows.length) return setSummary(rows);
-    toast.success(t("toast.sessionLogged"), { description: title, action: { label: t("toast.openSession"), onClick: () => navigate("/sessions/" + id) } });
+    toast.success(t("toast.sessionLogged"), { description: title, action: { label: t("toast.openSession"), onPress: () => navigate("/sessions/" + id) } });
     goBack();
   };
   const setSaved = (id: number) => { savedId.current = id; };
@@ -138,6 +138,7 @@ function useLogActions(clips: AudioDraft[], storageFailed: boolean, clear: () =>
 // ── Task session ───────────────────────────────────────────────────
 
 function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const fromPractice = useSearchParams()[0].get("from") === "practice";
@@ -172,8 +173,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     return e;
   }, [marks, notes, needHelp, helpText, t]);
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     setAttempted(true);
     if (errors.length) return focusFirstInvalid();
     if (recording || submission.submitting || !task.id) return;
@@ -188,25 +188,23 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
   };
 
   return (
-    <Div className="pb-32">
+    <View style={styles.padded}>
       {summarySheet}
-      <Div className="mb-4 flex items-center justify-between gap-2">
-        <BackLink onClick={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
+      <View style={styles.rowBetween}>
+        <BackLink onPress={fromPractice ? () => navigate(practiceUrl) : leave} to={fromPractice ? practiceUrl : "/"} label={fromPractice ? t("practice.practiceMode") : undefined} />
         <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || submission.submitting} />
-      </Div>
-      <PageHeader title={t("logPage.title")}  />
-      <Div className="-mt-3 mb-5 space-y-1">
-        <P className="wrap-break-word text-base font-semibold">{task.title}</P>
-        {item && item.title !== task.title && <P className="wrap-break-word text-sm text-muted-foreground">{item.title}</P>}
-        {task.executionNotes && <P className="whitespace-pre-wrap text-sm text-muted-foreground">{task.executionNotes}</P>}
-      </Div>
-      <Div>
-        {task.itemId && answeredCount > 0 && (
-          <HtmlButton type="button" onClick={() => setShowAnswers(true)} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-            <MessageSquareQuote className="h-4 w-4" />{t("teacherAnswers.openLabel")} <Span className="tabular-nums opacity-70">· {answeredCount}</Span>
-          </HtmlButton>
-        )}
-        <Form onSubmit={save} className={`${panel} min-w-0`}>
+      </View>
+      <PageHeader title={t("logPage.title")} />
+      <View style={styles.stack}>
+        <Text style={styles.baseSemibold}>{task.title}</Text>
+        {item && item.title !== task.title && <Text style={styles.smallMuted}>{item.title}</Text>}
+        {task.executionNotes && <Text style={styles.smallMuted}>{task.executionNotes}</Text>}
+      </View>
+      <View>
+        {task.itemId && answeredCount > 0 && (<Press onPress={() => setShowAnswers(true)} style={styles.row2} textStyle={styles.smallMediumPrimary}>
+            <MessageSquareQuote />{t("teacherAnswers.openLabel")} <Text style={styles.numeric}>· {answeredCount}</Text>
+          </Press>)}
+        <View style={[styles.card, wide && styles.paddedWide]}>
           <PieceHints taskId={task.id} />
           <ContextChips task={task} showTempo={showTempo} onRestart={(previous) => changeMarks(restartFrom(marks, previous))} onInitialized={(state, reference) => {
             changeMarks(latestMarks.current.map(mark => {
@@ -216,23 +214,24 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
           }} />
           <SubtaskCards marks={marks} onChange={changeMarks} sections={rows} seed={seed} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} showErrors={attempted} />
 
-          <Div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></Div>
+          <View style={styles.ruled}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={rows} onRecordingChange={setRecording} /></View>
 
           <SessionBlock draft={draft} update={update} itemTitle={item?.title} itemId={task.itemId} />
-          <FormErrors errors={attempted ? errors : []} className="mt-6" />
-          <Footer busy={submission.submitting} recording={recording} />
-        </Form>
-        <Div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></Div>
+          <FormErrors errors={attempted ? errors : []} style={styles.spaced} />
+          <Footer busy={submission.submitting} recording={recording} onSave={() => void save()} />
+        </View>
+        <View style={styles.spaced2}><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></View>
 
-      </Div>
+      </View>
       {task.itemId && <TeacherAnswersSheet open={showAnswers} onOpenChange={setShowAnswers} itemId={task.itemId} itemTitle={item?.title ?? task.title} />}
-    </Div>
+    </View>
   );
 }
 
 // ── Free session ───────────────────────────────────────────────────
 
 function FreeSessionForm() {
+  const wide = useWide();
   const { t } = useI18n();
   const subjects = useSubjects();
   const todayKey = today();
@@ -270,8 +269,7 @@ function FreeSessionForm() {
     return e;
   }, [marks, notes, subjId, date, needHelp, helpText, itemId, t]);
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     setAttempted(true);
     if (errors.length) return focusFirstInvalid();
     if (recording || busy || subjId === undefined) return;
@@ -289,53 +287,72 @@ function FreeSessionForm() {
   };
 
   return (
-    <Div className="pb-32">
+    <View style={styles.padded}>
       {summarySheet}
-      <Div className="mb-4 flex items-center justify-between gap-2">
-        <BackLink onClick={leave} />
+      <View style={styles.rowBetween}>
+        <BackLink onPress={leave} />
         <LogMenu onLeave={leave} onDiscard={discard} canDiscard={draftHasContent(draft)} disabled={recording || busy} />
-      </Div>
-      <PageHeader title={t("logPage.free")}  />
-      <Div>
-        <Form onSubmit={save} className={`${panel} min-w-0`}>
-          <Div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Div className="grid gap-1.5">
-              <Label className="text-xs font-medium text-foreground">{t("logPage.dateLabel")}</Label>
-              <Input type="date" required aria-label={t("logPage.dateLabel")} value={date} min={minDate} max={todayKey} onChange={(e) => update({ date: e.target.value })} />
-            </Div>
-            {(subjects?.length ?? 0) > 1 && (
-              <HtmlLabel className="grid gap-1.5 text-xs font-medium">
+      </View>
+      <PageHeader title={t("logPage.free")} />
+      <View>
+        <View style={[styles.card, wide && styles.paddedWide]}>
+          <Grid columns={wide ? 2 : 1} gap={16}>
+            <View style={styles.stack2}>
+              <Label textStyle={styles.xsMediumForeground}>{t("logPage.dateLabel")}</Label>
+              <DateField aria-label={t("logPage.dateLabel")} value={date} min={minDate} max={todayKey} onChange={(value) => update({ date: value })} />
+            </View>
+            {(subjects?.length ?? 0) > 1 && (<LabelRow style={styles.stack2} textStyle={styles.xsMedium}>
                 {t("common.subject")}
-                <SubjectSelect subjects={subjects} value={subjId} onChange={(subjectId) => update({ subjectId, itemId: undefined, helpSegmentId: undefined })} className={nativeSelect} />
-              </HtmlLabel>
-            )}
-            <HtmlLabel className="grid gap-1.5 text-xs font-medium">
+                <SubjectSelect subjects={subjects} value={subjId} onChange={(subjectId) => update({ subjectId, itemId: undefined, helpSegmentId: undefined })} />
+              </LabelRow>)}
+            <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>
               {t("logPage.itemOptional")}
-              <Select value={itemId === undefined ? "__none" : String(itemId)} onValueChange={(value) => update({ itemId: value === "__none" ? undefined : Number(value), helpSegmentId: undefined })} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
+              <Select value={itemId === undefined ? "__none" : String(itemId)} onValueChange={(value) => update({ itemId: value === "__none" ? undefined : Number(value), helpSegmentId: undefined })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
                 <SelectItem value="__none">{t("common.none")}</SelectItem>
                 {pieces?.map((i) => <SelectItem key={i.id} value={String(i.id)}>{i.title}</SelectItem>)}
               </SelectContent></Select>
-            </HtmlLabel>
-            {!itemId && (
-              <HtmlLabel className="grid gap-1.5 text-xs font-medium">
+            </LabelRow>
+            {!itemId && (<LabelRow style={styles.stack2} textStyle={styles.xsMedium}>
                 {t("logPage.titleLabel")}
-                <Input value={title} maxLength={160} onChange={(e) => update({ title: e.target.value })} placeholder={t("logPage.free")} />
-              </HtmlLabel>
-            )}
-          </Div>
+                <Input value={title} maxLength={160} placeholder={t("logPage.free")} onChangeText={(value) => update({ title: value })} onSubmit={() => void save()} />
+              </LabelRow>)}
+          </Grid>
 
-          <Div className={section}>
+          <View style={styles.ruled}>
             <SubtaskCards marks={marks} onChange={(marks) => update({ marks })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label }))} seed={(id) => withHistory(syncPlan([], itemSegments?.filter(s => s.id === id) ?? [], item))[0]} layerOptions={layerOptions} techniqueOptions={techniqueOptions} modifiers={subject?.practiceModifiers} isTheory={isTheory} showTempo={showTempo} showErrors={attempted} />
-          </Div>
+          </View>
 
-          <Div className={section}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></Div>
+          <View style={styles.ruled}><ClipDrafts clips={clips} onChange={(clips) => update({ clips })} sections={itemSegments?.map((s) => ({ id: s.id, label: s.label })) ?? []} onRecordingChange={setRecording} /></View>
 
           <SessionBlock draft={draft} update={update} itemTitle={item?.title} itemId={itemId} />
-          <FormErrors errors={attempted ? errors : []} className="mt-6" />
-          <Footer busy={busy} recording={recording} />
-        </Form>
-        <Div className="mt-4"><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></Div>
-      </Div>
-    </Div>
+          <FormErrors errors={attempted ? errors : []} style={styles.spaced} />
+          <Footer busy={busy} recording={recording} onSave={() => void save()} />
+        </View>
+        <View style={styles.spaced2}><DraftNotice storageFailed={storageFailed} hasContent={draftHasContent(draft)} /></View>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  save: { flex: 1 },
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  columnWide: { maxWidth: 768 },
+  padded: { paddingBottom: 128 },
+  rowBetween: { marginBottom: 16, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  stack: { marginTop: -12, marginBottom: 20, gap: 4 },
+  baseSemibold: { fontWeight: "600", ...sizes.base },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  row2: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, alignSelf: "flex-start" },
+  numeric: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], opacity: 0.7, flexShrink: 1 },
+  card: { maxWidth: 768, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
+  paddedWide: { padding: 24 },
+  ruled: { marginTop: 24, borderTopWidth: 1, borderColor: colors.border, paddingTop: 24 },
+  spaced: { marginTop: 24 },
+  spaced2: { marginTop: 16 },
+  stack2: { gap: 6 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+});

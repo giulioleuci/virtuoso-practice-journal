@@ -45,9 +45,9 @@ it("never pre-selects a slower reached tempo as the next target, and Apply can b
   fireEvent.click(use);
   fireEvent.click(screen.getByRole("button", { name: t("nextTask.apply") }));
   await waitFor(() => expect(success).toHaveBeenCalled());
-  const undo = (success.mock.calls[0][1] as { action: { label: string; onClick: () => void } }).action;
+  const undo = (success.mock.calls[0][1] as { action: { label: string; onPress: () => void } }).action;
   expect(undo.label).toBe(t("common.undo"));
-  undo.onClick();
+  undo.onPress();
   await waitFor(async () => expect((await db.tasks.toArray())[0].plan[0].bpm).toBe(70));
 });
 

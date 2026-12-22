@@ -1,8 +1,10 @@
 import { Component, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import { reloadAppAsync } from "expo";
 import { I18nContext, browserLang, translate, type I18nContextValue } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Div, H2, P, Details, Summary } from "@/ui/html";
+import { Details, Summary, Text } from "@/ui/elements";
+import { colors, fonts, sizes } from "@/ui/theme";
 
 interface Props { children: ReactNode; /** Render inside the page instead of full screen. */ inline?: boolean; /** Clears the error when it changes (e.g. the route). */ resetKey?: string }
 interface State { error: Error | null }
@@ -29,20 +31,33 @@ export class ErrorBoundary extends Component<Props, State> {
     const context = this.context as I18nContextValue | null;
     const t = context?.t ?? ((key: string) => translate(browserLang(), key));
     return (
-      <Div role="alert" className={this.props.inline ? "py-16" : "flex min-h-screen items-center justify-center px-6"}>
-        <Div className="mx-auto w-full max-w-md space-y-3 text-center">
-          <H2 className="font-serif text-3xl font-semibold">{t("states.errorTitle")}</H2>
-          <P className="text-sm text-muted-foreground">{t("states.errorBody")}</P>
-          <Details className="text-left text-xs text-muted-foreground">
-            <Summary className="min-h-11 cursor-pointer py-3 text-center">{t("states.details")}</Summary>
-            <P className="mt-2 wrap-break-word font-mono">{error.message || String(error)}</P>
+      <View role="alert" style={this.props.inline ? styles.padded : styles.row}>
+        <View style={styles.stack}>
+          <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>{t("states.errorTitle")}</Text>
+          <Text style={styles.smallMuted}>{t("states.errorBody")}</Text>
+          <Details>
+            <Summary style={styles.box} textStyle={[styles.centered, styles.xsMuted2]}>{t("states.details")}</Summary>
+            <Text style={styles.xsMuted}>{error.message || String(error)}</Text>
           </Details>
-          <Div className="flex flex-wrap justify-center gap-2 pt-2">
-            <Button variant="outline" onClick={this.reset}>{t("states.retry")}</Button>
-            <Button onClick={() => void reloadAppAsync()}>{t("states.reload")}</Button>
-          </Div>
-        </Div>
-      </Div>
+          <View style={styles.rowWrap}>
+            <Button variant="outline" onPress={this.reset}>{t("states.retry")}</Button>
+            <Button onPress={() => void reloadAppAsync()}>{t("states.reload")}</Button>
+          </View>
+        </View>
+      </View>
     );
   }
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingVertical: 64 },
+  row: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, flexDirection: "row" },
+  stack: { width: "100%", maxWidth: 448, gap: 12, alignSelf: "center" },
+  serifDisplaySemibold: { textAlign: "center", fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl3 },
+  smallMuted: { textAlign: "center", color: colors.mutedForeground, ...sizes.sm },
+  box: { minHeight: 44, paddingVertical: 12 },
+  centered: { textAlign: "center" },
+  xsMuted: { textAlign: "left", color: colors.mutedForeground, ...sizes.xs, fontFamily: "monospace", marginTop: 8 },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs },
+  rowWrap: { flexWrap: "wrap", justifyContent: "center", paddingTop: 8, flexDirection: "row", gap: 8 },
+});

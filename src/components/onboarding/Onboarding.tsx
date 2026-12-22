@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { focusNode } from "@/ui/focus";
 import { Piano, BookOpen, Check, X, Plus } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -7,8 +8,9 @@ import type { Lang, SubjectType } from "@/domain/entities/common";
 import { profileService } from "@/lib/services";
 import { useAndroidBackButton } from "@/hooks/useAndroidBackButton";
 import { SUPPORTED_LANGS, useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
-import { Div, Header, Main, Section, H2, P, Button as HtmlButton, Form, Footer, H3, Span } from "@/ui/html";
+import { Grid, Press, Slot, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes, useWide } from "@/ui/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface DraftSubject { name: string; type: SubjectType }
 
@@ -17,6 +19,7 @@ const THEORY_KEYS = ["harmony", "earTraining", "solfeggio", "history"] as const;
 const LAST_STEP = 2;
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
+  const insets = useSafeAreaInsets();
   const { t, setLang, lang } = useI18n();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -83,64 +86,51 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <Div className="flex-1 flex flex-col pt-safe">
-      <Header className="px-6 pt-10 pb-4 max-w-xl w-full mx-auto">
-        <Div className="flex items-center gap-2 mb-1">
+    <View style={[styles.grow, { paddingTop: insets.top }]}>
+      <View style={styles.column}>
+        <View style={styles.row}>
           {Array.from({ length: LAST_STEP + 1 }, (_, i) => (
-            <Div key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
+            <View key={i} style={[styles.grow2, i <= step ? styles.panel : styles.panel2]} />
           ))}
-        </Div>
-      </Header>
+        </View>
+      </View>
 
-      <Main className="flex-1 overflow-y-auto px-6 max-w-xl w-full self-center pb-8">
-        {step === 0 && (
-          <Section>
-            <H2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 focus-visible:outline-none">{t("onb.welcome")}</H2>
-            <P className="text-muted-foreground mb-8">{t("onb.welcome.sub")}</P>
-            <P className="text-sm font-medium mb-3 uppercase tracking-wider text-muted-foreground">{t("onb.lang")}</P>
-            <Div className="grid grid-cols-2 gap-3">
+      <ScrollView style={styles.grow} contentContainerStyle={styles.grow3} keyboardShouldPersistTaps="handled" role="main">
+        {step === 0 && (<View>
+            <Text ref={heading} style={styles.serifDisplay} role="heading" aria-level={2}>{t("onb.welcome")}</Text>
+            <Text style={styles.muted}>{t("onb.welcome.sub")}</Text>
+            <Text style={styles.smallMediumMutedCaps}>{t("onb.lang")}</Text>
+            <Grid columns={2} gap={12}>
               {SUPPORTED_LANGS.map((l) => (
-                <HtmlButton
+                <Press
                   key={l.code}
-                  type="button"
                   aria-pressed={lang === l.code}
-                  onClick={() => setLang(l.code as Lang)}
-                  className={cn(
-                    "paper-card px-4 py-4 text-left transition-colors",
-                    lang === l.code ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
-                  )}
-                >
-                  <Div className="font-serif text-2xl">{l.label}</Div>
-                  <Div aria-hidden className="text-xs text-muted-foreground tracking-widest">{l.flag}</Div>
-                </HtmlButton>
+                  onPress={() => setLang(l.code as Lang)}
+                  style={[styles.card, lang === l.code && styles.box]} textStyle={styles.text}>
+                  <Text style={styles.serifDisplay2}>{l.label}</Text>
+                  <Text aria-hidden style={styles.xsMuted}>{l.flag}</Text>
+                </Press>
               ))}
-            </Div>
-          </Section>
-        )}
+            </Grid>
+          </View>)}
 
-        {step === 1 && (
-          <Section>
-            <H2 id="onb-name" className="font-serif text-4xl mb-8">{t("onb.name")}</H2>
-            <Form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
+        {step === 1 && (<View>
+            <Text id="onb-name" style={styles.serifDisplay3} role="heading" aria-level={2}>{t("onb.name")}</Text>
+            <View>
             <Input
               aria-labelledby="onb-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
               placeholder={t("onb.name.ph")}
-              className="text-lg h-14 bg-card border-border"
-              autoFocus
-            />
-            </Form>
-          </Section>
-        )}
+              autoFocus onChangeText={setName} onSubmit={() => setStep(2)} style={styles.large} />
+            </View>
+          </View>)}
 
-        {step === 2 && (
-          <Section>
-            <H2 ref={heading} tabIndex={-1} className="font-serif text-4xl mb-1 focus-visible:outline-none">{t("onb.subjects")}</H2>
-            <P className="text-muted-foreground mb-6">{t("onb.subjects.sub")}</P>
+        {step === 2 && (<View>
+            <Text ref={heading} style={styles.serifDisplay} role="heading" aria-level={2}>{t("onb.subjects")}</Text>
+            <Text style={styles.muted2}>{t("onb.subjects.sub")}</Text>
 
             <SubjectGroup
-              icon={<Piano className="h-5 w-5 text-primary" />}
+              icon={<Piano size={20} color={colors.primary} />}
               title={t("onb.subjects.instruments")}
               presets={PRESET_INSTRUMENTS}
               chosen={chosen}
@@ -151,13 +141,12 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               addLabel={t("onb.subjects.addInstrument")}
               onAdd={() => addCustom(customInstrument, "instrument", () => setCustomInstrument(""))}
               extraChips={chosen.filter((s) => s.type === "instrument" && !ALL_PRESETS.find((p) => p.name === s.name))}
-              onRemoveChip={(n) => setChosen(chosen.filter((x) => x.name !== n))}
-            />
+              onRemoveChip={(n) => setChosen(chosen.filter((x) => x.name !== n))} />
 
-            <Div className="h-6" />
+            <View style={styles.sized} />
 
             <SubjectGroup
-              icon={<BookOpen className="h-5 w-5 text-primary" />}
+              icon={<BookOpen size={20} color={colors.primary} />}
               title={t("onb.subjects.theory")}
               presets={PRESET_THEORY}
               chosen={chosen}
@@ -168,32 +157,24 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               addLabel={t("onb.subjects.addTheory")}
               onAdd={() => addCustom(customTheory, "theory", () => setCustomTheory(""))}
               extraChips={chosen.filter((s) => s.type === "theory" && !ALL_PRESETS.find((p) => p.name === s.name))}
-              onRemoveChip={(n) => setChosen(chosen.filter((x) => x.name !== n))}
-            />
-          </Section>
-        )}
+              onRemoveChip={(n) => setChosen(chosen.filter((x) => x.name !== n))} />
+          </View>)}
 
-      </Main>
+      </ScrollView>
 
-      <Footer className="px-6 pt-4 pb-safe-offset-4 bg-background border-t border-border">
-        <Div className="max-w-xl mx-auto flex gap-3">
-          {step > 0 && (
-            <Button variant="ghost" onClick={() => setStep(step - 1)} className="flex-1">
+      <View style={[styles.panel3, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.row2}>
+          {step > 0 && (<Button variant="ghost" onPress={() => setStep(step - 1)} style={styles.grow}>
               {t("common.back")}
-            </Button>
-          )}
-          {step < LAST_STEP ? (
-            <Button onClick={() => setStep(step + 1)} className="flex-1">
+            </Button>)}
+          {step < LAST_STEP ? (<Button onPress={() => setStep(step + 1)} style={styles.grow}>
               {t(step === 1 && !name.trim() ? "onb.skipName" : "onb.continue")}
-            </Button>
-          ) : (
-            <Button onClick={() => finish()} disabled={!chosen.length} className="flex-1">
+            </Button>) : (<Button onPress={() => finish()} disabled={!chosen.length} style={styles.grow}>
               {t("onb.finish")}
-            </Button>
-          )}
-        </Div>
-      </Footer>
-    </Div>
+            </Button>)}
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -217,62 +198,87 @@ function SubjectGroup({
   customValue, setCustomValue, customPlaceholder, addLabel, onAdd,
   extraChips, onRemoveChip,
 }: SubjectGroupProps) {
+  const wide = useWide();
   const { t } = useI18n();
   return (
-    <Div>
-      <Div className="flex items-center gap-2 mb-3">
-        {icon}
-        <H3 className="font-serif text-xl">{title}</H3>
-      </Div>
-      <Div className="grid grid-cols-2 gap-2 mb-3">
+    <View>
+      <View style={styles.row3}>
+        <Slot>{icon}</Slot>
+        <Text style={styles.serifDisplay4} role="heading" aria-level={3}>{title}</Text>
+      </View>
+      <Grid style={styles.spaced} columns={2} gap={8}>
         {presets.map((p) => {
           const active = !!chosen.find((s) => s.name === p.name);
           return (
-            <HtmlButton
+            <Press
               key={p.name}
-              type="button"
               aria-pressed={active}
-              onClick={() => onToggle(p)}
-              className={cn(
-                "paper-card px-3 py-2.5 flex items-center gap-2 text-left transition-colors min-w-0",
-                active ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
-              )}
-            >
-              <Span className="font-medium truncate">{p.name}</Span>
-              {active && <Check className="h-4 w-4 ml-auto shrink-0 text-primary" />}
-            </HtmlButton>
+              onPress={() => onToggle(p)}
+              style={[styles.cardRow, active && styles.box]} textStyle={styles.text}>
+              <Text style={styles.medium} numberOfLines={1}>{p.name}</Text>
+              {active && <Check style={styles.spaced2} color={colors.primary} />}
+            </Press>
           );
         })}
-      </Div>
+      </Grid>
 
-      {extraChips.length > 0 && (
-        <Div className="flex flex-wrap gap-2 mb-3">
+      {extraChips.length > 0 && (<View style={styles.rowWrap}>
           {extraChips.map((s) => (
-            <Button key={s.name} type="button" variant="secondary" size="sm" onClick={() => onRemoveChip(s.name)} aria-label={t("common.removeItem", { label: s.name })} className="h-auto min-h-11 max-w-full whitespace-normal px-2 py-1.5 text-left">
-              <Span className="min-w-0 wrap-break-word">{s.name}</Span><X aria-hidden="true" />
+            <Button key={s.name} variant="secondary" size="sm" onPress={() => onRemoveChip(s.name)} aria-label={t("common.removeItem", { label: s.name })} style={styles.padded} textStyle={styles.text}>
+              <Text style={styles.box2}>{s.name}</Text><X />
             </Button>
           ))}
-        </Div>
-      )}
+        </View>)}
 
-      <Div className="paper-card p-2 flex flex-col sm:flex-row gap-2 sm:items-center focus-within:ring-2 focus-within:ring-ring">
+      <View style={[styles.cardStack, wide && styles.rowWide]}>
         <Input
           value={customValue}
-          onChange={(e) => setCustomValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onAdd(); } }}
-          placeholder={customPlaceholder}
-          className="border-0 bg-transparent focus-visible:ring-0 min-w-0"
-        />
+          placeholder={customPlaceholder} onChangeText={setCustomValue} onSubmit={onAdd} style={[styles.box3, wide && styles.grow]} />
         <Button
           variant="secondary"
-          onClick={onAdd}
-          disabled={!customValue.trim()}
-          className="shrink-0 w-full sm:w-auto"
-        >
-          <Plus className="h-4 w-4 mr-1" />
+          onPress={onAdd}
+          disabled={!customValue.trim()} style={!wide && styles.sizedPhone}>
+          <Plus />
           {addLabel}
         </Button>
-      </Div>
-    </Div>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  column: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 16, maxWidth: 576, width: "100%", alignSelf: "center" },
+  row: { alignItems: "center", marginBottom: 4, flexDirection: "row", gap: 8 },
+  grow2: { height: 4, flex: 1, borderRadius: radius.full },
+  panel: { backgroundColor: colors.primary },
+  panel2: { backgroundColor: colors.border },
+  grow3: { paddingHorizontal: 24, maxWidth: 576, width: "100%", alignSelf: "center", paddingBottom: 32 },
+  serifDisplay: { fontFamily: fonts.serif, ...sizes.xl4, marginBottom: 4 },
+  muted: { color: colors.mutedForeground, marginBottom: 32 },
+  smallMediumMutedCaps: { fontWeight: "500", textTransform: "uppercase", color: colors.mutedForeground, ...sizes.sm, letterSpacing: 0.7, marginBottom: 12 },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 16 },
+  box: { outlineWidth: 2, outlineColor: colors.primary },
+  text: { textAlign: "left" },
+  serifDisplay2: { fontFamily: fonts.serif, ...sizes.xl2 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, letterSpacing: 1.2 },
+  serifDisplay3: { fontFamily: fonts.serif, ...sizes.xl4, marginBottom: 32 },
+  large: { ...sizes.lg, height: 56, borderColor: colors.border },
+  muted2: { color: colors.mutedForeground, marginBottom: 24 },
+  sized: { height: 24 },
+  panel3: { paddingHorizontal: 24, paddingTop: 16, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.border },
+  row2: { maxWidth: 576, flexDirection: "row", gap: 12, width: "100%", alignSelf: "center" },
+  row3: { alignItems: "center", marginBottom: 12, flexDirection: "row", gap: 8 },
+  serifDisplay4: { fontFamily: fonts.serif, ...sizes.xl, flexShrink: 1 },
+  spaced: { marginBottom: 12 },
+  cardRow: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center", flexDirection: "row", gap: 8 },
+  medium: { fontWeight: "500", flexShrink: 1 },
+  spaced2: { marginLeft: "auto" },
+  rowWrap: { flexWrap: "wrap", marginBottom: 12, flexDirection: "row", gap: 8 },
+  padded: { paddingHorizontal: 8, paddingVertical: 6 },
+  box2: { flexShrink: 1 },
+  cardStack: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 8, gap: 8 },
+  rowWide: { alignItems: "center", flexDirection: "row" },
+  box3: { backgroundColor: colors.transparent },
+  sizedPhone: { width: "100%" },
+});

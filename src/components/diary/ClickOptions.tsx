@@ -1,5 +1,6 @@
 import { dropoutValue, parseDropout } from "@/domain/logic/dropout";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { SlidersHorizontal } from "@/ui/icons";
 import { ACCENT_PATTERNS, BEAT_CHOICES, CLICK_CHOICES, DROPOUT_BARS, DROPOUT_STRENGTHS, METERS, type BeatAccent, type ClickLevel, type Dropout, type Meter } from "@/domain/constants/clickLevels";
 import { COMPOUND_NOTES, NOTE_GLYPH, SIMPLE_NOTES, type NoteVal } from "@/domain/constants/noteValues";
@@ -9,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { ChoiceGroup } from "@/components/shared/ChoiceGroup";
-import { Div, P, Span, Label, Details, Summary } from "@/ui/html";
+import { Details, Grid, Summary, Text } from "@/ui/elements";
+import { colors, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 export interface ClickOptionsProps {
   beatsPerBar: number;
@@ -25,7 +28,7 @@ export interface ClickOptionsProps {
   onPoly: (beats?: number) => void;
   onMeter: (meter: Meter) => void;
   onNote: (noteVal: NoteVal) => void;
-  onClick: (level: ClickLevel) => void;
+  onLevel: (level: ClickLevel) => void;
   onDropout: (dropout?: Dropout) => void;
   onPulse: (on: boolean) => void;
   onClicks: (on: boolean) => void;
@@ -42,59 +45,69 @@ export function ClickOptions(p: ClickOptionsProps) {
     ...DROPOUT_STRENGTHS.map((s) => ({ value: `random:${s}`, label: t(`dropout.${s}`) })),
     ...DROPOUT_BARS.map(([on, off]) => ({ value: `bars:${on}:${off}`, label: t("dropout.bars", { on, off }) })),
   ];
-  const heading = "mb-1.5 text-xs font-medium text-muted-foreground";
   return (
     <>
-      <Button type="button" size="icon" variant="outline" onClick={() => setOpen(true)} aria-label={`${title}: ${summary}`} title={summary}
-        className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]">
-        <SlidersHorizontal aria-hidden="true" />
+      <Button size="icon" variant="outline" onPress={() => setOpen(true)} aria-label={`${title}: ${summary}`}>
+        <SlidersHorizontal />
       </Button>
-      <ResponsiveSheet open={open} onOpenChange={setOpen} title={title} footer={<Button onClick={() => setOpen(false)}>{t("common.close")}</Button>}>
-        <Div>
-          <P className={heading}>{t("practice.beatsPerBar")}</P>
+      <ResponsiveSheet open={open} onOpenChange={setOpen} title={title} footer={<Button onPress={() => setOpen(false)}>{t("common.close")}</Button>}>
+        <View>
+          <Text style={styles.xsMediumMuted}>{t("practice.beatsPerBar")}</Text>
           <ChoiceGroup label={t("practice.beatsPerBar")} columns={5} value={p.beatsPerBar} disabled={p.meter.includes("+")} onChange={p.onBeats}
             options={BEAT_CHOICES.map((n) => ({ value: n, label: n }))} />
-        </Div>
-        <Div>
-          <P className={heading}>{t("practice.meter")}</P>
+        </View>
+        <View>
+          <Text style={styles.xsMediumMuted}>{t("practice.meter")}</Text>
           <ChoiceGroup label={t("practice.meter")} columns={3} value={p.meter} onChange={p.onMeter}
             options={METERS.map((m) => ({ value: m, label: meterLabel(m, t, true), name: meterLabel(m, t) }))} />
-        </Div>
-        <Div>
-          <P className={heading}>{t("practice.noteLabel")}</P>
+        </View>
+        <View>
+          <Text style={styles.xsMediumMuted}>{t("practice.noteLabel")}</Text>
           <ChoiceGroup label={t("practice.noteLabel")} columns={4} value={p.noteVal} onChange={p.onNote}
-            options={[...SIMPLE_NOTES, ...COMPOUND_NOTES].map((nv) => ({ value: nv, label: <Span className="text-base leading-none">{NOTE_GLYPH[nv]}</Span>, name: t(`note.${nv}`) }))} />
-        </Div>
-        <Div>
-          <P className={heading}>{t("practice.clickLevel")}</P>
-          <ChoiceGroup label={t("practice.clickLevel")} columns={2} value={p.click} onChange={p.onClick}
+            options={[...SIMPLE_NOTES, ...COMPOUND_NOTES].map((nv) => ({ value: nv, label: <Text style={styles.base}>{NOTE_GLYPH[nv]}</Text>, name: t(`note.${nv}`) }))} />
+        </View>
+        <View>
+          <Text style={styles.xsMediumMuted}>{t("practice.clickLevel")}</Text>
+          <ChoiceGroup label={t("practice.clickLevel")} columns={2} value={p.click} onChange={p.onLevel}
             options={CLICK_CHOICES.filter((l) => l !== "1-3" || p.beatsPerBar === 4 || p.click === "1-3").map((l) => ({ value: l, label: t(`click.${l}`) }))} />
-        </Div>
-        <Label className="flex min-h-11 items-center justify-between gap-3 text-sm">{t("practice.subdivisionClicks")}<Switch checked={p.subdivisionClicks} onCheckedChange={p.onClicks} /></Label>
-        <Label className="flex min-h-11 items-center justify-between gap-3 text-sm">{t("practice.subdivisionPulse")}<Switch checked={p.subdivisionPulse} onCheckedChange={p.onPulse} /></Label>
-        <Details className="border-t border-border pt-1">
-          <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">{t("practice.moreClickOptions")}</Summary>
-          <Div className="space-y-4 pb-2 pt-2">
-            <Div>
-              <P className={heading}>{t("metronome.patterns")}</P>
-              <Div className="grid grid-cols-3 gap-1.5">
+        </View>
+        <LabelRow style={styles.rowBetween} textStyle={styles.small}>{t("practice.subdivisionClicks")}<Switch checked={p.subdivisionClicks} onCheckedChange={p.onClicks} /></LabelRow>
+        <LabelRow style={styles.rowBetween} textStyle={styles.small}>{t("practice.subdivisionPulse")}<Switch checked={p.subdivisionPulse} onCheckedChange={p.onPulse} /></LabelRow>
+        <Details style={styles.ruled}>
+          <Summary style={styles.box} textStyle={styles.smallMediumMuted}>{t("practice.moreClickOptions")}</Summary>
+          <View style={styles.stack}>
+            <View>
+              <Text style={styles.xsMediumMuted}>{t("metronome.patterns")}</Text>
+              <Grid columns={3} gap={6}>
                 {Object.entries(ACCENT_PATTERNS).map(([name, pattern]) => (
-                  <Button key={name} type="button" variant="outline" className="h-auto min-h-11 whitespace-normal px-1.5 text-sm" onClick={() => p.onPattern([...pattern])}>{t(`pattern.${name}`)}</Button>
+                  <Button key={name} variant="outline" onPress={() => p.onPattern([...pattern])} style={styles.padded} textStyle={styles.small}>{t(`pattern.${name}`)}</Button>
                 ))}
-              </Div>
-            </Div>
-            <Div>
-              <P className={heading}>{t("metronome.secondVoice")}</P>
+              </Grid>
+            </View>
+            <View>
+              <Text style={styles.xsMediumMuted}>{t("metronome.secondVoice")}</Text>
               <ChoiceGroup label={t("metronome.secondVoice")} columns={3} value={String(p.polyBeats ?? "off")} onChange={(v) => p.onPoly(v === "off" ? undefined : Number(v))}
                 options={[{ value: "off", label: t("metronome.secondVoiceOff") }, ...[2, 3, 4, 5, 7].map((n) => ({ value: String(n), label: t("metronome.secondVoiceBeats", { count: n }) }))]} />
-            </Div>
-            <Div>
-              <P className={heading}>{t("dropout.title")}</P>
+            </View>
+            <View>
+              <Text style={styles.xsMediumMuted}>{t("dropout.title")}</Text>
               <ChoiceGroup label={t("dropout.title")} columns={2} value={dropoutValue(p.dropout)} onChange={(v) => p.onDropout(parseDropout(v))} options={dropoutOptions} />
-            </Div>
-          </Div>
+            </View>
+          </View>
         </Details>
       </ResponsiveSheet>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs, marginBottom: 6 },
+  base: { fontSize: 16, lineHeight: 16 },
+  rowBetween: { minHeight: 44, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 12 },
+  small: { ...sizes.sm },
+  ruled: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 4 },
+  box: { minHeight: 44, paddingVertical: 12 },
+  smallMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.sm },
+  stack: { paddingVertical: 8, gap: 16 },
+  padded: { paddingHorizontal: 6 },
+});

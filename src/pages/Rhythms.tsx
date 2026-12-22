@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { setStringAsync } from "expo-clipboard";
 import { toast } from "@/ui/toast";
 import { Copy, Delete, Trash2 } from "@/ui/icons";
@@ -8,7 +9,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Div, Section, H2, Button as HtmlButton } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 /** Rhythm editor: build a string with Musical Rhythms glyphs (private-use characters) and copy it into any text field. */
 export default function Rhythms() {
@@ -29,30 +31,41 @@ export default function Rhythms() {
   };
   const needle = q.trim().toLowerCase();
   return (
-    <Div>
+    <View>
       <PageHeader title={t("rhythms.title")} />
-      <Div className="mx-auto grid max-w-160 grid-cols-1 gap-3">
-        <Textarea ref={area} rows={3} value={text} onChange={(e) => setText(e.target.value)} onSelect={(e) => { caret.current = [e.target.selectionStart, e.target.selectionEnd]; }} aria-label={t("rhythms.text")} placeholder={t("rhythms.placeholder")} className="text-3xl leading-[1.6]" />
-        <Div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={copy} disabled={!text}><Copy aria-hidden className="mr-2 h-4 w-4" />{t("rhythms.copy")}</Button>
-          <Button type="button" variant="outline" onClick={() => setText([...text].slice(0, -1).join(""))} disabled={!text}><Delete aria-hidden className="mr-2 h-4 w-4" />{t("rhythms.backspace")}</Button>
-          <Button type="button" variant="outline" onClick={() => setText("")} disabled={!text}><Trash2 aria-hidden className="mr-2 h-4 w-4" />{t("rhythms.clear")}</Button>
-        </Div>
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("rhythms.search")} placeholder={t("rhythms.search")} />
+      <View style={styles.stack}>
+        <Textarea ref={area} value={text} onSelectionChange={(e) => { caret.current = [e.nativeEvent.selection.start, e.nativeEvent.selection.end]; }} aria-label={t("rhythms.text")} placeholder={t("rhythms.placeholder")} onChangeText={setText} style={[styles.display, styles.tall]} />
+        <View style={styles.rowWrap}>
+          <Button onPress={copy} disabled={!text}><Copy />{t("rhythms.copy")}</Button>
+          <Button variant="outline" onPress={() => setText([...text].slice(0, -1).join(""))} disabled={!text}><Delete />{t("rhythms.backspace")}</Button>
+          <Button variant="outline" onPress={() => setText("")} disabled={!text}><Trash2 />{t("rhythms.clear")}</Button>
+        </View>
+        <Input value={q} aria-label={t("rhythms.search")} placeholder={t("rhythms.search")} search onChangeText={setQ} />
         {RHYTHM_GLYPHS.map((c) => {
           const hits = c.glyphs.filter(([, name, key]) => !needle || name.toLowerCase().includes(needle) || key.toLowerCase() === needle);
           return hits.length > 0 && (
-            <Section key={c.name} className="grid gap-2">
-              <H2 className="font-serif text-xl font-semibold">{c.name}</H2>
-              <Div className="flex flex-wrap gap-2">
+            <View key={c.name} style={styles.stack2}>
+              <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>{c.name}</Text>
+              <View style={styles.rowWrap}>
                 {hits.map(([g, name]) => (
-                  <HtmlButton key={g} type="button" title={name} aria-label={name} onClick={() => insert(g)} className="flex h-20 w-18 grow items-center justify-center rounded-md border bg-card text-5xl">{g}</HtmlButton>
+                  <Press key={g} aria-label={name} onPress={() => insert(g)} style={styles.cardRow} textStyle={styles.display2}>{g}</Press>
                 ))}
-              </Div>
-            </Section>
+              </View>
+            </View>
           );
         })}
-      </Div>
-    </Div>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  tall: { minHeight: 162 },
+  stack: { maxWidth: 640, gap: 12, width: "100%", alignSelf: "center" },
+  display: { fontSize: 30, lineHeight: 48 },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  stack2: { gap: 8 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl },
+  cardRow: { height: 80, width: 72, flexGrow: 1, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1, backgroundColor: colors.card, flexDirection: "row", borderColor: colors.border },
+  display2: { ...sizes.xl5 },
+});

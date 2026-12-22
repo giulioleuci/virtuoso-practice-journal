@@ -1,11 +1,12 @@
 import { matchesSearch } from "@/lib/domain/listFilters";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { usePerformableLibrary, useSubjects } from "@/presentation/hooks/useEntities";
 import type { PerformanceEvent, PerformanceKind } from "@/domain/entities/performance";
 import { useI18n } from "@/lib/i18n";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DateField, Input } from "@/components/ui/input";
+import { Label, LabelRow } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,7 +14,8 @@ import { performancesService } from "@/lib/services";
 import { today } from "@/lib/date";
 import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
-import { Div, P, Ul, Li, Label as HtmlLabel, Span } from "@/ui/html";
+import { Grid, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 const KINDS: PerformanceKind[] = ["concert", "exam", "audition"];
 
@@ -103,78 +105,90 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
       onOpenChange={value => { if (!saving) onOpenChange(value); }}
       title={isEdit ? t("performances.edit") : t("performances.new")}
       description={t("performances.hint")}
-      footer={
-        <Div className="flex gap-3 w-full">
-          <Button variant="ghost" className="flex-1" disabled={saving} onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
-          <Button className="flex-1" disabled={!canSave || saving} onClick={save}>{t("common.save")}</Button>
-        </Div>
-      }
-    >
-      {saveError && <P role="alert" className="text-sm text-destructive">{saveError}</P>}
-      <Div className="space-y-2">
-        <Label className="text-xs font-medium text-foreground">{t("common.name")}</Label>
-        <Input aria-label={t("common.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("performances.namePlaceholder")} className="bg-card h-12" />
-      </Div>
+      footer={<View style={styles.row}>
+          <Button variant="ghost" disabled={saving} onPress={() => onOpenChange(false)} style={styles.grow}>{t("common.cancel")}</Button>
+          <Button disabled={!canSave || saving} onPress={save} style={styles.grow}>{t("common.save")}</Button>
+        </View>}>
+      {saveError && <Text role="alert" style={styles.smallDestructive}>{saveError}</Text>}
+      <View style={styles.stack}>
+        <Label textStyle={styles.xsMediumForeground}>{t("common.name")}</Label>
+        <Input aria-label={t("common.name")} value={name} placeholder={t("performances.namePlaceholder")} onChangeText={setName} style={styles.sized} />
+      </View>
 
-      <Div className="grid grid-cols-2 gap-3">
-        <Div className="space-y-2">
-          <Label className="text-xs font-medium text-foreground">{t("performances.kind")}</Label>
+      <Grid columns={2} gap={12}>
+        <View style={styles.stack}>
+          <Label textStyle={styles.xsMediumForeground}>{t("performances.kind")}</Label>
           <Select value={kind} onValueChange={(value) => setKind(value as PerformanceKind)}>
-            <SelectTrigger aria-label={t("performances.kind")} className="bg-card"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={t("performances.kind")} style={styles.card}><SelectValue /></SelectTrigger>
             <SelectContent>
               {KINDS.map((option) => (
                 <SelectItem key={option} value={option}>{t(`performances.kind.${option}`)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-        </Div>
-        <Div className="space-y-2">
-          <Label className="text-xs font-medium text-foreground">{t("common.date")}</Label>
-          <Input aria-label={t("common.date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-card" />
-        </Div>
-      </Div>
+        </View>
+        <View style={styles.stack}>
+          <Label textStyle={styles.xsMediumForeground}>{t("common.date")}</Label>
+          <DateField aria-label={t("common.date")} value={date} onChange={setDate} />
+        </View>
+      </Grid>
 
-      <Div className="space-y-2">
-        <Label className="text-xs font-medium text-foreground">{t("performances.venue")}</Label>
-        <Input aria-label={t("performances.venue")} value={venue} onChange={(e) => setVenue(e.target.value)} className="bg-card" />
-      </Div>
+      <View style={styles.stack}>
+        <Label textStyle={styles.xsMediumForeground}>{t("performances.venue")}</Label>
+        <Input aria-label={t("performances.venue")} value={venue} onChangeText={setVenue} />
+      </View>
 
-      <Div className="space-y-2">
-        <Label className="text-xs font-medium text-foreground">{t("common.subject")}</Label>
+      <View style={styles.stack}>
+        <Label textStyle={styles.xsMediumForeground}>{t("common.subject")}</Label>
         <Select value={subjectId !== undefined ? String(subjectId) : ""} onValueChange={(value) => setSubjectId(Number(value))}>
-          <SelectTrigger aria-label={t("common.subject")} className="bg-card"><SelectValue placeholder={t("tasks.pickSubject")} /></SelectTrigger>
+          <SelectTrigger aria-label={t("common.subject")} style={styles.card}><SelectValue placeholder={t("tasks.pickSubject")} /></SelectTrigger>
           <SelectContent>
             {(subjects ?? []).map((subject) => (
               <SelectItem key={subject.id} value={String(subject.id)}>{subject.name}</SelectItem>
             ))}
           </SelectContent>
         </Select>
-      </Div>
+      </View>
 
-      <Div className="space-y-2">
-        <Label className="text-xs font-medium text-foreground">
+      <View style={styles.stack}>
+        <Label textStyle={styles.xsMediumForeground}>
           {t("performances.programme")} · {itemIds.length}
         </Label>
-        <Input type="search" aria-label={t("library.searchTitleComposer")} placeholder={t("library.searchTitleComposer")} value={search} onChange={event => setSearch(event.target.value)} />
-        {pieces !== undefined && sortedPieces.length === 0 && <P className="text-sm text-muted-foreground">{t("common.noResults")}</P>}
-        <Ul className="space-y-1">
+        <Input aria-label={t("library.searchTitleComposer")} placeholder={t("library.searchTitleComposer")} value={search} search onChangeText={setSearch} />
+        {pieces !== undefined && sortedPieces.length === 0 && <Text style={styles.smallMuted}>{t("common.noResults")}</Text>}
+        <View style={styles.stack2} role="list">
           {sortedPieces.map((piece) => (
-            <Li key={piece.id}>
-              <HtmlLabel className="paper-card flex items-start gap-3 p-3 min-h-[44px]">
+            <View key={piece.id} role="listitem">
+              <LabelRow style={styles.cardRow}>
                 <Checkbox
                   checked={piece.id !== undefined && itemIds.includes(piece.id)}
-                  onCheckedChange={() => piece.id !== undefined && toggle(piece.id)}
-                  className="mt-1"
-                />
-                <Span className="min-w-0 wrap-anywhere">
-                  <Span className="block font-serif text-base leading-tight wrap-break-word">{piece.title}</Span>
-                  {piece.composer && <Span className="block text-xs text-muted-foreground italic">{piece.composer}</Span>}
-                </Span>
-              </HtmlLabel>
-            </Li>
+                  onCheckedChange={() => piece.id !== undefined && toggle(piece.id)} style={styles.spaced} />
+                <View style={styles.box}>
+                  <Text style={styles.serifBase}>{piece.title}</Text>
+                  {piece.composer && <Text style={styles.xsMuted}>{piece.composer}</Text>}
+                </View>
+              </LabelRow>
+            </View>
           ))}
-        </Ul>
-      </Div>
+        </View>
+      </View>
     </ResponsiveSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { width: "100%", flexDirection: "row", gap: 12 },
+  grow: { flex: 1 },
+  smallDestructive: { color: colors.destructive, ...sizes.sm },
+  stack: { gap: 8 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  sized: { height: 48 },
+  card: { backgroundColor: colors.card },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  stack2: { gap: 4 },
+  cardRow: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, alignItems: "flex-start", padding: 12, minHeight: 44, flexDirection: "row", gap: 12 },
+  spaced: { marginTop: 4 },
+  box: { flexShrink: 1 },
+  serifBase: { fontFamily: fonts.serif, fontSize: 16, lineHeight: 20 },
+  xsMuted: { color: colors.mutedForeground, fontStyle: "italic", ...sizes.xs },
+});

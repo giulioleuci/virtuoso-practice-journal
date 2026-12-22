@@ -1,6 +1,7 @@
 import { usePagination } from "@/hooks/usePagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useAssignedTasks, useAssignments, useTasksInRange, useLessons, useSubjects } from "@/presentation/hooks/useEntities";
 import { Link, useNavigate } from "@/ui/router";
 import { assignmentsToPlan } from "@/presentation/utils/assignments";
@@ -13,12 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Plus, X, ChevronLeft, Link2 } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import { SubjectDot } from "@/components/shared/SubjectDot";
-import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Pager } from "@/components/shared/Pager";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { nativeSelect } from "@/components/diary/WhenFields";
-import { Div, P, Button as HtmlButton, Section, Ul, Li, Fieldset } from "@/ui/html";
+import { Press, Rows, Text } from "@/ui/elements";
+import { alpha, colors, radius, sizes, useWide } from "@/ui/theme";
 
 const PAGE_SIZE = 8;
 const DAYS_AHEAD = 7;
@@ -71,37 +71,34 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
   };
 
   return (
-    <Div className="mt-3 w-full space-y-3 border-t border-border pt-3">
-      {error && <P role="alert" className="text-sm text-destructive">{error}</P>}
-      <Div className="flex flex-wrap gap-1.5" role="group" aria-label={t("assignments.pickDays")}>
+    <View style={styles.ruledStack}>
+      {error && <Text role="alert" style={styles.smallDestructive}>{error}</Text>}
+      <View style={styles.rowWrap} role="group" aria-label={t("assignments.pickDays")}>
         {options.map((date) => (
-          <HtmlButton
+          <Press
             key={date}
-            type="button"
             aria-pressed={days.includes(date) || completed.includes(date)}
             disabled={busy || completed.includes(date)}
-            onClick={() => setDays((cur) => (cur.includes(date) ? cur.filter((d) => d !== date) : [...cur, date]))}
-            className={cn("min-h-11 min-w-14 rounded-paper border px-3 text-xs font-medium transition-colors disabled:opacity-60", days.includes(date) || completed.includes(date) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground")}
-          >
+            onPress={() => setDays((cur) => (cur.includes(date) ? cur.filter((d) => d !== date) : [...cur, date]))}
+            style={[styles.bordered, days.includes(date) || completed.includes(date) ? styles.panel : styles.box]} textStyle={[styles.xsMedium, days.includes(date) || completed.includes(date) ? styles.primaryForeground : styles.muted]}>
             {date === today() ? t("common.today") : formatDate(date, lang, "weekdayShort")}
-          </HtmlButton>
+          </Press>
         ))}
-      </Div>
-      <Div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" className="min-h-11" disabled={!days.length || busy || subjectId === undefined} onClick={create}><Plus />{t("assignments.create", { count: Math.max(1, days.length) })}</Button>
-        <Button size="sm" className="min-h-11" variant="ghost" disabled={busy} onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { subjectId, title: assignment.text, assignmentId: assignment.id } } })}>{t("assignments.moreOptions")}</Button>
-        {!!openTasks.length && (
-          <Select value="__none" disabled={busy} onValueChange={value => void link(value)}><SelectTrigger aria-label={t("assignments.linkExisting")} className={cn(nativeSelect, "max-w-[16rem]")}><SelectValue /></SelectTrigger><SelectContent>
+      </View>
+      <View style={styles.rowWrap2}>
+        <Button size="sm" disabled={!days.length || busy || subjectId === undefined} onPress={create}><Plus />{t("assignments.create", { count: Math.max(1, days.length) })}</Button>
+        <Button size="sm" variant="ghost" disabled={busy} onPress={() => navigate("/tasks/new", { state: { date: today(), prefill: { subjectId, title: assignment.text, assignmentId: assignment.id } } })}>{t("assignments.moreOptions")}</Button>
+        {!!openTasks.length && (<Select value="__none" disabled={busy} onValueChange={value => void link(value)}><SelectTrigger aria-label={t("assignments.linkExisting")} style={styles.column}><SelectValue /></SelectTrigger><SelectContent>
             <SelectItem value="__none">{t("assignments.linkExisting")}</SelectItem>
             {openTasks.map((task) => <SelectItem key={task.id} value={String(task.id)}>{formatDate(task.date, lang)} · {task.title}</SelectItem>)}
-          </SelectContent></Select>
-        )}
-      </Div>
-    </Div>
+          </SelectContent></Select>)}
+      </View>
+    </View>
   );
 }
 
 export default function Assignments() {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
   const assignments = useAssignments();
@@ -117,48 +114,68 @@ export default function Assignments() {
   const { page, setPage, totalPages, pageItems } = usePagination(pending, PAGE_SIZE);
 
   return (
-    <Div className="pb-24">
-      <Link to="/lessons" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ChevronLeft className="h-4 w-4" /> {t("common.back")}
+    <View style={styles.padded}>
+      <Link to="/lessons" style={styles.row} textStyle={styles.smallMediumPrimary}>
+        <ChevronLeft /> {t("common.back")}
       </Link>
-      <PageHeader title={t("assignments.title")}  />
+      <PageHeader title={t("assignments.title")} />
 
-      {assignments === undefined || lessons === undefined || subjects === undefined || tasks === undefined ? <Div className="paper-skeleton h-40" /> : pending.length === 0 ? (
-        <EmptyState title={t("assignments.allCaughtUp")} hint={t("assignments.noneWaiting")} />
-      ) : (
-        <Section>
-          <Ul className="divide-y divide-border border-t border-border">
+      {assignments === undefined || lessons === undefined || subjects === undefined || tasks === undefined ? <View style={styles.panel2} /> : pending.length === 0 ? (<EmptyState title={t("assignments.allCaughtUp")} hint={t("assignments.noneWaiting")} />) : (<View>
+          <Rows style={styles.ruled} role="list">
             {pageItems.map((a) => {
               const lesson = lessons?.find((l) => l.id === a.lessonId);
               const subject = subjects?.find((s) => s.id === lesson?.subjectId);
               return (
-                <Li key={a.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-4">
-                  <SubjectDot subject={subject} className="mt-1.5" />
-                  <Div className="min-w-[65%] flex-1 min-[700px]:min-w-0">
-                    <P className="text-sm leading-snug wrap-anywhere">{a.text}</P>
-                    {lesson && <P className="mt-1 text-xs text-muted-foreground">{formatDate(lesson.date, lang)}</P>}
-                  </Div>
-                  <Button size="sm" className="min-h-11" disabled={planningBusy} variant={planning === a.id ? "secondary" : "outline"} aria-expanded={planning === a.id} onClick={() => setPlanning(planning === a.id ? null : a.id)}>
+                <View key={a.id} style={styles.rowWrap3} role="listitem">
+                  <SubjectDot subject={subject} style={styles.spaced} />
+                  <View style={[styles.grow, !wide && styles.sizedPhone]}>
+                    <Text style={styles.small}>{a.text}</Text>
+                    {lesson && <Text style={styles.xsMuted}>{formatDate(lesson.date, lang)}</Text>}
+                  </View>
+                  <Button size="sm" disabled={planningBusy} variant={planning === a.id ? "secondary" : "outline"} aria-expanded={planning === a.id} onPress={() => setPlanning(planning === a.id ? null : a.id)}>
                     <Link2 /> {t("assignments.makeTask")}
                   </Button>
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-11 w-11 hover:text-destructive"
                     aria-label={`${t("common.ignore")}: ${a.text}`}
                     disabled={planningBusy}
-                    onClick={() => void deleteWithUndo({ remove: async () => { await lessonsService.ignoreAssignment(a.id); if (planning === a.id) setPlanning(null); }, restore: () => lessonsService.restoreAssignment(a.id), message: t("toast.ignored") })}
-                  >
+                    onPress={() => void deleteWithUndo({ remove: async () => { await lessonsService.ignoreAssignment(a.id); if (planning === a.id) setPlanning(null); }, restore: () => lessonsService.restoreAssignment(a.id), message: t("toast.ignored") })}>
                     <X />
                   </Button>
                   {planning === a.id && <PlanHomework assignment={a} subjectId={lesson?.subjectId} onComplete={() => setPlanning(null)} onBusy={setPlanningBusy} />}
-                </Li>
+                </View>
               );
             })}
-          </Ul>
-          <Fieldset disabled={planningBusy}><Pager page={page} totalPages={totalPages} onChange={value => { setPage(value); setPlanning(null); }} /></Fieldset>
-        </Section>
-      )}
-    </Div>
+          </Rows>
+          <View role="group" pointerEvents={planningBusy ? "none" : "auto"}><Pager page={page} totalPages={totalPages} onChange={value => { setPage(value); setPlanning(null); }} /></View>
+        </View>)}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  ruledStack: { marginTop: 12, width: "100%", borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, gap: 12 },
+  smallDestructive: { color: colors.destructive, ...sizes.sm },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 6 },
+  bordered: { minHeight: 44, minWidth: 56, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, borderColor: colors.border, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  panel: { borderColor: colors.primary, backgroundColor: colors.primary },
+  box: { borderColor: colors.border },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  primaryForeground: { color: colors.primaryForeground },
+  muted: { color: colors.mutedForeground },
+  rowWrap2: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", gap: 8 },
+  column: { maxWidth: 256 },
+  padded: { paddingBottom: 96 },
+  row: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  panel2: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  rowWrap3: { flexWrap: "wrap", alignItems: "flex-start", paddingVertical: 16, flexDirection: "row", columnGap: 12, rowGap: 8 },
+  // `top`, not a margin: Yoga drops it on a wrapping row.
+  spaced: { top: 6 },
+  grow: { flex: 1 },
+  sizedPhone: { minWidth: "65%" },
+  small: { fontSize: 14, lineHeight: 19.25 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, marginTop: 4 },
+});

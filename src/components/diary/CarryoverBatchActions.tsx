@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import type { Task } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
 import { tasksService } from "@/lib/services";
@@ -6,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CarryOverIcon, HideIcon } from "@/lib/icons";
 import { toast } from "@/ui/toast";
-import { Div, Label } from "@/ui/html";
+import { colors, sizes, useWide } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectionChange }: {
   tasks: Task[];
@@ -14,6 +16,7 @@ export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectio
   selectedIds: number[];
   onSelectionChange: (ids: number[]) => void;
 }) {
+  const wide = useWide();
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const ids = tasks.flatMap(task => task.id === undefined ? [] : [task.id]);
@@ -39,20 +42,28 @@ export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectio
     }
   };
   return (
-    <Div className="mb-3 space-y-2 border-y border-border py-3" aria-busy={busy}>
-      <Label className="inline-flex min-h-11 items-center gap-2 text-sm">
+    <View style={styles.ruledStack} aria-busy={busy}>
+      <LabelRow style={styles.row} textStyle={styles.small}>
         <Checkbox checked={allSelected ? true : selected.length ? "indeterminate" : false}
           disabled={busy} onCheckedChange={() => onSelectionChange(allSelected ? [] : ids)} />
         {t("diary.selectAll", { count: ids.length })}
-      </Label>
-      {!!selected.length && <Div className="flex flex-wrap gap-2">
-        <Button size="sm" className="max-sm:min-h-11" disabled={busy} onClick={() => apply(false)}>
-          <CarryOverIcon className="mr-2 h-4 w-4" />{t("diary.moveSelected", { count: selected.length })}
+      </LabelRow>
+      {!!selected.length && <View style={styles.rowWrap}>
+        <Button size="sm" disabled={busy} onPress={() => apply(false)} style={!wide && styles.sizedPhone}>
+          <CarryOverIcon />{t("diary.moveSelected", { count: selected.length })}
         </Button>
-        <Button size="sm" variant="outline" className="max-sm:min-h-11" disabled={busy} onClick={() => apply(true)}>
-          <HideIcon className="mr-2 h-4 w-4" />{t("diary.archiveSelected")}
+        <Button size="sm" variant="outline" disabled={busy} onPress={() => apply(true)} style={!wide && styles.sizedPhone}>
+          <HideIcon />{t("diary.archiveSelected")}
         </Button>
-      </Div>}
-    </Div>
+      </View>}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  ruledStack: { marginBottom: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 12, gap: 8 },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8, alignSelf: "flex-start" },
+  small: { ...sizes.sm },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  sizedPhone: { minHeight: 44 },
+});

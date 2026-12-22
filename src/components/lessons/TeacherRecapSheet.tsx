@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useLibrary, useHelpRequests, useQuestionSections, useSubjects } from "@/presentation/hooks/useEntities";
 import type { ColorKey, SubjectType } from "@/domain/entities/common";
 import type { HelpRequest } from "@/domain/entities/helpRequest";
@@ -11,14 +12,15 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle2, MessageCircleQuestion, MessageSquareQuote, ChevronRight } from "@/ui/icons";
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent, Preview } from "@/components/ui/accordion";
 import { Link } from "@/ui/router";
 import { toast } from "@/ui/toast";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { subjectColorCss } from "@/lib/subjectColors";
 import { useOnChange } from "@/hooks/useOnChange";
-import { P, Div, Section, H3, Span, Ul, Li, Button as HtmlButton } from "@/ui/html";
+import { Press, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes } from "@/ui/theme";
 
 interface Props {
   open: boolean;
@@ -110,173 +112,181 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
-      <SheetContent side="bottom" style={{ paddingBottom: keyboardInset ? keyboardInset + 24 : undefined }} className="h-[92vh] overflow-y-auto rounded-t-lg px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <SheetHeader className="px-0 text-left">
-          <SheetTitle className="font-serif text-2xl">{t("recap.title")}</SheetTitle>
-          <SheetDescription className="text-xs">{t("recap.subtitle")}</SheetDescription>
+      <SheetContent height={0.92} style={[styles.box, !!keyboardInset && { paddingBottom: keyboardInset + 24 }]}>
+        <SheetHeader style={styles.padded}>
+          <SheetTitle style={styles.serifDisplay}>{t("recap.title")}</SheetTitle>
+          <SheetDescription style={styles.xs}>{t("recap.subtitle")}</SheetDescription>
         </SheetHeader>
 
         {/* Full-width segmented tabs */}
-        {saveError && <P role="alert" className="mt-4 text-sm text-destructive">{saveError}</P>}
+        {saveError && <Text role="alert" style={styles.smallDestructive}>{saveError}</Text>}
         <Tabs value={tab} onValueChange={value => setTab(value as Tab)}>
-        <TabsList aria-label={t("recap.title")} className="mt-4 grid h-auto grid-cols-2 gap-1 p-1 bg-muted/60">
+        <TabsList aria-label={t("recap.title")} style={styles.panelStack}>
           {(["open", "answered"] as Tab[]).map((tk) => (
             <TabsTrigger
               key={tk}
               value={tk}
-              disabled={saving}
-              className="min-h-11 whitespace-normal text-xs font-medium rounded-lg transition-colors"
-            >
+              disabled={saving} style={styles.box2} textStyle={styles.xsMedium}>
               {tk === "open" ? t("recap.openTab") : t("recap.answeredTab")}
             </TabsTrigger>
           ))}
         </TabsList>
         <TabsContent value={tab}>
 
-        <Div className="mt-4 space-y-4">
-          {helpRequests === undefined || items === undefined || subjects === undefined ? <Div className="paper-skeleton h-24" /> : list.length === 0 ? (
-            <EmptyState title={tab === "open" ? t("recap.noOpenQuestions") : t("recap.noAnswers")} />
-          ) : (
-            <>
-              {tab === "open" && (
-                <Button variant="outline" size="sm" disabled={saving} onClick={resolveAll} className="w-full min-h-11">
-                  <CheckCircle2 className="h-4 w-4 mr-1.5" /> {t("recap.resolveAll")}
-                </Button>
-              )}
+        <View style={styles.stack}>
+          {helpRequests === undefined || items === undefined || subjects === undefined ? <View style={styles.panel} /> : list.length === 0 ? (<EmptyState title={tab === "open" ? t("recap.noOpenQuestions") : t("recap.noAnswers")} />) : (<>
+              {tab === "open" && (<Button variant="outline" size="sm" disabled={saving} onPress={resolveAll} style={styles.sized}>
+                  <CheckCircle2 /> {t("recap.resolveAll")}
+                </Button>)}
               {grouped.map((g) => (
-                <Section key={g.subjectName} className="space-y-2">
-                  <H3 className="text-xs uppercase tracking-widest text-muted-foreground px-1">{g.subjectName}</H3>
-                  <Accordion type="multiple" className="space-y-2">
+                <View key={g.subjectName} style={styles.stack2}>
+                  <Text style={styles.serifXsMutedCaps} role="heading" aria-level={3}>{g.subjectName}</Text>
+                  <Accordion style={styles.stack2}>
                     {Array.from(g.items.entries()).map(([itemKey, b]) => (
                       <AccordionItem
                         key={itemKey}
-                        value={String(itemKey)}
-                        className="paper-card border-none overflow-hidden"
-                      >
-                        <AccordionTrigger className="group px-3.5 py-3 hover:no-underline gap-2 w-full min-w-0">
-                          <Div className="flex items-center gap-2 flex-1 min-w-0 text-left">
-                            <Span
+                        value={String(itemKey)} style={styles.card}>
+                        <AccordionTrigger style={styles.stack3}>
+                          <View style={styles.row}>
+                            <View
                               aria-hidden
-                              className="h-2.5 w-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: subjectColorCss(g.subjectColor, g.subjectType, g.subjectCustomColor) }}
-                            />
-                            <Span className="font-serif text-base flex-1 min-w-0 block group-data-[state=closed]:truncate group-data-[state=open]:whitespace-normal group-data-[state=open]:wrap-break-word leading-snug">
-                              {b.itemTitle}
-                            </Span>
-                            <Span className="text-xs tabular-nums text-muted-foreground shrink-0 rounded-full bg-accent/60 px-2 py-0.5">
+                              style={[styles.box3, { backgroundColor: subjectColorCss(g.subjectColor, g.subjectType, g.subjectCustomColor) }]} />
+                            <Preview lines={1} style={styles.serifBase}>{b.itemTitle}</Preview>
+                            <Text style={styles.numericXsMuted}>
                               {b.reqs.length}
-                            </Span>
-                          </Div>
+                            </Text>
+                          </View>
                         </AccordionTrigger>
-                        <AccordionContent className="px-3.5 pb-3.5">
+                        <AccordionContent style={styles.padded2}>
                           {b.itemId && items?.some(item => item.id === b.itemId) && (
                             <Link
                               to={`/library/item/${b.itemId}?tab=questions`}
-                              onClick={() => onOpenChange(false)}
-                              className="min-h-11 text-xs text-primary hover:underline inline-flex items-center gap-0.5 mb-3"
-                            >
-                              {t("recap.openInLibrary")} <ChevronRight className="h-3 w-3" />
+                              onPress={() => onOpenChange(false)}
+                              style={styles.row2} textStyle={styles.xsPrimary}>
+                              {t("recap.openInLibrary")} <ChevronRight size={12} />
                             </Link>
                           )}
-                          <Ul className="space-y-3">
+                          <View style={styles.stack4} role="list">
                             {b.reqs.map((r) => {
                               const isAnswering = answeringId === r.id;
                               return (
-                                <Li key={r.id} className="rounded-lg border border-border/50 bg-background/40 overflow-hidden">
+                                <View key={r.id} style={styles.panel2} role="listitem">
                                   {/* Question */}
-                                  <Div className="flex items-start gap-2 p-3 pb-2">
-                                    {r.resolved ? (
-                                      <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                                    ) : (
-                                      <MessageCircleQuestion className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                                    )}
-                                    <Div className="min-w-0 flex-1">
-                                      {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <P className="text-xs font-medium text-muted-foreground">{sectionOf.get(r.segmentId)}</P>}
-                                      <P className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
+                                  <View style={styles.row3}>
+                                    {r.resolved ? (<CheckCircle2 style={styles.spaced} size={16} color={colors.mutedForeground} />) : (<MessageCircleQuestion style={styles.spaced} size={16} color={colors.primary} />)}
+                                    <View style={styles.grow}>
+                                      {r.segmentId !== undefined && sectionOf.has(r.segmentId) && <Text style={styles.xsMediumMuted}>{sectionOf.get(r.segmentId)}</Text>}
+                                      <Text style={styles.small}>
                                         {r.question}
-                                      </P>
-                                    </Div>
-                                  </Div>
+                                      </Text>
+                                    </View>
+                                  </View>
 
                                   {/* Answer */}
-                                  {r.answer && !isAnswering && (
-                                    <Div className="px-3 pb-2 flex items-start gap-2 bg-accent/30">
-                                      <MessageSquareQuote className="h-4 w-4 mt-3 shrink-0 text-muted-foreground" />
-                                      <Div className="flex-1 py-2">
-                                        <P className="text-sm leading-snug whitespace-pre-wrap wrap-anywhere">
+                                  {r.answer && !isAnswering && (<View style={styles.panelRow}>
+                                      <MessageSquareQuote style={styles.spaced2} size={16} color={colors.mutedForeground} />
+                                      <View style={styles.grow2}>
+                                        <Text style={styles.small}>
                                           {r.answer}
-                                        </P>
-                                        {r.answeredAt && (
-                                          <Div className="text-xs uppercase tracking-wider text-muted-foreground tabular-nums mt-1">
+                                        </Text>
+                                        {r.answeredAt && (<Text style={styles.numericXsMutedCaps}>
                                             {formatDate(new Date(r.answeredAt), lang, "medium")}
-                                          </Div>
-                                        )}
-                                      </Div>
-                                    </Div>
-                                  )}
+                                          </Text>)}
+                                      </View>
+                                    </View>)}
 
                                   {/* Inline answer editor */}
-                                  {isAnswering && (
-                                    <Div className="px-3 pb-3 space-y-2">
+                                  {isAnswering && (<View style={styles.stack5}>
                                       <Textarea
                                         aria-label={t("recap.editAnswer")}
                                         disabled={saving}
-                                        rows={4}
                                         autoFocus
                                         value={answerDraft}
-                                        onChange={(e) => setAnswerDraft(e.target.value)}
-                                        placeholder={t("recap.answerPlaceholder")}
-                                      />
-                                      <Div className="flex gap-2">
-                                        <Button variant="outline" disabled={saving} className="flex-1 min-h-11" onClick={() => setAnsweringId(null)}>
+                                        placeholder={t("recap.answerPlaceholder")} onChangeText={setAnswerDraft} />
+                                      <View style={styles.row4}>
+                                        <Button variant="outline" disabled={saving} onPress={() => setAnsweringId(null)} style={styles.grow}>
                                           {t("common.cancel")}
                                         </Button>
-                                        <Button disabled={saving} className="flex-2 min-h-11" onClick={() => r.id && saveAnswer(r.id)}>
+                                        <Button disabled={saving} onPress={() => r.id && saveAnswer(r.id)}>
                                           {t("recap.saveAnswer")}
                                         </Button>
-                                      </Div>
-                                    </Div>
-                                  )}
+                                      </View>
+                                    </View>)}
 
                                   {/* Action row */}
-                                  {!isAnswering && (
-                                    <Div className="flex items-stretch border-t border-border/50 divide-x divide-border/50">
-                                      <HtmlButton
+                                  {!isAnswering && (<Rows style={styles.ruledRow} horizontal line={alpha(colors.border, 0.5)}>
+                                      <Press
                                         disabled={saving}
-                                        onClick={() => startAnswer(r)}
-                                        className="flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-primary hover:bg-primary/10 active:bg-primary/15"
-                                      >
-                                        <MessageSquareQuote className="h-3.5 w-3.5" />
+                                        onPress={() => startAnswer(r)}
+                                        style={styles.row5} textStyle={styles.xsPrimary}>
+                                        <MessageSquareQuote size={14} />
                                         {r.answer ? t("recap.editAnswer") : t("recap.recordAnswer")}
-                                      </HtmlButton>
-                                      {!r.resolved && (
-                                        <HtmlButton
+                                      </Press>
+                                      {!r.resolved && (<Press
                                           disabled={saving}
-                                          onClick={() => r.id && resolve(r.id)}
-                                          className="flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/40"
-                                        >
-                                          <CheckCircle2 className="h-3.5 w-3.5" />
+                                          onPress={() => r.id && resolve(r.id)}
+                                          style={styles.row5} textStyle={styles.xsMuted}>
+                                          <CheckCircle2 size={14} />
                                           {t("recap.resolve")}
-                                        </HtmlButton>
-                                      )}
-                                    </Div>
-                                  )}
-                                </Li>
+                                        </Press>)}
+                                    </Rows>)}
+                                </View>
                               );
                             })}
-                          </Ul>
+                          </View>
                         </AccordionContent>
                       </AccordionItem>
                     ))}
                   </Accordion>
-                </Section>
+                </View>
               ))}
-            </>
-          )}
-        </Div>
+            </>)}
+        </View>
         </TabsContent>
         </Tabs>
       </SheetContent>
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  box: { paddingHorizontal: 16, gap: 0 },
+  padded: { paddingHorizontal: 0 },
+  text: { textAlign: "left" },
+  serifDisplay: { fontFamily: fonts.serif, ...sizes.xl2 },
+  xs: { ...sizes.xs },
+  smallDestructive: { color: colors.destructive, ...sizes.sm, marginTop: 16 },
+  panelStack: { marginTop: 16, padding: 4, backgroundColor: alpha(colors.muted, 0.6), gap: 4 },
+  box2: { minHeight: 44, borderRadius: radius.lg },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  stack: { marginTop: 16, gap: 16 },
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 96 },
+  sized: { width: "100%" },
+  stack2: { gap: 8 },
+  serifXsMutedCaps: { fontFamily: fonts.serif, textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 1.2, paddingHorizontal: 4 },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden" },
+  stack3: { paddingHorizontal: 14, paddingVertical: 12, width: "100%", gap: 8 },
+  row: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8 },
+  box3: { height: 10, width: 10, borderRadius: radius.full },
+  serifBase: { textAlign: "left", fontFamily: fonts.serif, fontSize: 16, lineHeight: 22, flex: 1 },
+  numericXsMuted: { textAlign: "left", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs, borderRadius: radius.full, backgroundColor: alpha(colors.accent, 0.6), paddingHorizontal: 8, paddingVertical: 2 },
+  padded2: { paddingHorizontal: 14, paddingBottom: 14 },
+  row2: { minHeight: 44, alignItems: "center", marginBottom: 12, flexDirection: "row", gap: 2, alignSelf: "flex-start" },
+  xsPrimary: { color: colors.primary, ...sizes.xs },
+  stack4: { gap: 12 },
+  panel2: { borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(colors.border, 0.5), backgroundColor: alpha(colors.background, 0.4), overflow: "hidden" },
+  row3: { alignItems: "flex-start", paddingTop: 12, paddingHorizontal: 12, paddingBottom: 8, flexDirection: "row", gap: 8 },
+  spaced: { marginTop: 2 },
+  grow: { flex: 1 },
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
+  small: { fontSize: 14, lineHeight: 19.25 },
+  panelRow: { paddingHorizontal: 12, paddingBottom: 8, alignItems: "flex-start", backgroundColor: alpha(colors.accent, 0.3), flexDirection: "row", gap: 8 },
+  spaced2: { marginTop: 12 },
+  grow2: { flex: 1, paddingVertical: 8 },
+  numericXsMutedCaps: { textTransform: "uppercase", color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, letterSpacing: 0.6, marginTop: 4 },
+  stack5: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
+  row4: { flexDirection: "row", gap: 8 },
+  ruledRow: { alignItems: "stretch", borderTopWidth: 1, borderColor: alpha(colors.border, 0.5), flexDirection: "row" },
+  row5: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+});

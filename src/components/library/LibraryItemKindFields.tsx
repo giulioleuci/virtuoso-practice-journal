@@ -1,4 +1,4 @@
-import { BPM_MIN, BPM_MAX } from "@/domain/constants/noteValues";
+import { StyleSheet, View } from "react-native";
 /** Kind-specific form fields for library items, extracted from NewLibraryItemSheet
  *  to keep the parent sheet focused on layout & save orchestration. */
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,9 @@ import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import type { SegmentInput } from "@/domain/entities/library";
 import type { LibraryKind, NoteVal } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
-import { Div, Button as HtmlButton, Label } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { colors, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 interface Props {
   kind: LibraryKind;
@@ -29,37 +31,28 @@ export function LibraryItemKindFields(p: Props) {
   const { t } = useI18n();
 
   const collectionsBlock = p.setCollectionIds && (
-    <Div className="space-y-2">
+    <View style={styles.stack}>
       <MultiChipPicker selectionSummary
         label={t("library.collections")}
         options={p.collectionOptions ?? []}
         value={p.collectionIds ?? []}
         onChange={p.setCollectionIds}
         emptyHint={t("collections.empty")}
-        placeholder={t("link.assignToCollections")}
-      />
-      {p.onCreateCollection && (
-        <HtmlButton
-          type="button"
-          onClick={p.onCreateCollection}
-          className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
-        >{t("library.newCollectionBtn")}</HtmlButton>
-      )}
-    </Div>
+        placeholder={t("link.assignToCollections")} />
+      {p.onCreateCollection && (<Press
+          onPress={p.onCreateCollection}
+          style={styles.row} textStyle={styles.xsPrimary}>{t("library.newCollectionBtn")}</Press>)}
+    </View>
   );
 
   return (
     <>
-      {p.kind !== "theory" && (<>      {p.kind === "technique" ? (
-        <>
-          <Label className="grid gap-1.5 text-xs font-medium">{t("library.startingTempo")}<Input type="number" inputMode="numeric" min={BPM_MIN} max={BPM_MAX} value={p.startBpm ?? ""} onChange={e => p.setStartBpm(e.target.value === "" ? undefined : Number(e.target.value))} /></Label>
+      {p.kind !== "theory" && (<><Text>      </Text>{p.kind === "technique" ? (<>
+          <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("library.startingTempo")}<Input value={p.startBpm ?? ""} number onChangeText={(value) => p.setStartBpm(value === "" ? undefined : Number(value))} /></LabelRow>
           <BpmCoupler bpm={p.targetBpm} noteVal={p.noteVal} onChange={(n) => { p.setTargetBpm(n.bpm); p.setNoteVal(n.noteVal); }} label={t("library.targetTempo")} />
-        </>
-      ) : (
-        <BpmCoupler bpm={p.targetBpm} noteVal={p.noteVal} onChange={(n) => { p.setTargetBpm(n.bpm); p.setNoteVal(n.noteVal); }} />
-      )}
+        </>) : (<BpmCoupler bpm={p.targetBpm} noteVal={p.noteVal} onChange={(n) => { p.setTargetBpm(n.bpm); p.setNoteVal(n.noteVal); }} />)}
 
-      <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={p.targetBpm === undefined && p.noteVal === undefined} onClick={() => { p.setTargetBpm(undefined); p.setNoteVal(undefined); }}>{t("library.clearTempo")}</Button>
+      <Button variant="ghost" size="sm" disabled={p.targetBpm === undefined && p.noteVal === undefined} onPress={() => { p.setTargetBpm(undefined); p.setNoteVal(undefined); }}>{t("library.clearTempo")}</Button>
       </>)}
 
       <MultiChipPicker selectionSummary
@@ -67,8 +60,7 @@ export function LibraryItemKindFields(p: Props) {
         options={p.techniqueOptions}
         value={p.techniqueIds}
         onChange={p.setTechniqueIds}
-        emptyHint={t("library.addTechniquesHint2")}
-      />
+        emptyHint={t("library.addTechniquesHint2")} />
 
       {collectionsBlock}
 
@@ -77,8 +69,15 @@ export function LibraryItemKindFields(p: Props) {
         segments={p.segments}
         onChange={p.setSegments}
         layerOptions={p.layerOptions}
-        techniqueOptions={p.techniqueOptions}
-      />
+        techniqueOptions={p.techniqueOptions} />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 8 },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", alignSelf: "flex-start" },
+  xsPrimary: { color: colors.primary, ...sizes.xs },
+  stack2: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+});

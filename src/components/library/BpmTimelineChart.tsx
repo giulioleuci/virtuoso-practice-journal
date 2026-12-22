@@ -1,6 +1,7 @@
 import { convertTempo } from "@/domain/logic/tempo";
 import { covers } from "@/domain/logic/plan";
 import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { PlotChart } from "@/components/shared/PlotChart";
 import type { NoteVal } from "@/domain/entities/common";
 import type { Session } from "@/domain/entities/session";
@@ -10,7 +11,8 @@ import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { meanConfidence, topMark } from "@/domain/logic/sessionMetrics";
 import { Slider } from "@/components/ui/slider";
 import { useOnChange } from "@/hooks/useOnChange";
-import { P, Div, Ul, Li, Span } from "@/ui/html";
+import { Text, Rows } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 interface Props {
   sessions: Session[];
@@ -47,7 +49,7 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
   useOnChange([points.length], () => setIndex(points.length ? points.length - 1 : 0));
 
   if (points.length === 0) {
-    return <P className="text-sm text-muted-foreground">{t("drilldown.noBpmData")}</P>;
+    return <Text style={styles.smallMuted}>{t("drilldown.noBpmData")}</Text>;
   }
 
   const active = points[Math.min(index, points.length - 1)];
@@ -62,46 +64,56 @@ export function BpmTimelineChart({ sessions, targetBpm, targetNoteVal, segmentId
     .filter((_, position) => position % Math.ceil(points.length / 200) === 0 || position === points.length - 1 || position === index);
 
   return (
-    <Div className="space-y-3">
-      {targetBpm !== undefined && <P className="text-xs text-muted-foreground">{t("library.targetTempo")}: {tempoLabel(targetNoteVal, targetBpm)}</P>}
-      <P className="text-xs text-muted-foreground">{t("tempo.reference",{ note: t(`note.${commonNote}`) })}</P>
-      {mixedFigures && <Ul className="max-h-64 overflow-y-auto divide-y divide-border">{points.map(point => <Li key={`${point.session.id}:${point.noteVal ?? "quarter"}`} className="flex justify-between gap-3 py-2 text-sm tabular-nums"><Span>{formatDate(point.date, lang, "medium")}</Span><Span>{tempoLabel(point.noteVal, point.originalBpm)}</Span></Li>)}</Ul>}
-      <Div className="h-40" aria-hidden="true">
+    <View style={styles.stack}>
+      {targetBpm !== undefined && <Text style={styles.xsMuted}>{t("library.targetTempo")}: {tempoLabel(targetNoteVal, targetBpm)}</Text>}
+      <Text style={styles.xsMuted}>{t("tempo.reference",{ note: t(`note.${commonNote}`) })}</Text>
+      {mixedFigures && <ScrollView style={styles.sized} nestedScrollEnabled role="list"><Rows>{points.map(point => <View key={`${point.session.id}:${point.noteVal ?? "quarter"}`} style={styles.rowBetween} role="listitem"><Text style={styles.numericSmall}>{formatDate(point.date, lang, "medium")}</Text><Text style={styles.numericSmall}>{tempoLabel(point.noteVal, point.originalBpm)}</Text></View>)}</Rows></ScrollView>}
+      <View style={styles.sized2} aria-hidden>
         <PlotChart domain={[0, Math.ceil((maxBpm + 10) / 10) * 10]} xMax={Math.max(1, points.length - 1)} xLabel={(x) => points[x]?.label ?? ""}
           data={chartPoints.map((point) => ({ x: point.position, y: point.bpm }))}
           refY={targetBpm && sameTargetFigure ? target : undefined} refX={Math.min(index, points.length - 1)} />
-      </Div>
+      </View>
 
-      {points.length > 1 && (
-        <Slider
+      {points.length > 1 && (<Slider
           value={[Math.min(index, points.length - 1)]}
           min={0}
           max={points.length - 1}
           step={1}
           onValueChange={([value]) => setIndex(value)}
           aria-label={t("drilldown.scrub")}
-          aria-valuetext={`${formatDate(active.date, lang, "medium")}: ${tempoLabel(active.noteVal, active.originalBpm)}${active.confidence === undefined ? "" : ` · ${confidenceLabel(active.confidence)}`}`}
-        />
-      )}
+          aria-valuetext={`${formatDate(active.date, lang, "medium")}: ${tempoLabel(active.noteVal, active.originalBpm)}${active.confidence === undefined ? "" : ` · ${confidenceLabel(active.confidence)}`}`} />)}
 
-      <Div className="rounded-lg border border-border p-3 space-y-1.5" aria-live="polite">
-        <Div className="flex items-baseline justify-between gap-2">
-          <Span className="text-sm font-medium">{formatDate(active.date, lang, "medium")}</Span>
-          <Span className="text-sm tabular-nums font-medium">
+      <View style={styles.borderedStack} aria-live="polite">
+        <View style={styles.rowBetween2}>
+          <Text style={styles.smallMedium}>{formatDate(active.date, lang, "medium")}</Text>
+          <Text style={styles.numericSmallMedium}>
             {tempoLabel(active.noteVal, active.originalBpm)}
-          </Span>
-        </Div>
-        <P className="text-xs text-muted-foreground tabular-nums">{tempoLabel(commonNote,active.bpm)} ·
+          </Text>
+        </View>
+        <Text style={styles.numericXsMuted}>{tempoLabel(commonNote,active.bpm)} ·
           {comparable ? t("drilldown.sinceStart", { delta: `${delta >= 0 ? "+" : ""}${delta}` }) : ""}
           {targetBpm && sameTargetFigure ? ` · ${t("drilldown.ofTarget", { pct: Math.round((active.bpm / target!) * 100) })}` : ""}
-        </P>
-        {active.confidence !== undefined && <P className="text-xs tabular-nums">{confidenceLabel(active.confidence)}</P>}
-        {active.session.notes ? (
-          <P className="text-xs text-muted-foreground wrap-break-word whitespace-pre-line">{active.session.notes}</P>
-        ) : (
-          <P className="text-xs text-muted-foreground italic">{t("drilldown.noNotes")}</P>
-        )}
-      </Div>
-    </Div>
+        </Text>
+        {active.confidence !== undefined && <Text style={styles.numericXs}>{confidenceLabel(active.confidence)}</Text>}
+        {active.session.notes ? (<Text style={styles.xsMuted}>{active.session.notes}</Text>) : (<Text style={styles.xsMuted2}>{t("drilldown.noNotes")}</Text>)}
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  stack: { gap: 12 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  sized: { maxHeight: 256 },
+  rowBetween: { justifyContent: "space-between", paddingVertical: 8, flexDirection: "row", gap: 12 },
+  numericSmall: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm, flexShrink: 1 },
+  sized2: { height: 160 },
+  borderedStack: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 6 },
+  rowBetween2: { alignItems: "baseline", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  smallMedium: { fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  numericSmallMedium: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  numericXsMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs },
+  numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs },
+  xsMuted2: { color: colors.mutedForeground, fontStyle: "italic", ...sizes.xs },
+});

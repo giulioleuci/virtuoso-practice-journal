@@ -1,23 +1,14 @@
-import { NavLink } from "@/ui/router";
+import { LinkTab, TabsList } from "@/components/ui/tabs";
+import { useLocation } from "@/ui/router";
 import { useI18n } from "@/lib/i18n";
-import { underlineTab, underlineTabList } from "@/components/ui/tabs";
-import { Nav } from "@/ui/html";
 
 /** Route-backed tabs for the subpages of one area. */
 export function SectionTabs({ label, tabs }: { label: string; tabs: [to: string, label: string][] }) {
+  const { pathname } = useLocation();
   return (
-    <Nav aria-label={label} className={underlineTabList}>
-      {tabs.map(([to, text]) => (
-        <NavLink
-          key={to}
-          to={to}
-          end
-          className={underlineTab}
-        >
-          {text}
-        </NavLink>
-      ))}
-    </Nav>
+    <TabsList aria-label={label} role="navigation">
+      {tabs.map(([to, text]) => <LinkTab key={to} to={to} on={pathname === to}>{text}</LinkTab>)}
+    </TabsList>
   );
 }
 

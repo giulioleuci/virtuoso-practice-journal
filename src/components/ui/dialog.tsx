@@ -1,12 +1,12 @@
 import { cloneElement, createContext, useContext, useState, type ReactElement, type ReactNode } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { Press, Text, type TextProps } from "@/ui/elements";
 import { X } from "@/ui/icons";
 import { Overlay } from "@/ui/overlay";
-import { Button as HtmlButton, Div, H2, P, type HtmlProps } from "@/ui/html";
+import { colors, radius, shadows, sizes, useWide } from "@/ui/theme";
 
 interface DialogState { open: boolean; setOpen: (open: boolean) => void }
 export const DialogCtx = createContext<DialogState>({ open: false, setOpen: () => undefined });
@@ -18,43 +18,48 @@ export function Dialog({ open, defaultOpen, onOpenChange, children }: { open?: b
   return <DialogCtx.Provider value={{ open: value, setOpen }}>{children}</DialogCtx.Provider>;
 }
 
-export function DialogTrigger({ children }: { asChild?: boolean; children: ReactElement<{ onClick?: (e: unknown) => void }> }) {
+export function DialogTrigger({ children }: { children: ReactElement<{ onPress?: (e: unknown) => void }> }) {
   const { setOpen } = useContext(DialogCtx);
-  return cloneElement(children, { onClick: (e: unknown) => { children.props.onClick?.(e); setOpen(true); } });
+  return cloneElement(children, { onPress: (e: unknown) => { children.props.onPress?.(e); setOpen(true); } });
 }
 
 export const CloseButton = ({ onPress }: { onPress: () => void }) => {
   const { t } = useI18n();
-  return (
-    <HtmlButton type="button" aria-label={t("common.close")} onClick={onPress} className="absolute right-2 top-2 h-11 w-11 items-center justify-center rounded-full opacity-70">
-      <X className="h-4 w-4" />
-    </HtmlButton>
-  );
+  return <Press aria-label={t("common.close")} onPress={onPress} style={styles.close}><X /></Press>;
 };
 
-export function DialogContent({ className, children, ...props }: HtmlProps) {
-  const { open, setOpen } = useContext(DialogCtx);
+/** The panel of a dialog and of an alert, centred over the page. */
+export function CenteredPanel({ role, style, children, close, ...props }: Omit<ViewProps, "role"> & { role: "dialog" | "alertdialog"; close?: ReactNode }) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
+  return (
+    <View style={[styles.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]} pointerEvents="box-none">
+      <View role={role} aria-modal style={[styles.panel, { maxHeight: height - insets.top - insets.bottom - 32 }]} {...props}>
+        <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, wide && styles.contentWide, style]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        {close}
+      </View>
+    </View>
+  );
+}
+
+export function DialogContent({ children, ...props }: Omit<ViewProps, "role"> & { children?: ReactNode }) {
+  const { open, setOpen } = useContext(DialogCtx);
   if (!open) return null;
   return (
     <Overlay onClose={() => setOpen(false)}>
-      <View className="flex-1 items-center justify-center px-2" pointerEvents="box-none" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        <View role="dialog" aria-modal className="w-full max-w-lg shrink rounded-lg border border-border bg-background shadow-raised" style={{ maxHeight: height - insets.top - insets.bottom - 32 }}>
-          <Div className={cn("flex flex-col gap-3 overflow-y-auto p-4 min-[700px]:gap-4 min-[700px]:p-6", className?.replace(/max-h-\S+/g, ""))} {...props}>
-            {children}
-          </Div>
-          <CloseButton onPress={() => setOpen(false)} />
-        </View>
-      </View>
+      <CenteredPanel role="dialog" close={<CloseButton onPress={() => setOpen(false)} />} {...props}>{children}</CenteredPanel>
     </Overlay>
   );
 }
 
-export const DialogHeader = ({ className, ...props }: HtmlProps) => <Div className={cn("flex flex-col gap-1.5 px-8 text-center", className)} {...props} />;
-export const DialogFooter = ({ className, ...props }: HtmlProps) => <Div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
-export const DialogTitle = ({ className, ...props }: HtmlProps) => <H2 className={cn("font-sans text-lg font-semibold leading-none", className)} {...props} />;
-export const DialogDescription = ({ className, ...props }: HtmlProps) => <P className={cn("text-sm text-muted-foreground", className)} {...props} />;
+export const DialogHeader = ({ style, ...props }: ViewProps) => <View style={[styles.header, style]} {...props} />;
+export function DialogFooter({ style, ...props }: ViewProps) {
+  const wide = useWide();
+  return <View style={[styles.footer, wide && styles.footerWide, style]} {...props} />;
+}
+export const DialogTitle = ({ style, ...props }: TextProps) => <Text role="heading" aria-level={2} style={[styles.title, styles.centered, style]} {...props} />;
+export const DialogDescription = ({ style, ...props }: TextProps) => <Text style={[styles.description, styles.centered, style]} {...props} />;
 
 /** A screen-filling dialog: practice mode and the tuner. Only the back button or its own controls close it. */
 export function DialogScreen({ label, children }: { label: string; children: ReactNode }) {
@@ -63,9 +68,26 @@ export function DialogScreen({ label, children }: { label: string; children: Rea
   if (!open) return null;
   return (
     <Overlay scrim="solid" onClose={() => setOpen(false)}>
-      <ScrollView role="dialog" aria-modal aria-label={label} className="flex-1 bg-background" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <ScrollView role="dialog" aria-modal aria-label={label} style={styles.screen} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
         {children}
       </ScrollView>
     </Overlay>
   );
 }
+
+
+const styles = StyleSheet.create({
+  close: { position: "absolute", right: 8, top: 8, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  panel: { width: "100%", maxWidth: 512, flexShrink: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, boxShadow: shadows.raised },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  content: { gap: 12, padding: 16 },
+  contentWide: { gap: 16, padding: 24 },
+  header: { gap: 6, paddingHorizontal: 32 },
+  footer: { flexDirection: "column-reverse", gap: 8 },
+  footerWide: { flexDirection: "row", justifyContent: "flex-end" },
+  title: { ...sizes.lg, fontWeight: "600" },
+  centered: { textAlign: "center" },
+  description: { ...sizes.sm, color: colors.mutedForeground },
+  screen: { flex: 1, backgroundColor: colors.background },
+});

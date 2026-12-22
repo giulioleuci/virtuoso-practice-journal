@@ -1,5 +1,6 @@
-import { color as themeColor } from "@/ui/theme";
+import { colors, fonts, keyColors, radius, sizes, useWide } from "@/ui/theme";
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { useItem, useProfile } from "@/presentation/hooks/useEntities";
 import type { Lang } from "@/domain/entities/common";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
@@ -12,7 +13,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { weeklySessionCounts } from "@/lib/domain/analytics";
 import { formatDate, getDefaultWeekStartsOn } from "@/lib/date";
 import Svg, { Line, Path, Circle } from "react-native-svg";
-import { Div, Span, P, Section, H2 } from "@/ui/html";
+import { Grid, Text } from "@/ui/elements";
 
 
 interface ChartPoint { x: number; y: number; label: string }
@@ -39,7 +40,7 @@ function LineChart({ points, target, color }: { points: ChartPoint[]; target: nu
 
   return (
     <Svg aria-hidden viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none">
-      <Line x1={0} y1={targetY} x2={w} y2={targetY} stroke={themeColor("muted-foreground")} strokeWidth={1} strokeDasharray="4 3" />
+      <Line x1={0} y1={targetY} x2={w} y2={targetY} stroke={colors.mutedForeground} strokeWidth={1} strokeDasharray="4 3" />
       <Path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       {plotted.map(({ point, index }) => (
         <Circle key={index} cx={toX(index)} cy={toY(point.y)} r={3} fill={color} />
@@ -49,28 +50,28 @@ function LineChart({ points, target, color }: { points: ChartPoint[]; target: nu
 }
 
 function BarChart({ data }: { data: { label: string; count: number; color: string }[] }) {
+  const wide = useWide();
   const max = Math.max(1, ...data.map((d) => d.count));
   return (
-    <Div className="flex items-end gap-1 h-14 min-[700px]:gap-2" aria-hidden="true">
+    <View style={[styles.row, wide && styles.stackWide]} aria-hidden>
       {data.map((d, i) => (
-        <Div key={i} className="flex min-w-0 flex-col items-center gap-1 flex-1">
-          <Div
-            className="w-full rounded-t-sm"
-            style={{
+        <View key={i} style={styles.stack}>
+          <View
+            style={[styles.box, {
               height: Math.max(2, (d.count / max) * 48),
               backgroundColor: d.color,
               opacity: d.count === 0 ? 0.2 : 1,
-            }}
-          />
-          <Span className="text-xs text-muted-foreground max-[699px]:text-[0.625rem]">{d.label}</Span>
-        </Div>
+            }]} />
+          <Text style={[styles.tinyMuted, wide && styles.xsWide]}>{d.label}</Text>
+        </View>
       ))}
-    </Div>
+    </View>
   );
 }
 
 /** Charts for one library item (BPM, confidence, quality, weekly volume or theory layers). */
 export function ItemAnalysis({ itemId }: { itemId: number }) {
+  const big = useWide(900);
   const { t, lang } = useI18n();
   const item = useItem(itemId);
   const profile = useProfile();
@@ -98,45 +99,55 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
     }));
   }, [sessions, lang, profile]);
 
-  if (!item) return <P className="text-muted-foreground">{t("common.loading")}</P>;
+  if (!item) return <Text style={styles.muted}>{t("common.loading")}</Text>;
 
-  const panel = "space-y-3 border-t border-border pt-4";
 
   if ((sessions?.length ?? 0) === 0) {
     return <EmptyState title={t("analysis.noData")} />;
   }
 
   return (
-    <Div className="grid grid-cols-1 gap-x-8 gap-y-6 min-[900px]:grid-cols-2">
-      {!isTheory && sessions?.some(s => s.marks.some(m => m.bpm !== undefined)) && (
-        <Section className={panel}>
-          <Div className="flex items-center gap-2">
-            <TrendIcon className="h-4 w-4 text-primary" />
-            <H2 className="font-serif text-xl font-semibold">{t("analysis.bpmTrend")}</H2>
-          </Div>
+    <Grid style={big && styles.stack2} columns={big ? 2 : 1} gap={24}>
+      {!isTheory && sessions?.some(s => s.marks.some(m => m.bpm !== undefined)) && (<View style={styles.ruledStack}>
+          <View style={styles.row2}>
+            <TrendIcon size={16} color={colors.primary} />
+            <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>{t("analysis.bpmTrend")}</Text>
+          </View>
           <BpmTimelineChart sessions={sessions ?? []} targetBpm={item.targetBpm} targetNoteVal={item.noteVal} />
-        </Section>
-      )}
+        </View>)}
 
-      {confidencePoints.length > 0 && (
-        <Section className={panel}>
-          <H2 className="font-serif text-xl font-semibold">{t("analysis.confidenceTrend")}</H2>
-          <LineChart points={confidencePoints} target={5} color={themeColor("key-plum")} />
-          <Div className="flex items-center justify-between text-xs text-muted-foreground">
-            <Span>{confidencePoints[0]?.label}</Span>
-            <Span>{confidencePoints[confidencePoints.length - 1]?.label}</Span>
-          </Div>
+      {confidencePoints.length > 0 && (<View style={styles.ruledStack}>
+          <Text style={styles.serifDisplaySemibold2} role="heading" aria-level={2}>{t("analysis.confidenceTrend")}</Text>
+          <LineChart points={confidencePoints} target={5} color={keyColors.plum} />
+          <View style={styles.rowBetween}>
+            <Text style={styles.xsMuted}>{confidencePoints[0]?.label}</Text>
+            <Text style={styles.xsMuted}>{confidencePoints[confidencePoints.length - 1]?.label}</Text>
+          </View>
           <ChartData points={confidencePoints} label={t("analysis.confidenceTrend")} />
-        </Section>
-      )}
+        </View>)}
 
-      {sessionsPerWeek.length > 1 && (
-        <Section className={panel}>
-          <H2 className="font-serif text-xl font-semibold">{t("analysis.sessionsPerWeek")}</H2>
-          <BarChart data={sessionsPerWeek.map((p) => ({ label: p.label.split(" ")[0] ?? "", count: p.y, color: themeColor("key-sage") }))} />
+      {sessionsPerWeek.length > 1 && (<View style={styles.ruledStack}>
+          <Text style={styles.serifDisplaySemibold2} role="heading" aria-level={2}>{t("analysis.sessionsPerWeek")}</Text>
+          <BarChart data={sessionsPerWeek.map((p) => ({ label: p.label.split(" ")[0] ?? "", count: p.y, color: keyColors.sage }))} />
           <ChartData points={sessionsPerWeek} label={t("analysis.sessionsPerWeek")} />
-        </Section>
-      )}
-    </Div>
+        </View>)}
+    </Grid>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { alignItems: "flex-end", height: 56, flexDirection: "row", gap: 4 },
+  stackWide: { gap: 8 },
+  stack: { alignItems: "center", flex: 1, gap: 4 },
+  box: { width: "100%", borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm },
+  tinyMuted: { color: colors.mutedForeground, fontSize: 10, lineHeight: 15 },
+  xsWide: { ...sizes.xs },
+  muted: { color: colors.mutedForeground },
+  stack2: { columnGap: 32, gap: 24 },
+  ruledStack: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 16, gap: 12 },
+  row2: { alignItems: "center", flexDirection: "row", gap: 8 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl, flexShrink: 1 },
+  serifDisplaySemibold2: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl },
+  rowBetween: { alignItems: "center", justifyContent: "space-between", flexDirection: "row" },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+});

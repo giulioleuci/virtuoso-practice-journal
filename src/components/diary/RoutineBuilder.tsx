@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { focusById } from "@/ui/focus";
 import { Check } from "@/ui/icons";
 import { toast } from "@/ui/toast";
@@ -12,13 +13,14 @@ import { ApplyScopeSection } from "@/components/schedule/ApplyScopeSection";
 import { EditSection } from "@/components/schedule/EditSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { nativeSelect } from "./WhenFields";
 import { RoutineAdvancedEditor } from "./routine/RoutineAdvancedEditor";
 import { RoutineGroupsEditor } from "./routine/RoutineGroupsEditor";
 import { RoutineMaterialsEditor } from "./routine/RoutineMaterialsEditor";
 import { RoutineWhenEditor } from "./routine/RoutineWhenEditor";
 import { useRoutineDraft } from "./routine/useRoutineDraft";
-import { Form, Div, Label, P, Ul, Li } from "@/ui/html";
+import { Grid, Text } from "@/ui/elements";
+import { colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** Routine editor: a summary of four rows, each opening one sheet (groups, materials, when, advanced). */
 export function RoutineBuilder({ initial, onDone, onCancel }: {
@@ -26,12 +28,12 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const wide = useWide();
   const d = useRoutineDraft(initial);
   const { t, missing } = d;
   const [attempted, setAttempted] = useState(false);
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     if (d.submitting) return;
     if (d.errors.length || !d.tempoValid || d.subject === undefined) {
       setAttempted(true);
@@ -51,19 +53,19 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
 
   return (
     <>
-    <Form onSubmit={save} className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6">
-      <Div className="grid gap-4 sm:grid-cols-2">
-        <Label className="grid gap-1.5 text-xs font-medium">
+    <View style={[styles.card, wide && styles.paddedWide]}>
+      <Grid columns={wide ? 2 : 1} gap={16}>
+        <LabelRow style={styles.stack} textStyle={styles.xsMedium}>
           {t("studyRoutine.name")}
-          <Input value={d.name} onChange={(e) => d.setName(e.target.value)} maxLength={100} placeholder={d.suggestedName} />
-        </Label>
-        <Label className="grid gap-1.5 text-xs font-medium">
+          <Input value={d.name} maxLength={100} placeholder={d.suggestedName} onChangeText={d.setName} onSubmit={() => void save()} />
+        </LabelRow>
+        <LabelRow style={styles.stack} textStyle={styles.xsMedium}>
           {t("common.subject")}
-          <SubjectSelect subjects={d.subjects} value={d.subject} onChange={d.changeSubject} className={nativeSelect} />
-        </Label>
-      </Div>
+          <SubjectSelect subjects={d.subjects} value={d.subject} onChange={d.changeSubject} />
+        </LabelRow>
+      </Grid>
 
-      <Div className="mt-6">
+      <View style={styles.spaced}>
         <EditSection id="routine-groups" label={t("routine.groups")} summary={groupNames || "—"} hint={hint(missing.groups)}>
           <RoutineGroupsEditor d={d} />
         </EditSection>
@@ -81,23 +83,37 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
           <RoutineAdvancedEditor d={d} />
         </EditSection>
         {d.isEdit && <ApplyScopeSection id="routine-scope" scope={d.scope} onChange={d.setScope} day={today()} />}
-        <Div className="border-t border-border" />
-      </Div>
+        <View style={styles.ruled} />
+      </View>
 
-      <P className="mt-4 text-sm tabular-nums">{t("routine.previewMax", { n: d.perWeek * d.weeks, weeks: d.weeks })}</P>
-      <P className="mt-1 text-xs text-muted-foreground">{t("routine.previewNote")}</P>
-      {attempted && d.errors.length > 0 && <P role="alert" className="mt-4 text-sm text-warning">{t("routine.errorsTitle")}</P>}
+      <Text style={styles.numericSmall}>{t("routine.previewMax", { n: d.perWeek * d.weeks, weeks: d.weeks })}</Text>
+      <Text style={styles.xsMuted}>{t("routine.previewNote")}</Text>
+      {attempted && d.errors.length > 0 && <Text role="alert" style={styles.smallWarning}>{t("routine.errorsTitle")}</Text>}
 
-      <FloatingActions className="flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
-        <Button type="submit" disabled={d.submitting}><Check />{t(d.isEdit ? "routine.save" : "routine.create")}</Button>
+      <FloatingActions style={styles.box}>
+        <Button variant="ghost" onPress={onCancel}>{t("common.cancel")}</Button>
+        <Button disabled={d.submitting} onPress={() => void save()}><Check />{t(d.isEdit ? "routine.save" : "routine.create")}</Button>
       </FloatingActions>
-    </Form>
+    </View>
 
     <ConfirmDialog open={d.uniformOpen} onOpenChange={d.setUniformOpen} title={t("routine.uniformize")} description={t("routine.uniformizeDesc", { day: d.firstDay === undefined ? "" : d.dayName(d.firstDay) })}
         confirmLabel={t("common.confirm")} destructive={false} onConfirm={() => d.copyDay(d.firstDay, d.activeDays)}>
-        <Ul className="text-sm tabular-nums">{d.uniformChanges.map((c) => <Li key={c}>{c}</Li>)}</Ul>
+        <View role="list">{d.uniformChanges.map((c) => <Text key={c} style={styles.numericSmall2} role="listitem">{c}</Text>)}</View>
     </ConfirmDialog>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { maxWidth: 920, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
+  paddedWide: { padding: 24 },
+  stack: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  spaced: { marginTop: 24 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  numericSmall: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm, marginTop: 16 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, marginTop: 4 },
+  smallWarning: { color: colors.warning, ...sizes.sm, marginTop: 16 },
+  box: { flexWrap: "wrap" },
+  numericSmall2: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+});

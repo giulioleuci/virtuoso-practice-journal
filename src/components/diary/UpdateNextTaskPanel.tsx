@@ -1,6 +1,7 @@
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { tempoOwner } from "@/domain/logic/tempoProgression";
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useNavigate } from "@/ui/router";
 import { toast } from "@/ui/toast";
 import type { Session } from "@/domain/entities/session";
@@ -12,10 +13,13 @@ import { tasksService } from "@/lib/services";
 import { useTask, useTasksInRange } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { H2, Section, P, Ul, Li, Div, Label } from "@/ui/html";
+import { Rows, Text } from "@/ui/elements";
+import { colors, fonts, sizes, useWide, shared } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** Opt-in carry of a session's musical results to the next matching task, previewed per section; nothing changes before "Apply". */
 export function UpdateNextTaskPanel({ session }: { session: Session }) {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const tasks = useTasksInRange(shiftDay(today(), 1), "9999-12-31"); // updates never reach today
@@ -31,17 +35,17 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const root = useTask(owner?.kind === "recurrence" ? owner.id : undefined);
   if (tasks === undefined) return null;
 
-  const heading = <H2 id="next-task" className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("nextTask.title")}</H2>;
+  const heading = <Text id="next-task" style={styles.xsMediumMutedCaps} role="heading" aria-level={2}>{t("nextTask.title")}</Text>;
   if (!next) {
     const segmentIds = planSegmentIds(session.marks);
     return (
-      <Section aria-labelledby="next-task" className="space-y-2">
+      <View aria-labelledby="next-task" style={styles.stack}>
         {heading}
-        <P className="text-sm text-muted-foreground">{t("nextTask.none")}</P>
-        <Button size="sm" variant="outline" className="max-sm:min-h-11" onClick={() => navigate("/tasks/new", { state: { prefill: { subjectId: session.subjectId, itemId: session.itemId, collectionId: session.collectionId, title: session.snapshot?.taskTitle, segmentIds } } })}>
+        <Text style={styles.smallMuted}>{t("nextTask.none")}</Text>
+        <Button size="sm" variant="outline" onPress={() => navigate("/tasks/new", { state: { prefill: { subjectId: session.subjectId, itemId: session.itemId, collectionId: session.collectionId, title: session.snapshot?.taskTitle, segmentIds } } })} style={[shared.start, !wide && styles.sizedPhone]}>
           {t("nextTask.create")}
         </Button>
-      </Section>
+      </View>
     );
   }
 
@@ -55,30 +59,42 @@ export function UpdateNextTaskPanel({ session }: { session: Session }) {
   const apply = async () => {
     const before = { plan: next.plan, customized: next.customized };
     await tasksService.update(next.id!, { plan: carryMarksToPlan(next.plan, session.marks, { tempo, extras }), ...(next.studyRoutineId !== undefined ? { customized: true } : {}) });
-    toast.success(t("nextTask.applied"), { action: { label: t("common.undo"), onClick: () => void tasksService.update(next.id!, before) } });
+    toast.success(t("nextTask.applied"), { action: { label: t("common.undo"), onPress: () => void tasksService.update(next.id!, before) } });
   };
 
   return (
-    <Section aria-labelledby="next-task" className="space-y-3">
+    <View aria-labelledby="next-task" style={styles.stack2}>
       {heading}
-      <P className="text-sm font-medium">{next.title} · {formatDate(next.date, lang, "medium")}</P>
-      <Ul className="divide-y divide-border border-t border-border">
+      <Text style={styles.smallMedium}>{next.title} · {formatDate(next.date, lang, "medium")}</Text>
+      <Rows style={styles.ruled} role="list">
         {rows.map(({ e, m }) => (
-          <Li key={e.segmentId ?? "whole"} className="space-y-1 py-3 text-sm">
-            {e.segmentId !== undefined && <Div className="font-medium">{members(e).map((id) => labels.get(id) ?? "—").join(" + ")}</Div>}
-            <Div className="tabular-nums text-muted-foreground">
+          <View key={e.segmentId ?? "whole"} style={styles.stack3} role="listitem">
+            {e.segmentId !== undefined && <Text style={styles.smallMedium2}>{members(e).map((id) => labels.get(id) ?? "—").join(" + ")}</Text>}
+            <Text style={styles.numericSmallMuted}>
               {t("nextTask.planned")}: {e.bpm ? tempoLabel(e.noteVal, e.bpm) : "—"} · {t("nextTask.reached")}: {m.bpm ? tempoLabel(m.noteVal, m.bpm) : "—"}
-            </Div>
-            {m.bpm && !managed ? (
-              <Label className="flex min-h-11 items-center gap-2"><Checkbox checked={tempo.has(e.segmentId)} onCheckedChange={(on) => toggle(e.segmentId, on === true)} />{t("nextTask.useAsTarget")}</Label>
-            ) : (
-              <P className="text-xs text-muted-foreground">{t(managed ? "tempo.title" : "nextTask.noTempo")}</P>
-            )}
-          </Li>
+            </Text>
+            {m.bpm && !managed ? (<LabelRow style={styles.row}><Checkbox checked={tempo.has(e.segmentId)} onCheckedChange={(on) => toggle(e.segmentId, on === true)} />{t("nextTask.useAsTarget")}</LabelRow>) : (<Text style={styles.xsMuted}>{t(managed ? "tempo.title" : "nextTask.noTempo")}</Text>)}
+          </View>
         ))}
-      </Ul>
-      <Label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={extras} onCheckedChange={(on) => setExtras(on === true)} />{t("nextTask.extras")}</Label>
-      <Button size="sm" className="max-sm:min-h-11" disabled={!tempo.size && !extras} onClick={() => void apply()}>{t("nextTask.apply")}</Button>
-    </Section>
+      </Rows>
+      <LabelRow style={styles.row} textStyle={styles.small}><Checkbox checked={extras} onCheckedChange={(on) => setExtras(on === true)} />{t("nextTask.extras")}</LabelRow>
+      <Button size="sm" disabled={!tempo.size && !extras} onPress={() => void apply()} style={[shared.start, !wide && styles.sizedPhone]}>{t("nextTask.apply")}</Button>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  xsMediumMutedCaps: { fontFamily: fonts.sans, fontWeight: "500", textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6 },
+  stack: { gap: 8 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  sizedPhone: { minHeight: 44 },
+  stack2: { gap: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  stack3: { paddingVertical: 12, gap: 4 },
+  smallMedium2: { ...sizes.sm, fontWeight: "500" },
+  numericSmallMuted: { ...sizes.sm, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8 },
+  xsMuted: { ...sizes.xs, color: colors.mutedForeground },
+  small: { ...sizes.sm },
+});

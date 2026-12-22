@@ -1,12 +1,13 @@
-import { Star, X, type LucideIcon } from "@/ui/icons";
-import { cn } from "@/lib/utils";
-import { Button, Div, P, Fieldset, Legend } from "@/ui/html";
+import { StyleSheet, View } from "react-native";
+import { Star, X, type IconType } from "@/ui/icons";
+import { Press, Text } from "@/ui/elements";
+import { colors, radius, sizes, keyColors } from "@/ui/theme";
 
 /**
  * Five symbols (stars, or hearts for relaxation) for one 1-5 rating. The meaning of the chosen star (or the scale, before any choice) is spelled out,
  * so state never relies on colour. A visible button clears the choice, for a slip of the finger or a change of mind.
  */
-export function RatingScale({ label, name = label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false, icon: Icon = Star, tone = "text-key-gold" }: {
+export function RatingScale({ label, name = label, labels, value, onChange, unanswered, scaleHint, clearLabel, required = false, showError = false, compact = false, icon: Icon = Star, tone = keyColors.gold }: {
   label: string;
   /** Accessible name of the scale when the visible question is worded differently. */
   name?: string;
@@ -23,8 +24,8 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
   showError?: boolean;
   /** One row: the question, the symbols and a clear button, no scale text. */
   compact?: boolean;
-  icon?: LucideIcon;
-  /** Text colour of the filled symbols. */
+  icon?: IconType;
+  /** Colour of the filled symbols. */
   tone?: string;
 }) {
   const invalid = required && showError && value === undefined;
@@ -32,43 +33,60 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
     const n = i + 1;
     const filled = value !== undefined && n <= value;
     return (
-      <Button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
-        className={cn("grid place-items-center rounded-md transition-colors hover:bg-secondary/40",
-          compact ? "h-11 w-8" : "h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px]", filled ? tone : "text-muted-foreground")}>
-        <Icon className={cn(compact ? "h-5 w-5" : "h-6 w-6", filled && "fill-current")} aria-hidden />
-      </Button>
+      <Press key={n} aria-pressed={value === n} aria-label={`${n} — ${text}`} onPress={() => onChange(n)}
+        style={[styles.centered, compact ? styles.sized : styles.sized2]} textStyle={{ color: filled ? tone : colors.mutedForeground }}>
+        <Icon size={compact ? 20 : 24} filled={filled} />
+      </Press>
     );
   });
   if (compact) return (
-    <Div id={invalid ? "invalid-rating" : undefined} role="group" aria-label={name} aria-invalid={invalid || undefined} className="flex min-w-0 flex-wrap items-center justify-between gap-x-1">
-      <P className="min-w-0 text-sm font-medium">{label}</P>
-      <Div className="flex shrink-0 items-center">
+    <View id={invalid ? "invalid-rating" : undefined} role="group" aria-label={name} aria-invalid={invalid || undefined} style={styles.rowBetween}>
+      <Text style={styles.smallMedium}>{label}</Text>
+      <View style={styles.row}>
         {buttons}
-        <Button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
-          className={cn("grid h-11 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
-          <X className="h-4 w-4" aria-hidden />
-        </Button>
-      </Div>
-      {invalid && <P className="w-full text-xs font-medium text-destructive">{unanswered}</P>}
-    </Div>
+        <Press aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onPress={() => onChange(undefined)}
+          style={styles.centered2} textStyle={styles.muted}>
+          {value !== undefined && <X />}
+        </Press>
+      </View>
+      {invalid && <Text style={styles.xsMediumDestructive}>{unanswered}</Text>}
+    </View>
   );
   return (
-    <Fieldset className="min-w-0 space-y-1.5">
-      <Legend className="text-xs font-medium text-foreground">{label}</Legend>
-      <Div role="group" aria-label={label} className="flex gap-1" aria-invalid={invalid || undefined}>
+    <View style={styles.stack} role="group">
+      <Text style={styles.xsMediumForeground}>{label}</Text>
+      <View role="group" aria-label={label} style={styles.row2} aria-invalid={invalid || undefined}>
         {buttons}
-      </Div>
-      <Div className="flex min-h-12 items-center justify-between gap-2">
-        <P aria-live="polite" className={cn("text-xs", invalid ? "font-medium text-destructive" : "text-muted-foreground")}>
+      </View>
+      <View style={styles.rowBetween2}>
+        <Text aria-live="polite" style={[styles.xs, invalid ? styles.mediumDestructive : styles.muted]}>
           {value === undefined ? `${required ? `${unanswered} · ` : ""}${scaleHint}` : labels[value - 1]}
-        </P>
-        {value !== undefined && (
-          <Button type="button" aria-label={`${clearLabel}: ${label}`} onClick={() => onChange(undefined)}
-            className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-secondary/40 hover:text-foreground">
-            <X className="h-3.5 w-3.5" aria-hidden />{clearLabel}
-          </Button>
-        )}
-      </Div>
-    </Fieldset>
+        </Text>
+        {value !== undefined && (<Press aria-label={`${clearLabel}: ${label}`} onPress={() => onChange(undefined)}
+            style={styles.row3} textStyle={styles.xsMediumMuted}>
+            <X size={14} />{clearLabel}
+          </Press>)}
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  centered: { alignItems: "center", justifyContent: "center", borderRadius: radius.md },
+  sized: { height: 44, width: 32 },
+  sized2: { height: 48, width: 48 },
+  muted: { color: colors.mutedForeground },
+  rowBetween: { flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", flexDirection: "row" },
+  smallMedium: { fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  row: { alignItems: "center", flexDirection: "row" },
+  centered2: { height: 44, width: 28, alignItems: "center", justifyContent: "center", borderRadius: radius.md },
+  xsMediumDestructive: { fontWeight: "500", color: colors.destructive, ...sizes.xs, width: "100%" },
+  stack: { gap: 6 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  row2: { flexDirection: "row", gap: 4 },
+  rowBetween2: { minHeight: 48, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  xs: { ...sizes.xs, flexShrink: 1 },
+  mediumDestructive: { fontWeight: "500", color: colors.destructive },
+  row3: { minHeight: 48, alignItems: "center", borderRadius: radius.md, paddingHorizontal: 8, flexDirection: "row", gap: 4 },
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
+});

@@ -12,13 +12,14 @@ import { tempoRuleSchema } from "@/lib/schemas";
 import { taskErrors } from "@/lib/domain/formErrors";
 import { taskPatch } from "@/lib/domain/taskForm";
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useCollection, useItem, useSegmentsByIds, useSubjects, useTask } from "@/presentation/hooks/useEntities";
 import { useParams } from "@/ui/router";
 import type { SubtaskOrder, Task, TaskImportance, TaskLinkType } from "@/domain/entities/task";
 import { entryLabel, planSegmentIds, scheduledSubtaskOrder, seriesRootId } from "@/domain/logic/plan";
 import { tasksService } from "@/lib/services";
 import { useI18n } from "@/lib/i18n";
-import { Input } from "@/components/ui/input";
+import { DateField, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlanEditor } from "@/components/diary/PlanEditor";
 import { TaskDetailsFields, TaskFormActions, TaskSubjectField } from "@/components/diary/TaskDetailsFields";
@@ -28,7 +29,8 @@ import { LinkTargetFields } from "@/components/diary/LinkTargetFields";
 import { toast } from "@/ui/toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Div, Form, P } from "@/ui/html";
+import { FullRow, Grid, Text } from "@/ui/elements";
+import { alpha, colors, radius, shadows, sizes, useWide } from "@/ui/theme";
 
 export default function EditTaskPage() {
   const { t } = useI18n();
@@ -37,12 +39,12 @@ export default function EditTaskPage() {
 
   if (task === undefined) {
     return (
-      <Div className="space-y-4">
-        <Div className="paper-skeleton h-10 w-48" />
-        <Div className="paper-skeleton h-12 w-full" />
-        <Div className="paper-skeleton h-12 w-full" />
-        <Div className="paper-skeleton h-12 w-full" />
-      </Div>
+      <View style={styles.stack}>
+        <View style={styles.panel} />
+        <View style={styles.panel2} />
+        <View style={styles.panel2} />
+        <View style={styles.panel2} />
+      </View>
     );
   }
   if (task === null) return <EmptyState title={t("tasks.notFound")} />;
@@ -50,6 +52,7 @@ export default function EditTaskPage() {
 }
 
 function EditTaskForm({ task }: { task: Task }) {
+  const wide = useWide();
   const { t } = useI18n();
   const subjects = useSubjects();
 
@@ -121,78 +124,82 @@ function EditTaskForm({ task }: { task: Task }) {
     } catch { setSaveError(t("errors.couldNotSave")); } finally { setSaving(false); }
   };
 
-  const sectionCls = "mt-6 border-t border-border pt-6";
   const target = (
     <LinkTargetFields subjectId={subjectId} linkType={linkType} setLinkType={setLinkType} itemId={itemId} setItemId={setItemId}
       segmentIds={segmentIds} setSegmentIds={setSegmentIds} collectionId={collectionId} setCollectionId={setCollectionId} />
   );
   const targetSummary = linkType === "item" ? item?.title ?? "—" : linkType === "collection" ? collection?.name ?? "—" : t("link.freeTask");
   const targetHint = linkType === "item" && !itemId ? t("errors.pickItem") : linkType === "collection" && !collectionId ? t("errors.pickCollection") : undefined;
-  const hints = task.itemId !== undefined && <PieceHints taskId={task.id} className="mt-6" onApplied={next => { setSegmentIds(planSegmentIds(next)); setPlan(next); }} />;
+  const hints = task.itemId !== undefined && <PieceHints taskId={task.id} onApplied={next => { setSegmentIds(planSegmentIds(next)); setPlan(next); }} style={styles.spaced} />;
   const planEditor = (
     <PlanEditor plan={plan} onChange={next => { setPlanChanged(true); setPlan(next); }} sections={sections} subject={selectedSubject}
       order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
       onReorder={next => { setReordered(true); setPlan(next); }} />
   );
   const details = <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />;
-  const labelCls = "text-xs font-medium";
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader
-        title={t("tasks.editTask")}
-      />
+        title={t("tasks.editTask")} />
 
-      <Form
-        onSubmit={(e) => { e.preventDefault(); void save(); }}
-        className="min-w-0 max-w-[920px] rounded-lg bg-card p-4 shadow-soft sm:p-6 [&_input]:min-w-0 [&_textarea]:min-w-0"
-      >
-        <Div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <Div className="grid min-w-0 gap-1.5">
-            <Label htmlFor="task-date" className={labelCls}>{t("common.date")}</Label>
-            <Input id="task-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </Div>
+      <View
+        style={[styles.card, wide && styles.paddedWide]}>
+        <Grid columns={wide ? 2 : 1} gap={16}>
+          <View style={styles.stack2}>
+            <Label htmlFor="task-date" textStyle={styles.xsMedium}>{t("common.date")}</Label>
+            <DateField id="task-date" value={date} onChange={setDate} />
+          </View>
           <TaskSubjectField subjects={subjects} value={subjectId} attempted={attempted}
             onChange={(id) => { setSubjectId(id); setItemId(undefined); setSegmentIds([]); setCollectionId(undefined); }} />
-          <Div className="grid min-w-0 gap-1.5 sm:col-span-2">
-            <Label htmlFor="task-title" className={labelCls}>{t("common.title")}</Label>
-            <Input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} />
-          </Div>
-        </Div>
+          <FullRow><View style={styles.stack2}>
+            <Label htmlFor="task-title" textStyle={styles.xsMedium}>{t("common.title")}</Label>
+            <Input id="task-title" value={title} aria-invalid={(attempted && !title.trim()) || undefined} aria-describedby={attempted && !title.trim() ? "task-errors" : undefined} onChangeText={setTitle} onSubmit={() => void save()} />
+          </View></FullRow>
+        </Grid>
 
-        {series ? (
-          <Div className="mt-6">
+        {series ? (<View style={styles.spaced}>
             <EditSection id="task-target" label={t("link.linkTo")} summary={targetSummary} hint={targetHint}>{target}</EditSection>
             {hints}
             {plan.length > 0 && <EditSection id="task-plan" label={t("practice.segmentsLabel")} summary={plan.map((e) => entryLabel(e, sections) ?? item?.title ?? "—").join(", ")}>{planEditor}</EditSection>}
             <EditSection id="task-details" label={t("importance.label")} summary={[t(`importance.${importance}`), executionNotes.trim()].filter(Boolean).join(" · ")}>
-              <Div className="[&>div:first-child]:mt-0 [&>div:first-child]:border-0 [&>div:first-child]:pt-0">{details}</Div>
+              {details}
             </EditSection>
-          </Div>
-        ) : (
-          <>
-            <Div className={sectionCls}>{target}</Div>
+          </View>) : (<>
+            <View style={styles.ruled}>{target}</View>
             {hints}
-            {plan.length > 0 && <Div className={sectionCls}>{planEditor}</Div>}
+            {plan.length > 0 && <View style={styles.ruled}>{planEditor}</View>}
             {details}
-          </>
-        )}
+          </>)}
 
-        {series && root && (
-          <Div>
+        {series && root && (<View>
             {canRepeatInSeries && <ApplyScopeSection id="task-scope" scope={scope} onChange={setScope} day={task.date} />}
             <EditSection label={t("schedule.advanced")} description={t("tempo.seriesRule")}
               summary={[(tempoChanged ? tempoRule : root.tempoRule)?.enabled && t("tempo.title"), (skipEdit ?? root).skipLevels && t("skip.title")].filter(Boolean).join(" · ") || t("schedule.defaults")}>
               <TempoProgressionFields key={root.id} value={tempoChanged ? tempoRule : root.tempoRule} onChange={value => { setTempoChanged(true); setTempoRule(value); }} onValidityChange={setTempoValid} disabled={saving} />
               <SkipLevelsFields inherit value={skipEdit ?? root} onChange={setSkipEdit} fallback={skipFallback} />
             </EditSection>
-            <Div className="border-t border-border" />
-          </Div>
-        )}
-        {saveError && <P role="alert" className="text-sm text-destructive">{saveError}</P>}
-        <TaskFormActions errors={attempted ? errors : []} onCancel={handleCancel}
+            <View style={styles.ruled2} />
+          </View>)}
+        {saveError && <Text role="alert" style={styles.smallDestructive}>{saveError}</Text>}
+        <TaskFormActions errors={attempted ? errors : []} onCancel={handleCancel} onSubmit={() => void save()}
           disabled={saving || !tempoValid} submitLabel={t("common.save")} />
-      </Form>
-    </Div>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 16 },
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 40, width: 192 },
+  panel2: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 48, width: "100%" },
+  spaced: { marginTop: 24 },
+  padded: { paddingBottom: 96 },
+  card: { maxWidth: 920, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
+  paddedWide: { padding: 24 },
+  stack2: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  ruled: { marginTop: 24, borderTopWidth: 1, borderColor: colors.border, paddingTop: 24 },
+  ruled2: { borderTopWidth: 1, borderColor: colors.border },
+  smallDestructive: { color: colors.destructive, ...sizes.sm },
+});

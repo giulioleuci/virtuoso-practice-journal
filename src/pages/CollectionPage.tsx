@@ -1,7 +1,8 @@
 import { matchesSearch } from "@/lib/domain/listFilters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "@/ui/router";
+import { StyleSheet, View } from "react-native";
+import { Link, TextLink, useNavigate, useParams } from "@/ui/router";
 import { ArrowDown, ArrowUp, ChevronLeft, Pencil, ListPlus, Plus, X } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import type { CollectionItem } from "@/domain/entities/collection";
@@ -21,12 +22,14 @@ import { usePagination } from "@/hooks/usePagination";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { nativeSelect } from "@/components/diary/WhenFields";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
-import { Div, P, Section, Ul, Li, Span, Form, Label } from "@/ui/html";
+import { FullRow, Grid, Rows, Text } from "@/ui/elements";
+import { alpha, colors, radius, sizes, useWide } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** One collection: its materials, and the rest of the library to add from. */
 export default function CollectionPage() {
+  const wide = useWide();
   const { t } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
   const navigate = useNavigate();
@@ -60,8 +63,8 @@ export default function CollectionPage() {
 
   const pager = usePagination(filtered, 5);
 
-  if (collection === undefined || library === undefined || links === undefined) return <Div className="paper-skeleton h-40 w-full" />;
-  if (!collection || collection.deletedAt) return <EmptyState title={t("collection.notFound")} cta={{ label: t("collection.all"), icon: ChevronLeft, onClick: () => navigate("/library/collections") }} />;
+  if (collection === undefined || library === undefined || links === undefined) return <View style={styles.panel} />;
+  if (!collection || collection.deletedAt) return <EmptyState title={t("collection.notFound")} cta={{ label: t("collection.all"), icon: ChevronLeft, onPress: () => navigate("/library/collections") }} />;
 
   const subjectOf = (subjectId: number) => subjects?.find((s) => s.id === subjectId);
   const reportError = (e: unknown) => setError(e instanceof Error && /^(collection|library)\.error\./.test(e.message) ? t(e.message) : t("errors.couldNotSave"));
@@ -96,8 +99,7 @@ export default function CollectionPage() {
     catch (e) { reportError(e); } finally { setBusy(false); }
   };
   const editLink = (link: CollectionItem) => setLinkDraft({ itemId: link.itemId, reference: link.reference ?? "", pageStart: link.pageStart?.toString() ?? "", pageEnd: link.pageEnd?.toString() ?? "" });
-  const saveLink = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveLink = async () => {
     if (!linkDraft || !linkInput || !validLink || busy) return;
     setBusy(true); setError(undefined);
     try { await collectionsService.updateItemLink(collectionId, linkDraft.itemId, linkInput); setLinkDraft(undefined); }
@@ -107,88 +109,107 @@ export default function CollectionPage() {
     navigate("/tasks/new", { state: { date: today(), prefill: { collectionId, subjectId: collection.defaultSubjectId ?? included[0]?.subjectId } } });
 
   return (
-    <Div className="pb-24">
-      <Link to={`/library/collections?kind=${kind}`} className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ChevronLeft className="h-4 w-4" />{t("collection.all")}
+    <View style={styles.padded}>
+      <Link to={`/library/collections?kind=${kind}`} style={styles.row} textStyle={styles.smallMediumPrimary}>
+        <ChevronLeft />{t("collection.all")}
       </Link>
       <PageHeader
         title={collection.name}
 
-        actions={<Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("collections.editCollection")}</Button>}
-      />
+        actions={<Button variant="outline" onPress={() => setEditOpen(true)}><Pencil />{t("collections.editCollection")}</Button>} />
 
-      {error && <P role="alert" className="mb-4 text-sm text-destructive">{error}</P>}
-      <Section className="mb-10">
-        <SectionHeader className="flex-wrap gap-3" title={t("collection.items")} action={included.length > 0 && <Button onClick={study}><ListPlus />{t("collection.study")}</Button>} />
-        {included.length === 0 ? (
-          <P className="border-t border-border py-6 text-sm text-muted-foreground">{t("collection.emptyItems")}</P>
-        ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+      {error && <Text role="alert" style={styles.smallDestructive}>{error}</Text>}
+      <View style={styles.spaced}>
+        <SectionHeader title={t("collection.items")} action={included.length > 0 && <Button onPress={study}><ListPlus />{t("collection.study")}</Button>} style={styles.stack} />
+        {included.length === 0 ? (<Text style={styles.smallMuted}>{t("collection.emptyItems")}</Text>) : (<Rows style={styles.ruled} role="list">
             {included.map((item, index) => {
               const link = links.find(l => l.itemId === item.id)!;
               return (
-              <Li key={item.id} className="grid min-w-0 gap-3 py-4">
-                <Div className="flex min-w-0 items-start gap-3">
-                  <Span className="pt-1.5"><SubjectDot subject={subjectOf(item.subjectId)} /></Span>
-                  <Div className="min-w-0 flex-1 wrap-break-word wrap-anywhere">
-                    <Link to={`/library/item/${item.id}`} className="wrap-break-word text-base font-medium hover:underline underline-offset-4">{item.title}</Link>
-                    {item.composer && <Div className="text-xs italic text-muted-foreground">{item.composer}</Div>}
-                    <P className="text-xs text-muted-foreground">{t(`library.kind.${item.kind}`)}{link.reference ? ` · ${link.reference}` : ""}{link.pageStart ? ` · ${t("collection.pageStart")}: ${link.pageStart}${link.pageEnd ? `–${link.pageEnd}` : ""}` : ""}</P>
-                  </Div>
-                </Div>
-                <Div className="flex flex-wrap items-center gap-2">
-                  <Div className="flex gap-1">
-                    <Button size="icon" variant="ghost" className="h-11 w-11" disabled={busy || index === 0} aria-label={t("segments.moveUp")} onClick={() => move(item.id!, -1)}><ArrowUp /></Button>
-                    <Button size="icon" variant="ghost" className="h-11 w-11" disabled={busy || index === included.length - 1} aria-label={t("segments.moveDown")} onClick={() => move(item.id!, 1)}><ArrowDown /></Button>
-                  </Div>
-                  <Button size="icon" variant="ghost" className="h-11 w-11" aria-label={t("collection.editLink")} title={t("collection.editLink")} onClick={() => editLink(link)}><Pencil /></Button>
-                  <Button size="icon" variant="ghost" className="ml-auto h-11 w-11" disabled={busy} aria-label={t("collection.removeNamed", { title: item.title })} title={t("collection.remove")} onClick={() => remove(item)}><X /></Button>
-                </Div>
-                {linkDraft?.itemId === item.id && <Form onSubmit={saveLink} className="grid w-full gap-3 border-t border-border pt-3 sm:grid-cols-2">
-                  <Label className="grid gap-1.5 text-xs font-medium sm:col-span-2">{t("collection.reference")}<Input autoFocus maxLength={120} value={linkDraft.reference} onChange={e => setLinkDraft({ ...linkDraft, reference: e.target.value })} /></Label>
-                  {(["pageStart", "pageEnd"] as const).map(field => <Label key={field} className="grid gap-1.5 text-xs font-medium">{t(`collection.${field}`)}<Input type="number" min={1} step={1} aria-invalid={!validLink} value={linkDraft[field]} onChange={e => setLinkDraft({ ...linkDraft, [field]: e.target.value })} /></Label>)}
-                  {!validLink && <P role="alert" className="text-xs text-destructive sm:col-span-2">{t("collection.error.pages")}</P>}
-                  <Button type="button" variant="ghost" onClick={() => setLinkDraft(undefined)}>{t("common.cancel")}</Button><Button disabled={busy || !validLink}>{t("common.save")}</Button>
-                </Form>}
-              </Li>
+              <View key={item.id} style={styles.stack2} role="listitem">
+                <View style={styles.row2}>
+                  <View style={styles.box}><SubjectDot subject={subjectOf(item.subjectId)} /></View>
+                  <View style={styles.grow}>
+                    <TextLink to={`/library/item/${item.id}`} style={styles.baseMedium}>{item.title}</TextLink>
+                    {item.composer && <Text style={styles.xsMuted}>{item.composer}</Text>}
+                    <Text style={styles.xsMuted2}>{t(`library.kind.${item.kind}`)}{link.reference ? ` · ${link.reference}` : ""}{link.pageStart ? ` · ${t("collection.pageStart")}: ${link.pageStart}${link.pageEnd ? `–${link.pageEnd}` : ""}` : ""}</Text>
+                  </View>
+                </View>
+                <View style={styles.rowWrap}>
+                  <View style={styles.row3}>
+                    <Button size="icon" variant="ghost" disabled={busy || index === 0} aria-label={t("segments.moveUp")} onPress={() => move(item.id!, -1)}><ArrowUp /></Button>
+                    <Button size="icon" variant="ghost" disabled={busy || index === included.length - 1} aria-label={t("segments.moveDown")} onPress={() => move(item.id!, 1)}><ArrowDown /></Button>
+                  </View>
+                  <Button size="icon" variant="ghost" aria-label={t("collection.editLink")} onPress={() => editLink(link)}><Pencil /></Button>
+                  <Button size="icon" variant="ghost" disabled={busy} aria-label={t("collection.removeNamed", { title: item.title })} onPress={() => remove(item)} style={styles.spaced2}><X /></Button>
+                </View>
+                {linkDraft?.itemId === item.id && <Grid style={styles.ruled2} columns={wide ? 2 : 1} gap={12}>
+                  <FullRow><LabelRow style={styles.stack3} textStyle={styles.xsMedium}>{t("collection.reference")}<Input autoFocus maxLength={120} value={linkDraft.reference} onChangeText={(value) => setLinkDraft({ ...linkDraft, reference: value })} onSubmit={() => void saveLink()} /></LabelRow></FullRow>
+                  {(["pageStart", "pageEnd"] as const).map(field => <LabelRow key={field} style={styles.stack3} textStyle={styles.xsMedium}>{t(`collection.${field}`)}<Input aria-invalid={!validLink} value={linkDraft[field]} number onChangeText={(value) => setLinkDraft({ ...linkDraft, [field]: value })} onSubmit={() => void saveLink()} /></LabelRow>)}
+                  {!validLink && <FullRow><Text role="alert" style={styles.xsDestructive}>{t("collection.error.pages")}</Text></FullRow>}
+                  <Button variant="ghost" onPress={() => setLinkDraft(undefined)}>{t("common.cancel")}</Button><Button disabled={busy || !validLink} onPress={() => void saveLink()}>{t("common.save")}</Button>
+                </Grid>}
+              </View>
             ); })}
-          </Ul>
-        )}
-      </Section>
+          </Rows>)}
+      </View>
 
-      <Section>
+      <View>
         <SectionHeader title={t("collection.addFromLibrary")} />
         <FilterPanel search={{ value: search, onChange: value => { setSearch(value); pager.reset(); }, placeholder: t("collection.search") }}
           filters={composer ? [{ key: "composer", label: `${t("collection.author")}: ${composer}`, onRemove: () => { setComposer(""); pager.reset(); } }] : []}
           onReset={() => { setSearch(""); setComposer(""); pager.reset(); }} resultCount={filtered.length}>
-          <Label className="grid min-w-0 gap-1.5 text-xs font-medium">{t("collection.author")}
-            <Select value={String(composer) || "__none"} onValueChange={(value) => { setComposer((value === "__none" ? "" : value)); pager.reset(); }} ><SelectTrigger className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
+          <LabelRow style={styles.stack3} textStyle={styles.xsMedium}>{t("collection.author")}
+            <Select value={String(composer) || "__none"} onValueChange={(value) => { setComposer((value === "__none" ? "" : value)); pager.reset(); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
               <SelectItem value="__none">{t("collection.allAuthors")}</SelectItem>
               {composers.map(c => <SelectItem key={c} value={String(c)}>{c}</SelectItem>)}
             </SelectContent></Select>
-          </Label>
+          </LabelRow>
         </FilterPanel>
-        {filtered.length === 0 ? (
-          <EmptyState title={t("collection.noCandidates")} hint={t("collection.noCandidatesHint")} />
-        ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+        {filtered.length === 0 ? (<EmptyState title={t("collection.noCandidates")} hint={t("collection.noCandidatesHint")} />) : (<Rows style={styles.ruled} role="list">
             {pager.pageItems.map((item) => (
-              <Li key={item.id} className="flex items-center gap-3 py-3">
+              <View key={item.id} style={styles.row4} role="listitem">
                 <SubjectDot subject={subjectOf(item.subjectId)} />
-                <Div className="min-w-0 flex-1 wrap-anywhere">
-                  <Div className="wrap-break-word text-sm font-medium">{item.title}</Div>
-                  {item.composer && <Div className="text-xs italic text-muted-foreground">{item.composer}</Div>}
-                  <P className="text-xs text-muted-foreground">{t(`library.kind.${item.kind}`)}</P>
-                </Div>
-                <Button size="icon" variant="outline" className="h-11 w-11 shrink-0" disabled={busy} aria-label={t("collection.addNamed", { title: item.title })} onClick={() => add(item)}><Plus /></Button>
-              </Li>
+                <View style={styles.grow}>
+                  <Text style={styles.smallMedium}>{item.title}</Text>
+                  {item.composer && <Text style={styles.xsMuted}>{item.composer}</Text>}
+                  <Text style={styles.xsMuted2}>{t(`library.kind.${item.kind}`)}</Text>
+                </View>
+                <Button size="icon" variant="outline" disabled={busy} aria-label={t("collection.addNamed", { title: item.title })} onPress={() => add(item)}><Plus /></Button>
+              </View>
             ))}
-          </Ul>
-        )}
-        <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} className="[&_button]:min-h-11 [&_button]:min-w-11" />
-      </Section>
+          </Rows>)}
+        <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
+      </View>
 
       <NewCollectionSheet open={editOpen} onOpenChange={setEditOpen} collection={collection} kind={kind} />
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  padded: { paddingBottom: 96 },
+  row: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  smallDestructive: { color: colors.destructive, ...sizes.sm, marginBottom: 16 },
+  spaced: { marginBottom: 40 },
+  stack: { flexWrap: "wrap", gap: 12 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, borderTopWidth: 1, borderColor: colors.border, paddingVertical: 24 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  stack2: { paddingVertical: 16, gap: 12 },
+  row2: { alignItems: "flex-start", flexDirection: "row", gap: 12 },
+  box: { paddingTop: 6, flexShrink: 1 },
+  grow: { flex: 1 },
+  baseMedium: { fontWeight: "500", ...sizes.base },
+  xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs },
+  rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", gap: 8 },
+  row3: { flexDirection: "row", gap: 4, flexShrink: 1 },
+  spaced2: { marginLeft: "auto" },
+  ruled2: { width: "100%", borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 },
+  stack3: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  xsDestructive: { color: colors.destructive, ...sizes.xs },
+  row4: { alignItems: "center", paddingVertical: 12, flexDirection: "row", gap: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+});

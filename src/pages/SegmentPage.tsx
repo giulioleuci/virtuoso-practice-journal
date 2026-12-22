@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { Link, useNavigate, useParams } from "@/ui/router";
 import { ChevronLeft, ListPlus } from "@/ui/icons";
 import { today } from "@/lib/date";
@@ -8,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SegmentHistory } from "@/components/diary/SegmentHistory";
-import { Div, P } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes } from "@/ui/theme";
 
 /** History of one section of a library item. */
 export default function SegmentPage() {
@@ -21,27 +23,32 @@ export default function SegmentPage() {
   const segments = useSegmentsByItem(itemId);
   const segment = segments?.find((s) => s.id === segmentId);
 
-  if (item === undefined || segments === undefined) return <Div className="paper-skeleton h-40 w-full" />;
-  if (!item || item.deletedAt || !segment) return <EmptyState title={t("segment.notFound")} cta={{ label: t("item.back"), icon: ChevronLeft, onClick: () => navigate("/library") }} />;
+  if (item === undefined || segments === undefined) return <View style={styles.panel} />;
+  if (!item || item.deletedAt || !segment) return <EmptyState title={t("segment.notFound")} cta={{ label: t("item.back"), icon: ChevronLeft, onPress: () => navigate("/library") }} />;
 
   const bpm = segment.targetBpm ?? item.targetBpm;
   const noteVal = segment.targetBpm !== undefined ? segment.noteVal : item.noteVal;
   return (
-    <Div className="pb-24">
-      <Link to={`/library/item/${itemId}?tab=segments`} className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ChevronLeft className="h-4 w-4" />{t("segment.back")}
+    <View style={styles.padded}>
+      <Link to={`/library/item/${itemId}?tab=segments`} style={styles.row} textStyle={styles.smallMediumPrimary}>
+        <ChevronLeft />{t("segment.back")}
       </Link>
       <PageHeader
         title={segment.label}
 
-        actions={
-          <Button onClick={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId, itemTitle: item.title, itemSubjectId: item.subjectId, segmentIds: [segmentId] } } })}>
+        actions={<Button onPress={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId, itemTitle: item.title, itemSubjectId: item.subjectId, segmentIds: [segmentId] } } })}>
             <ListPlus />{t("library.practiceThis")}
-          </Button>
-        }
-      />
-      {bpm !== undefined && <P className="mb-6 text-sm text-muted-foreground tabular-nums">{t("library.targetTempo")}: {tempoLabel(noteVal, bpm)} · {t(segment.targetBpm !== undefined ? "segments.specific" : "segments.inherited")}</P>}
+          </Button>} />
+      {bpm !== undefined && <Text style={styles.numericSmallMuted}>{t("library.targetTempo")}: {tempoLabel(noteVal, bpm)} · {t(segment.targetBpm !== undefined ? "segments.specific" : "segments.inherited")}</Text>}
       <SegmentHistory itemId={itemId} segmentId={segmentId} targetBpm={bpm} targetNoteVal={noteVal} />
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  padded: { paddingBottom: 96 },
+  row: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  numericSmallMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm, marginBottom: 24 },
+});

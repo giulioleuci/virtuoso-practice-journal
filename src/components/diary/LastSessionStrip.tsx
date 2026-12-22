@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { Link } from "@/ui/router";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { SegmentMark } from "@/domain/entities/common";
@@ -7,8 +8,8 @@ import { useI18n } from "@/lib/i18n";
 import { confidenceLabel, tempoLabel } from "@/lib/format";
 import { meanConfidence } from "@/domain/logic/sessionMetrics";
 import { today } from "@/lib/date";
-import { cn } from "@/lib/utils";
-import { Div, P, Button, Ul, Li, Span } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes } from "@/ui/theme";
 
 interface Props {
   task: Task;
@@ -35,42 +36,50 @@ export function LastSessionStrip({ task, onRestart }: Props) {
   const confidence = meanConfidence(lastSession.marks);
 
   return (
-    <Div className="space-y-2">
-      {confidence !== undefined && <P className="text-sm tabular-nums text-muted-foreground">{confidenceLabel(confidence)}</P>}
+    <View style={styles.stack}>
+      {confidence !== undefined && <Text style={styles.numericSmallMuted}>{confidenceLabel(confidence)}</Text>}
 
-      <Button type="button" onClick={() => onRestart(lastSession.marks)} className="inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+      <Press onPress={() => onRestart(lastSession.marks)} style={styles.row} textStyle={styles.smallMediumPrimary}>
         {t("logPage.restartFrom")}
-      </Button>
+      </Press>
 
-      {segmentBreakdown && (
-        <Div className="pt-2 mt-1 border-t border-border/40 space-y-1">
-          <Ul className="space-y-1">
+      {segmentBreakdown && (<View style={styles.ruledStack}>
+          <View style={styles.stack2} role="list">
             {segmentBreakdown.map(({ id, label, m }) => {
               const numericId = typeof id === "string" ? Number(id) : id;
               const canDrill = !!task.itemId && Number.isFinite(numericId);
               return (
-                <Li key={id}>
+                <View key={id} role="listitem">
                   <Link
                     to={canDrill ? `/library/item/${task.itemId}/segment/${numericId}` : "#"}
                     aria-disabled={!canDrill}
-                    className={cn(
-                      "flex min-h-11 w-full items-center gap-2 rounded-md px-1 py-1 -mx-1 text-left text-xs",
-                      canDrill && "hover:bg-muted/50 transition-colors",
-                    )}
-                    aria-label={canDrill ? t("session.segmentHistory") : undefined}
-                  >
-                    <Span className="truncate flex-1 text-foreground/80">{label}</Span>
-                    <Span className="flex items-center gap-1.5 tabular-nums text-muted-foreground shrink-0">
-                      {m!.bpm != null && <Span>{tempoLabel(m!.noteVal, m!.bpm)}</Span>}
-                      {m!.confidence != null && <Span>★{m!.confidence}</Span>}
-                    </Span>
+                    style={styles.row2}
+                    aria-label={canDrill ? t("session.segmentHistory") : undefined} textStyle={styles.xs}>
+                    <Text style={styles.faint} numberOfLines={1}>{label}</Text>
+                    <View style={styles.row3}>
+                      {m!.bpm != null && <Text style={styles.numericMuted}>{tempoLabel(m!.noteVal, m!.bpm)}</Text>}
+                      {m!.confidence != null && <Text style={styles.numericMuted}>★{m!.confidence}</Text>}
+                    </View>
                   </Link>
-                </Li>
+                </View>
               );
             })}
-          </Ul>
-        </Div>
-      )}
-    </Div>
+          </View>
+        </View>)}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 8 },
+  numericSmallMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.sm },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  ruledStack: { paddingTop: 8, marginTop: 4, borderTopWidth: 1, borderColor: alpha(colors.border, 0.4), gap: 4 },
+  stack2: { gap: 4 },
+  row2: { minHeight: 44, width: "100%", alignItems: "center", borderRadius: radius.md, padding: 4, marginHorizontal: -4, flexDirection: "row", gap: 8 },
+  xs: { textAlign: "left", ...sizes.xs },
+  faint: { color: alpha(colors.foreground, 0.8), flex: 1 },
+  row3: { alignItems: "center", flexDirection: "row", gap: 6 },
+  numericMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, flexShrink: 1 },
+});

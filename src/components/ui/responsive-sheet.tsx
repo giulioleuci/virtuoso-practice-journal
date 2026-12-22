@@ -1,12 +1,9 @@
 import { type ReactNode } from "react";
-import { useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Div } from "@/ui/html";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { StyleSheet, View } from "react-native";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { colors, fonts, radius, sizes, useWide } from "@/ui/theme";
 
-/** Adaptive container: a bottom drawer on phones, a dialog on wide screens. */
 interface ResponsiveSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -16,24 +13,21 @@ interface ResponsiveSheetProps {
   children: ReactNode;
 }
 
+/** Adaptive container: a bottom drawer on phones, a dialog on wide screens. */
 export function ResponsiveSheet({ open, onOpenChange, title, description, footer, children }: ResponsiveSheetProps) {
-  const isMobile = useIsMobile();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const wide = useWide();
 
-  if (isMobile) {
+  if (!wide) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="p-0 gap-0 overflow-hidden" style={{ maxHeight: height * 0.92, paddingBottom: 0 }}>
-          <Div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
-          <SheetHeader className="px-4 pt-3 pb-2 gap-1.5">
-            <SheetTitle className="font-serif text-2xl">{title}</SheetTitle>
+        <SheetContent scroll={false}>
+          <View style={styles.handle} />
+          <SheetHeader style={styles.header}>
+            <SheetTitle style={styles.title}>{title}</SheetTitle>
             {description ? <SheetDescription>{description}</SheetDescription> : null}
           </SheetHeader>
-          <Div className="shrink overflow-y-auto px-4 pb-4 space-y-4" style={{ paddingBottom: footer ? 16 : 16 + insets.bottom }}>
-            {children}
-          </Div>
-          {footer ? <Div className="flex flex-col gap-2 border-t border-border px-4 pt-4" style={{ paddingBottom: 16 + insets.bottom }}>{footer}</Div> : null}
+          <SheetBody style={styles.body} last={!footer}>{children}</SheetBody>
+          {footer ? <SheetFooter style={styles.footer}>{footer}</SheetFooter> : null}
         </SheetContent>
       </Sheet>
     );
@@ -43,12 +37,21 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, footer
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">{title}</DialogTitle>
+          <DialogTitle style={styles.title}>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        <Div className="flex flex-col space-y-4">{children}</Div>
+        <View style={styles.wideBody}>{children}</View>
         {footer ? <DialogFooter>{footer}</DialogFooter> : null}
       </DialogContent>
     </Dialog>
   );
 }
+
+const styles = StyleSheet.create({
+  handle: { alignSelf: "center", marginTop: 16, height: 8, width: 100, borderRadius: radius.full, backgroundColor: colors.muted },
+  header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 6 },
+  title: { fontFamily: fonts.serif, ...sizes.xl2 },
+  body: { paddingHorizontal: 16, paddingBottom: 16, gap: 16 },
+  footer: { paddingHorizontal: 16 },
+  wideBody: { gap: 16 },
+});

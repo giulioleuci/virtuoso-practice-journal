@@ -13,7 +13,7 @@ describe("deleteWithUndo", () => {
     expect(toast).toHaveBeenCalledWith("Removed", expect.objectContaining({ duration: 6000 }));
     const action = toast.mock.calls[0][1].action;
     expect(action.label).toBe("Undo");
-    action.onClick();
+    action.onPress();
     await Promise.resolve();
     expect(restore).toHaveBeenCalledOnce();
   });
@@ -25,7 +25,7 @@ describe("deleteWithUndo", () => {
       remove: async () => { if (failure === "remove") throw error; },
       restore: async () => { throw error; },
       message: "Removed", undoLabel: "Undo", onError: caught => { errors.push(caught); },
-      toast: (_, options) => { undo = options.action.onClick; },
+      toast: (_, options) => { undo = options.action.onPress; },
     });
     if (failure === "remove") expect(undo).toBeUndefined();
     else undo!();

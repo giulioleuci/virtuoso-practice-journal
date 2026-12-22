@@ -15,8 +15,7 @@ export function SubjectSelect({ subjects, value, onChange, noneLabel, placeholde
   return (
     <Select
       value={value === undefined ? (noneLabel ? NONE : "") : String(value)}
-      onValueChange={(v) => (onChange as (id?: number) => void)(v === NONE ? undefined : Number(v))}
-    >
+      onValueChange={(v) => (onChange as (id?: number) => void)(v === NONE ? undefined : Number(v))}>
       <SelectTrigger {...trigger}><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>
         {noneLabel && <SelectItem value={NONE}>{noneLabel}</SelectItem>}

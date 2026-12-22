@@ -1,16 +1,18 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { ChevronRight, Pencil, Plus, Trash2 } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BPM_MAX, BPM_MIN, NOTE_GLYPH, NOTE_VALUES } from "@/domain/constants/noteValues";
 import type { NoteVal, PracticeRepetition } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
-import { nativeSelect } from "./WhenFields";
 import { usePagination } from "@/hooks/usePagination";
 import { Pager } from "@/components/shared/Pager";
-import { Div, Button as HtmlButton, Span, Label, Details, Summary, Fieldset, Legend, P } from "@/ui/html";
 import { NativeSelect, Option } from "@/components/ui/select";
-import { Input as HtmlInput } from "@/ui/input";
+import { Details, Grid, Press, Rows, Summary, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface Props {
   rows?: PracticeRepetition[];
@@ -32,79 +34,77 @@ export function RepetitionsEditor({ rows = [], modifiers = [], onChange, mode = 
   };
 
   const body = <>
-      <Div className="divide-y divide-border">
+      <Rows>
         {rows.map(row => {
           const label = row.fragment.trim() || t("reps.whole");
           const isEditing = editing === row.id;
           const options = [...modifiers.map(name => row.modifiers.find(selected => selected.toLowerCase() === name.toLowerCase()) ?? name),
             ...row.modifiers.filter(name => !modifiers.some(option => option.toLowerCase() === name.toLowerCase()))];
           return (
-            <Div key={row.id} className="min-w-0 py-2">
-              <Div className="flex min-w-0 items-center gap-2">
-                <HtmlButton type="button" className="min-h-12 min-w-0 flex-1 rounded-sm py-1 text-left hover:bg-accent/40" aria-expanded={isEditing} onClick={() => setEditing(isEditing ? undefined : row.id)}>
-                  <Span className="flex items-start gap-1.5 text-sm font-medium">
-                    <Span className="min-w-0 wrap-anywhere">{label}</Span>
-                    <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                  </Span>
-                  <Span className="block wrap-anywhere text-xs text-muted-foreground">
+            <View key={row.id} style={styles.padded}>
+              <View style={styles.row}>
+                <Press style={styles.grow} aria-expanded={isEditing} onPress={() => setEditing(isEditing ? undefined : row.id)} textStyle={styles.text}>
+                  <View style={styles.row2}>
+                    <Text style={styles.smallMedium}>{label}</Text>
+                    <Pencil style={styles.spaced} size={14} color={colors.mutedForeground} />
+                  </View>
+                  <Text style={styles.xsMuted}>
                     {[...row.modifiers, row.bpm === undefined ? undefined : `${NOTE_GLYPH[row.noteVal ?? noteVal]} ${row.bpm} BPM`].filter(Boolean).join(" · ") || t("reps.details")}
-                  </Span>
-                </HtmlButton>
-                <Div className="flex shrink-0 items-center gap-1">
-                  <Input className="h-12 w-17 px-2 text-center font-numeric tabular-nums" type="number" inputMode="numeric"
-                    aria-label={`${t("reps.count")} · ${label}`} min={mode === "plan" ? 1 : 0} max={Number.MAX_SAFE_INTEGER} value={row.count}
-                    onChange={event => {
-                      const count = event.target.valueAsNumber;
-                      if (!event.target.value) patch(row.id, { count: mode === "plan" ? 1 : 0 });
+                  </Text>
+                </Press>
+                <View style={styles.row3}>
+                  <Input
+                    aria-label={`${t("reps.count")} · ${label}`} value={row.count} number onChangeText={(value) => {
+                      const count = parseFloat(value);
+                      if (!value) patch(row.id, { count: mode === "plan" ? 1 : 0 });
                       else if (Number.isSafeInteger(count) && count >= (mode === "plan" ? 1 : 0)) patch(row.id, { count });
-                    }} />
-                  {row.targetCount !== undefined && <Span className="font-numeric tabular-nums text-xs text-muted-foreground" aria-label={t("reps.goal", { n: row.targetCount })}>/ {row.targetCount}</Span>}
-                </Div>
-                {mode === "practice" && <Button type="button" variant="outline" className="h-12 min-w-12 shrink-0 px-2 font-numeric"
+                    }} style={styles.numeric} />
+                  {row.targetCount !== undefined && <Text style={styles.numericXsMuted} aria-label={t("reps.goal", { n: row.targetCount })}>/ {row.targetCount}</Text>}
+                </View>
+                {mode === "practice" && <Button variant="outline"
                   aria-label={`${t("reps.increment")} · ${label}`} disabled={row.count >= Number.MAX_SAFE_INTEGER}
-                  onClick={() => patch(row.id, { count: row.count + 1 })}>+1</Button>}
-              </Div>
-              {isEditing && <Div className="grid gap-3 pb-2 pt-3">
-                <Label className="grid gap-1 text-sm">
+                  onPress={() => patch(row.id, { count: row.count + 1 })} style={styles.padded2} textStyle={styles.numeric2}>+1</Button>}
+              </View>
+              {isEditing && <View style={styles.stack}>
+                <LabelRow style={styles.stack2} textStyle={styles.small}>
                   {t("reps.fragment")}
-                  <Input className="h-12" value={row.fragment} placeholder={t("reps.whole")} maxLength={120} onChange={event => patch(row.id, { fragment: event.target.value })} />
-                </Label>
-                <Div className="grid grid-cols-2 gap-2">
-                  <Label className="grid gap-1 text-sm">
+                  <Input value={row.fragment} placeholder={t("reps.whole")} maxLength={120} onChangeText={(value) => patch(row.id, { fragment: value })} style={styles.sized} />
+                </LabelRow>
+                <Grid columns={2} gap={8}>
+                  <LabelRow style={styles.stack2} textStyle={styles.small}>
                     {t("reps.bpm")}
-                    <Input className="h-12 font-numeric" type="number" inputMode="numeric" min={BPM_MIN} max={BPM_MAX} value={row.bpm ?? ""} placeholder="—"
-                      onChange={event => {
-                        const bpm = event.target.valueAsNumber;
-                        if (!event.target.value) patch(row.id, { bpm: undefined, noteVal: undefined });
+                    <Input value={row.bpm ?? ""} placeholder="—" number onChangeText={(value) => {
+                        const bpm = parseFloat(value);
+                        if (!value) patch(row.id, { bpm: undefined, noteVal: undefined });
                         else if (Number.isInteger(bpm) && bpm >= BPM_MIN && bpm <= BPM_MAX) patch(row.id, { bpm, noteVal: row.noteVal ?? noteVal });
-                      }} />
-                  </Label>
-                  <Label className="grid min-w-0 gap-1 text-sm">
+                      }} style={styles.numeric3} />
+                  </LabelRow>
+                  <LabelRow style={styles.stack2} textStyle={styles.small}>
                     {t("practice.noteLabel")}
-                    <NativeSelect className={nativeSelect} disabled={row.bpm === undefined} value={row.noteVal ?? noteVal} onChange={event => patch(row.id, { noteVal: event.target.value as NoteVal })}>
+                    <NativeSelect disabled={row.bpm === undefined} value={row.noteVal ?? noteVal} onValueChange={(value) => patch(row.id, { noteVal: value as NoteVal })}>
                       {NOTE_VALUES.map(note => <Option key={note} value={note}>{NOTE_GLYPH[note]} {t(`note.${note}`)}</Option>)}
                     </NativeSelect>
-                  </Label>
-                </Div>
+                  </LabelRow>
+                </Grid>
                 <ModifierChoices key={row.id} options={options} selected={row.modifiers} onChange={modifiers => patch(row.id, { modifiers })} />
-                <Button type="button" variant="ghost" className="min-h-12 justify-self-start text-destructive" onClick={() => onChange(rows.filter(entry => entry.id !== row.id))}>
+                <Button variant="ghost" onPress={() => onChange(rows.filter(entry => entry.id !== row.id))} style={styles.box} textStyle={styles.destructive}>
                   <Trash2 />{t("common.remove")}
                 </Button>
-              </Div>}
-            </Div>
+              </View>}
+            </View>
           );
         })}
-      </Div>
-      <Button type="button" variant="outline" className="my-2 min-h-12 whitespace-normal" onClick={add}><Plus />{t("reps.add")}</Button>
+      </Rows>
+      <Button variant="outline" onPress={add} style={styles.spaced2}><Plus />{t("reps.add")}</Button>
     </>;
   // Practice mode shows the fragments in their own tab, already titled and counted there.
-  if (mode === "practice") return <Div className="min-w-0">{body}</Div>;
+  if (mode === "practice") return <View>{body}</View>;
 
   return (
-    <Details className="group/repetitions min-w-0 border-t border-border">
-      <Summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        <Span>{t("reps.title")}{rows.length > 0 && <Span className="ml-2 font-numeric text-muted-foreground">{rows.reduce((total, row) => total + row.count, 0)}</Span>}</Span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-open/repetitions:rotate-90" aria-hidden />
+    <Details style={styles.ruled}>
+      <Summary style={styles.rowBetween} marker={false} textStyle={styles.smallMedium2}>
+        <View style={styles.box2}><Text>{t("reps.title")}</Text>{rows.length > 0 && <Text style={styles.numericMuted}>{rows.reduce((total, row) => total + row.count, 0)}</Text>}</View>
+        <ChevronRight color={colors.mutedForeground} />
       </Summary>
       {body}
     </Details>
@@ -116,15 +116,47 @@ function ModifierChoices({ options, selected, onChange }: { options: string[]; s
   const { t } = useI18n();
   const pager = usePagination(options, 4);
   return (
-    <Fieldset className="min-w-0">
-      <Legend className="text-sm">{t("reps.modifiers")}</Legend>
-      {!options.length && <P className="mt-1 text-sm text-muted-foreground">{t("reps.configure")}</P>}
-      {pager.pageItems.map(name => <Label key={name} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-border py-2 text-sm wrap-anywhere">
-        <HtmlInput type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={selected.includes(name)}
-          onChange={event => onChange(event.target.checked ? [...selected, name] : selected.filter(value => value !== name))} />
+    <View role="group">
+      <Text style={styles.small}>{t("reps.modifiers")}</Text>
+      {!options.length && <Text style={styles.smallMuted}>{t("reps.configure")}</Text>}
+      {pager.pageItems.map(name => <LabelRow key={name} style={styles.borderedRow} textStyle={styles.small}>
+        <Checkbox checked={selected.includes(name)} onCheckedChange={(checked) => onChange(checked ? [...selected, name] : selected.filter(value => value !== name))} style={styles.sized2} />
         {name}
-      </Label>)}
-      <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} className="pt-1" />
-    </Fieldset>
+      </LabelRow>)}
+      <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} style={styles.padded3} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingVertical: 8 },
+  row: { alignItems: "center", flexDirection: "row", gap: 8 },
+  grow: { minHeight: 48, flex: 1, borderRadius: radius.sm, paddingVertical: 4 },
+  text: { textAlign: "left" },
+  row2: { alignItems: "flex-start", flexDirection: "row", gap: 6 },
+  smallMedium: { fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  spaced: { marginTop: 2 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  row3: { alignItems: "center", flexDirection: "row", gap: 4 },
+  numeric: { textAlign: "center", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], height: 48, width: 68, paddingHorizontal: 8 },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+  padded2: { paddingHorizontal: 8 },
+  numeric2: { fontFamily: fonts.numeric },
+  stack: { paddingBottom: 8, paddingTop: 12, gap: 12 },
+  stack2: { gap: 4 },
+  small: { ...sizes.sm },
+  sized: { height: 48 },
+  numeric3: { fontFamily: fonts.numeric, height: 48 },
+  box: { alignSelf: "flex-start" },
+  destructive: { color: colors.destructive },
+  spaced2: { marginVertical: 8 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  rowBetween: { minHeight: 48, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  smallMedium2: { fontWeight: "500", ...sizes.sm },
+  box2: { flexShrink: 1 },
+  numericMuted: { fontFamily: fonts.numeric, color: colors.mutedForeground, marginLeft: 8 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, marginTop: 4 },
+  borderedRow: { minHeight: 48, alignItems: "center", borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 8, flexDirection: "row", gap: 12 },
+  sized2: { height: 20, width: 20 },
+  padded3: { paddingTop: 4 },
+});

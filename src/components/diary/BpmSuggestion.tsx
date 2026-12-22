@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { Task } from "@/domain/entities/task";
 import type { Session } from "@/domain/entities/session";
@@ -17,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { BpmCoupler } from "@/components/library/BpmCoupler";
 import { focusNode } from "@/ui/focus";
-import { P, Div, Details, Summary, H3, Span, Ul, Li } from "@/ui/html";
+import { Details, Summary, Text } from "@/ui/elements";
+import { colors, fonts, sizes, shared } from "@/ui/theme";
 
 export function BpmSuggestion({ task, sourceSession, onInitialized, bare = false }: { task: Task; sourceSession?: Session; onInitialized?: (state: TempoProgression, reference: TempoProgressionRef) => void; /** Contents only, no frame or fold: the log page shows them inside a sheet. */ bare?: boolean }) {
   const { t, lang } = useI18n();
@@ -37,14 +39,14 @@ export function BpmSuggestion({ task, sourceSession, onInitialized, bare = false
   const contexts = orderSubtasks(entries, sourceSession ? undefined : scheduledSubtaskOrder(task), segments, lang)
     .map(entry => resolveTempoContext(target,entry,segments ?? []));
   const body = <>
-    {contexts.some(c => !c) && <P className="text-sm text-muted-foreground">{t("tempo.unavailable")}</P>}
+    {contexts.some(c => !c) && <Text style={styles.smallMuted}>{t("tempo.unavailable")}</Text>}
     {[...new Map(contexts.flatMap(c => c ? [[tempoContextKey(c),c] as const] : [])).values()].map(context => <ErrorBoundary key={tempoContextKey(context)} inline>
       <ContextSuggestion {...{ task,owner,context,onInitialized,reveal }} sourceTaskId={sourceSession?.taskId} expanded={expanded === tempoContextKey(context)} onExpand={() => setExpanded(tempoContextKey(context))} onClose={() => setExpanded(undefined)} />
     </ErrorBoundary>)}
   </>;
-  if (bare) return <Div className="min-w-0 space-y-4">{body}</Div>;
-  return <Details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="min-w-0 space-y-4 border-y border-border py-2">
-    <Summary className="min-h-11 cursor-pointer py-2 font-serif text-xl font-semibold">{t("tempo.title")}</Summary>
+  if (bare) return <View style={styles.stack}>{body}</View>;
+  return <Details open={open} onToggle={setOpen} style={styles.ruledStack}>
+    <Summary style={styles.box} textStyle={styles.serifDisplaySemibold}>{t("tempo.title")}</Summary>
     {body}
   </Details>;
 }
@@ -88,36 +90,56 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   const label = (tempo: Tempo) => tempoLabel(tempo.noteVal,tempo.bpm);
   const clickName = (click: ClickLevel) => t(`click.${click}`);
   const withClick = (tempo: Tempo, click?: ClickLevel) => preview?.currentClick || preview?.proposedClick ? `${label(tempo)} · ${clickName(click ?? "all")}` : label(tempo);
-  if (!view) return <P role="status" className="text-sm text-muted-foreground">{t("tempo.loading")}</P>;
-  if (!view.rule?.enabled) return <P className="text-sm text-muted-foreground">{t("tempo.disabled")}</P>;
+  if (!view) return <Text role="status" style={styles.smallMuted}>{t("tempo.loading")}</Text>;
+  if (!view.rule?.enabled) return <Text style={styles.smallMuted}>{t("tempo.disabled")}</Text>;
   const working = view.state?.tempo ?? (hasSuggestion ? view.working : undefined);
   const click = view.state?.click;
   const counts = evaluation && t("tempo.counts", { successes: view.rule.window === undefined ? evaluation.trailingSuccesses : evaluation.successes,evaluated: view.rule.window === undefined ? evaluation.evaluated : Math.min(view.rule.window,evaluation.evaluated),required: view.rule.successes }) + (view.rule.window === undefined ? "" : ` · ${t("tempo.windowSize",{ count: view.rule.window })}`);
-  return <Div className="min-w-0 space-y-3 text-sm">
-    <H3 className="wrap-break-word font-sans font-medium">{item?.title ?? task.title}{context.segmentId !== undefined && ` · ${entryLabel(context, sections) ?? "—"}`}</H3>
-    {!!context.layers.length && <P className="wrap-break-word text-muted-foreground">{context.layers.join(", ")}</P>}
+  return <View style={styles.stack2}>
+    <Text style={styles.smallMedium} role="heading" aria-level={3}>{item?.title ?? task.title}{context.segmentId !== undefined && ` · ${entryLabel(context, sections) ?? "—"}`}</Text>
+    {!!context.layers.length && <Text style={styles.smallMuted2}>{context.layers.join(", ")}</Text>}
     {working ? <>
-      <P className="font-numeric tabular-nums">{t("tempo.working")}: {label(working)}{click && click !== "all" && ` · ${clickName(click)}`}</P>
-      <P className="text-muted-foreground">{counts}</P>
-      {view.released && <P className="font-medium">{t("tempo.released")}</P>}
-      {!view.released && suggestion && <P>{t(`tempo.${suggestion.direction === "decrease" ? "decrease" : "increase"}`)}: <Span className="font-numeric tabular-nums">{suggestion.click ? clickName(suggestion.click) : label(suggestion.tempo)}</Span>{suggestion.direction === "decrease" && ` · ${t("tempo.failureCount",{ count: evaluation!.trailingFailures })}`}</P>}
-      {evaluation?.blocked && <P>{t("tempo.blocked")}</P>}
-      {!view.released && !evaluation?.evaluated && <P className="text-muted-foreground">{t("tempo.emptyCycle")}</P>}
+      <Text style={styles.numericSmall}>{t("tempo.working")}: {label(working)}{click && click !== "all" && ` · ${clickName(click)}`}</Text>
+      <Text style={styles.smallMuted2}>{counts}</Text>
+      {view.released && <Text style={styles.smallMedium2}>{t("tempo.released")}</Text>}
+      {!view.released && suggestion && <Text style={styles.small}>{t(`tempo.${suggestion.direction === "decrease" ? "decrease" : "increase"}`)}: <Text style={styles.numeric}>{suggestion.click ? clickName(suggestion.click) : label(suggestion.tempo)}</Text>{suggestion.direction === "decrease" && ` · ${t("tempo.failureCount",{ count: evaluation!.trailingFailures })}`}</Text>}
+      {evaluation?.blocked && <Text style={styles.small}>{t("tempo.blocked")}</Text>}
+      {!view.released && !evaluation?.evaluated && <Text style={styles.smallMuted2}>{t("tempo.emptyCycle")}</Text>}
     </> : <>
-      {source && <P className="text-muted-foreground">{t("tempo.source", { tempo: tempoLabel(source.mark.noteVal,source.mark.bpm!),date: formatDate(source.date,lang,"medium"),confidence: source.mark.confidence! })}</P>}
-      {counts && <P className="text-muted-foreground">{counts}</P>}
+      {source && <Text style={styles.smallMuted2}>{t("tempo.source", { tempo: tempoLabel(source.mark.noteVal,source.mark.bpm!),date: formatDate(source.date,lang,"medium"),confidence: source.mark.confidence! })}</Text>}
+      {counts && <Text style={styles.smallMuted2}>{counts}</Text>}
       <BpmCoupler bpm={initialTempo.bpm} noteVal={initialTempo.noteVal} onChange={value => { setInitial(value); setPreview(null); }} label={t("tempo.initial")} />
     </>}
-    {view.evidence && <P>{t("tempo.evidence",{ tempo: tempoLabel(view.evidence.mark.noteVal,view.evidence.mark.bpm!),date: formatDate(view.evidence.date,lang,"medium"),confidence: view.evidence.mark.progression!.minConfidence })}</P>}
-    {(suggestion || (!view.state && bpmSchema.safeParse(initialTempo.bpm).success)) && <Button type="button" ref={reviewRef} variant="outline" disabled={busy} onClick={() => void review()}>{t("tempo.review")}</Button>}
-    {expanded && preview && <Div ref={previewRef} tabIndex={-1} className="space-y-3 border-t border-border pt-3">
-      <P className="font-numeric tabular-nums">{preview.current && `${withClick(preview.current, preview.currentClick)} → `}{withClick(preview.proposed, preview.proposedClick)}</P>
-      {counts && <P>{counts}</P>}
-      <P>{t("tempo.updateCount",{ count: preview.updates.length })}</P>
-      <Ul className="space-y-1 font-numeric tabular-nums">{preview.updates.map(update => <Li key={update.taskId}>{formatDate(update.date,lang,"long")}</Li>)}</Ul>
-      <Ul className="space-y-1 text-muted-foreground">{preview.excluded.map(exclusion => <Li key={exclusion.taskId}>#{exclusion.taskId} · {t(`tempo.excluded${exclusion.reason[0].toUpperCase()}${exclusion.reason.slice(1)}`)}</Li>)}</Ul>
-      <Div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} onClick={() => void apply()} className="h-auto min-h-11 whitespace-normal">{t(preview.updates.length ? "tempo.apply" : "tempo.saveFuture",{ count: preview.updates.length })}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => { onClose(); requestAnimationFrame(() => focusNode(reviewRef.current)); }}>{t("common.cancel")}</Button></Div>
-    </Div>}
-    {message && <P ref={messageRef} tabIndex={-1} role="status">{message}</P>}{error && <P role="alert" className="text-destructive">{error}</P>}
-  </Div>;
+    {view.evidence && <Text style={styles.small}>{t("tempo.evidence",{ tempo: tempoLabel(view.evidence.mark.noteVal,view.evidence.mark.bpm!),date: formatDate(view.evidence.date,lang,"medium"),confidence: view.evidence.mark.progression!.minConfidence })}</Text>}
+    {(suggestion || (!view.state && bpmSchema.safeParse(initialTempo.bpm).success)) && <Button style={shared.start} ref={reviewRef} variant="outline" disabled={busy} onPress={() => void review()}>{t("tempo.review")}</Button>}
+    {expanded && preview && <View ref={previewRef} style={styles.ruledStack2}>
+      <Text style={styles.numericSmall}>{preview.current && `${withClick(preview.current, preview.currentClick)} → `}{withClick(preview.proposed, preview.proposedClick)}</Text>
+      {counts && <Text style={styles.small}>{counts}</Text>}
+      <Text style={styles.small}>{t("tempo.updateCount",{ count: preview.updates.length })}</Text>
+      <View style={styles.stack3} role="list">{preview.updates.map(update => <Text key={update.taskId} style={styles.numericSmall2} role="listitem">{formatDate(update.date,lang,"long")}</Text>)}</View>
+      <View style={styles.stack3} role="list">{preview.excluded.map(exclusion => <Text key={exclusion.taskId} style={styles.smallMuted} role="listitem">#{exclusion.taskId} · {t(`tempo.excluded${exclusion.reason[0].toUpperCase()}${exclusion.reason.slice(1)}`)}</Text>)}</View>
+      <View style={styles.rowWrap}><Button disabled={busy} onPress={() => void apply()}>{t(preview.updates.length ? "tempo.apply" : "tempo.saveFuture",{ count: preview.updates.length })}</Button><Button variant="ghost" disabled={busy} onPress={() => { onClose(); requestAnimationFrame(() => focusNode(reviewRef.current)); }}>{t("common.cancel")}</Button></View>
+    </View>}
+    {message && <Text ref={messageRef} role="status" style={styles.small}>{message}</Text>}{error && <Text role="alert" style={styles.smallDestructive}>{error}</Text>}
+  </View>;
 }
+
+const styles = StyleSheet.create({
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  stack: { gap: 16 },
+  ruledStack: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 8, gap: 16 },
+  box: { minHeight: 44, paddingVertical: 8 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xl },
+  stack2: { gap: 12 },
+  smallMedium: { ...sizes.sm, fontFamily: fonts.sans, fontWeight: "500" },
+  smallMuted2: { ...sizes.sm, color: colors.mutedForeground },
+  numericSmall: { ...sizes.sm, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  smallMedium2: { ...sizes.sm, fontWeight: "500" },
+  small: { ...sizes.sm },
+  numeric: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  ruledStack2: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, gap: 12 },
+  stack3: { gap: 4 },
+  numericSmall2: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  smallDestructive: { ...sizes.sm, color: colors.destructive },
+});

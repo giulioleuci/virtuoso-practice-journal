@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Mic, Pause, Play, Square, Trash2 } from "@/ui/icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Slider } from "@/components/ui/slider";
@@ -13,9 +14,9 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { nativeSelect } from "./WhenFields";
 import { useLatest } from "@/hooks/useLatest";
-import { P, Div, Span, H2, Ul, Li } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { colors, fonts, radius, shared, sizes } from "@/ui/theme";
 
 type Section = { id: number; label: string };
 
@@ -23,7 +24,7 @@ type Section = { id: number; label: string };
 export function AudioNotice() {
   const { t } = useI18n();
   return (
-    <P className="text-xs text-muted-foreground">{t("audio.notice")}</P>
+    <Text style={styles.xsMuted}>{t("audio.notice")}</Text>
   );
 }
 
@@ -74,29 +75,27 @@ export function Recorder({ sections, onClip, compact, segmentId: fixedSegmentId,
   }, [stopRef]);
   if (compact) {
     return recording ? (
-      <Div className="flex items-center gap-2">
-        <Button type="button" variant="destructive" className="min-h-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px]" onClick={() => void stop()}><Square />{t("audio.stop")}</Button>
-        <Span role="status" className="sr-only">{t("audio.recording")}</Span>
-      </Div>
+      <View style={styles.row}>
+        <Button variant="destructive" onPress={() => void stop()}><Square />{t("audio.stop")}</Button>
+        <Text role="status" style={shared.srOnly}>{t("audio.recording")}</Text>
+      </View>
     ) : (
-      <Button type="button" size="icon" variant="outline" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={() => void start()} aria-label={t("audio.record")}><Mic /></Button>
+      <Button size="icon" variant="outline" onPress={() => void start()} aria-label={t("audio.record")}><Mic /></Button>
     );
   }
   return (
-    <Div className="space-y-3">
-      <Div className="flex flex-wrap items-center gap-2">
-        {sections.length > 0 && (
-          <Select value={String(segmentId ?? "") || "__none"} onValueChange={(value) => setPicked((value === "__none" ? "" : value) ? Number((value === "__none" ? "" : value)) : undefined)} disabled={recording}><SelectTrigger aria-label={t("audio.segment")} disabled={recording} className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>
+    <View style={styles.stack}>
+      <View style={styles.rowWrap}>
+        {sections.length > 0 && (<Select value={String(segmentId ?? "") || "__none"} onValueChange={(value) => setPicked((value === "__none" ? "" : value) ? Number((value === "__none" ? "" : value)) : undefined)} disabled={recording}><SelectTrigger aria-label={t("audio.segment")} disabled={recording}><SelectValue /></SelectTrigger><SelectContent>
             <SelectItem value="__none">{t("audio.noSegment")}</SelectItem>
             {sections.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.label}</SelectItem>)}
-          </SelectContent></Select>
-        )}
+          </SelectContent></Select>)}
         {recording
-          ? <Button type="button" variant="destructive" onClick={() => void stop()}><Square />{t("audio.stop")}</Button>
-          : <Button type="button" variant="outline" onClick={() => void start()}><Mic />{t("audio.record")}</Button>}
-        {recording && <Span role="status" className="text-sm font-medium text-destructive">{t("audio.recording")}</Span>}
-      </Div>
-    </Div>
+          ? <Button variant="destructive" onPress={() => void stop()}><Square />{t("audio.stop")}</Button>
+          : <Button variant="outline" onPress={() => void start()}><Mic />{t("audio.record")}</Button>}
+        {recording && <Text role="status" style={styles.smallMediumDestructive}>{t("audio.recording")}</Text>}
+      </View>
+    </View>
   );
 }
 
@@ -110,7 +109,7 @@ function ClipPlayer({ uid, label }: { uid: string; label: string }) {
     return () => { live = false; };
   }, [uid]);
   if (src === undefined) return null;
-  if (src === null) return <P className="text-xs text-muted-foreground">{t("audio.unavailable")}</P>;
+  if (src === null) return <Text style={styles.xsMuted}>{t("audio.unavailable")}</Text>;
   return <AudioClip src={src} label={label} />;
 }
 
@@ -128,11 +127,11 @@ function AudioClip({ src, label }: { src: string; label: string }) {
     player.play();
   };
   return (
-    <Div role="group" aria-label={label} className="flex h-12 w-full items-center gap-2 rounded-full bg-secondary px-1">
-      <Button type="button" size="icon" variant="ghost" className="h-11 w-11 rounded-full" aria-label={`${t(playing ? "audio.stop" : "practice.start")}: ${label}`} onClick={toggle}>{playing ? <Pause /> : <Play />}</Button>
-      <Span className="font-numeric text-xs tabular-nums">{formatClock(currentTime * 1000)} / {formatClock((duration || 0) * 1000)}</Span>
-      <Slider className="min-w-0 flex-1" value={[Math.min(currentTime, duration || 0)]} min={0} max={duration || 1} step={0.1} onValueChange={(v) => void player.seekTo(v[0])} aria-label={label} />
-    </Div>
+    <View role="group" aria-label={label} style={styles.panelRow}>
+      <Button size="icon" variant="ghost" aria-label={`${t(playing ? "audio.stop" : "practice.start")}: ${label}`} onPress={toggle} style={styles.box}>{playing ? <Pause /> : <Play />}</Button>
+      <Text style={styles.numericXs}>{formatClock(currentTime * 1000)} / {formatClock((duration || 0) * 1000)}</Text>
+      <Slider value={[Math.min(currentTime, duration || 0)]} min={0} max={duration || 1} step={0.1} onValueChange={(v) => void player.seekTo(v[0])} aria-label={label} style={styles.grow} />
+    </View>
   );
 }
 
@@ -140,11 +139,11 @@ function AudioClip({ src, label }: { src: string; label: string }) {
 export function ClipDrafts({ clips, onChange, sections, onRecordingChange }: { clips: AudioDraft[]; onChange: (clips: AudioDraft[]) => void; sections: Section[]; onRecordingChange?: (recording: boolean) => void }) {
   const { t } = useI18n();
   return (
-    <Div className="space-y-3">
-      <H2 className="font-sans text-sm font-medium">{t("audio.title")}</H2>
+    <View style={styles.stack}>
+      <Text style={styles.smallMedium} role="heading" aria-level={2}>{t("audio.title")}</Text>
       <Recorder sections={sections} onClip={(clip) => onChange([...clips, clip])} onRecordingChange={onRecordingChange} />
       <ClipDraftList clips={clips} onChange={onChange} sections={sections} />
-    </Div>
+    </View>
   );
 }
 
@@ -154,20 +153,18 @@ export function ClipDraftList({ clips, onChange, sections }: { clips: AudioDraft
   const discard = (uid: string) => { void applicationCommands.audio.discard([uid]); onChange(clips.filter((c) => c.uid !== uid)); };
   return (
     <>
-      {clips.length > 0 && (
-        <Ul className="space-y-3">
+      {clips.length > 0 && (<View style={styles.stack} role="list">
           {clips.map((clip) => (
-            <Li key={clip.uid} className="space-y-1.5">
-              <P className="text-xs text-muted-foreground">{t("audio.draft")}{clip.segmentId !== undefined ? ` · ${sections.find((s) => s.id === clip.segmentId)?.label ?? ""}` : ""}</P>
-              <Div className="flex items-center gap-2">
-                <Input value={clip.title ?? ""} maxLength={160} aria-label={t("audio.rename")} placeholder={t("audio.rename")} onChange={(e) => onChange(clips.map((c) => (c.uid === clip.uid ? { ...c, title: e.target.value || undefined } : c)))} />
-                <Button type="button" size="icon" variant="ghost" className="h-11 w-11" aria-label={t("audio.discard")} onClick={() => discard(clip.uid)}><Trash2 /></Button>
-              </Div>
+            <View key={clip.uid} style={styles.stack2} role="listitem">
+              <Text style={styles.xsMuted}>{t("audio.draft")}{clip.segmentId !== undefined ? ` · ${sections.find((s) => s.id === clip.segmentId)?.label ?? ""}` : ""}</Text>
+              <View style={styles.row}>
+                <Input value={clip.title ?? ""} maxLength={160} aria-label={t("audio.rename")} placeholder={t("audio.rename")} onChangeText={(value) => onChange(clips.map((c) => (c.uid === clip.uid ? { ...c, title: value || undefined } : c)))} />
+                <Button size="icon" variant="ghost" aria-label={t("audio.discard")} onPress={() => discard(clip.uid)}><Trash2 /></Button>
+              </View>
               <ClipPlayer uid={clip.uid} label={clip.title ?? t("audio.draft")} />
-            </Li>
+            </View>
           ))}
-        </Ul>
-      )}
+        </View>)}
     </>
   );
 }
@@ -178,21 +175,36 @@ export function ClipList({ recordings, sections }: { recordings: Recording[]; se
   const [confirm, setConfirm] = useState<Recording | null>(null);
   return (
     <>
-      <Ul className="space-y-4">
+      <View style={styles.stack3} role="list">
         {recordings.map((r) => {
           const label = r.title ?? [formatDate(r.date, lang, "medium"), sections.find((s) => s.id === r.segmentId)?.label].filter(Boolean).join(" · ");
           return (
-            <Li key={r.uid} className="space-y-1.5">
-              <Div className="flex items-center gap-2">
-                <Input defaultValue={r.title ?? ""} placeholder={label} maxLength={160} aria-label={t("audio.rename")} onBlur={(e) => void applicationCommands.recordings.rename(r.id!, e.target.value.trim() || undefined)} />
-                <Button type="button" size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={t("audio.delete")} onClick={() => setConfirm(r)}><Trash2 /></Button>
-              </Div>
+            <View key={r.uid} style={styles.stack2} role="listitem">
+              <View style={styles.row}>
+                <Input defaultValue={r.title ?? ""} placeholder={label} maxLength={160} aria-label={t("audio.rename")} onEndEditing={(e) => void applicationCommands.recordings.rename(r.id!, e.nativeEvent.text.trim() || undefined)} />
+                <Button size="icon" variant="ghost" aria-label={t("audio.delete")} onPress={() => setConfirm(r)}><Trash2 /></Button>
+              </View>
               <ClipPlayer uid={r.uid} label={label} />
-            </Li>
+            </View>
           );
         })}
-      </Ul>
+      </View>
       <ConfirmDialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null); }} title={t("audio.delete")} description={t("audio.deleteDesc")} onConfirm={() => applicationCommands.recordings.remove(confirm!)} />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  row: { alignItems: "center", flexDirection: "row", gap: 8 },
+  stack: { gap: 12 },
+  rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", gap: 8 },
+  smallMediumDestructive: { fontWeight: "500", color: colors.destructive, ...sizes.sm, flexShrink: 1 },
+  panelRow: { height: 48, width: "100%", alignItems: "center", borderRadius: radius.full, backgroundColor: colors.secondary, paddingHorizontal: 4, flexDirection: "row", gap: 8 },
+  box: { borderRadius: radius.full },
+  numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+  grow: { flex: 1 },
+  smallMedium: { fontFamily: fonts.sans, fontWeight: "500", ...sizes.sm },
+  stack2: { gap: 6 },
+  stack3: { gap: 16 },
+});

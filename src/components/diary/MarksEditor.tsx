@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { ApplyRatings } from "@/components/diary/ApplyRatings";
 import { markRows, type MarkEditorProps } from "@/components/diary/markRows";
 import { withRepetitionMethods } from "@/domain/logic/plan";
@@ -9,7 +10,9 @@ import { RatingFields } from "@/components/shared/RatingFields";
 import { AssistedChoice, MethodChips } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { Switch } from "@/components/ui/switch";
-import { Div, Section, H2, Label, Details, Summary, P } from "@/ui/html";
+import { Details, Rows, Summary, Text } from "@/ui/elements";
+import { colors, fonts, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** One row per section: tempo and confidence first, optional context and skills on demand. */
 export function MarksEditor(props: MarkEditorProps) {
@@ -18,27 +21,24 @@ export function MarksEditor(props: MarkEditorProps) {
   const { rows, patch, setStudied } = markRows(props);
 
   return (
-    <Div className="divide-y divide-border">
+    <Rows pad={20}>
       {rows.map(({ id, label }) => {
         const m = marks.find((x) => x.segmentId === id);
         return (
-          <Section key={id ?? "whole"} aria-label={label || undefined} className="grid gap-5 py-5 first:pt-0 last:pb-0">
-            {id !== undefined && (
-              <Div className="flex flex-wrap items-baseline justify-between gap-2">
-                <H2 className="font-serif text-lg font-semibold leading-tight">{label}</H2>
-                <Label className="inline-flex min-h-11 items-center gap-2 text-sm">
+          <View key={id ?? "whole"} aria-label={label || undefined} style={styles.stack} role="region">
+            {id !== undefined && (<View style={styles.rowBetween}>
+                <Text style={styles.serifLargeSemibold} role="heading" aria-level={2}>{label}</Text>
+                <LabelRow style={styles.row} textStyle={styles.small}>
                   <Switch checked={!!m} onCheckedChange={(on) => setStudied(id, on)} aria-label={`${label}: ${t("rating.studied")}`} />
                   {m ? t("rating.studied") : t("rating.notStudied")}
-                </Label>
-              </Div>
-            )}
-            {m && (
-              <>
+                </LabelRow>
+              </View>)}
+            {m && (<>
                 <RatingFields mark={m} onChange={(p) => patch(id, p)} requireRatings={false}>
                   {showTempo && (
-                    <Details open={m.bpm !== undefined || m.targetBpm !== undefined} className="border-t border-border">
-                      <Summary className="min-h-12 cursor-pointer py-3 text-sm font-medium">{t(m.bpm === undefined && m.targetBpm === undefined ? "session.addTempo" : "session.bpmReached")}</Summary>
-                      {m.targetBpm !== undefined && <P className="mb-2 text-xs tabular-nums text-muted-foreground">{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</P>}
+                    <Details open={m.bpm !== undefined || m.targetBpm !== undefined} style={styles.ruled}>
+                      <Summary style={styles.box} textStyle={styles.smallMedium}>{t(m.bpm === undefined && m.targetBpm === undefined ? "session.addTempo" : "session.bpmReached")}</Summary>
+                      {m.targetBpm !== undefined && <Text style={styles.numericXsMuted}>{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</Text>}
                       <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
                     </Details>
                   )}
@@ -47,20 +47,35 @@ export function MarksEditor(props: MarkEditorProps) {
                 <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={repetitions => patch(id, { repetitions, methods: withRepetitionMethods(m.methods, repetitions, modifiers) })} />
                 <MethodChips options={modifiers} methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
                 <AssistedChoice methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
-                <Details open={isTheory} className="border-t border-border pt-3">
-                  <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
+                <Details open={isTheory} style={styles.ruled2}>
+                  <Summary style={styles.box2} textStyle={styles.smallMediumMuted}>
                     {t("session.editWorkedOn", { layers: m.layers.length, techniques: m.techniques.length })}
                   </Summary>
-                  <Div className="mt-3 space-y-4">
+                  <View style={styles.stack2}>
                     <MultiChipPicker label={t("session.layers")} options={layerOptions} value={m.layers} onChange={(layers) => patch(id, { layers })} />
                     <MultiChipPicker label={t("session.techniquesPracticed")} options={techniqueOptions} value={m.techniques} onChange={(techniques) => patch(id, { techniques })} />
-                  </Div>
+                  </View>
                 </Details>
-              </>
-            )}
-          </Section>
+              </>)}
+          </View>
         );
       })}
-    </Div>
+    </Rows>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 20 },
+  rowBetween: { flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  serifLargeSemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 18, lineHeight: 22.5, flexShrink: 1 },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  small: { ...sizes.sm },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  box: { minHeight: 48, paddingVertical: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs, marginBottom: 8 },
+  ruled2: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 },
+  box2: { minHeight: 44, paddingVertical: 12 },
+  smallMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.sm },
+  stack2: { marginTop: 12, gap: 16 },
+});

@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { ApplyRatings } from "@/components/diary/ApplyRatings";
 import { markRows, type MarkEditorProps } from "@/components/diary/markRows";
 import { withRepetitionMethods } from "@/domain/logic/plan";
@@ -11,7 +12,9 @@ import { Switch } from "@/components/ui/switch";
 import { EditSection } from "@/components/schedule/EditSection";
 import { RepetitionsEditor } from "@/components/diary/RepetitionsEditor";
 import { AssistedChoice, MethodChips } from "@/components/diary/MethodsField";
-import { Div, P, Section, H2, Label, Span } from "@/ui/html";
+import { Rows, Text } from "@/ui/elements";
+import { colors, fonts, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** One compact card per subtask (or one whole-scope card): studied switch, the confidence stars on one row, a tempo row and a "More" row for everything optional. */
 export function SubtaskCards(props: MarkEditorProps) {
@@ -21,9 +24,9 @@ export function SubtaskCards(props: MarkEditorProps) {
   const studied = rows.filter(({ id }) => marks.some((m) => m.segmentId === id)).length;
 
   return (
-    <Div>
-      {rows.length > 1 && <P className="mb-2 text-xs font-medium text-muted-foreground" aria-live="polite">{t("log.partsStudied", { done: studied, total: rows.length })}</P>}
-      <Div className="divide-y divide-border">
+    <View>
+      {rows.length > 1 && <Text style={styles.xsMediumMuted} aria-live="polite">{t("log.partsStudied", { done: studied, total: rows.length })}</Text>}
+      <Rows pad={16}>
         {rows.map(({ id, label }) => {
           const m = marks.find((x) => x.segmentId === id);
           const more = m ? [
@@ -36,41 +39,48 @@ export function SubtaskCards(props: MarkEditorProps) {
             !!m.notes && t("log.noteShort"),
           ].filter(Boolean).join(" · ") : "";
           return (
-            <Section key={id ?? "whole"} aria-label={label || undefined} className="grid gap-1 py-4 first:pt-0 last:pb-0">
-              {id !== undefined && (
-                <Div className="flex items-center justify-between gap-3">
-                  <H2 className="min-w-0 wrap-break-word font-serif text-lg font-semibold leading-tight">{label}</H2>
-                  <Label className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm">
+            <View key={id ?? "whole"} aria-label={label || undefined} style={styles.stack} role="region">
+              {id !== undefined && (<View style={styles.rowBetween}>
+                  <Text style={styles.serifLargeSemibold} role="heading" aria-level={2}>{label}</Text>
+                  <LabelRow style={styles.row} textStyle={styles.small}>
                     <Switch checked={!!m} onCheckedChange={(on) => setStudied(id, on)} aria-label={`${label}: ${t("rating.studied")}`} />
                     {m ? t("rating.studied") : t("rating.notStudied")}
-                  </Label>
-                </Div>
-              )}
-              {m && (
-                <>
+                  </LabelRow>
+                </View>)}
+              {m && (<>
                   <RatingFields mark={m} onChange={(p) => patch(id, p)} compact part="confidence" showErrors={showErrors} />
-                  {showTempo && (
-                    <EditSection label={t("session.bpmReached")} title={`${label ? `${label} · ` : ""}${t("session.bpmReached")}`}
-                      summary={m.bpm !== undefined ? <Span className="font-numeric tabular-nums">{tempoLabel(m.noteVal, m.bpm)}{m.targetBpm !== undefined && <Span className="font-normal text-muted-foreground"> · {t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</Span>}</Span> : t("session.addTempo")}>
-                      {m.targetBpm !== undefined && <P className="text-xs tabular-nums text-muted-foreground">{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</P>}
+                  {showTempo && (<EditSection label={t("session.bpmReached")} title={`${label ? `${label} · ` : ""}${t("session.bpmReached")}`}
+                      summary={m.bpm !== undefined ? <Text style={styles.numeric}>{tempoLabel(m.noteVal, m.bpm)}{m.targetBpm !== undefined && <Text style={styles.muted}> · {t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</Text>}</Text> : t("session.addTempo")}>
+                      {m.targetBpm !== undefined && <Text style={styles.numericXsMuted}>{t("diary.targetBpm", { note: NOTE_GLYPH[m.targetNoteVal ?? "quarter"], bpm: m.targetBpm })}</Text>}
                       <BpmCoupler bpm={m.bpm} noteVal={m.noteVal} onChange={({ bpm, noteVal }) => patch(id, { bpm, noteVal })} label={t("session.bpmReached")} />
-                    </EditSection>
-                  )}
+                    </EditSection>)}
                   <MethodChips options={modifiers} methods={m.methods} assisted={m.assisted} onChange={(p) => patch(id, p)} />
                   <AssistedChoice methods={m.methods} assisted={m.assisted} showError={showErrors} onChange={(p) => patch(id, p)} />
-                  <EditSection label={t("log.other")} title={`${label ? `${label} · ` : ""}${t("log.other")}`} summary={more ? <Span className="line-clamp-2 font-normal">{more}</Span> : "—"}>
+                  <EditSection label={t("log.other")} title={`${label ? `${label} · ` : ""}${t("log.other")}`} summary={more ? <Text style={styles.text} numberOfLines={2}>{more}</Text> : "—"}>
                     <RatingFields mark={m} onChange={(p) => patch(id, p)} compact part="extras" />
                     <RepetitionsEditor mode="log" rows={m.repetitions} modifiers={modifiers} noteVal={m.noteVal ?? m.targetNoteVal} onChange={(repetitions) => patch(id, { repetitions, methods: withRepetitionMethods(m.methods, repetitions, modifiers) })} />
                     <MultiChipPicker label={t("session.layers")} options={layerOptions} value={m.layers} onChange={(layers) => patch(id, { layers })} />
                     <MultiChipPicker label={t("session.techniquesPracticed")} options={techniqueOptions} value={m.techniques} onChange={(techniques) => patch(id, { techniques })} />
                     <ApplyRatings mark={m} marks={marks} onChange={onChange} />
                   </EditSection>
-                </>
-              )}
-            </Section>
+                </>)}
+            </View>
           );
         })}
-      </Div>
-    </Div>
+      </Rows>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs, marginBottom: 8 },
+  stack: { gap: 4 },
+  rowBetween: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 12 },
+  serifLargeSemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 18, lineHeight: 22.5, flexShrink: 1 },
+  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8 },
+  small: { ...sizes.sm },
+  numeric: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  muted: { fontWeight: "400", color: colors.mutedForeground },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs },
+  text: { fontWeight: "400" },
+});

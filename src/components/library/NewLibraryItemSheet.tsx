@@ -1,6 +1,7 @@
 import { libraryItemErrors } from "@/lib/domain/formErrors";
 import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useCollectionLinksByItem, useCollections, useProfile, useSegmentsByItem, useSubjects } from "@/presentation/hooks/useEntities";
 import type { LibraryKind } from "@/domain/entities/common";
 import type { LibraryItem, SegmentInput } from "@/domain/entities/library";
@@ -8,34 +9,21 @@ import { type TechniqueSpec } from "@/domain/constants/keys";
 import { techniqueTitle } from "@/lib/format";
 import { TechniqueSpecFields } from "./TechniqueSpecFields";
 import { useI18n } from "@/lib/i18n";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetBody } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelRow } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { LibraryItemKindFields } from "./LibraryItemKindFields";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { Textarea } from "@/components/ui/textarea";
-import { nativeSelect } from "@/components/diary/WhenFields";
 import { libraryService } from "@/lib/services";
 import { NewCollectionSheet } from "@/components/collections/NewCollectionSheet";
 import { toast } from "@/ui/toast";
 import { useOnChange } from "@/hooks/useOnChange";
-import { Div, Label as HtmlLabel, Details, Summary, P } from "@/ui/html";
+import { Details, Grid, Summary, Text } from "@/ui/elements";
+import { colors, fonts, sizes, useWide } from "@/ui/theme";
 
 interface Props {
   open: boolean;
@@ -48,6 +36,7 @@ interface Props {
 
 
 export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
+  const wide = useWide();
   const { t } = useI18n();
   const isEdit = !!item?.id;
   const [editingKind, setEditingKind] = useState<LibraryKind>(item?.kind ?? kind);
@@ -209,32 +198,29 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="h-[92vh] max-h-[92vh] rounded-t-lg bg-background p-0 flex flex-col"
-      >
-        <SheetHeader className="px-6 pt-6 pb-2 text-left">
-          <SheetTitle className="font-serif text-3xl">{titleLabel}</SheetTitle>
-          <SheetDescription className="italic">
+      <SheetContent height={0.92} scroll={false}>
+        <SheetHeader style={styles.padded}>
+          <SheetTitle style={styles.serifDisplay}>{titleLabel}</SheetTitle>
+          <SheetDescription style={styles.italic}>
             {t("library.captureHint")}
           </SheetDescription>
         </SheetHeader>
 
-        <Div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
-          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.materialType")}
-            <Select value={editingKind} onValueChange={(value) => setEditingKind(value as LibraryKind)} ><SelectTrigger aria-label={t("library.materialType")} className={nativeSelect}><SelectValue /></SelectTrigger><SelectContent>{LIBRARY_KINDS.map(k => <SelectItem key={k.key} value={String(k.key)}>{t(k.tKey)}</SelectItem>)}</SelectContent></Select>
-          </HtmlLabel>
+        <SheetBody style={styles.stack}>
+          <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("library.materialType")}
+            <Select value={editingKind} onValueChange={(value) => setEditingKind(value as LibraryKind)}><SelectTrigger aria-label={t("library.materialType")}><SelectValue /></SelectTrigger><SelectContent>{LIBRARY_KINDS.map(k => <SelectItem key={k.key} value={String(k.key)}>{t(k.tKey)}</SelectItem>)}</SelectContent></Select>
+          </LabelRow>
           {/* Subject */}
-          <Div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">
+          <View style={styles.stack3}>
+            <Label textStyle={styles.xsMediumForeground}>
               {t("common.subject")}
             </Label>
-            <SubjectSelect subjects={subjects} value={subjectId} onChange={setSubjectId} placeholder={t("tasks.pickSubject")} aria-label={t("common.subject")} className="bg-card" />
-          </Div>
+            <SubjectSelect subjects={subjects} value={subjectId} onChange={setSubjectId} placeholder={t("tasks.pickSubject")} aria-label={t("common.subject")} style={styles.card} />
+          </View>
 
           {/* Title */}
-          <Div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">
+          <View style={styles.stack3}>
+            <Label textStyle={styles.xsMediumForeground}>
               {t("common.title")}
             </Label>
             <Input
@@ -242,20 +228,17 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
               aria-invalid={!title.trim()}
               maxLength={140}
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
               placeholder={t(`library.placeholder.${editingKind}`)}
-              className="bg-card text-lg h-12"
-              autoFocus
-            />
-          </Div>
+              autoFocus onChangeText={setTitle} style={styles.large} />
+          </View>
 
-          <Details className="space-y-3">
-            <Summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t("library.optionalDetails")}</Summary>
-          <Div className="grid gap-4 sm:grid-cols-2">
-            <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.authorComposer")}<Input maxLength={120} value={composer} onChange={e => setComposer(e.target.value)} /></HtmlLabel>
-            <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.catalog")}<Input maxLength={60} value={catalog} onChange={e => setCatalog(e.target.value)} /></HtmlLabel>
-          </Div>
-          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("library.stableNotes")}<Textarea rows={2} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} /></HtmlLabel>
+          <Details style={styles.stack4}>
+            <Summary style={styles.box} textStyle={styles.smallMedium}>{t("library.optionalDetails")}</Summary>
+          <Grid columns={wide ? 2 : 1} gap={16}>
+            <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("library.authorComposer")}<Input maxLength={120} value={composer} onChangeText={setComposer} /></LabelRow>
+            <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("library.catalog")}<Input maxLength={60} value={catalog} onChangeText={setCatalog} /></LabelRow>
+          </Grid>
+          <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("library.stableNotes")}<Textarea maxLength={2000} value={notes} onChangeText={setNotes} /></LabelRow>
           </Details>
 
           {showTechnique && <TechniqueSpecFields value={technique} onChange={changeTechnique} modifierOptions={subjectModifiers} />}
@@ -273,22 +256,21 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
             collectionIds={collectionIds}
             setCollectionIds={setCollectionIds}
             collectionOptions={collectionOptions}
-            onCreateCollection={() => setNewCollectionOpen(true)}
-          />
+            onCreateCollection={() => setNewCollectionOpen(true)} />
 
-          {saveError && <P role="alert" className="text-sm text-destructive">{saveError}</P>}
-        </Div>
+          {saveError && <Text role="alert" style={styles.smallDestructive}>{saveError}</Text>}
+        </SheetBody>
 
-        <SheetFooter className="shrink-0 flex-col gap-2 px-6 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border bg-background sm:flex-col sm:space-x-0">
-          {errors.length > 0 && <P id="library-save-errors" aria-live="polite" className="text-xs text-muted-foreground">{errors.join(" · ")}</P>}
-          <Div className="flex gap-3 w-full">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} className="flex-1">
+        <SheetFooter style={styles.panelStack}>
+          {errors.length > 0 && <Text id="library-save-errors" aria-live="polite" style={styles.xsMuted}>{errors.join(" · ")}</Text>}
+          <View style={styles.row}>
+            <Button variant="ghost" onPress={() => onOpenChange(false)} style={styles.grow}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={save} disabled={!canSave} aria-describedby={errors.length ? "library-save-errors" : undefined} className="flex-1 whitespace-normal">
+            <Button onPress={save} disabled={!canSave} aria-describedby={errors.length ? "library-save-errors" : undefined} style={styles.grow}>
               {isEdit ? t("collections.saveChanges") : t("library.saveToLibrary")}
             </Button>
-          </Div>
+          </View>
         </SheetFooter>
       </SheetContent>
       <NewCollectionSheet
@@ -296,8 +278,29 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
         onOpenChange={setNewCollectionOpen}
         collection={null}
         kind="collection"
-        onSaved={(id) => setCollectionIds([...collectionIds, id])}
-      />
+        onSaved={(id) => setCollectionIds([...collectionIds, id])} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 8 },
+  text: { textAlign: "left" },
+  serifDisplay: { fontFamily: fonts.serif, ...sizes.xl3 },
+  italic: { fontStyle: "italic" },
+  stack: { paddingHorizontal: 24, paddingBottom: 24, gap: 20 },
+  stack2: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  stack3: { gap: 8 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  card: { backgroundColor: colors.card },
+  large: { ...sizes.lg, height: 48 },
+  stack4: { gap: 12 },
+  box: { minHeight: 44, paddingVertical: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  smallDestructive: { color: colors.destructive, ...sizes.sm },
+  panelStack: { paddingHorizontal: 24 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  row: { width: "100%", flexDirection: "row", gap: 12 },
+  grow: { flex: 1 },
+});

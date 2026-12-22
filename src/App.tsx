@@ -1,10 +1,9 @@
-import "./global.css";
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { openDatabaseSync } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { PortalHost } from "@rn-primitives/portal";
-import { SafeAreaListener, SafeAreaProvider } from "react-native-safe-area-context";
-import { Uniwind } from "uniwind";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { db } from "@/infrastructure/dexie/db";
 import { backupFiles } from "@/infrastructure/gateways/backupFiles";
@@ -12,7 +11,7 @@ import { persist } from "@/infrastructure/dexie/persist";
 import { browserLang, translate } from "@/lib/i18n";
 import { HistoryTracker, MemoryRouter } from "@/ui/router";
 import { toast, Toaster } from "@/ui/toast";
-import { Div } from "@/ui/html";
+import { colors } from "@/ui/theme";
 import Index from "./pages/Index";
 
 const load = async () => {
@@ -28,7 +27,7 @@ function Loaded() {
     (loading ??= load()).then(() => setState("ready"), (error) => setState({ error }));
   }, []);
   if (typeof state === "object") throw state.error;
-  if (state === "loading") return <Div className="flex-1 bg-background" />;
+  if (state === "loading") return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   return (
     <MemoryRouter>
       <HistoryTracker />
@@ -39,14 +38,12 @@ function Loaded() {
 
 const App = () => (
   <SafeAreaProvider>
-    <SafeAreaListener style={{ flex: 1 }} onChange={({ insets }) => Uniwind.updateInsets(insets)}>
-      <StatusBar style="dark" />
-      <ErrorBoundary>
-        <Loaded />
-      </ErrorBoundary>
-      <PortalHost name="root" />
-      <Toaster />
-    </SafeAreaListener>
+    <StatusBar style="dark" />
+    <ErrorBoundary>
+      <Loaded />
+    </ErrorBoundary>
+    <PortalHost name="root" />
+    <Toaster />
   </SafeAreaProvider>
 );
 

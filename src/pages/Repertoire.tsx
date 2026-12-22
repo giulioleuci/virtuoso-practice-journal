@@ -1,6 +1,7 @@
 import { matchesSearch } from "@/lib/domain/listFilters";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "@/ui/router";
+import { StyleSheet, View } from "react-native";
+import { Link, TextLink, useSearchParams } from "@/ui/router";
 import { Flag, ChevronLeft, MoreVertical, BookmarkCheck, Pencil, ListPlus, Plus, Trash2 } from "@/ui/icons";
 import { usePerformanceEvents, usePerformanceLinks, useRepertoire } from "@/presentation/hooks/useEntities";
 import { useReadiness } from "@/presentation/hooks/useReadiness";
@@ -10,7 +11,7 @@ import type { PerformanceEvent } from "@/domain/entities/performance";
 import { useI18n } from "@/lib/i18n";
 import { formatDate, parseDayKey, today } from "@/lib/date";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
 import { EvidenceCoverage } from "@/components/library/EvidenceCoverage";
@@ -21,11 +22,13 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { PerformanceEventSheet } from "@/components/library/PerformanceEventSheet";
 import { performancesService, repertoireService } from "@/lib/services";
 import { toast } from "@/ui/toast";
-import { Div, Ul, Li, H2, P, Button as HtmlButton, Span } from "@/ui/html";
+import { Press, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes, useWide, shared } from "@/ui/theme";
 
 type Tab = "repertoire" | "performances";
 
 export default function Repertoire() {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
   const todayKey = today();
@@ -67,26 +70,23 @@ export default function Repertoire() {
     toast.success(t("toast.deleted"));
   };
 
-  if (items === undefined || events === undefined || links === undefined || !ready) return <Div className="paper-skeleton h-40 w-full" />;
+  if (items === undefined || events === undefined || links === undefined || !ready) return <View style={styles.panel} />;
 
   return (
-    <Div className="pb-24">
-      <Link to="/library" className="mb-4 inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-        <ChevronLeft className="h-4 w-4" /> {t("item.back")}
+    <View style={styles.padded}>
+      <Link to="/library" style={styles.row} textStyle={styles.smallMediumPrimary}>
+        <ChevronLeft /> {t("item.back")}
       </Link>
       <PageHeader
         title={t("repertoire.title")}
-        actions={tab === "performances" && <Button onClick={() => setEventSheet({ open: true, event: null })}><Plus /> {t("performances.new")}</Button>}
-      />
+        actions={tab === "performances" && <Button onPress={() => setEventSheet({ open: true, event: null })}><Plus /> {t("performances.new")}</Button>} />
 
       <Tabs value={tab} onValueChange={value => { setTab(value as Tab); setSearch(""); }}>
-      <TabsList aria-label={t("repertoire.title")} className={underlineTabList}>
+      <TabsList aria-label={t("repertoire.title")}>
         {(["repertoire", "performances"] as Tab[]).map((key) => (
           <TabsTrigger
             key={key}
-            value={key}
-            className={underlineTab}
-          >
+            value={key}>
             {key === "repertoire" ? t("repertoire.tab") : t("performances.tab")}
           </TabsTrigger>
         ))}
@@ -108,49 +108,47 @@ export default function Repertoire() {
         sortedItems.length === 0 && !!items?.length ? <EmptyState title={t("common.noResults")} /> : sortedItems.length === 0 ? (
           <EmptyState icon={BookmarkCheck} title={t("repertoire.emptyTitle")} hint={t("repertoire.emptyBody")} />
         ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+          <Rows style={styles.ruled} role="list">
             {sortedItems.map((item) => {
               const ev = evidenceFor(item);
               return (
-                <Li key={item.id} className="space-y-2.5 py-4">
-                  <Div className="flex items-start gap-2">
-                    <Div className="flex-1 min-w-0 wrap-anywhere">
-                      <H2 className="font-serif text-xl leading-tight wrap-break-word">{item.title}</H2>
-                      {item.composer && <P className="text-sm text-muted-foreground italic">{item.composer}</P>}
-                    </Div>
+                <View key={item.id} style={styles.stack} role="listitem">
+                  <View style={styles.row2}>
+                    <View style={styles.grow}>
+                      <Text style={styles.serifDisplay} role="heading" aria-level={2}>{item.title}</Text>
+                      {item.composer && <Text style={styles.smallMuted}>{item.composer}</Text>}
+                    </View>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <HtmlButton className="h-11 w-11 shrink-0 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label={`${t("common.more")}: ${item.title}`}>
-                          <MoreVertical className="h-[18px] w-[18px]" />
-                        </HtmlButton>
+                      <DropdownMenuTrigger>
+                        <Press style={styles.row3} aria-label={`${t("common.more")}: ${item.title}`} textStyle={styles.muted}>
+                          <MoreVertical size={18} />
+                        </Press>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => removeFromRepertoire(item)}>
-                          <Trash2 className="h-4 w-4 mr-2" /> {t("repertoire.remove")}
+                        <DropdownMenuItem onPress={() => removeFromRepertoire(item)} textStyle={styles.destructive}>
+                          <Trash2 /> {t("repertoire.remove")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </Div>
+                  </View>
 
-                  <Button asChild size="sm" variant="outline" className="min-h-11">
-                    <Link to="/tasks/new" state={{ date: todayKey, prefill: { itemId: item.id, itemTitle: item.title, itemSubjectId: item.subjectId } }}><ListPlus />{t("library.practiceThis")}</Link>
-                  </Button>
+                  <Button style={shared.start} size="sm" variant="outline" to="/tasks/new" state={{ date: todayKey, prefill: { itemId: item.id, itemTitle: item.title, itemSubjectId: item.subjectId } }}><ListPlus />{t("library.practiceThis")}</Button>
 
-                  <P className="text-xs tabular-nums text-muted-foreground">
+                  <Text style={styles.numericXsMuted}>
                     <EvidenceCoverage evidence={ev} />{ev.toDo.length ? ` · ${t("evidence.programmeToDo", { count: ev.toDo.length })}` : ""}
-                  </P>
-                </Li>
+                  </Text>
+                </View>
               );
             })}
-          </Ul>
+          </Rows>
         )
       )}
 
       {tab === "performances" && (
         sortedEvents.length === 0 && !!events?.length ? <EmptyState title={t("common.noResults")} /> : sortedEvents.length === 0 ? (
-          <EmptyState icon={Flag} title={t("performances.emptyTitle")} hint={t("performances.emptyBody")} cta={{ label: t("performances.new"), onClick: () => setEventSheet({ open: true, event: null }) }} />
+          <EmptyState icon={Flag} title={t("performances.emptyTitle")} hint={t("performances.emptyBody")} cta={{ label: t("performances.new"), onPress: () => setEventSheet({ open: true, event: null }) }} />
         ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+          <Rows style={styles.ruled} role="list">
             {sortedEvents.map((event) => {
               const pieces = (links ?? []).filter((link) => link.eventId === event.id).flatMap((link) => {
                 const item = itemsById.get(link.itemId);
@@ -159,37 +157,37 @@ export default function Repertoire() {
               const toDo = pieces.reduce((sum, ev) => sum + ev.toDo.length, 0);
               const daysLeft = Math.round((parseDayKey(event.date).getTime() - parseDayKey(todayKey).getTime()) / 86_400_000);
               return (
-                <Li key={event.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-                  <Div className="min-w-[73%] flex-1 min-[700px]:min-w-0 wrap-anywhere">
-                    <H2 className="wrap-break-word font-serif text-xl font-semibold leading-tight">
-                      <Link to={`/library/events/${event.id}`} className="hover:underline underline-offset-4">{event.name}</Link>
-                    </H2>
-                    <P className="mt-0.5 text-xs text-muted-foreground">
+                <View key={event.id} style={styles.rowWrap} role="listitem">
+                  <View style={[styles.grow, !wide && styles.sizedPhone]}>
+                    <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>
+                      <TextLink to={`/library/events/${event.id}`}>{event.name}</TextLink>
+                    </Text>
+                    <Text style={styles.xsMuted}>
                       {t(`performances.kind.${event.kind}`)} · {formatDate(event.date, lang, "medium")}{event.venue ? ` · ${event.venue}` : ""} · {t("performances.pieces", { count: pieces.length })}
-                    </P>
-                    <Div className="mt-2 flex items-center gap-3 text-xs">
-                      <Span className="tabular-nums text-muted-foreground">
+                    </Text>
+                    <View style={styles.row4}>
+                      <Text style={styles.numericXsMuted2}>
                         {daysLeft >= 0 ? t("performances.daysLeft", { days: daysLeft }) : t("performances.past")}
-                      </Span>
-                      <Span className="tabular-nums">{t("evidence.programmeToDo", { count: toDo })}</Span>
-                    </Div>
-                  </Div>
-                  <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/events/${event.id}`}>{t("event.preparation")}</Link></Button>
+                      </Text>
+                      <Text style={styles.numericXs}>{t("evidence.programmeToDo", { count: toDo })}</Text>
+                    </View>
+                  </View>
+                  <Button size="sm" variant="outline" to={`/library/events/${event.id}`}>{t("event.preparation")}</Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <HtmlButton className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40" aria-label={`${t("common.more")}: ${event.name}`}>
-                        <MoreVertical className="h-[18px] w-[18px]" />
-                      </HtmlButton>
+                    <DropdownMenuTrigger>
+                      <Press style={styles.row5} aria-label={`${t("common.more")}: ${event.name}`} textStyle={styles.muted}>
+                        <MoreVertical size={18} />
+                      </Press>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setEventSheet({ open: true, event })}><Pencil className="mr-2 h-4 w-4" /> {t("common.edit")}</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeletingEvent(event)}><Trash2 className="mr-2 h-4 w-4" /> {t("common.delete")}</DropdownMenuItem>
+                      <DropdownMenuItem onPress={() => setEventSheet({ open: true, event })}><Pencil /> {t("common.edit")}</DropdownMenuItem>
+                      <DropdownMenuItem onPress={() => setDeletingEvent(event)} textStyle={styles.destructive}><Trash2 /> {t("common.delete")}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </Li>
+                </View>
               );
             })}
-          </Ul>
+          </Rows>
         )
       )}
       </TabsContent>
@@ -199,9 +197,33 @@ export default function Repertoire() {
         open={eventSheet.open}
         onOpenChange={(open) => setEventSheet((current) => ({ ...current, open }))}
         event={eventSheet.event}
-        programme={(links ?? []).filter((link) => link.eventId === eventSheet.event?.id).map((link) => link.itemId)}
-      />
+        programme={(links ?? []).filter((link) => link.eventId === eventSheet.event?.id).map((link) => link.itemId)} />
       <ConfirmDialog open={deletingEvent !== null} onOpenChange={open => { if (!open) setDeletingEvent(null); }} title={t("event.deleteTitle")} description={t("event.deleteDesc")} onConfirm={deleteEvent} />
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  padded: { paddingBottom: 96 },
+  row: { marginBottom: 16, minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  stack: { paddingVertical: 16, gap: 10 },
+  row2: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
+  grow: { flex: 1 },
+  serifDisplay: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 25 },
+  smallMuted: { color: colors.mutedForeground, fontStyle: "italic", ...sizes.sm },
+  row3: { height: 44, width: 44, marginRight: -6, marginTop: -4, alignItems: "center", justifyContent: "center", borderRadius: radius.full, flexDirection: "row" },
+  muted: { color: colors.mutedForeground },
+  destructive: { color: colors.destructive },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs },
+  rowWrap: { flexWrap: "wrap", alignItems: "center", paddingVertical: 16, flexDirection: "row", columnGap: 16, rowGap: 8 },
+  sizedPhone: { flexBasis: "100%" },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 20, lineHeight: 25 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, marginTop: 2 },
+  row4: { marginTop: 8, alignItems: "center", flexDirection: "row", gap: 12 },
+  numericXsMuted2: { ...sizes.xs, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, flexShrink: 1 },
+  numericXs: { ...sizes.xs, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  row5: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, flexDirection: "row" },
+});

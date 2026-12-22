@@ -1,29 +1,28 @@
-/** react-router, with `Link` and `NavLink` drawn as native pressables. */
+/** react-router's memory history with links made of React Native elements. */
 import { useLayoutEffect } from "react";
+import type { GestureResponderEvent } from "react-native";
 import { useLocation, useNavigate, useNavigationType, type To } from "react-router";
-import { Span, type HtmlProps, type PressEvent } from "./html";
-import { inline } from "./html";
-import { stateful } from "./cls";
+import { Press, Text, type PressProps, type TextProps } from "./elements";
 
 export * from "react-router";
 
-export interface LinkProps extends HtmlProps {
-  to: To;
-  replace?: boolean;
-  state?: unknown;
-  onClick?: (event: PressEvent) => void;
+interface Destination { to: To; replace?: boolean; state?: unknown }
+const hrefOf = (to: To) => typeof to === "string" ? to : `${to.pathname ?? ""}${to.search ?? ""}`;
+
+/** `href` is read by the tests; a native view ignores it. */
+export function useLink({ to, replace, state }: Destination, onPress?: ((event: GestureResponderEvent) => void) | null) {
+  const navigate = useNavigate();
+  return { role: "link" as const, href: hrefOf(to), onPress: (event: GestureResponderEvent) => { onPress?.(event); void navigate(to, { replace, state }); } };
 }
 
-export const Link = inline(function Link({ to, replace, state, onClick, ...props }: LinkProps) {
-  const navigate = useNavigate();
-  return <Span role="link" href={typeof to === "string" ? to : `${to.pathname ?? ""}${to.search ?? ""}`} {...props} onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) void navigate(to, { replace, state }); }} />;
-});
+/** A pressable area that opens another screen. */
+export function Link({ to, replace, state, onPress, ...props }: PressProps & Destination) {
+  return <Press {...props} {...useLink({ to, replace, state }, onPress)} />;
+}
 
-export function NavLink({ to, end, className, children, ...props }: Omit<LinkProps, "className" | "children"> & { end?: boolean; className?: string | ((s: { isActive: boolean }) => string); children?: LinkProps["children"] }) {
-  const { pathname } = useLocation();
-  const path = typeof to === "string" ? to.split("?")[0] : to.pathname ?? "";
-  const isActive = end || path === "/" ? pathname === path : pathname === path || pathname.startsWith(`${path}/`);
-  return <Link to={to} aria-current={isActive ? "page" : undefined} className={typeof className === "function" ? className({ isActive }) : stateful(className, isActive)} {...props}>{children}</Link>;
+/** A link inside a line of text. */
+export function TextLink({ to, replace, state, onPress, ...props }: TextProps & Destination) {
+  return <Text {...props} {...useLink({ to, replace, state }, onPress)} />;
 }
 
 const stack: string[] = [];

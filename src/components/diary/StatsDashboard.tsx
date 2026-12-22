@@ -1,15 +1,15 @@
-import { color } from "@/ui/theme";
+import { alpha, colors, fonts, radius, sizes, useWide } from "@/ui/theme";
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import type { Session } from "@/domain/entities/session";
 import { useI18n } from "@/lib/i18n";
 import { formatDate, getDefaultWeekStartsOn, today } from "@/lib/date";
 import { sessionActivity } from "@/lib/domain/analytics";
 import { practiceStats, shareBy } from "@/domain/logic/practiceStats";
 import { useProfile } from "@/presentation/hooks/useEntities";
-import { cn } from "@/lib/utils";
 import { ChartData } from "@/components/shared/ChartData";
-import { Section, Div, P, Span, Button, Ul, Li } from "@/ui/html";
 import Svg, { Path, Circle } from "react-native-svg";
+import { Grid, Press, Rows, Text } from "@/ui/elements";
 
 interface Props {
   from?: string;
@@ -21,6 +21,7 @@ interface Props {
 }
 
 export function StatsDashboard({ from, to, sessions, total }: Props) {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const hasRange = !!(from || to);
   const profile = useProfile();
@@ -38,17 +39,17 @@ export function StatsDashboard({ from, to, sessions, total }: Props) {
   const max = Math.max(1, ...spark.map(day => day.count));
   const width = 220, height = 36, step = width / Math.max(1, spark.length - 1);
   const path = spark.map((day, index) => `${index === 0 ? "M" : "L"}${(index * step).toFixed(1)},${(height - (Math.max(0, day.count) / max) * height).toFixed(1)}`).join(" ");
-  const heatColor = (count: number) => count < 0 ? "transparent" : count === 0 ? color("muted") : color("primary", 0.25 + Math.min(1, count / 4) * 0.65);
+  const heatColor = (count: number) => count < 0 ? "transparent" : count === 0 ? colors.muted : alpha(colors.primary, 0.25 + Math.min(1, count / 4) * 0.65);
   const sparkLabel = hasRange ? t("stats.daysWindow", { count: spark.length }) : t("stats.last14Days");
   const heatLabel = hasRange ? t("stats.daysWindow", { count: daily.length }) : t("stats.last12Weeks");
 
   return (
-    <Section className="space-y-4 border-y border-border py-5">
-      <Div className="grid max-w-lg grid-cols-2 gap-6 divide-x divide-border py-3">
-        <Stat label={t("stats.thisWeek")} value={totalWeek} sub={t("stats.sessions")} />
-        <Stat label={t(hasRange ? "stats.inRange" : "stats.allTime")} value={total ?? rangeCount} />
-      </Div>
-      <Div className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-4 min-[480px]:grid-cols-3">
+    <View style={styles.ruledStack}>
+      <View style={styles.stack}>
+        <View style={styles.first}><Stat label={t("stats.thisWeek")} value={totalWeek} sub={t("stats.sessions")} /></View>
+        <View style={styles.second}><Stat label={t(hasRange ? "stats.inRange" : "stats.allTime")} value={total ?? rangeCount} /></View>
+      </View>
+      <Grid style={styles.column} columns={wide ? 3 : 2} gap={16}>
         <Stat label={t("stats.perActiveDay")} value={stats.sessionsPerActiveDay?.toFixed(1) ?? "—"} />
         <Stat label={t("stats.bestDay")} value={stats.bestDay?.sessions ?? "—"} sub={stats.bestDay && formatDate(stats.bestDay.date, lang, "medium")} />
         {minutes && <>
@@ -56,62 +57,98 @@ export function StatsDashboard({ from, to, sessions, total }: Props) {
           <Stat label={t("stats.minutesPerDay")} value={Math.round(minutes.perDay)} />
           <Stat label={t("stats.minutesPerActiveDay")} value={Math.round(minutes.perActiveDay)} />
         </>}
-      </Div>
-      <Div>
-        <P className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">{sparkLabel}</P>
-        <Div aria-hidden="true" className="h-10 w-full">
+      </Grid>
+      <View>
+        <Text style={styles.xsMutedCaps}>{sparkLabel}</Text>
+        <View aria-hidden style={styles.sized}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-          <Path d={path} fill="none" stroke={color("primary")} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          {spark.map((day, index) => <Circle key={day.key} cx={index * step} cy={height - (Math.max(0, day.count) / max) * height} r={day.count > 0 ? 1.6 : 0} fill={color("primary")} />)}
+          <Path d={path} fill="none" stroke={colors.primary} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          {spark.map((day, index) => <Circle key={day.key} cx={index * step} cy={height - (Math.max(0, day.count) / max) * height} r={day.count > 0 ? 1.6 : 0} fill={colors.primary} />)}
         </Svg>
-        </Div>
-      </Div>
-      <Div>
-        <P className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">{heatLabel}</P>
-        <Div className="flex gap-[3px]" aria-hidden="true">
-          {heatmap.map((column, index) => <Div key={index} className="flex min-w-0 flex-1 flex-col gap-[3px]">
-            {column.map((cell, row) => <Div key={cell?.key ?? row} title={cell ? `${formatDate(cell.key, lang, "medium")} · ${Math.max(0, cell.count)} ${t("stats.sessions")}` : undefined} className="h-4 w-full rounded-[2px]" style={{ backgroundColor: heatColor(cell?.count ?? -1) }} />)}
-          </Div>)}
-        </Div>
+        </View>
+      </View>
+      <View>
+        <Text style={styles.xsMutedCaps}>{heatLabel}</Text>
+        <View style={styles.row} aria-hidden>
+          {heatmap.map((column, index) => <View key={index} style={styles.stack2}>
+            {column.map((cell, row) => <View key={cell?.key ?? row} style={[styles.box, { backgroundColor: heatColor(cell?.count ?? -1) }]} />)}
+          </View>)}
+        </View>
         <ChartData label={heatLabel} valueLabel={t("stats.sessions")} points={daily.filter(day => day.count >= 0).map(day => ({ label: formatDate(day.key, lang, "medium"), y: day.count, href: `/history?from=${day.key}&to=${day.key}` }))} />
-      </Div>
-      <Div>
-        <P className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">{t("stats.byWeekday")}</P>
-        <Div className="flex h-16 items-end gap-2" aria-hidden="true">
-          {weekdays.map((day) => <Div key={day} className="flex h-full min-w-0 flex-1 items-end"><Div className="w-full rounded-sm bg-primary/70" style={{ height: `${(stats.weekdays[day] / weekdayMax) * 100}%`, minHeight: stats.weekdays[day] ? 2 : 0 }} /></Div>)}
-        </Div>
-        <Div className="mt-1 flex gap-2 text-[0.6875rem] text-muted-foreground" aria-hidden="true">{weekdays.map((day) => <Span key={day} className="min-w-0 flex-1 truncate text-center">{t(`weekday.${day}`).slice(0, 3)}</Span>)}</Div>
+      </View>
+      <View>
+        <Text style={styles.xsMutedCaps2}>{t("stats.byWeekday")}</Text>
+        <View style={styles.row2} aria-hidden>
+          {weekdays.map((day) => <View key={day} style={styles.row3}><View style={[styles.panel, { height: `${(stats.weekdays[day] / weekdayMax) * 100}%`, minHeight: stats.weekdays[day] ? 2 : 0 }]} /></View>)}
+        </View>
+        <View style={styles.row4} aria-hidden>{weekdays.map((day) => <Text key={day} style={styles.tinyMuted} numberOfLines={1}>{t(`weekday.${day}`).slice(0, 3)}</Text>)}</View>
         <ChartData label={t("stats.byWeekday")} valueLabel={t("stats.sessions")} points={weekdays.map((day) => ({ label: t(`weekday.${day}`), y: stats.weekdays[day] }))} />
-      </Div>
-      {!!share.length && <Div>
-        <Div className="mb-2 flex items-center justify-between gap-2">
-          <P className="text-xs uppercase tracking-wider text-muted-foreground">{t("stats.share")}</P>
-          <Div className="flex gap-1">
+      </View>
+      {!!share.length && <View>
+        <View style={styles.rowBetween}>
+          <Text style={styles.xsMutedCaps3}>{t("stats.share")}</Text>
+          <View style={styles.row5}>
             {(["subject", "item"] as const).map((kind) => (
-              <Button key={kind} type="button" aria-pressed={shareKind === kind} onClick={() => setShareKind(kind)}
-                className={cn("min-h-11 rounded-sm px-3 text-xs", shareKind === kind ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}>
+              <Press key={kind} aria-pressed={shareKind === kind} onPress={() => setShareKind(kind)}
+                style={[styles.centered, shareKind === kind && styles.panel2]} textStyle={[styles.xs, shareKind === kind ? styles.mediumForeground : styles.muted]}>
                 {t(kind === "subject" ? "stats.bySubject" : "stats.byItem")}
-              </Button>
+              </Press>
             ))}
-          </Div>
-        </Div>
-        <Ul className="divide-y divide-border">
+          </View>
+        </View>
+        <Rows role="list">
           {share.map((row) => (
-            <Li key={row.key} className="space-y-1 py-2">
-              <Div className="flex items-baseline justify-between gap-3 text-sm"><Span className="min-w-0 truncate">{row.key === "other" ? t("stats.other") : row.label}</Span><Span className="shrink-0 font-numeric tabular-nums text-muted-foreground">{row.sessions} · {Math.round(row.sessions / shareTotal * 100)}%</Span></Div>
-              <Div className="h-1.5 rounded-full bg-muted"><Div className="h-full rounded-full bg-primary/70" style={{ width: `${row.sessions / shareTotal * 100}%` }} /></Div>
-            </Li>
+            <View key={row.key} style={styles.stack3} role="listitem">
+              <View style={styles.rowBetween2}><Text style={styles.small} numberOfLines={1}>{row.key === "other" ? t("stats.other") : row.label}</Text><Text style={styles.numericSmallMuted}>{row.sessions} · {Math.round(row.sessions / shareTotal * 100)}%</Text></View>
+              <View style={styles.panel3}><View style={[styles.panel4, { width: `${row.sessions / shareTotal * 100}%` }]} /></View>
+            </View>
           ))}
-        </Ul>
-      </Div>}
-    </Section>
+        </Rows>
+      </View>}
+    </View>
   );
 }
 
 function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
-  return <Div>
-    <Div className="font-numeric text-2xl tabular-nums leading-none">{value}</Div>
-    <Div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{label}</Div>
-    {sub && <Div className="text-xs italic text-muted-foreground">{sub}</Div>}
-  </Div>;
+  return <View>
+    <Text style={styles.numericDisplay}>{value}</Text>
+    <Text style={styles.xsMutedCaps4}>{label}</Text>
+    {sub && <Text style={styles.xsMuted}>{sub}</Text>}
+  </View>;
 }
+
+const styles = StyleSheet.create({
+  ruledStack: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 20, gap: 16 },
+  stack: { maxWidth: 512, paddingVertical: 12, flexDirection: "row", gap: 24 },
+  first: { flex: 1, borderRightWidth: 1, borderColor: colors.border },
+  second: { flex: 1, paddingLeft: 24 },
+  column: { maxWidth: 512 },
+  xsMutedCaps: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, marginBottom: 4 },
+  sized: { height: 40, width: "100%" },
+  row: { flexDirection: "row", gap: 3 },
+  stack2: { flex: 1, gap: 3 },
+  box: { height: 16, width: "100%", borderRadius: 2 },
+  xsMutedCaps2: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, marginBottom: 8 },
+  row2: { height: 64, alignItems: "flex-end", flexDirection: "row", gap: 8 },
+  row3: { height: "100%", flex: 1, alignItems: "flex-end", flexDirection: "row" },
+  panel: { width: "100%", borderRadius: radius.sm, backgroundColor: alpha(colors.primary, 0.7) },
+  row4: { marginTop: 4, flexDirection: "row", gap: 8 },
+  tinyMuted: { color: colors.mutedForeground, fontSize: 11, lineHeight: 16.5, textAlign: "center", flex: 1 },
+  rowBetween: { marginBottom: 8, alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  xsMutedCaps3: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, flexShrink: 1 },
+  row5: { flexDirection: "row", gap: 4, flexShrink: 1 },
+  centered: { minHeight: 44, borderRadius: radius.sm, paddingHorizontal: 12, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  panel2: { backgroundColor: colors.secondary },
+  xs: { ...sizes.xs },
+  mediumForeground: { fontWeight: "500", color: colors.foreground },
+  muted: { color: colors.mutedForeground },
+  stack3: { paddingVertical: 8, gap: 4 },
+  rowBetween2: { alignItems: "baseline", justifyContent: "space-between", flexDirection: "row", gap: 12 },
+  small: { ...sizes.sm, flexShrink: 1 },
+  numericSmallMuted: { ...sizes.sm, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground },
+  panel3: { height: 6, borderRadius: radius.full, backgroundColor: colors.muted },
+  panel4: { height: "100%", borderRadius: radius.full, backgroundColor: alpha(colors.primary, 0.7) },
+  numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], fontSize: 24, lineHeight: 24 },
+  xsMutedCaps4: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, marginTop: 4 },
+  xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs },
+});

@@ -1,39 +1,50 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { StyleSheet, View, type ViewProps } from "react-native";
 
-import { cn } from "@/lib/utils";
+import { Press, Text, type PressProps, type TextProps } from "@/ui/elements";
 import { ChevronDown, ChevronUp } from "@/ui/icons";
-import { Button as HtmlButton, Div, type HtmlProps } from "@/ui/html";
+import { colors, sizes } from "@/ui/theme";
 
 const AccordionCtx = createContext<{ open: string[]; toggle: (value: string) => void }>({ open: [], toggle: () => undefined });
 const ItemCtx = createContext("");
 
-export function Accordion({ type, collapsible: _collapsible, defaultValue, className, children }: { type: "single" | "multiple"; collapsible?: boolean; defaultValue?: string | string[]; className?: string; children: ReactNode }) {
+export function Accordion({ single, defaultValue, style, children }: ViewProps & { /** Opening one item closes the others. */ single?: boolean; defaultValue?: string | string[]; children: ReactNode }) {
   const [open, setOpen] = useState<string[]>(() => defaultValue === undefined ? [] : [defaultValue].flat());
-  const toggle = (value: string) => setOpen((now) => now.includes(value) ? now.filter((v) => v !== value) : type === "single" ? [value] : [...now, value]);
-  return <AccordionCtx.Provider value={{ open, toggle }}><Div className={className}>{children}</Div></AccordionCtx.Provider>;
+  const toggle = (value: string) => setOpen((now) => now.includes(value) ? now.filter((v) => v !== value) : single ? [value] : [...now, value]);
+  return <AccordionCtx.Provider value={{ open, toggle }}><View style={style}>{children}</View></AccordionCtx.Provider>;
 }
 
-export function AccordionItem({ value, className, ...props }: HtmlProps & { value: string }) {
-  return <ItemCtx.Provider value={value}><Div className={cn("border-b border-border", className)} {...props} /></ItemCtx.Provider>;
+export function AccordionItem({ value, style, ...props }: ViewProps & { value: string }) {
+  return <ItemCtx.Provider value={value}><View style={[styles.item, style]} {...props} /></ItemCtx.Provider>;
 }
 
-export function AccordionTrigger({ className, children, ...props }: HtmlProps) {
+export function AccordionTrigger({ style, textStyle, children, ...props }: PressProps) {
   const { open, toggle } = useContext(AccordionCtx);
   const value = useContext(ItemCtx);
   const on = open.includes(value);
   const Chevron = on ? ChevronUp : ChevronDown;
   return (
-    <HtmlButton type="button" aria-expanded={on} onClick={() => toggle(value)}
-      className={cn("flex min-w-0 flex-row items-center justify-between py-4 text-left font-medium", className)} {...props}>
+    <Press aria-expanded={on} onPress={() => toggle(value)} style={[styles.trigger, style]} textStyle={[styles.text, textStyle]} {...props}>
       {children}
-      <Chevron className="h-4 w-4 shrink-0" />
-    </HtmlButton>
+      <Chevron />
+    </Press>
   );
 }
 
-export function AccordionContent({ className, children }: HtmlProps) {
+/** Whether the item around is open, for text shortened while it is not. */
+const useItemOpen = () => useContext(AccordionCtx).open.includes(useContext(ItemCtx));
+export const Preview = ({ lines, ...props }: TextProps & { /** Shown while closed. */ lines: number }) => <Text numberOfLines={useItemOpen() ? undefined : lines} {...props} />;
+
+export function AccordionContent({ style, ...props }: ViewProps) {
   const { open } = useContext(AccordionCtx);
   const value = useContext(ItemCtx);
   if (!open.includes(value)) return null;
-  return <Div className={cn("pb-4 pt-0 text-sm", className)}>{children}</Div>;
+  return <View style={[styles.content, style]} {...props} />;
 }
+
+const styles = StyleSheet.create({
+  item: { borderBottomWidth: 1, borderColor: colors.border },
+  trigger: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 16 },
+  text: { ...sizes.base, fontWeight: "500", flexShrink: 1 },
+  content: { paddingBottom: 16 },
+});

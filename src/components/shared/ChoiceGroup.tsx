@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { Div, Button, Span } from "@/ui/html";
+import { StyleSheet, View } from "react-native";
+import { Press, Slot } from "@/ui/elements";
+import { colors, fonts, radius } from "@/ui/theme";
 
 export interface Choice<T extends string | number> {
   value: T;
@@ -20,23 +21,33 @@ export function ChoiceGroup<T extends string | number>({ label, value, options, 
   disabled?: boolean;
 }) {
   return (
-    <Div role="radiogroup" aria-label={label} className="flex flex-row flex-wrap gap-1.5">
+    <View role="radiogroup" aria-label={label} style={styles.rowWrap}>
       {Array.from({ length: Math.ceil(options.length / columns) }, (_, row) => (
-        <Div key={row} className="flex w-full flex-row gap-1.5">
+        <View key={row} style={styles.row}>
           {Array.from({ length: columns }, (_, column) => {
             const option = options[row * columns + column];
-            if (!option) return <Div key={column} className="flex-1" />;
+            if (!option) return <View key={column} style={styles.grow} />;
             const checked = option.value === value;
             return (
-              <Button key={option.value} type="button" role="radio" aria-checked={checked} aria-label={option.name} disabled={disabled || option.disabled} onClick={() => onChange(option.value)}
-                className={cn("min-h-11 min-w-0 flex-1 rounded-md border px-1.5 py-1 text-sm font-medium leading-tight tabular-nums disabled:opacity-40",
-                  checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background")}>
-                <Span className="block wrap-anywhere">{option.label}</Span>
-              </Button>
+              <Press key={option.value} role="radio" aria-checked={checked} aria-label={option.name} disabled={disabled || option.disabled} onPress={() => onChange(option.value)}
+                style={[styles.bordered, checked ? styles.panel : styles.panel2]} textStyle={[styles.numericSmallMedium, checked && styles.primaryForeground]}>
+                <View><Slot>{option.label}</Slot></View>
+              </Press>
             );
           })}
-        </Div>
+        </View>
       ))}
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 6 },
+  row: { width: "100%", flexDirection: "row", gap: 6 },
+  grow: { flex: 1 },
+  bordered: { minHeight: 44, flex: 1, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 4, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  panel: { borderColor: colors.primary, backgroundColor: colors.primary },
+  panel2: { borderColor: colors.input, backgroundColor: colors.background },
+  numericSmallMedium: { fontWeight: "500", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], fontSize: 14, lineHeight: 17.5 },
+  primaryForeground: { color: colors.primaryForeground },
+});

@@ -1,6 +1,7 @@
+import { StyleSheet, View } from "react-native";
 import { weekdayName } from "@/components/schedule/weekday";
-import { cn } from "@/lib/utils";
-import { Span } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { alpha, colors, radius } from "@/ui/theme";
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
@@ -8,12 +9,21 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 export function WeekdayDots({ days, lang }: { days: number[]; lang: string }) {
   const on = new Set(days);
   return (
-    <Span role="img" aria-label={WEEK.filter(d => on.has(d)).map(d => weekdayName(d, lang, "long")).join(", ")} className="inline-grid grid-cols-7 gap-0.5 align-middle">
+    <View role="img" aria-label={WEEK.filter(d => on.has(d)).map(d => weekdayName(d, lang, "long")).join(", ")} style={styles.row}>
       {WEEK.map(d => (
-        <Span key={d} aria-hidden className={cn("grid h-4 w-4 place-items-center rounded-full text-[0.625rem] font-semibold uppercase leading-none", on.has(d) ? "bg-primary/15 text-primary" : "text-muted-foreground/50")}>
-          {weekdayName(d, lang, "narrow")}
-        </Span>
+        <View key={d} aria-hidden style={[styles.centered, on.has(d) && styles.panel]}>
+          <Text style={[styles.tinySemiboldCaps, on.has(d) ? styles.primary : styles.faint]}>{weekdayName(d, lang, "narrow")}</Text>
+        </View>
       ))}
-    </Span>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", gap: 2 },
+  centered: { height: 16, width: 16, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
+  panel: { backgroundColor: alpha(colors.primary, 0.15) },
+  tinySemiboldCaps: { fontWeight: "600", textTransform: "uppercase", fontSize: 10, lineHeight: 10 },
+  primary: { color: colors.primary },
+  faint: { color: alpha(colors.mutedForeground, 0.5) },
+});

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Link, Route, Routes } from "@/ui/router";
 import { ChevronRight, MessageCircleQuestion, Plus, ClipboardList } from "@/ui/icons";
 import { useAssignedTasks, useAssignments, useOpenHelpRequestCount } from "@/presentation/hooks/useEntities";
@@ -13,7 +14,8 @@ import { RecurrenceSheet } from "@/components/lessons/RecurrenceSheet";
 import { UpcomingLessons } from "@/components/lessons/UpcomingLessons";
 import { RecordedLessons } from "@/components/lessons/RecordedLessons";
 import { TeachersList } from "@/components/lessons/TeachersList";
-import { Div, Span } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes } from "@/ui/theme";
 
 /** Lessons area: upcoming, recorded and teachers are subpages under one header. */
 export default function Lessons() {
@@ -30,25 +32,22 @@ export default function Lessons() {
   const openRecap = (subjectId?: number) => { setRecapSubjectId(subjectId); setRecapOpen(true); };
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader
         title={t("nav.lessons")}
         actions={<>
-          <Button variant="outline" onClick={() => openRecap()}>
+          <Button variant="outline" onPress={() => openRecap()}>
             <MessageCircleQuestion /> {t("lessons.recap")}
-            {openHelpCount ? <Span className="rounded-full bg-primary px-1.5 py-0.5 font-numeric text-xs text-primary-foreground">{openHelpCount}</Span> : null}
+            {openHelpCount ? <Text style={styles.numericXsPrimaryForeground}>{openHelpCount}</Text> : null}
           </Button>
-          <Button variant="outline" onClick={() => openRec()}><Plus /> {t("lessons.addRecurrence")}</Button>
-        </>}
-      />
+          <Button variant="outline" onPress={() => openRec()}><Plus /> {t("lessons.addRecurrence")}</Button>
+        </>} />
 
-      {pending > 0 && (
-        <Link to="/lessons/assignments" className="mb-5 flex items-center gap-3 border-y border-primary/30 py-3 text-sm font-medium text-primary hover:bg-primary/5">
-          <ClipboardList className="h-4 w-4 shrink-0" />
-          <Span className="min-w-0 flex-1 wrap-break-word">{t("lessons.assignments", { count: pending })}</Span>
-          <ChevronRight className="h-4 w-4 shrink-0" />
-        </Link>
-      )}
+      {pending > 0 && (<Link to="/lessons/assignments" style={styles.ruledRow} textStyle={styles.smallMediumPrimary}>
+          <ClipboardList />
+          <Text style={styles.grow}>{t("lessons.assignments", { count: pending })}</Text>
+          <ChevronRight />
+        </Link>)}
 
       <SectionTabs label={t("lessons.tabs")} tabs={[["/lessons", t("lessons.upcoming")], ["/lessons/recorded", t("lessons.recent")], ["/lessons/teachers", t("lessons.teachers")]]} />
 
@@ -61,6 +60,14 @@ export default function Lessons() {
       <RecurrenceSheet open={recOpen} onOpenChange={(o) => { setRecOpen(o); if (!o) setEditingRec(null); }} recurrence={editingRec} />
 
       {recapOpen && <TeacherRecapSheet open onOpenChange={setRecapOpen} subjectId={recapSubjectId} />}
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingBottom: 96 },
+  numericXsPrimaryForeground: { fontFamily: fonts.numeric, color: colors.primaryForeground, ...sizes.xs, borderRadius: radius.full, backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 1 },
+  ruledRow: { marginBottom: 20, alignItems: "center", borderTopWidth: 1, borderBottomWidth: 1, borderColor: alpha(colors.primary, 0.3), paddingVertical: 12, flexDirection: "row", gap: 12 },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, ...sizes.sm },
+  grow: { flex: 1 },
+});

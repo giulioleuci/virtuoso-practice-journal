@@ -1,13 +1,14 @@
-import { Children, createContext, isValidElement, useContext, useRef, useState, type ReactElement, type ReactNode , type ComponentRef } from "react";
-import { View } from "react-native";
+import { Children, createContext, isValidElement, useContext, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from "react";
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 
-import { cn } from "@/lib/utils";
-import { Check, ChevronDown } from "@/ui/icons";
+import { Anchored, type Anchor } from "@/components/ui/popover";
 import { LabelCtx } from "@/ui/context";
-import { Anchored } from "@/components/ui/popover";
-import { Button as HtmlButton, Div, Span, type HtmlProps } from "@/ui/html";
+import { Press, Slot, type PressProps } from "@/ui/elements";
+import { labelledBy, useLabelPress } from "@/ui/focus";
+import { Check, ChevronDown } from "@/ui/icons";
+import { colors, radius, sizes } from "@/ui/theme";
 
-interface SelectState { value?: string; open: boolean; disabled?: boolean; setOpen: (open: boolean) => void; pick: (value: string) => void; label: ReactNode; anchor: { current: ComponentRef<typeof View> | null } }
+interface SelectState { value?: string; open: boolean; disabled?: boolean; setOpen: (open: boolean) => void; pick: (value: string) => void; label: ReactNode; anchor: Anchor }
 const SelectCtx = createContext<SelectState>({ open: false, setOpen: () => undefined, pick: () => undefined, label: null, anchor: { current: null } });
 
 /** The label of the item holding `value`, read from the element tree: items are unmounted while closed. */
@@ -32,58 +33,70 @@ export function Select({ value, defaultValue, onValueChange, disabled, children 
 
 export function SelectValue({ placeholder, children }: { placeholder?: ReactNode; children?: ReactNode }) {
   const { label } = useContext(SelectCtx);
-  return <Span className={cn("shrink line-clamp-1", label === null && "text-muted-foreground")}>{children ?? label ?? placeholder}</Span>;
+  return <Slot numberOfLines={1} style={[styles.value, label === null && !children && styles.placeholder]}>{children ?? label ?? placeholder}</Slot>;
 }
 
-export function SelectTrigger({ className, children, "aria-label": name, ...props }: HtmlProps) {
+/** `style` lays the field out in its row; `fieldStyle` changes the field itself. */
+export function SelectTrigger({ style, fieldStyle, textStyle, children, id, "aria-label": name, ...props }: PressProps & { fieldStyle?: StyleProp<ViewStyle> }) {
   const { open, setOpen, disabled, anchor } = useContext(SelectCtx);
-  const labelled = useContext(LabelCtx);
+  const named = useContext(LabelCtx);
+  useLabelPress(id, () => { if (!disabled) setOpen(true); });
   return (
-    <View ref={anchor} collapsable={false} className={cn(/(?:^| )w-/.test(className ?? "") ? "" : "w-full")}>
-      <HtmlButton type="button" role="combobox" aria-expanded={open} aria-label={name ?? labelled} disabled={disabled} onClick={() => setOpen(true)}
-        className={cn("flex h-11 w-full flex-row items-center justify-between gap-2 rounded-t-[8px] rounded-b-none border-b-2 border-input bg-muted px-3 py-2 text-[0.8125rem]", open && "border-primary", className)} {...props}>
+    <View ref={anchor} collapsable={false} style={[styles.anchor, style]}>
+      <Press id={id} role="combobox" aria-expanded={open} aria-label={name ?? named} aria-labelledby={labelledBy(id, name ?? named)} disabled={disabled} onPress={() => setOpen(true)}
+        style={[styles.trigger, open && styles.open, fieldStyle]} textStyle={[styles.triggerText, textStyle]} {...props}>
         {children}
-        <ChevronDown className="h-4 w-4 opacity-50" />
-      </HtmlButton>
+        <ChevronDown color={colors.mutedForeground} />
+      </Press>
     </View>
   );
 }
 
-export function SelectContent({ className, children }: HtmlProps) {
+export function SelectContent({ children }: { children?: ReactNode }) {
   const { open, setOpen, anchor } = useContext(SelectCtx);
   if (!open) return null;
-  return (
-    <Anchored anchor={anchor} onClose={() => setOpen(false)} role="listbox" align="start" className={cn("max-h-80 w-auto min-w-48 p-1", className)}>
-      {children}
-    </Anchored>
-  );
+  return <Anchored anchor={anchor} onClose={() => setOpen(false)} role="listbox" align="start" style={styles.list}>{children}</Anchored>;
 }
 
-export function SelectItem({ value, className, children, disabled, ...props }: HtmlProps & { value: string }) {
+export function SelectItem({ value, children, disabled }: { value: string; children?: ReactNode; disabled?: boolean }) {
   const select = useContext(SelectCtx);
   const on = select.value === value;
   return (
-    <HtmlButton type="button" role="option" aria-selected={on} disabled={disabled} onClick={() => select.pick(value)}
-      className={cn("relative flex min-h-11 w-full flex-row items-center justify-start rounded-sm py-1.5 pl-8 pr-2 text-left text-sm", on && "bg-accent", className)} {...props}>
-      <Div className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">{on ? <Check className="h-4 w-4" /> : null}</Div>
+    <Press role="option" aria-selected={on} disabled={disabled} onPress={() => select.pick(value)} style={[styles.item, on && styles.itemOn]} textStyle={styles.itemText}>
+      <View style={styles.mark}>{on && <Check />}</View>
       {children}
-    </HtmlButton>
+    </Press>
   );
 }
 
+/** A choice of a `<NativeSelect>`. */
 export function Option(_: { value: string | number; children?: ReactNode }) {
   return null;
 }
 
-/** A plain `<select>` with `<option>` children, keeping the web's `onChange` event. */
-export function NativeSelect({ value, onChange, disabled, className, children, "aria-label": name }: { value?: string | number; onChange?: (event: { target: { value: string } }) => void; disabled?: boolean; className?: string; children?: ReactNode; "aria-label"?: string }) {
+/** The whole select from a flat list of `<Option>`. */
+export function NativeSelect({ value, onValueChange, disabled, style, textStyle, children, id, "aria-label": name }: { value?: string | number; onValueChange?: (value: string) => void; disabled?: boolean; id?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; children?: ReactNode; "aria-label"?: string }) {
   const options = Children.toArray(children).filter(isValidElement) as ReactElement<{ value: string | number; children?: ReactNode }>[];
   return (
-    <Select value={String(value ?? "")} disabled={disabled} onValueChange={(next) => onChange?.({ target: { value: next } })}>
-      <SelectTrigger aria-label={name} className={className}><SelectValue /></SelectTrigger>
+    <Select value={String(value ?? "")} disabled={disabled} onValueChange={onValueChange}>
+      <SelectTrigger id={id} aria-label={name} style={style} textStyle={textStyle}><SelectValue /></SelectTrigger>
       <SelectContent>
         {options.map((option) => <SelectItem key={option.props.value} value={String(option.props.value)}>{option.props.children}</SelectItem>)}
       </SelectContent>
     </Select>
   );
 }
+
+const styles = StyleSheet.create({
+  anchor: { width: "100%" },
+  trigger: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12 },
+  open: { borderColor: colors.primary },
+  triggerText: { fontSize: 13, lineHeight: 19.5 },
+  value: { flexShrink: 1 },
+  placeholder: { color: colors.mutedForeground },
+  list: { minWidth: 192, padding: 4 },
+  item: { minHeight: 44, flexDirection: "row", alignItems: "center", borderRadius: radius.sm, paddingVertical: 6, paddingLeft: 32, paddingRight: 8 },
+  itemOn: { backgroundColor: colors.accent },
+  itemText: { ...sizes.sm, flexShrink: 1 },
+  mark: { position: "absolute", left: 8, width: 16, height: 16, alignItems: "center", justifyContent: "center" },
+});

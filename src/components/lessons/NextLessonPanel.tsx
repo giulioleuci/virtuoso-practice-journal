@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
 import type { Subject } from "@/domain/entities/common";
 import { useAssignedTasks, useLibrary, useAssignments, useHelpRequests, useLessons } from "@/presentation/hooks/useEntities";
@@ -14,11 +15,14 @@ import { CalendarClock, NotebookPen, MessageCircleQuestion, X } from "@/ui/icons
 import { Link } from "@/ui/router";
 import { toast } from "@/ui/toast";
 import { useDeleteWithUndo } from "@/presentation/utils/deleteWithUndo";
-import { Section, Div, H2, Span, P, Details, Summary, H3, Ul, Li, Button as HtmlButton, Label } from "@/ui/html";
+import { Details, Press, Summary, Text } from "@/ui/elements";
+import { colors, fonts, radius, shadows, shared, sizes, useWide } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions }: {
   recurrence: LessonRecurrence; date: string; subject?: Subject; onLog: () => void; onQuestions: () => void;
 }) {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const deleteWithUndo = useDeleteWithUndo();
   const tasks = useAssignedTasks();
@@ -41,47 +45,80 @@ export function NextLessonPanel({ recurrence, date, subject, onLog, onQuestions 
   };
   const open = homework.length;
   return (
-    <Section className="rounded-lg bg-card p-4 shadow-soft sm:p-6" aria-label={`${t("lessons.nextLesson")}: ${recurrence.teacher}`}>
-      <Div className="flex items-start gap-3">
-        <Div className="min-w-0 flex-1">
-          <Div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <H2 className="sr-only">{t("lessons.nextLesson")}</H2>
-            <Span className="text-xs text-muted-foreground">{countdown}</Span>
-          </Div>
-          <P className="mt-1 wrap-break-word font-serif text-[1.75rem] font-semibold leading-tight">{recurrence.teacher}</P>
-        </Div>
-        <Button onClick={onLog}><NotebookPen />{t("lessons.log")}</Button>
-      </Div>
-      <P className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground">
-        <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" />
-        {subject?.name ?? t("diary.otherSubject")} · {formatDate(date, lang, "weekdayShort")}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}
-      </P>
-      <HomeworkInput recurrence={recurrence} date={date} className="mt-4 flex gap-2 border-t border-border pt-4" />
-      <Details className="group mt-4 border-t border-border pt-3" open={open + questions.length > 0 && open + questions.length <= 6}>
-        <Summary className="min-h-11 cursor-pointer py-3 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+    <View style={[styles.card, wide && styles.paddedWide]} aria-label={`${t("lessons.nextLesson")}: ${recurrence.teacher}`} role="region">
+      <View style={styles.row}>
+        <View style={styles.grow}>
+          <View style={styles.rowWrap}>
+            <Text style={shared.srOnly} role="heading" aria-level={2}>{t("lessons.nextLesson")}</Text>
+            <Text style={styles.xsMuted}>{countdown}</Text>
+          </View>
+          <Text style={styles.serifDisplaySemibold}>{recurrence.teacher}</Text>
+        </View>
+        <Button onPress={onLog}><NotebookPen />{t("lessons.log")}</Button>
+      </View>
+      <View style={styles.row2}>
+        <CalendarClock style={styles.spaced} size={16} color={colors.mutedForeground} />
+        <Text style={styles.smallMuted}>{subject?.name ?? t("diary.otherSubject")} · {formatDate(date, lang, "weekdayShort")}{slot ? ` · ${slot.startTime}–${slot.endTime}` : ""}</Text>
+      </View>
+      <HomeworkInput recurrence={recurrence} date={date} style={styles.ruledRow} />
+      <Details style={styles.ruled} open={open + questions.length > 0 && open + questions.length <= 6}>
+        <Summary style={styles.box} textStyle={styles.smallMediumPrimary}>
           {t("lessons.preparationCount", { homework: open, questions: questions.length })}
         </Summary>
-        <Div className="mt-3 space-y-5">
-          <Div className="space-y-2">
-            <H3 className="text-xs font-semibold">{t("homework.addShort")}</H3>
-            {open === 0 ? <P className="text-xs text-muted-foreground">{t("lessons.noOpenHomework")}</P> : <Ul className="space-y-1">
-              {homework.map(assignment => <Li key={assignment.id} className="flex items-start gap-2 text-sm">
-                <Span aria-hidden="true" className="mt-2 h-3 w-3 shrink-0 rounded-sm border border-border" />
-                <Span className="min-w-0 flex-1 py-1 wrap-anywhere">{assignment.text}</Span>
+        <View style={styles.stack}>
+          <View style={styles.stack2}>
+            <Text style={styles.serifXsSemibold} role="heading" aria-level={3}>{t("homework.addShort")}</Text>
+            {open === 0 ? <Text style={styles.xsMuted2}>{t("lessons.noOpenHomework")}</Text> : <View style={styles.stack3} role="list">
+              {homework.map(assignment => <View key={assignment.id} style={styles.row3} role="listitem">
+                <View aria-hidden style={styles.bordered} />
+                <Text style={styles.small}>{assignment.text}</Text>
                 {assignment.taskIds.some(id => tasks?.some(task => task.id === id))
-                  ? <Span className="py-1 text-xs text-primary">{t("homework.tasksLinked", { count: assignment.taskIds.filter(id => tasks?.some(task => task.id === id)).length })}</Span>
-                  : <Link className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline underline-offset-4" to="/tasks/new" state={{ date: today(), prefill: { subjectId: recurrence.subjectId, title: assignment.text, assignmentId: assignment.id } }}>{t("lessons.makeTask")}</Link>}
-                <HtmlButton type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive" aria-label={`${t("common.ignore")}: ${assignment.text}`} onClick={() => void deleteWithUndo({ remove: () => lessonsService.ignoreAssignment(assignment.id), restore: () => lessonsService.restoreAssignment(assignment.id), message: t("toast.ignored") })}><X className="h-3.5 w-3.5" /></HtmlButton>
-              </Li>)}
-            </Ul>}
-          </Div>
-          <Div className="space-y-2">
-            <H3 className="text-xs font-semibold">{t("lessons.questionsShort")}</H3>
-            {!questions.length ? <P className="text-xs text-muted-foreground">{t("recap.noOpenQuestions")}</P> : <Ul className="space-y-1">{questions.map(question => <Li key={question.id}><Label className="flex min-h-11 items-start gap-3 py-2 text-sm"><Checkbox className="mt-0.5" checked={false} disabled={resolvingIds.includes(question.id)} onCheckedChange={() => resolve(question.id)} aria-label={t("lessons.resolveQuestion", { question: question.question })} /><Span className="wrap-break-word">{question.question}</Span></Label></Li>)}</Ul>}
-            <Button variant="ghost" size="sm" className="min-h-11" onClick={onQuestions}><MessageCircleQuestion />{t("lessons.questionsShort")}</Button>
-          </Div>
-        </Div>
+                  ? <Text style={styles.xsPrimary}>{t("homework.tasksLinked", { count: assignment.taskIds.filter(id => tasks?.some(task => task.id === id)).length })}</Text>
+                  : <Link style={styles.row4} to="/tasks/new" state={{ date: today(), prefill: { subjectId: recurrence.subjectId, title: assignment.text, assignmentId: assignment.id } }} textStyle={styles.xsMediumPrimary}>{t("lessons.makeTask")}</Link>}
+                <Press style={styles.row5} aria-label={`${t("common.ignore")}: ${assignment.text}`} onPress={() => void deleteWithUndo({ remove: () => lessonsService.ignoreAssignment(assignment.id), restore: () => lessonsService.restoreAssignment(assignment.id), message: t("toast.ignored") })} textStyle={styles.muted}><X size={14} /></Press>
+              </View>)}
+            </View>}
+          </View>
+          <View style={styles.stack2}>
+            <Text style={styles.serifXsSemibold} role="heading" aria-level={3}>{t("lessons.questionsShort")}</Text>
+            {!questions.length ? <Text style={styles.xsMuted2}>{t("recap.noOpenQuestions")}</Text> : <View style={styles.stack3} role="list">{questions.map(question => <View key={question.id} role="listitem"><LabelRow style={styles.row6} textStyle={styles.small2}><Checkbox checked={false} disabled={resolvingIds.includes(question.id)} onCheckedChange={() => resolve(question.id)} aria-label={t("lessons.resolveQuestion", { question: question.question })} style={styles.spaced} /><Text style={styles.box2}>{question.question}</Text></LabelRow></View>)}</View>}
+            <Button style={shared.start} variant="ghost" size="sm" onPress={onQuestions}><MessageCircleQuestion />{t("lessons.questionsShort")}</Button>
+          </View>
+        </View>
       </Details>
-    </Section>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
+  paddedWide: { padding: 24 },
+  row: { alignItems: "flex-start", flexDirection: "row", gap: 12 },
+  grow: { flex: 1 },
+  rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 12, rowGap: 4 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 28, lineHeight: 35, marginTop: 4 },
+  row2: { marginTop: 4, alignItems: "flex-start", flexDirection: "row", gap: 6 },
+  spaced: { marginTop: 2 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, flexShrink: 1 },
+  ruledRow: { marginTop: 16, borderTopWidth: 1, borderColor: colors.border, paddingTop: 16, flexDirection: "row", gap: 8 },
+  ruled: { marginTop: 16, borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 },
+  box: { minHeight: 44, paddingVertical: 12 },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  stack: { marginTop: 12, gap: 20 },
+  stack2: { gap: 8 },
+  serifXsSemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.xs },
+  xsMuted2: { color: colors.mutedForeground, ...sizes.xs },
+  stack3: { gap: 4 },
+  row3: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
+  bordered: { marginTop: 8, height: 12, width: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
+  small: { ...sizes.sm, flex: 1, paddingVertical: 4 },
+  xsPrimary: { ...sizes.xs, color: colors.primary, paddingVertical: 4, flexShrink: 1 },
+  row4: { minHeight: 44, alignItems: "center", flexDirection: "row", flexShrink: 1 },
+  xsMediumPrimary: { fontWeight: "500", color: colors.primary, ...sizes.xs },
+  row5: { height: 44, width: 44, alignItems: "center", justifyContent: "center", flexDirection: "row" },
+  muted: { color: colors.mutedForeground },
+  row6: { minHeight: 44, alignItems: "flex-start", paddingVertical: 8, flexDirection: "row", gap: 12 },
+  small2: { ...sizes.sm },
+  box2: { flexShrink: 1 },
+});

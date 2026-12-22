@@ -3,6 +3,7 @@
  */
 import { filterLibrary, matchesSearch, sortLibrary } from "@/lib/domain/listFilters";
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { useCollectionLinks, useLibrary } from "@/presentation/hooks/useEntities";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import type { LibraryKind } from "@/domain/entities/common";
@@ -11,12 +12,9 @@ import type { LibraryItem } from "@/domain/entities/library";
 import type { TaskLinkType } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
 import { Label } from "@/components/ui/label";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiChipPicker } from "@/components/shared/MultiChipPicker";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
-import { cn } from "@/lib/utils";
 
 interface Props {
   subjectId: number | undefined;
@@ -46,63 +44,48 @@ export function LinkTargetFields({
 
 
   return (
-    <Div className="space-y-4">
-      <Div className="space-y-2">
-        <Label className="text-xs font-medium text-foreground">{t("link.linkTo")}</Label>
-        <Div className="flex flex-wrap gap-1.5">
+    <View style={styles.stack}>
+      <View style={styles.stack2}>
+        <Label textStyle={styles.xsMediumForeground}>{t("link.linkTo")}</Label>
+        <View style={styles.rowWrap}>
           {LINK_TYPE_VALS.map((val) => (
-            <Button
+            <Press
               key={val}
-              type="button"
               aria-pressed={linkType === val}
-              onClick={() => {
+              onPress={() => {
                 setLinkType(val);
                 if (val !== "item") { setItemId(undefined); setSegmentIds([]); }
                 if (val !== "collection") setCollectionId(undefined);
               }}
-              className={cn(
-                "min-h-11 text-xs px-3 py-1.5 rounded-paper border transition-colors",
-                linkType === val
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border text-muted-foreground hover:text-foreground"
-              )}
-            >{val === "free" ? t("link.freeTask") : val === "item" ? t("link.item") : t("link.collection")}</Button>
+              style={[styles.bordered, linkType === val ? styles.panel : styles.box]} textStyle={[styles.xs, linkType === val ? styles.primaryForeground : styles.muted]}>{val === "free" ? t("link.freeTask") : val === "item" ? t("link.item") : t("link.collection")}</Press>
           ))}
-        </Div>
-      </Div>
+        </View>
+      </View>
 
-      {linkType === "item" && (
-        <ItemPicker key={subjectId}
+      {linkType === "item" && (<ItemPicker key={subjectId}
           subjectId={subjectId}
           library={library ?? []}
           allCollections={allCollections ?? []}
           allCollectionItems={allCollectionItems ?? []}
           itemId={itemId}
-          setItemId={(id) => { setItemId(id); setSegmentIds([]); }}
-        />
-      )}
+          setItemId={(id) => { setItemId(id); setSegmentIds([]); }} />)}
 
-      {linkType === "item" && itemId && !!segments?.length && (
-        <MultiChipPicker
+      {linkType === "item" && itemId && !!segments?.length && (<MultiChipPicker
           label={t("link.segmentsOptional")}
           options={segments.map((s) => ({ value: s.id, label: s.label }))}
           value={segmentIds}
           onChange={setSegmentIds}
-          placeholder={t("link.wholeItem")}
-        />
-      )}
+          placeholder={t("link.wholeItem")} />)}
 
-      {linkType === "collection" && (
-        <Div className="space-y-2">
-          <Label className="text-xs font-medium text-foreground">{t("link.collection")}</Label>
+      {linkType === "collection" && (<View style={styles.stack2}>
+          <Label textStyle={styles.xsMediumForeground}>{t("link.collection")}</Label>
           <Select
             value={collectionId?.toString() ?? ""}
-            onValueChange={(v) => setCollectionId(Number(v))}
-          >
+            onValueChange={(v) => setCollectionId(Number(v))}>
             <SelectTrigger aria-label={t("link.collection")}><SelectValue placeholder={t("link.pickCollection")} /></SelectTrigger>
             <SelectContent>
               {(allCollections ?? []).length === 0 && (
-                <Div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noCollections")}</Div>
+                <Text style={styles.smallMuted}>{t("link.noCollections")}</Text>
               )}
               {(allCollections ?? []).map((c) => (
                 <SelectItem key={c.id} value={c.id.toString()}>
@@ -111,14 +94,14 @@ export function LinkTargetFields({
               ))}
             </SelectContent>
           </Select>
-        </Div>
-      )}
-    </Div>
+        </View>)}
+    </View>
   );
 }
 
 import { useState } from "react";
-import { Div, Button } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { colors, radius, sizes } from "@/ui/theme";
 
 function ItemPicker({
   subjectId, library, allCollections, allCollectionItems, itemId, setItemId,
@@ -145,7 +128,7 @@ function ItemPicker({
   }, [library, subjectId, kindFilter, collectionFilter, sortBy, allCollectionItems, search, lang]);
 
   return (
-    <Div className="space-y-3">
+    <View style={styles.stack3}>
       <FilterPanel search={{ value: search, onChange: setSearch, placeholder: t("library.searchTitleComposer") }}
         filters={[
           ...(kindFilter !== "all" ? [{ key: "kind", label: kindFilter === "repertoire" ? t("repertoire.title") : t(`library.kind.${kindFilter}`), onRemove: () => setKindFilter("all") }] : []),
@@ -155,19 +138,18 @@ function ItemPicker({
         <FilterSelect label={t("link.filterByKind")} value={kindFilter} onChange={setKindFilter} options={KIND_VALS.map(value => ({ value, label: value === "all" ? t("common.all") : value === "repertoire" ? t("repertoire.title") : t(`library.kind.${value}`) }))} />
         {allCollections.length > 0 && <FilterSelect label={t("link.filterByCollection")} value={String(collectionFilter)} onChange={value => setCollectionFilter(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: t("link.allCollections") }, ...allCollections.map(c => ({ value: String(c.id), label: c.name }))]} />}
       </FilterPanel>
-      <Div className="space-y-2">
-        <Label className="text-xs font-medium text-foreground">{t("link.item")}</Label>
+      <View style={styles.stack2}>
+        <Label textStyle={styles.xsMediumForeground}>{t("link.item")}</Label>
         <Select
           value={itemId?.toString() ?? ""}
           onValueChange={(v) => setItemId(Number(v))}
-          disabled={!subjectId}
-        >
+          disabled={!subjectId}>
           <SelectTrigger aria-label={t("link.item")}>
             <SelectValue placeholder={subjectId ? t("link.pickItem") : t("link.pickSubjectFirst")} />
           </SelectTrigger>
           <SelectContent>
             {items.length === 0 && (
-              <Div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noItems")}</Div>
+              <Text style={styles.smallMuted}>{t("link.noItems")}</Text>
             )}
             {items.map((i) => (
               <SelectItem key={i.id} value={i.id.toString()}>
@@ -176,7 +158,22 @@ function ItemPicker({
             ))}
           </SelectContent>
         </Select>
-      </Div>
-    </Div>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 16 },
+  stack2: { gap: 8 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 6 },
+  bordered: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  panel: { backgroundColor: colors.primary, borderColor: colors.primary },
+  box: { borderColor: colors.border },
+  xs: { ...sizes.xs },
+  primaryForeground: { color: colors.primaryForeground },
+  muted: { color: colors.mutedForeground },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, paddingHorizontal: 12, paddingVertical: 8 },
+  stack3: { gap: 12 },
+});

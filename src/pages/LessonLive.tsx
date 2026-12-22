@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "@/ui/router";
+import { StyleSheet, View } from "react-native";
+import { useLocation, useNavigate, useSearchParams } from "@/ui/router";
 import { CalendarDays, Trash2 } from "@/ui/icons";
 import { useAssignmentsForLesson, useLessons, useRecurrences, useSubjects } from "@/presentation/hooks/useEntities";
 import { lessonsService } from "@/lib/services";
@@ -9,13 +10,15 @@ import { clearLiveLesson, readLessonDraft, setLiveLesson, writeLessonDraft } fro
 import { today } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/Loading";
 import { LessonEntryField, LessonEntryList } from "@/components/lessons/LessonEntryList";
 import { LessonExtraActions } from "@/components/lessons/LessonExtraActions";
-import { Div, P, Label } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { colors, sizes } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** A lesson kept open from start to end: homework and notes are saved as they are typed. */
 export default function LessonLive() {
@@ -90,32 +93,30 @@ export default function LessonLive() {
   };
 
   return (
-    <Div className="max-w-2xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] [&>header]:mb-1.5">
-      <PageHeader title={t("lessonLive.title")} actions={<Button className="min-h-11" onClick={() => void finish()}>{t("lessonLive.finish")}</Button>} />
-      <Div className="mb-5 grid gap-1">
-        <P className="wrap-break-word text-sm font-medium">{[recurrence?.teacher ?? lesson?.snapshot?.teacher, subject?.name ?? lesson?.snapshot?.subjectName].filter(Boolean).join(" · ")}</P>
-        <Div className="flex flex-wrap items-center gap-x-5">
-          <Label className="flex items-center gap-2 text-sm text-muted-foreground">
+    <View style={styles.column}>
+      <PageHeader title={t("lessonLive.title")} actions={<Button onPress={() => void finish()}>{t("lessonLive.finish")}</Button>} />
+      <View style={styles.stack}>
+        <Text style={styles.smallMedium}>{[recurrence?.teacher ?? lesson?.snapshot?.teacher, subject?.name ?? lesson?.snapshot?.subjectName].filter(Boolean).join(" · ")}</Text>
+        <View style={styles.rowWrap}>
+          <LabelRow style={styles.row} textStyle={styles.smallMuted}>
             {t("common.date")}
-            <Input type="date" name="date" required aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={dateValue} className="min-h-11 w-auto max-w-full text-foreground"
-              onChange={(e) => setTyped({ base: date, value: e.target.value })} onBlur={commitDate} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) commitDate(); }} />
-          </Label>
+            <DateField aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={dateValue} onBlur={commitDate} onChange={(next) => setTyped({ base: date, value: next })} textStyle={styles.foreground} />
+          </LabelRow>
           <LessonExtraActions subjectId={subjectId} />
-          <Button asChild variant="ghost" className="min-h-11 px-2"><Link to="/"><CalendarDays className="h-4 w-4" /> {t("lessonLive.toDiary")}</Link></Button>
-          <Button variant="ghost" className="min-h-11 px-2 text-destructive hover:text-destructive" onClick={() => setConfirmDiscard(true)}><Trash2 className="h-4 w-4" /> {t("lessonLive.discard")}</Button>
+          <Button variant="ghost" to="/" style={styles.padded}><CalendarDays /> {t("lessonLive.toDiary")}</Button>
+          <Button variant="ghost" onPress={() => setConfirmDiscard(true)} style={styles.padded} textStyle={styles.destructive}><Trash2 /> {t("lessonLive.discard")}</Button>
           <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title={t("dialog.deleteLesson")} description={t("dialog.deleteLessonDesc")} onConfirm={discard} />
-        </Div>
-        {dateError && <P id="lesson-live-date-error" role="alert" className="text-sm text-destructive">{dateError}</P>}
-      </Div>
+        </View>
+        {dateError && <Text id="lesson-live-date-error" role="alert" style={styles.smallDestructive}>{dateError}</Text>}
+      </View>
       {/* Capture first: both fields under the header, the entries below the rule. */}
-      <Div className="space-y-3.5">
+      <View style={styles.stack2}>
         <LessonEntryField key={`${scope}-homework`} id="lesson-live-homework" draftScope={`${scope}-homework`} label={t("lessonLive.homework")} placeholder={t("homework.textPlaceholder")} addLabel={t("homework.add")}
           onAdd={async (text) => lessonsService.addAssignment(await lessonId(), text)} />
         <LessonEntryField multiline key={`${scope}-notes`} id="lesson-live-notes" draftScope={`${scope}-notes`} label={t("lessonLive.notes")} placeholder={t("lessonLive.notePlaceholder")} addLabel={t("lessonLive.addNote")}
           onAdd={async (text) => lessonsService.addNote(await lessonId(), text)} />
-      </Div>
-      {(homework.length > 0 || notes.length > 0) && (
-        <Div key={scope} className="mt-8 space-y-7 border-t border-border pt-8">
+      </View>
+      {(homework.length > 0 || notes.length > 0) && (<View key={scope} style={styles.ruledStack}>
           <LessonEntryList title={t("lessonLive.homework")} entries={homework} addFieldId="lesson-live-homework"
             onEdit={(id, text) => lessonsService.updateAssignment(Number(id), text)}
             onRemove={(id) => lessonsService.removeAssignment(Number(id))}
@@ -124,8 +125,22 @@ export default function LessonLive() {
             onEdit={async (id, text) => lessonsService.updateNote(await lessonId(), String(id), text)}
             onRemove={async (id) => lessonsService.removeNote(await lessonId(), String(id))}
             onRestore={async (note, index) => lessonsService.reinsertNote(await lessonId(), note, index)} />
-        </Div>
-      )}
-    </Div>
+        </View>)}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  column: { maxWidth: 672 },
+  stack: { marginBottom: 20, gap: 4 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 20 },
+  row: { alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  foreground: { color: colors.foreground },
+  padded: { paddingHorizontal: 8 },
+  destructive: { color: colors.destructive },
+  smallDestructive: { color: colors.destructive, ...sizes.sm },
+  stack2: { gap: 14 },
+  ruledStack: { marginTop: 32, borderTopWidth: 1, borderColor: colors.border, paddingTop: 32, gap: 28 },
+});

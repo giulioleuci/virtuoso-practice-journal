@@ -31,7 +31,7 @@ it("keeps a take linked to the section where recording began", async () => {
   function Form() {
     const [segmentId, setSegmentId] = useState(1);
     const { update } = useSessionDraft("section", { marks: [], clips: [], notes: "", needHelp: false, helpText: "" });
-    return <><button onClick={() => setSegmentId(2)}>Next section</button><Recorder sections={[]} compact segmentId={segmentId} onClip={(clip) => update({ clips: [clip] })} /></>;
+    return <><button onPress={() => setSegmentId(2)}>Next section</button><Recorder sections={[]} compact segmentId={segmentId} onClip={(clip) => update({ clips: [clip] })} /></>;
   }
   render(<I18nContext.Provider value={{ lang: "en", setLang: () => {}, t }}><Form /></I18nContext.Provider>);
   fireEvent.click(screen.getByRole("button", { name: t("audio.record") }));

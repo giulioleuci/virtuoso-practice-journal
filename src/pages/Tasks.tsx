@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import type { Task } from "@/domain/entities/task";
 import type { StudyRoutine } from "@/domain/entities/studyRoutine";
 import { useStudyRoutines, useSubjects } from "@/presentation/hooks/useEntities";
@@ -16,13 +17,12 @@ import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { applicationCommands } from "@/lib/applicationCommands";
 import { ROUTINE_TEMPLATES } from "@/lib/routineTemplates";
 import type { RoutineFile } from "@/application/useCases/routineFile";
-import { underlineTab, underlineTabList } from "@/components/ui/tabs";
 import { FilterPanel, FilterSelect } from "@/components/shared/FilterPanel";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { SubjectDot } from "@/components/shared/SubjectDot";
 import { WeekdayDots } from "@/components/shared/WeekdayDots";
 import { TaskCalendarView } from "@/components/diary/TaskCalendarView";
-import { Link, useNavigate, useSearchParams } from "@/ui/router";
+import { useNavigate, useSearchParams } from "@/ui/router";
 import { toast } from "@/ui/toast";
 import { ListSkeleton } from "@/components/shared/Loading";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -33,13 +33,16 @@ import { firstTempo, seriesRootId } from "@/domain/logic/plan";
 import { filterPlan } from "@/lib/domain/listFilters";
 import { routineDays } from "@/lib/domain/studyRoutineGenerator";
 import { usePagination } from "@/hooks/usePagination";
-import { Div, Button as HtmlButton, Ul, Li, H2, Span, P } from "@/ui/html";
+import { Press, Rows, Text } from "@/ui/elements";
+import { colors, fonts, radius, shared, sizes, useWide } from "@/ui/theme";
+import { Tab, TabsList } from "@/components/ui/tabs";
 
 const PAGE_SIZE = 8;
 type Tab = "tasks" | "series" | "routines" | "calendar";
 const TABS: Tab[] = ["tasks", "series", "routines", "calendar"];
 
 export default function Tasks() {
+  const wide = useWide();
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const subjects = useSubjects();
@@ -142,78 +145,59 @@ export default function Tasks() {
   const setTab = (next: Tab) => { setParams(next === "tasks" ? {} : { tab: next }, { replace: true }); setPage(0); };
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader
         title={t("nav.plan")}
         actions={<>
-          {tab !== "routines" && <Button asChild variant="outline"><Link to="/tasks/bulk">{t("plan.fromLibrary")}</Link></Button>}
+          {tab !== "routines" && <Button variant="outline" to="/tasks/bulk">{t("plan.fromLibrary")}</Button>}
           {tab === "routines" && <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="outline">{t("routine.import")}</Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger><Button variant="outline">{t("routine.import")}</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="min-h-11" onSelect={() => void importFromFile()}>{t("routine.fromFile")}</DropdownMenuItem>
+              <DropdownMenuItem onPress={() => void importFromFile()}>{t("routine.fromFile")}</DropdownMenuItem>
               <DropdownMenuSeparator />
-              {ROUTINE_TEMPLATES.map((template) => <DropdownMenuItem key={template.id} className="min-h-11" onSelect={() => startImport(template.file(t))}>{t(`template.${template.id}`)}</DropdownMenuItem>)}
+              {ROUTINE_TEMPLATES.map((template) => <DropdownMenuItem key={template.id} onPress={() => startImport(template.file(t))}>{t(`template.${template.id}`)}</DropdownMenuItem>)}
             </DropdownMenuContent>
           </DropdownMenu>}
-          <Button onClick={() => navigate(tab === "routines" ? "/tasks/routines/new" : "/tasks/new")}>
+          <Button onPress={() => navigate(tab === "routines" ? "/tasks/routines/new" : "/tasks/new")}>
             <Plus /> {tab === "routines" ? t("plan.newRoutine") : t("tasks.newTask")}
           </Button>
-        </>}
-      />
+        </>} />
 
-      <Div role="tablist" className={underlineTabList}>
+      <TabsList aria-label={t("nav.plan")}>
         {TABS.map((id) => (
-          <HtmlButton
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={underlineTab}
-          >
-            {t(`plan.tab.${id}`)}
-          </HtmlButton>
+          <Tab key={id} on={tab === id} onPress={() => setTab(id)}>{t(`plan.tab.${id}`)}</Tab>
         ))}
-      </Div>
+      </TabsList>
 
-      {tab === "calendar" ? (
-        tasks !== undefined && <TaskCalendarView subjects={subjects ?? []} />
-      ) : tab === "routines" ? (
-        routines.length === 0 ? (
-          <EmptyState
+      {tab === "calendar" ? (tasks !== undefined && <TaskCalendarView subjects={subjects ?? []} />) : tab === "routines" ? (routines.length === 0 ? (<EmptyState
             title={t("plan.noRoutines")}
             hint={t("plan.noRoutinesHint")}
-            cta={{ label: t("plan.createRoutine"), onClick: () => navigate("/tasks/routines/new") }}
-          />
-        ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+            cta={{ label: t("plan.createRoutine"), onPress: () => navigate("/tasks/routines/new") }} />) : (<Rows style={styles.ruled} role="list">
             {routines.map((r) => (
-              <Li key={r.id} className="flex items-center gap-3 py-3 min-[700px]:py-4">
-                <Div className="min-w-0 flex-1">
-                  <H2 className="wrap-break-word text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</H2>
-                  <Div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
+              <View key={r.id} style={[styles.row, wide && styles.paddedWide]} role="listitem">
+                <View style={styles.grow}>
+                  <Text style={styles.serifBaseMedium} role="heading" aria-level={2}>{r.name ?? subjectName(r.subjectId)}</Text>
+                  <View style={styles.rowWrap}>
                     <SubjectDot subject={subjectOf(r.subjectId)} />
-                    <Span>{r.groups.length} {t("studyRoutine.groupsLabel", { count: r.groups.length })}</Span>
+                    <Text style={styles.numericXsMuted}>{r.groups.length} {t("studyRoutine.groupsLabel", { count: r.groups.length })}</Text>
                     <WeekdayDots days={routineDays(r.matrix)} lang={lang} />
-                  </Div>
-                </Div>
-                <Button size="sm" variant="outline" onClick={() => handleRegenerate(r)} disabled={regeneratingId === r.id}>
-                  <RefreshCw className={regeneratingId === r.id ? "animate-spin" : ""} />
-                  <Span className="max-[699px]:sr-only">{t("studyRoutine.regenerate")}</Span>
+                  </View>
+                </View>
+                <Button size="sm" variant="outline" onPress={() => handleRegenerate(r)} disabled={regeneratingId === r.id}>
+                  <RefreshCw />
+                  <Text style={shared.srOnly}>{t("studyRoutine.regenerate")}</Text>
                 </Button>
-                <Button size="icon" variant="ghost" className="h-11 w-11" aria-label={`${t("common.edit")} ${r.name ?? ""}`} onClick={() => navigate(`/tasks/routines/edit/${r.id}`)}><Pencil /></Button>
+                <Button size="icon" variant="ghost" aria-label={`${t("common.edit")} ${r.name ?? ""}`} onPress={() => navigate(`/tasks/routines/edit/${r.id}`)}><Pencil /></Button>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-11 w-11" aria-label={t("routine.more", { name: r.name ?? subjectName(r.subjectId) })}><MoreVertical /></Button></DropdownMenuTrigger>
+                  <DropdownMenuTrigger><Button size="icon" variant="ghost" aria-label={t("routine.more", { name: r.name ?? subjectName(r.subjectId) })}><MoreVertical /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem className="min-h-11" onSelect={() => void applicationCommands.routineFiles.export(r.id)}>{t("routine.export")}</DropdownMenuItem>
-                    <DropdownMenuItem className="min-h-11 text-destructive focus:text-destructive" onSelect={() => setDelRoutineId(r.id)}>{t("common.delete")}</DropdownMenuItem>
+                    <DropdownMenuItem onPress={() => void applicationCommands.routineFiles.export(r.id)}>{t("routine.export")}</DropdownMenuItem>
+                    <DropdownMenuItem onPress={() => setDelRoutineId(r.id)} textStyle={styles.destructive}>{t("common.delete")}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </Li>
+              </View>
             ))}
-          </Ul>
-        )
-      ) : (
-        <>
+          </Rows>)) : (<>
           <FilterPanel
             search={{ value: q, onChange: value => { setQ(value); setPage(0); }, placeholder: t("tasks.searchByTitle") }}
             filters={[
@@ -222,46 +206,38 @@ export default function Tasks() {
               ...(filter !== "all" ? [{ key: "status", label: t(filter === "active" ? "plan.statusOpen" : "common.done"), onRemove: () => { setFilter("all"); setPage(0); } }] : []),
             ]}
             onReset={() => { setQ(""); setSubjectFilter("all"); setFilter("all"); setUpcomingOnly(false); setPage(0); }}
-            resultCount={tasks === undefined ? undefined : filtered.length}
-          >
+            resultCount={tasks === undefined ? undefined : filtered.length}>
             <FilterSelect label={t("common.subject")} value={subjectFilter} onChange={value => { setSubjectFilter(value); setPage(0); }} options={[{ value: "all", label: t("library.allSubjects") }, ...(subjects ?? []).map(s => ({ value: String(s.id), label: s.name }))]} />
             <FilterSelect label={t("plan.period")} value={upcomingOnly ? "upcoming" : "all"} onChange={value => { setUpcomingOnly(value === "upcoming"); setPage(0); }} options={[{ value: "upcoming", label: t("plan.fromToday") }, { value: "all", label: t("common.all") }]} />
             <FilterSelect label={t("plan.status")} value={filter} onChange={value => { setFilter(value); setPage(0); }} options={[{ value: "all", label: t("common.all") }, { value: "active", label: t("plan.statusOpen") }, { value: "done", label: t("common.done") }]} />
           </FilterPanel>
 
-          {tasks === undefined ? (
-            <ListSkeleton />
-          ) : pageItems.length === 0 ? (
-            <EmptyState icon={SearchX} title={t("plan.noMatch")} hint={t("plan.noMatchHint")} />
-          ) : (
-            <Ul className="divide-y divide-border border-t border-border">
+          {tasks === undefined ? (<ListSkeleton />) : pageItems.length === 0 ? (<EmptyState icon={SearchX} title={t("plan.noMatch")} hint={t("plan.noMatchHint")} />) : (<Rows style={styles.ruled} role="list">
               {pageItems.map((task) => (
-                <Li key={task.id} className="flex items-center gap-1 py-3 min-[700px]:py-3.5">
-                  <Div className="mr-2 min-w-0 flex-1">
-                    <P className={`wrap-break-word text-base font-medium leading-snug ${task.done ? "text-muted-foreground line-through" : ""}`}>{task.title}</P>
-                    <Div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+                <View key={task.id} style={[styles.row2, wide && styles.paddedWide2]} role="listitem">
+                  <View style={styles.grow2}>
+                    <Text style={[styles.baseMedium, task.done && styles.muted]}>{task.title}</Text>
+                    <View style={styles.rowWrap2}>
                       <SubjectDot subject={subjectOf(task.subjectId)} />
-                      {task.done && <Span className="inline-flex items-center gap-1 text-primary"><Check className="h-3.5 w-3.5" />{t("plan.done")}</Span>}
-                      <Span>{task.recurrence ? t("tasks.fromDate", { date: formatDate(task.date, lang) }) : formatDate(task.date, lang, "medium")}</Span>
+                      {task.done && <View style={styles.row3}><Check size={14} color={colors.primary} /><Text style={styles.numericXsPrimary}>{t("plan.done")}</Text></View>}
+                      <Text style={styles.numericXsMuted}>{task.recurrence ? t("tasks.fromDate", { date: formatDate(task.date, lang) }) : formatDate(task.date, lang, "medium")}</Text>
                       {task.recurrence?.kind === "weekdays" && <WeekdayDots days={task.recurrence.days ?? []} lang={lang} />}
-                      {task.recurrence && summarizeRecurrence(task.recurrence, t, lang) && <Span>{summarizeRecurrence(task.recurrence, t, lang)}</Span>}
-                      {firstTempo(task.plan) && <Span>{NOTE_GLYPH[firstTempo(task.plan)!.noteVal ?? "quarter"]} = {firstTempo(task.plan)!.bpm}</Span>}
-                    </Div>
-                  </Div>
-                  <Button asChild size="icon" variant="ghost" className="h-11 w-11"><Link to={`/tasks/edit/${task.id}`} aria-label={t("plan.editTask", { title: task.title })}><Pencil /></Link></Button>
-                  <Button size="icon" variant="ghost" className="h-11 w-11 hover:text-destructive" aria-label={t("plan.deleteTask", { title: task.title })} onClick={() => askDelete(task)}><Trash2 /></Button>
-                </Li>
+                      {task.recurrence && summarizeRecurrence(task.recurrence, t, lang) && <Text style={styles.numericXsMuted}>{summarizeRecurrence(task.recurrence, t, lang)}</Text>}
+                      {firstTempo(task.plan) && <Text style={styles.numericXsMuted}>{NOTE_GLYPH[firstTempo(task.plan)!.noteVal ?? "quarter"]} = {firstTempo(task.plan)!.bpm}</Text>}
+                    </View>
+                  </View>
+                  <Button size="icon" variant="ghost" to={`/tasks/edit/${task.id}`} aria-label={t("plan.editTask", { title: task.title })}><Pencil /></Button>
+                  <Button size="icon" variant="ghost" aria-label={t("plan.deleteTask", { title: task.title })} onPress={() => askDelete(task)}><Trash2 /></Button>
+                </View>
               ))}
-            </Ul>
-          )}
+            </Rows>)}
 
           <Pager page={page} totalPages={totalPages} onChange={setPage} />
-        </>
-      )}
+        </>)}
 
       <ResponsiveSheet open={!!pendingFile} onOpenChange={(o) => { if (!o) setPendingFile(undefined); }} title={t("routine.importSubject")}
-        footer={<Button className="min-h-11" disabled={importSubject === undefined} onClick={() => { if (pendingFile && importSubject !== undefined) { void runImport(pendingFile, importSubject); setPendingFile(undefined); } }}>{t("routine.import")}</Button>}>
-        <SubjectSelect subjects={subjects} value={importSubject} onChange={setImportSubject} aria-label={t("common.subject")} className="bg-card" />
+        footer={<Button disabled={importSubject === undefined} onPress={() => { if (pendingFile && importSubject !== undefined) { void runImport(pendingFile, importSubject); setPendingFile(undefined); } }}>{t("routine.import")}</Button>}>
+        <SubjectSelect subjects={subjects} value={importSubject} onChange={setImportSubject} aria-label={t("common.subject")} style={styles.card} />
       </ResponsiveSheet>
 
       <ConfirmDialog open={delRoutineId !== null} onOpenChange={(o) => { if (!o) setDelRoutineId(null); }} title={t("dialog.deleteRoutine")} description={t("dialog.deleteRoutineDesc")} onConfirm={confirmDeleteRoutine} />
@@ -271,22 +247,49 @@ export default function Tasks() {
         onOpenChange={(o) => { if (!o) setDelId(null); }}
         title={t("dialog.deleteTask")}
         description={delTarget?.recurrence || delTarget?.recurrenceTaskId ? (
-          <Span className="block space-y-2">
-            <Span>{t("tasks.partOfSeries")}</Span>
-            <Span className="flex gap-2 mt-2">
+          <View style={styles.stack}>
+            <Text>{t("tasks.partOfSeries")}</Text>
+            <View style={styles.row4}>
               {(["one", "series"] as const).map((mode) => (
-                <HtmlButton
+                <Press
                   key={mode}
-                  onClick={() => setDelMode(mode)}
+                  onPress={() => setDelMode(mode)}
                   aria-pressed={delMode === mode}
-                  className={`min-h-11 text-xs px-3 py-1 rounded-full border ${delMode === mode ? "bg-primary text-primary-foreground border-primary" : "border-border"}`}
-                >{t(mode === "one" ? "tasks.justThisOne" : "tasks.entireSeries")}</HtmlButton>
+                  style={[styles.bordered, delMode === mode ? styles.panel : styles.box]} textStyle={[styles.xs, delMode === mode && styles.primaryForeground]}>{t(mode === "one" ? "tasks.justThisOne" : "tasks.entireSeries")}</Press>
               ))}
-            </Span>
-          </Span>
+            </View>
+          </View>
         ) : t("tasks.cannotBeUndone")}
-        onConfirm={confirmDelete}
-      />
-    </Div>
+        onConfirm={confirmDelete} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingBottom: 96 },
+  centered: { alignItems: "center", justifyContent: "center" },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  row: { alignItems: "center", paddingVertical: 12, flexDirection: "row", gap: 12 },
+  paddedWide: { paddingVertical: 16 },
+  grow: { flex: 1 },
+  serifBaseMedium: { fontFamily: fonts.serif, fontWeight: "500", fontSize: 16, lineHeight: 22 },
+  rowWrap: { marginTop: 4, flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 12 },
+  numericXsMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+  destructive: { color: colors.destructive },
+  row2: { alignItems: "center", paddingVertical: 12, flexDirection: "row", gap: 4 },
+  paddedWide2: { paddingVertical: 14 },
+  grow2: { marginRight: 8, flex: 1 },
+  baseMedium: { fontWeight: "500", fontSize: 16, lineHeight: 22 },
+  muted: { color: colors.mutedForeground, textDecorationLine: "line-through" },
+  rowWrap2: { marginTop: 4, flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 12, rowGap: 2 },
+  row3: { alignItems: "center", flexDirection: "row", gap: 4, flexShrink: 1 },
+  numericXsPrimary: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.primary, ...sizes.xs, flexShrink: 1 },
+  card: { backgroundColor: colors.card },
+  stack: { gap: 8 },
+  row4: { marginTop: 8, flexDirection: "row", gap: 8 },
+  bordered: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  panel: { backgroundColor: colors.primary, borderColor: colors.primary },
+  box: { borderColor: colors.border },
+  xs: { ...sizes.xs },
+  primaryForeground: { color: colors.primaryForeground },
+});

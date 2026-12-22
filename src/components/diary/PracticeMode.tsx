@@ -1,6 +1,7 @@
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Dialog, DialogScreen, DialogTitle } from "@/components/ui/dialog";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Dialog, DialogScreen } from "@/components/ui/dialog";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { BPM_MIN, SLIDER_BPM_MAX } from "@/domain/constants/noteValues";
@@ -30,9 +31,8 @@ import { Button } from "@/components/ui/button";
 import { RatingFields } from "@/components/shared/RatingFields";
 import { ClipDraftList, Recorder } from "./Recorder";
 import { Slider } from "@/components/ui/slider";
-import { X, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type LucideIcon } from "@/ui/icons";
+import { X, MessageSquareQuote, MessageCircleQuestion, ChevronLeft, ChevronRight, TimerOff, ArrowUp, ArrowDown, MoreVertical, NotebookText, Pause, Play, Target, History, Star, Bookmark, type IconType } from "@/ui/icons";
 import { clampBpm } from "@/domain/logic/tempo";
-import { cn } from "@/lib/utils";
 import { ItemHelpSheet } from "@/components/library/ItemHelpSheet";
 import { NotesHistory } from "./NotesHistory";
 import { FloatingActions } from "@/components/shared/FloatingActions";
@@ -47,7 +47,8 @@ import { useMetronome } from "@/hooks/useMetronome";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { formatClock } from "@/lib/format";
 import { usePracticeBlocks } from "@/hooks/usePracticeBlocks";
-import { Div, P, Details, Summary, H2, Span, Ol, Li, Button as HtmlButton, Section, H3 } from "@/ui/html";
+import { Details, Grid, Press, Slot, Summary, Text, OpenChevron, TextStyleCtx } from "@/ui/elements";
+import { colors, fonts, radius, shadows, shared, sizes, useShortLandscape, useWide } from "@/ui/theme";
 
 interface Props {
   task: Task;
@@ -57,6 +58,9 @@ interface Props {
 }
 
 export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, onShowAnswers }: Props) {
+  const wide = useWide();
+  const short = useShortLandscape();
+  const big = useWide(900);
   // Live: merging sections or going whole from here changes the subtasks at once.
   const task = useTask(opened.id) ?? opened;
   const { t, lang } = useI18n();
@@ -170,7 +174,6 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const last = lastMarks && lastMarkFor(lastMarks, mark);
   const targetGlyph = NOTE_GLYPH[mark.targetNoteVal ?? "quarter"];
 
-  const tabClass = "tap-44 -mb-px min-h-11 max-[699px]:min-h-9 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
   const toggleSkipTempo = () => { if (!skipTempo && meterOn) toggle(); setSkipTempo((v) => !v); };
   const sectionName = segmentOf(mark);
   const reps = mark.repetitions?.reduce((total, row) => total + row.count, 0) ?? 0;
@@ -178,176 +181,168 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogScreen label={t("practice.practiceMode")}>
-      <Div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 px-3 pb-28 pt-2 max-[699px]:gap-1.5 max-[699px]:pb-24 min-[700px]:px-9 min-[700px]:pt-3 min-[900px]:max-w-[1100px] short-landscape:max-w-none short-landscape:pb-4 short-landscape:pt-2">
-        <DialogTitle className="sr-only">{t("practice.practiceMode")}</DialogTitle>
-        {storageFailed && <P role="alert" className="text-xs text-destructive">{t("draft.storageFailed")}</P>}
+      <View style={[styles.stack, wide && styles.stackWide, big && styles.columnBig, short && styles.boxShort]}>
+        <Text role="heading" aria-level={1} style={shared.srOnly}>{t("practice.practiceMode")}</Text>
+        {storageFailed && <Text role="alert" style={styles.xsDestructive}>{t("draft.storageFailed")}</Text>}
 
         {/* Piece context folds behind the title; secondary actions live in one menu. */}
-        <Div className="flex items-start justify-between gap-2">
-          <Details className="min-w-0 flex-1" onToggle={(e) => setAboutOpen(e.currentTarget.open)}>
-            <Summary className="tap-44 flex min-h-11 list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0">
-              <H2 className={cn("min-w-0 shrink wrap-break-word font-serif text-lg font-semibold leading-tight", !aboutOpen && "line-clamp-1")}>{task.title}</H2>
-              <ChevronRight aria-hidden="true" className={cn("mt-1 h-4 w-4 shrink-0 text-muted-foreground", aboutOpen && "rotate-90")} />
+        <View style={styles.rowBetween}>
+          <Details style={styles.grow} onToggle={setAboutOpen}>
+            <Summary style={[styles.row, wide && styles.boxWide]} marker={false} hitSlop={8}>
+              <Text style={styles.serifLargeSemibold} numberOfLines={aboutOpen ? undefined : 1} role="heading" aria-level={2}>{task.title}</Text>
+              <OpenChevron />
             </Summary>
-            <Div className="space-y-1 pb-1">
-              {item && <P className="text-sm text-muted-foreground">{item.title}{item.composer ? ` · ${item.composer}` : ""}</P>}
-              {collection && <P className="text-sm italic text-muted-foreground">{t("practice.collectionLabel")}: {collection.name}</P>}
-              {(!!mark.layers.length || !!focusTechniques.length) && (
-                <P className="text-xs text-muted-foreground">{[...mark.layers, ...focusTechniques].join(", ")}</P>
-              )}
-              {task.executionNotes && <P className="whitespace-pre-wrap text-xs text-muted-foreground">{task.executionNotes}</P>}
-            </Div>
+            <View style={styles.stack2}>
+              {item && <Text style={styles.smallMuted}>{item.title}{item.composer ? ` · ${item.composer}` : ""}</Text>}
+              {collection && <Text style={styles.smallMuted2}>{t("practice.collectionLabel")}: {collection.name}</Text>}
+              {(!!mark.layers.length || !!focusTechniques.length) && (<Text style={styles.xsMuted}>{[...mark.layers, ...focusTechniques].join(", ")}</Text>)}
+              {task.executionNotes && <Text style={styles.xsMuted}>{task.executionNotes}</Text>}
+            </View>
           </Details>
-          <Div className="flex shrink-0">
+          <View style={styles.row2}>
             <ClockChip read={elapsed} endAt={blocks.endAt} frozenMs={blocks.frozenMs} onBreak={blocks.onBreak} paused={blocks.paused} onToggle={blocks.togglePause} />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" size="icon" variant="ghost" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" aria-label={t("common.more")}><MoreVertical /></Button>
+              <DropdownMenuTrigger>
+                <Button size="icon" variant="ghost" aria-label={t("common.more")}><MoreVertical /></Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">
-                <DropdownMenuItem onSelect={onClose}><Bookmark className="mr-2 h-4 w-4" />{t("draft.leave")}</DropdownMenuItem>
+              <DropdownMenuContent align="end" width={288}>
+                <DropdownMenuItem onPress={onClose}><Bookmark />{t("draft.leave")}</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {onShowAnswers && <DropdownMenuItem onSelect={onShowAnswers}><MessageSquareQuote className="mr-2 h-4 w-4" />{t("teacherAnswers.openLabel")}</DropdownMenuItem>}
-                {!!noteSessions.length && <DropdownMenuItem onSelect={() => setReadingNotes(true)}><NotebookText className="mr-2 h-4 w-4" />{t("practice.notesHistory")}</DropdownMenuItem>}
+                {onShowAnswers && <DropdownMenuItem onPress={onShowAnswers}><MessageSquareQuote />{t("teacherAnswers.openLabel")}</DropdownMenuItem>}
+                {!!noteSessions.length && <DropdownMenuItem onPress={() => setReadingNotes(true)}><NotebookText />{t("practice.notesHistory")}</DropdownMenuItem>}
                 {(!!onShowAnswers || !!noteSessions.length) && <DropdownMenuSeparator />}
                 <DropdownMenuCheckboxItem checked={skipTempo} onCheckedChange={toggleSkipTempo}>{t("practice.skipTempo")}</DropdownMenuCheckboxItem>
                 {blocks.on && <>
                   <DropdownMenuSeparator />
-                  <P aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.rounds")}</P>
+                  <Text aria-hidden style={styles.xsMediumMuted}>{t("practice.rounds")}</Text>
                   <DropdownMenuRadioGroup aria-label={t("practice.rounds")} value={String(blocks.rounds)} onValueChange={(v) => blocks.setRounds(Number(v))}>
-                    {[1, 2, 3, 4].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} className="font-numeric tabular-nums">{n}</DropdownMenuRadioItem>)}
+                    {[1, 2, 3, 4].map((n) => <DropdownMenuRadioItem key={n} value={String(n)} textStyle={styles.numeric}>{n}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
-                  <P aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("practice.breaks")}</P>
+                  <Text aria-hidden style={styles.xsMediumMuted}>{t("practice.breaks")}</Text>
                   <DropdownMenuRadioGroup aria-label={t("practice.breaks")} value={String(blocks.breakMinutes)} onValueChange={(v) => blocks.setBreakMinutes(Number(v))}>
                     {[0, 1, 2, 5].map((n) => <DropdownMenuRadioItem key={n} value={String(n)}>{n ? t("practice.breakMinutes", { count: n }) : t("practice.noBreak")}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                 </>}
                 {marks.length > 1 && <>
                   <DropdownMenuSeparator />
-                  <P aria-hidden="true" className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">{t("tasks.subtaskOrder")}</P>
+                  <Text aria-hidden style={styles.xsMediumMuted}>{t("tasks.subtaskOrder")}</Text>
                   <DropdownMenuRadioGroup aria-label={t("tasks.subtaskOrder")} value={order} onValueChange={(v) => chooseOrder(SUBTASK_ORDERS.find((o) => o === v) ?? "library")}>
                     {SUBTASK_ORDERS.map((o) => <DropdownMenuRadioItem key={o} value={o}>{t(subtaskOrderLabel[o])}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                 </>}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={onClose} aria-label={t("practice.close")}><X /></Button>
-          </Div>
-        </Div>
+            <Button size="icon" variant="ghost" onPress={onClose} aria-label={t("practice.close")}><X /></Button>
+          </View>
+        </View>
 
-        <PieceHints taskId={task.id} className="" onApplied={() => go(0)} onMethods={(hints) => setMarks(withHintedMethods(marks, hints))} />
-        {lastSession?.nextFocus && <P className="line-clamp-2 text-xs text-muted-foreground"><Span>{t("reflection.lastNextFocus")}: </Span>{lastSession.nextFocus}</P>}
+        <PieceHints taskId={task.id} onApplied={() => go(0)} onMethods={(hints) => setMarks(withHintedMethods(marks, hints))} />
+        {lastSession?.nextFocus && <Text style={styles.xsMuted} numberOfLines={2}><Text>{t("reflection.lastNextFocus")}: </Text>{lastSession.nextFocus}</Text>}
 
         {/* Section tabs; with several sections the pager arrows flank them, so the card needs no row of its own. */}
-        {(marks.length > 1 || !!sectionName) && (
-          <Div className="flex items-center gap-1">
-            {marks.length > 1 && <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:w-[44px] max-[699px]:min-w-[44px]" disabled={current === 0} onClick={() => go(current - 1)} aria-label={t("practice.prevSection")}><ChevronLeft /></Button>}
-            <Ol ref={pager} className="flex min-w-0 flex-1 flex-nowrap gap-x-4 overflow-x-auto px-1 text-xs text-muted-foreground" aria-label={t("practice.segmentsLabel")}>
+        {(marks.length > 1 || !!sectionName) && (<View style={styles.row3}>
+            {marks.length > 1 && <Button size="icon" variant="ghost" disabled={current === 0} onPress={() => go(current - 1)} aria-label={t("practice.prevSection")} style={!wide && styles.sizedPhone}><ChevronLeft /></Button>}
+            <ScrollView ref={pager} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.row4} aria-label={t("practice.segmentsLabel")} role="list">
               {marks.map((m, i) => (
-                <Li key={entryKey(m)} className="shrink-0" onLayout={(e) => { tabX.current[i] = e.nativeEvent.layout.x; }}>
-                  <HtmlButton type="button" aria-current={i === current} onClick={() => go(i)} className={cn("inline-flex min-h-11 items-center gap-1 max-[699px]:min-h-[44px]", i === current ? "font-semibold text-primary" : "hover:text-foreground")}>
-                    <Span className={cn("whitespace-nowrap", m.confidence !== undefined && "line-through")}>{segmentOf(m)}</Span>
-                    {skipOf(m) && <Span className={cn("inline-flex", i === current && "min-[700px]:hidden")}><SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} /></Span>}
-                  </HtmlButton>
-                </Li>
+                <View key={entryKey(m)} onLayout={(e) => { tabX.current[i] = e.nativeEvent.layout.x; }} role="listitem">
+                  <Press aria-current={i === current} onPress={() => go(i)} style={styles.row5} textStyle={i === current && styles.semiboldPrimary}>
+                    <Text style={[styles.box2, m.confidence !== undefined && styles.text]} numberOfLines={1}>{segmentOf(m)}</Text>
+                    {skipOf(m) && !(wide && i === current) && <View style={styles.row6}><SkipMark alert={skipOf(m)!} levels={skipLevels} label={segmentOf(m)} /></View>}
+                  </Press>
+                </View>
               ))}
-            </Ol>
+            </ScrollView>
             {marks.length > 1 && <>
-              <P className="sr-only">{t("session.segmentIndicator", { current: String(current + 1), total: String(marks.length) })}</P>
-              <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:w-[44px] max-[699px]:min-w-[44px]" disabled={current === marks.length - 1} onClick={() => go(current + 1)} aria-label={t("practice.nextSection")}><ChevronRight /></Button>
+              <Text style={shared.srOnly}>{t("session.segmentIndicator", { current: String(current + 1), total: String(marks.length) })}</Text>
+              <Button size="icon" variant="ghost" disabled={current === marks.length - 1} onPress={() => go(current + 1)} aria-label={t("practice.nextSection")} style={!wide && styles.sizedPhone}><ChevronRight /></Button>
             </>}
-          </Div>
-        )}
+          </View>)}
 
-        {skipOf(mark) && <Div className={cn(marks.length > 1 && "max-[699px]:hidden")}><SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} /></Div>}
+        {skipOf(mark) && (wide || marks.length === 1) && <View><SkipBadge alert={skipOf(mark)!} levels={skipLevels} section label={segmentOf(mark)} /></View>}
         <MethodChips compact key={entryKey(mark)} options={subject?.practiceModifiers} planned={entryFor(task.plan, mark)?.methods} methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
 
-        <Div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8 short-landscape:grid-cols-2">
-        <Section className="grid min-w-0 grid-cols-1 gap-2 rounded-lg bg-card p-3 shadow-soft max-[699px]:gap-1.5 min-[700px]:gap-2.5 min-[700px]:p-6 short-landscape:p-4" aria-label={t("practice.metronome")}>
-          <Div className="flex flex-wrap items-center justify-between gap-2 max-[699px]:border-b max-[699px]:border-border max-[699px]:pb-1.5">
-            <Div className="flex items-center gap-2">
+        <Grid style={[big && styles.stackBig, short && styles.stack3]} columns={short ? 2 : big ? 2 : 1} gap={16} align="flex-start">
+        <View style={[styles.cardStack, wide && styles.stackWide2, short && styles.paddedShort]} aria-label={t("practice.metronome")} role="region">
+          <View style={[styles.rowBetween2, !wide && styles.borderedPhone]}>
+            <View style={styles.row7}>
               <Recorder sections={[]} segmentId={mark.segmentId} compact onClip={(clip) => setClips((c) => [...c, clip])} onRecordingChange={setRecording} />
-              {task.itemId !== undefined && <Button type="button" size="icon" variant="outline" className="h-11 w-11 max-[699px]:h-[48px] max-[699px]:min-h-[48px] max-[699px]:w-[48px] max-[699px]:min-w-[48px]" onClick={() => setAsking(true)} aria-label={t("practice.askTeacher")}><MessageCircleQuestion /></Button>}
-            </Div>
-            {skipTempo ? (
-              <Button type="button" variant="secondary" className="min-h-11 whitespace-normal max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed onClick={toggleSkipTempo}><TimerOff />{t("practice.skipTempo")}</Button>
-            ) : click !== "none" && (
-              <Div className="flex items-center gap-2">
+              {task.itemId !== undefined && <Button size="icon" variant="outline" onPress={() => setAsking(true)} aria-label={t("practice.askTeacher")}><MessageCircleQuestion /></Button>}
+            </View>
+            {skipTempo ? (<Button variant="secondary" aria-pressed onPress={toggleSkipTempo}><TimerOff />{t("practice.skipTempo")}</Button>) : click !== "none" && (<View style={styles.row7}>
                 <ClickOptions beatsPerBar={beatsPerBar} meter={meter} noteVal={noteVal ?? "quarter"} click={click} dropout={mark.dropout} polyBeats={mark.polyBeats} subdivisionPulse={subdivisionPulse} subdivisionClicks={subdivisionClicks}
                   onBeats={(n) => patchMark({ beatsPerBar: n, accents: undefined })} onPattern={(accents) => patchMark({ beatsPerBar: accents.length, accents })} onPoly={(polyBeats) => patchMark({ polyBeats })}
-                  onMeter={(m) => patchMark({ meter: m, accents: undefined })} onNote={setNoteVal} onClick={(level) => pick({ click: level })} onDropout={(dropout) => pick({ dropout })}
+                  onMeter={(m) => patchMark({ meter: m, accents: undefined })} onNote={setNoteVal} onLevel={(level) => pick({ click: level })} onDropout={(dropout) => pick({ dropout })}
                   onPulse={(v) => patchMark({ subdivisionPulse: v })} onClicks={(v) => patchMark({ subdivisionClicks: v })} />
-                <Button className="min-h-11 min-w-24 max-[699px]:h-[48px] max-[699px]:min-h-[48px]" onClick={() => { if (!meterOn && mark.bpm === undefined) patchMark({ bpm }); toggle(); }} aria-pressed={meterOn}>
+                <Button onPress={() => { if (!meterOn && mark.bpm === undefined) patchMark({ bpm }); toggle(); }} aria-pressed={meterOn} style={styles.sized}>
                   {meterOn ? t("practice.stop") : t("practice.start")}
                 </Button>
-              </Div>
-            )}
-          </Div>
+              </View>)}
+          </View>
 
           {!skipTempo && <>
-            <Div className="flex items-center justify-between gap-1.5">
-              <Div className="flex gap-1">
+            <View style={styles.rowBetween3}>
+              <View style={styles.row8}>
                 {[-5, -1].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })}>{d}</Button>
+                  <Button key={d} variant="outline" onPress={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmDecrease", { step: Math.abs(d) })} style={[styles.padded, !wide && styles.sizedPhone2]} textStyle={styles.numericXs}>{d}</Button>
                 ))}
-              </Div>
-              <P aria-live="off" className={cn("flex min-w-0 items-center justify-center gap-1.5 font-numeric text-[3rem] leading-none tabular-nums min-[700px]:text-[4.5rem]", hasHint && "text-primary")}><Span aria-hidden="true">{NOTE_GLYPH[noteVal ?? "quarter"]}</Span>{count > 0 ? <Span aria-hidden="true" className="text-muted-foreground">{count}</Span> : bpm}</P>
-              <Div className="flex gap-1">
+              </View>
+              <View aria-live="off" style={styles.row9}><Text aria-hidden style={[styles.numericDisplay, wide && styles.displayWide, hasHint && styles.primary]}>{NOTE_GLYPH[noteVal ?? "quarter"]}</Text>{count > 0 ? <Text aria-hidden style={[styles.numericDisplayMuted, wide && styles.displayWide, hasHint && styles.primary]}>{count}</Text> : <Text style={[styles.numericDisplay, wide && styles.displayWide, hasHint && styles.primary]}>{bpm}</Text>}</View>
+              <View style={styles.row8}>
                 {[1, 5].map((d) => (
-                  <Button key={d} type="button" variant="outline" className="h-11 min-w-11 px-1 text-xs tabular-nums max-[699px]:h-[44px] max-[699px]:min-h-[44px] max-[699px]:min-w-[44px]" onClick={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmIncrease", { step: d })}>+{d}</Button>
+                  <Button key={d} variant="outline" onPress={() => setBpm((b) => clampBpm(b + d))} aria-label={t("practice.bpmIncrease", { step: d })} style={[styles.padded, !wide && styles.sizedPhone2]} textStyle={styles.numericXs}>+{d}</Button>
                 ))}
-              </Div>
-            </Div>
+              </View>
+            </View>
             <Slider value={[Math.min(bpm, SLIDER_BPM_MAX)]} min={BPM_MIN} max={SLIDER_BPM_MAX} step={1} onValueChange={(v) => setBpm(v[0])} aria-label={t("practice.bpmUnit")} />
             <BeatDots dense on={meterOn} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={mark.accents} onAccents={(accents) => patchMark({ accents })} polyBeats={mark.polyBeats} />
-            <Div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 max-[699px]:grid-cols-[auto_minmax(0,1fr)]">
-              <HtmlButton type="button" onClick={tapTempo} aria-label={t("metronome.tapTempo")} className="flex min-h-11 items-center gap-1.5 rounded-sm hover:bg-secondary/40 max-[699px]:flex-row min-[700px]:flex-col min-[700px]:gap-0.5">
-                <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} className="max-[699px]:h-9 max-[699px]:w-9" />
-                <Span className="text-[0.6875rem] text-muted-foreground">{t("metronome.tap")}</Span>
-              </HtmlButton>
+            <Grid columns={["auto", { fr: 1 }]} gap={8} align="center">
+              <Press onPress={tapTempo} aria-label={t("metronome.tapTempo")} style={[styles.stack4, !wide && styles.row2, wide && styles.stackWide3]}>
+                <Pendulum on={meterOn && click === "all"} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} style={!wide && styles.sizedPhone3} />
+                <Text style={styles.tinyMuted}>{t("metronome.tap")}</Text>
+              </Press>
               {/* Where the section stands: target, last tempo, last safety. Each reads in full for assistive technology. */}
-              <P className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 font-numeric tabular-nums">
+              <View style={styles.rowWrap}>
                 {!!mark.targetBpm && <TempoBadge icon={Target} full={t("diary.targetBpm", { note: targetGlyph, bpm: mark.targetBpm })}>{targetGlyph} {mark.targetBpm}</TempoBadge>}
-                {last?.bpm !== undefined && <TempoBadge icon={History} onClick={() => setHistoryOpen(true)} full={`${t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}. ${t("methods.lastRuns")}`}>{NOTE_GLYPH[last.noteVal ?? "quarter"]} {last.bpm}</TempoBadge>}
+                {last?.bpm !== undefined && <TempoBadge icon={History} onPress={() => setHistoryOpen(true)} full={`${t("practice.lastBpm", { note: NOTE_GLYPH[last.noteVal ?? "quarter"], bpm: last.bpm })}. ${t("methods.lastRuns")}`}>{NOTE_GLYPH[last.noteVal ?? "quarter"]} {last.bpm}</TempoBadge>}
                 {last?.confidence !== undefined && <TempoBadge icon={Star} tone="success" full={t("practice.lastSafety", { stars: last.confidence })}>{last.confidence}</TempoBadge>}
-              </P>
-            </Div>
+              </View>
+            </Grid>
             <TempoHint task={task} mark={mark} segments={segments} onPick={pick} onPresence={setHasHint} />
           </>}
-        </Section>
+        </View>
 
         {/* Study fragments and the section's outcome share one slot: counting while playing, rating after. */}
-        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
-          <TabsList className="flex h-auto w-full justify-start gap-x-6 rounded-none border-b border-border bg-transparent p-0">
-            <TabsTrigger value="reps" className={tabClass}>
-              {t("reps.title")}{!!mark.repetitions?.length && <Span className="font-numeric tabular-nums text-muted-foreground">{reps}</Span>}
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList style={styles.tabs}>
+            <TabsTrigger value="reps" style={[styles.tab, wide && styles.sizedWide]} textStyle={sizes.sm} hitSlop={8}>
+              {t("reps.title")}{!!mark.repetitions?.length && <Text style={styles.numericMuted}>{reps}</Text>}
             </TabsTrigger>
-            <TabsTrigger value="outcome" className={tabClass}>
-              {t("practice.outcome")}{mark.confidence !== undefined && <Span className="font-numeric tabular-nums text-muted-foreground">{mark.confidence}★</Span>}
+            <TabsTrigger value="outcome" style={[styles.tab, wide && styles.sizedWide]} textStyle={sizes.sm} hitSlop={8}>
+              {t("practice.outcome")}{mark.confidence !== undefined && <Text style={styles.numericMuted}>{mark.confidence}★</Text>}
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="reps" className="mt-1">
+          <TabsContent value="reps" style={styles.spaced}>
             <RepetitionsEditor key={entryKey(mark)} mode="practice" rows={mark.repetitions} modifiers={subject?.practiceModifiers}
               noteVal={noteVal ?? mark.targetNoteVal} onChange={repetitions => patchMark({ repetitions, methods: withRepetitionMethods(mark.methods, repetitions, subject?.practiceModifiers) })} />
           </TabsContent>
-          <TabsContent value="outcome" className="mt-3 max-[699px]:mt-1 space-y-4 max-[699px]:space-y-2">
+          <TabsContent value="outcome" style={[styles.stack5, wide && styles.stackWide4]}>
             <AssistedChoice compact methods={mark.methods} assisted={mark.assisted} onChange={patchMark} />
             <RatingFields compact mark={mark} onChange={patchMark} />
             {clips.length > 0 && (
-              <Div className="space-y-3 border-t border-border pt-3">
-                <H3 className="font-sans text-sm font-medium">{t("audio.title")}</H3>
+              <View style={styles.ruledStack}>
+                <Text style={styles.smallMedium} role="heading" aria-level={3}>{t("audio.title")}</Text>
                 <ClipDraftList clips={clips} onChange={setClips} sections={segments?.map((s) => ({ id: s.id, label: s.label })) ?? []} />
-              </Div>
+              </View>
             )}
           </TabsContent>
         </Tabs>
-        </Div>
+        </Grid>
 
         {/* On a short landscape screen the bar would cover the metronome: it joins the page flow instead. */}
-        <FloatingActions fullScreen className="mx-auto max-w-[760px] min-[700px]:left-8 min-[1151px]:left-8 min-[1600px]:left-8">
-          <Button disabled={recording} onClick={finish} className="max-[699px]:h-auto max-[699px]:min-h-11 max-[699px]:flex-1 max-[699px]:whitespace-normal">{t("practice.finishLog")}</Button>
+        <FloatingActions fullScreen style={[styles.column, wide && styles.boxWide2]}>
+          <Button disabled={recording} onPress={finish} style={!wide && styles.grow}>{t("practice.finishLog")}</Button>
         </FloatingActions>
-      </Div>
+      </View>
       <RecentRunsSheet open={historyOpen} onOpenChange={setHistoryOpen} entry={mark} itemId={task.itemId} segments={segments} />
       {task.itemId !== undefined && <ItemHelpSheet open={asking} onOpenChange={setAsking} itemId={task.itemId} itemTitle={item?.title ?? task.title} segmentId={mark.segmentId} />}
       {!!noteSessions.length && <NotesHistory sessions={noteSessions} open={readingNotes} onOpenChange={setReadingNotes} />}
@@ -364,21 +359,20 @@ function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read:
   const remaining = frozenMs ?? (endAt === undefined ? undefined : Math.max(0, endAt - now));
   const time = remaining === undefined ? formatClock(read()) : onBreak ? `${t("practice.break")} ${formatClock(remaining)}` : `−${formatClock(remaining)}`;
   return (
-    <Button type="button" variant="ghost" className="h-11 min-w-11 gap-1 px-2 font-numeric text-sm tabular-nums max-[699px]:h-[48px] max-[699px]:min-h-[48px]" aria-pressed={paused}
-      aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time })} onClick={onToggle}>
-      {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{time}
+    <Button variant="ghost" aria-pressed={paused}
+      aria-label={t(paused ? "practice.resumeClock" : "practice.pauseClock", { time })} onPress={onToggle} style={styles.stack6} textStyle={styles.numericSmall}>
+      {paused ? <Play /> : <Pause />}{time}
     </Button>
   );
 }
 
 /** A small pill for one fact about the section; the short visible text is spoken in full. */
-function TempoBadge({ icon: Icon, full, tone, onClick, children }: { icon: LucideIcon; full: string; tone?: "success"; onClick?: () => void; children: ReactNode }) {
-  const Tag: any = onClick ? HtmlButton : Span;
-  return (
-    <Tag {...(onClick && { type: "button" as const, onClick })} className={cn("inline-flex h-7 flex-row items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background", onClick && "tap-44")}>
-      <Icon aria-hidden="true" className={cn("h-3.5 w-3.5", tone === "success" && "fill-current")} /><Span className="sr-only">{full}</Span><Span aria-hidden="true">{children}</Span>
-    </Tag>
-  );
+function TempoBadge({ icon: Icon, full, tone, onPress, children }: { icon: IconType; full: string; tone?: "success"; onPress?: () => void; children: ReactNode }) {
+  const look = { style: [styles.borderedRow2, tone === "success" ? styles.panel : styles.panel2], textStyle: [styles.xsMedium, tone === "success" && styles.success] };
+  const body = <>
+      <Icon size={14} filled={tone === "success"} /><Text style={shared.srOnly}>{full}</Text><View aria-hidden><Slot>{children}</Slot></View>
+  </>;
+  return onPress ? <Press onPress={onPress} hitSlop={8} iconSize={14} {...look}>{body}</Press> : <View style={look.style}><TextStyleCtx.Provider value={{ style: look.textStyle, iconSize: 14 }}>{body}</TextStyleCtx.Provider></View>;
 }
 
 /** The progression engine's next tempo for this section, offered, never applied: a tap moves the metronome there. */
@@ -401,10 +395,86 @@ function TempoHintButton({ owner, context, mark, onPick, onPresence }: { owner: 
   const level = suggestion.click && t(`click.${suggestion.click}`);
   const label = level ? t(!view.state?.click || view.state.click === "all" ? "practice.suggestRelease" : "practice.suggestClick", { level }) : t("practice.suggestBpm", { note: NOTE_GLYPH[suggestion.tempo.noteVal], bpm: suggestion.tempo.bpm });
   return (
-    <HtmlButton type="button" aria-label={label} onClick={() => onPick(suggestion.click ? { ...suggestion.tempo, click: suggestion.click } : suggestion.tempo)}
-      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-foreground px-3 text-left text-base font-semibold text-background shadow-soft hover:opacity-90 max-[699px]:min-h-[44px]">
-      <Span className="inline-flex min-w-0 items-center gap-1.5"><Arrow aria-hidden="true" className="h-4 w-4 shrink-0" />{label}</Span>
-      <Span aria-hidden="true" className="shrink-0 rounded-md bg-background px-2.5 py-1 text-xs font-semibold text-foreground">{t("practice.applySuggestion")}</Span>
-    </HtmlButton>
+    <Press aria-label={label} onPress={() => onPick(suggestion.click ? { ...suggestion.tempo, click: suggestion.click } : suggestion.tempo)}
+      style={styles.panelRowBetween} textStyle={styles.baseSemiboldBackground}>
+      <View style={styles.row10}><Arrow size={16} /><Text style={styles.box2}>{label}</Text></View>
+      <Text aria-hidden style={styles.xsSemiboldForeground}>{t("practice.applySuggestion")}</Text>
+    </Press>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { width: "100%", maxWidth: 760, flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 96, gap: 6, alignSelf: "center" },
+  stackWide: { paddingBottom: 112, paddingLeft: 36, paddingRight: 36, paddingTop: 12, gap: 12 },
+  columnBig: { maxWidth: 1100 },
+  boxShort: { paddingBottom: 16, maxWidth: undefined },
+  xsDestructive: { color: colors.destructive, ...sizes.xs },
+  rowBetween: { alignItems: "flex-start", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  grow: { flex: 1 },
+  row: { minHeight: 36, alignItems: "center", paddingTop: 0, flexDirection: "row", gap: 6 },
+  boxWide: { minHeight: 44, alignItems: "flex-start", paddingTop: 6 },
+  serifLargeSemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 18, lineHeight: 22.5, flexShrink: 1 },
+  spaced: { marginTop: 4 },
+  box: { transform: [{ rotate: "90deg" }] },
+  stack2: { paddingBottom: 4, gap: 4 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm },
+  smallMuted2: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.sm },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  row2: { flexDirection: "row" },
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs, paddingHorizontal: 8, paddingBottom: 4, paddingTop: 6 },
+  numeric: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"] },
+  row3: { alignItems: "center", flexDirection: "row", gap: 4 },
+  sizedPhone: { height: 44, minHeight: 44, width: 44, minWidth: 44 },
+  row4: { paddingHorizontal: 4, flexDirection: "row", columnGap: 16 },
+  row5: { alignItems: "center", minHeight: 44, flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  semiboldPrimary: { fontWeight: "600", color: colors.primary },
+  box2: { flexShrink: 1 },
+  text: { textDecorationLine: "line-through" },
+  row6: { flexDirection: "row", flexShrink: 1 },
+  stackBig: { alignItems: "flex-start", gap: 32 },
+  stack3: { alignItems: "flex-start", gap: 16 },
+  cardStack: { borderRadius: radius.lg, backgroundColor: colors.card, padding: 12, boxShadow: shadows.soft, gap: 6 },
+  stackWide2: { padding: 24, gap: 10 },
+  paddedShort: { padding: 16 },
+  rowBetween2: { flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  borderedPhone: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 6 },
+  row7: { alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  sized: { minWidth: 96 },
+  rowBetween3: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 6 },
+  row8: { flexDirection: "row", gap: 4, flexShrink: 1 },
+  padded: { paddingHorizontal: 4 },
+  sizedPhone2: { height: 44, minHeight: 44, minWidth: 44 },
+  numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs },
+  row9: { alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, flexShrink: 1 },
+  numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl5, flexShrink: 1 },
+  displayWide: { fontSize: 72, lineHeight: 72 },
+  primary: { color: colors.primary },
+  numericDisplayMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl5, color: colors.mutedForeground, flexShrink: 1 },
+  stack4: { minHeight: 44, alignItems: "center", borderRadius: radius.sm, gap: 6 },
+  stackWide3: { gap: 2 },
+  sizedPhone3: { height: 36, width: 36 },
+  tinyMuted: { color: colors.mutedForeground, fontSize: 11, lineHeight: 16.5, flexShrink: 1 },
+  rowWrap: { flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", flexDirection: "row", gap: 6 },
+  tabs: { columnGap: 24, marginBottom: 0 },
+  tab: { minHeight: 36, flexGrow: 0, paddingBottom: 0 },
+  sizedWide: { minHeight: 44 },
+  smallMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.sm },
+  numericMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, flexShrink: 1 },
+  stack5: { marginTop: 4, gap: 8 },
+  stackWide4: { marginTop: 12, gap: 16 },
+  ruledStack: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, gap: 12 },
+  smallMedium: { fontFamily: fonts.sans, fontWeight: "500", ...sizes.sm },
+  column: { maxWidth: 760, width: "100%", alignSelf: "center" },
+  boxWide2: { left: 32 },
+  stack6: { paddingHorizontal: 8, gap: 4 },
+  numericSmall: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+  borderedRow2: { height: 28, alignItems: "center", borderRadius: radius.full, borderWidth: 1, paddingHorizontal: 10, flexDirection: "row", gap: 4, borderColor: colors.border },
+  panel: { borderColor: colors.transparent, backgroundColor: colors.successSubtle },
+  panel2: { borderColor: colors.border, backgroundColor: colors.background },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  success: { color: colors.success },
+  panelRowBetween: { width: "100%", alignItems: "center", justifyContent: "space-between", borderRadius: radius.lg, backgroundColor: colors.foreground, paddingHorizontal: 12, boxShadow: shadows.soft, minHeight: 44, flexDirection: "row", gap: 8 },
+  baseSemiboldBackground: { textAlign: "left", fontWeight: "600", color: colors.background, ...sizes.base },
+  row10: { alignItems: "center", flexDirection: "row", gap: 6, flexShrink: 1 },
+  xsSemiboldForeground: { fontWeight: "600", color: colors.foreground, ...sizes.xs, borderRadius: radius.md, backgroundColor: colors.background, paddingHorizontal: 10, paddingVertical: 4 },
+});

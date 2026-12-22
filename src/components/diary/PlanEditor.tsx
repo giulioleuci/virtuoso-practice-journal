@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { Copy, Link2, Unlink } from "@/ui/icons";
 import type { Subject, SegmentEntry } from "@/domain/entities/common";
 import type { Segment } from "@/domain/entities/library";
@@ -12,7 +13,9 @@ import type { SubtaskOrder } from "@/domain/entities/task";
 import { MethodsPicker } from "./MethodsField";
 import { RepetitionsEditor } from "./RepetitionsEditor";
 import { SubtaskMoveButtons, SubtaskOrderSelect } from "./SubtaskOrderFields";
-import { Div, P, Section, H3, Label } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { colors, fonts, sizes, shared } from "@/ui/theme";
+import { LabelRow } from "@/components/ui/label";
 
 /** Tempo, layers and techniques planned for each selected section of a task. */
 export function PlanEditor({ plan, onChange, sections, subject, order, onOrderChange, onReorder = onChange }: {
@@ -28,51 +31,56 @@ export function PlanEditor({ plan, onChange, sections, subject, order, onOrderCh
   const labelOf = (entry: SegmentEntry) => entryLabel(entry, sections) ?? "—";
 
   return (
-    <Div className="space-y-6">
+    <View style={styles.stack}>
       {order && onOrderChange && <SubtaskOrderSelect value={order} onChange={onOrderChange} />}
-      {plan.length > 1 && (
-        <Button type="button" size="sm" variant="outline" onClick={() => onChange(plan.map((e) => ({ ...ordered[0], segmentId: e.segmentId, with: e.with, repetitions: e.repetitions })))}>
+      {plan.length > 1 && (<Button style={shared.start} size="sm" variant="outline" onPress={() => onChange(plan.map((e) => ({ ...ordered[0], segmentId: e.segmentId, with: e.with, repetitions: e.repetitions })))}>
           <Copy />{t("tasks.copyFirstToAll")}
-        </Button>
-      )}
-      {ordered.filter(e => e.segmentId !== undefined).length > 1 && <P className="text-xs text-muted-foreground">{t("tasks.joinHint")}</P>}
+        </Button>)}
+      {ordered.filter(e => e.segmentId !== undefined).length > 1 && <Text style={styles.xsMuted}>{t("tasks.joinHint")}</Text>}
       {ordered.map((entry, i) => {
         const label = labelOf(entry), previous = ordered[i - 1];
         return (
-          <Section key={entryKey(entry)} className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
-            {entry.segmentId !== undefined && <Div className="flex items-center justify-between gap-1">
-              <H3 className="min-w-0 flex-1 wrap-break-word font-serif text-lg font-semibold">{label}</H3>
+          <View key={entryKey(entry)} style={styles.ruledStack}>
+            {entry.segmentId !== undefined && <View style={styles.rowBetween}>
+              <Text style={styles.serifLargeSemibold} role="heading" aria-level={3}>{label}</Text>
               {/* Icons keep the header on one line: unlink splits this group, link joins this subtask with the one above. */}
-              {!!entry.with?.length && (
-                <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground" title={t("tasks.splitGroup")} aria-label={t("tasks.splitGroupLabel", { label })} onClick={() => split(entry)}>
+              {!!entry.with?.length && (<Button size="icon" variant="ghost" aria-label={t("tasks.splitGroupLabel", { label })} onPress={() => split(entry)} textStyle={styles.muted}>
                   <Unlink />
-                </Button>
-              )}
-              {previous?.segmentId !== undefined && (
-                <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-muted-foreground" title={t("tasks.joinNext")} aria-label={t("tasks.joinNextLabel", { a: labelOf(previous), b: label })} onClick={() => join(previous, entry)}>
+                </Button>)}
+              {previous?.segmentId !== undefined && (<Button size="icon" variant="ghost" aria-label={t("tasks.joinNextLabel", { a: labelOf(previous), b: label })} onPress={() => join(previous, entry)} textStyle={styles.muted}>
                   <Link2 />
-                </Button>
-              )}
+                </Button>)}
               {order === "custom" && plan.length > 1 && onOrderChange && <SubtaskMoveButtons label={label} index={i} count={plan.length} onMove={to => {
                 const next = [...plan];
                 [next[i], next[to]] = [next[to], next[i]];
                 onReorder(next);
               }} />}
-            </Div>}
-            <Label className="grid gap-1.5 text-xs font-medium">
+            </View>}
+            <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>
               {t("tasks.blockMinutes")}
-              <Input type="number" inputMode="numeric" min={1} max={180} className="w-28 font-numeric tabular-nums" value={entry.minutes ?? ""}
-                onChange={(e) => patch(entry, { minutes: e.target.value === "" ? undefined : Math.min(180, Math.max(1, Math.round(Number(e.target.value)))) })} />
-            </Label>
+              <Input value={entry.minutes ?? ""} number onChangeText={(value) => patch(entry, { minutes: value === "" ? undefined : Math.min(180, Math.max(1, Math.round(Number(value)))) })} style={styles.numeric} />
+            </LabelRow>
             <BpmCoupler bpm={entry.bpm} noteVal={entry.noteVal} onChange={({ bpm, noteVal }) => patch(entry, { bpm, noteVal })} label={t("tasks.targetTempo")} />
             <MultiChipPicker label={t("tasks.layersToPractice")} options={layerOptions} value={entry.layers} onChange={(layers) => patch(entry, { layers })} emptyHint={t("tasks.defineLayersHint")} />
             <MultiChipPicker label={t("tasks.techniquesToFocus")} options={techniqueOptions} value={entry.techniques} onChange={(techniques) => patch(entry, { techniques })} emptyHint={t("tasks.addTechniquesHint")} />
             <MethodsPicker options={subject?.practiceModifiers} methods={entry.methods} onChange={({ methods }) => patch(entry, { methods })} />
             <RepetitionsEditor rows={entry.repetitions} modifiers={subject?.practiceModifiers} noteVal={entry.noteVal}
               onChange={repetitions => patch(entry, { repetitions, methods: withRepetitionMethods(entry.methods, repetitions, subject?.practiceModifiers) })} />
-          </Section>
+          </View>
         );
       })}
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 24 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  ruledStack: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 16, gap: 16 },
+  rowBetween: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 4 },
+  serifLargeSemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.lg, flex: 1 },
+  muted: { color: colors.mutedForeground },
+  stack2: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  numeric: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], width: 112 },
+});

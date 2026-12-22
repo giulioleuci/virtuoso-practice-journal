@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import type { Session } from "@/domain/entities/session";
 import { snapshotLabel } from "@/domain/logic/plan";
 import { usePagination } from "@/hooks/usePagination";
@@ -5,7 +6,8 @@ import { formatDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pager } from "@/components/shared/Pager";
-import { Ul, Li, P, Span } from "@/ui/html";
+import { Rows, Text } from "@/ui/elements";
+import { colors, fonts, sizes } from "@/ui/theme";
 
 /** Paged history of session and section notes, opened from the practice menu. */
 export function NotesHistory({ sessions, open, onOpenChange }: { sessions: Session[]; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -16,24 +18,32 @@ export function NotesHistory({ sessions, open, onOpenChange }: { sessions: Sessi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader><DialogTitle>{t("practice.notesHistory")}</DialogTitle></DialogHeader>
-        <Ul className="divide-y divide-border">
+        <Rows pad={12} role="list">
           {pager.pageItems.map((s) => (
-            <Li key={s.id} className="space-y-1 py-3 first:pt-0">
-              <P className="text-sm font-medium tabular-nums">{formatDate(s.date, lang, "weekdayShort")}</P>
-              {s.notes && <P className="whitespace-pre-line wrap-break-word text-sm">{s.notes}</P>}
+            <View key={s.id} style={styles.stack} role="listitem">
+              <Text style={styles.numericSmallMedium}>{formatDate(s.date, lang, "weekdayShort")}</Text>
+              {s.notes && <Text style={styles.small}>{s.notes}</Text>}
               {s.marks.filter((m) => m.notes).map((m, i) => {
                 const label = snapshotLabel(m, s.snapshot?.segments);
                 return (
-                  <P key={m.segmentId ?? i} className="whitespace-pre-line wrap-break-word text-xs text-muted-foreground">
-                    {label && <Span className="font-medium text-foreground">{label}: </Span>}{m.notes}
-                  </P>
+                  <Text key={m.segmentId ?? i} style={styles.xsMuted}>
+                    {label && <Text style={styles.mediumForeground}>{label}: </Text>}{m.notes}
+                  </Text>
                 );
               })}
-            </Li>
+            </View>
           ))}
-        </Ul>
+        </Rows>
         <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
       </DialogContent>
     </Dialog>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 4 },
+  numericSmallMedium: { fontWeight: "500", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+  small: { ...sizes.sm },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  mediumForeground: { fontWeight: "500", color: colors.foreground },
+});

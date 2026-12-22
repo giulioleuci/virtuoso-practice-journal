@@ -1,10 +1,12 @@
+import { StyleSheet, View } from "react-native";
 import { toast } from "@/ui/toast";
 import { RATING_KEYS, type SegmentMark } from "@/domain/entities/common";
 import { missingRatings } from "@/domain/logic/sessionMetrics";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import type { MarkEditorProps } from "./markRows";
-import { Div, P } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { colors, sizes, shared } from "@/ui/theme";
 
 export function ApplyRatings({ mark, marks, onChange }: Pick<MarkEditorProps, "marks" | "onChange"> & { mark: SegmentMark }) {
   const { t } = useI18n();
@@ -13,12 +15,17 @@ export function ApplyRatings({ mark, marks, onChange }: Pick<MarkEditorProps, "m
   const apply = () => {
     const { mood, focus, relaxation, confidence } = mark;
     onChange(marks.map(m => m === mark ? m : { ...m, mood, focus, relaxation, confidence }));
-    toast(t("rating.applied"), { action: { label: t("common.undo"), onClick: () => onChange(marks) } });
+    toast(t("rating.applied"), { action: { label: t("common.undo"), onPress: () => onChange(marks) } });
   };
   return (
-    <Div className="space-y-1">
-      <Button type="button" size="sm" variant="outline" onClick={apply}>{t("rating.applyToOthers")}</Button>
-      {replaces > 0 && <P className="text-xs text-muted-foreground">{t("rating.applyReplaces", { count: replaces })}</P>}
-    </Div>
+    <View style={styles.stack}>
+      <Button style={shared.start} size="sm" variant="outline" onPress={apply}>{t("rating.applyToOthers")}</Button>
+      {replaces > 0 && <Text style={styles.xsMuted}>{t("rating.applyReplaces", { count: replaces })}</Text>}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: 4 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+});

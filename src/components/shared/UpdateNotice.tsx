@@ -9,7 +9,7 @@ export function UpdateNotice() {
   const { t } = useI18n();
   useEffect(() => {
     void newerRelease().then((version) => {
-      if (version) toast(t("update.available", { version }), { duration: Infinity, action: { label: t("update.download"), onClick: () => void Linking.openURL(APK_URL) } });
+      if (version) toast(t("update.available", { version }), { duration: Infinity, action: { label: t("update.download"), onPress: () => void Linking.openURL(APK_URL) } });
     });
     // check once per launch
     // eslint-disable-next-line react-hooks/exhaustive-deps

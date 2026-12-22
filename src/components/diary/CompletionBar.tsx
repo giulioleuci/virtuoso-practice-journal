@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { focusNode } from "@/ui/focus";
 import { Check, ChevronRight, MessageCircleQuestion, X } from "@/ui/icons";
 import { toast } from "@/ui/toast";
@@ -8,7 +9,8 @@ import { helpRequestsService } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FloatingActions } from "@/components/shared/FloatingActions";
-import { Div, Span, Button as HtmlButton, Form } from "@/ui/html";
+import { Press, Text } from "@/ui/elements";
+import { colors, useWide } from "@/ui/theme";
 
 const START_MS = 5000;
 const BUMP_MS = 3000;
@@ -16,6 +18,7 @@ const TICK_MS = 100;
 
 /** Shown after a one-tap completion. The task is only marked done: results are logged on the log page, never invented here. */
 export function CompletionBar({ task, focusUndo = false, onClose, onUndo, onLog }: { task: Task; focusUndo?: boolean; onClose: () => void; onUndo: () => void; onLog: () => void }) {
+  const wide = useWide();
   const { t } = useI18n();
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -45,30 +48,44 @@ export function CompletionBar({ task, focusUndo = false, onClose, onUndo, onLog 
 
   return (
     // The countdown pauses while a question is being written.
-    <FloatingActions role="region" aria-label={t("rate.region")} className="flex-col items-stretch justify-normal gap-1 overflow-hidden p-3 pt-3.5 min-[700px]:max-w-[560px]">
-      <Div aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-secondary">
-        <Div className="h-full bg-success" style={{ width: `${(Math.max(0, left) / peak) * 100}%` }} />
-      </Div>
-      <Div className="flex min-w-0 items-center gap-2">
-        <Check aria-hidden className="h-4 w-4 shrink-0 text-success" />
-        <Span role="status" className="min-w-0 flex-1 line-clamp-2 wrap-break-word text-sm font-semibold leading-snug text-success">{t("rate.completed", { title: task.title })}</Span>
-        <Button size="sm" variant="outline" className="shrink-0 max-sm:min-h-11" ref={focusUndo ? focusNode : undefined} onClick={onUndo}>{t("common.undo")}</Button>
-        <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={t("common.close")} onClick={onClose}><X /></Button>
-      </Div>
-      <Div className="flex min-w-0 items-center justify-between gap-2">
-        <HtmlButton type="button" onClick={onLog} className="inline-flex min-h-11 min-w-0 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-          <Span className="truncate">{t("rate.logResults")}</Span> <ChevronRight className="h-4 w-4 shrink-0" />
-        </HtmlButton>
-        {task.itemId !== undefined && (
-          <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label={t("rate.question")} aria-expanded={asking} onClick={() => setAsking((a) => !a)}><MessageCircleQuestion /></Button>
-        )}
-      </Div>
+    <FloatingActions role="region" aria-label={t("rate.region")} style={[styles.bar, wide && styles.columnWide]}>
+      <View aria-hidden style={styles.floatingPanel}>
+        <View style={[styles.panel, { width: `${(Math.max(0, left) / peak) * 100}%` }]} />
+      </View>
+      <View style={styles.row}>
+        <Check size={16} color={colors.success} />
+        <Text role="status" style={styles.smallSemiboldSuccess} numberOfLines={2}>{t("rate.completed", { title: task.title })}</Text>
+        <Button size="sm" variant="outline" ref={focusUndo ? focusNode : undefined} onPress={onUndo} style={!wide && styles.sizedPhone}>{t("common.undo")}</Button>
+        <Button size="icon" variant="ghost" aria-label={t("common.close")} onPress={onClose}><X /></Button>
+      </View>
+      <View style={styles.rowBetween}>
+        <Press onPress={onLog} style={styles.row2} textStyle={styles.smallMediumPrimary}>
+          <Text style={styles.box} numberOfLines={1}>{t("rate.logResults")}</Text> <ChevronRight />
+        </Press>
+        {task.itemId !== undefined && (<Button size="icon" variant="ghost" aria-label={t("rate.question")} aria-expanded={asking} onPress={() => setAsking((a) => !a)}><MessageCircleQuestion /></Button>)}
+      </View>
       {asking && (
-        <Form className="flex min-w-0 gap-2" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
-          <Input autoFocus className="min-w-0 flex-1" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={1000} aria-label={t("rate.question")} placeholder={t("rate.question")} />
-          <Button type="submit" size="sm" variant="outline" className="h-11 shrink-0" disabled={!question.trim()}>{t("rate.ask")}</Button>
-        </Form>
+        <View style={styles.row3}>
+          <Input autoFocus value={question} maxLength={1000} aria-label={t("rate.question")} placeholder={t("rate.question")} onChangeText={setQuestion} onSubmit={() => void ask()} style={styles.grow} />
+          <Button size="sm" variant="outline" disabled={!question.trim()} onPress={() => void ask()}>{t("rate.ask")}</Button>
+        </View>
       )}
     </FloatingActions>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { justifyContent: "flex-start", flexDirection: "column",  overflow: "hidden", paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12, gap: 4 },
+  columnWide: { maxWidth: 560 },
+  floatingPanel: { position: "absolute", zIndex: 1, left: 0, right: 0, top: 0, height: 2, backgroundColor: colors.secondary },
+  panel: { height: "100%", backgroundColor: colors.success },
+  row: { alignItems: "center", flexDirection: "row", gap: 8 },
+  smallSemiboldSuccess: { fontWeight: "600", color: colors.success, fontSize: 14, lineHeight: 19.25, flex: 1 },
+  sizedPhone: { minHeight: 44 },
+  rowBetween: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 8 },
+  row2: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, flexShrink: 1 },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  box: { flexShrink: 1 },
+  row3: { flexDirection: "row", gap: 8 },
+  grow: { flex: 1 },
+});

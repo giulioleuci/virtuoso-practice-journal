@@ -1,24 +1,22 @@
 import { useState } from "react";
-import { color as themeColor } from "@/ui/theme";
+import { StyleSheet, View } from "react-native";
+import { colors, fonts, keyColors, radius, sizes, useWide } from "@/ui/theme";
 import { useSubjects } from "@/presentation/hooks/useEntities";
 import type { Collection } from "@/domain/entities/collection";
 import type { ColorKey, CollectionKind } from "@/domain/entities/common";
 import { useI18n } from "@/lib/i18n";
 import { useOnChange } from "@/hooks/useOnChange";
-import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetBody } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelRow } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { collectionsService } from "@/lib/services";
 import { collectionInputSchema } from "@/lib/schemas";
-import { cn } from "@/lib/utils";
 import { toast } from "@/ui/toast";
-import { Div, Label as HtmlLabel, Button as HtmlButton } from "@/ui/html";
+import { Grid, Press } from "@/ui/elements";
 
 const COLORS: ColorKey[] = ["terracotta", "sage", "gold", "blue", "plum"];
 
@@ -43,6 +41,7 @@ interface Props {
 }
 
 export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSaved }: Props) {
+  const wide = useWide();
   const { t } = useI18n();
   const isEdit = !!collection?.id;
   const [effectiveKind, setEffectiveKind] = useState<CollectionKind>(collection?.kind ?? kind ?? "collection");
@@ -98,96 +97,112 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="h-[88vh] rounded-t-lg bg-background p-0 flex flex-col">
-        <SheetHeader className="px-6 pt-6 pb-2 text-left">
-          <SheetTitle className="font-serif text-3xl">
+      <SheetContent height={0.88} scroll={false}>
+        <SheetHeader style={styles.padded}>
+          <SheetTitle style={styles.serifDisplay}>
             {isEdit ? t("collections.editCollection") : t(`collections.newByKind.${effectiveKind}`)}
           </SheetTitle>
-          <SheetDescription className="italic">
+          <SheetDescription style={styles.italic}>
             {t(`collections.groupHintByKind.${effectiveKind}`)}
           </SheetDescription>
         </SheetHeader>
 
-        <Div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
-          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("collections.kind")}
-            <Select value={effectiveKind} onValueChange={(value) => setEffectiveKind(value as CollectionKind)} ><SelectTrigger aria-label={t("collections.kind")} className="h-11 rounded-t-[8px] rounded-b-none border-0 border-b-2 border-input bg-muted px-3 text-base"><SelectValue /></SelectTrigger><SelectContent>
+        <SheetBody style={styles.stack}>
+          <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("collections.kind")}
+            <Select value={effectiveKind} onValueChange={(value) => setEffectiveKind(value as CollectionKind)}><SelectTrigger aria-label={t("collections.kind")} style={styles.panel2} textStyle={styles.base}><SelectValue /></SelectTrigger><SelectContent>
               {(["manual", "collection"] as const).map(k => <SelectItem key={k} value={String(k)}>{t(`collections.kind.${k}`)}</SelectItem>)}
             </SelectContent></Select>
-          </HtmlLabel>
-          <Div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">{t("common.name")}</Label>
+          </LabelRow>
+          <View style={styles.stack3}>
+            <Label textStyle={styles.xsMediumForeground}>{t("common.name")}</Label>
             <Input
               aria-label={t("common.name")}
               maxLength={120}
               value={name}
-              onChange={(e) => setField("name", e.target.value)}
               placeholder={t(`collections.namePlaceholder.${effectiveKind}`)}
-              className="bg-card text-lg h-12"
-              autoFocus
-            />
-          </Div>
+              autoFocus onChangeText={(value) => setField("name", value)} style={styles.large} />
+          </View>
 
-          <Div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Div className="space-y-2">
-              <Label className="text-xs font-medium text-foreground">
+          <Grid columns={wide ? 2 : 1} gap={12}>
+            <View style={styles.stack3}>
+              <Label textStyle={styles.xsMediumForeground}>
                 {effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")}
               </Label>
-              <Input aria-label={effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")} maxLength={120} value={composer} onChange={(e) => setField("composer", e.target.value)} placeholder={effectiveKind === "manual" ? "Hanon" : "Chopin"} className="bg-card" />
-            </Div>
-            <Div className="space-y-2">
-              <Label className="text-xs font-medium text-foreground">{t("collections.labelCatalog")}</Label>
-              <Input aria-label={t("collections.labelCatalog")} maxLength={60} value={catalog} onChange={(e) => setField("catalog", e.target.value)} placeholder="Op. 9" className="bg-card" />
-            </Div>
-          </Div>
+              <Input aria-label={effectiveKind === "manual" ? t("library.labelAuthor") : t("library.labelComposer")} maxLength={120} value={composer} placeholder={effectiveKind === "manual" ? "Hanon" : "Chopin"} onChangeText={(value) => setField("composer", value)} />
+            </View>
+            <View style={styles.stack3}>
+              <Label textStyle={styles.xsMediumForeground}>{t("collections.labelCatalog")}</Label>
+              <Input aria-label={t("collections.labelCatalog")} maxLength={60} value={catalog} placeholder="Op. 9" onChangeText={(value) => setField("catalog", value)} />
+            </View>
+          </Grid>
 
-          <HtmlLabel className="grid gap-1.5 text-xs font-medium">{t("collections.edition")}<Input maxLength={120} value={edition} onChange={e => setField("edition", e.target.value)} /></HtmlLabel>
-          <Div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">{t("collections.labelColor")}</Label>
-            <Div className="flex flex-wrap gap-2">
-              <HtmlButton
-                type="button"
+          <LabelRow style={styles.stack2} textStyle={styles.xsMedium}>{t("collections.edition")}<Input maxLength={120} value={edition} onChangeText={(value) => setField("edition", value)} /></LabelRow>
+          <View style={styles.stack3}>
+            <Label textStyle={styles.xsMediumForeground}>{t("collections.labelColor")}</Label>
+            <View style={styles.rowWrap}>
+              <Press
                 aria-pressed={!color}
-                onClick={() => setField("color", undefined)}
-                className={cn("min-h-11 px-3 rounded-full text-xs border", !color ? "border-foreground" : "border-input text-muted-foreground")}
-              >{t("common.none")}</HtmlButton>
+                onPress={() => setField("color", undefined)}
+                style={[styles.bordered, !color ? styles.box : styles.box2]} textStyle={[styles.xs, !(!color) && styles.muted]}>{t("common.none")}</Press>
               {COLORS.map((c) => (
-                <HtmlButton
+                <Press
                   key={c}
-                  type="button"
-                  onClick={() => setField("color", c)}
+                  onPress={() => setField("color", c)}
                   aria-label={t(`subjects.color.${c}`)}
                   aria-pressed={color === c}
-                  className={cn(
-                    "h-11 w-11 rounded-full border-2 transition-colors",
-                    color === c ? "border-foreground" : "border-transparent"
-                  )}
-                  style={{ backgroundColor: themeColor(`key-${c}`) }}
-                />
+                  style={[styles.bordered2, color === c ? styles.box : styles.box3, { backgroundColor: keyColors[c] }]}></Press>
               ))}
-            </Div>
-          </Div>
+            </View>
+          </View>
 
-          <Div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">{t("collections.labelDefaultSubject")}</Label>
+          <View style={styles.stack3}>
+            <Label textStyle={styles.xsMediumForeground}>{t("collections.labelDefaultSubject")}</Label>
             <SubjectSelect subjects={subjects} value={defaultSubjectId} noneLabel={t("common.none")} onChange={(id) => setField("defaultSubjectId", id)}
-              placeholder={t("common.optional")} aria-label={t("collections.labelDefaultSubject")} className="bg-card" />
-          </Div>
+              placeholder={t("common.optional")} aria-label={t("collections.labelDefaultSubject")} style={styles.card} />
+          </View>
 
-          <Div className="space-y-2">
-            <Label className="text-xs font-medium text-foreground">{t("collections.labelNotesOptional")}</Label>
-            <Textarea aria-label={t("collections.labelNotesOptional")} maxLength={2000} value={notes} onChange={(e) => setField("notes", e.target.value)} placeholder={t("collections.notesPlaceholder")} className="bg-card" rows={3} />
-          </Div>
-        </Div>
+          <View style={styles.stack3}>
+            <Label textStyle={styles.xsMediumForeground}>{t("collections.labelNotesOptional")}</Label>
+            <Textarea aria-label={t("collections.labelNotesOptional")} maxLength={2000} value={notes} placeholder={t("collections.notesPlaceholder")} onChangeText={(value) => setField("notes", value)} />
+          </View>
+        </SheetBody>
 
-        <SheetFooter className="shrink-0 px-6 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] border-t border-border bg-background">
-          <Div className="flex gap-3 w-full">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} className="flex-1">{t("common.cancel")}</Button>
-            <Button onClick={save} disabled={!canSave || submitting} className="flex-1 whitespace-normal">
+        <SheetFooter style={styles.panel3}>
+          <View style={styles.row}>
+            <Button variant="ghost" onPress={() => onOpenChange(false)} style={styles.grow}>{t("common.cancel")}</Button>
+            <Button onPress={save} disabled={!canSave || submitting} style={styles.grow}>
               {isEdit ? t("collections.saveChanges") : t("collections.createCollection")}
             </Button>
-          </Div>
+          </View>
         </SheetFooter>
       </SheetContent>
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 8 },
+  text: { textAlign: "left" },
+  serifDisplay: { fontFamily: fonts.serif, ...sizes.xl3 },
+  italic: { fontStyle: "italic" },
+  stack: { paddingHorizontal: 24, paddingBottom: 24, gap: 20 },
+  stack2: { gap: 6 },
+  xsMedium: { fontWeight: "500", ...sizes.xs },
+  panel2: { height: 44, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopWidth: 0, borderRightWidth: 0, borderBottomWidth: 2, borderLeftWidth: 0, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12 },
+  base: { ...sizes.base },
+  stack3: { gap: 8 },
+  xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
+  large: { ...sizes.lg, height: 48 },
+  rowWrap: { flexWrap: "wrap", flexDirection: "row", gap: 8 },
+  bordered: { minHeight: 44, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", flexShrink: 1 },
+  box: { borderColor: colors.foreground },
+  box2: { borderColor: colors.input },
+  xs: { ...sizes.xs },
+  muted: { color: colors.mutedForeground },
+  bordered2: { height: 44, width: 44, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  box3: { borderColor: colors.transparent },
+  card: { backgroundColor: colors.card },
+  panel3: { paddingHorizontal: 24 },
+  row: { width: "100%", flexDirection: "row", gap: 12 },
+  grow: { flex: 1 },
+});

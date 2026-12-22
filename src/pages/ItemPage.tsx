@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Link, useNavigate, useParams, useSearchParams } from "@/ui/router";
 import { ChevronLeft, History, Pencil, ListPlus } from "@/ui/icons";
 import type { Session } from "@/domain/entities/session";
@@ -9,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useAllCollections, useCollectionLinksByItem, useItem, useSegmentsByItem, useTechniques } from "@/presentation/hooks/useEntities";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger, underlineTab, underlineTabList } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -17,13 +18,17 @@ import { ItemAnalysis } from "@/components/library/ItemAnalysis";
 import { ItemQuestions } from "@/components/library/ItemHelpSheet";
 import { NewLibraryItemSheet } from "@/components/library/NewLibraryItemSheet";
 import { BpmTimelineChart } from "@/components/library/BpmTimelineChart";
-import { Div, Ul, Li, Span, Section, Dl, Dt, Dd, Button as HtmlButton, Aside, H3, P } from "@/ui/html";
+import { Grid, Press, Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes, useWide } from "@/ui/theme";
 
 const TABS = ["overview", "segments", "sessions", "analysis", "questions"] as const;
 type Tab = (typeof TABS)[number];
 
 /** One library item: overview, sections, sessions, analysis and teacher questions on a single page. */
 export default function ItemPage() {
+  const wide = useWide();
+  const huge = useWide(1151);
+  const big = useWide(900);
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const { id } = useParams();
@@ -45,8 +50,8 @@ export default function ItemPage() {
   const last = sorted[0];
   const lastTempo = sorted.find(s => s.marks.some(m => m.bpm))?.marks;
 
-  if (item === undefined || sessions === undefined) return <Div className="paper-skeleton h-40 w-full" />;
-  if (!item || item.deletedAt) return <EmptyState title={t("item.notFound")} cta={{ label: t("item.back"), icon: ChevronLeft, onClick: () => navigate("/library") }} />;
+  if (item === undefined || sessions === undefined) return <View style={styles.panel} />;
+  if (!item || item.deletedAt) return <EmptyState title={t("item.notFound")} cta={{ label: t("item.back"), icon: ChevronLeft, onPress: () => navigate("/library") }} />;
 
   const openQuestions = (help ?? []).filter((h) => !h.resolved).length;
   const itemCollections = (links ?? []).map((l) => collections?.find((c) => c.id === l.collectionId)).filter((c) => !!c);
@@ -57,48 +62,47 @@ export default function ItemPage() {
   const isTheory = item.kind === "theory";
 
   const sessionRows = (list: Session[]) => (
-    <Ul className="divide-y divide-border border-t border-border">
+    <Rows style={styles.ruled} role="list">
       {list.map((s) => (
-        <Li key={s.id}>
-          <Link to={`/sessions/${s.id}`} className="flex w-full items-start gap-3 py-3 text-left hover:bg-secondary/30">
-            <Span className="w-10 shrink-0 text-center font-serif text-xl leading-none tabular-nums">{meanConfidence(s.marks)?.toFixed(1).replace(/\.0$/, "") ?? "—"}</Span>
-            <Span className="min-w-0 flex-1">
-              <Span className="flex flex-wrap items-center justify-between gap-x-3 text-sm font-medium">
-                {formatDate(s.date, lang, "weekdayShort")}
-                <Span className="flex gap-3 text-xs font-normal tabular-nums text-muted-foreground">
-                  {sessionLabel(s.marks)}
-                </Span>
-              </Span>
-              {s.notes && <Span className="line-clamp-2 text-xs text-muted-foreground">{s.notes}</Span>}
-            </Span>
+        <View key={s.id} role="listitem">
+          <Link to={`/sessions/${s.id}`} style={styles.row} textStyle={styles.text}>
+            <Text style={styles.serifDisplay}>{meanConfidence(s.marks)?.toFixed(1).replace(/\.0$/, "") ?? "—"}</Text>
+            <View style={styles.grow}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.smallMedium}>{formatDate(s.date, lang, "weekdayShort")}</Text>
+                <View style={styles.row2}>
+                  <Text style={styles.numericXsMuted}>{sessionLabel(s.marks)}</Text>
+                </View>
+              </View>
+              {s.notes && <Text style={styles.xsMuted} numberOfLines={2}>{s.notes}</Text>}
+            </View>
           </Link>
-        </Li>
+        </View>
       ))}
-    </Ul>
+    </Rows>
   );
 
-  const studyBtn = <Button onClick={() => study()}><ListPlus />{t("library.practiceThis")}</Button>;
+  const studyBtn = <Button onPress={() => study()}><ListPlus />{t("library.practiceThis")}</Button>;
 
   return (
-    <Div className="pb-24">
-      <Div className="[&_h1]:max-w-[260px]">
-        <Div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <Link to={`/library`} className="inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
-            <ChevronLeft className="h-4 w-4" />{t("item.back")}
+    <View style={styles.padded}>
+      <View>
+        <View style={styles.borderedRowBetween}>
+          <Link to={`/library`} style={styles.row3} textStyle={styles.smallMediumPrimary}>
+            <ChevronLeft />{t("item.back")}
           </Link>
-          <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("common.edit")}</Button>
-        </Div>
-        <PageHeader title={item.title} />
-      </Div>
+          <Button variant="outline" onPress={() => setEditOpen(true)}><Pencil />{t("common.edit")}</Button>
+        </View>
+        <PageHeader title={item.title} narrow />
+      </View>
 
       <Tabs value={tab} onValueChange={value => setTab(value as Tab)}>
-      <TabsList aria-label={item.title} className={underlineTabList}>
+      <TabsList aria-label={item.title}>
         {TABS.map((id2) => {
           const count = id2 === "segments" ? segments.length : id2 === "sessions" ? sorted.length : id2 === "questions" ? openQuestions : 0;
           return (
-            <TabsTrigger key={id2} value={id2}
-              className={underlineTab}>
-              {t(`item.tab.${id2}`)}{count > 0 && <Span className="font-numeric text-xs tabular-nums">{count}</Span>}
+            <TabsTrigger key={id2} value={id2}>
+              {t(`item.tab.${id2}`)}{count > 0 && <Text style={styles.numericXs}>{count}</Text>}
             </TabsTrigger>
           );
         })}
@@ -106,80 +110,74 @@ export default function ItemPage() {
       <TabsContent value={tab}>
 
       {tab === "overview" && (
-        <Div className="grid gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_260px] min-[1151px]:grid-cols-[minmax(0,1fr)_340px] min-[1151px]:gap-8">
-          <Div className="min-w-0 space-y-8">
-            <Section>
+        <Grid style={big && styles.stack} columns={big ? [{ fr: 1 }, huge ? 340 : 260] : 1} gap={huge ? 32 : 24}>
+          <View style={styles.stack2}>
+            <View>
               <SectionHeader title={t("item.studyTitle")} action={studyBtn} />
-              <Dl className="grid grid-cols-2 gap-x-6 gap-y-3 min-[700px]:flex min-[700px]:flex-wrap min-[700px]:gap-x-10">
-                <Div><Dt className="text-xs text-muted-foreground">{t("item.sessionsStat")}</Dt><Dd className="font-numeric text-xl tabular-nums">{sorted.length}</Dd></Div>
-                {!isTheory && <Div><Dt className="text-xs text-muted-foreground">{t("item.lastTempo")}</Dt><Dd className="font-numeric text-xl tabular-nums">{lastTempo ? sessionLabel(lastTempo.map(mark => ({ ...mark, confidence: undefined }))) : "—"}</Dd></Div>}
-                {!isTheory && !!item.targetBpm && <Div><Dt className="text-xs text-muted-foreground">{t("library.targetTempo")}</Dt><Dd className="font-numeric text-xl tabular-nums">{tempoLabel(item.noteVal, item.targetBpm)}</Dd></Div>}
-                <Div><Dt className="text-xs text-muted-foreground">{t("item.lastSession")}</Dt><Dd className="font-numeric text-xl tabular-nums">{last ? formatDate(last.date, lang, "dayMonth") : "—"}</Dd></Div>
-              </Dl>
-            </Section>
+              <Grid style={wide && styles.rowWrapWide} columns={2} gap={wide ? 40 : 12}>
+                <View><Text style={styles.xsMuted}>{t("item.sessionsStat")}</Text><Text style={styles.numericDisplay}>{sorted.length}</Text></View>
+                {!isTheory && <View><Text style={styles.xsMuted}>{t("item.lastTempo")}</Text><Text style={styles.numericDisplay}>{lastTempo ? sessionLabel(lastTempo.map(mark => ({ ...mark, confidence: undefined }))) : "—"}</Text></View>}
+                {!isTheory && !!item.targetBpm && <View><Text style={styles.xsMuted}>{t("library.targetTempo")}</Text><Text style={styles.numericDisplay}>{tempoLabel(item.noteVal, item.targetBpm)}</Text></View>}
+                <View><Text style={styles.xsMuted}>{t("item.lastSession")}</Text><Text style={styles.numericDisplay}>{last ? formatDate(last.date, lang, "dayMonth") : "—"}</Text></View>
+              </Grid>
+            </View>
 
-            {!isTheory && sorted.some((s) => topBpm(s.marks)) && (
-              <Section>
-                <SectionHeader title={t("item.tempoTrend")} action={<HtmlButton type="button" onClick={() => setTab("analysis")} className="min-h-11 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">{t("item.fullAnalysis")}</HtmlButton>} />
+            {!isTheory && sorted.some((s) => topBpm(s.marks)) && (<View>
+                <SectionHeader title={t("item.tempoTrend")} action={<Press onPress={() => setTab("analysis")} style={styles.centered} textStyle={styles.smallMediumPrimary}>{t("item.fullAnalysis")}</Press>} />
                 <BpmTimelineChart sessions={sorted} targetBpm={item.targetBpm} targetNoteVal={item.noteVal} />
-              </Section>
-            )}
+              </View>)}
 
-            <Section>
-              <SectionHeader title={t("item.recentSessions")} action={<HtmlButton type="button" onClick={() => setTab("sessions")} className="min-h-11 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">{t("item.allSessions")}</HtmlButton>} />
+            <View>
+              <SectionHeader title={t("item.recentSessions")} action={<Press onPress={() => setTab("sessions")} style={styles.centered} textStyle={styles.smallMediumPrimary}>{t("item.allSessions")}</Press>} />
               {sorted.length ? sessionRows(sorted.slice(0, 3)) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} />}
-            </Section>
-          </Div>
+            </View>
+          </View>
 
-          <Aside className="min-w-0 space-y-6 wrap-anywhere">
-            <Section>
-              <H3 className="mb-2 text-sm font-semibold">{t("item.context")}</H3>
-              <P className="text-xs text-muted-foreground">{t("item.collections")}</P>
-              <P className="mb-3 text-sm">
-                {itemCollections.length ? itemCollections.map((c) => <Link key={c!.id} to={`/library/collections/${c!.id}`} className="mr-3 inline-block font-medium text-primary hover:underline underline-offset-4">{c!.name}</Link>) : t("item.noCollection")}
-              </P>
-              <P className="text-xs text-muted-foreground">{t("item.techniques")}</P>
-              <P className="mb-3 text-sm">{techNames.length ? techNames.join(", ") : t("item.noTechniques")}</P>
-              {item.notes && <><P className="text-xs text-muted-foreground">{t("library.stableNotes")}</P><P className="whitespace-pre-line wrap-break-word text-sm">{item.notes}</P></>}
+          <View style={styles.stack}>
+            <View>
+              <Text style={styles.serifSmallSemibold} role="heading" aria-level={3}>{t("item.context")}</Text>
+              <Text style={styles.xsMuted}>{t("item.collections")}</Text>
+              <View style={styles.spaced}>
+                {itemCollections.length ? itemCollections.map((c) => <Link key={c!.id} to={`/library/collections/${c!.id}`} style={styles.box} textStyle={styles.mediumPrimary}>{c!.name}</Link>) : <Text style={styles.small}>{t("item.noCollection")}</Text>}
+              </View>
+              <Text style={styles.xsMuted}>{t("item.techniques")}</Text>
+              <Text style={styles.small2}>{techNames.length ? techNames.join(", ") : t("item.noTechniques")}</Text>
+              {item.notes && <><Text style={styles.xsMuted}>{t("library.stableNotes")}</Text><Text style={styles.small}>{item.notes}</Text></>}
 
-            </Section>
-          </Aside>
-        </Div>
+            </View>
+          </View>
+        </Grid>
       )}
 
       {tab === "segments" && (
-        <Section>
-          <SectionHeader title={t("item.segmentsTitle")} action={<Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("item.manageSegments")}</Button>} />
-          {segments.length === 0 ? (
-            <EmptyState title={t("item.noSegments")} hint={t("item.noSegmentsHint")} cta={{ label: t("item.manageSegments"), icon: Pencil, onClick: () => setEditOpen(true) }} />
-          ) : (
-            <Ul className="divide-y divide-border border-t border-border">
+        <View>
+          <SectionHeader title={t("item.segmentsTitle")} action={<Button variant="outline" onPress={() => setEditOpen(true)}><Pencil />{t("item.manageSegments")}</Button>} />
+          {segments.length === 0 ? (<EmptyState title={t("item.noSegments")} hint={t("item.noSegmentsHint")} cta={{ label: t("item.manageSegments"), icon: Pencil, onPress: () => setEditOpen(true) }} />) : (<Rows style={styles.ruled} role="list">
               {segments.map((s) => (
-                <Li key={s.id} className="flex items-center gap-1 py-4">
-                  <Div className="mr-2 min-w-0 flex-1">
-                    <H3 className="text-base font-medium wrap-anywhere">{s.label}</H3>
-                    {s.barStart !== undefined && <P className="text-xs text-muted-foreground">{t("segments.bars", { start: s.barStart, end: s.barEnd! })}</P>}
-                    <Div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground wrap-anywhere">
-                      {(s.targetBpm ?? item.targetBpm) && <Span>{tempoLabel(s.targetBpm !== undefined ? s.noteVal : item.noteVal, (s.targetBpm ?? item.targetBpm)!)} · {t(s.targetBpm !== undefined ? "segments.specific" : "segments.inherited")}</Span>}
-                      {s.notes && <Span>{s.notes}</Span>}
-                      {s.layers.map((l) => <Span key={l}>{l}</Span>)}
-                      {(s.techniqueIds ?? []).map((tid) => <Span key={tid}>{techniques?.find((x) => x.id === tid)?.name}</Span>)}
-                    </Div>
-                  </Div>
-                  <Button asChild size="icon" variant="ghost" className="h-11 w-11 shrink-0"><Link to={`/library/item/${itemId}/segment/${s.id}`} aria-label={`${t("item.segmentHistory")}: ${s.label}`} title={t("item.segmentHistory")}><History /></Link></Button>
-                  <Button size="icon" variant="outline" className="h-11 w-11 shrink-0" onClick={() => study([s.id])} aria-label={`${t("library.practiceThis")}: ${s.label}`} title={t("library.practiceThis")}><ListPlus /></Button>
-                </Li>
+                <View key={s.id} style={styles.row4} role="listitem">
+                  <View style={styles.grow2}>
+                    <Text style={styles.serifBaseMedium} role="heading" aria-level={3}>{s.label}</Text>
+                    {s.barStart !== undefined && <Text style={styles.xsMuted}>{t("segments.bars", { start: s.barStart, end: s.barEnd! })}</Text>}
+                    <View style={styles.rowWrap}>
+                      {(s.targetBpm ?? item.targetBpm) && <Text style={styles.numericXsMuted2}>{tempoLabel(s.targetBpm !== undefined ? s.noteVal : item.noteVal, (s.targetBpm ?? item.targetBpm)!)} · {t(s.targetBpm !== undefined ? "segments.specific" : "segments.inherited")}</Text>}
+                      {s.notes && <Text style={styles.numericXsMuted2}>{s.notes}</Text>}
+                      {s.layers.map((l) => <Text key={l} style={styles.numericXsMuted2}>{l}</Text>)}
+                      {(s.techniqueIds ?? []).map((tid) => <Text key={tid} style={styles.numericXsMuted2}>{techniques?.find((x) => x.id === tid)?.name}</Text>)}
+                    </View>
+                  </View>
+                  <Button size="icon" variant="ghost" to={`/library/item/${itemId}/segment/${s.id}`} aria-label={`${t("item.segmentHistory")}: ${s.label}`}><History /></Button>
+                  <Button size="icon" variant="outline" onPress={() => study([s.id])} aria-label={`${t("library.practiceThis")}: ${s.label}`}><ListPlus /></Button>
+                </View>
               ))}
-            </Ul>
-          )}
-        </Section>
+            </Rows>)}
+        </View>
       )}
 
       {tab === "sessions" && (
-        <Section>
+        <View>
           <SectionHeader title={t("item.pathTitle")} action={studyBtn} />
-          {sorted.length ? sessionRows(sorted) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} cta={{ label: t("library.practiceThis"), icon: ListPlus, onClick: () => study() }} />}
-        </Section>
+          {sorted.length ? sessionRows(sorted) : <EmptyState title={t("item.noSessions")} hint={t("item.noSessionsHint")} cta={{ label: t("library.practiceThis"), icon: ListPlus, onPress: () => study() }} />}
+        </View>
       )}
 
       {tab === "analysis" && <ItemAnalysis itemId={itemId} />}
@@ -188,6 +186,41 @@ export default function ItemPage() {
       </Tabs>
 
       <NewLibraryItemSheet open={editOpen} onOpenChange={setEditOpen} kind={item.kind} item={item} />
-    </Div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  row: { width: "100%", alignItems: "flex-start", paddingVertical: 12, flexDirection: "row", gap: 12 },
+  text: { textAlign: "left" },
+  serifDisplay: { textAlign: "center", fontFamily: fonts.serif, fontVariant: ["tabular-nums"], fontSize: 20, lineHeight: 20, width: 40 },
+  grow: { flex: 1 },
+  rowBetween: { flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", flexDirection: "row", columnGap: 12 },
+  smallMedium: { fontWeight: "500", ...sizes.sm, flexShrink: 1 },
+  row2: { flexDirection: "row", gap: 12, flexShrink: 1 },
+  numericXsMuted: { fontWeight: "400", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+  padded: { paddingBottom: 96 },
+  borderedRowBetween: { marginBottom: 20, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 16, flexDirection: "row", gap: 12 },
+  row3: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, flexShrink: 1 },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+  numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+  stack: { gap: 24 },
+  stack2: { gap: 32 },
+  rowWrapWide: { flexWrap: "wrap", flexDirection: "row" },
+  numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl },
+  centered: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  serifSmallSemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.sm, marginBottom: 8 },
+  spaced: { marginBottom: 12 },
+  box: { marginRight: 12, alignSelf: "flex-start" },
+  mediumPrimary: { fontWeight: "500", color: colors.primary },
+  small: { ...sizes.sm },
+  small2: { ...sizes.sm, marginBottom: 12 },
+  row4: { alignItems: "center", paddingVertical: 16, flexDirection: "row", gap: 4 },
+  grow2: { marginRight: 8, flex: 1 },
+  serifBaseMedium: { fontFamily: fonts.serif, fontWeight: "500", ...sizes.base },
+  rowWrap: { marginTop: 4, flexWrap: "wrap", flexDirection: "row", columnGap: 12 },
+  numericXsMuted2: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+});

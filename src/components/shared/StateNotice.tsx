@@ -1,32 +1,45 @@
 import { AlertCircle, CheckCircle2, Info } from "@/ui/icons";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { Div, Ul, Li } from "@/ui/html";
+import { type StyleProp, type ViewStyle, StyleSheet, View } from "react-native";
+import { Slot, Text } from "@/ui/elements";
+import { colors, radius, sizes, alpha } from "@/ui/theme";
 
 const TONES = {
-  info: { icon: Info, cls: "border-border bg-card text-foreground", role: "status" },
-  success: { icon: CheckCircle2, cls: "border-primary/30 bg-primary/5 text-foreground", role: "status" },
-  error: { icon: AlertCircle, cls: "border-destructive/30 bg-destructive/5 text-destructive", role: "alert" },
+  info: { icon: Info, color: colors.foreground, role: "status" },
+  success: { icon: CheckCircle2, color: colors.foreground, role: "status" },
+  error: { icon: AlertCircle, color: colors.destructive, role: "alert" },
 } as const;
 
 /** Inline message for a state the user should read: info, success or a recoverable error. */
-export function StateNotice({ tone = "info", children, action, className }: { tone?: keyof typeof TONES; children: ReactNode; action?: ReactNode; className?: string }) {
-  const { icon: Icon, cls, role } = TONES[tone];
+export function StateNotice({ tone = "info", children, action, style }: { tone?: keyof typeof TONES; children: ReactNode; action?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { icon: Icon, color, role } = TONES[tone];
   return (
-    <Div role={role} className={cn("flex items-start gap-3 rounded-paper border px-4 py-3 text-sm", cls, className)}>
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <Div className="min-w-0 flex-1 wrap-break-word">{children}</Div>
+    <View role={role} style={[styles.notice, styles[tone], style]}>
+      <Icon style={styles.icon} size={16} color={color} />
+      <View style={styles.grow}><Slot style={[styles.small, { color }]}>{children}</Slot></View>
       {action}
-    </Div>
+    </View>
   );
 }
 
 /** Validation summary under a form: one line per problem, announced politely. */
-export function FormErrors({ errors, className, id }: { errors: string[]; className?: string; id?: string }) {
+export function FormErrors({ errors, style, id }: { errors: string[]; style?: StyleProp<ViewStyle>; id?: string }) {
   if (!errors.length) return null;
   return (
-    <Ul id={id} tabIndex={-1} role="status" className={cn("space-y-0.5 text-xs text-destructive focus-visible:outline-none", className)}>
-      {errors.map((e) => <Li key={e}>• {e}</Li>)}
-    </Ul>
+    <View id={id} role="status" style={[styles.stack, style]}>
+      {errors.map((e) => <Text key={e} style={styles.xsDestructive} role="listitem">• {e}</Text>)}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  notice: { alignItems: "flex-start", borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", gap: 12 },
+  info: { borderColor: colors.border, backgroundColor: colors.card },
+  success: { borderColor: alpha(colors.primary, 0.3), backgroundColor: alpha(colors.primary, 0.05) },
+  error: { borderColor: alpha(colors.destructive, 0.3), backgroundColor: alpha(colors.destructive, 0.05) },
+  icon: { marginTop: 2 },
+  grow: { flex: 1 },
+  small: { ...sizes.sm },
+  stack: { gap: 2 },
+  xsDestructive: { color: colors.destructive, ...sizes.xs },
+});

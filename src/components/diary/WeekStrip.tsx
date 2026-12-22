@@ -1,10 +1,11 @@
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "@/ui/icons";
 import { LANG_LOCALE, addDays, dayKey, getDefaultWeekStartsOn, parseDayKey, startOfWeek } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { useTasksInRange } from "@/presentation/hooks/useEntities";
-import { cn } from "@/lib/utils";
-import { Div, Button, Span, Strong } from "@/ui/html";
+import { Grid, Press, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 /** The week of the selected date, full width; a dot marks days that already have tasks. */
 export function WeekStrip({ date, onSelect }: {
@@ -25,35 +26,47 @@ export function WeekStrip({ date, onSelect }: {
   const shift = (n: number) => onSelect(dayKey(addDays(parseDayKey(date), n)));
 
   return (
-    <Div className="flex w-full items-center" role="group" aria-label={t("week.label")}>
-      <Button type="button" onClick={() => shift(-7)} aria-label={t("week.prev")} className="relative grid h-12 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground before:absolute before:-left-3 before:right-0 before:inset-y-0 before:content-[''] hover:bg-secondary/40">
-        <ChevronLeft className="h-4 w-4" />
-      </Button>
-      <Div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
+    <View style={styles.row} role="group" aria-label={t("week.label")}>
+      <Press onPress={() => shift(-7)} aria-label={t("week.prev")} style={styles.centered} hitSlop={8} textStyle={styles.muted}>
+        <ChevronLeft />
+      </Press>
+      <Grid style={styles.grow} columns={7} gap={4}>
         {days.map(({ d, num, short, long }) => {
           const active = d === date;
           return (
-            <Button
+            <Press
               key={d}
-              type="button"
-              onClick={() => onSelect(d)}
-              aria-current={active ? "date" : undefined}
+              onPress={() => onSelect(d)}
+              aria-current={active}
               aria-label={`${long}${withTasks.has(d) ? `, ${t("week.hasTasks")}` : ""}`}
-              className={cn(
-                "min-h-12 min-w-0 rounded-lg py-1 text-center text-xs transition-colors",
-                active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary/40",
-              )}
-            >
-              <Span className="block capitalize">{short}</Span>
-              <Strong className={cn("block font-numeric text-base font-medium leading-tight", !active && "text-foreground")}>{num}</Strong>
-              <Span className={cn("mx-auto mt-0.5 block h-1 w-1 rounded-full", active ? "bg-primary-foreground" : "bg-primary", !withTasks.has(d) && "invisible")} />
-            </Button>
+              style={[styles.centered2, active && styles.panel]} textStyle={[styles.xs, active ? styles.primaryForeground : styles.muted]}>
+              <Text style={styles.text}>{short}</Text>
+              <Text style={[styles.numericBaseMedium, !active && styles.foreground]}>{num}</Text>
+              <View style={[styles.box, active ? styles.panel2 : styles.panel, !withTasks.has(d) && styles.none]} />
+            </Press>
           );
         })}
-      </Div>
-      <Button type="button" onClick={() => shift(7)} aria-label={t("week.next")} className="relative grid h-12 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground before:absolute before:-right-3 before:left-0 before:inset-y-0 before:content-[''] hover:bg-secondary/40">
-        <ChevronRight className="h-4 w-4" />
-      </Button>
-    </Div>
+      </Grid>
+      <Press onPress={() => shift(7)} aria-label={t("week.next")} style={styles.centered} hitSlop={8} textStyle={styles.muted}>
+        <ChevronRight />
+      </Press>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  none: { opacity: 0 },
+  row: { width: "100%", alignItems: "center", flexDirection: "row" },
+  centered: { height: 48, width: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.lg },
+  muted: { color: colors.mutedForeground },
+  grow: { flex: 1 },
+  centered2: { minHeight: 48, borderRadius: radius.lg, paddingVertical: 4, alignItems: "center", justifyContent: "center" },
+  panel: { backgroundColor: colors.primary },
+  xs: { textAlign: "center", ...sizes.xs },
+  primaryForeground: { color: colors.primaryForeground },
+  text: { textTransform: "capitalize" },
+  numericBaseMedium: { fontFamily: fonts.numeric, fontWeight: "500", fontSize: 16, lineHeight: 20 },
+  foreground: { color: colors.foreground },
+  box: { marginTop: 2, height: 4, width: 4, borderRadius: radius.full, alignSelf: "center" },
+  panel2: { backgroundColor: colors.primaryForeground },
+});

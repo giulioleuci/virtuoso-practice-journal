@@ -1,10 +1,11 @@
+import { StyleSheet, View } from "react-native";
 import { useNavigate, useParams } from "@/ui/router";
 import { useStudyRoutine } from "@/presentation/hooks/useEntities";
 import { useI18n } from "@/lib/i18n";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RoutineBuilder } from "@/components/diary/RoutineBuilder";
-import { Div } from "@/ui/html";
+import { alpha, colors, radius } from "@/ui/theme";
 
 /** Create (`/tasks/routines/new`) or edit (`/tasks/routines/edit/:id`) a study routine. */
 export default function RoutinePage() {
@@ -16,19 +17,15 @@ export default function RoutinePage() {
   const toRoutines = () => navigate("/tasks?tab=routines");
 
   return (
-    <Div className="pb-24">
+    <View style={styles.padded}>
       <PageHeader
-        title={t(id ? "routine.editTitle" : "routine.newTitle")}
-      />
-      {id === undefined ? (
-        <RoutineBuilder onDone={toRoutines} onCancel={toRoutines} />
-      ) : routine === undefined ? (
-        <Div className="paper-skeleton h-40 w-full" />
-      ) : routine === null ? (
-        <EmptyState title={t("tasks.noTasks")} />
-      ) : (
-        <RoutineBuilder key={routine.id} initial={routine} onDone={toRoutines} onCancel={toRoutines} />
-      )}
-    </Div>
+        title={t(id ? "routine.editTitle" : "routine.newTitle")} />
+      {id === undefined ? (<RoutineBuilder onDone={toRoutines} onCancel={toRoutines} />) : routine === undefined ? (<View style={styles.panel} />) : routine === null ? (<EmptyState title={t("tasks.noTasks")} />) : (<RoutineBuilder key={routine.id} initial={routine} onDone={toRoutines} onCancel={toRoutines} />)}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  padded: { paddingBottom: 96 },
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+});

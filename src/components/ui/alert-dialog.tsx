@@ -1,37 +1,29 @@
-import { useContext } from "react";
-import { View } from "react-native";
+import { useContext, type ReactNode } from "react";
+import { StyleSheet, View, type GestureResponderEvent, type ViewProps } from "react-native";
 
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { Dialog, DialogCtx } from "@/components/ui/dialog";
+import { Button, type ButtonProps } from "@/components/ui/button";
+import { CenteredPanel, Dialog, DialogCtx, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Overlay } from "@/ui/overlay";
-import { Button as HtmlButton, Div, H2, P, type ButtonHtmlProps, type HtmlProps } from "@/ui/html";
 
 export const AlertDialog = Dialog;
+export const AlertDialogFooter = DialogFooter;
+export const AlertDialogTitle = DialogTitle;
+export const AlertDialogDescription = DialogDescription;
 
-export function AlertDialogContent({ className, children, ...props }: HtmlProps) {
+/** Stays open on a tap outside: it asks for an answer. */
+export function AlertDialogContent({ children, ...props }: Omit<ViewProps, "role"> & { children?: ReactNode }) {
   const { open, setOpen } = useContext(DialogCtx);
   if (!open) return null;
-  return (
-    <Overlay onClose={() => setOpen(false)} onPressOutside={null}>
-      <View className="flex-1 items-center justify-center px-2" pointerEvents="box-none">
-        <View role="alertdialog" aria-modal className="w-full max-w-lg rounded-lg border border-border bg-background shadow-raised">
-          <Div className={cn("flex flex-col gap-3 p-4 min-[700px]:gap-4 min-[700px]:p-6", className)} {...props}>{children}</Div>
-        </View>
-      </View>
-    </Overlay>
-  );
+  return <Overlay onClose={() => setOpen(false)} onPressOutside={null}><CenteredPanel role="alertdialog" {...props}>{children}</CenteredPanel></Overlay>;
 }
 
-export const AlertDialogHeader = ({ className, ...props }: HtmlProps) => <Div className={cn("flex flex-col gap-2 text-center", className)} {...props} />;
-export const AlertDialogFooter = ({ className, ...props }: HtmlProps) => <Div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
-export const AlertDialogTitle = ({ className, ...props }: HtmlProps) => <H2 className={cn("font-sans text-lg font-semibold", className)} {...props} />;
-export const AlertDialogDescription = ({ className, ...props }: HtmlProps) => <P className={cn("text-sm text-muted-foreground", className)} {...props} />;
+export const AlertDialogHeader = ({ style, ...props }: ViewProps) => <View style={[styles.header, style]} {...props} />;
 
-function Closing({ className, onClick, ...props }: ButtonHtmlProps) {
+/** A button that closes the dialog after its own work, unless `keepOpen` leaves that to the caller. */
+export function AlertDialogAction({ onPress, keepOpen, ...props }: ButtonProps & { keepOpen?: boolean }) {
   const { setOpen } = useContext(DialogCtx);
-  return <HtmlButton type="button" className={className} onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) setOpen(false); }} {...props} />;
+  return <Button onPress={(event: GestureResponderEvent) => { onPress?.(event); if (!keepOpen) setOpen(false); }} {...props} />;
 }
+export const AlertDialogCancel = (props: ButtonProps) => <AlertDialogAction variant="outline" {...props} />;
 
-export const AlertDialogAction = ({ className, ...props }: ButtonHtmlProps) => <Closing className={cn(buttonVariants(), className)} {...props} />;
-export const AlertDialogCancel = ({ className, ...props }: ButtonHtmlProps) => <Closing className={cn(buttonVariants({ variant: "outline" }), className)} {...props} />;
+const styles = StyleSheet.create({ header: { gap: 8 } });

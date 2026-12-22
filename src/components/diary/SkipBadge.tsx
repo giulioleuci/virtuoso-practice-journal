@@ -1,11 +1,11 @@
+import { StyleSheet, View } from "react-native";
 import { CalendarOff, CircleDashed, CircleDotDashed, CircleSlash, History } from "@/ui/icons";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { skipLevel, type SkipAlert, type SkipLevels, type SkipRun } from "@/domain/logic/skipAlert";
-import { Span, Em } from "@/ui/html";
+import { Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
-const TONE = ["", "text-info", "text-warning", "text-destructive"];
-const PIP = ["", "bg-info", "bg-warning", "bg-destructive"];
+const TONE = [undefined, colors.info, colors.warning, colors.destructive];
 const kindOf = (run: SkipRun) => run.partial === 0 ? "Full" : run.partial === run.count ? "Partial" : "Mixed";
 
 /**
@@ -22,32 +22,32 @@ export function SkipBadge({ alert, levels, section, label }: { alert: SkipAlert;
     const run = alert.count > 0, count = run ? alert.count : alert.recent?.count;
     if (!count) return null;
     return (
-      <Span data-skip-unplanned className="inline-flex w-fit items-center gap-1 text-xs italic text-muted-foreground">
-        <CalendarOff className="h-3 w-3 shrink-0" aria-hidden />
-        {t(run ? "diary.skipOff" : "diary.skipOffRecent", { count })}
-      </Span>
+      <View data-skip-unplanned style={styles.row}>
+        <CalendarOff size={12} color={colors.mutedForeground} />
+        <Text style={styles.xsMuted}>{t(run ? "diary.skipOff" : "diary.skipOffRecent", { count })}</Text>
+      </View>
     );
   }
   if (level) {
     const kind = section ? "Full" : kindOf(alert);
     const Icon = kind === "Full" ? CircleSlash : kind === "Partial" ? CircleDashed : CircleDotDashed;
     return (
-      <Span data-skip-level={level} className={cn("inline-flex w-fit items-center gap-1.5 py-0.5 text-xs font-medium tabular-nums", TONE[level])}>
-        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <Span aria-hidden className="inline-flex gap-0.5">
-          {[1, 2, 3].map((n) => <Em key={n} className={cn("h-1.5 w-1.5 rounded-full", PIP[level], n > level && "opacity-25")} />)}
-        </Span>
-        {section ? t("diary.skipSection", { count: alert.count, label: name }) : t(`diary.skip${kind}`, { count: alert.count, partial: alert.partial })}
-      </Span>
+      <View data-skip-level={level} style={styles.row2}>
+        <Icon size={14} color={TONE[level]} />
+        <View aria-hidden style={styles.row3}>
+          {[1, 2, 3].map((n) => <View key={n} style={[styles.pip, { backgroundColor: TONE[level] }, n > level && styles.pipOff]} />)}
+        </View>
+        {section ? <Text style={[styles.numericXsMedium, { color: TONE[level] }]}>{t("diary.skipSection", { count: alert.count, label: name })}</Text> : <Text style={[styles.numericXsMedium, { color: TONE[level] }]}>{t(`diary.skip${kind}`, { count: alert.count, partial: alert.partial })}</Text>}
+      </View>
     );
   }
   const { recent } = alert;
   if (!recent) return null;
   return (
-    <Span data-skip-recent title={t("diary.skipRecentHint", { count: recent.count, days: alert.days })} className="inline-flex w-fit items-center gap-1 text-xs italic text-muted-foreground">
-      <History className="h-3 w-3 shrink-0" aria-hidden />
-      {section ? t("diary.skipSectionRecent", { count: recent.count, label: name }) : t(`diary.skipRecent${kindOf(recent)}`, { count: recent.count, partial: recent.partial })}
-    </Span>
+    <View data-skip-recent style={styles.row}>
+      <History size={12} color={colors.mutedForeground} />
+      {section ? <Text style={styles.xsMuted}>{t("diary.skipSectionRecent", { count: recent.count, label: name })}</Text> : <Text style={styles.xsMuted}>{t(`diary.skipRecent${kindOf(recent)}`, { count: recent.count, partial: recent.partial })}</Text>}
+    </View>
   );
 }
 
@@ -56,7 +56,17 @@ export function SkipMark({ alert, levels, label }: { alert: SkipAlert; levels?: 
   const { t } = useI18n();
   const level = skipLevel(alert.count, levels);
   const name = label ?? t("diary.skipSectionFallback");
-  if (level) return <CircleSlash data-skip-level={level} className={cn("h-3 w-3 shrink-0", TONE[level])} aria-label={t("diary.skipSection", { count: alert.count, label: name })} role="img" />;
+  if (level) return <CircleSlash aria-label={t("diary.skipSection", { count: alert.count, label: name })} size={12} color={TONE[level]} />;
   if (!alert.recent) return null;
-  return <History data-skip-recent className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("diary.skipSectionRecent", { count: alert.recent.count, label: name })} role="img" />;
+  return <History aria-label={t("diary.skipSectionRecent", { count: alert.recent.count, label: name })} size={12} color={colors.mutedForeground} />;
 }
+
+const styles = StyleSheet.create({
+  row: { alignSelf: "flex-start", alignItems: "center", flexDirection: "row", gap: 4 },
+  xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
+  row2: { alignSelf: "flex-start", alignItems: "center", paddingVertical: 2, flexDirection: "row", gap: 6 },
+  row3: { flexDirection: "row", gap: 2, flexShrink: 1 },
+  pip: { height: 6, width: 6, borderRadius: radius.full },
+  pipOff: { opacity: 0.25 },
+  numericXsMedium: { fontWeight: "500", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+});

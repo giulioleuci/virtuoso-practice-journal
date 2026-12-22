@@ -209,10 +209,10 @@ it("deleting a homework removes it and undo restores it", async () => {
   await waitFor(() => expect(success).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByText("Scales")).not.toBeInTheDocument());
   await waitFor(async () => expect(await db.assignments.count()).toBe(0));
-  const [message, options] = success.mock.calls[0] as [string, { action: { label: string; onClick: () => void } }];
+  const [message, options] = success.mock.calls[0] as [string, { action: { label: string; onPress: () => void } }];
   expect(message).toBe(t("lessonLive.removed"));
   expect(options.action.label).toBe(t("common.undo"));
-  options.action.onClick();
+  options.action.onPress();
   expect(await screen.findByText("Scales")).toBeInTheDocument();
   await waitFor(async () => expect(await db.assignments.toArray()).toEqual([before]));
 });

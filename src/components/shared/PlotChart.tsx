@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Line, Path, Text } from "react-native-svg";
-import { color } from "@/ui/theme";
+import { alpha, colors } from "@/ui/theme";
 
 interface Point { x: number; y: number | null }
 interface Props {
@@ -56,26 +56,26 @@ export function PlotChart({ data, xMax, xLabel, kind = "line", domain, dashedGri
   // Keep the first and last label, and as many between as fit without touching.
   const every = Math.max(1, Math.ceil(64 / (w / Math.max(1, xMax))));
   const labels = Array.from({ length: xMax + 1 }, (_, x) => x).filter((x) => x === xMax || (x % every === 0 && xMax - x >= every));
-  const muted = color("muted-foreground");
+  const muted = colors.mutedForeground;
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setSize(e.nativeEvent.layout)}>
       {width > 0 && (
         <Svg width={width} height={height}>
           {marks.map((v) => (
-            <Line key={`g${v}`} x1={LEFT} x2={LEFT + w} y1={py(v)} y2={py(v)} stroke={color("border")} strokeDasharray={dashedGrid ? "3 3" : undefined} />
+            <Line key={`g${v}`} x1={LEFT} x2={LEFT + w} y1={py(v)} y2={py(v)} stroke={colors.border} strokeDasharray={dashedGrid ? "3 3" : undefined} />
           ))}
           {marks.map((v) => <Text key={`y${v}`} x={LEFT - 6} y={py(v) + 3.5} fontSize={10} fill={muted} textAnchor="end">{v}</Text>)}
           {labels.map((x) => <Text key={`x${x}`} x={px(x)} y={height - 4} fontSize={10} fill={muted} textAnchor={x === 0 ? "start" : x === xMax ? "end" : "middle"}>{xLabel(x)}</Text>)}
           {refY !== undefined && <Line x1={LEFT} x2={LEFT + w} y1={py(refY)} y2={py(refY)} stroke={muted} strokeDasharray="4 4" />}
-          {refX !== undefined && <Line x1={px(refX)} x2={px(refX)} y1={TOP} y2={TOP + h} stroke={color("primary")} strokeWidth={1.5} />}
+          {refX !== undefined && <Line x1={px(refX)} x2={px(refX)} y1={TOP} y2={TOP + h} stroke={colors.primary} strokeWidth={1.5} />}
           {kind === "bar"
             ? plotted.map((p) => {
               const bar = slot * 0.8, r = Math.min(3, TOP + h - p.y);
-              return <Path key={p.raw.x} fill={color("primary", 0.7)} d={`M${p.x - bar / 2},${TOP + h}V${p.y + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${TOP + h}Z`} />;
+              return <Path key={p.raw.x} fill={alpha(colors.primary, 0.7)} d={`M${p.x - bar / 2},${TOP + h}V${p.y + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${TOP + h}Z`} />;
             })
             : <>
-              <Path d={monotone(plotted)} fill="none" stroke={color("primary")} strokeWidth={2} />
-              {plotted.map((p) => <Circle key={p.raw.x} cx={p.x} cy={p.y} r={2} fill={color("background")} stroke={color("primary")} strokeWidth={2} />)}
+              <Path d={monotone(plotted)} fill="none" stroke={colors.primary} strokeWidth={2} />
+              {plotted.map((p) => <Circle key={p.raw.x} cx={p.x} cy={p.y} r={2} fill={colors.background} stroke={colors.primary} strokeWidth={2} />)}
             </>}
         </Svg>
       )}

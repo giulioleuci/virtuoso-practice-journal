@@ -1,51 +1,49 @@
 import { useState, type ReactNode } from "react";
-import { Pencil, type LucideIcon } from "@/ui/icons";
+import { StyleSheet, View } from "react-native";
+import { Pencil, type IconType } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
-import { Span, Button as HtmlButton, Div, type ButtonHtmlProps } from "@/ui/html";
-
-/** Look shared by every settings-style row: a rule above, 56px tall, text left, a 44px tail on the right. */
-export const rowClass = "flex min-h-14 w-full items-center gap-3 border-t border-border py-3 text-left";
+import { Press, Slot, Text, type PressProps } from "@/ui/elements";
+import { alpha, colors, radius, shared, sizes } from "@/ui/theme";
 
 /** Row text: a small label over what is set now; without a summary the label is the main line (an action row). */
 export function RowBody({ label, summary, hint }: { label: ReactNode; summary?: ReactNode; hint?: ReactNode }) {
   return (
-    <Span className="min-w-0 flex-1">
-      <Span className={cn("block wrap-anywhere", summary === undefined ? "text-sm font-medium" : "text-xs font-medium text-muted-foreground")}>{label}</Span>
-      {summary !== undefined && <Span className="mt-0.5 block text-sm font-medium wrap-anywhere">{summary}</Span>}
-      {hint && <Span className="mt-1 block text-xs text-warning wrap-anywhere">{hint}</Span>}
-    </Span>
+    <View style={styles.grow}>
+      <View><Slot style={summary === undefined ? styles.smallMedium : styles.xsMediumMuted}>{label}</Slot></View>
+      {summary !== undefined && <View style={styles.spaced}><Slot style={styles.smallMedium}>{summary}</Slot></View>}
+      {hint && <View style={styles.spaced2}><Slot style={styles.xsWarning}>{hint}</Slot></View>}
+    </View>
   );
 }
 
 /** The 44px square at the end of a row; the pencil says "edit", any other icon says what the row does. */
-export function RowTail({ icon: Icon = Pencil, destructive }: { icon?: LucideIcon; destructive?: boolean }) {
-  return <Span aria-hidden="true" className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-md border bg-background", destructive ? "border-destructive/40 text-destructive" : "border-input text-foreground")}><Icon className="h-4 w-4" /></Span>;
+export function RowTail({ icon: Icon = Pencil, destructive }: { icon?: IconType; destructive?: boolean }) {
+  return <View aria-hidden style={[styles.panel, destructive ? styles.box : styles.box2]}><Icon size={16} color={destructive ? colors.destructive : colors.foreground} /></View>;
 }
 
 /** A tappable row: label, optional summary, and a tail icon. */
-export function RowButton({ label, summary, hint, icon, destructive, className, ...props }: {
-  label: ReactNode; summary?: ReactNode; hint?: ReactNode; icon?: LucideIcon; destructive?: boolean;
-} & Omit<ButtonHtmlProps, "type" | "children">) {
+export function RowButton({ label, summary, hint, icon, destructive, style, ...props }: {
+  label: ReactNode; summary?: ReactNode; hint?: ReactNode; icon?: IconType; destructive?: boolean;
+} & Omit<PressProps, "children">) {
   const { t } = useI18n();
   return (
-    <HtmlButton type="button" {...props} className={cn(rowClass, destructive && "text-destructive", className)}>
+    <Press {...props} style={[styles.ruledRow, style]} textStyle={[styles.text, destructive && styles.destructive]}>
       <RowBody label={label} summary={summary} hint={hint} />
       <RowTail icon={icon} destructive={destructive} />
-      {!icon && !props["aria-label"] && <Span className="sr-only">{t("common.edit")}</Span>}
-    </HtmlButton>
+      {!icon && !props["aria-label"] && <Text style={shared.srOnly}>{t("common.edit")}</Text>}
+    </Press>
   );
 }
 
 /** A row that holds its own control (switch, select, number) on the right instead of opening anything. */
 export function SettingRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <Div className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2">
-      <Span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{label}</Span>
-      <Span className="shrink-0">{children}</Span>
-    </Div>
+    <View style={styles.ruledRowBetween}>
+      <View style={styles.grow}><Slot style={styles.smallMedium}>{label}</Slot></View>
+      <View><Slot>{children}</Slot></View>
+    </View>
   );
 }
 
@@ -67,11 +65,28 @@ export function EditSection({ id, label, summary, hint, title = label, descripti
   const [open, setOpen] = useState(false);
   return (
     <>
-      <RowButton id={id} label={label} summary={summary} hint={hint} onClick={() => setOpen(true)} />
+      <RowButton id={id} label={label} summary={summary} hint={hint} onPress={() => setOpen(true)} />
       <ResponsiveSheet open={open} onOpenChange={setOpen} title={title} description={description}
-        footer={<Button type="button" className="min-h-11 w-full" onClick={() => setOpen(false)}>{t("schedule.done")}</Button>}>
+        footer={<Button onPress={() => setOpen(false)} style={styles.sized}>{t("schedule.done")}</Button>}>
         {children}
       </ResponsiveSheet>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  smallMedium: { fontWeight: "500", ...sizes.sm },
+  xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
+  spaced: { marginTop: 2 },
+  spaced2: { marginTop: 4 },
+  xsWarning: { color: colors.warning, ...sizes.xs },
+  panel: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1, backgroundColor: colors.background, borderColor: colors.border },
+  box: { borderColor: alpha(colors.destructive, 0.4) },
+  box2: { borderColor: colors.input },
+  ruledRow: { minHeight: 56, width: "100%", alignItems: "center", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12, flexDirection: "row", gap: 12 },
+  text: { textAlign: "left" },
+  destructive: { color: colors.destructive },
+  ruledRowBetween: { minHeight: 56, width: "100%", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 8, flexDirection: "row", gap: 12 },
+  sized: { width: "100%" },
+});

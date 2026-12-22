@@ -2,7 +2,7 @@ import { toast } from "@/ui/toast";
 import { useI18n } from "@/lib/i18n";
 
 interface UndoToast {
-  (message: string, options: { action: { label: string; onClick: () => void }; duration?: number }): void;
+  (message: string, options: { action: { label: string; onPress: () => void }; duration?: number }): void;
 }
 
 type DeleteWithUndoOptions = {
@@ -20,7 +20,7 @@ export async function deleteWithUndo(options: DeleteWithUndoOptions): Promise<vo
   try { await options.remove(); }
   catch (error) { options.onError(error); return; }
   options.toast(options.message, {
-    action: { label: options.undoLabel, onClick: () => void options.restore().catch(options.onError) },
+    action: { label: options.undoLabel, onPress: () => void options.restore().catch(options.onError) },
     duration: options.duration ?? 6000,
   });
 }

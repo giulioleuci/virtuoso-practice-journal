@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { covers } from "@/domain/logic/plan";
 import { Link } from "@/ui/router";
 import type { NoteVal } from "@/domain/entities/common";
@@ -9,7 +10,8 @@ import { MarkResult } from "./MarkResult";
 import { BpmTimelineChart } from "@/components/library/BpmTimelineChart";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { Div, Section, Span, Ul, Li, P } from "@/ui/html";
+import { Rows, Text } from "@/ui/elements";
+import { alpha, colors, fonts, radius, sizes } from "@/ui/theme";
 
 /**
  * Chronological history of every session that rated one section of a library item
@@ -23,37 +25,42 @@ export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: 
     [all, segmentId],
   );
 
-  if (all === undefined) return <Div className="paper-skeleton h-40 w-full" />;
+  if (all === undefined) return <View style={styles.panel} />;
 
   return (
-    <Div className="space-y-8">
-      {sessions.some((s) => s.marks.some((m) => covers(m, segmentId) && m.bpm)) && (
-        <Section>
+    <View style={styles.stack}>
+      {sessions.some((s) => s.marks.some((m) => covers(m, segmentId) && m.bpm)) && (<View>
           <SectionHeader title={t("segment.tempo")} />
           <BpmTimelineChart sessions={sessions} segmentId={segmentId} targetBpm={targetBpm} targetNoteVal={targetNoteVal} />
-        </Section>
-      )}
+        </View>)}
 
-      <Section>
-        <SectionHeader title={t("segment.ratings")} action={<Span className="text-xs tabular-nums text-muted-foreground">{t("segment.observations", { count: sessions.length })}</Span>} />
-        {sessions.length === 0 ? (
-          <EmptyState title={t("segment.emptyTitle")} hint={t("segment.emptyHint")} />
-        ) : (
-          <Ul className="divide-y divide-border border-t border-border">
+      <View>
+        <SectionHeader title={t("segment.ratings")} action={<Text style={styles.numericXsMuted}>{t("segment.observations", { count: sessions.length })}</Text>} />
+        {sessions.length === 0 ? (<EmptyState title={t("segment.emptyTitle")} hint={t("segment.emptyHint")} />) : (<Rows style={styles.ruled} role="list">
             {sessions.map((s) => {
               const m = s.marks.find((mark) => covers(mark, segmentId))!;
               const historical = s.snapshot?.segments?.find(segment => segment.id === String(segmentId));
               return (
-                <Li key={s.id} className="py-3.5">
-                  <MarkResult mark={m} lead={<Link to={`/sessions/${s.id}`} className="tap-44 flex-1 text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(s.date, lang, "weekdayShort")}</Link>}>
-                    {historical?.barStart !== undefined && <P className="text-xs text-muted-foreground">{historical.label} · {t("segments.bars", { start: historical.barStart, end: historical.barEnd! })}</P>}
+                <View key={s.id} style={styles.padded} role="listitem">
+                  <MarkResult mark={m} lead={<Link to={`/sessions/${s.id}`} style={styles.grow} hitSlop={8} textStyle={styles.numericSmallMedium}>{formatDate(s.date, lang, "weekdayShort")}</Link>}>
+                    {historical?.barStart !== undefined && <Text style={styles.xsMuted}>{historical.label} · {t("segments.bars", { start: historical.barStart, end: historical.barEnd! })}</Text>}
                   </MarkResult>
-                </Li>
+                </View>
               );
             })}
-          </Ul>
-        )}
-      </Section>
-    </Div>
+          </Rows>)}
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
+  stack: { gap: 32 },
+  numericXsMuted: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], color: colors.mutedForeground, ...sizes.xs },
+  ruled: { borderTopWidth: 1, borderColor: colors.border },
+  padded: { paddingVertical: 14 },
+  grow: { flex: 1 },
+  numericSmallMedium: { fontWeight: "500", fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.sm },
+  xsMuted: { color: colors.mutedForeground, ...sizes.xs },
+});

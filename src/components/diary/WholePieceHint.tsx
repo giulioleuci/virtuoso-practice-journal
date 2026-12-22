@@ -1,3 +1,4 @@
+import { type StyleProp, type ViewStyle, StyleSheet, View } from "react-native";
 import { toast } from "@/ui/toast";
 import type { Task } from "@/domain/entities/task";
 import type { LibraryItem } from "@/domain/entities/library";
@@ -12,22 +13,22 @@ import { useBusyAction } from "@/hooks/useBusyAction";
 import { MethodsHint } from "./MethodsHint";
 import { StateNotice } from "@/components/shared/StateNotice";
 import { Button } from "@/components/ui/button";
-import { P, Div } from "@/ui/html";
+import { Text } from "@/ui/elements";
 
-type HintProps = { task: Task; item: LibraryItem; onApplied?: (plan: Task["plan"]) => void; className?: string };
+type HintProps = { task: Task; item: LibraryItem; onApplied?: (plan: Task["plan"]) => void; style?: StyleProp<ViewStyle> };
 
 /** Both offers for a task on a piece, read live so they follow the plan they change; shown wherever the task is studied or planned. */
-export function PieceHints({ taskId, onApplied, onMethods, className = "mb-5" }: { taskId?: number; onApplied?: HintProps["onApplied"]; onMethods?: (hints: MethodHint[]) => void; className?: string }) {
+export function PieceHints({ taskId, onApplied, onMethods, style = styles.hints }: { taskId?: number; onApplied?: HintProps["onApplied"]; onMethods?: (hints: MethodHint[]) => void; style?: StyleProp<ViewStyle> }) {
   const task = usePresentationRead("tasks.one", [taskId]);
   const item = usePresentationRead("library.item", [task?.itemId]);
   const methodHints = usePresentationRead("tasks.methodHints", [task?.date]);
   if (!task || !item || item.kind === "theory") return null;
-  return <><MethodsHint task={task} hints={methodHints?.[task.id!]} onApplied={onMethods} className={className} /><WholePieceHint task={task} item={item} onApplied={onApplied} className={className} /><MergeHint task={task} item={item} onApplied={onApplied} className={className} /></>;
+  return <><MethodsHint task={task} hints={methodHints?.[task.id!]} onApplied={onMethods} style={style} /><WholePieceHint task={task} item={item} onApplied={onApplied} style={style} /><MergeHint task={task} item={item} onApplied={onApplied} style={style} /></>;
 }
 
 /** Once every section of the piece holds its target tempo at the confidence threshold, offers to practice the whole piece
  *  from this task on; ignoring it is remembered on the piece. */
-function WholePieceHint({ task, item, onApplied, className }: HintProps) {
+function WholePieceHint({ task, item, onApplied, style }: HintProps) {
   const { t } = useI18n();
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);
@@ -35,16 +36,16 @@ function WholePieceHint({ task, item, onApplied, className }: HintProps) {
   const minConfidence = task.plan.find(entry => entry.progression)?.progression?.minConfidence ?? 4;
   if (task.done || item.wholeHintDismissed || !planSegmentIds(task.plan).length || !sections || !latest || !wholePieceReady(sections, item, latest, minConfidence)) return null;
   return (
-    <StateNotice tone="success" className={className}>
-      <P>{t("wholeHint.text", { stars: minConfidence })}</P>
-      <Div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void run(async () => {
+    <StateNotice tone="success" style={style}>
+      <Text style={styles.box}>{t("wholeHint.text", { stars: minConfidence })}</Text>
+      <View style={styles.rowWrap}>
+        <Button size="sm" disabled={busy} onPress={() => void run(async () => {
           const plan = await tasksService.studyWhole(task.id!);
           if (plan) onApplied?.(plan);
           toast.success(t("wholeHint.applied"));
         })}>{t("wholeHint.apply")}</Button>
-        <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => void run(() => libraryService.dismissWholeHint(item.id!))}>{t("wholeHint.ignore")}</Button>
-      </Div>
+        <Button size="sm" variant="ghost" disabled={busy} onPress={() => void run(() => libraryService.dismissWholeHint(item.id!))}>{t("wholeHint.ignore")}</Button>
+      </View>
     </StateNotice>
   );
 }
@@ -52,7 +53,7 @@ function WholePieceHint({ task, item, onApplied, className }: HintProps) {
 /** Once two or more subtasks next to each other in the score all hold their target at the confidence threshold, offers to practice the
  *  longest such run as one from this task on (a routine: in its pool, from the next day on); turning an offer down is remembered on the
  *  piece. Gives way to the whole-piece offer. */
-function MergeHint({ task, item, onApplied, className }: HintProps) {
+function MergeHint({ task, item, onApplied, style }: HintProps) {
   const { t, lang } = useI18n();
   const sections = usePresentationRead("library.segments", [item.id]);
   const latest = usePresentationRead("sessions.lastMarks", [undefined, item.id, sections?.map(s => s.id), "9999-12-31"]);
@@ -69,11 +70,11 @@ function MergeHint({ task, item, onApplied, className }: HintProps) {
   const labels = run.map(entry => entryLabel(entry, sections) ?? "");
   const names = { names: new Intl.ListFormat(lang, { type: "conjunction" }).format(labels) };
   return (
-    <StateNotice tone="success" className={className}>
-      <P className="font-medium">{labels.join(" + ")}</P>
-      <P className="mt-1">{t("mergeHint.text", { stars: minConfidence })}</P>
-      <Div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void act(async () => {
+    <StateNotice tone="success" style={style}>
+      <Text style={styles.medium}>{labels.join(" + ")}</Text>
+      <Text style={styles.box2}>{t("mergeHint.text", { stars: minConfidence })}</Text>
+      <View style={styles.rowWrap}>
+        <Button size="sm" disabled={busy} onPress={() => void act(async () => {
           if (routine) {
             const pool = (e: Task["plan"][number]) => ({ type: "segment" as const, id: e.segmentId!, with: e.with, ...(e.methods?.length && { methods: e.methods }) });
             const from = dayKey(addDays(parseDayKey([today(), task.date].sort()[1]), 1));
@@ -85,8 +86,16 @@ function MergeHint({ task, item, onApplied, className }: HintProps) {
           if (plan) onApplied?.(plan);
           toast.success(t("mergeHint.applied", names));
         })}>{t("mergeHint.apply")}</Button>
-        <Button type="button" size="sm" variant="ghost" className="min-h-11" disabled={busy} onClick={() => void act(() => libraryService.dismissMergeHint(item.id!, mergeKey(run)))}>{t("wholeHint.ignore")}</Button>
-      </Div>
+        <Button size="sm" variant="ghost" disabled={busy} onPress={() => void act(() => libraryService.dismissMergeHint(item.id!, mergeKey(run)))}>{t("wholeHint.ignore")}</Button>
+      </View>
     </StateNotice>
   );
 }
+
+const styles = StyleSheet.create({
+  hints: { marginBottom: 20 },
+  box: { flexShrink: 1 },
+  rowWrap: { marginTop: 8, flexWrap: "wrap", flexDirection: "row", gap: 8, flexShrink: 1 },
+  medium: { fontWeight: "500", flexShrink: 1 },
+  box2: { marginTop: 4, flexShrink: 1 },
+});

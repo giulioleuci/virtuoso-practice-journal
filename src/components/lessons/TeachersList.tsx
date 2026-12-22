@@ -1,3 +1,4 @@
+import { StyleSheet, View } from "react-native";
 import { useTeacherSchedule } from "./useTeacherSchedule";
 import { useNavigate } from "@/ui/router";
 import { CalendarClock, NotebookPen, Pencil, Trash2 } from "@/ui/icons";
@@ -10,11 +11,10 @@ import { useLessonRemoval } from "./useLessonRemoval";
 import { Pager } from "@/components/shared/Pager";
 import { LessonExtraActions } from "./LessonExtraActions";
 import { SubjectDot } from "@/components/shared/SubjectDot";
-import { iconBtn } from "./iconBtn";
-import { Ul, Li, Div, Button } from "@/ui/html";
+import { Press, Rows, Text } from "@/ui/elements";
+import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 const PAGE_SIZE = 5;
-const linkBtn = "inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4";
 
 /** Who teaches what, and when. */
 export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r: LessonRecurrence) => void }) {
@@ -28,37 +28,55 @@ export function TeachersList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (r:
 
   return (
     <>
-      <Ul className="divide-y divide-border border-y border-border">
+      <Rows style={styles.ruled} role="list">
         {pager.pageItems.map((r) => {
           const subject = subjectMap.get(r.subjectId);
           return (
-            <Li key={r.id} className="py-4">
-              <Div className="flex items-start gap-2">
-                <Div className="min-w-0 flex-1 wrap-anywhere">
-                  <Div className="wrap-break-word font-serif text-2xl font-semibold leading-tight">{r.teacher}</Div>
-                  <Div className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground"><SubjectDot subject={subject} />{subject?.name ?? "—"}</Div>
-                </Div>
-                <Button onClick={() => onEdit(r)} aria-label={`${t("common.edit")} ${r.teacher}`} className={iconBtn}><Pencil className="h-[18px] w-[18px]" /></Button>
-                <Button onClick={() => r.id && requestRemoval(r.id)} aria-label={`${t("common.delete")} ${r.teacher}`} className={`${iconBtn} hover:text-destructive`}><Trash2 className="h-[18px] w-[18px]" /></Button>
-              </Div>
-              <Ul className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
+            <View key={r.id} style={styles.padded} role="listitem">
+              <View style={styles.row}>
+                <View style={styles.grow}>
+                  <Text style={styles.serifDisplaySemibold}>{r.teacher}</Text>
+                  <View style={styles.row2}><SubjectDot subject={subject} /><Text style={styles.smallMuted}>{subject?.name ?? "—"}</Text></View>
+                </View>
+                <Press onPress={() => onEdit(r)} aria-label={`${t("common.edit")} ${r.teacher}`} style={styles.row3} textStyle={styles.muted}><Pencil size={18} /></Press>
+                <Press onPress={() => r.id && requestRemoval(r.id)} aria-label={`${t("common.delete")} ${r.teacher}`} style={styles.row3} textStyle={styles.muted}><Trash2 size={18} /></Press>
+              </View>
+              <View style={styles.stack} role="list">
                 {(r.schedules ?? []).map((slot, i) => (
-                  <Li key={i} className="flex items-center gap-1.5 tabular-nums">
-                    <CalendarClock className="h-3.5 w-3.5" />
-                    {t(`weekday.${slot.dayOfWeek}`)} · {slot.startTime}–{slot.endTime} · {t(`teacher.freq.${slot.frequency}`)}
-                  </Li>
+                  <View key={i} style={styles.row4} role="listitem">
+                    <CalendarClock size={14} color={colors.mutedForeground} />
+                    <Text style={styles.numericXsMuted}>{t(`weekday.${slot.dayOfWeek}`)} · {slot.startTime}–{slot.endTime} · {t(`teacher.freq.${slot.frequency}`)}</Text>
+                  </View>
                 ))}
-              </Ul>
-              <Div className="mt-2">
-                <Button onClick={() => navigate(liveLessonPath({ recurrenceId: r.id, date: today() }))} className={linkBtn}><NotebookPen className="h-4 w-4" />{t("lessons.log")}</Button>
-              </Div>
+              </View>
+              <View style={styles.spaced}>
+                <Press onPress={() => navigate(liveLessonPath({ recurrenceId: r.id, date: today() }))} style={styles.row5} textStyle={styles.smallMediumPrimary}><NotebookPen />{t("lessons.log")}</Press>
+              </View>
               <LessonExtraActions subjectId={r.subjectId} />
-            </Li>
+            </View>
           );
         })}
-      </Ul>
+      </Rows>
       <Pager page={pager.page} totalPages={pager.totalPages} onChange={pager.setPage} />
       {confirmation}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  ruled: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  padded: { paddingVertical: 16 },
+  row: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
+  grow: { flex: 1 },
+  serifDisplaySemibold: { fontFamily: fonts.serif, fontWeight: "600", fontSize: 24, lineHeight: 30 },
+  row2: { marginTop: 2, alignItems: "center", flexDirection: "row", gap: 8 },
+  smallMuted: { color: colors.mutedForeground, ...sizes.sm, flexShrink: 1 },
+  row3: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, flexDirection: "row" },
+  muted: { color: colors.mutedForeground },
+  stack: { marginTop: 6, gap: 2 },
+  row4: { alignItems: "center", flexDirection: "row", gap: 6 },
+  numericXsMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
+  spaced: { marginTop: 8 },
+  row5: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, alignSelf: "flex-start" },
+  smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
+});
