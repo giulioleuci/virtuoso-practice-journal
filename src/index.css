@@ -90,6 +90,7 @@
     src: url('/fonts/MusicalRhythms.woff2') format('woff2');
     unicode-range: U+E000-E0FF;
     size-adjust: 150%; /* heads enlarged in the font itself (x1.25, stems shortened); 150% makes the cells read as large as the text */
+    /* The file's OS/2 sxHeight must be 331 (Atkinson's 496 / 1.5): without it the browser measures the 'x' glyph, a tall sextuplet, and html's font-size-adjust halves every rhythm outside buttons. */
     font-display: block;
   }
   @font-face {
