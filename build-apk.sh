@@ -2,12 +2,11 @@
 # build-apk.sh — Build a debug APK for Virtuoso on Linux
 #
 # Prerequisites (must be installed and on PATH before running):
-#   • Node.js 20.19+ (https://nodejs.org) — `cap sync` fetches Node 22 via npx (Capacitor CLI 8 needs it)
-#   • Java JDK 21 (https://adoptium.net) — Gradle 8.14 + Capacitor 8 do not run on newer JDKs;
-#     the script picks a JDK 21 automatically (JAVA_HOME, or /usr/lib/jvm/*21*)
+#   • Node.js 20.19+ (https://nodejs.org) — `cap sync` fetches Node 24 via npx (Capacitor CLI 9 needs it)
+#   • Java JDK 21 or newer, 25 recommended as in CI (https://adoptium.net) — JAVA_HOME, or javac on PATH
 #   • Android SDK with:
-#       - Android platform (API 34 recommended)
-#       - build-tools (34.x)
+#       - Android platform (API 36)
+#       - build-tools (36.x)
 #       - platform-tools (adb)
 #   • ANDROID_HOME or ANDROID_SDK_ROOT env var pointing to the SDK root
 #
@@ -39,19 +38,11 @@ NODE_VER=$(node -e "process.stdout.write(process.version.replace('v',''))")
 NODE_MAJOR=$(echo "$NODE_VER" | cut -d. -f1)
 [[ "$NODE_MAJOR" -ge 20 ]] || die "Node.js 20.19+ required (found v$NODE_VER)"
 
-# Gradle 8.14 + Capacitor 8 need JDK 21; a newer default java (e.g. 25) fails the build.
-java_major() { "$1" -version 2>&1 | awk -F'"' 'NR==1{print $2}' | cut -d. -f1; }
-JAVA_BIN=""
-for home in "${JAVA_HOME:-}" /usr/lib/jvm/java-21-openjdk-amd64 /usr/lib/jvm/java-21-openjdk /usr/lib/jvm/temurin-21-jdk-amd64; do
-  [[ -n "$home" && -x "$home/bin/java" && "$(java_major "$home/bin/java")" == "21" ]] && JAVA_BIN="$home/bin/java" && break
-done
-if [[ -z "$JAVA_BIN" ]] && command -v java >/dev/null 2>&1 && [[ "$(java_major java)" == "21" ]]; then
-  JAVA_BIN="$(command -v java)"
-fi
-[[ -n "$JAVA_BIN" ]] || die "JDK 21 not found. Install it (sudo apt install openjdk-21-jdk) or set JAVA_HOME to a JDK 21."
-export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
-export PATH="$JAVA_HOME/bin:$PATH"
-JAVA_VER=21
+# Capacitor 9 compiles for Java 21. Ask javac, not java: a JRE alone cannot build.
+JAVAC="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
+JAVA_VER=$("$JAVAC" -version 2>&1 | sed -nE 's/^javac ([0-9]+).*/\1/p') || true
+[[ "${JAVA_VER:-0}" -ge 21 ]] || die "JDK 21+ not found (javac: ${JAVA_VER:-none}). Install it (sudo apt install openjdk-25-jdk) or set JAVA_HOME."
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v "$JAVAC")")")")"
 
 # Resolve Android SDK
 ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -107,7 +98,7 @@ npm run build
 ok "Web build complete (dist/)"
 
 # ── 5. Sync web assets into Android project ──────────────────────────────────
-info "Syncing web assets into Android project (using Node 22 via npx)…"
+info "Syncing web assets into Android project (using Node 24 via npx)…"
 npx -p node@24 cap sync android
 ok "Capacitor sync complete"
 
