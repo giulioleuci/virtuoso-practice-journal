@@ -104,8 +104,8 @@ export default function AppShell({ profile }: { profile: Profile }) {
         {t("nav.skipToContent")}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[195px] flex-col border-r border-border bg-background px-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.75rem+env(safe-area-inset-top))] min-[700px]:flex min-[1151px]:w-[208px] min-[1151px]:px-5 min-[1600px]:w-[250px]">
-        <Link to="/" className="mb-9 ml-2.5 flex items-center gap-2.5 font-serif text-[1.75rem] font-semibold tracking-tight min-[1151px]:text-[2rem]">
+      <aside aria-label="Virtuoso" className="fixed inset-y-0 left-0 z-30 hidden w-[195px] flex-col border-r border-border bg-background px-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.75rem+env(safe-area-inset-top))] min-[700px]:flex min-[1151px]:w-[208px] min-[1151px]:px-5 min-[1600px]:w-[250px]">
+        <Link to="/" className="mb-9 ml-2.5 flex min-h-11 items-center gap-2.5 font-serif text-[1.75rem] font-semibold tracking-tight min-[1151px]:text-[2rem]">
           <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="h-8 w-8 rounded-lg" />
           Virtuoso
         </Link>
@@ -170,7 +170,8 @@ export default function AppShell({ profile }: { profile: Profile }) {
         ref={main}
         id="main-content"
         tabIndex={-1}
-        className={cn("px-3.5 pt-[calc(1rem+env(safe-area-inset-top))] min-[700px]:px-7 min-[700px]:pt-[calc(1.75rem+env(safe-area-inset-top))] min-[1151px]:px-9 min-[700px]:pb-[calc(4rem+env(safe-area-inset-bottom))]", backToLesson ? "pb-[calc(9.75rem+env(safe-area-inset-bottom))]" : "pb-[calc(7rem+env(safe-area-inset-bottom))]", SIDEBAR_W)}
+        // Focused by script on route arrival, never by the user: no outline around the whole page.
+        className={cn("outline-none px-3.5 pt-[calc(1rem+env(safe-area-inset-top))] min-[700px]:px-7 min-[700px]:pt-[calc(1.75rem+env(safe-area-inset-top))] min-[1151px]:px-9 min-[700px]:pb-[calc(4rem+env(safe-area-inset-bottom))]", backToLesson ? "pb-[calc(9.75rem+env(safe-area-inset-bottom))]" : "pb-[calc(7rem+env(safe-area-inset-bottom))]", SIDEBAR_W)}
       >
         {/* ponytail: pages not yet ported to the new design stay in a 3xl column */}
         <div key={pageKey} className={cn("mx-auto w-full animate-page-in motion-reduce:animate-none", WIDE_PAGES.includes(pageKey) ? "max-w-[1200px]" : "max-w-3xl")}>
@@ -215,7 +216,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
                 <span>{t("nav.more")}</span>
               </button>
             </PopoverTrigger>
-            <PopoverContent align="end" side="top" className="w-52 p-1">
+            <PopoverContent align="end" side="top" aria-label={t("nav.more")} className="w-52 p-1">
               {moreItems.map(({ to, label, icon: Icon, also }) => (
                 <Link
                   key={to}

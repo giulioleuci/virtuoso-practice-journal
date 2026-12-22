@@ -139,6 +139,7 @@ export default function BulkAddTasksPage() {
               type="button"
               size="sm"
               variant="outline"
+              className="h-auto min-h-11 max-w-full whitespace-normal text-left"
               title={t("bulk.collectionHint")}
               onClick={() => setMany(items.filter((i) => collectionIdsByItem.get(i.id!)?.includes(c.id!)).map((i) => i.id!), true)}
             >

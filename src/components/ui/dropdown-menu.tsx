@@ -22,7 +22,7 @@ const DropdownMenuContent = React.forwardRef<
         className,
       )}
       {...props}
-    ><ScrollList className="max-h-[min(var(--menu-max,16rem),calc(var(--radix-dropdown-menu-content-available-height,100dvh)-3rem))]">{children}</ScrollList></DropdownMenuPrimitive.Content>
+    ><ScrollList focusable={false} className="max-h-[min(var(--menu-max,16rem),calc(var(--radix-dropdown-menu-content-available-height,100dvh)-3rem))]">{children}</ScrollList></DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
 ));
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;

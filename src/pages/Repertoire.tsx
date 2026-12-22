@@ -114,12 +114,12 @@ export default function Repertoire() {
                 <li key={item.id} className="space-y-2.5 py-4">
                   <div className="flex items-start gap-2">
                     <div className="flex-1 min-w-0 wrap-anywhere">
-                      <h3 className="font-serif text-xl leading-tight wrap-break-word">{item.title}</h3>
+                      <h2 className="font-serif text-xl leading-tight wrap-break-word">{item.title}</h2>
                       {item.composer && <p className="text-sm text-muted-foreground italic">{item.composer}</p>}
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className="h-11 w-11 shrink-0 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent" aria-label={`${t("common.more")}: ${item.title}`}>
+                        <button className="h-11 w-11 shrink-0 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label={`${t("common.more")}: ${item.title}`}>
                           <MoreVertical className="h-[18px] w-[18px]" />
                         </button>
                       </DropdownMenuTrigger>
@@ -160,11 +160,11 @@ export default function Repertoire() {
               return (
                 <li key={event.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
                   <div className="min-w-[calc(100%-6rem)] flex-1 min-[700px]:min-w-0 wrap-anywhere">
-                    <h3 className="wrap-break-word font-serif text-xl font-semibold leading-tight">
+                    <h2 className="wrap-break-word font-serif text-xl font-semibold leading-tight">
                       <Link to={`/library/events/${event.id}`} className="hover:underline underline-offset-4">{event.name}</Link>
-                    </h3>
+                    </h2>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {t(`performances.kind.${event.kind}`)} · {formatDate(event.date, lang, "medium")}{event.venue ? ` · ${event.venue}` : ""} · {pieces.length} {t("performances.programme").toLowerCase()}
+                      {t(`performances.kind.${event.kind}`)} · {formatDate(event.date, lang, "medium")}{event.venue ? ` · ${event.venue}` : ""} · {t("performances.pieces", { count: pieces.length })}
                     </p>
                     <div className="mt-2 flex items-center gap-3 text-xs">
                       <span className="tabular-nums text-muted-foreground">
@@ -176,7 +176,7 @@ export default function Repertoire() {
                   <Button asChild size="sm" variant="outline" className="min-h-11"><Link to={`/library/events/${event.id}`}>{t("event.preparation")}</Link></Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/40" aria-label={`${t("common.more")}: ${event.name}`}>
+                      <button className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40" aria-label={`${t("common.more")}: ${event.name}`}>
                         <MoreVertical className="h-[18px] w-[18px]" />
                       </button>
                     </DropdownMenuTrigger>

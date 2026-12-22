@@ -263,6 +263,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`rounded-f
 ### Switches, selects and menus
 - Switches retain a quiet 24px track inside a 44px square hit area.
 - Select options and touch menu items are at least 44px tall; long lists scroll within available space.
+- Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area: `tap-44` stretches it without moving neighbours.
 - Named controls expose pressed, checked or expanded state where applicable.
 
 ### Cards / Containers
@@ -286,7 +287,10 @@ One filled terracotta button per screen region: Today's Log session, a form's sa
 Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 10px radius, raised shadow. App-wide pattern for forms.
 
 ### Sheets and dialogs
-Use the existing responsive sheet for editors: bottom drawer on phones (92dvh maximum), dialog on larger screens (85dvh maximum). Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Pending writes prevent dismissal.
+Use the existing responsive sheet for editors: bottom drawer on phones (92dvh maximum), dialog on larger screens (85dvh maximum). Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Pending writes prevent dismissal. Every overlay has 10px corners (`rounded-lg`), a warm-ink scrim (`bg-foreground/60`) and a 44px close button; dialogs fade and scale in place, and under reduced motion every overlay only fades.
+
+### Tabs
+Underline tabs share the width on phones and wrap between words; when large text no longer fits, the row scrolls sideways and the page never does. The rule under them is an inset shadow, so the 2px active edge sits on it.
 
 ### Charts and print
 Charts have a readable date/value table behind a 44px disclosure; tables mount only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.

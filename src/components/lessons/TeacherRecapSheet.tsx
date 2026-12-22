@@ -114,8 +114,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
-      <SheetContent side="bottom" style={{ paddingBottom: keyboardInset ? keyboardInset + 24 : undefined }} className="h-[92vh] overflow-y-auto rounded-t-3xl px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <SheetHeader className="px-0">
+      <SheetContent side="bottom" style={{ paddingBottom: keyboardInset ? keyboardInset + 24 : undefined }} className="h-[92vh] overflow-y-auto rounded-t-lg px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <SheetHeader className="px-0 text-left">
           <SheetTitle className="font-serif text-2xl">{t("recap.title")}</SheetTitle>
           <SheetDescription className="text-xs">{t("recap.subtitle")}</SheetDescription>
         </SheetHeader>
@@ -123,7 +123,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
         {/* Full-width segmented tabs */}
         {saveError && <p role="alert" className="mt-4 text-sm text-destructive">{saveError}</p>}
         <Tabs value={tab} onValueChange={value => setTab(value as Tab)}>
-        <TabsList aria-label={t("recap.title")} className="mt-4 grid h-auto grid-cols-2 gap-1 p-1 rounded-xl bg-muted/60">
+        <TabsList aria-label={t("recap.title")} className="mt-4 grid h-auto grid-cols-2 gap-1 p-1 bg-muted/60">
           {(["open", "answered"] as Tab[]).map((tk) => (
             <TabsTrigger
               key={tk}

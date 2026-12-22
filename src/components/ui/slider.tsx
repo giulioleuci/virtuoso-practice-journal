@@ -16,7 +16,7 @@ const Slider = React.forwardRef<
       <SliderPrimitive.Range className="absolute h-full bg-primary" />
     </SliderPrimitive.Track>
     {/* The name belongs on the thumb (role=slider); the pseudo-element widens its touch target to 44px. */}
-    <SliderPrimitive.Thumb aria-label={label} aria-valuetext={valueText} className="relative block h-5 w-5 rounded-full before:absolute before:-inset-3 before:content-[''] border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" />
+    <SliderPrimitive.Thumb aria-label={label} aria-valuetext={valueText} className="relative block h-5 w-5 rounded-full before:absolute before:-inset-3.5 before:content-[''] border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" />
   </SliderPrimitive.Root>
 ));
 Slider.displayName = SliderPrimitive.Root.displayName;

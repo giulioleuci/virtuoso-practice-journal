@@ -96,7 +96,7 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="h-[88vh] rounded-t-3xl bg-background p-0 flex flex-col">
+      <SheetContent side="bottom" className="h-[88vh] rounded-t-lg bg-background p-0 flex flex-col">
         <SheetHeader className="px-6 pt-6 pb-2 text-left">
           <SheetTitle className="font-serif text-3xl">
             {isEdit ? t("collections.editCollection") : t(`collections.newByKind.${effectiveKind}`)}

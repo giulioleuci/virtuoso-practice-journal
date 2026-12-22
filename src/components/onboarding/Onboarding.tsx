@@ -104,7 +104,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                   aria-pressed={lang === l.code}
                   onClick={() => setLang(l.code as Lang)}
                   className={cn(
-                    "paper-card px-4 py-4 text-left transition-all",
+                    "paper-card px-4 py-4 text-left transition-colors",
                     lang === l.code ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
                   )}
                 >
@@ -232,7 +232,7 @@ function SubjectGroup({
               aria-pressed={active}
               onClick={() => onToggle(p)}
               className={cn(
-                "paper-card px-3 py-2.5 flex items-center gap-2 text-left transition-all min-w-0",
+                "paper-card px-3 py-2.5 flex items-center gap-2 text-left transition-colors min-w-0",
                 active ? "ring-2 ring-primary" : "hover:-translate-y-0.5"
               )}
             >

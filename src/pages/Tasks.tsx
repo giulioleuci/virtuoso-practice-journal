@@ -207,7 +207,7 @@ export default function Tasks() {
             {routines.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-3 min-[700px]:py-4">
                 <div className="min-w-0 flex-1">
-                  <h3 className="wrap-break-word text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</h3>
+                  <h2 className="wrap-break-word text-base font-medium leading-snug">{r.name ?? subjectName(r.subjectId)}</h2>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
                     <SubjectDot subject={subjectOf(r.subjectId)} />
                     <span>{r.groups.length} {t("studyRoutine.groupsLabel", { count: r.groups.length })}</span>

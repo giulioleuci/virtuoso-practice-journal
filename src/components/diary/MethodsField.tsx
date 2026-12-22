@@ -47,13 +47,13 @@ export function MethodChips({ options = [], methods = [], assisted, compact = fa
     </details>
   );
   return (
-    <div role="group" aria-label={t("methods.title")} className="flex items-center gap-1.5 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
+    <div role="group" aria-label={t("methods.title")} className="-my-1.5 flex items-center gap-1.5 overflow-x-auto py-1.5 scrollbar-none [&::-webkit-scrollbar]:hidden">
       <p className="shrink-0 text-xs font-medium">{t("methods.title")}</p>
       {shown.map((name) => {
         const on = methods.includes(name);
         return (
           <button key={name} type="button" aria-pressed={on} onClick={() => toggle(name)}
-            className={cn("inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors",
+            className={cn("tap-44 inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors",
               on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/40")}>
             {on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}<span>{name}</span>
           </button>
@@ -62,7 +62,7 @@ export function MethodChips({ options = [], methods = [], assisted, compact = fa
       {!!more.length && (
         <Popover modal>
           <PopoverTrigger asChild>
-            <button type="button" className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-border px-3 text-xs font-medium text-muted-foreground hover:bg-secondary/40">
+            <button type="button" className="tap-44 inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-border px-3 text-xs font-medium text-muted-foreground hover:bg-secondary/40">
               <Plus className="h-3.5 w-3.5" aria-hidden />{t("methods.add")}
             </button>
           </PopoverTrigger>
@@ -102,7 +102,7 @@ export function AssistedChoice({ methods = [], assisted, showError = false, comp
         <div className="flex min-w-0 flex-1 gap-2">
           {([[false, "methods.without"], [true, "methods.with"]] as const).map(([value, label]) => (
             <button key={label} type="button" aria-pressed={assisted === value} onClick={() => onChange({ methods, assisted: value })}
-              className={cn("inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full border px-2 font-medium transition-colors", compact ? "h-8 text-xs" : "min-h-12 gap-1.5 px-3 text-sm min-[700px]:min-h-11",
+              className={cn("tap-44 inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full border px-2 font-medium transition-colors", compact ? "h-8 text-xs" : "min-h-12 gap-1.5 px-3 text-sm min-[700px]:min-h-11",
                 assisted === value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-secondary/40")}>
               {assisted === value && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}<span className="min-w-0 truncate">{t(label)}</span>
             </button>

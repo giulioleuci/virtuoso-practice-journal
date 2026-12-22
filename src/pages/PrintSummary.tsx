@@ -172,7 +172,7 @@ export default function PrintSummary() {
         <Tabs value={preset} onValueChange={(value) => setPreset(value as Preset)}>
           <TabsList aria-label={t("print.period")} className={underlineTabList}>
             {(["week", "fortnight", "month", "custom"] as Preset[]).map((key) => (
-              <TabsTrigger key={key} value={key} className={underlineTab}>{t(`print.range.${key}`)}</TabsTrigger>
+              <TabsTrigger key={key} value={key} aria-controls={undefined} className={underlineTab}>{t(`print.range.${key}`)}</TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
@@ -293,5 +293,5 @@ function BpmDelta({ value }: { value?: number }) {
   const { t } = useI18n();
   if (value === undefined) return null;
   const text = value > 0 ? `+${value}` : `${value}`;
-  return <span className="block text-[0.7rem] text-foreground/70" title={t("print.bpmDeltaHint")}>{t("print.bpmDelta", { value: text })}</span>;
+  return <span className="block text-[0.6875rem] text-foreground/70" title={t("print.bpmDeltaHint")}>{t("print.bpmDelta", { value: text })}</span>;
 }

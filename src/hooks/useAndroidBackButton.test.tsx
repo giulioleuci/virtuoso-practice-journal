@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { I18nProvider } from "@/lib/I18nProvider";
 import { useAndroidBackButton } from "./useAndroidBackButton";
 
 const app = vi.hoisted(() => ({
@@ -17,7 +18,7 @@ it("dismisses a dialog, then backs up a local step before navigating history", a
     useAndroidBackButton("Back again to exit", step);
     return <Dialog><DialogTrigger>Open</DialogTrigger><DialogContent aria-describedby={undefined}><DialogTitle>Practice</DialogTitle></DialogContent></Dialog>;
   }
-  render(<Screen />);
+  render(<I18nProvider><Screen /></I18nProvider>);
   await waitFor(() => expect(app.addListener).toHaveBeenCalledTimes(1));
   const back = () => act(() => app.addListener.mock.calls[0][1]({ canGoBack: true }));
   fireEvent.click(screen.getByText("Open"));

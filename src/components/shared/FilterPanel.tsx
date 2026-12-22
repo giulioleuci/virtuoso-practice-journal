@@ -37,7 +37,7 @@ export function FilterPanel({ children, sorting, lead, search, filters = [], onR
     <div ref={toolbar} className={`min-w-0 space-y-2 ${lead ? "mb-2" : search ? "my-4" : "my-2"}`} data-pdf-ignore="true">
       <div className={`flex items-center gap-1.5 ${search || lead ? "" : "justify-end"}`}>
         {search && <SearchField {...search} />}
-        {lead && <div className="flex min-w-0 flex-1 items-center gap-x-3 text-[0.8125rem] text-muted-foreground">{lead}</div>}
+        {lead && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 text-[0.8125rem] text-muted-foreground">{lead}</div>}
         {[
           { key: "filters" as const, label: t("common.filters"), content: children, Icon: SlidersHorizontal },
           { key: "sort" as const, label: t("link.sortBy"), content: sorting, Icon: ArrowUpDown },

@@ -21,7 +21,7 @@ export function WhenFields({ when, custom, repeat, onWhen, onCustom, onRepeat }:
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <legend className="sr-only">{t("quick.when")}</legend>
         {(["today", "tomorrow", "custom"] as const).map((w) => (
-          <label key={w} className="inline-flex min-h-9 items-center gap-2 text-[0.8125rem]">
+          <label key={w} className="inline-flex min-h-11 items-center gap-2 text-[0.8125rem]">
             <input type="radio" name="when" checked={when === w} onChange={() => onWhen(w)} className="accent-[hsl(var(--primary))]" />
             {t(w === "today" ? "common.today" : w === "tomorrow" ? "quick.tomorrow" : "quick.pickDate")}
           </label>

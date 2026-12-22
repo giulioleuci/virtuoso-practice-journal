@@ -48,18 +48,18 @@ function LineChart({ points, target, color }: { points: ChartPoint[]; target: nu
 function BarChart({ data }: { data: { label: string; count: number; color: string }[] }) {
   const max = Math.max(1, ...data.map((d) => d.count));
   return (
-    <div className="flex items-end gap-2 h-14" aria-hidden="true">
+    <div className="flex items-end gap-1 h-14 min-[700px]:gap-2" aria-hidden="true">
       {data.map((d, i) => (
-        <div key={i} className="flex flex-col items-center gap-1 flex-1">
+        <div key={i} className="flex min-w-0 flex-col items-center gap-1 flex-1">
           <div
-            className="w-full rounded-t-sm transition-all"
+            className="w-full rounded-t-sm"
             style={{
               height: `${Math.max(2, (d.count / max) * 48)}px`,
               backgroundColor: d.color,
               opacity: d.count === 0 ? 0.2 : 1,
             }}
           />
-          <span className="text-xs text-muted-foreground">{d.label}</span>
+          <span className="text-xs text-muted-foreground max-[699px]:text-[0.625rem]">{d.label}</span>
         </div>
       ))}
     </div>
@@ -104,12 +104,12 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
   }
 
   return (
-    <div className="grid gap-x-8 gap-y-6 min-[900px]:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-6 min-[900px]:grid-cols-2">
       {!isTheory && sessions?.some(s => s.marks.some(m => m.bpm !== undefined)) && (
         <section className={panel}>
           <div className="flex items-center gap-2">
             <TrendIcon className="h-4 w-4 text-primary" />
-            <h3 className="font-serif text-xl font-semibold">{t("analysis.bpmTrend")}</h3>
+            <h2 className="font-serif text-xl font-semibold">{t("analysis.bpmTrend")}</h2>
           </div>
           <BpmTimelineChart sessions={sessions ?? []} targetBpm={item.targetBpm} targetNoteVal={item.noteVal} />
         </section>
@@ -117,7 +117,7 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
 
       {confidencePoints.length > 0 && (
         <section className={panel}>
-          <h3 className="font-serif text-xl font-semibold">{t("analysis.confidenceTrend")}</h3>
+          <h2 className="font-serif text-xl font-semibold">{t("analysis.confidenceTrend")}</h2>
           <LineChart points={confidencePoints} target={5} color="hsl(var(--key-plum))" />
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{confidencePoints[0]?.label}</span>
@@ -129,7 +129,7 @@ export function ItemAnalysis({ itemId }: { itemId: number }) {
 
       {sessionsPerWeek.length > 1 && (
         <section className={panel}>
-          <h3 className="font-serif text-xl font-semibold">{t("analysis.sessionsPerWeek")}</h3>
+          <h2 className="font-serif text-xl font-semibold">{t("analysis.sessionsPerWeek")}</h2>
           <BarChart data={sessionsPerWeek.map((p) => ({ label: p.label.split(" ")[0] ?? "", count: p.y, color: "hsl(var(--key-sage))" }))} />
           <ChartData points={sessionsPerWeek} label={t("analysis.sessionsPerWeek")} />
         </section>

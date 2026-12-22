@@ -146,12 +146,13 @@ export default function History() {
       <PageHeader title={t("nav.progress")} actions={<SessionFAB />} />
       <ProgressTabs />
 
+      {/* These tabs regroup the list below and own no panel, so they must not point at one. */}
       <Tabs className="mb-4" value={groupBy} onValueChange={value => { setGroupBy(value as GroupKey); setPage(0); }}>
         <TabsList className="flex h-auto w-full flex-wrap">
-          <TabsTrigger value="day" className="min-h-11 flex-1">{t("history.groupDay")}</TabsTrigger>
-          <TabsTrigger value="task" className="min-h-11 flex-1">{t("history.groupTask")}</TabsTrigger>
-          <TabsTrigger value="item" className="min-h-11 flex-1">{t("history.groupItem")}</TabsTrigger>
-          <TabsTrigger value="segment" className="min-h-11 flex-1">{t("history.groupSegment")}</TabsTrigger>
+          <TabsTrigger value="day" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupDay")}</TabsTrigger>
+          <TabsTrigger value="task" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupTask")}</TabsTrigger>
+          <TabsTrigger value="item" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupItem")}</TabsTrigger>
+          <TabsTrigger value="segment" aria-controls={undefined} className="min-h-11 flex-1">{t("history.groupSegment")}</TabsTrigger>
         </TabsList>
       </Tabs>
       <FilterPanel filters={[
@@ -170,6 +171,8 @@ export default function History() {
       ) : pageGroups.length === 0 ? (
         <EmptyState icon={SearchX} title={t("history.noSessionsMatch")} />
       ) : (
+        <>
+        <h2 className="sr-only">{t("nav.history")}</h2>
         <Accordion type="multiple" className="border-b border-border">
           {pageGroups.map((g) => (
             // Keyed by the group itself, so paging or filtering never opens a different group.
@@ -236,6 +239,7 @@ export default function History() {
             </AccordionItem>
           ))}
         </Accordion>
+        </>
       )}
 
       <Pager page={page} totalPages={totalPages} onChange={setPage} />

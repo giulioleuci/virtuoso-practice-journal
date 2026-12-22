@@ -44,7 +44,7 @@ export function SegmentHistory({ itemId, segmentId, targetBpm, targetNoteVal }: 
               const historical = s.snapshot?.segments?.find(segment => segment.id === String(segmentId));
               return (
                 <li key={s.id} className="py-3.5">
-                  <MarkResult mark={m} lead={<Link to={`/sessions/${s.id}`} className="flex-1 text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(s.date, lang, "weekdayShort")}</Link>}>
+                  <MarkResult mark={m} lead={<Link to={`/sessions/${s.id}`} className="tap-44 flex-1 text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(s.date, lang, "weekdayShort")}</Link>}>
                     {historical?.barStart !== undefined && <p className="text-xs text-muted-foreground">{historical.label} · {t("segments.bars", { start: historical.barStart, end: historical.barEnd! })}</p>}
                   </MarkResult>
                 </li>

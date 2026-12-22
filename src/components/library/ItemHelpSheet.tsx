@@ -210,9 +210,9 @@ export function ItemHelpSheet({ open, onOpenChange, itemId, itemTitle, segmentId
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="h-[85vh] max-h-[85dvh] rounded-t-3xl bg-background p-0 flex flex-col"
+        className="h-[85vh] max-h-[85dvh] rounded-t-lg bg-background p-0 flex flex-col"
       >
-        <SheetHeader className="px-6 pt-6">
+        <SheetHeader className="px-6 pt-6 text-left">
           <SheetTitle className="font-serif text-2xl">{t("recap.title")}</SheetTitle>
           <SheetDescription>{itemTitle}</SheetDescription>
         </SheetHeader>

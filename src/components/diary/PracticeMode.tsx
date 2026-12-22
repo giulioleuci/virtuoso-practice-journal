@@ -233,7 +233,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
   const last = lastMarks && lastMarkFor(lastMarks, mark);
   const targetGlyph = NOTE_GLYPH[mark.targetNoteVal ?? "quarter"];
 
-  const tabClass = "-mb-px min-h-11 max-[699px]:min-h-9 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
+  const tabClass = "tap-44 -mb-px min-h-11 max-[699px]:min-h-9 gap-1.5 rounded-none border-b-2 border-transparent px-0 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
   const toggleSkipTempo = () => { if (!skipTempo && meterOn) toggle(); setSkipTempo((v) => !v); };
   const sectionName = segmentOf(mark);
   const reps = mark.repetitions?.reduce((total, row) => total + row.count, 0) ?? 0;
@@ -250,7 +250,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
         {/* Piece context folds behind the title; secondary actions live in one menu. */}
         <div className="flex items-start justify-between gap-2">
           <details className="group min-w-0 flex-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0 [&::-webkit-details-marker]:hidden">
+            <summary className="tap-44 flex min-h-11 cursor-pointer list-none items-start gap-1.5 pt-1.5 max-[699px]:min-h-9 max-[699px]:items-center max-[699px]:pt-0 [&::-webkit-details-marker]:hidden">
               <h2 className="min-w-0 wrap-break-word font-serif text-lg font-semibold leading-tight line-clamp-1 group-open:line-clamp-none">{task.title}</h2>
               <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
             </summary>
@@ -441,7 +441,7 @@ function ClockChip({ read, endAt, frozenMs, onBreak, paused, onToggle }: { read:
 function TempoBadge({ icon: Icon, full, tone, onClick, children }: { icon: LucideIcon; full: string; tone?: "success"; onClick?: () => void; children: ReactNode }) {
   const Tag = onClick ? "button" : "span";
   return (
-    <Tag {...(onClick && { type: "button" as const, onClick })} className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background", onClick && "hover:bg-secondary/40")}>
+    <Tag {...(onClick && { type: "button" as const, onClick })} className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium", tone === "success" ? "border-transparent bg-success-subtle text-success" : "border-border bg-background", onClick && "tap-44 hover:bg-secondary/40")}>
       <Icon aria-hidden="true" className={cn("h-3.5 w-3.5", tone === "success" && "fill-current")} /><span className="sr-only">{full}</span><span aria-hidden="true">{children}</span>
     </Tag>
   );

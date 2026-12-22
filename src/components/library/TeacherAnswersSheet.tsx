@@ -49,7 +49,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
     <Sheet open={open} onOpenChange={(value) => { if (!value) setEditing(null); onOpenChange(value); }}>
       <SheetContent
         side="bottom"
-        className="h-[85vh] max-h-[85dvh] rounded-t-3xl bg-background p-0 flex flex-col"
+        className="h-[85vh] max-h-[85dvh] rounded-t-lg bg-background p-0 flex flex-col"
       >
         <SheetHeader className="px-4 pt-6 text-left">
           <div className="text-xs text-muted-foreground inline-flex items-center gap-1.5 wrap-anywhere">

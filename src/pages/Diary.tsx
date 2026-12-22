@@ -275,7 +275,7 @@ export default function Diary() {
           ))}
         </div>
       )}
-      <div className="-mt-3 mb-6">
+      <div className="mb-6 min-[700px]:-mt-3">
         <WeekStrip date={date} onSelect={selectDay} />
       </div>
 
@@ -351,7 +351,7 @@ export default function Diary() {
                   const groupSubject = subjectMap.get(subjectId);
                   const completed = items.filter((task) => task.done).length;
                   return (
-                    <section key={`${subjectId}-${groupIndex}`} aria-label={groupSubject?.name ?? t("diary.otherSubject")}>
+                    <section key={`${subjectId}-${groupIndex}`}>
                       <div className="mb-1 flex items-center justify-between gap-3">
                         <h2 className="flex min-w-0 items-center gap-2 font-serif text-xl font-semibold">
                           {dot(groupSubject, true)}
@@ -383,7 +383,7 @@ export default function Diary() {
                                   // detail 0: activated from the keyboard, so the completion bar takes focus.
                                   onClick={(e) => void (task.done ? reopen(task) : complete(task, e.detail === 0))}
                                   className={cn(
-                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:inset-[-6px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-2.5",
+                                    "relative grid h-[32px] w-[32px] shrink-0 max-[699px]:order-2 before:absolute before:inset-[-8px] before:content-[''] place-items-center rounded-full border-2 transition-colors min-[700px]:mt-0.5 min-[700px]:h-6 min-[700px]:w-6 min-[700px]:before:-inset-3",
                                     task.done ? "border-success bg-success" : "border-muted-foreground hover:border-primary",
                                   )}
                                 >
@@ -392,7 +392,7 @@ export default function Diary() {
                               )}
                               {!selecting && (
                                 <div className="max-[699px]:contents min-[700px]:col-start-3 min-[700px]:row-start-1 min-[700px]:-my-2.5 min-[700px]:flex min-[700px]:gap-1">
-                                {!task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-1 max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
+                                {!task.done && <Button variant="outline" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-1 max-[699px]:before:inset-[-7px] max-[699px]:border-transparent max-[699px]:bg-primary max-[699px]:text-primary-foreground max-[699px]:hover:bg-primary/90")} onClick={() => setPracticeTask(task)} aria-label={`${t("diary.startPractice")}: ${task.title}`} title={t("diary.start")}>
                                   <PlayIcon />
                                 </Button>}
                                 {task.done && last && <Button asChild variant="ghost" size="icon" className={cn(RAIL_BUTTON, "max-[699px]:order-3 max-[699px]:bg-secondary")}>
@@ -586,7 +586,7 @@ export default function Diary() {
                 <strong className="font-numeric text-xl font-semibold tabular-nums">{t("common.daysShort", { count: streak })}</strong>
                 {bestStreak > streak && <span className="text-xs text-muted-foreground">· {t("diary.bestStreak", { count: bestStreak })}</span>}
               </p>
-              <Link to="/analytics" className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
+              <Link to="/analytics" className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline underline-offset-4">
                 {t("nav.progress")} <ArrowRightIcon className="h-3.5 w-3.5" />
               </Link>
             </section>

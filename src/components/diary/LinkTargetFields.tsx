@@ -98,7 +98,7 @@ export function LinkTargetFields({
             value={collectionId?.toString() ?? ""}
             onValueChange={(v) => setCollectionId(Number(v))}
           >
-            <SelectTrigger><SelectValue placeholder={t("link.pickCollection")} /></SelectTrigger>
+            <SelectTrigger aria-label={t("link.collection")}><SelectValue placeholder={t("link.pickCollection")} /></SelectTrigger>
             <SelectContent>
               {(allCollections ?? []).length === 0 && (
                 <div className="px-3 py-2 text-sm text-muted-foreground">{t("link.noCollections")}</div>
@@ -176,7 +176,7 @@ function ItemPicker({
           onValueChange={(v) => setItemId(Number(v))}
           disabled={!subjectId}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("link.item")}>
             <SelectValue placeholder={subjectId ? t("link.pickItem") : t("link.pickSubjectFirst")} />
           </SelectTrigger>
           <SelectContent>

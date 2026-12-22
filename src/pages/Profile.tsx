@@ -159,7 +159,7 @@ export default function Profile() {
       </Dialog>
 
       {section("preferences", t("settings.preferences"), <>
-        <RowButton label={t("common.name")} aria-label={t("profile.editName")}
+        <RowButton label={t("common.name")}
           summary={profile.name || <span className="italic text-muted-foreground">{t("common.unnamed")}</span>}
           onClick={() => { setNameDraft(profile.name ?? ""); setEditingName(true); }} />
         <SettingRow label={t("onb.lang")}>

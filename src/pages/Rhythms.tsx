@@ -28,7 +28,7 @@ export default function Rhythms() {
   return (
     <div>
       <PageHeader title={t("rhythms.title")} />
-      <div className="mx-auto grid max-w-160 gap-3">
+      <div className="mx-auto grid max-w-160 grid-cols-1 gap-3">
         <Textarea ref={area} rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("rhythms.text")} placeholder={t("rhythms.placeholder")} className="text-3xl leading-[1.6]" />
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={copy} disabled={!text}><Copy aria-hidden className="mr-2 h-4 w-4" />{t("rhythms.copy")}</Button>
@@ -43,7 +43,7 @@ export default function Rhythms() {
               <h2 className="font-serif text-xl font-semibold">{c.name}</h2>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
                 {hits.map(([g, name]) => (
-                  <button key={g} type="button" title={name} aria-label={name} onClick={() => insert(g)} className="flex h-20 items-center justify-center rounded-md border bg-card text-5xl hover:bg-accent focus-visible:outline focus-visible:outline-2">{g}</button>
+                  <button key={g} type="button" title={name} aria-label={name} onClick={() => insert(g)} className="flex h-20 items-center justify-center rounded-md border bg-card text-[min(3rem,12vw)] hover:bg-accent focus-visible:outline focus-visible:outline-2">{g}</button>
                 ))}
               </div>
             </section>

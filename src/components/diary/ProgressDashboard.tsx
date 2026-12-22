@@ -107,14 +107,14 @@ function ChartCard({ title, data, dataKey, kind, domain, unit }: { title: string
         <div className="h-36" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             {kind === "line" ? (
-              <LineChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <LineChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={axis} interval="preserveStartEnd" />
                 <YAxis tick={axis} domain={domain ?? ["auto", "auto"]} allowDecimals={false} />
                 <Line type="monotone" dataKey={dataKey} stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} connectNulls />
               </LineChart>
             ) : (
-              <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <BarChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={axis} interval="preserveStartEnd" />
                 <YAxis tick={axis} domain={domain} allowDecimals={false} />

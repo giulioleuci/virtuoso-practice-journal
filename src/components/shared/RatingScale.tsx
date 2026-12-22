@@ -33,7 +33,7 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
     return (
       <button key={n} type="button" aria-pressed={value === n} aria-label={`${n} — ${text}`} onClick={() => onChange(n)}
         className={cn("grid place-items-center rounded-md transition-colors hover:bg-secondary/40",
-          compact ? "h-9 w-8" : "h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px]", filled ? tone : "text-muted-foreground")}>
+          compact ? "h-11 w-8" : "h-12 w-12 max-[699px]:h-[48px] max-[699px]:w-[48px]", filled ? tone : "text-muted-foreground")}>
         <Icon className={cn(compact ? "h-5 w-5" : "h-6 w-6", filled && "fill-current")} aria-hidden />
       </button>
     );
@@ -44,7 +44,7 @@ export function RatingScale({ label, name = label, labels, value, onChange, unan
       <div className="flex shrink-0 items-center">
         {buttons}
         <button type="button" aria-label={`${clearLabel}: ${name}`} disabled={value === undefined} onClick={() => onChange(undefined)}
-          className={cn("grid h-9 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
+          className={cn("grid h-11 w-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground", value === undefined && "invisible")}>
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>

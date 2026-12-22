@@ -32,7 +32,7 @@ function Runs({ entry, itemId }: { entry: EntryRef; itemId?: number }) {
     <ol className="space-y-3">
       {runs.map(({ session, marks }) => (
         <li key={session.id} className="space-y-3 rounded-paper border border-border bg-card px-4 py-3">
-          <Link to={`/sessions/${session.id}`} className="block text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(session.date, lang, "weekdayShort")}</Link>
+          <Link to={`/sessions/${session.id}`} className="tap-44 block text-sm font-medium tabular-nums hover:underline underline-offset-4">{formatDate(session.date, lang, "weekdayShort")}</Link>
           {marks.map((mark) => {
             const label = entryKey(mark) !== entryKey(entry) ? snapshotLabel(mark, session.snapshot?.segments) : undefined;
             return (

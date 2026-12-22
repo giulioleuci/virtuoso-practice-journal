@@ -59,7 +59,7 @@ export default function ReadinessPage() {
             <ul className="divide-y divide-border border-t border-border">
               {ev.sections.map((s) => (
                 <li key={s.segmentId}>
-                  <Link to={`/library/item/${itemId}/segment/${s.segmentId}`} aria-label={t("drilldown.openSegmentSessions", { label: s.label })} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
+                  <Link to={`/library/item/${itemId}/segment/${s.segmentId}`} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
                     <div className="min-w-0 flex-1">
                       <p className="wrap-break-word text-sm font-medium">{s.label}</p>
                       <p className="text-xs tabular-nums text-muted-foreground">
@@ -98,7 +98,7 @@ export default function ReadinessPage() {
             <ul className="divide-y divide-border border-t border-border">
               {ordered.slice(0, 20).map((s) => (
                 <li key={s.id}>
-                  <Link to={`/sessions/${s.id}`} aria-label={t("drilldown.openSession", { date: formatDate(s.date, lang, "medium") })} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
+                  <Link to={`/sessions/${s.id}`} className="flex min-h-12 items-center gap-3 py-3 hover:bg-secondary/30">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="tabular-nums">{formatDate(s.date, lang, "medium")}</span>

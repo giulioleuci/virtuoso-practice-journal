@@ -157,10 +157,10 @@ export default function Library() {
     return (
       <li key={it.id} className="grid grid-cols-1 gap-3 py-4 min-[700px]:py-5 min-[700px]:grid-cols-[minmax(0,1fr)_auto_auto] min-[700px]:items-center min-[700px]:gap-x-4">
         <div className="min-w-0">
-          <h3 className="font-serif text-xl font-semibold leading-tight wrap-break-word">
+          <h2 className="font-serif text-xl font-semibold leading-tight wrap-break-word">
             <Link to={`/library/item/${it.id}`} className="hover:underline underline-offset-4">{it.title}</Link>
             {it.inRepertoire && <BookmarkCheck className="ml-2 inline-block h-4 w-4 fill-current align-middle text-primary" aria-label={t("repertoire.title")} />}
-          </h3>
+          </h2>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums wrap-anywhere">
             <SubjectDot subject={subject} />
             {it.composer && <span className="italic">{it.composer}</span>}
@@ -172,7 +172,7 @@ export default function Library() {
             {techNames.map((name) => <span key={name}>{name}</span>)}
           </div>
         </div>
-        {hasSparkline && <div className="hidden opacity-80 min-[700px]:block"><BpmSparkline itemId={it.id!} /></div>}
+        {hasSparkline && <div className="hidden min-[700px]:block"><BpmSparkline itemId={it.id!} /></div>}
         <div className="flex items-center gap-1 max-[699px]:[&>button:first-child]:mr-auto">
           <Button
             size="sm"
@@ -191,17 +191,17 @@ export default function Library() {
           </Button>
           <button
             onClick={() => setHelpItem(it)}
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-primary"
-            aria-label={t("library.askTeacher")}
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-primary"
+            aria-label={`${t("library.askTeacher")}: ${it.title}${itemHelp.length ? ` (${itemHelp.length})` : ""}`}
           >
             <MessageCircleQuestion className="h-[18px] w-[18px]" />
             {itemHelp.length > 0 && (
-              <span className={`absolute right-1 top-1 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums ${openHelp ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{itemHelp.length}</span>
+              <span aria-hidden="true" className={`absolute right-1 top-1 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums ${openHelp ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{itemHelp.length}</span>
             )}
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/40 hover:text-foreground" aria-label={`${t("common.more")}: ${it.title}`}>
+              <button className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary/40 hover:text-foreground" aria-label={`${t("common.more")}: ${it.title}`}>
                 <MoreVertical className="h-[18px] w-[18px]" />
               </button>
             </DropdownMenuTrigger>
@@ -295,7 +295,7 @@ export default function Library() {
 
       <Tabs value={active} onValueChange={value => setActive(value as LibraryKind)}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 min-[700px]:border-b min-[700px]:border-border max-[699px]:block">
-        <TabsList aria-label={t("library.materials")} className={cn(underlineTabList, "mb-0 min-[700px]:-mb-px min-[700px]:border-b-0")}>
+        <TabsList aria-label={t("library.materials")} className={cn(underlineTabList, "mb-0 min-[700px]:-mb-px min-[700px]:shadow-none")}>
           {LIBRARY_KINDS.map(({ key, tKey }) => (
             <TabsTrigger
               key={key}

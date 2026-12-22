@@ -55,7 +55,7 @@ const closeSheet = () => fireEvent.click(screen.getByRole("button", { name: t("s
 const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
 function openFilters() { fireEvent.click(screen.getByRole("button", { name: /Filtri/ })); }
 function openSorting() { fireEvent.click(screen.getByRole("button", { name: t("link.sortBy") })); }
-function titles() { return screen.getAllByRole("listitem").map(row => within(row).getByRole("heading", { level: 3 }).textContent); }
+function titles() { return screen.getAllByRole("listitem").map(row => within(row).getByRole("heading", { level: 2 }).textContent); }
 beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); mocks.collections = []; mocks.segments = []; mocks.events = []; mocks.library = undefined; vi.clearAllMocks(); });
 

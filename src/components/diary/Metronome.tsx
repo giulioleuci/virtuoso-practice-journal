@@ -26,7 +26,7 @@ export function BeatDots({ on, pulse, beatsPerBar, click, accents, onAccents, po
           );
           const cell = cn("flex min-w-7 flex-1 items-center justify-center", dense ? "min-h-9" : "min-h-11 max-[699px]:min-h-[44px]");
           return onAccents
-            ? <button key={i} type="button" className={cn(cell, "rounded-sm hover:bg-secondary/40")} aria-label={t("metronome.beatAccent", { beat: i + 1, accent: t(`accent.${level}`) })}
+            ? <button key={i} type="button" className={cn(cell, "tap-44 rounded-sm hover:bg-secondary/40")} aria-label={t("metronome.beatAccent", { beat: i + 1, accent: t(`accent.${level}`) })}
                 onClick={() => onAccents(levels.map((a, j) => j === i ? nextAccent(a) : a))}>{bar}</button>
             : <span key={i} className={cell}>{bar}</span>;
         })}
@@ -73,7 +73,7 @@ export function Pendulum({ on, pulse, bpm, beatsPerBar, meter, subdivisionPulse,
 /** Compact menu trigger: small label over the current choice; shared by the free metronome and practice mode. */
 const MenuTrigger = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; value: ReactNode; valueClassName?: string; wrap?: boolean }>(
   ({ label, value, valueClassName, wrap, className, ...props }, ref) => (
-    <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-start gap-0.5 rounded-sm px-1 pt-1.5 max-[699px]:min-h-[48px] hover:bg-secondary/40 disabled:opacity-40", className)}>
+    <button ref={ref} type="button" {...props} className={cn("flex min-h-12 min-w-0 flex-col items-center justify-start gap-0.5 rounded-sm px-0 pt-1.5 max-[699px]:min-h-[48px] hover:bg-secondary/40 disabled:opacity-40", className)}>
       <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{label}</span>
       <span className={cn("flex min-w-0 max-w-full items-center gap-1 text-sm", valueClassName)}><span className={wrap ? "line-clamp-2 wrap-break-word text-center leading-tight" : "truncate"}>{value}</span><ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
     </button>

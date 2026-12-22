@@ -33,7 +33,7 @@ it("requires replacement confirmation before selecting a backup and reports impo
 });
 
 it("retains a failed name edit and exposes settings names and selected states", async () => {
-  show(); fireEvent.click(await screen.findByRole("button", { name: t("profile.editName") }));
+  show(); fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${t("common.name")}`) }));
   const dialog = screen.getByRole("dialog");
   const input = within(dialog).getByRole("textbox", { name: t("common.name") });
   fireEvent.change(input, { target: { value: "New name" } });
