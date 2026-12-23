@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { matchesSearch } from "@/lib/domain/listFilters";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -38,7 +39,7 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
   const [date, setDate] = useState(today());
   const [venue, setVenue] = useState("");
   const [subjectId, setSubjectId] = useState<number | undefined>();
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [itemIds, setItemIds] = useState<number[]>([]);
   // shortcut: retries keep the event ID only while open; atomic event/programme writes need repository work.
   const savedEvent = useRef<{ id?: number; createdAt: number }>({ createdAt: 0 });
@@ -70,7 +71,7 @@ export function PerformanceEventSheet({ open, onOpenChange, event, programme }: 
 
   const save = async () => {
     if (!canSave || saving) return;
-    setSaving(true);
+    if (!setSaving(true)) return;
     setSaveError(undefined);
     let metadataSaved = false;
     try {

@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { useI18n } from "@/lib/i18n";
 import { Press, Text, type TextProps } from "@/ui/elements";
 import { X } from "@/ui/icons";
@@ -27,10 +28,11 @@ export const CloseButton = ({ onPress }: { onPress: () => void }) => {
 export function CenteredPanel({ role, style, children, close, ...props }: Omit<ViewProps, "role"> & { role: "dialog" | "alertdialog"; close?: ReactNode }) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   const wide = useWide();
   return (
     <View style={[styles.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]} pointerEvents="box-none">
-      <View role={role} aria-modal style={[styles.panel, { maxHeight: height - insets.top - insets.bottom - 32 }]} {...props}>
+      <View role={role} aria-modal style={[styles.panel, { maxHeight: height - keyboard - insets.top - insets.bottom - 32 }]} {...props}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, wide && styles.contentWide, style]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         {close}
       </View>

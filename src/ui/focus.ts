@@ -9,6 +9,15 @@ let page: { scrollTo: (y: number) => void; offset: () => number } | undefined;
 /** The app shell's scroller, which brings a focused node into view as a browser does. */
 export const setPageScroller = (scroller: typeof page) => { page = scroller; };
 
+let typing: Focusable | undefined;
+/** Remembers the page's field that holds the text cursor. */
+export const setTyping = (node: unknown) => { typing = node as Focusable | undefined; };
+/** Scrolls the page until that field clears the keyboard and the save bar resting on it. */
+export const revealTyping = (keyboard: number) => typing?.measureInWindow?.((_x, y, _width, height) => {
+  const hidden = y + height - (Dimensions.get("window").height - keyboard - 96);
+  if (page && hidden > 0) page.scrollTo(page.offset() + hidden);
+});
+
 /** Moves keyboard and screen-reader focus to a field, button or message, and scrolls the page to it. */
 export function focusNode(node: unknown): void {
   if (!node) return;

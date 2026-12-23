@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
@@ -57,7 +58,7 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   const sections = usePresentationRead("segments.ids", [members(context)]);
   const [initial,setInitial] = useState<Partial<Tempo>>();
   const [preview,setPreview] = useState<TempoProgressionPreview | null>(null);
-  const [busy,setBusy] = useState(false);
+  const [busy, setBusy] = useLock();
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
   const previewRef = useRef<ComponentRef<typeof View>>(null);
@@ -69,8 +70,8 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   useEffect(() => { if (hasSuggestion) reveal(); }, [hasSuggestion, reveal]);
   const initialTempo = initial ?? (source?.mark.bpm !== undefined && source.mark.noteVal ? { bpm: source.mark.bpm,noteVal: source.mark.noteVal } : { noteVal: "quarter" });
   const review = async () => {
-    if (busy) return;
-    setBusy(true); setError(""); setMessage("");
+    if (!setBusy(true)) return;
+    setError(""); setMessage("");
     try {
       const next = await applicationCommands.tempoProgression.preview({ owner,context,sourceTaskId,initialTempo: !view?.state && !hasSuggestion && bpmSchema.safeParse(initialTempo.bpm).success && initialTempo.noteVal ? initialTempo as Tempo : undefined });
       setPreview(next); onExpand();
@@ -80,7 +81,8 @@ function ContextSuggestion({ task,owner,context,sourceTaskId,onInitialized,revea
   };
   const apply = async () => {
     if (busy || !preview) return;
-    setBusy(true); setError("");
+    if (!setBusy(true)) return;
+    setError("");
     try {
       const result = await applicationCommands.tempoProgression.accept(preview);
       if (result.status === "stale") { setPreview(result.preview); setMessage(t("tempo.stale")); }

@@ -9,7 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { I18nProvider } from "@/lib/I18nProvider";
 import { pick, pickDate } from "@/test/controls";
 import { Details, Grid, OpenChevron, Press, Rows, Slot, Summary, Text } from "@/ui/elements";
-import { focusById, setPageScroller } from "@/ui/focus";
+import { focusById, revealTyping, setPageScroller, setTyping } from "@/ui/focus";
 import { colors } from "@/ui/theme";
 
 afterEach(() => { cleanup(); setPageScroller(undefined); });
@@ -93,4 +93,17 @@ it("focuses the first of several nodes with an id and scrolls the page to it", (
 it("gives grid children from `wholeFrom` on a row of their own", () => {
   render(<Grid testID="grid" columns={2} wholeFrom={2}><Text>1</Text><Text>2</Text><Text>3</Text><Text>4</Text></Grid>);
   expect([...screen.getByTestId("grid").children].map((row) => row.textContent)).toEqual(["12", "3", "4"]);
+});
+
+it("scrolls the page until the field being typed in clears the keyboard", () => {
+  const scrollTo = vi.fn();
+  setPageScroller({ scrollTo, offset: () => 100 });
+  const at = (y: number) => setTyping({ measureInWindow: (done: (x: number, y: number, width: number, height: number) => void) => done(0, y, 200, 44) });
+  at(50);
+  revealTyping(300);
+  expect(scrollTo).not.toHaveBeenCalled();
+  at(window.innerHeight - 200);
+  revealTyping(300);
+  expect(scrollTo).toHaveBeenCalledWith(100 + 300 + 96 + 44 - 200);
+  setTyping(undefined);
 });

@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { useState } from "react";
 import { type StyleProp, type ViewStyle, StyleSheet, View } from "react-native";
 import type { LessonRecurrence } from "@/domain/entities/lesson";
@@ -12,11 +13,11 @@ import { toast } from "@/ui/toast";
 export function HomeworkInput({ recurrence, date, style }: { recurrence: LessonRecurrence; date: string; style?: StyleProp<ViewStyle> }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const add = async () => {
     const text = draft.trim();
     if (!text || saving) return;
-    setSaving(true);
+    if (!setSaving(true)) return;
     try {
       await lessonsService.addAssignment(await lessonsService.ensureFor(recurrence.subjectId, recurrence, date), text);
       setDraft(current => current.trim() === text ? "" : current);

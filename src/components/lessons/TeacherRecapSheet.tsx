@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLibrary, useHelpRequests, useQuestionSections, useSubjects } from "@/presentation/hooks/useEntities";
@@ -15,7 +16,6 @@ import { CheckCircle2, MessageCircleQuestion, MessageSquareQuote, ChevronRight }
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent, Preview } from "@/components/ui/accordion";
 import { Link } from "@/ui/router";
 import { toast } from "@/ui/toast";
-import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { subjectColorCss } from "@/lib/subjectColors";
 import { useOnChange } from "@/hooks/useOnChange";
@@ -41,9 +41,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   const [tab, setTab] = useState<Tab>("open");
   const [answeringId, setAnsweringId] = useState<number | null>(null);
   const [answerDraft, setAnswerDraft] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [saveError, setSaveError] = useState<string>();
-  const keyboardInset = useKeyboardInset();
 
   useOnChange([open], () => { if (!open) { setAnsweringId(null); setAnswerDraft(""); } });
 
@@ -83,8 +82,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   };
 
   const saveAnswer = async (id: number) => {
-    if (saving) return;
-    setSaving(true); setSaveError(undefined);
+    if (!setSaving(true)) return;
+    setSaveError(undefined);
     try {
       await helpRequestsService.saveAnswer(id, answerDraft);
       setAnsweringId(null); setAnswerDraft("");
@@ -94,8 +93,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   };
 
   const resolve = async (id: number) => {
-    if (saving) return;
-    setSaving(true); setSaveError(undefined);
+    if (!setSaving(true)) return;
+    setSaveError(undefined);
     try { await helpRequestsService.resolve(id); toast.success(t("toast.markedResolved")); }
     catch { setSaveError(t("errors.couldNotSave")); }
     finally { setSaving(false); }
@@ -104,7 +103,8 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
   const resolveAll = async () => {
     const ids = list.map((h) => h.id).filter((id): id is number => id !== undefined);
     if (saving || !ids.length) return;
-    setSaving(true); setSaveError(undefined);
+    if (!setSaving(true)) return;
+    setSaveError(undefined);
     try { await helpRequestsService.resolveAll(ids); toast.success(t("toast.allMarkedResolved")); }
     catch { setSaveError(t("errors.couldNotSave")); }
     finally { setSaving(false); }
@@ -112,7 +112,7 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
-      <SheetContent height={0.92} style={[styles.box, !!keyboardInset && { paddingBottom: keyboardInset + 24 }]}>
+      <SheetContent height={0.92} style={styles.box}>
         <SheetHeader style={styles.padded}>
           <SheetTitle style={styles.serifDisplay}>{t("recap.title")}</SheetTitle>
           <SheetDescription style={styles.xs}>{t("recap.subtitle")}</SheetDescription>

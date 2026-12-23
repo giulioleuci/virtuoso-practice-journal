@@ -16,8 +16,9 @@ export function Tabs({ value, defaultValue, onValueChange, style, children }: Vi
 /** Underlined tabs: on phones they share the width, on wide screens they line up on the left. */
 export function TabsList({ boxed, style, ...props }: ViewProps & { /** Filled segments instead of underlines. */ boxed?: boolean }) {
   const wide = useWide();
-  // With enlarged system text a second row beats words cut in half.
-  const large = useWindowDimensions().fontScale > 1.2;
+  // With enlarged system text or a narrow window a second row beats words cut in half.
+  const { width, fontScale } = useWindowDimensions();
+  const large = width / fontScale < 340;
   return <View role="tablist" style={[boxed ? styles.box : [styles.line, wide && styles.lineWide, large && styles.lineLarge], style]} {...props} />;
 }
 

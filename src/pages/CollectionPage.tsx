@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { matchesSearch } from "@/lib/domain/listFilters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
@@ -41,7 +42,7 @@ export default function CollectionPage() {
   const library = useLibrary();
   const subjects = useSubjects();
 
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLock();
   const [error, setError] = useState<string>();
   const [linkDraft, setLinkDraft] = useState<{ itemId: number; reference: string; pageStart: string; pageEnd: string }>();
   const linkInput = linkDraft && { reference: linkDraft.reference.trim() || undefined, pageStart: linkDraft.pageStart === "" ? undefined : Number(linkDraft.pageStart), pageEnd: linkDraft.pageEnd === "" ? undefined : Number(linkDraft.pageEnd) };
@@ -69,14 +70,16 @@ export default function CollectionPage() {
   const subjectOf = (subjectId: number) => subjects?.find((s) => s.id === subjectId);
   const reportError = (e: unknown) => setError(e instanceof Error && /^(collection|library)\.error\./.test(e.message) ? t(e.message) : t("errors.couldNotSave"));
   const add = async (item: LibraryItem) => {
-    setBusy(true); setError(undefined);
+    if (!setBusy(true)) return;
+    setError(undefined);
     try { await collectionsService.addItems(collectionId, [item.id!]); toast.success(t("toast.pieceAdded")); }
     catch (e) { reportError(e); } finally { setBusy(false); }
   };
   const remove = async (item: LibraryItem) => {
     const link = links.find(l => l.itemId === item.id)!;
     const order = links.map(l => l.itemId);
-    setBusy(true); setError(undefined);
+    if (!setBusy(true)) return;
+    setError(undefined);
     try {
       await deleteWithUndo({ onError: reportError, remove: () => collectionsService.removeItems(collectionId, [item.id!]), restore: async () => {
         try {
@@ -94,14 +97,16 @@ export default function CollectionPage() {
     const i = ids.indexOf(itemId), j = i + direction;
     if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
-    setBusy(true); setError(undefined);
+    if (!setBusy(true)) return;
+    setError(undefined);
     try { await collectionsService.reorderItems(collectionId, ids); }
     catch (e) { reportError(e); } finally { setBusy(false); }
   };
   const editLink = (link: CollectionItem) => setLinkDraft({ itemId: link.itemId, reference: link.reference ?? "", pageStart: link.pageStart?.toString() ?? "", pageEnd: link.pageEnd?.toString() ?? "" });
   const saveLink = async () => {
     if (!linkDraft || !linkInput || !validLink || busy) return;
-    setBusy(true); setError(undefined);
+    if (!setBusy(true)) return;
+    setError(undefined);
     try { await collectionsService.updateItemLink(collectionId, linkDraft.itemId, linkInput); setLinkDraft(undefined); }
     catch (e) { reportError(e); } finally { setBusy(false); }
   };

@@ -4,7 +4,7 @@ import { PortalHost } from "@rn-primitives/portal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import logo from "../../assets/icon-192.png";
 import { HostCtx } from "@/ui/context";
-import { setPageScroller } from "@/ui/focus";
+import { revealTyping, setPageScroller } from "@/ui/focus";
 import { useReducedMotion } from "@/ui/overlay";
 import { Link, Outlet, useLocation, useNavigationType } from "@/ui/router";
 import { BarChart3, BookMarked, CalendarDays, GraduationCap, ListChecks, MoreHorizontal, NotebookPen, Printer, Settings, Shapes } from "@/ui/icons";
@@ -68,6 +68,11 @@ export default function AppShell({ profile }: { profile: Profile }) {
     return () => setPageScroller(undefined);
   }, []);
   const keyboardInset = useKeyboardInset();
+  useEffect(() => {
+    if (!keyboardInset) return;
+    const id = setTimeout(() => revealTyping(keyboardInset), 50); // once the room made below the page is laid out
+    return () => clearTimeout(id);
+  }, [keyboardInset]);
   const insets = useSafeAreaInsets();
   const sidebar = useSidebarWidth();
   const roomy = sidebar > 195;

@@ -69,8 +69,8 @@ export default function Metronome() {
 
         <Grid columns={5} gap={8}>
           {[-5, -1, 0, 1, 5].map((d) => d === 0
-            ? <Button key="tap" variant="outline" onPress={tapTempo} style={styles.tap}><Text numberOfLines={1} adjustsFontSizeToFit>{t("metronome.tap")}</Text></Button>
-            : <Button key={d} variant="outline" onPress={() => change(bpm + d)}
+            ? <Button key="tap" variant="outline" onPress={tapTempo} style={styles.step}><Text numberOfLines={1} adjustsFontSizeToFit>{t("metronome.tap")}</Text></Button>
+            : <Button key={d} variant="outline" onPress={() => change(bpm + d)} style={styles.step}
                 aria-label={t(d < 0 ? "practice.bpmDecrease" : "practice.bpmIncrease", { step: Math.abs(d) })} textStyle={styles.numeric2}>
                 {d > 0 ? `+${d}` : d}
               </Button>)}
@@ -100,7 +100,7 @@ export default function Metronome() {
 }
 
 const styles = StyleSheet.create({
-  tap: { paddingHorizontal: 0 },
+  step: { paddingHorizontal: 0 },
   dialWide: { width: Math.min(128, vh(13)), height: Math.min(128, vh(13)) },
   row: { flexDirection: "row", gap: 8 },
   cardStack: { maxWidth: 544, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft, gap: 12, width: "100%", alignSelf: "center" },

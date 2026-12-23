@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { nameTaken } from "@/lib/domain/listFilters";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -154,11 +155,11 @@ function InlineEdit({
 }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [error, setError] = useState("");
   const save = async () => {
     if (!draft.trim() || saving) return;
-    setSaving(true);
+    if (!setSaving(true)) return;
     setError("");
     try { await onSave(draft.trim()); }
     catch (cause) { setError(cause instanceof Error && cause.message === t("errors.subjectExists") ? cause.message : t("errors.couldNotSave")); }
@@ -257,7 +258,7 @@ function SubjectDetail({
   const [addingModifier, setAddingModifier] = useState(false);
   const [addingTechnique, setAddingTechnique] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [error, setError] = useState("");
   const layers = getSubjectLayers(subject);
   const modifiers = subject.practiceModifiers ?? [];
@@ -266,7 +267,7 @@ function SubjectDetail({
   const id = subject.id!;
 
   const update = async (action: () => Promise<void>) => {
-    setSaving(true);
+    if (!setSaving(true)) return;
     setError("");
     try {
       await action();
@@ -354,7 +355,7 @@ function SubjectDetail({
               return (
                 <Press key={color} disabled={saving} onPress={() => void update(() => subjectsService.setColor(id, color))}
                   style={[styles.row3, selected && styles.box4, { backgroundColor: keyColors[color] }]} aria-label={t(`subjects.color.${color}`)} aria-pressed={selected}>
-                  {selected && <Check size={20} color="#fff" />}
+                  {selected && <Check size={20} color={colors.primaryForeground} />}
                 </Press>
               );
             })}

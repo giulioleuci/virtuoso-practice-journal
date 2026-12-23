@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { colors, fonts, keyColors, radius, sizes, useWide } from "@/ui/theme";
@@ -48,7 +49,7 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
   const subjects = useSubjects();
 
   const [values, setValues] = useState<FormValues>(EMPTY);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useLock();
   const setField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => setValues((prev) => ({ ...prev, [key]: value }));
   // Re-seed only when the sheet opens or closes, or another collection is edited, so live edits survive.
   useOnChange([open, collection?.id], () => {
@@ -77,7 +78,7 @@ export function NewCollectionSheet({ open, onOpenChange, collection, kind, onSav
   const canSave = collectionInputSchema.safeParse(input).success;
   const save = async () => {
     if (!canSave || submitting) return;
-    setSubmitting(true);
+    if (!setSubmitting(true)) return;
     try {
       if (isEdit && collection?.id) {
         await collectionsService.update(collection.id, input);

@@ -16,8 +16,7 @@ function useLink({ to, replace, state }: Destination, onPress?: ((event: Gesture
   return { role: "link" as const, href: hrefOf(to), onPress: (event: GestureResponderEvent) => { onPress?.(event); void navigate(to, { replace, state }); } };
 }
 
-/** A pressable area that opens another screen. */
-/** Its words are in the page's own face; buttons take the smaller one of controls. */
+/** A pressable area that opens another screen. Its words are in the page's own face; buttons take the smaller one of controls. */
 export function Link({ to, replace, state, onPress, textStyle, ...props }: PressProps & Destination) {
   return <Press {...props} textStyle={[styles.text, textStyle]} {...useLink({ to, replace, state }, onPress)} />;
 }

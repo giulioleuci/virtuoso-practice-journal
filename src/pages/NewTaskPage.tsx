@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { SkipLevelsFields } from "@/components/diary/SkipLevelsFields";
 import { focusById } from "@/ui/focus";
 import { useSkipFallback } from "@/presentation/hooks/useSkipFallback";
@@ -128,7 +129,7 @@ export default function NewTaskPage() {
   const [skip,setSkip] = useState<SkipSettings>({});
   const skipFallback = useSkipFallback();
   const [tempoValid,setTempoValid] = useState(true);
-  const [saving,setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [attempted, setAttempted] = useState(false);
   const save = async () => {
     if (saving) return;
@@ -148,8 +149,8 @@ export default function NewTaskPage() {
       importance,
       executionNotes: executionNotes.trim() || undefined,
     };
+    if (!setSaving(true)) return;
     try {
-      setSaving(true);
       if (recurrence && tempoRule) tempoRuleSchema.parse(tempoRule);
       const firstId = await tasksService.create({
         ...baseTask,

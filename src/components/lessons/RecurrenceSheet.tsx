@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { alpha, colors, keyColors, radius, sizes } from "@/ui/theme";
@@ -45,7 +46,7 @@ export function RecurrenceSheet({ open, onOpenChange, recurrence }: Props) {
   const [schedules, setSchedules] = useState<LessonScheduleSlot[]>([defaultSlot()]);
   const [startDate, setStartDate] = useState(() => today());
   const [color, setColor] = useState<ColorKey>("terracotta");
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [saveError, setSaveError] = useState<string>();
 
   // Hydrate once per opening, preserving edits through unrelated live refreshes.
@@ -78,7 +79,7 @@ export function RecurrenceSheet({ open, onOpenChange, recurrence }: Props) {
 
   const save = async () => {
     if (errors.length || subjectId === undefined || saving) return;
-    setSaving(true);
+    if (!setSaving(true)) return;
     setSaveError(undefined);
     const base: Omit<LessonRecurrence, "id"> = {
       subjectId,

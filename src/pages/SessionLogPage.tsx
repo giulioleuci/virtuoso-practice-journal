@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { tempoContextKey, resolveTempoContext } from "@/domain/logic/tempoProgression";
 import { confirm } from "@/ui/app";
 import { focusById } from "@/ui/focus";
@@ -180,6 +181,7 @@ function TaskSessionForm({ task, prefill }: { task: Task; prefill?: Prefill }) {
     const logged = marks;
     const rowsToShow = sessionSummary(logged, history ?? [], earlierSessions ?? [], (m) => entryLabel(m, sections) ?? task.title);
     const ok = await submission.submit({ input: { date: task.date, notes, durationMs, improved, nextFocus, marks: logged, helpText: needHelp ? helpText.trim() : undefined, helpSegmentId, clips } });
+    if (ok === undefined) return;
     if (!ok) return void toast.error(submission.error ?? t("errors.couldNotSave"));
     if (task.studyRoutineId) void refreshRoutine(task.studyRoutineId, task.date, t, () => navigate("/tasks?tab=routines"));
     clear();
@@ -240,7 +242,7 @@ function FreeSessionForm() {
   const [attempted, setAttempted] = useState(false);
   const [recording, setRecording] = useState(false);
   const { leave, discard, profile, finish, summarySheet } = useLogActions(clips, storageFailed, clear);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLock();
 
   const subject = subjects?.find((s) => s.id === (subjectId ?? subjects?.[0]?.id));
   const subjId = subject?.id;
@@ -273,7 +275,7 @@ function FreeSessionForm() {
     setAttempted(true);
     if (errors.length) return focusFirstInvalid();
     if (recording || busy || subjId === undefined) return;
-    setBusy(true);
+    if (!setBusy(true)) return;
     try {
       const target: SessionTarget = { subjectId: subjId, linkType: itemId ? "item" : "free", itemId, title: item?.title ?? (title.trim() || t("logPage.free")), plan: [] };
       const id = await applicationCommands.sessions.log.execute(target, { date, notes, durationMs, improved, nextFocus, marks: marks, helpText: needHelp && itemId ? helpText.trim() : undefined, helpSegmentId, clips });

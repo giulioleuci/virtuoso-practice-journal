@@ -28,8 +28,9 @@ function Loaded() {
   }, []);
   if (typeof state === "object") throw state.error;
   if (state === "loading") return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  // Not as a transition: the form just saved would stay tappable, and save twice, while the next screen draws.
   return (
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <HistoryTracker />
       <Index />
     </MemoryRouter>

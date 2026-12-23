@@ -120,7 +120,7 @@ export default function Repertoire() {
                     </View>
                     <DropdownMenu>
                       <DropdownMenuTrigger>
-                        <Press style={styles.row3} aria-label={`${t("common.more")}: ${item.title}`} textStyle={styles.muted}>
+                        <Press style={styles.row3} hitSlop={2} aria-label={`${t("common.more")}: ${item.title}`} textStyle={styles.muted}>
                           <MoreVertical size={18} />
                         </Press>
                       </DropdownMenuTrigger>
@@ -175,7 +175,7 @@ export default function Repertoire() {
                   <Button size="sm" variant="outline" to={`/library/events/${event.id}`}>{t("event.preparation")}</Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger>
-                      <Press style={styles.row5} aria-label={`${t("common.more")}: ${event.name}`} textStyle={styles.muted}>
+                      <Press style={styles.row5} hitSlop={2} aria-label={`${t("common.more")}: ${event.name}`} textStyle={styles.muted}>
                         <MoreVertical size={18} />
                       </Press>
                     </DropdownMenuTrigger>

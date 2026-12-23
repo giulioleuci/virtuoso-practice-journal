@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { usePresentationRead } from "@/presentation/hooks/usePresentationQuery";
 import { useQuestionSections } from "@/presentation/hooks/useEntities";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetBody } from "@/components/ui/sheet";
@@ -28,10 +29,10 @@ interface Props {
 export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: Props) {
   const { t, lang } = useI18n();
   const [editing, setEditing] = useState<{ id: number; answer: string } | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const save = async () => {
     if (!editing?.answer.trim() || saving) return;
-    setSaving(true);
+    if (!setSaving(true)) return;
     try {
       await helpRequestsService.answer(editing.id, editing.answer.trim());
       setEditing(null);

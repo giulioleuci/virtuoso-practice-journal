@@ -31,10 +31,10 @@ it("assumes the navigation shows outside the app shell", () => {
   expect(show()).toHaveStyle({ bottom: "108px" });
 });
 
-it("sits on the keyboard while it is open", () => {
+it("sits on the keyboard, whose height leaves out the system bar, while it is open", () => {
   const bar = show(64);
   act(() => { device.emit("keyboardDidShow", { endCoordinates: { height: 300 } }); });
-  expect(bar).toHaveStyle({ bottom: "308px" });
+  expect(bar).toHaveStyle({ bottom: "332px" });
 });
 
 it("stands beside the sidebar on wide screens", () => {

@@ -36,15 +36,15 @@ export function SelectValue({ placeholder, children }: { placeholder?: ReactNode
   return <Slot numberOfLines={1} style={[styles.value, label === null && !children && styles.placeholder]}>{children ?? label ?? placeholder}</Slot>;
 }
 
-/** `style` lays the field out in its row; `fieldStyle` changes the field itself. */
-export function SelectTrigger({ style, fieldStyle, textStyle, children, id, "aria-label": name, ...props }: PressProps & { fieldStyle?: StyleProp<ViewStyle> }) {
+/** `style` lays the field out in its row; `fieldStyle` changes the field itself. An invalid one looks focused: Android gives no focus to a select on touch. */
+export function SelectTrigger({ style, fieldStyle, textStyle, children, id, "aria-label": name, "aria-invalid": invalid, ...props }: PressProps & { fieldStyle?: StyleProp<ViewStyle>; "aria-invalid"?: boolean }) {
   const { open, setOpen, disabled, anchor } = useContext(SelectCtx);
   const named = useContext(LabelCtx);
   useLabelPress(id, () => { if (!disabled) setOpen(true); });
   return (
     <View ref={anchor} collapsable={false} style={[styles.anchor, style]}>
-      <Press id={id} role="combobox" aria-expanded={open} aria-label={name ?? named} aria-labelledby={labelledBy(id, name ?? named)} disabled={disabled} onPress={() => setOpen(true)}
-        style={[styles.trigger, open && styles.open, fieldStyle]} textStyle={[styles.triggerText, textStyle]} {...props}>
+      <Press id={id} role="combobox" aria-expanded={open} aria-invalid={invalid} aria-label={name ?? named} aria-labelledby={labelledBy(id, name ?? named)} disabled={disabled} onPress={() => setOpen(true)}
+        style={[styles.trigger, (open || invalid) && styles.open, fieldStyle]} textStyle={[styles.triggerText, textStyle]} {...props}>
         {children}
         <ChevronDown color={colors.mutedForeground} />
       </Press>

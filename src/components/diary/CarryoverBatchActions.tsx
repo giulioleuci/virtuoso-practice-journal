@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLock } from "@/hooks/useLock";
 import { StyleSheet, View } from "react-native";
 import type { Task } from "@/domain/entities/task";
 import { useI18n } from "@/lib/i18n";
@@ -18,13 +18,13 @@ export function CarryoverBatchActions({ tasks, todayKey, selectedIds, onSelectio
 }) {
   const wide = useWide();
   const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLock();
   const ids = tasks.flatMap(task => task.id === undefined ? [] : [task.id]);
   const selected = tasks.filter(task => task.id !== undefined && selectedIds.includes(task.id));
   const allSelected = ids.length > 0 && selected.length === ids.length;
   const apply = async (archive: boolean) => {
     if (busy || !selected.length) return;
-    setBusy(true);
+    if (!setBusy(true)) return;
     const completed: number[] = [];
     try {
       for (const task of selected) {

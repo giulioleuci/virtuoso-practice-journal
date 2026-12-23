@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { SubjectSelect } from "@/components/shared/SubjectSelect";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -45,7 +46,7 @@ export default function BulkAddTasksPage() {
   const [custom, setCustom] = useState(today());
   const [repeat, setRepeat] = useState<RepeatPreset>("none");
   const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>("library");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLock();
 
   const subject = subjectId ?? subjects?.[0]?.id;
   const items = useMemo(() => filterLibrary(library ?? [], { subjectId: subject, repertoireOnly }).filter((i) => i.subjectId === subject && matchesSearch(query, i.title, i.composer)), [library, subject, query, repertoireOnly]);
@@ -80,7 +81,7 @@ export default function BulkAddTasksPage() {
     const dates = presetDates(when, custom, repeat);
     if (!dates.length) return void toast.error(t("bulk.noDates"));
     if (dates.length * selected.length > MAX_BULK_TASKS) return void toast.error(t("bulk.tooMany"));
-    setBusy(true);
+    if (!setBusy(true)) return;
     try {
       for (const input of bulkTasks(selected, allSegments ?? [], sectionIds, date, recurrence, subtaskOrder)) await tasksService.create(input);
       toast.success(t("bulk.done", { count: dates.length * selected.length }));

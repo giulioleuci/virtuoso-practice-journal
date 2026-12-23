@@ -74,7 +74,7 @@ export default function Profile() {
 
   const update = async (patch: Partial<typeof profile>) => {
     const saved = await saveProfile(patch);
-    if (!saved) toast.error(t("errors.couldNotSave"));
+    if (saved === false) toast.error(t("errors.couldNotSave"));
     return saved;
   };
 

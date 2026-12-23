@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { usePagination } from "@/hooks/usePagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useRef, useState } from "react";
@@ -29,7 +30,7 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
   const navigate = useNavigate();
   const tasks = useTasksInRange(today(), "9999-12-31");
   const [days, setDays] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLock();
   const [error, setError] = useState<string>();
   const [completed, setCompleted] = useState<string[]>([]);
   // shortcut: retry checkpoints last only in this planner; use atomic create/link for recovery after leaving.
@@ -42,7 +43,7 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
 
   const create = async () => {
     if (!days.length || busy || subjectId === undefined) return;
-    setBusy(true);
+    if (!setBusy(true)) return;
     onBusy(true); setError(undefined);
     try {
       for (const date of days) {
@@ -64,7 +65,8 @@ function PlanHomework({ assignment, subjectId, onComplete, onBusy }: { assignmen
 
   const link = async (value: string) => {
     if (value === "__none" || busy) return;
-    setBusy(true); onBusy(true); setError(undefined);
+    if (!setBusy(true)) return;
+    onBusy(true); setError(undefined);
     try { await lessonsService.linkTask(assignment.id, Number(value)); onComplete(); }
     catch { setError(t("errors.couldNotSave")); }
     finally { setBusy(false); onBusy(false); }

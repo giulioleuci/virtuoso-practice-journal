@@ -2,9 +2,9 @@ import { useContext, useState, type ComponentRef, type Ref } from "react";
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useI18n } from "@/lib/i18n";
-import { LabelCtx } from "@/ui/context";
+import { HostCtx, LabelCtx } from "@/ui/context";
 import { Press, type PressProps } from "@/ui/elements";
-import { focusNode, labelledBy, useIdRef, useLabelPress } from "@/ui/focus";
+import { focusNode, labelledBy, setTyping, useIdRef, useLabelPress } from "@/ui/focus";
 import { CalendarDays, Clock } from "@/ui/icons";
 import { alpha, colors, fonts, sizes, useWide } from "@/ui/theme";
 
@@ -29,6 +29,7 @@ export function Input({ value, defaultValue, disabled, number, search, onSubmit,
   const node = useIdRef(id, ref);
   const [focused, setFocused] = useState(false);
   const roomy = useWide(768);
+  const onPage = useContext(HostCtx) === "page";
   useLabelPress(id, () => focusNode(node.current));
   return (
     <TextInput
@@ -52,8 +53,8 @@ export function Input({ value, defaultValue, disabled, number, search, onSubmit,
       aria-labelledby={labelledBy(id, label ?? named)}
       style={[styles.field, multiline ? styles.multiline : styles.line, roomy && !multiline && styles.small, disabled && styles.disabled, style, focused && styles.focused]}
       {...props}
-      onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
-      onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
+      onFocus={(event) => { setFocused(true); setTyping(onPage ? node.current : undefined); props.onFocus?.(event); }}
+      onBlur={(event) => { setFocused(false); setTyping(undefined); props.onBlur?.(event); }}
     />
   );
 }

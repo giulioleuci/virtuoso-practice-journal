@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { libraryItemErrors } from "@/lib/domain/formErrors";
 import { useSubjectOptions } from "@/presentation/hooks/useSubjectOptions";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -50,7 +51,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
   const [composer, setComposer] = useState("");
   const [catalog, setCatalog] = useState("");
   const [notes, setNotes] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [saveError, setSaveError] = useState<string>();
   
 
@@ -181,7 +182,7 @@ export function NewLibraryItemSheet({ open, onOpenChange, kind, item }: Props) {
 
   const save = async () => {
     if (!canSave || subjectId === undefined) return;
-    setSaving(true);
+    if (!setSaving(true)) return;
     setSaveError(undefined);
     try {
       await libraryService.upsert({

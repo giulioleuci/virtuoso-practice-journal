@@ -1,3 +1,4 @@
+import { useLock } from "@/hooks/useLock";
 import { PieceHints } from "@/components/diary/WholePieceHint";
 import { focusById } from "@/ui/focus";
 import { ApplyScopeSection } from "@/components/schedule/ApplyScopeSection";
@@ -67,7 +68,7 @@ function EditTaskForm({ task }: { task: Task }) {
   const [subtaskOrder, setSubtaskOrder] = useState<SubtaskOrder>();
   const [tempoChanged,setTempoChanged] = useState(false);
   const [tempoValid,setTempoValid] = useState(true);
-  const [saving,setSaving] = useState(false);
+  const [saving, setSaving] = useLock();
   const [saveError,setSaveError] = useState("");
   const [subjectId, setSubjectId] = useState<number | undefined>(task.subjectId);
   const [linkType, setLinkType] = useState<TaskLinkType>(task.linkType ?? (task.collectionId ? "collection" : task.itemId ? "item" : "free"));
@@ -111,7 +112,8 @@ function EditTaskForm({ task }: { task: Task }) {
       requestAnimationFrame(() => focusById(first));
       return;
     }
-    setSaving(true); setSaveError("");
+    if (!setSaving(true)) return;
+    setSaveError("");
     try {
       if (tempoChanged && tempoRule) tempoRuleSchema.parse(tempoRule);
       const { patch, sectionsTouched } = taskPatch(task,

@@ -42,10 +42,11 @@ export function RoutineBuilder({ initial, onDone, onCancel }: {
       return;
     }
     if (d.tempoRule) tempoRuleSchema.parse(d.tempoRule);
-    if (await d.save()) {
+    const saved = await d.save();
+    if (saved) {
       toast.success(t(d.isEdit ? "toast.routineUpdated" : "toast.routineCreated"));
       onDone();
-    } else toast.error(t("quick.failed"));
+    } else if (saved === false) toast.error(t("quick.failed"));
   };
 
   const hint = (list: string[]) => list.length ? list.join(" · ") : undefined;

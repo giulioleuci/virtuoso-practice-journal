@@ -289,7 +289,7 @@ Save/cancel bar fixed above the bottom navigation, the system bar or the keyboar
 Use the existing responsive sheet for editors: bottom drawer on phones (92dvh maximum), dialog on larger screens (85dvh maximum). Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Pending writes prevent dismissal. Every overlay has 10px corners (`rounded-lg`), a warm-ink scrim (`bg-foreground/60`) and a 44px close button; dialogs fade and scale in place, and under reduced motion every overlay only fades.
 
 ### Tabs
-Underline tabs share the width on phones and wrap between words; when large text no longer fits, the row scrolls sideways and the page never does. The rule under them is an inset shadow, so the 2px active edge sits on it.
+Underline tabs share the width on phones and wrap between words; when large text or a very narrow window leaves too little room, they continue on a second row, so none is hidden.
 
 ### Charts and print
 Charts have a readable date/value table behind a 44px disclosure; tables mount only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.

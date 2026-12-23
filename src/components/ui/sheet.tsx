@@ -3,6 +3,7 @@ import { Animated, ScrollView, StyleSheet, View, useWindowDimensions, type Style
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CloseButton, Dialog, DialogCtx } from "@/components/ui/dialog";
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { Text, type TextProps } from "@/ui/elements";
 import { Overlay, useReducedMotion } from "@/ui/overlay";
 import { colors, fonts, radius, shadows, sizes } from "@/ui/theme";
@@ -32,12 +33,13 @@ export function SheetContent({ height: share, scroll = true, style, children, ..
   const { open, setOpen } = useContext(DialogCtx);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   if (!open) return null;
   return (
     <Overlay onClose={() => setOpen(false)}>
       <View style={styles.bottom} pointerEvents="box-none">
         <SlideUp>
-          <View role="dialog" aria-modal style={[styles.sheet, { maxHeight: height - insets.top - 16, height: share && height * share }]} {...props}>
+          <View role="dialog" aria-modal style={[styles.sheet, { maxHeight: height - keyboard - insets.top - 16, height: share && height * share }]} {...props}>
             {scroll
               ? <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }, style]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
               : <View style={[styles.scroll, styles.column, style]}>{children}</View>}
