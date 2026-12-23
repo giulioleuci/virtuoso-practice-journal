@@ -4,11 +4,13 @@ import { useI18n } from "@/lib/i18n";
 import { isNative } from "@/lib/platform";
 import { APK_URL, newerRelease } from "@/lib/updates";
 
+const AUTO_UPDATE_CHECK = false;
+
 /** Android app only: offers the latest GitHub release APK when it is newer than this build. */
 export function UpdateNotice() {
   const { t } = useI18n();
   useEffect(() => {
-    if (!isNative()) return;
+    if (!AUTO_UPDATE_CHECK || !isNative()) return;
     void newerRelease().then((version) => {
       if (version) toast(t("update.available", { version }), { duration: Infinity, action: { label: t("update.download"), onClick: () => window.open(APK_URL, "_blank") } });
     });
