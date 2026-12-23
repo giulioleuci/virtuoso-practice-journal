@@ -24,7 +24,7 @@ export function Tuner({ onClose }: { onClose: () => void }) {
   const needle = reading ? tuned ? colors.success : colors.primary : colors.border;
   const cents = reading ? Math.round(reading.cents) : null;
   const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-  const message = status === "denied" || status === "unavailable" || status === "failed" ? t(`tuner.${status}`) : t(active ? "tuner.listening" : status === "starting" ? "tuner.starting" : "tuner.idle");
+  const message = status === "denied" || status === "failed" ? t(`tuner.${status}`) : t(active ? "tuner.listening" : status === "starting" ? "tuner.starting" : "tuner.idle");
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogScreen label={t("tuner.title")}>

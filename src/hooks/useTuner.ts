@@ -4,7 +4,7 @@ import { onAppVisibility } from "@/ui/app";
 import { PitchDetector } from "pitchy";
 import { nearestNote, type TunerReading } from "@/domain/logic/tuner";
 
-type TunerStatus = "idle" | "starting" | "listening" | "denied" | "unavailable" | "failed";
+type TunerStatus = "idle" | "starting" | "listening" | "denied" | "failed";
 
 const WINDOW = 8192;
 const RATE = 44100;
@@ -64,7 +64,8 @@ export function useTuner() {
   }, [stop]);
 
   useEffect(() => {
-    const unsubscribe = onAppVisibility((hidden) => { if (hidden) stop(); });
+    // Android's own microphone prompt counts as hidden: only a running recorder has something to stop.
+    const unsubscribe = onAppVisibility((hidden) => { if (hidden && recorder.current) stop(); });
     return () => { unsubscribe(); stop(); };
   }, [stop]);
   return { status, reading, start, stop };

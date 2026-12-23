@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { ChevronRight, Pencil, Plus, Trash2 } from "@/ui/icons";
+import { Pencil, Plus, Trash2 } from "@/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BPM_MAX, BPM_MIN, NOTE_GLYPH, NOTE_VALUES } from "@/domain/constants/noteValues";
@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePagination } from "@/hooks/usePagination";
 import { Pager } from "@/components/shared/Pager";
 import { NativeSelect, Option } from "@/components/ui/select";
-import { Details, Grid, Press, Rows, Summary, Text } from "@/ui/elements";
+import { Details, Grid, OpenChevron, Press, Rows, Summary, Text } from "@/ui/elements";
 import { colors, fonts, radius, sizes } from "@/ui/theme";
 import { LabelRow } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -104,7 +104,7 @@ export function RepetitionsEditor({ rows = [], modifiers = [], onChange, mode = 
     <Details style={styles.ruled}>
       <Summary style={styles.rowBetween} marker={false} textStyle={styles.smallMedium2}>
         <View style={styles.box2}><Text>{t("reps.title")}</Text>{rows.length > 0 && <Text style={styles.numericMuted}>{rows.reduce((total, row) => total + row.count, 0)}</Text>}</View>
-        <ChevronRight color={colors.mutedForeground} />
+        <OpenChevron />
       </Summary>
       {body}
     </Details>

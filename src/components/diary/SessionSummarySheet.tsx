@@ -7,10 +7,13 @@ import type { SummaryRow } from "@/domain/logic/sessionSummary";
 import { CompleteIcon, TrendIcon } from "@/lib/icons";
 import { useI18n } from "@/lib/i18n";
 import { Rows, Text } from "@/ui/elements";
+import { Tween } from "@/ui/motion";
+import { useReducedMotion } from "@/ui/overlay";
 import { colors, fonts, radius, sizes } from "@/ui/theme";
 
 function Row({ row }: { row: SummaryRow }) {
   const { t } = useI18n();
+  const reduced = useReducedMotion();
   const { tempo, previous, targetPct } = row;
   const delta = previous && Math.round(tempo.bpm - convertTempo(previous, tempo.noteVal));
   return (
@@ -22,7 +25,7 @@ function Row({ row }: { row: SummaryRow }) {
         {!!delta && <Text style={[styles.numericSmall, delta > 0 ? styles.success : styles.muted]}>{delta > 0 ? `+${delta}` : delta}</Text>}
       </View>
       {targetPct !== undefined && (<View style={styles.row}>
-          <View role="img" aria-label={t("summary.ofTarget", { pct: targetPct })} style={styles.panel}><View style={[styles.panel2, { width: `${Math.min(100, targetPct)}%` }]} /></View>
+          <View role="img" aria-label={t("summary.ofTarget", { pct: targetPct })} style={styles.panel}><Tween ms={reduced ? 0 : 600} style={(p) => ({ ...StyleSheet.flatten(styles.panel2), width: `${Math.min(100, targetPct)}%`, transformOrigin: "left", transform: [{ scaleX: p }] })} /></View>
           <Text style={styles.numericXsMuted}>{targetPct}%</Text>
         </View>)}
       <View style={styles.rowWrap2}>

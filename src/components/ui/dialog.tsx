@@ -63,9 +63,11 @@ export function DialogScreen({ label, children }: { label: string; children: Rea
   if (!open) return null;
   return (
     <Overlay scrim="solid" onClose={() => setOpen(false)}>
-      <ScrollView role="dialog" aria-modal aria-label={label} style={styles.screen} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        {children}
-      </ScrollView>
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScrollView role="dialog" aria-modal aria-label={label} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
+          {children}
+        </ScrollView>
+      </View>
     </Overlay>
   );
 }

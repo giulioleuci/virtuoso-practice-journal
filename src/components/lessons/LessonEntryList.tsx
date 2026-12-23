@@ -112,7 +112,7 @@ export function LessonEntryList<T extends { id: EntryId; text: string }>({ title
 }
 
 const styles = StyleSheet.create({
-  text: { lineHeight: 22, maxHeight: vh(40), paddingVertical: 10 },
+  text: { minHeight: 44, fontSize: 16, lineHeight: 22, maxHeight: vh(40), paddingVertical: 10 },
   xsSemiboldMutedCaps: { fontWeight: "600", textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6 },
   row: { marginTop: 6, alignItems: "flex-end", flexDirection: "row", gap: 8 },
   grow: { flex: 1 },

@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", gap: 8 },
   smallMediumDestructive: { fontWeight: "500", color: colors.destructive, ...sizes.sm, flexShrink: 1 },
-  panelRow: { height: 48, width: "100%", alignItems: "center", borderRadius: radius.full, backgroundColor: colors.secondary, paddingHorizontal: 4, flexDirection: "row", gap: 8 },
+  panelRow: { height: 48, width: "100%", alignItems: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 4, flexDirection: "row", gap: 8 },
   box: { borderRadius: radius.full },
   numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
   grow: { flex: 1 },

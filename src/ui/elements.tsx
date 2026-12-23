@@ -71,10 +71,10 @@ export function Press({ style, textStyle, iconSize = 16, id, ref, children, disa
 /** A column as wide as given, as its content (`auto`), or a share of what is left (`fr`). */
 export type Column = number | "auto" | { fr: number };
 
-export interface GridProps extends ViewProps { columns: number | Column[]; gap?: number; rowGap?: number; align?: ViewStyle["alignItems"]; children?: ReactNode }
+export interface GridProps extends ViewProps { columns: number | Column[]; gap?: number; rowGap?: number; align?: ViewStyle["alignItems"]; /** From this child on, each takes a row of its own; `FullRow` does it for one. */ wholeFrom?: number; children?: ReactNode }
 
-/** Rows of aligned columns. A child with `span` takes the whole row. */
-export function Grid({ columns, gap = 0, rowGap = gap, align, style, children, ...props }: GridProps) {
+/** Rows of aligned columns. */
+export function Grid({ columns, gap = 0, rowGap = gap, align, wholeFrom = Infinity, style, children, ...props }: GridProps) {
   const tracks: Column[] = typeof columns === "number" ? Array.from({ length: columns }, () => ({ fr: 1 })) : columns;
   const cell = (track: Column): ViewStyle => typeof track === "object" ? { flex: track.fr } : { width: track };
   const rows: ReactNode[] = [];
@@ -86,7 +86,7 @@ export function Grid({ columns, gap = 0, rowGap = gap, align, style, children, .
     row = [];
   };
   flatten(children).forEach((child, index) => {
-    if (tracks.length === 1 || (isValidElement(child) && child.type === FullRow)) { close(); rows.push(child); return; }
+    if (tracks.length === 1 || index >= wholeFrom || (isValidElement(child) && child.type === FullRow)) { close(); rows.push(child); return; }
     row.push(<View key={isValidElement(child) ? child.key ?? index : index} style={cell(tracks[row.length])}><Slot>{child}</Slot></View>);
     if (row.length === tracks.length) close();
   });

@@ -1,8 +1,9 @@
 /** react-router's memory history with links made of React Native elements. */
 import { useLayoutEffect } from "react";
-import type { GestureResponderEvent } from "react-native";
+import { StyleSheet, type GestureResponderEvent } from "react-native";
 import { useLocation, useNavigate, useNavigationType, type To } from "react-router";
 import { Press, Text, type PressProps, type TextProps } from "./elements";
+import { fonts } from "./theme";
 
 export * from "react-router";
 
@@ -16,8 +17,9 @@ function useLink({ to, replace, state }: Destination, onPress?: ((event: Gesture
 }
 
 /** A pressable area that opens another screen. */
-export function Link({ to, replace, state, onPress, ...props }: PressProps & Destination) {
-  return <Press {...props} {...useLink({ to, replace, state }, onPress)} />;
+/** Its words are in the page's own face; buttons take the smaller one of controls. */
+export function Link({ to, replace, state, onPress, textStyle, ...props }: PressProps & Destination) {
+  return <Press {...props} textStyle={[styles.text, textStyle]} {...useLink({ to, replace, state }, onPress)} />;
 }
 
 /** A link inside a line of text. */
@@ -42,3 +44,5 @@ export function HistoryTracker() {
   return null;
 }
 export const canGoBack = () => stack.length > 1;
+
+const styles = StyleSheet.create({ text: { fontFamily: fonts.sans } });

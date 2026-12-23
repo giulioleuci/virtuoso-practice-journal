@@ -16,14 +16,15 @@ BODY_ADJUST = 0.54 / 0.496
 
 
 def graft(target, donor, factor):
-    """Copy every donor glyph the target lacks, `factor` times the size relative to the em."""
+    """Copy the donor's glyphs, `factor` times the size relative to the em."""
     scale = factor * target["head"].unitsPerEm / donor["head"].unitsPerEm
     glyphs = donor.getGlyphSet()
     order = list(target.getGlyphOrder())
     added = {}
     have = target.getBestCmap()
     for code, name in donor.getBestCmap().items():
-        if code in have or not (0xE000 <= code <= 0xE0FF or 0x2669 <= code <= 0x266F or 0x1D15D <= code <= 0x1D164):
+        # Notes and accidentals always come from the donor, as in the web's font stack, where it stands first.
+        if not (0xE000 <= code <= 0xE0FF and code not in have or 0x2669 <= code <= 0x266F or 0x1D15D <= code <= 0x1D164):
             continue
         new = f"m{code:X}"
         pen = TTGlyphPen(None)

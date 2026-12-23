@@ -337,7 +337,7 @@ function FreeSessionForm() {
 const styles = StyleSheet.create({
   save: { flex: 1 },
   panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 160, width: "100%" },
-  row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
+  row: { minHeight: 44, paddingHorizontal: 0, alignItems: "center", flexDirection: "row", gap: 4, alignSelf: "flex-start" },
   smallMediumPrimary: { fontWeight: "500", color: colors.primary, fontSize: 13, lineHeight: 19.5 },
   columnWide: { maxWidth: 768 },
   padded: { paddingBottom: 128 },

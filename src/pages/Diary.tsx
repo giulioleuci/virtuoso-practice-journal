@@ -52,6 +52,7 @@ import { alpha, colors, fonts, radius, shadows, sizes, useWide, shared } from "@
 export default function Diary() {
   const wide = useWide();
   const big = useWide(900);
+  const huge = useWide(1151);
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const { profile } = useOutletContext<{ profile: Profile }>();
@@ -204,7 +205,7 @@ export default function Diary() {
         <WeekStrip date={date} onSelect={selectDay} />
       </View>
 
-      <View style={styles.stack2}>
+      <Grid columns={huge ? [{ fr: 1 }, 300] : 1} gap={32} align="flex-start">
         <View style={styles.stack3}>
           {isToday && sessionCount === 1 && profile?.reminderEnabled === false && (<Button style={shared.start} variant="outline" to="/profile#settings-preferences">{t("diary.setupReminder")}</Button>)}
           {pendingCount > 0 && (<Link to="/lessons/assignments" style={styles.panelRow} textStyle={styles.smallMediumWarning}>
@@ -294,7 +295,7 @@ export default function Diary() {
                               {/* Phones: one rail left of the text holds start / done / log (done tasks: done / edit / log); desktop keeps the buttons on the right. */}
                               {wide ? tick : <View style={styles.rail}>{start}{tick}{tools}</View>}
 
-                              <Grid columns={wide ? [{ fr: 1 }, { fr: 0.45 }] : 1} gap={wide ? 8 : 4}>
+                              <Grid columns={wide ? [{ fr: 1 }, { fr: 0.45 }] : 1} wholeFrom={2} gap={wide ? 8 : 4}>
                                 <Text style={[styles.baseMedium, task.done && styles.muted]}>
                                   {task.title}
                                 </Text>
@@ -307,7 +308,7 @@ export default function Diary() {
                                     </View>
                                   </View>)}
                                 {!task.done && skipAlerts?.[task.id!] && <SkipBadge alert={skipAlerts[task.id!]} levels={skipAlerts[task.id!].levels ?? profile.skipLevels} />}
-                                <MethodsHint task={task} hints={methodHints?.[task.id!]} />
+                                {methodHints?.[task.id!] && <MethodsHint task={task} hints={methodHints[task.id!]} />}
                                 {task.itemId && answeredItemIds.has(task.itemId) && (<Press
                                     onPress={() => setAnswersFor({ itemId: task.itemId!, title: task.title })}
                                     style={styles.row5} textStyle={styles.xsMediumPrimary}>
@@ -443,7 +444,7 @@ export default function Diary() {
               <Text style={styles.xsMuted3}>{heroQuote.author}</Text>
             </View>)}
         </View>
-      </View>
+      </Grid>
 
       {completed && (<CompletionBar
           key={completed.task.id}
@@ -604,7 +605,7 @@ const styles = StyleSheet.create({
   xsMuted: { color: colors.mutedForeground, ...sizes.xs },
   row3: { alignItems: "center", flexDirection: "row", gap: 8 },
   panel4: { height: 4, maxWidth: 96, flex: 1, overflow: "hidden", borderRadius: radius.full, borderWidth: 0, backgroundColor: colors.secondary },
-  row4: { marginLeft: "auto", alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
+  row4: { flexWrap: "wrap", justifyContent: "flex-end", marginLeft: "auto", alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
   row5: { minHeight: 44, alignSelf: "flex-start", alignItems: "center", flexDirection: "row", gap: 6 },
   xsMediumPrimary: { fontWeight: "500", color: colors.primary, ...sizes.xs },
   rowBetween2: { minHeight: 44, alignItems: "center", justifyContent: "space-between", paddingVertical: 12, flexDirection: "row", gap: 12 },

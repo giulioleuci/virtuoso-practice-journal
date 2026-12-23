@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs, paddingTop: 4 },
   rowBetween2: { alignItems: "center", justifyContent: "space-between", paddingTop: 4, flexDirection: "row", gap: 12 },
   small: { ...sizes.sm },
-  sized2: { width: 80 },
+  sized2: { width: 80, fontSize: 13 },
   ruledRow: { minHeight: 56, width: "100%", alignItems: "center", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12, flexDirection: "row", gap: 12 },
   text: { textAlign: "left" },
   stack2: { gap: 4 },

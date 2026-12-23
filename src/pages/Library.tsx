@@ -142,7 +142,7 @@ export default function Library() {
       .filter(Boolean) as string[];
     const hasSparkline = !!it.id && it.kind !== "theory";
     return (
-      <Grid key={it.id} style={[styles.padded, wide && styles.paddedWide]} columns={wide ? [{ fr: 1 }, "auto", "auto"] : 1} gap={12} role="listitem">
+      <Grid key={it.id} style={[styles.padded, wide && styles.paddedWide]} columns={wide ? [{ fr: 1 }, "auto", "auto"] : 1} gap={12} align="center" role="listitem">
         <View>
           <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>
             <TextLink to={`/library/item/${it.id}`}>{it.title}</TextLink>
@@ -165,7 +165,7 @@ export default function Library() {
             size="sm"
             variant="outline"
             aria-label={`${t("library.practiceThis")}: ${it.title}`}
-            onPress={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId: it.id, itemTitle: it.title, itemSubjectId: it.subjectId } } })} style={wide ? styles.sizedWide : styles.first}>
+            onPress={() => navigate("/tasks/new", { state: { date: today(), prefill: { itemId: it.id, itemTitle: it.title, itemSubjectId: it.subjectId } } })} style={!wide && styles.first}>
             <ListPlus /> {t("library.plan")}
           </Button>
           <Button size="icon" variant="ghost" aria-pressed={!!it.isFavorite} aria-label={`${t(it.isFavorite ? "library.removeFavorite" : "library.addFavorite")}: ${it.title}`} onPress={async () => {
@@ -272,7 +272,7 @@ export default function Library() {
 
       <Tabs value={active} onValueChange={value => setActive(value as LibraryKind)}>
       <View style={[styles.box, !wide && styles.stackPhone, wide && styles.borderedRowBetweenWide]}>
-        <TabsList aria-label={t("library.materials")} style={styles.flush}>
+        <TabsList aria-label={t("library.materials")} style={wide ? styles.flushWide : styles.flush}>
           {LIBRARY_KINDS.map(({ key, tKey }) => (
             <TabsTrigger
               key={key}
@@ -281,10 +281,10 @@ export default function Library() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <Grid style={[styles.padded3, !wide && styles.borderedPhone, wide && styles.rowWrapWide]} columns={3} gap={4}>
-          <Link to="/library/collections" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><FolderOpen />{t("library.collections")}</Link>
-          <Link to="/library/repertoire" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><BookmarkCheck />{t("repertoire.tab")}</Link>
-          <Link to="/library/repertoire?tab=performances" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><Flag />{t("library.events")}</Link>
+        <Grid style={[styles.padded3, !wide && styles.borderedPhone, wide && styles.rowWrapWide]} columns={wide ? ["auto", "auto", "auto"] : 3} gap={4}>
+          <Link to="/library/collections" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><FolderOpen /><Text maxFontSizeMultiplier={1.2}>{t("library.collections")}</Text></Link>
+          <Link to="/library/repertoire" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><BookmarkCheck /><Text maxFontSizeMultiplier={1.2}>{t("repertoire.tab")}</Text></Link>
+          <Link to="/library/repertoire?tab=performances" style={[styles.stack2, wide && styles.rowWide]} textStyle={[styles.xsMediumMuted, wide && styles.smallWide]}><Flag /><Text maxFontSizeMultiplier={1.2}>{t("library.events")}</Text></Link>
         </Grid>
       </View>
 
@@ -349,7 +349,6 @@ const styles = StyleSheet.create({
   numericXsMuted2: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
   row: { alignItems: "center", flexDirection: "row", gap: 4 },
   first: { marginRight: "auto" },
-  sizedWide: { minHeight: 0 },
   muted: { color: colors.mutedForeground },
   row2: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, flexDirection: "row" },
   floatingRow: { position: "absolute", zIndex: 1, right: 4, top: 4, height: 14, minWidth: 14, alignItems: "center", justifyContent: "center", borderRadius: radius.full, paddingHorizontal: 4, flexDirection: "row", flexShrink: 1 },
@@ -365,13 +364,14 @@ const styles = StyleSheet.create({
   xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs, borderTopWidth: 1, borderColor: colors.border, paddingVertical: 16 },
   ruled: { borderTopWidth: 1, borderColor: colors.border },
   padded2: { paddingBottom: 96 },
-  box: { marginBottom: 20, flexWrap: "wrap" },
+  box: { marginBottom: 20 },
   stackPhone: { gap: 8 },
-  borderedRowBetweenWide: { alignItems: "flex-end", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row", columnGap: 24, rowGap: 8 },
+  borderedRowBetweenWide: { flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row", columnGap: 24, rowGap: 8 },
   flush: { marginBottom: 0 },
+  flushWide: { marginBottom: -1, borderBottomWidth: 0 },
   padded3: { paddingBottom: 12 },
   borderedPhone: { marginTop: 12, borderBottomWidth: 1, borderColor: colors.border },
-  rowWrapWide: { paddingBottom: 4, flexWrap: "wrap", flexDirection: "row" },
+  rowWrapWide: { paddingBottom: 4 },
   stack2: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, paddingHorizontal: 4, paddingVertical: 8, gap: 4 },
   rowWide: { paddingHorizontal: 12, flexDirection: "row", gap: 6 },
   xsMediumMuted: { textAlign: "center", fontWeight: "500", color: colors.mutedForeground, fontSize: 12, lineHeight: 15 },

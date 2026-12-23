@@ -45,6 +45,7 @@ export default {
     ["expo-notifications", { icon: "./assets/notification-icon.png" }],
     ["react-native-audio-api", { androidForegroundService: false, androidPermissions: ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"], iosBackgroundMode: false }],
     "@react-native-community/datetimepicker",
+    "./plugins/withAccentColor.cjs",
     "./plugins/withDebugKeystore.cjs",
   ],
 };

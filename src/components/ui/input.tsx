@@ -6,7 +6,7 @@ import { LabelCtx } from "@/ui/context";
 import { Press, type PressProps } from "@/ui/elements";
 import { focusNode, labelledBy, useIdRef, useLabelPress } from "@/ui/focus";
 import { CalendarDays, Clock } from "@/ui/icons";
-import { alpha, colors, fonts, sizes } from "@/ui/theme";
+import { alpha, colors, fonts, sizes, useWide } from "@/ui/theme";
 
 export interface InputProps extends Omit<TextInputProps, "value" | "defaultValue"> {
   value?: string | number;
@@ -28,6 +28,7 @@ export function Input({ value, defaultValue, disabled, number, search, onSubmit,
   const named = useContext(LabelCtx);
   const node = useIdRef(id, ref);
   const [focused, setFocused] = useState(false);
+  const roomy = useWide(768);
   useLabelPress(id, () => focusNode(node.current));
   return (
     <TextInput
@@ -49,7 +50,7 @@ export function Input({ value, defaultValue, disabled, number, search, onSubmit,
       underlineColorAndroid="transparent"
       aria-label={label ?? named ?? (id ? undefined : placeholder)}
       aria-labelledby={labelledBy(id, label ?? named)}
-      style={[styles.field, multiline ? styles.multiline : styles.line, disabled && styles.disabled, style, focused && styles.focused]}
+      style={[styles.field, multiline ? styles.multiline : styles.line, roomy && !multiline && styles.small, disabled && styles.disabled, style, focused && styles.focused]}
       {...props}
       onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
       onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
@@ -73,9 +74,10 @@ function PickerField({ mode, date, shown, format, min, max, onChange, disabled, 
     },
   });
   useLabelPress(id, open);
+  const roomy = useWide(768);
   return (
     <Press id={id} ref={ref} onPress={open} disabled={disabled} aria-label={label ?? named} aria-labelledby={labelledBy(id, label ?? named)} aria-valuetext={shown}
-      style={[styles.box, styles.picker, style]} textStyle={[sizes.base, textStyle]}>
+      style={[styles.box, styles.picker, style]} textStyle={[sizes.base, roomy && styles.small, textStyle]}>
       {shown || "—"}
       {mode === "date" ? <CalendarDays /> : <Clock />}
     </Press>
@@ -115,6 +117,7 @@ const styles = StyleSheet.create({
   box: { width: "100%", flexShrink: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12 },
   field: { width: "100%", flexShrink: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12, includeFontPadding: false, fontFamily: fonts.control, color: colors.foreground },
   line: { height: 44, paddingVertical: 0, fontSize: 16 },
+  small: { fontSize: 13 },
   multiline: { minHeight: 80, paddingVertical: 8, fontSize: 13, lineHeight: 19.5 },
   picker: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   focused: { borderColor: colors.primary, backgroundColor: alpha(colors.muted, 0.8) },

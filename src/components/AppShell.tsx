@@ -199,7 +199,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
                   <Icon size={21} />
                   {!!badge && <View aria-hidden style={styles.floatingPanel3} />}
                 </View>
-                <Text>{short ?? label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit>{short ?? label}</Text>
                 {!!badge && <Text style={shared.srOnly}>{t("diary.homework", { count: badge })}</Text>}
               </Link>
             );
@@ -209,7 +209,7 @@ export default function AppShell({ profile }: { profile: Profile }) {
               <Press style={styles.stack3} textStyle={[styles.xs, moreActive ? styles.semiboldPrimary : styles.muted]}>
                 {moreActive && marker}
                 <MoreHorizontal size={21} />
-                <Text>{t("nav.more")}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit>{t("nav.more")}</Text>
               </Press>
             </PopoverTrigger>
             <PopoverContent align="end" side="top" aria-label={t("nav.more")} width={208} style={styles.moreMenu}>

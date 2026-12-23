@@ -128,7 +128,7 @@ function ItemPicker({
   }, [library, subjectId, kindFilter, collectionFilter, sortBy, allCollectionItems, search, lang]);
 
   return (
-    <View style={styles.stack3}>
+    <View>
       <FilterPanel search={{ value: search, onChange: setSearch, placeholder: t("library.searchTitleComposer") }}
         filters={[
           ...(kindFilter !== "all" ? [{ key: "kind", label: kindFilter === "repertoire" ? t("repertoire.title") : t(`library.kind.${kindFilter}`), onRemove: () => setKindFilter("all") }] : []),
@@ -175,5 +175,4 @@ const styles = StyleSheet.create({
   primaryForeground: { color: colors.primaryForeground },
   muted: { color: colors.mutedForeground },
   smallMuted: { color: colors.mutedForeground, ...sizes.sm, paddingHorizontal: 12, paddingVertical: 8 },
-  stack3: { gap: 12 },
 });

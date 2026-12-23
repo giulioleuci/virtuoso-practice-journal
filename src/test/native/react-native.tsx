@@ -18,7 +18,7 @@ function useLayout(ref: any, onLayout?: (e: unknown) => void) {
 const flat = (style: any): any => Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : style || undefined;
 
 /** RN props a DOM element cannot take are dropped; `aria-*`, `data-*`, `role` pass through. */
-function dom({ style, nativeID, testID, accessibilityLabel, accessible: _a, collapsable: _c, pointerEvents: _p, numberOfLines: _n, hitSlop: _h, onLayout: _l, inert, ...props }: any) {
+function dom({ style, nativeID, testID, accessibilityLabel, accessible: _a, collapsable: _c, pointerEvents: _p, numberOfLines: _n, adjustsFontSizeToFit: _f, maxFontSizeMultiplier: _m, hitSlop: _h, onLayout: _l, inert, ...props }: any) {
   const { transform, ...css } = flat(style) ?? {};
   return {
     ...Object.fromEntries(Object.entries(props).filter(([key]) => !/^(keyboardShouldPersistTaps|nestedScrollEnabled|contentContainerStyle|accessibilityActions|onStartShouldSetResponder|onMoveShouldSetResponder|onResponderGrant|onResponderMove|underlineColorAndroid|statusBarTranslucent|navigationBarTranslucent|showsVerticalScrollIndicator|showsHorizontalScrollIndicator|scrollEventThrottle|onScroll|onScrollBeginDrag|onContentSizeChange|placeholderTextColor|allowFontScaling|selectionColor|cursorColor)$/.test(key))),

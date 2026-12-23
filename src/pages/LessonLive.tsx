@@ -95,7 +95,7 @@ export default function LessonLive() {
         <View style={styles.rowWrap}>
           <LabelRow style={styles.row} textStyle={styles.smallMuted}>
             {t("common.date")}
-            <DateField aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={date} onChange={(next) => { if (next && next !== date) void changeDate(next); }} textStyle={styles.foreground} />
+            <DateField aria-invalid={!!dateError} aria-describedby={dateError ? "lesson-live-date-error" : undefined} value={date} onChange={(next) => { if (next && next !== date) void changeDate(next); }} textStyle={styles.foreground} style={styles.date} />
           </LabelRow>
           <LessonExtraActions subjectId={subjectId} />
           <Button variant="ghost" to="/" style={styles.padded}><CalendarDays /> {t("lessonLive.toDiary")}</Button>
@@ -127,8 +127,9 @@ export default function LessonLive() {
 
 const styles = StyleSheet.create({
   column: { maxWidth: 672 },
-  stack: { marginBottom: 20, gap: 4 },
+  stack: { marginTop: -10, marginBottom: 20, gap: 4 },
   smallMedium: { fontWeight: "500", ...sizes.sm },
+  date: { width: "auto" },
   rowWrap: { flexWrap: "wrap", alignItems: "center", flexDirection: "row", columnGap: 20 },
   row: { alignItems: "center", flexDirection: "row", gap: 8, flexShrink: 1 },
   smallMuted: { color: colors.mutedForeground, ...sizes.sm },

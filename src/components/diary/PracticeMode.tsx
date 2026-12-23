@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   sized: { minWidth: 96 },
   rowBetween3: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", gap: 6 },
   row8: { flexDirection: "row", gap: 4, flexShrink: 1 },
-  padded: { paddingHorizontal: 4 },
+  padded: { minWidth: 44, paddingHorizontal: 4 },
   sizedPhone2: { height: 44, minHeight: 44, minWidth: 44 },
   numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs },
   row9: { alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, flexShrink: 1 },

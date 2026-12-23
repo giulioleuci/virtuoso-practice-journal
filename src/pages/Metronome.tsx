@@ -19,7 +19,7 @@ import { useProfile } from "@/presentation/hooks/useEntities";
 import { useReferenceTone } from "@/hooks/useReferenceTone";
 import { toast } from "@/ui/toast";
 import { Grid, Text } from "@/ui/elements";
-import { colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
+import { colors, fonts, radius, shadows, sizes, useWide, vh } from "@/ui/theme";
 
 const DEFAULT_CONFIG: MetronomeConfig = { beatsPerBar: 1, meter: "simple", click: "all" };
 
@@ -61,7 +61,7 @@ export default function Metronome() {
 
       <View aria-label={t("practice.metronome")} style={[styles.cardStack, wide && styles.stackWide]} role="region">
         <View style={styles.stack}>
-          <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} />
+          <Pendulum on={on} pulse={pulse} bpm={bpm} beatsPerBar={beatsPerBar} meter={meter} subdivisionPulse={subdivisionPulse} style={wide && styles.dialWide} />
           <BeatDots on={on} pulse={pulse} beatsPerBar={beatsPerBar} click={click} accents={config.accents} onAccents={(accents) => configure({ accents })} polyBeats={config.polyBeats} />
         </View>
 
@@ -69,7 +69,7 @@ export default function Metronome() {
 
         <Grid columns={5} gap={8}>
           {[-5, -1, 0, 1, 5].map((d) => d === 0
-            ? <Button key="tap" variant="outline" onPress={tapTempo}>{t("metronome.tap")}</Button>
+            ? <Button key="tap" variant="outline" onPress={tapTempo} style={styles.tap}><Text numberOfLines={1} adjustsFontSizeToFit>{t("metronome.tap")}</Text></Button>
             : <Button key={d} variant="outline" onPress={() => change(bpm + d)}
                 aria-label={t(d < 0 ? "practice.bpmDecrease" : "practice.bpmIncrease", { step: Math.abs(d) })} textStyle={styles.numeric2}>
                 {d > 0 ? `+${d}` : d}
@@ -100,6 +100,8 @@ export default function Metronome() {
 }
 
 const styles = StyleSheet.create({
+  tap: { paddingHorizontal: 0 },
+  dialWide: { width: Math.min(128, vh(13)), height: Math.min(128, vh(13)) },
   row: { flexDirection: "row", gap: 8 },
   cardStack: { maxWidth: 544, borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft, gap: 12, width: "100%", alignSelf: "center" },
   stackWide: { padding: 32, gap: 16 },

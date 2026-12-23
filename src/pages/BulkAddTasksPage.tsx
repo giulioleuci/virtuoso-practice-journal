@@ -104,11 +104,11 @@ export default function BulkAddTasksPage() {
             {t("common.subject")}
             <SubjectSelect subjects={subjects} value={subject} onChange={(id) => { setSubjectId(id); setItemIds(new Set()); setSectionIds(new Set()); }} />
           </LabelRow>
-          <FilterPanel search={{ value: query, onChange: setQuery, placeholder: t("bulk.searchPlaceholder") }}
+          <View style={styles.search}><FilterPanel search={{ value: query, onChange: setQuery, placeholder: t("bulk.searchPlaceholder") }}
             filters={repertoireOnly ? [{ key: "repertoire", label: t("repertoire.title"), onRemove: () => setRepertoireOnly(false) }] : []}
             onReset={() => { setQuery(""); setRepertoireOnly(false); }} resultCount={library === undefined ? undefined : items.length}>
             <LabelRow style={styles.row} textStyle={styles.small}><Checkbox checked={repertoireOnly} onCheckedChange={on => setRepertoireOnly(on === true)} />{t("repertoire.title")}</LabelRow>
-          </FilterPanel>
+          </FilterPanel></View>
         </Grid>
 
         <View style={styles.rowWrap}>
@@ -198,6 +198,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, backgroundColor: colors.card, padding: 16, boxShadow: shadows.soft },
   paddedWide: { padding: 24 },
   stack: { gap: 6 },
+  search: { marginTop: 16 },
   xsMedium: { fontWeight: "500", ...sizes.xs },
   row: { minHeight: 44, alignItems: "center", flexDirection: "row", gap: 8 },
   small: { ...sizes.sm },

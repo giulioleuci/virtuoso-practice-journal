@@ -89,3 +89,8 @@ it("focuses the first of several nodes with an id and scrolls the page to it", (
   expect(screen.getByText("one").closest("button")).toHaveFocus();
   expect(scrollTo).toHaveBeenCalledWith(380);
 });
+
+it("gives grid children from `wholeFrom` on a row of their own", () => {
+  render(<Grid testID="grid" columns={2} wholeFrom={2}><Text>1</Text><Text>2</Text><Text>3</Text><Text>4</Text></Grid>);
+  expect([...screen.getByTestId("grid").children].map((row) => row.textContent)).toEqual(["12", "3", "4"]);
+});

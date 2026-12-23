@@ -114,7 +114,7 @@ export default function ItemPage() {
           <View style={styles.stack2}>
             <View>
               <SectionHeader title={t("item.studyTitle")} action={studyBtn} />
-              <Grid style={wide && styles.rowWrapWide} columns={2} gap={wide ? 40 : 12}>
+              <Grid columns={wide ? ["auto", "auto", "auto", "auto"] : 2} gap={wide ? 40 : 12}>
                 <View><Text style={styles.xsMuted}>{t("item.sessionsStat")}</Text><Text style={styles.numericDisplay}>{sorted.length}</Text></View>
                 {!isTheory && <View><Text style={styles.xsMuted}>{t("item.lastTempo")}</Text><Text style={styles.numericDisplay}>{lastTempo ? sessionLabel(lastTempo.map(mark => ({ ...mark, confidence: undefined }))) : "—"}</Text></View>}
                 {!isTheory && !!item.targetBpm && <View><Text style={styles.xsMuted}>{t("library.targetTempo")}</Text><Text style={styles.numericDisplay}>{tempoLabel(item.noteVal, item.targetBpm)}</Text></View>}
@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
   numericXs: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, flexShrink: 1 },
   stack: { gap: 24 },
   stack2: { gap: 32 },
-  rowWrapWide: { flexWrap: "wrap", flexDirection: "row" },
   numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl },
   centered: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   serifSmallSemibold: { fontFamily: fonts.serif, fontWeight: "600", ...sizes.sm, marginBottom: 8 },

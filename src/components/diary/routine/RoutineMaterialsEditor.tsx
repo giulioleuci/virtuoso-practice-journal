@@ -222,7 +222,7 @@ export function RoutineMaterialsEditor({ d }: { d: RoutineDraft }) {
                   return <View key={poolEntryKey(entry)} style={[styles.row4, title && styles.box2]} role="listitem">
                     {title && <Text style={styles.xsMediumMuted2}>{title}</Text>}
                     {link(index)}
-                    <View style={styles.cardRow}>
+                    <View style={[styles.cardRow, sectionsOf(entry).length < 2 && styles.even]}>
                       {entry.type === "segment" ? <Text style={styles.smallMedium2}>{sectionLabel(entry)}</Text> : <Text style={styles.smallMedium2}>{labelOf(entry)}</Text>}{unlink(entry)}
                     </View>
                   </View>;
@@ -303,6 +303,7 @@ const styles = StyleSheet.create({
   row4: { alignItems: "center", flexDirection: "row", flexShrink: 1 },
   box2: { flexBasis: "100%", flexWrap: "wrap" },
   xsMediumMuted2: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs, flexBasis: "100%", paddingBottom: 4, paddingTop: 8, flexShrink: 1 },
+  even: { paddingRight: 12 },
   cardRow: { minHeight: 44, alignItems: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingLeft: 12, flexDirection: "row", flexShrink: 1 },
   smallMedium2: { fontWeight: "500", fontSize: 13, lineHeight: 19.5, flexShrink: 1 },
   spaced2: { marginTop: 0 },
