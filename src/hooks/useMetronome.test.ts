@@ -128,3 +128,29 @@ it("plays a cue while stopped", () => {
   act(() => result.current.cue());
   expect(tones.map((t) => t.hz)).toEqual([1320, 1320]);
 });
+
+it("keeps clicking in the background, where Android stops the timers", () => {
+  vi.useFakeTimers();
+  const at: number[] = [];
+  const ended: (() => void)[] = [];
+  const clock = { now: 0 };
+  vi.stubGlobal("AudioContext", class {
+    state = "running"; destination = {};
+    get currentTime() { return clock.now; }
+    resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d: unknown) => d }; }
+    createOscillator() { return { frequency: { value: 0 }, connect: (g: unknown) => g, start: (when: number) => at.push(when), stop() {}, set onended(done: () => void) { ended.push(done); } }; }
+  });
+  const { result } = renderHook(() => useMetronome({ bpm: 60, beatsPerBar: 4, muted: false }));
+  act(() => result.current.toggle());
+  vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  for (let half = 1; half <= 8; half++) { clock.now = half / 2; act(() => ended.pop()!()); } // no timer runs
+  for (const beat of [1, 2, 3, 4]) expect(at.some((when) => Math.abs(when - beat - 0.05) < 1e-6)).toBe(true);
+  act(() => result.current.toggle());
+  const count = at.length;
+  act(() => ended.pop()!());
+  expect(at).toHaveLength(count);
+});

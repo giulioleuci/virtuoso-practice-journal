@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioContext, type OscillatorType } from "react-native-audio-api";
-import { appHidden } from "@/ui/app";
+import { appHidden, onAppVisibility } from "@/ui/app";
 import type { BeatAccent, ClickLevel, Dropout, Meter } from "@/domain/constants/clickLevels";
 import { accentAt, audible, barBeats, beatSeconds, beatSubdivisions, countInBeats } from "@/domain/logic/click";
 import { dropoutDecider } from "@/domain/logic/dropout";
@@ -146,7 +146,21 @@ export function useMetronome(settings: Settings) {
     };
     schedule();
     const id = setInterval(schedule, 25);
-    return () => { clearInterval(id); pulses.forEach(timer => clearTimeout(timer)); setPulse(0); setCount(0); };
+    // Android stops timers in the background: there, the end of a silent tone wakes the scheduler.
+    let stopped = false;
+    const wake = () => {
+      if (stopped || !appHidden()) return;
+      schedule();
+      const tone = ctx.createOscillator();
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      tone.onended = wake;
+      tone.connect(mute).connect(ctx.destination);
+      tone.start(ctx.currentTime);
+      tone.stop(ctx.currentTime + 0.5);
+    };
+    const unsubscribe = onAppVisibility(wake);
+    return () => { stopped = true; unsubscribe(); clearInterval(id); pulses.forEach(timer => clearTimeout(timer)); setPulse(0); setCount(0); };
   }, [on, run, live]);
 
   useEffect(() => () => { ctxRef.current?.close().catch(() => undefined); }, []);
