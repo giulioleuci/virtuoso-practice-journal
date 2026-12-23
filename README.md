@@ -138,7 +138,6 @@ npm run ci
 
 ## Project notes
 
-- **Coming from the earlier web or Capacitor app:** this one keeps its own storage and installs beside it. Export a backup there and import it here from Settings.
 - Practice data stays on the device unless you export it.
 
 ## License

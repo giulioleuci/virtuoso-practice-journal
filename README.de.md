@@ -138,7 +138,6 @@ npm run ci
 
 ## Hinweise zum Projekt
 
-- **Umstieg von der früheren Web- oder Capacitor-App:** Diese App hat einen eigenen Speicher und wird daneben installiert. Dort ein Backup exportieren und hier in den Einstellungen importieren.
 - Übungsdaten bleiben auf dem Gerät, sofern du sie nicht exportierst.
 
 ## Lizenz

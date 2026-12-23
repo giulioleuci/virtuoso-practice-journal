@@ -138,7 +138,6 @@ npm run ci
 
 ## Note sul progetto
 
-- **Se arrivi dalla precedente app web o Capacitor:** questa ha un archivio separato e si installa accanto all'altra. Esporta lì un backup e importalo qui dalle Impostazioni.
 - I dati di studio restano sul dispositivo, a meno che non li esporti.
 
 ## Licenza
