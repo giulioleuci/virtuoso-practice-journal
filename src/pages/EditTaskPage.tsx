@@ -136,7 +136,7 @@ function EditTaskForm({ task }: { task: Task }) {
       order={subtaskOrder ?? scheduledSubtaskOrder(task)} onOrderChange={series ? setSubtaskOrder : undefined}
       onReorder={next => { setReordered(true); setPlan(next); }} />
   );
-  const details = <TaskDetailsFields importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />;
+  const details = <TaskDetailsFields flush={series} importance={importance} onImportance={setImportance} notes={executionNotes} onNotes={setExecutionNotes} />;
 
   return (
     <View style={styles.padded}>

@@ -13,13 +13,13 @@ import { colors, sizes, useWide } from "@/ui/theme";
 
 
 /** Importance and execution notes, shared by the new and edit task forms. */
-export function TaskDetailsFields({ importance, onImportance, notes, onNotes }: {
-  importance: TaskImportance; onImportance: (value: TaskImportance) => void; notes: string; onNotes: (value: string) => void;
+export function TaskDetailsFields({ importance, onImportance, notes, onNotes, flush }: {
+  importance: TaskImportance; onImportance: (value: TaskImportance) => void; notes: string; onNotes: (value: string) => void; /** First in its panel: no rule above. */ flush?: boolean;
 }) {
   const { t } = useI18n();
   return (
     <>
-      <View style={styles.ruledStack}>
+      <View style={[styles.ruledStack, flush && styles.flush]}>
         <Label htmlFor="task-importance" textStyle={styles.xsMedium}>{t("importance.label")}</Label>
         <ImportanceSelect id="task-importance" value={importance} onChange={onImportance} />
       </View>
@@ -63,6 +63,7 @@ export function TaskFormActions({ errors, onCancel, onSubmit, disabled, submitLa
 
 const styles = StyleSheet.create({
   ruledStack: { marginTop: 24, borderTopWidth: 1, borderColor: colors.border, paddingTop: 24, gap: 6 },
+  flush: { marginTop: 0, borderTopWidth: 0, paddingTop: 0 },
   xsMedium: { fontWeight: "500", ...sizes.xs },
   stack: { gap: 6 },
   spaced: { marginTop: 24 },

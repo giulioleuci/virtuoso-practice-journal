@@ -50,7 +50,7 @@ export function MultiChipPicker<T extends string | number>({
       {options.length === 0 ? (<Text style={styles.xsMuted}>{emptyHint ?? t("common.noneDefinedYet")}</Text>) : (<>
           <View style={styles.row}>
           <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger>
+            <PopoverTrigger style={styles.grow}>
               <Press
                 aria-label={label ?? effectivePlaceholder}
                 style={styles.panelRowBetween} textStyle={[styles.small, selectedOpts.length === 0 && styles.muted]}>
@@ -116,8 +116,9 @@ const styles = StyleSheet.create({
   stack: { gap: 8 },
   xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
   xsMuted: { fontStyle: "italic", color: colors.mutedForeground, ...sizes.xs },
+  grow: { flex: 1 },
   row: { alignItems: "center", flexDirection: "row", gap: 8 },
-  panelRowBetween: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopWidth: 0, borderRightWidth: 0, borderBottomWidth: 2, borderLeftWidth: 0, borderColor: colors.input, backgroundColor: colors.muted, flexDirection: "row", gap: 8 },
+  panelRowBetween: { minHeight: 44, alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopWidth: 0, borderRightWidth: 0, borderBottomWidth: 2, borderLeftWidth: 0, borderColor: colors.input, backgroundColor: colors.muted, flexDirection: "row", gap: 8 },
   small: { ...sizes.sm },
   muted: { color: colors.mutedForeground },
   text: { textAlign: "left", flexShrink: 1 },

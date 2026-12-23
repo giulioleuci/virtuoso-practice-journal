@@ -1,4 +1,4 @@
-import { useContext, type ComponentRef, type Ref } from "react";
+import { useContext, useState, type ComponentRef, type Ref } from "react";
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useI18n } from "@/lib/i18n";
@@ -6,7 +6,7 @@ import { LabelCtx } from "@/ui/context";
 import { Press, type PressProps } from "@/ui/elements";
 import { focusNode, labelledBy, useIdRef, useLabelPress } from "@/ui/focus";
 import { CalendarDays, Clock } from "@/ui/icons";
-import { colors, fonts, sizes } from "@/ui/theme";
+import { alpha, colors, fonts, sizes } from "@/ui/theme";
 
 export interface InputProps extends Omit<TextInputProps, "value" | "defaultValue"> {
   value?: string | number;
@@ -27,6 +27,7 @@ const text = (value: string | number | undefined) => value === undefined ? undef
 export function Input({ value, defaultValue, disabled, number, search, onSubmit, onChangeText, multiline, id, ref, style, placeholder, "aria-label": label, ...props }: InputProps) {
   const named = useContext(LabelCtx);
   const node = useIdRef(id, ref);
+  const [focused, setFocused] = useState(false);
   useLabelPress(id, () => focusNode(node.current));
   return (
     <TextInput
@@ -48,8 +49,10 @@ export function Input({ value, defaultValue, disabled, number, search, onSubmit,
       underlineColorAndroid="transparent"
       aria-label={label ?? named ?? (id ? undefined : placeholder)}
       aria-labelledby={labelledBy(id, label ?? named)}
-      style={[styles.field, multiline ? styles.multiline : styles.line, disabled && styles.disabled, style]}
+      style={[styles.field, multiline ? styles.multiline : styles.line, disabled && styles.disabled, style, focused && styles.focused]}
       {...props}
+      onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
+      onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
     />
   );
 }
@@ -108,11 +111,13 @@ export function Radio({ checked, onChange, disabled, id, "aria-label": label }: 
 }
 
 const styles = StyleSheet.create({
-  box: { width: "100%", borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12 },
-  field: { width: "100%", borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12, includeFontPadding: false, fontFamily: fonts.control, color: colors.foreground },
+  // `width` fills a column, `flexShrink` leaves room for what shares the row.
+  box: { width: "100%", flexShrink: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12 },
+  field: { width: "100%", flexShrink: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12, includeFontPadding: false, fontFamily: fonts.control, color: colors.foreground },
   line: { height: 44, paddingVertical: 0, fontSize: 16 },
   multiline: { minHeight: 80, paddingVertical: 8, fontSize: 13, lineHeight: 19.5 },
   picker: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  focused: { borderColor: colors.primary, backgroundColor: alpha(colors.muted, 0.8) },
   disabled: { opacity: 0.5 },
   radio: { width: 20, height: 20, flexShrink: 0, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 2, borderColor: colors.mutedForeground },
   radioOn: { borderColor: colors.primary },

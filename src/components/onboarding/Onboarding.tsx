@@ -10,6 +10,7 @@ import { useAndroidBackButton } from "@/hooks/useAndroidBackButton";
 import { SUPPORTED_LANGS, useI18n } from "@/lib/i18n";
 import { Grid, Press, Slot, Text } from "@/ui/elements";
 import { colors, fonts, radius, sizes, useWide } from "@/ui/theme";
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface DraftSubject { name: string; type: SubjectType }
@@ -20,6 +21,7 @@ const LAST_STEP = 2;
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   const { t, setLang, lang } = useI18n();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -162,7 +164,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
       </ScrollView>
 
-      <View style={[styles.panel3, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.panel3, { paddingBottom: (keyboard || insets.bottom) + 16 }]}>
         <View style={styles.row2}>
           {step > 0 && (<Button variant="ghost" onPress={() => setStep(step - 1)} style={styles.grow}>
               {t("common.back")}
@@ -263,7 +265,7 @@ const styles = StyleSheet.create({
   serifDisplay2: { fontFamily: fonts.serif, ...sizes.xl2 },
   xsMuted: { color: colors.mutedForeground, ...sizes.xs, letterSpacing: 1.2 },
   serifDisplay3: { fontFamily: fonts.serif, ...sizes.xl4, marginBottom: 32 },
-  large: { ...sizes.lg, height: 56, borderColor: colors.border },
+  large: { ...sizes.lg, height: 56, backgroundColor: colors.card, borderColor: colors.border },
   muted2: { color: colors.mutedForeground, marginBottom: 24 },
   sized: { height: 24 },
   panel3: { paddingHorizontal: 24, paddingTop: 16, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.border },
@@ -279,6 +281,6 @@ const styles = StyleSheet.create({
   box2: { flexShrink: 1 },
   cardStack: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 8, gap: 8 },
   rowWide: { alignItems: "center", flexDirection: "row" },
-  box3: { backgroundColor: colors.transparent },
+  box3: { borderBottomWidth: 0, backgroundColor: colors.transparent },
   sizedPhone: { width: "100%" },
 });

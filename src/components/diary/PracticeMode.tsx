@@ -236,7 +236,7 @@ export function PracticeMode({ task: opened, onClose: closeOverlay, onFinish, on
           </View>
         </View>
 
-        <PieceHints taskId={task.id} onApplied={() => go(0)} onMethods={(hints) => setMarks(withHintedMethods(marks, hints))} />
+        <PieceHints taskId={task.id} style={null} onApplied={() => go(0)} onMethods={(hints) => setMarks(withHintedMethods(marks, hints))} />
         {lastSession?.nextFocus && <Text style={styles.xsMuted} numberOfLines={2}><Text>{t("reflection.lastNextFocus")}: </Text>{lastSession.nextFocus}</Text>}
 
         {/* Section tabs; with several sections the pager arrows flank them, so the card needs no row of its own. */}

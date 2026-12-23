@@ -2,8 +2,6 @@
 
 Virtuoso è un diario di studio locale per musicisti. Aiuta a pianificare il lavoro quotidiano, registrare ciò che è successo in ogni sessione e tenere gli appunti delle lezioni vicino al materiale che stai studiando.
 
-Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (PWA installabile; i dati restano nel browser)
-
 ## Leggi in altre lingue
 
 - [English](README.md)
@@ -79,8 +77,8 @@ Libreria, domande al maestro, repertorio ed eventi.
 - **Lezioni.** Programma lezioni ricorrenti, registra appunti, usa la vista lezione dal vivo, prepara il riepilogo per l'insegnante e trasforma gli assegnamenti in compiti di studio.
 - **Strumenti.** Include accordatore, una pagina metronomo dedicata, cronologia delle sessioni, analisi e un riepilogo settimanale stampabile.
 - **Backup e portabilità.** Esporta e importa backup JSON. L'app supporta anche esportazione CSV e i flussi di file locali usati dal progetto.
-- **Locale per impostazione predefinita.** I dati sono salvati localmente in IndexedDB (Dexie). In questo repository non ci sono account né database lato server.
-- **PWA e Android.** L'app web si può installare come PWA. La build Android è supportata tramite Capacitor.
+- **Locale per impostazione predefinita.** I dati sono salvati sul dispositivo (Dexie, conservati in SQLite). In questo repository non ci sono account né database lato server.
+- **Android.** Un'app React Native creata con Expo, per telefoni e tablet.
 
 ## Lingue supportate
 
@@ -88,23 +86,22 @@ L'interfaccia è disponibile in inglese, italiano, spagnolo e tedesco.
 
 ## Stack tecnico
 
-- React 18, TypeScript, Vite
-- Dexie (IndexedDB) per la persistenza locale
-- Tailwind CSS e shadcn/ui (primitive Radix UI)
+- React Native (Expo) e TypeScript, con i componenti nativi di React Native e `StyleSheet`
+- Dexie per i dati e le query dal vivo, salvati in SQLite (`expo-sqlite`)
 - React Router
 - Vitest e Testing Library
-- Capacitor per il packaging Android
+- Material Symbols di Google per le icone
 
 ## Sviluppo locale
 
-Requisiti: Node.js e npm.
+Requisiti: Node.js, npm, JDK 21 e Android SDK, con un emulatore o un telefono collegato.
 
 ```bash
 # Installa le dipendenze
 npm install
 
-# Avvia il server di sviluppo
-npm run dev
+# Compila, installa e avvia l'app con ricarica automatica
+npm run android
 
 # Esegui i test
 npm run test
@@ -115,8 +112,8 @@ npm run lint
 # Controlla la copertura delle chiavi di traduzione
 npm run i18n:check
 
-# Build di produzione
-npm run build
+# APK di release (android/app/build/outputs/apk/release)
+npm run apk
 ```
 
 Comandi utili del progetto:
@@ -124,12 +121,6 @@ Comandi utili del progetto:
 ```bash
 # Controllo CI locale completo
 npm run ci
-
-# Sincronizza il progetto Android dopo una build web
-npm run cap:sync
-
-# Apri il progetto Android
-npm run cap:open
 ```
 
 ## Release e aggiornamenti Android
@@ -147,7 +138,7 @@ npm run cap:open
 
 ## Note sul progetto
 
-- La build di produzione è configurata per il percorso base di GitHub Pages usato dalla demo.
+- **Se arrivi dalla precedente app web o Capacitor:** questa ha un archivio separato e si installa accanto all'altra. Esporta lì un backup e importalo qui dalle Impostazioni.
 - I dati di studio restano sul dispositivo, a meno che non li esporti.
 
 ## Licenza

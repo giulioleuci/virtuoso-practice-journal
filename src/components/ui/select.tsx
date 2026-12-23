@@ -88,7 +88,7 @@ export function NativeSelect({ value, onValueChange, disabled, style, textStyle,
 }
 
 const styles = StyleSheet.create({
-  anchor: { width: "100%" },
+  anchor: { width: "100%", flexShrink: 1 },
   trigger: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 2, borderColor: colors.input, backgroundColor: colors.muted, paddingHorizontal: 12 },
   open: { borderColor: colors.primary },
   triggerText: { fontSize: 13, lineHeight: 19.5 },

@@ -7,7 +7,7 @@
 android
 
 ## Stack
-Existing codebase: React 18 + TypeScript + Vite + Tailwind/shadcn, Dexie (IndexedDB), Capacitor wrapper for an Android APK. Mobile web, not a native design language.
+React Native (Expo) for Android, native components and `StyleSheet`, Dexie over SQLite. The design was carried over from the earlier web app: its own notebook look, not Material.
 
 ## Users
 (inferred from the repo and the request, not interviewed) A musician practicing an instrument or studying theory/composition, often with a teacher. Two situations drive design: logging practice quickly mid-session with an instrument in hand, and jotting down homework live during a lesson, then planning tasks calmly at home.
@@ -19,7 +19,7 @@ Local-first practice journal: plan daily tasks, log sessions per piece section, 
 Per-section practice tracking (tempo, confidence, layers, techniques) plus lesson-to-task homework flow, fully offline.
 
 ## Operating Context
-Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing). All data lives in the browser (IndexedDB); no backend. Four UI languages: en, it, es, de.
+Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing). All data lives on the device; no backend. Four UI languages: en, it, es, de.
 
 ## Capabilities and Constraints
 - Tempo is expressed as a note value = bpm. Note values include whole, half, quarter, eighth, sixteenth plus dotted half/quarter/eighth for compound meters.

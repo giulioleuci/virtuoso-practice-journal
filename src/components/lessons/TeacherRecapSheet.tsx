@@ -202,12 +202,12 @@ export function TeacherRecapSheet({ open, onOpenChange, subjectId }: Props) {
                                         disabled={saving}
                                         autoFocus
                                         value={answerDraft}
-                                        placeholder={t("recap.answerPlaceholder")} onChangeText={setAnswerDraft} />
+                                        placeholder={t("recap.answerPlaceholder")} onChangeText={setAnswerDraft} style={styles.answer} />
                                       <View style={styles.row4}>
                                         <Button variant="outline" disabled={saving} onPress={() => setAnsweringId(null)} style={styles.grow}>
                                           {t("common.cancel")}
                                         </Button>
-                                        <Button disabled={saving} onPress={() => r.id && saveAnswer(r.id)}>
+                                        <Button disabled={saving} onPress={() => r.id && saveAnswer(r.id)} style={styles.wide}>
                                           {t("recap.saveAnswer")}
                                         </Button>
                                       </View>
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   sized: { width: "100%" },
   stack2: { gap: 8 },
   serifXsMutedCaps: { fontFamily: fonts.serif, textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 1.2, paddingHorizontal: 4 },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden" },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, overflow: "hidden" },
   stack3: { paddingHorizontal: 14, paddingVertical: 12, width: "100%", gap: 8 },
   row: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8 },
   box3: { height: 10, width: 10, borderRadius: radius.full },
@@ -277,6 +277,8 @@ const styles = StyleSheet.create({
   panel2: { borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(colors.border, 0.5), backgroundColor: alpha(colors.background, 0.4), overflow: "hidden" },
   row3: { alignItems: "flex-start", paddingTop: 12, paddingHorizontal: 12, paddingBottom: 8, flexDirection: "row", gap: 8 },
   spaced: { marginTop: 2 },
+  wide: { flex: 2 },
+  answer: { minHeight: 96 },
   grow: { flex: 1 },
   xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
   small: { fontSize: 14, lineHeight: 19.25 },

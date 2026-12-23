@@ -8,7 +8,7 @@ const presentationRoots = ["pages", "components", "hooks", "presentation"];
 const restrictedImports = [
   { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']dexie(?:["']|\/)/g, label: "dexie" },
   { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@\/infrastructure(?:\/|["'])/g, label: "@/infrastructure/" },
-  { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']@capacitor\/filesystem(?:["']|\/)/g, label: "@capacitor/filesystem" },
+  { pattern: /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']expo-file-system(?:["']|\/)/g, label: "expo-file-system" },
 ];
 
 const restrictedBrowserApis = [
@@ -20,7 +20,7 @@ const restrictedBrowserApis = [
 describe("presentation import audit helpers", () => {
   it("detects side-effect, dynamic, and CommonJS restricted imports", () => {
     const source = [
-      'import "@capacitor/filesystem";',
+      'import "expo-file-system";',
       'await import("dexie");',
       'require("@/infrastructure/dexie");',
     ].join("\n");
@@ -28,7 +28,7 @@ describe("presentation import audit helpers", () => {
     expect(restrictedLabelsIn(source)).toEqual([
       "dexie",
       "@/infrastructure/",
-      "@capacitor/filesystem",
+      "expo-file-system",
     ]);
   });
 });

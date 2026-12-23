@@ -2,8 +2,6 @@
 
 Virtuoso es un diario de estudio local para músicos. Ayuda a planificar el trabajo diario, registrar lo que pasó en cada sesión y mantener las notas de clase cerca del material que estás estudiando.
 
-Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (PWA instalable; los datos permanecen en el navegador)
-
 ## Leer en otros idiomas
 
 - [English](README.md)
@@ -79,8 +77,8 @@ Biblioteca, preguntas al maestro, repertorio y eventos.
 - **Clases.** Programa clases recurrentes, registra notas, usa la vista de clase en vivo, prepara el resumen para el profesor y convierte las tareas asignadas en tareas de estudio.
 - **Herramientas.** Incluye afinador, una página de metrónomo independiente, historial de sesiones, analíticas y un resumen semanal imprimible.
 - **Copia de seguridad y portabilidad.** Exporta e importa copias de seguridad JSON. La aplicación también admite exportación CSV y los flujos de archivos locales usados por el proyecto.
-- **Local por defecto.** Los datos se guardan localmente en IndexedDB (Dexie). En este repositorio no hay cuentas ni base de datos en servidor.
-- **PWA y Android.** La aplicación web se puede instalar como PWA. La compilación para Android está disponible mediante Capacitor.
+- **Local por defecto.** Los datos se guardan en el dispositivo (Dexie, conservados en SQLite). En este repositorio no hay cuentas ni base de datos en servidor.
+- **Android.** Una app React Native creada con Expo, para teléfonos y tabletas.
 
 ## Idiomas disponibles
 
@@ -88,23 +86,22 @@ La interfaz está disponible en inglés, italiano, español y alemán.
 
 ## Stack técnico
 
-- React 18, TypeScript, Vite
-- Dexie (IndexedDB) para persistencia local
-- Tailwind CSS y shadcn/ui (primitivas de Radix UI)
+- React Native (Expo) y TypeScript, con los componentes propios de React Native y `StyleSheet`
+- Dexie para los datos y las consultas en vivo, guardados en SQLite (`expo-sqlite`)
 - React Router
 - Vitest y Testing Library
-- Capacitor para empaquetado Android
+- Material Symbols de Google para los iconos
 
 ## Desarrollo local
 
-Requisitos: Node.js y npm.
+Requisitos: Node.js, npm, JDK 21 y el SDK de Android, con un emulador o un teléfono conectado.
 
 ```bash
 # Instalar dependencias
 npm install
 
-# Iniciar el servidor de desarrollo
-npm run dev
+# Compilar, instalar e iniciar la app con recarga automática
+npm run android
 
 # Ejecutar pruebas
 npm run test
@@ -115,8 +112,8 @@ npm run lint
 # Comprobar la cobertura de claves de traducción
 npm run i18n:check
 
-# Compilación de producción
-npm run build
+# APK de versión (android/app/build/outputs/apk/release)
+npm run apk
 ```
 
 Comandos útiles del proyecto:
@@ -124,12 +121,6 @@ Comandos útiles del proyecto:
 ```bash
 # Comprobación CI local completa
 npm run ci
-
-# Sincronizar el proyecto Android después de una compilación web
-npm run cap:sync
-
-# Abrir el proyecto Android
-npm run cap:open
 ```
 
 ## Versiones y actualizaciones de Android
@@ -147,7 +138,7 @@ npm run cap:open
 
 ## Notas del proyecto
 
-- La compilación de producción está configurada para la ruta base de GitHub Pages usada por la demo.
+- **Si vienes de la app web o Capacitor anterior:** esta guarda sus datos aparte y se instala junto a la otra. Exporta allí una copia de seguridad e impórtala aquí desde Ajustes.
 - Los datos de estudio permanecen en el dispositivo a menos que los exportes.
 
 ## Licencia

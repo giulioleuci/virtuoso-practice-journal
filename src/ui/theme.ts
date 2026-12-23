@@ -27,7 +27,7 @@ export const fonts = {
 
 export const sizes = {
   xs: { fontSize: 12, lineHeight: 16 }, sm: { fontSize: 14, lineHeight: 20 }, base: { fontSize: 16, lineHeight: 24 }, lg: { fontSize: 18, lineHeight: 28 },
-  xl: { fontSize: 20, lineHeight: 28 }, xl2: { fontSize: 24, lineHeight: 32 }, xl3: { fontSize: 30, lineHeight: 36 }, xl4: { fontSize: 36, lineHeight: 40 },
+  xl: { fontSize: 20, lineHeight: 28 }, xl2: { fontSize: 24, lineHeight: 32 }, xl3: { fontSize: 30, lineHeight: 36 }, /* Room for the serif's descenders, which Android clips. */ xl4: { fontSize: 36, lineHeight: 43 },
   xl5: { fontSize: 48, lineHeight: 48 }, xl8: { fontSize: 96, lineHeight: 96 },
 };
 

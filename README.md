@@ -2,8 +2,6 @@
 
 Virtuoso is a local-first practice journal for musicians. It helps plan daily work, record what happened in each session, and keep lesson notes close to the material you are studying.
 
-Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (installable PWA; data stays in your browser)
-
 ## Read this in other languages
 
 - [Italiano](README.it.md)
@@ -79,8 +77,8 @@ Library, teacher questions, repertoire and events.
 - **Lessons.** Schedule recurring lessons, record lesson notes, run a live lesson view, prepare teacher recap material, and turn lesson assignments into practice tasks.
 - **Tools.** Includes a tuner, a standalone metronome page, session history, analytics, and a printable weekly summary.
 - **Backup and portability.** Export and import JSON backups. The app also supports CSV export and local file workflows used by the project.
-- **Local-first by default.** Data is stored locally in IndexedDB (Dexie). There is no account and no server-side database in this repository.
-- **PWA and Android.** The web app can be installed as a PWA. An Android build is supported through Capacitor.
+- **Local-first by default.** Data is stored on the device (Dexie, kept in SQLite). There is no account and no server-side database in this repository.
+- **Android.** A React Native app built with Expo, for phones and tablets.
 
 ## Language support
 
@@ -88,23 +86,22 @@ The interface is available in English, Italian, Spanish, and German.
 
 ## Tech stack
 
-- React 18, TypeScript, Vite
-- Dexie (IndexedDB) for local persistence
-- Tailwind CSS and shadcn/ui (Radix UI primitives)
+- React Native (Expo) and TypeScript, with React Native's own components and `StyleSheet`
+- Dexie for data and live queries, saved to SQLite (`expo-sqlite`)
 - React Router
 - Vitest and Testing Library
-- Capacitor for Android packaging
+- Google's Material Symbols for the icons
 
 ## Local development
 
-Requirements: Node.js and npm.
+Requirements: Node.js, npm, JDK 21 and the Android SDK, with an emulator or a phone connected.
 
 ```bash
 # Install dependencies
 npm install
 
-# Start the development server
-npm run dev
+# Build, install and start the app with live reload
+npm run android
 
 # Run tests
 npm run test
@@ -115,8 +112,8 @@ npm run lint
 # Check translation key coverage
 npm run i18n:check
 
-# Production build
-npm run build
+# Release APK (android/app/build/outputs/apk/release)
+npm run apk
 ```
 
 Useful project commands:
@@ -124,12 +121,6 @@ Useful project commands:
 ```bash
 # Full local CI check
 npm run ci
-
-# Sync the Android project after a web build
-npm run cap:sync
-
-# Open the Android project
-npm run cap:open
 ```
 
 ## Releases and Android updates
@@ -147,7 +138,7 @@ npm run cap:open
 
 ## Project notes
 
-- The production build is configured for the GitHub Pages base path used by the demo deployment.
+- **Coming from the earlier web or Capacitor app:** this one keeps its own storage and installs beside it. Export a backup there and import it here from Settings.
 - Practice data stays on the device unless you export it.
 
 ## License

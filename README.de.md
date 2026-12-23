@@ -2,8 +2,6 @@
 
 Virtuoso ist ein lokales Übungstagebuch für Musikerinnen und Musiker. Es hilft, die tägliche Arbeit zu planen, festzuhalten, was in jeder Sitzung passiert ist, und Unterrichtsnotizen nahe am geübten Material zu halten.
 
-Demo: https://giulioleuci.github.io/virtuoso-practice-journal/ (installierbare PWA; Daten bleiben im Browser)
-
 ## In anderen Sprachen lesen
 
 - [English](README.md)
@@ -79,8 +77,8 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
 - **Unterricht.** Plane wiederkehrende Unterrichtsstunden, halte Notizen fest, nutze die Live-Unterrichtsansicht, bereite eine Zusammenfassung für die Lehrkraft vor und mache Aufgaben aus dem Unterricht zu Übungsaufgaben.
 - **Werkzeuge.** Enthält ein Stimmgerät, eine eigene Metronom-Seite, Sitzungsverlauf, Auswertungen und eine druckbare Wochenübersicht.
 - **Backup und Übertragbarkeit.** Exportiere und importiere JSON-Backups. Die App unterstützt außerdem CSV-Export und die im Projekt verwendeten lokalen Dateiabläufe.
-- **Standardmäßig lokal.** Daten werden lokal in IndexedDB (Dexie) gespeichert. In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
-- **PWA und Android.** Die Web-App kann als PWA installiert werden. Ein Android-Build wird über Capacitor unterstützt.
+- **Standardmäßig lokal.** Daten werden auf dem Gerät gespeichert (Dexie, dauerhaft in SQLite). In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
+- **Android.** Eine mit Expo gebaute React-Native-App für Telefone und Tablets.
 
 ## Unterstützte Sprachen
 
@@ -88,23 +86,22 @@ Die Oberfläche ist auf Englisch, Italienisch, Spanisch und Deutsch verfügbar.
 
 ## Technischer Stack
 
-- React 18, TypeScript, Vite
-- Dexie (IndexedDB) für lokale Speicherung
-- Tailwind CSS und shadcn/ui (Radix-UI-Bausteine)
+- React Native (Expo) und TypeScript, mit den eigenen Komponenten von React Native und `StyleSheet`
+- Dexie für Daten und Live-Abfragen, gespeichert in SQLite (`expo-sqlite`)
 - React Router
 - Vitest und Testing Library
-- Capacitor für Android-Pakete
+- Material Symbols von Google für die Icons
 
 ## Lokale Entwicklung
 
-Voraussetzungen: Node.js und npm.
+Voraussetzungen: Node.js, npm, JDK 21 und das Android SDK, mit einem Emulator oder angeschlossenen Telefon.
 
 ```bash
 # Abhängigkeiten installieren
 npm install
 
-# Entwicklungsserver starten
-npm run dev
+# App bauen, installieren und mit Live-Reload starten
+npm run android
 
 # Tests ausführen
 npm run test
@@ -115,8 +112,8 @@ npm run lint
 # Abdeckung der Übersetzungsschlüssel prüfen
 npm run i18n:check
 
-# Produktions-Build
-npm run build
+# Release-APK (android/app/build/outputs/apk/release)
+npm run apk
 ```
 
 Nützliche Projektbefehle:
@@ -124,12 +121,6 @@ Nützliche Projektbefehle:
 ```bash
 # Vollständiger lokaler CI-Check
 npm run ci
-
-# Android-Projekt nach einem Web-Build synchronisieren
-npm run cap:sync
-
-# Android-Projekt öffnen
-npm run cap:open
 ```
 
 ## Releases und Android-Updates
@@ -147,7 +138,7 @@ npm run cap:open
 
 ## Hinweise zum Projekt
 
-- Der Produktions-Build ist für den GitHub-Pages-Basispfad der Demo konfiguriert.
+- **Umstieg von der früheren Web- oder Capacitor-App:** Diese App hat einen eigenen Speicher und wird daneben installiert. Dort ein Backup exportieren und hier in den Einstellungen importieren.
 - Übungsdaten bleiben auf dem Gerät, sofern du sie nicht exportierst.
 
 ## Lizenz

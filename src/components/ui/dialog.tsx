@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { Press, Text, type TextProps } from "@/ui/elements";
 import { X } from "@/ui/icons";
 import { Overlay } from "@/ui/overlay";
-import { colors, radius, shadows, sizes, useWide } from "@/ui/theme";
+import { colors, fonts, radius, shadows, sizes, useWide } from "@/ui/theme";
 
 interface DialogState { open: boolean; setOpen: (open: boolean) => void }
 export const DialogCtx = createContext<DialogState>({ open: false, setOpen: () => undefined });
@@ -72,7 +72,7 @@ export function DialogScreen({ label, children }: { label: string; children: Rea
 
 
 const styles = StyleSheet.create({
-  close: { position: "absolute", right: 8, top: 8, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
+  close: { opacity: 0.7, position: "absolute", right: 8, top: 8, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   panel: { width: "100%", maxWidth: 512, flexShrink: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, boxShadow: shadows.raised },
   scroll: { flexGrow: 0, flexShrink: 1 },
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   header: { gap: 6, paddingHorizontal: 32 },
   footer: { flexDirection: "column-reverse", gap: 8 },
   footerWide: { flexDirection: "row", justifyContent: "flex-end" },
-  title: { ...sizes.lg, fontWeight: "600" },
+  title: { fontFamily: fonts.serif, ...sizes.lg, fontWeight: "600" },
   centered: { textAlign: "center" },
   description: { ...sizes.sm, color: colors.mutedForeground },
   screen: { flex: 1, backgroundColor: colors.background },

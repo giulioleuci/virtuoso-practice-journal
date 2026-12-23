@@ -142,7 +142,7 @@ export function ItemQuestions({ itemId, segmentId: initialSegment }: { itemId: n
                             </Button>
                             <Button
                               onPress={() => r.id && saveAnswer(r.id)}
-                              disabled={pending || !(answers[r.id!] ?? "").trim()}>
+                              disabled={pending || !(answers[r.id!] ?? "").trim()} style={styles.wide}>
                               {t("recap.saveAnswer")}
                             </Button>
                           </View>
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   stack: { gap: 4 },
   small: { ...sizes.sm },
   stack2: { gap: 16 },
-  cardStack: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 16, gap: 12 },
+  cardStack: { backgroundColor: colors.card, borderRadius: radius.md, padding: 16, gap: 12 },
   xsMutedCaps: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6 },
   sized: { width: "100%" },
   panel: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 96 },
@@ -208,16 +208,17 @@ const styles = StyleSheet.create({
   row: { alignItems: "flex-start", flex: 1, flexDirection: "row", gap: 8 },
   spaced: { marginTop: 2 },
   grow: { flex: 1 },
-  xsMediumMuted: { textAlign: "left", fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
-  small2: { textAlign: "left", fontSize: 14, lineHeight: 19.25 },
-  padded: { padding: 0 },
+  wide: { flex: 2 },
+  xsMediumMuted: { textAlign: "left", fontFamily: fonts.serif, fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
+  small2: { textAlign: "left", fontFamily: fonts.serif, fontSize: 14, lineHeight: 19.25 },
+  padded: { paddingBottom: 0 },
   panelStack: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: alpha(colors.accent, 0.3), gap: 6 },
   row2: { alignItems: "center", flexDirection: "row", gap: 6, alignSelf: "flex-start" },
   xsMutedCaps2: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, flexShrink: 1 },
   small3: { fontSize: 14, lineHeight: 22.75 },
   numericXsMuted: { color: colors.mutedForeground, fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xs, paddingTop: 2 },
   panelStack2: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: alpha(colors.accent, 0.3), gap: 8 },
-  small4: { ...sizes.sm, backgroundColor: colors.background },
+  small4: { ...sizes.sm, minHeight: 96, backgroundColor: colors.background },
   row3: { flexDirection: "row", gap: 8 },
   ruledRow: { alignItems: "stretch", borderTopWidth: 1, borderColor: alpha(colors.border, 0.5), flexDirection: "row" },
   row4: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },

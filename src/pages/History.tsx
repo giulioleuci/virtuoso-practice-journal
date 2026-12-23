@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   rowWrap2: { alignItems: "center", flexWrap: "wrap", flexDirection: "row", gap: 8 },
   serifDisplay: { textAlign: "left", fontFamily: fonts.serif, fontSize: 20, lineHeight: 27.5, flexShrink: 1 },
   box: { height: 8, width: 8, borderRadius: radius.full },
-  xsMuted: { textAlign: "left", color: colors.mutedForeground, ...sizes.xs },
+  xsMuted: { textAlign: "left", fontFamily: fonts.serif, color: colors.mutedForeground, ...sizes.xs },
   numericXsMuted: { textAlign: "left", fontFamily: fonts.numeric, color: colors.mutedForeground, ...sizes.xs, marginTop: 6 },
   padded2: { paddingBottom: 8 },
   ruledRow: { width: "100%", alignItems: "center", borderTopWidth: 1, borderColor: colors.border, minHeight: 48, paddingVertical: 8, flexDirection: "row", gap: 8 },

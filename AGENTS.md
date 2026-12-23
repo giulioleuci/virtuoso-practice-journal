@@ -25,16 +25,17 @@
 
 Global UI changes (fonts, colors, buttons, nav, density) affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`): keep new ones the same size.
 
-**Always generate them from the same fixture:** `docs/readme-screenshots/fixture.json`, a fictitious backup (English piano data: skipped runs at three levels, routines, a series whose last run added a method, sections ready to merge). `load.mjs` imports it through the real backup import and moves every date and weekday rule so the fixture's day becomes the real today (lessons are off that day, so Today opens on the tasks). Never hand-edit data in the browser for a screenshot.
+**Always generate them from the same fixture:** `docs/readme-screenshots/fixture.json`, a fictitious backup (English piano data: skipped runs at three levels, routines, a series whose last run added a method, sections ready to merge). `load.mjs` moves every date and weekday rule so the fixture's day becomes the real today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
 
-Procedure: `npm run dev`, then run `docs/readme-screenshots/shots.js` with the Playwright MCP `browser_run_code_unsafe` (`filename`) on a fresh origin (`http://127.0.0.1:8080`, not `localhost`). It loads the fixture, sets 412x915, hides scrollbars, blurs focus, keeps text at 100% and writes every image. To add a scenario or after a schema change: load the fixture (`await (await import("/docs/readme-screenshots/load.mjs")).default()`), edit it in the app, export with `copy(await (await import("/docs/readme-screenshots/load.mjs")).exportFixture())`, save over `fixture.json` and keep `src/application/useCases/readmeFixture.test.ts` green (it checks the fixture still imports and that dates shift correctly).
+Procedure: start a 1080x2400, 420 dpi emulator with the app installed and empty, then run `python3 docs/readme-screenshots/shots.py`. It imports the fixture, walks the app through `adb` and writes every image. To add a scenario or after a schema change: import the fixture, edit it in the app, export a backup, save it over `fixture.json` and keep `src/application/useCases/readmeFixture.test.ts` green (it checks the fixture still imports and that dates shift correctly).
 
 ## Releases and APK updates
 
-- **Version:** `package.json` is the single source (SemVer). `vite.config.ts` injects `__APP_VERSION__` and `__APP_BUILD__` (commit count, also the Android `versionCode`); CI passes `VERSION_CODE`/`VERSION_NAME` to `android/app/build.gradle`.
-- **Release:** `npm version minor` (or `patch`/`major`), then `git push --follow-tags`. The tag `v*` triggers `.github/workflows/release.yml` (tag must equal `package.json` version): web build, `cap sync`, `./gradlew assembleRelease`, GitHub Release with `virtuoso.apk` attached and generated notes.
-- **In-app check:** `src/lib/updates.ts` + `UpdateNotice` (mounted in `Index.tsx`) read `releases/latest` on each Android launch; when newer, a toast offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual; there is no native installer.
-- **Build tools:** JDK 25 with Gradle wrapper 9.8.2 and AGP 9.4.1 (Capacitor 9). The Capacitor CLI needs Node 24 (`npx -p node@24 cap sync`, `release.yml` uses Node 24).
+- **Version:** `package.json` is the single source (SemVer). `app.config.js` reads it and sets the Android `versionCode` to the commit count (`BUILD_NUMBER` overrides it).
+- **Release:** `npm version minor` (or `patch`/`major`), then `git push --follow-tags`. The tag `v*` triggers `.github/workflows/release.yml` (tag must equal `package.json` version): `expo prebuild`, `./gradlew assembleRelease`, GitHub Release with `virtuoso.apk` attached and generated notes.
+- **In-app check:** `src/lib/updates.ts` + `UpdateNotice` (mounted in `Index.tsx`) read `releases/latest` on each launch; when newer, a toast offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual; there is no native installer.
+- **Build tools:** JDK 21 and the Android SDK.
+- **Package id:** `com.virtuoso.practicejournal.rn`, not the Capacitor app's: the two install side by side with separate storage, and data moves by backup export and import. The first release from this code reaches Capacitor users through the same update notice, so its notes must tell them to export a backup first.
 
 ### Releasing a new version
 
@@ -46,7 +47,7 @@ Releases are fully automated from a tag; never edit the version by hand or build
 
 ### Signing limitation (important)
 
-- Release APKs are signed with the **debug key** (`~/.android/debug.keystore`, password `android`), on purpose, so they install over the debug build already on the phone. Android refuses an update signed with a different key, and uninstalling erases the local IndexedDB data.
+- Release APKs are signed with the **debug key** (`~/.android/debug.keystore`, password `android`), on purpose, so they install over the debug build already on the phone. Android refuses an update signed with a different key, and uninstalling erases the local data.
 - CI needs that same file as repo secret `DEBUG_KEYSTORE_B64` (`base64 -w0 ~/.android/debug.keystore | gh secret set DEBUG_KEYSTORE_B64`); the workflow fails without it. Never commit the keystore.
 - That key is public-known-password and shared by every debug build on the machine: acceptable only for personal distribution. Before any wider distribution or Play Store, switch to a dedicated keystore (strong passwords in secrets, offline backup) and have users reinstall once after exporting a backup.
-- Release `versionCode` is the commit count; local builds use `1`, so a local build cannot be installed over a release.
+- Release `versionCode` is the commit count, in local builds too: a build from fewer commits cannot be installed over a newer one.

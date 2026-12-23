@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CloseButton, Dialog, DialogCtx } from "@/components/ui/dialog";
 import { Text, type TextProps } from "@/ui/elements";
 import { Overlay, useReducedMotion } from "@/ui/overlay";
-import { colors, radius, shadows, sizes } from "@/ui/theme";
+import { colors, fonts, radius, shadows, sizes } from "@/ui/theme";
 
 export const Sheet = Dialog;
 
@@ -40,7 +40,7 @@ export function SheetContent({ height: share, scroll = true, style, children, ..
           <View role="dialog" aria-modal style={[styles.sheet, { maxHeight: height - insets.top - 16, height: share && height * share }]} {...props}>
             {scroll
               ? <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }, style]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-              : <View style={[styles.scroll, style]}>{children}</View>}
+              : <View style={[styles.scroll, styles.column, style]}>{children}</View>}
             <CloseButton onPress={() => setOpen(false)} />
           </View>
         </SlideUp>
@@ -63,10 +63,11 @@ const styles = StyleSheet.create({
   bottom: { flex: 1, justifyContent: "flex-end" },
   sheet: { width: "100%", maxWidth: 760, alignSelf: "center", borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.background, boxShadow: shadows.raised },
   scroll: { flexGrow: 1, flexShrink: 1 },
+  column: { gap: 16 },
   scroller: { flexGrow: 0, flexShrink: 1 },
   content: { gap: 16, padding: 24 },
   header: { gap: 8 },
   footer: { gap: 8, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.background, paddingTop: 16 },
-  title: { ...sizes.lg, fontWeight: "600", paddingRight: 40 },
+  title: { fontFamily: fonts.serif, ...sizes.lg, fontWeight: "600", paddingRight: 40 },
   description: { ...sizes.sm, color: colors.mutedForeground },
 });

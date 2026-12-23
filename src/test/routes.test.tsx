@@ -2,19 +2,15 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import fixture from "../../docs/readme-screenshots/fixture.json";
-import { shiftBackup } from "../../docs/readme-screenshots/load.mjs";
+import { today } from "../../docs/readme-screenshots/load.mjs";
 import { db } from "@/infrastructure/dexie/db";
 import { applicationCommands } from "@/lib/applicationCommands";
-import { dayKey } from "@/lib/date";
 import { MemoryRouter } from "@/ui/router";
 import Index from "@/pages/Index";
 
-const DAY = 86_400_000;
 /** The README's fictitious journal, moved to today: every screen draws it without a loose word, a missing component or an error. */
 beforeAll(async () => {
-  const today = Date.parse(dayKey(new Date()));
-  const backup = shiftBackup(fixture, Math.round((today - Date.parse(dayKey(new Date(fixture.exportedAt)))) / DAY));
-  await applicationCommands.backups.import.importContent(JSON.stringify(backup));
+  await applicationCommands.backups.import.importContent(JSON.stringify(today(fixture)));
 });
 const errors = vi.fn();
 beforeEach(() => { errors.mockClear(); vi.spyOn(console, "error").mockImplementation((...args) => { errors(args.map(String).join(" ").slice(0, 400)); }); });

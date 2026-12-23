@@ -173,7 +173,7 @@ The app is an Operate surface: density is moderate, lists and sections stay open
 
 ## Colors
 
-Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are HSL custom properties in `src/index.css`.
+Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `src/ui/theme.ts` (the CSS names below, in camel case).
 
 ### Primary
 - **Terracotta Ink** (`--primary`): buttons, active navigation, links, focus outlines, the text caret. Tuned for AA contrast on paper and on the tinted active-nav background (`primary/10`).
@@ -201,10 +201,10 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 ## Typography
 
 **Display Font:** Cormorant Garamond (with Georgia, serif)
-**Body Font:** Atkinson Hyperlegible Next (with system-ui, sans-serif), size-matched to the previous face with `font-size-adjust: 0.54` on `html` (Chrome/WebView 127+); serif and numerals reset it to `none`
-**Numeric Font:** Manrope with tabular figures (`.font-numeric`, `.tabular-nums`)
+**Body Font:** Atkinson Hyperlegible Next (with system-ui, sans-serif), rescaled by `scripts/build-fonts.py` to the x-height of the previous face (0.54)
+**Numeric Font:** Manrope with tabular figures (`fonts.numeric`)
 
-**Character:** A literary serif for titles against a neutral, workmanlike sans; the pairing reads as a notebook with printed headings and practical entries. Fonts are self-hosted for offline use.
+**Character:** A literary serif for titles against a neutral, workmanlike sans; the pairing reads as a notebook with printed headings and practical entries. Fonts are embedded in the app.
 
 ### Hierarchy
 - **Display** (600, 2.25rem, 1.75rem on phone, 1.15): page titles via `PageHeader`.
@@ -212,7 +212,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 - **Headline** (400, 1.5rem): section titles via `SectionHeader`.
 - **Title** (600, 1.25rem, snug): empty-state titles, card titles.
 - **Body** (400, 0.875rem): running text, hints; long hints capped at 60ch.
-- **Control** (500, 0.8125rem): buttons, nav items, desktop inputs. Inputs use 1rem on phone so mobile browsers do not zoom.
+- **Control** (500, 0.8125rem): buttons, nav items, desktop inputs. Inputs use 1rem.
 - **Label** (600, 0.75rem, uppercase, wider tracking): small group labels.
 - **Numeric** (Manrope 600, tabular): BPM, counts, durations, badges.
 - **Practice readout** (Manrope 600, 4.5rem, 3.25rem on phone, line height 1): the metronome tempo, flanked by the ±1/±5 steps so practice mode fits one phone screen.
@@ -221,7 +221,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 - **Status badge** (0.625rem): the secondary filter-count badge; the control’s accessible name includes its count.
 
 ### Named Rules
-**The Serif Is For Titles Rule.** `h1`–`h3` get the serif automatically; controls, labels and numbers never do.
+**The Serif Is For Titles Rule.** Headings set `fonts.serif`; controls, labels and numbers never do.
 
 **The Measured Numbers Rule.** Any value a musician compares over time (tempo, minutes, counts) uses tabular numerals so columns and readouts do not jitter.
 
@@ -229,31 +229,30 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 
 Mobile-first single column. Page gutters are 14px on phone (rem-based, so 17.5px at 125% text), 28px from 700px, 36px from 1151px; phone list rows use 12px vertical padding. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Ported pages use a 1200px max content width; others stay in a 3xl column. Page headers sit 16px (phone) or 24px above content; section headers 12px above their list.
 
-The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; `--floating-bottom` and the keyboard inset keep floating bars above it. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
+The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; `FloatingActions` stays above it and above the keyboard. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
 
 ## Elevation & Depth
 
 Mostly flat, depth by tonal layering (paper, card paper, popover paper) and 1px rules. Shadows are warm (ink-tinted) and quiet, used only for tactile or floating surfaces.
 
 ### Shadow Vocabulary
-- **Soft** (`--shadow-soft`: `0 2px 6px hsl(25 25% 18% / 0.05)`): `paper-raised` surfaces (forms, next lesson, metronome).
-- **Card** (`--shadow-card`: `0 2px 8px hsl(25 25% 18% / 0.06)`): rare card lift.
-- **Raised** (`--shadow-raised`: `0 6px 20px -4px hsl(25 25% 18% / 0.12)`): floating action bar.
+- **Soft** (`shadows.soft`: `0 2px 6px hsl(25 25% 18% / 0.05)`): `paper-raised` surfaces (forms, next lesson, metronome).
+- **Raised** (`shadows.raised`: `0 6px 20px -4px hsl(25 25% 18% / 0.12)`): floating action bar.
 
 ### Named Rules
 **The Open Page Rule.** Ordinary lists and sections stay open on the page, separated by rules. Outlines (`paper-card`) are for selectable tiles and nested fields; shadows (`paper-raised`) for tactile surfaces only.
 
 ## Shapes
 
-Tight corners with pill buttons. Buttons and chips are fully rounded (`rounded-full`; icon buttons are circles); fields have 8px top corners and a flat bottom edge; small radius 4px (`rounded-sm`), paper cards 6px (`rounded-paper`), raised surfaces, floating bars and sheets 10px (`rounded-lg`, the `--radius` token).
+Tight corners with pill buttons. Buttons and chips are fully rounded (`radius.full`; icon buttons are circles); fields have 8px top corners and a flat bottom edge; small radius 4px (`radius.sm`), paper cards 6px (`radius.md`), raised surfaces, floating bars and sheets 10px (`radius.lg`).
 
 ## Components
 
 ### Buttons
-- **Shape:** pill (`rounded-full`); icon buttons are circles.
-- **Primary:** terracotta fill, paper text, 48px minimum on phones, 44px elsewhere, 13px medium label; hover darkens by brightness.
-- **Outline:** card-paper fill with rule-line border; **Ghost:** muted ink, fills on hover; **Small:** the same hit height with a compact label and narrower padding.
-- **Focus:** 2px ring in terracotta with offset; global `:focus-visible` outline is 3px terracotta.
+- **Shape:** pill (`radius.full`); icon buttons are circles.
+- **Primary:** terracotta fill, paper text, 48px minimum on phones, 44px elsewhere, 13px medium label; it dims while pressed.
+- **Outline:** card-paper fill with rule-line border; **Ghost:** muted ink; **Small:** the same hit height with a compact label and narrower padding.
+- **Focus:** Android's own focus highlight, for hardware keyboards.
 
 ### Inputs / Fields
 - **Style:** muted-paper fill, no outline, a 2px input-line bottom edge, 8px top corners, 44px tall (48px on phones), terracotta caret. Selects, date/time fields and the multi-select trigger share it.
@@ -263,7 +262,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`rounded-f
 ### Switches, selects and menus
 - Switches retain a quiet 24px track inside a 44px square hit area.
 - Select options and touch menu items are at least 44px tall; long lists scroll within available space.
-- Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area: `tap-44` stretches it without moving neighbours.
+- Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area: `hitSlop` stretches it without moving neighbours.
 - Named controls expose pressed, checked or expanded state where applicable.
 
 ### Cards / Containers
@@ -273,7 +272,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`rounded-f
 ### Navigation
 - **Sidebar (≥700px):** serif wordmark, 46px nav rows, inactive muted ink, active terracotta text on `primary/10`; pending homework count as a terracotta badge.
 - **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging (`/log`). The nav is `inert` while hidden on scroll or keyboard.
-- **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. On phones it adds 2.75rem to `--navigation-height`, so floating bars and the main content's bottom padding clear it.
+- **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. On phones `AppShell` adds 44px to `navHeight`, so floating bars and the main content's bottom padding clear it.
 
 Route arrivals focus the main content and set a localized page title. Hash navigation and filter changes keep focus in place. Settings section links wrap on phones; active criteria return focus to Search or Filters after removal.
 
@@ -306,7 +305,7 @@ Open band between two rules, optional serif quote, muted icon, serif title, 60ch
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the HSL tokens (`bg-card`, `text-muted-foreground`, `border-border`) and radius tokens (`rounded-sm`, `rounded-paper`, `rounded-lg`, `rounded-full` for buttons and chips), never literals that duplicate them.
+- **Do** use the tokens of `src/ui/theme.ts` (`colors.card`, `colors.mutedForeground`, `radius.md`, `sizes.sm`), never literals that duplicate them.
 - **Do** set tempo, counts and durations in `font-numeric` / `tabular-nums`.
 - **Do** aim for 48px touch targets on phones and respect `prefers-reduced-motion`.
 - **Do** place form save/cancel in `FloatingActions`.

@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   xsMediumForeground: { fontWeight: "500", color: colors.foreground, ...sizes.xs },
   cardStack: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 8, gap: 4 },
   row: { alignItems: "center", paddingHorizontal: 8, flexDirection: "row", gap: 8 },
-  numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl2, width: 96, backgroundColor: colors.transparent, paddingHorizontal: 0 },
+  numericDisplay: { fontFamily: fonts.numeric, fontVariant: ["tabular-nums"], ...sizes.xl2, width: 96, borderBottomWidth: 0, backgroundColor: colors.transparent, paddingHorizontal: 0 },
   xsMuted: { color: colors.mutedForeground, ...sizes.xs, flexShrink: 1 },
   ruled: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 4 },
   panel2: { height: 1, backgroundColor: colors.border },

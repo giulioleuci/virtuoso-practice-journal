@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { LIBRARY_KINDS } from "@/lib/constants";
 import { NOTE_GLYPH } from "@/domain/constants/noteValues";
 import { today } from "@/lib/date";
-import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, ListPlus, Star, BookmarkCheck } from "@/ui/icons";
+import { SearchX, Plus, Pencil, Trash2, MessageCircleQuestion, MoreVertical, FolderOpen, Flag, Layers, LineChart, ListPlus, Star, Bookmark, BookmarkCheck } from "@/ui/icons";
 import { filterLibrary, matchesSearch, sortLibrary, type LibrarySort } from "@/lib/domain/listFilters";
 import { isPerformable } from "@/domain/logic/repertoireReview";
 import { repertoireService } from "@/lib/services";
@@ -146,7 +146,7 @@ export default function Library() {
         <View>
           <Text style={styles.serifDisplaySemibold} role="heading" aria-level={2}>
             <TextLink to={`/library/item/${it.id}`}>{it.title}</TextLink>
-            {it.inRepertoire && "  "}{it.inRepertoire && <BookmarkCheck aria-label={t("repertoire.title")} size={16} color={colors.primary} filled />}
+            {it.inRepertoire && "  "}{it.inRepertoire && <Bookmark aria-label={t("repertoire.title")} size={16} color={colors.primary} filled />}
           </Text>
           <View style={styles.rowWrap}>
             <SubjectDot subject={subject} />

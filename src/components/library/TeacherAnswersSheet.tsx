@@ -85,7 +85,7 @@ export function TeacherAnswersSheet({ open, onOpenChange, itemId, itemTitle }: P
                     <Text style={styles.xsMutedCaps2}>{t("teacherAnswers.answer")}</Text>
                   </View>
                   {editing?.id === r.id ? (<View style={styles.stack3}>
-                      <Textarea autoFocus aria-label={t("recap.editAnswer")} value={editing.answer} onChangeText={(value) => setEditing({ ...editing, answer: value })} />
+                      <Textarea autoFocus aria-label={t("recap.editAnswer")} value={editing.answer} onChangeText={(value) => setEditing({ ...editing, answer: value })} style={styles.answer} />
                       <View style={styles.row2}>
                         <Button variant="outline" disabled={saving} onPress={() => setEditing(null)}>{t("common.cancel")}</Button>
                         <Button disabled={saving || !editing.answer.trim()} onPress={save}>{t("recap.saveAnswer")}</Button>
@@ -117,13 +117,14 @@ const styles = StyleSheet.create({
   small: { fontSize: 13, lineHeight: 19.5 },
   stack: { paddingHorizontal: 16, paddingTop: 16, gap: 10 },
   panel2: { backgroundColor: alpha(colors.muted, 0.6), borderRadius: radius.md, height: 96 },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden" },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, overflow: "hidden" },
   stack2: { paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
   xsMutedCaps: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6 },
   xsMediumMuted: { fontWeight: "500", color: colors.mutedForeground, ...sizes.xs },
   small2: { fontSize: 14, lineHeight: 19.25 },
   panelStack: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: alpha(colors.accent, 0.3), gap: 6 },
   xsMutedCaps2: { textTransform: "uppercase", color: colors.mutedForeground, ...sizes.xs, letterSpacing: 0.6, flexShrink: 1 },
+  answer: { minHeight: 96 },
   stack3: { gap: 8 },
   row2: { flexDirection: "row", gap: 8 },
   small3: { fontSize: 14, lineHeight: 22.75 },
