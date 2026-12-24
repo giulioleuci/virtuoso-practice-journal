@@ -114,9 +114,9 @@ fun <X> Cells(items: List<X>, columns: Int, modifier: Modifier = Modifier, gap: 
 }
 
 enum class Look(val fill: Color, val ink: Color, val line: Color? = null) {
-    primary(C.primary, C.onPrimary), destructive(C.destructive, C.onPrimary), outline(C.card, C.foreground, C.border), secondary(C.secondary, C.foreground), ghost(Color.Transparent, C.mutedForeground), link(Color.Transparent, C.primary)
+    primary(C.primary, C.onPrimary), destructive(C.destructive, C.onPrimary), outline(C.card, C.foreground, C.border), secondary(C.secondary, C.foreground), ghost(Color.Transparent, C.mutedForeground)
 }
-enum class Size(val side: Dp) { normal(16.dp), sm(12.dp), lg(32.dp), icon(0.dp) }
+enum class Size(val side: Dp) { normal(16.dp), sm(12.dp), icon(0.dp) }
 
 /** A pill of any content. `label` replaces what it shows for a screen reader. */
 @Composable
@@ -174,7 +174,7 @@ fun Labeled(label: String, modifier: Modifier = Modifier, style: TextStyle = T.s
 fun Modifier.field(active: Boolean, enabled: Boolean) = dimmed(!enabled).clip(R4.field).background(if (active) C.muted.alpha(0.8f) else C.muted).ruleBottom(if (active) C.primary else C.input, 2.dp)
 
 
-enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal), time(KeyboardType.Number) }
+enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal) }
 /** A text field. `lines` over 1 makes it grow from that height; `onSubmit` runs on the keyboard's action key, which a taller field without it keeps for line breaks. */
 @Composable
 fun Input(

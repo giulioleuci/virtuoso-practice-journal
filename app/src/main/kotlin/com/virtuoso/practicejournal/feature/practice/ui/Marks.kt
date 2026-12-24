@@ -109,7 +109,7 @@ fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, se
         }
         MethodBoxes(options.methods, m, patch); AssistedChoice(m, showErrors, focus = problem.takeIf { m.segmentId == unanswered?.segmentId && unanswered != null }, onChange = patch)
         val more = listOf(RatingKey.mood, RatingKey.focus, RatingKey.relaxation).mapNotNull { key -> key.of(m)?.let { "${t("rating.$key")} $it" } } + listOfNotNull(
-            m.layers.map { l -> options.layers.find { it.first == l }?.second ?: l }.joinToString().ifEmpty { null }, m.techniques.mapNotNull { x -> options.techniques.find { it.first == x }?.second }.joinToString().ifEmpty { null },
+            m.layers.joinToString { l -> options.layers.find { it.first == l }?.second ?: l }.ifEmpty { null }, m.techniques.mapNotNull { x -> options.techniques.find { it.first == x }?.second }.joinToString().ifEmpty { null },
             m.repetitions?.takeIf { it.isNotEmpty() }?.let { "${t("reps.title")} ${it.size}" }, t("log.noteShort").takeIf { !m.notes.isNullOrEmpty() },
         )
         EditSection(t("log.other"), more.joinToString(" · ").ifEmpty { "—" }, title = titled(t("log.other"))) {

@@ -3,11 +3,9 @@ package com.virtuoso.practicejournal.feature.practice.domain
 import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** A session being written, kept on the device until it is saved or discarded. */
-@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SessionDraft(
     @EncodeDefault val marks: List<SegmentMark> = emptyList(), @EncodeDefault val notes: String = "",

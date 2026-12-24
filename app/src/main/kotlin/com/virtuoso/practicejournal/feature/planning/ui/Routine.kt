@@ -147,9 +147,9 @@ fun RoutineScreen(id: Int) {
         PageHeader(t(if (d.isNew) "routine.newTitle" else "routine.editTitle"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
-                if (it == 0) Labeled(t("studyRoutine.name"), Modifier.fillMaxWidth(), T.xs.medium) { Input(d.name, { d.name = it }, t("studyRoutine.name"), placeholder = d.suggestedName, max = 80, onSubmit = submit) }
+                if (it == 0) Labeled(t("studyRoutine.name"), Modifier.fillMaxWidth(), T.xs.medium) { Input(d.name, { v -> d.name = v }, t("studyRoutine.name"), placeholder = d.suggestedName, max = 80, onSubmit = submit) }
                 else Labeled(t("common.subject"), Modifier.fillMaxWidth(), T.xs.medium) {
-                    SubjectSelect(d.subjects, d.subjectId, { picked -> if (d.groups.any { it.pool.isNotEmpty() }) ask(warning) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
+                    SubjectSelect(d.subjects, d.subjectId, { picked -> if (d.groups.any { g -> g.pool.isNotEmpty() }) ask(warning) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
                 }
             }
             fun List<String>.hint() = joinToString(" · ").orNull()

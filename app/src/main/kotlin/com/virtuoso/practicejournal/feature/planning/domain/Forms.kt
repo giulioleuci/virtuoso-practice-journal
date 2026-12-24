@@ -57,8 +57,8 @@ data class TaskEdit(
 data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null) { val any get() = tempo != null || skip != null || order != null }
 /** A new tempo rule, or none. */
 data class TempoEdit(val rule: TempoProgressionRule?)
-/** The task as edited; `own`: the activity itself changed, not only its series traits. */
-data class TaskPatch(val task: Task, val own: Boolean, val sectionsTouched: Boolean)
+/** The task as edited. */
+data class TaskPatch(val task: Task, val sectionsTouched: Boolean)
 
 /** What saving the edit form writes. Series traits alone leave the activity itself alone; a change kept to this occurrence (`shared` false) marks it as customized, so later changes of its series or routine skip it. */
 fun taskPatch(task: Task, edit: TaskEdit, series: SeriesEdit, shared: Boolean): TaskPatch {
@@ -67,10 +67,10 @@ fun taskPatch(task: Task, edit: TaskEdit, series: SeriesEdit, shared: Boolean): 
     val ownChange = sectionsTouched || edit.subjectId != task.subjectId || title != task.title || edit.date != task.date || edit.itemId != task.itemId || edit.collectionId != task.collectionId ||
         notes != task.executionNotes.orEmpty() || edit.importance != (task.importance ?: TaskImportance.medium)
     val traits = task.copy(subtaskOrder = series.order ?: task.subtaskOrder)
-    if (!ownChange && series.any) return TaskPatch(traits, false, sectionsTouched)
+    if (!ownChange && series.any) return TaskPatch(traits, sectionsTouched = false)
     val generated = task.studyRoutineId != null || task.seriesRootId != null
     return TaskPatch(traits.copy(
         subjectId = edit.subjectId, linkType = edit.linkType, itemId = edit.itemId.takeIf { edit.linkType == TaskLinkType.item }, collectionId = edit.collectionId.takeIf { edit.linkType == TaskLinkType.collection },
         title = title, date = edit.date, plan = edit.plan, importance = edit.importance, executionNotes = notes.ifEmpty { null }, customized = if (generated && ownChange && !shared) true else task.customized,
-    ), true, sectionsTouched)
+    ), sectionsTouched)
 }

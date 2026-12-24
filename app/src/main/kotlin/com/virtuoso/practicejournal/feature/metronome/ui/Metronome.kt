@@ -390,7 +390,7 @@ fun RhythmsScreen() = Page(narrow = true) {
     PageHeader(t("rhythms.title"), true)
     Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         BasicTextField(text, { text = it }, Modifier.fillMaxWidth().label(t("rhythms.text")), textStyle = big.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), decorationBox = { inner ->
-            Box(Modifier.field(false, true).heightIn(min = 162.dp).padding(12.dp, 8.dp)) { if (text.text.isEmpty()) Txt(t("rhythms.placeholder"), big.muted, Modifier.clearAndSetSemantics { }); inner() }
+            Box(Modifier.field(active = false, enabled = true).heightIn(min = 162.dp).padding(12.dp, 8.dp)) { if (text.text.isEmpty()) Txt(t("rhythms.placeholder"), big.muted, Modifier.clearAndSetSemantics { }); inner() }
         })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val some = text.text.isNotEmpty()

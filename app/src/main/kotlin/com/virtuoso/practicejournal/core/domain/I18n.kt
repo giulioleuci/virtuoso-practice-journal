@@ -1,7 +1,6 @@
 package com.virtuoso.practicejournal.core.domain
 
 import java.util.Locale
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
@@ -21,7 +20,6 @@ internal fun text(path: String) = I18n::class.java.getResource("/$path")!!.readT
  * the locale are needed: whatever else it leaves out, texts and quotes included, is taken from the first of the list.
  * `near`: words for the days around today; `ahead` and `ago` for the others. `and` joins two things, `lastAnd` the last of many; `andBefore`: another word before what matches.
  */
-@OptIn(ExperimentalSerializationApi::class)
 @KeepGeneratedSerializer @Serializable(LangCode::class)
 data class Lang(
     val code: String, val label: String, val locale: String, val weekStartsOn: Int = 1, val dates: Map<DateStyle, String> = emptyMap(),

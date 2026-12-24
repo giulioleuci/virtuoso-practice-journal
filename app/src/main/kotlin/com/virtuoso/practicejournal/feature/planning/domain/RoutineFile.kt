@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalSerializationApi::class)
-
 package com.virtuoso.practicejournal.feature.planning.domain
 
 import com.virtuoso.practicejournal.core.domain.I18n
@@ -16,7 +14,6 @@ import com.virtuoso.practicejournal.core.domain.requireValid
 import com.virtuoso.practicejournal.core.domain.text
 import kotlin.math.max
 import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** One entry of a shared routine: materials by name, not id. `label`: a section; `with`: the sections drawn together with it. */

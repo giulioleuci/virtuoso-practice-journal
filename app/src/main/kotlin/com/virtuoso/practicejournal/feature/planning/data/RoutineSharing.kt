@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalSerializationApi::class)
-
 package com.virtuoso.practicejournal.feature.planning.data
 
 import androidx.compose.runtime.getValue
@@ -23,7 +21,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.SharedGroup
 import com.virtuoso.practicejournal.feature.planning.domain.SharedRoutine
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import java.util.UUID
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 private val pretty = Json(json) { prettyPrint = true; prettyPrintIndent = "  " }

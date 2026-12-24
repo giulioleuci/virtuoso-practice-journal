@@ -40,7 +40,7 @@ class ClickTest {
     }
     @Test fun `silent bars and muting drop the sound, not the beat`() {
         val gaps = play(7.9) { four.copy(dropout = Dropout.Bars(1, 1)) }
-        assertEquals(listOf(0.0, 4.0), gaps.of(ClickSound.strong)); assertTrue(gaps.shown.size == 16); assertEquals(0, play(2.0) { four.copy(muted = true) }.sounds.size)
+        assertEquals(listOf(0.0, 4.0), gaps.of(ClickSound.strong)); assertEquals(16, gaps.shown.size); assertEquals(0, play(2.0) { four.copy(muted = true) }.sounds.size)
     }
     @Test fun `a tone is recognised across the range`() {
         for (hertz in listOf(82.41, 196.0, 440.0, 987.77, 2093.0)) {

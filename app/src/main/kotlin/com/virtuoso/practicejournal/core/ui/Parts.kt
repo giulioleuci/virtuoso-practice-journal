@@ -122,7 +122,7 @@ fun EmptyState(title: String? = null, hint: String? = null, icon: Char? = null, 
     }
 
 enum class Tone(val icon: Char, val ink: Color, val fill: Color, val line: Color) {
-    info(Icons.Info, C.foreground, C.card, C.border), success(Icons.CheckCircle, C.foreground, C.primary.alpha(0.05f), C.primary.alpha(0.3f)), error(Icons.AlertCircle, C.destructive, C.destructive.alpha(0.05f), C.destructive.alpha(0.3f))
+    info(Icons.Info, C.foreground, C.card, C.border), success(Icons.CheckCircle, C.foreground, C.primary.alpha(0.05f), C.primary.alpha(0.3f))
 }
 /** A state the user should read, in the page. */
 @Composable
@@ -362,7 +362,7 @@ fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> Stri
         val values = points.mapNotNull { it.second } + listOfNotNull(refY)
         val fitted = ticks(domain?.start ?: values.minOrNull() ?: 0.0, domain?.endInclusive ?: values.maxOrNull() ?: 1.0)
         val lo = domain?.start ?: fitted.first(); val hi = domain?.endInclusive ?: maxOf(fitted.last(), lo + 1)
-        val marks = if (domain == null) fitted else fitted.filter { it >= lo && it < hi } + hi
+        val marks = if (domain == null) fitted else fitted.filter { it in lo..<hi } + hi
         val slot = w / (xMax + 1)
         fun px(x: Int) = left + if (bars) (x + 0.5f) * slot else if (xMax == 0) w / 2 else x * w / xMax
         fun py(y: Double) = (top + h - (y - lo) / (hi - lo).coerceAtLeast(1e-9) * h).toFloat()

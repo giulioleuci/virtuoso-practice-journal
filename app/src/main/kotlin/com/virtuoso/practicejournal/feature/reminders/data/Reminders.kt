@@ -40,7 +40,7 @@ class Reminders(private val profiles: ProfileRepository, private val tasks: Task
 
     /** The next reminder and the alerts on tasks, as the journal stands: planned again whenever it changes, so a practiced day takes back its alert. */
     fun notices(at: LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.now()), ZoneId.systemDefault())): List<Notice> {
-        val profile = profiles.profile?.takeIf { it.onboarded == true } ?: return emptyList(); val day = at.toLocalDate()
+        val profile = profiles.profile?.takeIf { it.onboarded } ?: return emptyList(); val day = at.toLocalDate()
         val days = when (profile.reminderFreq) { ReminderFreq.daily -> (0..6).toList(); ReminderFreq.weekdays -> (1..5).toList(); ReminderFreq.custom -> profile.reminderDays.ifEmpty { (0..6).toList() } }
         val time = try { LocalTime.parse(profile.reminderTime) } catch (_: DateTimeParseException) { null }
         val reminder = if (time == null || profile.reminderEnabled == false) null else (0L..7L).map { day.plusDays(it).atTime(time) }.first { it > at && weekday("${it.toLocalDate()}") in days }

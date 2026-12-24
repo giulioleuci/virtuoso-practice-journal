@@ -142,7 +142,7 @@ class LibraryRepository(
     }
     /** Returns the links it held, for [restoreCollection]. */
     fun removeCollection(id: Int): List<CollectionItem> = db.transaction {
-        linksOf(id).also { links.deleteAll(it.map { link -> link.id }); collections.update(id) { it.copy(deletedAt = clock.now(), updatedAt = clock.now()) } }
+        linksOf(id).also { links.deleteAll(it.map { link -> link.id }); collections.update(id) { c -> c.copy(deletedAt = clock.now(), updatedAt = clock.now()) } }
     }
     fun restoreCollection(collection: Collection, held: List<CollectionItem>) = db.transaction {
         demandItems(held.map { it.itemId })

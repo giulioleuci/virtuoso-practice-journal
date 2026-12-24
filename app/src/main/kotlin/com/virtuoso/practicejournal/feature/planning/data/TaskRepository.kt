@@ -57,9 +57,6 @@ import kotlinx.serialization.json.put
 /** How far back a method hint looks for the last studied occurrence. */
 private const val HINT_DAYS = 90
 
-/** How many tasks a deletion only hid, and how many it erased. */
-data class Removed(val soft: Int, val hard: Int)
-
 /** The series or routine a task repeats in, with its title; null for a one-off. */
 private val Task.repeats: Pair<TempoOwner, String>? get() = tempoOwner?.let { it to title }
 /** A copy for another day of the series starting at `root`: the series' own traits stay on the root. */
@@ -79,7 +76,6 @@ class TaskRepository(
     /** Deleted ones too, for what still names them. */
     operator fun get(id: Int?): Task? = tasks[id]
     operator fun get(ids: Iterable<Int>): List<Task> = tasks[ids]
-    fun active(id: Int?): Task? = tasks[id]?.takeIf { it.active }
     fun active(ids: List<Int>): List<Task> = tasks.active("id IN ?", ids)
     fun on(date: String): List<Task> = tasks.active("{date} = ?", date)
     /** From a day up to another, excluded. */
@@ -136,9 +132,9 @@ class TaskRepository(
     private fun unstudied(tasks: List<Task>): List<Task> = studied(tasks).let { ids -> tasks.filter { it.id !in ids } }
     internal fun studied(tasks: List<Task>): Set<Int> = sessions.studied(tasks.map { it.id })
 
-    /** Deletes tasks; the ones history, a series or a tempo progression still points at only softly. Returns how many of each. */
-    fun removeTasks(ids: List<Int>): Removed = db.transaction {
-        if (ids.isEmpty()) return@transaction Removed(0, 0)
+    /** Deletes tasks; the ones history, a series or a tempo progression still points at only softly. Returns how many of these. */
+    fun removeTasks(ids: List<Int>): Int = db.transaction {
+        if (ids.isEmpty()) return@transaction 0
         val withSessions = sessions.studied(ids)
         val protectedRoots = tasks.rows("{recurrenceTaskId} IN ?", ids).filter { it.id !in ids || it.id in withSessions }.map { it.recurrenceTaskId }.toSet()
         val owners = progressions.rows("{owner.id} IN ? AND {owner.kind} = ?", ids, OwnerKind.recurrence).map { it.owner.id }.toSet()
@@ -146,9 +142,9 @@ class TaskRepository(
         val at = clock.now()
         tasks.updateAll(soft) { it.copy(deletedAt = at) }
         tasks.deleteAll(hard)
-        Removed(soft.size, hard.size)
+        soft.size
     }
-    fun removeSeries(rootId: Int): Removed = removeTasks(listOf(rootId) + tasks.ids("{recurrenceTaskId} = ?", rootId))
+    fun removeSeries(rootId: Int): Int = removeTasks(listOf(rootId) + tasks.ids("{recurrenceTaskId} = ?", rootId))
 
     /** Every task of a series, the one it started from included. */
     private fun series(root: Int) = tasks.rows("id = ? OR {recurrenceTaskId} = ?", root, root)

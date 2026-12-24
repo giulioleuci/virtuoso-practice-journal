@@ -58,7 +58,6 @@ class PlanningModels(
     private val tasks: TaskRepository, private val routines: RoutineRepository, private val sharing: RoutineSharing, private val tempo: TempoRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
     private val sessions: SessionRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
-    val subjects by live { subjectRepository.active() }
     fun techniquesOf(subject: Subject?) = live { subject?.let { subjectRepository.techniquesOf(it.id) }.orEmpty() }
     /** When a skipped task is pointed out, unless a series says otherwise. */
     val skipDefaults by live { skipDefaults(profiles.profile) }
@@ -111,7 +110,7 @@ class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepos
     }
     /** `series`: all of it, not only this one. */
     fun confirmDelete(task: Task, series: Boolean) = feedback.attempt {
-        val kept = if (series) tasks.removeSeries(task.seriesRootId!!).soft else tasks.removeTasks(listOf(task.id)).soft
+        val kept = if (series) tasks.removeSeries(task.seriesRootId!!) else tasks.removeTasks(listOf(task.id))
         feedback.toast(if (series) (if (kept > 0) t("toast.seriesRemoved", "count" to kept) else t("toast.seriesDeleted")) else t(if (kept > 0) "toast.taskArchived" else "toast.taskDeleted"))
     }
 }

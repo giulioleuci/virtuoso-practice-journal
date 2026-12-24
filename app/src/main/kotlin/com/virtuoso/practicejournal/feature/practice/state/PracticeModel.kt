@@ -110,7 +110,7 @@ data class PracticeTime(val practiced: Long, val left: Long?, val isBreak: Boole
 @Stable
 class PracticeModel(
     private val opened: Task, private val metronome: Metronome, val draft: Draft, private val tasks: TaskRepository, private val routines: RoutineRepository, private val sessions: SessionRepository, private val library: LibraryRepository,
-    private val subjects: SubjectRepository, private val tempo: TempoRepository, private val profiles: ProfileRepository, private val clock: Clock, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val subjects: SubjectRepository, private val tempo: TempoRepository, private val profiles: ProfileRepository, clock: Clock, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** Live: merging sections or going whole from here changes the subtasks at once. */
     val task by live { tasks[opened.id] ?: opened }

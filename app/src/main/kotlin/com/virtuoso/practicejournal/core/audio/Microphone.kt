@@ -49,7 +49,7 @@ class AudioError(val problem: AudioProblem, cause: Throwable? = null) : Exceptio
 /** One practice clip being recorded. Clips are files of their own, so that backups and data wipes of the tables never see them. */
 @Suppress("DEPRECATION")
 class ClipRecording(context: Context, private val file: (uid: String) -> File, onInterrupt: () -> Unit) {
-    private val take = File(context.cacheDir, "take.m4a"); private val startedAt: Long
+    private val take = File(context.cacheDir, "take.m4a")
     private val recorder = (if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()).apply {
         try {
             setAudioSource(MediaRecorder.AudioSource.MIC); setOutputFormat(MediaRecorder.OutputFormat.MPEG_4); setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -57,7 +57,7 @@ class ClipRecording(context: Context, private val file: (uid: String) -> File, o
             prepare(); start()
         } catch (e: Exception) { release(); throw AudioError(AudioProblem.unavailable, e) }
     }
-    init { startedAt = System.currentTimeMillis() }
+    private val startedAt = System.currentTimeMillis()
     /** Ends the clip and keeps it under a name of its own. */
     fun stop(): AudioDraft {
         val length = System.currentTimeMillis() - startedAt

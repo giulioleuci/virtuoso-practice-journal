@@ -329,10 +329,10 @@ fun TempoRuleFields(value: TempoProgressionRule?, onValid: (Boolean) -> Unit, on
     if (!on) return@Column
     Cells(listOf(0, 1, 2, 3), if (wide) 2 else 1, gap = 12.dp) {
         when (it) {
-            0 -> field("successes", draft.successes, false) { change(draft.copy(successes = it)) }
-            1 -> field("window", draft.window, false) { change(draft.copy(window = it)) }
-            2 -> field("confidence", draft.confidence, false) { change(draft.copy(confidence = it)) }
-            else -> field("relaxation", draft.relaxation, false) { change(draft.copy(relaxation = it)) }
+            0 -> field("successes", draft.successes, false) { v -> change(draft.copy(successes = v)) }
+            1 -> field("window", draft.window, false) { v -> change(draft.copy(window = v)) }
+            2 -> field("confidence", draft.confidence, false) { v -> change(draft.copy(confidence = v)) }
+            else -> field("relaxation", draft.relaxation, false) { v -> change(draft.copy(relaxation = v)) }
         }
     }
     Txt(t("tempo.relaxationHint"), T.sm.muted)

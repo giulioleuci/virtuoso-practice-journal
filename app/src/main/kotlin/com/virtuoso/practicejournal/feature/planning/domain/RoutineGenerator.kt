@@ -39,7 +39,7 @@ data class PoolItem(
 )
 
 /** Practice history for one pool entry. `confidence`: recency-weighted average 1-5, null without history. `tempoShortfall`: fraction of the target tempo still to reach. */
-data class PoolStat(val confidence: Double? = null, val tempoShortfall: Double? = null, val lastPracticed: String? = null, val sessions: Int = 0)
+data class PoolStat(val confidence: Double? = null, val tempoShortfall: Double? = null, val lastPracticed: String? = null)
 
 /** Days without practice after which an entry counts as fully "stale". */
 private const val STALE_DAYS = 14

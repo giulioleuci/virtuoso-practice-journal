@@ -132,11 +132,11 @@ fun SettingsScreen(section: String?) = Page {
 }
 
 @Composable
-private fun ColumnScope.Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, switch: @Composable (String, Boolean, Profile.(Boolean) -> Profile) -> Unit, number: @Composable (String, Int, IntRange, Profile.(Int) -> Profile) -> Unit) {
+private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, switch: @Composable (String, Boolean, Profile.(Boolean) -> Profile) -> Unit, number: @Composable (String, Int, IntRange, Profile.(Int) -> Profile) -> Unit) {
     val context = LocalContext.current; val models = LocalSettings.current; var naming by remember { mutableStateOf(false) }; val columns = if (wide) 3 else 2; val reminding = profile.reminderEnabled != false
     RowButton(t("common.name"), profile.name.orNull() ?: t("common.unnamed")) { naming = true }
     if (naming) {
-        var name by remember { mutableStateOf(profile.name.orEmpty()) }; val keep = { if (models.rename(name)) naming = false }
+        var name by remember { mutableStateOf(profile.name) }; val keep = { if (models.rename(name)) naming = false }
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
     SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.label }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
@@ -144,7 +144,7 @@ private fun ColumnScope.Preferences(profile: Profile, save: ((Profile) -> Profil
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }
     if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${t("onb.freq.${profile.reminderFreq}")}", title = t("profile.reminderEnabled")) {
-        val freq = profile.reminderFreq; val tone = profile.reminderPreset ?: ReminderPreset.gentle; val workdays = listOf(1, 2, 3, 4, 5); val days = profile.reminderDays.orEmpty()
+        val freq = profile.reminderFreq; val tone = profile.reminderPreset ?: ReminderPreset.gentle; val workdays = listOf(1, 2, 3, 4, 5); val days = profile.reminderDays
         time("profile.reminder", profile.reminderTime) { copy(reminderTime = it) }
         Choices(t("profile.reminder"), freq, ReminderFreq.entries.map { Choice(it, t("onb.freq.$it")) }, { f -> save { it.copy(reminderFreq = f, reminderDays = when (f) { ReminderFreq.custom -> days.ifEmpty { workdays }; ReminderFreq.weekdays -> workdays; ReminderFreq.daily -> (0..6).toList() }) } }, columns)
         if (freq == ReminderFreq.custom) WeekdayPicker(days, t("onb.freq.custom")) { day, on -> save { it.copy(reminderDays = (if (on) days + day else days - day).sorted()) } }
@@ -169,7 +169,7 @@ private fun ColumnScope.Preferences(profile: Profile, save: ((Profile) -> Profil
 }
 
 @Composable
-private fun ColumnScope.Data() {
+private fun Data() {
     val context = LocalContext.current; val models = LocalSettings.current; var importing by remember { mutableStateOf(false) }; var from by remember { mutableStateOf("") }; var to by remember { mutableStateOf("") }
     val pick = rememberPicker(t("errors.invalidFile"), models::import)
     RowButton(t("profile.exportData"), icon = Icons.Download) { models.export(context::share) }

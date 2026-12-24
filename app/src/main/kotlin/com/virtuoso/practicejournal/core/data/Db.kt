@@ -60,7 +60,6 @@ class Db(private val path: String, private val extras: List<String> = emptyList(
             execSQL("PRAGMA user_version = 1")
         }
     }
-    fun close() = connection.close()
 
     internal fun <R> read(table: String, source: String, vararg args: Any?, row: (SQLiteStatement) -> R): List<R> { versions.getValue(table).intValue; return connection.query(source, args, row) }
 

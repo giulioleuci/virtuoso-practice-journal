@@ -137,7 +137,7 @@ private fun TaskLog(form: TaskLogForm, fromPractice: Boolean) {
                 if (tempo) chip(t("tempo.title")) { sheet = "tempo" }
             }
         }
-        val close = @Composable { ->  Btn(t("schedule.done"), null, Modifier.fillMaxWidth()) { sheet = null } }
+        val close = @Composable { Btn(t("schedule.done"), null, Modifier.fillMaxWidth()) { sheet = null } }
         if (sheet == "last" && last != null) Sheet(t("session.lastSession"), { sheet = null }, footer = { close() }) { LastSession(last, task.itemId) { form.restartFrom(last); sheet = null } }
         if (sheet == "tempo") Sheet(t("tempo.title"), { sheet = null }, footer = { close() }) { TempoSuggestions(task, onStart = form::follow) }
         LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form::seed)

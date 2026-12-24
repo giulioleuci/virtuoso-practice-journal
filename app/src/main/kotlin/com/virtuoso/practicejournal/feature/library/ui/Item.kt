@@ -274,7 +274,7 @@ fun TempoTimeline(sessions: List<Session>, targetBpm: Int?, targetNote: NoteVal?
             points.mapIndexed { i, p -> i to p.bpm }.filter { (i, _) -> i % every == 0 || i == points.lastIndex || i == at }, points.lastIndex.coerceAtLeast(1), { points.getOrNull(it)?.let { p -> formatDate(p.session.date, lang, DateStyle.dayMonth) }.orEmpty() },
             Modifier.height(160.dp).clearAndSetSemantics { }, domain = 0.0..ceil((top + 10) / 10) * 10, refY = target, refX = at, label = "",
         )
-        if (points.size > 1) Slider(at, { at = it }, 0..points.lastIndex, t("drilldown.scrub"), valueText = "$medium: ${now.mark.tempo!!.label}${now.confidence?.let { " · ${confidenceLabel(it)}" }.orEmpty()}")
+        if (points.size > 1) Slider(at, { at = it }, points.indices, t("drilldown.scrub"), valueText = "$medium: ${now.mark.tempo!!.label}${now.confidence?.let { " · ${confidenceLabel(it)}" }.orEmpty()}")
         Column(Modifier.fillMaxWidth().border(1.dp, C.border, R4.lg).semantics { liveRegion = LiveRegionMode.Polite }.padding(12.dp), Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(medium, T.sm.medium); Txt(now.mark.tempo!!.label, T.sm.num.medium) }
             val delta = now.bpm - points[0].bpm

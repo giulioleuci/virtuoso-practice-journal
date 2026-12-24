@@ -214,7 +214,7 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
             Box(Modifier.part()) { LinkFields(task) }
             Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.part(), 16.dp) {
                 if (it == 0) TitleField(task, problem, submit)
-                else t(if (rec.enabled) "teacher.startDate" else "common.date").let { label -> Labeled(label, Modifier.fillMaxWidth(), T.xs.medium) { DateField(rec.startDate, { form.repeats = rec.copy(startDate = it) }, label) } }
+                else t(if (rec.enabled) "teacher.startDate" else "common.date").let { label -> Labeled(label, Modifier.fillMaxWidth(), T.xs.medium) { DateField(rec.startDate, { v -> form.repeats = rec.copy(startDate = v) }, label) } }
             }
             if (task.plan.isNotEmpty()) Box(Modifier.part()) { PlanEditor(task.plan, task.sections, task.subject, form.order.takeIf { rec.enabled }, { form.order = it }, { task.plan = it }) }
             DetailFields(task)
@@ -242,7 +242,7 @@ private fun EditTask(form: EditTaskForm) {
         PageHeader(t("tasks.editTask"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.padding(bottom = 16.dp), 16.dp) {
-                if (it == 0) Labeled(t("common.date"), Modifier.fillMaxWidth(), T.xs.medium) { DateField(form.date, { form.date = it }, t("common.date")) } else SubjectField(task, problem)
+                if (it == 0) Labeled(t("common.date"), Modifier.fillMaxWidth(), T.xs.medium) { DateField(form.date, { v -> form.date = v }, t("common.date")) } else SubjectField(task, problem)
             }
             TitleField(task, problem, submit)
             if (form.inSeries) Column(Modifier.padding(top = 24.dp).ruleBottom()) {

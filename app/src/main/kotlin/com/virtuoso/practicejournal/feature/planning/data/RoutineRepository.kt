@@ -58,7 +58,7 @@ private const val RECENT_SESSIONS = 8
 private class Practice(val confidence: Double?, val shortfall: Double?, val session: Session)
 
 private fun statOf(rows: List<Practice>): PoolStat = rows.sortedByDescending { it.session.createdAt }.let { newest ->
-    PoolStat(decayedAverage(newest.mapNotNull { it.confidence }.take(RECENT_SESSIONS)), newest.filter { it.shortfall != null }.maxByOrNull { it.session.date }?.shortfall, newest.firstOrNull()?.session?.date, newest.size)
+    PoolStat(decayedAverage(newest.mapNotNull { it.confidence }.take(RECENT_SESSIONS)), newest.filter { it.shortfall != null }.maxByOrNull { it.session.date }?.shortfall, newest.firstOrNull()?.session?.date)
 }
 
 private data class Slot(val date: String, val itemId: Int?, val collectionId: Int?, val title: String)

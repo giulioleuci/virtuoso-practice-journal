@@ -49,7 +49,7 @@ class DeviceTest {
     @Test fun opensTheJournalOfTheReactNativeApp() {
         val sessions = journal.sessions.count(); val texts = com.virtuoso.practicejournal.core.domain.I18n.of(journal.profile.value!!.lang)
         ActivityScenario.launch(MainActivity::class.java).use {
-            ui.onAllNodes(hasText(journal.profile.value!!.name!!, substring = true)).onFirst().assertExists()
+            ui.onAllNodes(hasText(journal.profile.value!!.name, substring = true)).onFirst().assertExists()
             ui.onAllNodes((hasText(texts("diary.logSession")) or hasContentDescription(texts("diary.logSession"))) and hasClickAction()).onFirst().performClick(); ui.waitForIdle()
         }
         assertTrue(sessions > 5); assertEquals(sessions, journal.sessions.count())
