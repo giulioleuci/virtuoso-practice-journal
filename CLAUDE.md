@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> **Deprecated branch.** Replaced by the Kotlin app on `main`. No new features here, and no `v*` tags: releases are shared, and a tag would offer this app to everyone.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Commands
@@ -127,7 +129,7 @@ Procedure: start a 1080x2400, 420 dpi emulator with the app installed and empty,
 ### Releasing a new version
 
 Releases are fully automated from a tag; never edit the version by hand or build/upload the APK manually.
-1. Work committed and pushed on `main`; `npm run ci` green.
+1. Work committed and pushed on `react-native`; `npm run ci` green.
 2. `npm version patch|minor|major` (bumps `package.json`, commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`; needs a clean tracked tree).
 3. `git push --follow-tags`.
 4. Release APK workflow builds and publishes `virtuoso.apk` (check with `gh run watch` / `gh release view vX.Y.Z`). Installed Android apps show the update notice on next launch; the user taps it and installs the APK over the existing app.

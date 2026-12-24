@@ -1,5 +1,7 @@
 # Virtuoso Practice Journal
 
+> **Obsoleto:** esta rama contiene la versión React Native de Virtuoso. Fue sustituida por la app nativa en Kotlin de la rama [`main`](https://github.com/giulioleuci/virtuoso-practice-journal/tree/main), la única que sigue en desarrollo. Para trasladar tu diario, exporta aquí una copia de seguridad (Ajustes → Exportar copia de seguridad de los datos) e impórtala en la app Kotlin. Este código se conserva como referencia.
+
 Virtuoso es un diario de estudio local para músicos. Ayuda a planificar el trabajo diario, registrar lo que pasó en cada sesión y mantener las notas de clase cerca del material que estás estudiando.
 
 ## Leer en otros idiomas
@@ -131,7 +133,7 @@ npm run ci
 
 **Publicar una nueva versión** (el resto es automático):
 
-1. Haz commit y push de tu trabajo a `main`.
+1. Haz commit y push de tu trabajo a `react-native`.
 2. `npm version patch` (o `minor` / `major`): actualiza `package.json`, crea el commit y la etiqueta.
 3. `git push --follow-tags`: GitHub Actions compila el APK y publica la versión.
 4. Los teléfonos con la app instalada muestran «actualización disponible» en el siguiente inicio; toca el aviso e instala el APK sobre la app existente.

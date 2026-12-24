@@ -1,5 +1,7 @@
 # Virtuoso Practice Journal
 
+> **Veraltet:** Dieser Branch enthält die React-Native-Version von Virtuoso. Sie wurde von der nativen Kotlin-App in [`main`](https://github.com/giulioleuci/virtuoso-practice-journal/tree/main) abgelöst; nur diese wird noch entwickelt. Zum Umziehen hier ein Backup exportieren (Einstellungen → Datensicherung exportieren) und in der Kotlin-App importieren. Dieser Code bleibt als Referenz erhalten.
+
 Virtuoso ist ein lokales Übungstagebuch für Musikerinnen und Musiker. Es hilft, die tägliche Arbeit zu planen, festzuhalten, was in jeder Sitzung passiert ist, und Unterrichtsnotizen nahe am geübten Material zu halten.
 
 ## In anderen Sprachen lesen
@@ -131,7 +133,7 @@ npm run ci
 
 **Neue Version veröffentlichen** (alles andere läuft automatisch):
 
-1. Arbeit committen und nach `main` pushen.
+1. Arbeit committen und nach `react-native` pushen.
 2. `npm version patch` (oder `minor` / `major`): erhöht `package.json`, erstellt Commit und Tag.
 3. `git push --follow-tags`: GitHub Actions baut die APK und veröffentlicht das Release.
 4. Telefone mit installierter App zeigen beim nächsten Start „Update verfügbar“; Hinweis antippen und die APK über die vorhandene App installieren.
