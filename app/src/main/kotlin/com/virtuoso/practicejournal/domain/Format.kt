@@ -41,10 +41,10 @@ fun daysAgoLabel(key: String, t: I18n): String = when (val diff = daysBetween(ke
     0 -> t("common.today"); 1 -> t("session.lastSessionYesterday"); else -> t("session.lastSessionDaysAgo", "count" to diff)
 }
 
-/** The work aspects of a subject; theory subjects without their own keep the original ones. */
-fun layersOf(subject: Subject?): List<String> = subject?.layers ?: if (subject?.type == SubjectType.theory) THEORY_LAYERS else emptyList()
-/** Only built-in theory keys are translated; custom names are stored as written. */
-fun layerLabel(subject: Subject?, layer: String, t: I18n) = if (subject?.type == SubjectType.theory && layer in THEORY_LAYERS) t("library.mastery.$layer") else layer
+/** The work aspects of a subject; one without its own keeps those of its kind. */
+fun layersOf(subject: Subject?): List<String> = subject?.layers ?: subject?.type?.aspects.orEmpty()
+/** Only the aspects of the kind are translated; custom names are stored as written. */
+fun layerLabel(subject: Subject?, layer: String, t: I18n) = if (subject != null && layer in subject.type.aspects) t("library.mastery.$layer") else layer
 
 private val FORMULA = Regex("^[=+\\-@\\t\\r]")
 /** One CSV field: text is guarded against spreadsheet formulas, lists become JSON, missing values stay empty. */

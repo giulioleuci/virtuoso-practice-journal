@@ -67,10 +67,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                     }
                     else -> {
                         Heading(t("onb.subjects"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("onb.subjects.sub"), T.base.muted, Modifier.padding(bottom = 24.dp))
-                        val change = { list: List<Pair<String, SubjectType>> -> chosen = list }
-                        SubjectGroup(Icons.Piano, "Instrument", listOf("piano", "guitar", "flute", "ensemble", "violin", "singing"), SubjectType.instrument, chosen, change)
-                        Box(Modifier.height(24.dp))
-                        SubjectGroup(Icons.BookOpen, "Theory", listOf("harmony", "earTraining", "solfeggio", "history"), SubjectType.theory, chosen, change)
+                        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { SubjectType.offered.forEach { type -> SubjectGroup(type, chosen) { chosen = it } } }
                     }
                 }
             }
@@ -91,20 +88,20 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
 private fun Tile(on: Boolean, onClick: () -> Unit, pad: Dp, content: @Composable RowScope.() -> Unit) = Row(
     Modifier.fillMaxWidth().clip(R4.md).background(C.card).border(if (on) 2.dp else 1.dp, if (on) C.primary else C.border, R4.md).toggleable(on, role = Role.Button) { onClick() }.padding(pad), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
 )
-/** Ready-made subjects of one type to switch on, and a field for others. `words`: the end of its text keys. */
+/** Ready-made subjects of one kind to switch on, and a field for others. */
 @Composable
-private fun SubjectGroup(icon: Char, words: String, presets: List<String>, type: SubjectType, chosen: List<Pair<String, SubjectType>>, onChange: (List<Pair<String, SubjectType>>) -> Unit) {
-    var typed by remember { mutableStateOf("") }; val names = presets.map { t("preset.$it") }
+private fun SubjectGroup(type: SubjectType, chosen: List<Pair<String, SubjectType>>, onChange: (List<Pair<String, SubjectType>>) -> Unit) = Column {
+    var typed by remember { mutableStateOf("") }; val names = type.presets.map { t("preset.$it") }
     val add = { val name = typed.trim(); if (name.isNotEmpty() && chosen.none { it.first.equals(name, true) }) { onChange(chosen + (name to type)); typed = "" } }
-    Row(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Ic(icon, 20.dp, C.primary); Heading(t(if (words == "Theory") "onb.subjects.theory" else "onb.subjects.instruments"), T.xl.serif) }
+    Row(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Ic(type.icon, 20.dp, C.primary); Heading(t("onb.subjects.of.$type"), T.xl.serif) }
     Cells(names, 2, Modifier.padding(bottom = 12.dp), 8.dp) { name ->
         val on = chosen.any { it.first == name }
         Tile(on, { onChange(if (on) chosen.filter { it.first != name } else chosen + (name to type)) }, 12.dp) { Txt(name, T.base.medium, Modifier.weight(1f), 1); if (on) Ic(Icons.Check, color = C.primary) }
     }
     val others = chosen.filter { it.second == type && it.first !in names }
     if (others.isNotEmpty()) FlowRow(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { others.forEach { subject -> Chip(subject.first) { onChange(chosen - subject) } } }
-    val field = @Composable { modifier: Modifier -> Input(typed, { typed = it }, t("onb.subjects.new$words"), modifier, t("onb.subjects.new$words"), onSubmit = add) }
-    val button = @Composable { modifier: Modifier -> Btn(t("onb.subjects.add$words"), Icons.Plus, modifier, Look.secondary, enabled = typed.isNotBlank(), onClick = add) }
+    val field = @Composable { modifier: Modifier -> Input(typed, { typed = it }, t("onb.subjects.new.$type"), modifier, t("onb.subjects.new.$type"), onSubmit = add) }
+    val button = @Composable { modifier: Modifier -> Btn(t("onb.subjects.add.$type"), Icons.Plus, modifier, Look.secondary, enabled = typed.isNotBlank(), onClick = add) }
     if (wide) Row(Modifier.fillMaxWidth().paperCard().padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { field(Modifier.weight(1f)); button(Modifier) }
     else Column(Modifier.fillMaxWidth().paperCard().padding(8.dp), Arrangement.spacedBy(8.dp)) { field(Modifier); button(Modifier.fillMaxWidth()) }
 }

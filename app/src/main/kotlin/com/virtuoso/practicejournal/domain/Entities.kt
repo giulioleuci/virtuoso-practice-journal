@@ -27,9 +27,25 @@ val Deletable.active get() = deletedAt == null
 /** A fixed step carries its note value; a percent increase may say what it is a percentage of. */
 @Serializable data class TempoStep(val kind: StepKind, val value: Double, val noteVal: NoteVal? = null, val base: TempoIncreaseBase? = null)
 
-@Serializable enum class SubjectType { instrument, theory, composition, other }
-@Serializable enum class LibraryKind { piece, study, technique, exercise, theory;
-    val performable get() = this == piece || this == study }
+/**
+ * What sets one kind of subject apart. Screens and rules read these and never ask which kind it is: to add one, add its entry and its texts
+ * (`onb.subjects.*.<name>`, `preset.*`, `library.mastery.*`). `color`: the one it has until another is chosen. `presets`: names offered for it at first
+ * launch; a kind without any is not offered for new subjects. `aspects`: work aspects it starts with, by the key of their text; a task plans them and
+ * a session shows them open. `tempo`: whether its sessions reach a tempo, when no material says so.
+ */
+@Serializable enum class SubjectType(val color: ColorKey, val presets: List<String> = emptyList(), val aspects: List<String> = emptyList(), val tempo: Boolean = true) {
+    instrument(ColorKey.terracotta, listOf("piano", "guitar", "flute", "ensemble", "violin", "singing")),
+    theory(ColorKey.blue, listOf("harmony", "earTraining", "solfeggio", "history"), listOf("conceptual", "analytical", "aural", "compositional", "reading"), tempo = false),
+    composition(ColorKey.gold), other(ColorKey.sage);
+
+    /** The kind whose list it is shown in. */
+    val group get() = if (this in offered) this else offered.last()
+    companion object { val offered = entries.filter { it.presets.isNotEmpty() } }
+}
+/** Kinds of material, told apart as [SubjectType] is. `startTempo`: it has a tempo to start from; `structured`: it can be described as a scale, an arpeggio or a cadence. */
+@Serializable enum class LibraryKind(val performable: Boolean = false, val tempo: Boolean = true, val startTempo: Boolean = false, val structured: Boolean = false) {
+    piece(performable = true), study(performable = true), technique(startTempo = true, structured = true), exercise(structured = true), theory(tempo = false)
+}
 @Serializable enum class CollectionKind { manual, collection }
 @Serializable enum class ColorKey { terracotta, sage, gold, blue, plum, coral, amber, teal, indigo, slate }
 @Serializable enum class ReminderFreq { daily, weekdays, custom }

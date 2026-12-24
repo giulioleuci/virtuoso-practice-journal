@@ -96,7 +96,7 @@ fun ItemSheet(kind: LibraryKind, item: LibraryItem?, onClose: () -> Unit) {
     var newCollection by remember { mutableStateOf(false) }
     val collections = live { collections.active() }.sortedBy { it.name.lowercase() }; val subject = subjects.find { it.id == draft.subjectId }
     val techniques = live(draft.subjectId) { techniques.active("{subjectId} = ?", draft.subjectId) }.map { it.id to it.name }
-    val structured = profile?.structuredTechnique == true && (draft.kind == LibraryKind.technique || draft.kind == LibraryKind.exercise)
+    val structured = profile?.structuredTechnique == true && draft.kind.structured
     val result = if (structured) draft else draft.copy(technique = null)
     val errors = libraryItemErrors(result.trimmed(), segments.map { it.trimmed() }, i18n)
     val save = rememberSave()
@@ -120,8 +120,8 @@ fun ItemSheet(kind: LibraryKind, item: LibraryItem?, onClose: () -> Unit) {
             val title = spec?.let { techniqueTitle(it, i18n) }
             draft = draft.copy(technique = spec, title = if (title != null && (draft.title.isBlank() || draft.title == made)) title else draft.title); if (title != null) made = title
         }
-        if (draft.kind != LibraryKind.theory) {
-            if (draft.kind == LibraryKind.technique) Small(t("library.startingTempo")) { NumberInput(draft.startBpm, { draft = draft.copy(startBpm = it) }, t("library.startingTempo")) }
+        if (draft.kind.tempo) {
+            if (draft.kind.startTempo) Small(t("library.startingTempo")) { NumberInput(draft.startBpm, { draft = draft.copy(startBpm = it) }, t("library.startingTempo")) }
             TempoField(draft.targetBpm, draft.noteVal, t("library.targetTempo")) { bpm, note -> draft = draft.copy(targetBpm = bpm, noteVal = note) }
             Btn(t("library.clearTempo"), look = Look.ghost, size = Size.sm, enabled = draft.targetBpm != null || draft.noteVal != null) { draft = draft.copy(targetBpm = null, noteVal = null) }
         }

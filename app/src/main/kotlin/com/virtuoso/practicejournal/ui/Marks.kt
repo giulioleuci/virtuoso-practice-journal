@@ -16,12 +16,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.data.studied
 import com.virtuoso.practicejournal.domain.LibraryItem
-import com.virtuoso.practicejournal.domain.LibraryKind
 import com.virtuoso.practicejournal.domain.NoteVal
 import com.virtuoso.practicejournal.domain.RatingKey
 import com.virtuoso.practicejournal.domain.SegmentMark
 import com.virtuoso.practicejournal.domain.Subject
-import com.virtuoso.practicejournal.domain.SubjectType
 import com.virtuoso.practicejournal.domain.active
 import com.virtuoso.practicejournal.domain.methods
 import com.virtuoso.practicejournal.domain.methodsPending
@@ -31,12 +29,11 @@ import com.virtuoso.practicejournal.domain.tempoLabel
 import com.virtuoso.practicejournal.domain.withRepetitionMethods
 import kotlin.math.roundToInt
 
-/** What the subject offers for a session on `item`: its aspects, techniques and study methods, and whether a tempo makes sense. */
-class MarkOptions(val layers: List<Pair<String, String>>, val techniques: List<Pair<Int, String>>, val methods: List<String>, val theory: Boolean, val tempo: Boolean)
+/** What the subject offers for a session on `item`: its aspects (in view from the start when `aspectsOpen`), techniques and study methods, and whether a tempo makes sense. */
+class MarkOptions(val layers: List<Pair<String, String>>, val techniques: List<Pair<Int, String>>, val methods: List<String>, val aspectsOpen: Boolean, val tempo: Boolean)
 @Composable
 fun markOptions(subject: Subject?, item: LibraryItem?): MarkOptions {
-    val theory = subject?.type == SubjectType.theory
-    return MarkOptions(layerOptions(subject), live(subject?.id) { subject?.let { s -> techniques.active("{subjectId} = ?", s.id) }.orEmpty() }.map { it.id to it.name }, subject?.practiceModifiers.orEmpty(), theory, if (item != null) item.kind != LibraryKind.theory else !theory)
+    return MarkOptions(layerOptions(subject), live(subject?.id) { subject?.let { s -> techniques.active("{subjectId} = ?", s.id) }.orEmpty() }.map { it.id to it.name }, subject?.practiceModifiers.orEmpty(), subject?.type?.aspects.orEmpty().isNotEmpty(), item?.kind?.tempo ?: subject?.type?.tempo ?: true)
 }
 
 /** A row per section, or one for the whole when there are none; a section switched on starts from `seed`. */
@@ -107,7 +104,7 @@ fun EditMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, s
         }
     }
     ApplyRatings(m, marks, onChange); Repetitions(m, options, patch); MethodBoxes(options.methods, m, patch); AssistedChoice(m, onChange = patch)
-    Details(t("session.editWorkedOn", "layers" to m.layers.size, "techniques" to m.techniques.size), Modifier.ruleTop().padding(top = 12.dp), options.theory, T.sm.medium.muted) { Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(16.dp)) { WorkedOn(m, options, patch) } }
+    Details(t("session.editWorkedOn", "layers" to m.layers.size, "techniques" to m.techniques.size), Modifier.ruleTop().padding(top = 12.dp), options.aspectsOpen, T.sm.medium.muted) { Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(16.dp)) { WorkedOn(m, options, patch) } }
 }
 /** Practice time in minutes; empty means "not timed", which is not zero. A time left alone keeps its exact length. */
 @Composable

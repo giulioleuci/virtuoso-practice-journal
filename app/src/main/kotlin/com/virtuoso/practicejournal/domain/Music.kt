@@ -73,8 +73,6 @@ sealed interface Dropout {
 
 val DROPOUT_BARS = listOf(1 to 1, 2 to 2, 4 to 4, 3 to 1)
 
-val THEORY_LAYERS = listOf("conceptual", "analytical", "aural", "compositional", "reading")
-
 @Serializable
 enum class Pitch(override val key: String) : Keyed {
     C("C"), @SerialName("C#") Cs("C#"), Db("Db"), D("D"), @SerialName("D#") Ds("D#"), Eb("Eb"), E("E"), F("F"), @SerialName("F#") Fs("F#"),

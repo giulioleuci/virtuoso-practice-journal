@@ -66,10 +66,9 @@ object C {
 }
 /** The order colours are offered in for a subject. */
 val COLOR_KEYS = listOf(ColorKey.terracotta, ColorKey.gold, ColorKey.coral, ColorKey.amber, ColorKey.sage, ColorKey.blue, ColorKey.plum, ColorKey.teal, ColorKey.indigo, ColorKey.slate)
-fun colorKeyOf(type: SubjectType?): ColorKey = when (type) { SubjectType.theory -> ColorKey.blue; SubjectType.composition -> ColorKey.gold; SubjectType.other -> ColorKey.sage; else -> ColorKey.terracotta }
 /** `#RRGGBB` or `#RGB`; null for anything else. */
 fun parseColor(hex: String?): Color? = hex?.removePrefix("#")?.let { if (it.length == 3) it.map { c -> "$c$c" }.joinToString("") else it }?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { Color(0xFF000000 or it) }
-val Subject?.tint: Color get() = parseColor(this?.customColor) ?: C.key.getValue(this?.color ?: colorKeyOf(this?.type))
+val Subject?.tint: Color get() = parseColor(this?.customColor) ?: C.key.getValue(this?.color ?: (this?.type ?: SubjectType.instrument).color)
 fun Color.alpha(opacity: Float) = copy(alpha = opacity)
 
 object Fonts {

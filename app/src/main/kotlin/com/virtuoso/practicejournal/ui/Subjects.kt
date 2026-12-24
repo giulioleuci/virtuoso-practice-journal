@@ -44,21 +44,19 @@ fun StudySetupScreen(id: Int?) = Page {
         subjects.find { it.id == id }?.let { SubjectDetail(it, subjects) } ?: Notice(t("subjects.notFound"))
         return@Page
     }
-    PageHeader(t("nav.studySetup")); val techniques = live { techniques.active() }.groupingBy { it.subjectId }.eachCount(); val (played, others) = subjects.partition { it.type == SubjectType.instrument }
-    Column(verticalArrangement = Arrangement.spacedBy(32.dp)) { listOf(
-        Triple(SubjectType.instrument, played, "onb.subjects.instruments" to "onb.subjects.addInstrument"),
-        Triple(SubjectType.theory, others, (if (others.any { it.type != SubjectType.theory }) "reps.otherSubjects" else "onb.subjects.theory") to "onb.subjects.addTheory"),
-    ).forEach { (type, group, names) -> Column {
+    PageHeader(t("nav.studySetup")); val techniques = live { techniques.active() }.groupingBy { it.subjectId }.eachCount()
+    Column(verticalArrangement = Arrangement.spacedBy(32.dp)) { SubjectType.offered.forEach { type -> Column {
+        val group = subjects.filter { it.type.group == type }; val add = t("onb.subjects.add.$type")
         var adding by remember { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Heading(t(names.first), T.xl2.serif.semibold); Txt("${group.size}", T.sm.num.muted) }
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Heading(t(if (group.any { it.type != type }) "reps.otherSubjects" else "onb.subjects.of.$type"), T.xl2.serif.semibold); Txt("${group.size}", T.sm.num.muted) }
         Column(Modifier.ruleBottom()) { group.forEach { s -> Row(Modifier.fillMaxWidth().ruleTop().press { nav.go(Screen.StudySetup(s.id)) }.heightIn(min = 72.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).background(s.tint, R4.full))
             Column(Modifier.weight(1f)) { Txt(s.name, T.of(20, 27.5).serif); Txt("${t("subjects.layers")}: ${layersOf(s).size} · ${t("subjects.techniques")}: ${techniques[s.id] ?: 0} · ${t("reps.modifiers")}: ${s.practiceModifiers?.size ?: 0}", T.xs.muted, Modifier.padding(top = 2.dp)) }
             Ic(Icons.ChevronRight, color = C.mutedForeground)
         } } }
         if (group.isEmpty()) Txt(t("common.noneDefinedYet"), T.sm.muted, Modifier.padding(vertical = 12.dp))
-        if (adding) NameEdit(t(names.second), adding = true, taken = { nameTaken(subjects.names, it) }, onCancel = { adding = false }) { name -> nav.go(Screen.StudySetup(db.createSubject(name, type))) }
-        else RowButton(t(names.second), icon = Icons.Plus) { adding = true }
+        if (adding) NameEdit(add, adding = true, taken = { nameTaken(subjects.names, it) }, onCancel = { adding = false }) { name -> nav.go(Screen.StudySetup(db.createSubject(name, type))) }
+        else RowButton(add, icon = Icons.Plus) { adding = true }
     } } }
 }
 private val List<Subject>.names get() = map { it.id to it.name }
@@ -105,7 +103,7 @@ private fun SubjectDetail(subject: Subject, all: List<Subject>) {
         EditSection("${t("reps.modifiers")} · ${methods.size}", methods.joinToString().ifEmpty { t("reps.modifierHint") }, title = t("reps.modifiers")) {
             Txt(t("reps.modifierHint"), T.sm.muted); Names(methods.map { it to it }, t("reps.addModifier"), 120, { i, name -> db.setPracticeModifiers(id, methods.with(i, name)) }, { db.setPracticeModifiers(id, methods - methods[it]) }) { db.setPracticeModifiers(id, methods + it) }
         }
-        val key = subject.color ?: colorKeyOf(subject.type)
+        val key = subject.color ?: subject.type.color
         EditSection(t("subjects.appearance"), subject.customColor ?: t("subjects.color.$key"), dot = subject.tint) {
             Txt(t("subjects.colorLabel"), T.sm.muted); ColorPicker(COLOR_KEYS, if (subject.customColor == null) key else null) { color -> attempt { db.subjects.update(id) { it.copy(color = color, customColor = null) } } }
             var hex by remember(subject.customColor) { mutableStateOf(subject.customColor.orEmpty()) }

@@ -38,7 +38,6 @@ import com.virtuoso.practicejournal.domain.SeriesEdit
 import com.virtuoso.practicejournal.domain.SkipChoice
 import com.virtuoso.practicejournal.domain.SkipSettings
 import com.virtuoso.practicejournal.domain.Subject
-import com.virtuoso.practicejournal.domain.SubjectType
 import com.virtuoso.practicejournal.domain.SubtaskOrder
 import com.virtuoso.practicejournal.domain.Task
 import com.virtuoso.practicejournal.domain.TaskEdit
@@ -140,7 +139,7 @@ class TaskForm(task: Task?, from: TaskPrefill = TaskPrefill()) {
         // A combined routine task is linked to nothing although it has sections, of several materials.
         if (linkType == TaskLinkType.free && sectionIds.isNotEmpty()) return
         val ordered = (base.mapNotNull { it.segmentId } + sectionIds).distinct().filter { it in sectionIds }.map { chosen.getValue(it) }
-        plan = syncPlan(base, ordered, item.takeIf { linkType == TaskLinkType.item }).map { if (subject.type == SubjectType.theory && it.layers.isEmpty() && base.entryFor(it) == null) it.copy(layers = layersOf(subject)) else it }
+        plan = syncPlan(base, ordered, item.takeIf { linkType == TaskLinkType.item }).map { if (subject.type.aspects.isNotEmpty() && it.layers.isEmpty() && base.entryFor(it) == null) it.copy(layers = layersOf(subject)) else it }
     }
     fun name(typed: String) { named = true; title = typed }
     fun pickSubject(id: Int?) { subjectId = id; itemId = null; collectionId = null; sectionIds = emptyList(); link(false) }

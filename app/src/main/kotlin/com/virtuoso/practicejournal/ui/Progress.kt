@@ -224,7 +224,7 @@ fun HistoryScreen(first: Screen.History) = Page {
             subjectId?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: id}") { subjectId = null } }, kind?.let { ActiveFilter(t("library.kind.$it")) { kind = null } },
         ) + dates(from, to, pick), onReset = { pick("", ""); subjectId = null; kind = null }, results = count, sorting = { FilterSelect(t("link.sortBy"), newest, listOf(true to t("history.newestFirst"), false to t("history.oldestFirst"))) { newest = it } }) {
             FilterSelect(t("common.subject"), subjectId, listOf(null to t("history.allSubjects")) + subjects.filter { it.deletedAt == null }.map { it.id to it.name }) { subjectId = it }
-            FilterSelect(t("link.filterByKind"), kind, listOf(null to t("history.allKinds")) + listOf(LibraryKind.piece, LibraryKind.study, LibraryKind.technique, LibraryKind.exercise, LibraryKind.theory).map { it to t("library.kind.$it") }) { kind = it }
+            FilterSelect(t("link.filterByKind"), kind, listOf(null to t("history.allKinds")) + LibraryKind.entries.map { it to t("library.kind.$it") }) { kind = it }
             FilterDates(from, to, pick)
         }
     }

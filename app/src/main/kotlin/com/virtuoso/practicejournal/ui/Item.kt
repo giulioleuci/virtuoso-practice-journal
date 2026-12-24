@@ -34,7 +34,6 @@ import com.virtuoso.practicejournal.data.sessionsOf
 import com.virtuoso.practicejournal.domain.ClickLevel
 import com.virtuoso.practicejournal.domain.ColorKey
 import com.virtuoso.practicejournal.domain.DateStyle
-import com.virtuoso.practicejournal.domain.LibraryKind
 import com.virtuoso.practicejournal.domain.NoteVal
 import com.virtuoso.practicejournal.domain.RatingKey
 import com.virtuoso.practicejournal.domain.SegmentMark
@@ -65,7 +64,7 @@ import kotlin.math.roundToInt
 fun ItemScreen(id: Int, first: ItemTab) = Page {
     val nav = LocalNav.current; val lang = i18n.lang; var tab by rememberSaveable { mutableStateOf(first) }; var editing by remember { mutableStateOf(false) }
     val item = live(id) { library[id] }?.takeIf { it.deletedAt == null } ?: return@Page EmptyState(t("item.notFound"), action = t("item.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Library) })
-    val sections = live(id) { sectionsOf(id) }; val sessions = live(id) { sessionsOf(id) }; val open = live(id) { helpRequests.count("{itemId} = ? AND {resolved} = 0", id) }; val theory = item.kind == LibraryKind.theory
+    val sections = live(id) { sectionsOf(id) }; val sessions = live(id) { sessionsOf(id) }; val open = live(id) { helpRequests.count("{itemId} = ? AND {resolved} = 0", id) }; val timed = item.kind.tempo
     val techniques = live { techniques.rows() }.associate { it.id to it.name }
     Row(Modifier.fillMaxWidth().ruleBottom().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { TextLink(t("item.back"), Icons.ChevronLeft) { nav.up(Screen.Library) }; Btn(t("common.edit"), Icons.Pencil, look = Look.outline) { editing = true } }
     Box(Modifier.height(20.dp)); PageHeader(item.title, narrow = true)
@@ -95,13 +94,13 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
                         val played = sessions.find { s -> s.marks.any { it.bpm != null } }?.marks
                         val stats = listOfNotNull(
                             t("item.sessionsStat") to "${sessions.size}",
-                            if (theory) null else t("item.lastTempo") to (played?.let { marks -> sessionLabel(marks.map { it.copy(confidence = null) }) } ?: "—"),
-                            item.targetBpm?.takeIf { !theory }?.let { t("library.targetTempo") to tempoLabel(item.noteVal, it) },
+                            if (!timed) null else t("item.lastTempo") to (played?.let { marks -> sessionLabel(marks.map { it.copy(confidence = null) }) } ?: "—"),
+                            item.targetBpm?.takeIf { timed }?.let { t("library.targetTempo") to tempoLabel(item.noteVal, it) },
                             t("item.lastSession") to (sessions.firstOrNull()?.let { formatDate(it.date, lang, DateStyle.dayMonth) } ?: "—"),
                         )
                         if (wide) FlowRow(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { stats.forEach { Stat(it.first, it.second) } } else Cells(stats, 2, gap = 12.dp) { Stat(it.first, it.second) }
                     }
-                    if (!theory && sessions.any { topMark(it.marks) != null }) Column { SectionHeader(t("item.tempoTrend")) { link("item.fullAnalysis", ItemTab.analysis) }; TempoTimeline(sessions, item.targetBpm, item.noteVal) }
+                    if (timed && sessions.any { topMark(it.marks) != null }) Column { SectionHeader(t("item.tempoTrend")) { link("item.fullAnalysis", ItemTab.analysis) }; TempoTimeline(sessions, item.targetBpm, item.noteVal) }
                     Column { SectionHeader(t("item.recentSessions")) { link("item.allSessions", ItemTab.sessions) }; if (sessions.isEmpty()) EmptyState(t("item.noSessions"), t("item.noSessionsHint")) else rows(sessions.take(3)) }
                 }
             }
@@ -143,7 +142,7 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
             val medium = { key: String -> formatDate(key, lang, DateStyle.medium) }; val oldest = sessions.asReversed()
             val confidence = oldest.mapNotNull { s -> meanConfidence(s.marks)?.let { medium(s.date) to it } }; val weeks = weeklySessionCounts(sessions.map { it.date }, 12, live { profile }.weekStart)
             val charts = listOfNotNull<@Composable () -> Unit>(
-                if (!theory && sessions.any { s -> s.marks.any { it.bpm != null } }) ({
+                if (timed && sessions.any { s -> s.marks.any { it.bpm != null } }) ({
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.TrendingUp, color = C.primary); Heading(t("analysis.bpmTrend"), T.xl.serif.semibold) }
                     TempoTimeline(sessions, item.targetBpm, item.noteVal)
                 }) else null,

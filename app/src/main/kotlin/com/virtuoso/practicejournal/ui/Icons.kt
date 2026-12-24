@@ -9,11 +9,12 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.virtuoso.practicejournal.domain.SubjectType
 
 /** One glyph of [Icons], in the colour of the text around it unless given; silent for a screen reader without a `label`. It does not grow with the text size. */
 @Composable
@@ -111,3 +112,4 @@ object Icons {
     const val VolumeX = '\uE04F'
     const val Close = '\uE14C'
 }
+val SubjectType.icon get() = if (this == SubjectType.instrument) Icons.Piano else Icons.BookOpen

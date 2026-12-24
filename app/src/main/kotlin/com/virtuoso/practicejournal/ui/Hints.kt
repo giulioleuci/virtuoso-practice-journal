@@ -29,7 +29,6 @@ import com.virtuoso.practicejournal.data.updateTask
 import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.domain.Lang
 import com.virtuoso.practicejournal.domain.LibraryItem
-import com.virtuoso.practicejournal.domain.LibraryKind
 import com.virtuoso.practicejournal.domain.MethodHint
 import com.virtuoso.practicejournal.domain.PoolType
 import com.virtuoso.practicejournal.domain.SegmentEntry
@@ -55,7 +54,7 @@ import java.util.Locale
 @Composable
 fun PieceHints(taskId: Int, modifier: Modifier = Modifier, onMethods: (List<MethodHint>) -> Unit = {}, onPlan: (List<SegmentEntry>) -> Unit = {}) {
     val task = live(taskId) { tasks[taskId] } ?: return; val item = live(task.itemId) { library[task.itemId] } ?: return
-    if (item.kind == LibraryKind.theory) return
+    if (!item.kind.tempo) return
     val hints = live(task.date) { methodHints(task.date) }[task.id]
     Column(modifier, Arrangement.spacedBy(8.dp)) {
         if (hints != null) MethodsHint(task, hints, onMethods)

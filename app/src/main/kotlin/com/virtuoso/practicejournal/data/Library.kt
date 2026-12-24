@@ -145,7 +145,7 @@ fun Db.removeEvent(id: Int) = transaction { performanceItems.deleteWhere("{event
 
 // ---------- Subjects and techniques ----------
 
-fun Db.createSubject(name: String, type: SubjectType) = subjects.add(Subject(name = name, type = type, layers = if (type == SubjectType.theory) THEORY_LAYERS else emptyList(), createdAt = now()))
+fun Db.createSubject(name: String, type: SubjectType) = subjects.add(Subject(name = name, type = type, layers = type.aspects, createdAt = now()))
 /** Soft deletes: materials, plans and history keep pointing at these rows, and backups validate those references. */
 fun Db.removeSubject(id: Int) = transaction { val at = now(); techniques.updateAll(techniques.ids("{subjectId} = ?", id)) { it.copy(deletedAt = at) }; subjects.update(id) { it.copy(deletedAt = at) } }
 fun Db.editLayers(subjectId: Int, change: (List<String>) -> List<String>) { subjects.update(subjectId) { it.copy(layers = change(layersOf(it)).distinct()) } }

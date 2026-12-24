@@ -40,7 +40,7 @@ private class Rows(private val file: BackupFile, db: Db) {
         return rows
     }
     val profile = file.data["profile"]?.firstOrNull()?.let { json.decodeFromJsonElement<Profile>(it) }
-    val subjects = db.subjects.parsed { if (it.type == SubjectType.theory && (it.layers == null || file.version == 4 && it.layers.isEmpty())) it.copy(layers = THEORY_LAYERS) else it }
+    val subjects = db.subjects.parsed { if (it.type.aspects.isNotEmpty() && (it.layers == null || file.version == 4 && it.layers.isEmpty())) it.copy(layers = it.type.aspects) else it }
     val techniques = db.techniques.parsed()
     val library = db.library.parsed { it.trimmed() }
     val segments = db.segments.parsed { it.trimmed() }

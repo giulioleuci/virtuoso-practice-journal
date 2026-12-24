@@ -153,7 +153,7 @@ fun LibraryScreen() = Page {
                 page.forEach { item -> key(item.id) {
                     ItemRow(
                         item, subjects.find { it.id == item.subjectId }, item.techniqueIds.orEmpty().mapNotNull { id -> techniques.find { it.id == id }?.name }, sections[item.id] ?: 0, questions[item.id].orEmpty(),
-                        best[item.id]?.takeIf { item.kind != LibraryKind.theory }, { editing = item }, { asking = item },
+                        best[item.id]?.takeIf { item.kind.tempo }, { editing = item }, { asking = item },
                     ) { if (db.isStudied(item.id)) deleting = item else undoable(t("toast.deleted"), { db.removeItem(item.id) }) { it?.let(db::restoreItem) } }
                 } }
             }
@@ -191,7 +191,7 @@ private fun ItemRow(item: LibraryItem, subject: Subject?, techniques: List<Strin
             }
             FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
                 SubjectDot(subject); item.composer?.let { Txt(it, T.xs.num.muted.italic) }
-                val tempo = if (item.kind == LibraryKind.technique) "${item.startBpm ?: "—"} → ${item.targetBpm ?: "—"} BPM".takeIf { item.startBpm != null || item.targetBpm != null } else item.targetBpm?.let { tempoLabel(item.noteVal ?: NoteVal.quarter, it) }
+                val tempo = if (item.kind.startTempo) "${item.startBpm ?: "—"} → ${item.targetBpm ?: "—"} BPM".takeIf { item.startBpm != null || item.targetBpm != null } else item.targetBpm?.let { tempoLabel(item.noteVal ?: NoteVal.quarter, it) }
                 (listOfNotNull(tempo, if (sections > 0) t("library.segments", "count" to sections) else null, item.catalog) + item.tags.orEmpty().map { "#$it" } + techniques).forEach { Txt(it, T.xs.num.muted) }
             }
         }

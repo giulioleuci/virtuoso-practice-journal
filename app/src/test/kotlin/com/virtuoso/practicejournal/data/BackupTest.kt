@@ -2,13 +2,13 @@ package com.virtuoso.practicejournal.data
 
 import com.virtuoso.practicejournal.domain.*
 import com.virtuoso.practicejournal.fixture
-import kotlinx.serialization.json.*
-import org.junit.Test
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.*
+import org.junit.Test
 
 class BackupTest {
     private fun db() = Db(":memory:", File("build/none"))
@@ -46,7 +46,7 @@ class BackupTest {
         for (version in listOf(1, 3, 7)) assertFailsWith<IllegalArgumentException> { db().importBackup(base.fileText(version)) }
         for (text in listOf("", "not json", "{}", """{"version":6,"data":{"nonsense":[]}}""")) assertFailsWith<IllegalArgumentException> { db().importBackup(text) }
         val theory = db().apply { importBackup("""{"version":4,"data":{"subjects":[{"id":1,"name":"Harmony","type":"theory","layers":[],"createdAt":1}]}}""") }
-        assertEquals(THEORY_LAYERS, theory.subjects[1]!!.layers)
+        assertEquals(SubjectType.theory.aspects, theory.subjects[1]!!.layers)
     }
 
     @Test fun `a session on several pieces survives a backup`() {
