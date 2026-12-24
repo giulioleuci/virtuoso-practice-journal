@@ -125,7 +125,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 
 ## README screenshots
 
-`docs/readme-screenshots/*.png` are embedded in all six READMEs (`README.md`, `.it`, `.es`, `.pt`, `.de`, `.zh`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
+`docs/readme-screenshots/<language>/*.png` are embedded in the six READMEs: `README.it.md` shows `it/`, all the others (`README.md`, `.es`, `.pt`, `.de`, `.zh`) show `en/` until their language has images of its own. The landing page shows larger copies (`landing-page/shots/<language>/*.webp`), written by the same script for the screens `landing-page/index.html` names. Retake the affected images in the same change whenever a UI edit alters that page:
 
 | Image | Page | Regenerate when you change |
 |---|---|---|
@@ -141,12 +141,13 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `library-editor.png` | "Edit item" sheet on "Ballade", first section opened | `LibraryForms.kt` |
 | `teacher-questions.png`, `teacher-answers.png` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
 | `repertoire.png`, `events.png` | Repertoire and its Performances tab | `Performances.kt` |
+| `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
 
 Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`).
 
-**Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English. `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
+**Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English; `<language>.json` beside it holds its texts in another language, by their English (a text it lacks stays English). `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
 
-Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `python3 docs/readme-screenshots/shots.py` (needs Pillow and `adb` on the PATH). It erases the debug app's data, imports the journal, walks the app and writes every image; with names of its steps as arguments it takes only those, from the data already there. To add a scenario: import the journal, edit it in the app, export a backup, save it over `fixture.json` and keep the tests green.
+Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `python3 docs/readme-screenshots/shots.py` (needs Pillow and `adb` on the PATH). It erases the debug app's data, imports the journal, walks the app and writes every image, once per language; languages and names of its steps as arguments (`it today`) take only those. In the script, `t(…)` is a text of the app by key or of the journal by its English. To add a language: its code in `LANGUAGES`, its `<language>.json`, and the paths in its README. To add a scenario: import the journal, edit it in the app, export a backup, save it over `fixture.json` and keep the tests green.
 
 ## Releases and APK updates
 

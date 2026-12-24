@@ -16,11 +16,11 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/today.png" alt="今日日志" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/library.png" alt="曲库" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="练习方案编辑器" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="练习模式" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="独立节拍器" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/today.png" alt="今日日志" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/library.png" alt="曲库" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/routine.png" alt="练习方案编辑器" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/practice.png" alt="练习模式" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/metronome.png" alt="独立节拍器" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>今日日志</sub></td>
@@ -35,11 +35,11 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="今日日志提示将上次的学习方法设为默认" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="练习模式中的学习方法，以及“使用/未用方法”的选择" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="某个段落最近三次练习" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="提示将已达标的段落合在一起练习" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="多个段落作为一个子任务练习" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/methods-hint.png" alt="今日日志提示将上次的学习方法设为默认" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/methods-practice.png" alt="练习模式中的学习方法，以及“使用/未用方法”的选择" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/recent-sessions.png" alt="某个段落最近三次练习" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/merge-hint.png" alt="提示将已达标的段落合在一起练习" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/merge-done.png" alt="多个段落作为一个子任务练习" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>上次使用的方法</sub></td>
@@ -54,11 +54,11 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="曲库内容编辑器及其段落" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="某首曲目的“问老师”面板" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="某首曲目已记录的老师回答" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="保留曲目列表" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/events.png" alt="演出活动列表" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/library-editor.png" alt="曲库内容编辑器及其段落" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/teacher-questions.png" alt="某首曲目的“问老师”面板" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/teacher-answers.png" alt="某首曲目已记录的老师回答" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/repertoire.png" alt="保留曲目列表" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/events.png" alt="演出活动列表" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>曲库内容编辑器</sub></td>

@@ -16,11 +16,11 @@ Tela de celular com dados de exemplo em inglês.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/today.png" alt="Diário de hoje" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/library.png" alt="Biblioteca" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="Editor de rotinas" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="Modo de prática" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="Metrônomo independente" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/today.png" alt="Diário de hoje" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/library.png" alt="Biblioteca" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/routine.png" alt="Editor de rotinas" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/practice.png" alt="Modo de prática" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/metronome.png" alt="Metrônomo independente" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Diário de hoje</sub></td>
@@ -35,11 +35,11 @@ Métodos de estudo e união de subtarefas.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="Diário de hoje oferecendo como padrão os métodos da última vez" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="Modo de prática com métodos de estudo e a escolha com/sem" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="Últimas três sessões de uma seção" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="Oferta de praticar juntas as seções alcançadas" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="Seções praticadas como uma subtarefa" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/methods-hint.png" alt="Diário de hoje oferecendo como padrão os métodos da última vez" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/methods-practice.png" alt="Modo de prática com métodos de estudo e a escolha com/sem" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/recent-sessions.png" alt="Últimas três sessões de uma seção" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/merge-hint.png" alt="Oferta de praticar juntas as seções alcançadas" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/merge-done.png" alt="Seções praticadas como uma subtarefa" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Métodos da última vez</sub></td>
@@ -54,11 +54,11 @@ Biblioteca, perguntas ao professor, repertório e eventos.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="Editor de item da biblioteca com suas seções" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="Painel de perguntas ao professor sobre uma peça" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="Respostas do professor registradas para uma peça" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="Lista do repertório" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/events.png" alt="Lista de apresentações" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/library-editor.png" alt="Editor de item da biblioteca com suas seções" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/teacher-questions.png" alt="Painel de perguntas ao professor sobre uma peça" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/teacher-answers.png" alt="Respostas do professor registradas para uma peça" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/repertoire.png" alt="Lista do repertório" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/en/events.png" alt="Lista de apresentações" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Editor de item da biblioteca</sub></td>

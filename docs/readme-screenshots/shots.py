@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Retakes the README screenshots on an emulator (1080x2400, 420 dpi) with the app installed.
 
-    python3 docs/readme-screenshots/shots.py [name ...]     all of them, or only the named ones
+    python3 docs/readme-screenshots/shots.py [language ...] [name ...]     all of them, or only the named ones
 
-It replaces the data of the debug app with fixture.json, a fictitious backup, moved to today. Needs Pillow and `adb`.
+It replaces the data of the debug app with fixture.json, a fictitious backup, moved to today; <language>.json holds
+its texts in that language. Each image goes where it is shown: to <language>/ for the READMEs, larger to the landing page.
+Needs Pillow and `adb`.
 """
 import html, json, re, subprocess, sys, tempfile, time
 from datetime import date, datetime, timedelta
@@ -12,11 +14,34 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).parent
+LANDING = HERE.parents[1] / "landing-page"
 APP = "com.virtuoso.practicejournal.rn.debug"
+LANGUAGES = ["en", "it"]
+language = "en"  # of what is on screen: the app starts in English and takes the journal's when it is imported
 
 
-def moved(backup, day=None):
-    """The backup with every day and weekday rule moved, so that the day it was made becomes `day` (today)."""
+def texts(code):
+    """What the app and the journal say in a language, by key and by English text."""
+    def flat(tree, path=""):
+        for key, value in tree.items():
+            yield from flat(value, f"{path}{key}.") if isinstance(value, dict) else [(path + key, value)]
+
+    own = HERE / f"{code}.json"
+    app = json.loads((HERE.parents[1] / f"app/src/main/resources/i18n/{code}.json").read_text())
+    return dict(flat(app)) | (json.loads(own.read_text()) if own.exists() else {})
+
+
+TEXTS = {code: texts(code) for code in LANGUAGES}
+
+
+def t(text):
+    """A text of the app (by key) or of the journal (by its English), as a pattern."""
+    return re.escape(TEXTS[language].get(text, text))
+
+
+def moved(backup, day=None, code="en"):
+    """The backup with every day and weekday rule moved, so that the day it was made becomes `day` (today), and its texts in `code`."""
+    words = TEXTS[code]
     delta = ((day or date.today()) - datetime.fromtimestamp(backup["exportedAt"] / 1000).date()).days
     turn = lambda n: (int(n) + delta) % 7
 
@@ -27,13 +52,18 @@ def moved(backup, day=None):
             return turn(value)
         if name == "reminderDays":
             return [turn(n) for n in value]
+        if name == "lang":
+            return code
+        if name == "contextKey":  # holds the names of the layers, sorted
+            key = [sorted(move(v)) if isinstance(v, list) and v and isinstance(v[0], str) else v for v in json.loads(value)]
+            return json.dumps(key, ensure_ascii=False, separators=(",", ":"))
         if isinstance(value, dict):
             return {k: move(v, k) for k, v in value.items()}
         if isinstance(value, list):
             return [move(v) for v in value]
         if isinstance(value, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", value):
             return str(date.fromisoformat(value) + timedelta(delta))
-        return value
+        return words.get(value, value) if isinstance(value, str) else value
 
     return {**backup, "data": move(backup["data"])}
 
@@ -101,21 +131,27 @@ def back():
 def launch():
     adb("shell", "am", "force-stop", APP)
     adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
-    find("^Today$", 30)
+    if not find(f"^{t('nav.today')}$", 30):
+        sys.exit("the app never opened")
     time.sleep(2)
 
 
 def shot(name):
     time.sleep(1)
     image = Image.open(BytesIO(adb("exec-out", "screencap", "-p"))).convert("RGB")
-    image.resize((412, 915), Image.LANCZOS).save(HERE / f"{name}.png", optimize=True)
-    print(name)
+    if f"/{name}.png" in (HERE.parents[1] / "README.md").read_text():
+        image.resize((412, 915), Image.LANCZOS).save(HERE / language / f"{name}.png", optimize=True)
+    if f"/{name}.webp" in (LANDING / "index.html").read_text():
+        image.resize((864, 1920), Image.LANCZOS).save(LANDING / "shots" / language / f"{name}.webp", quality=82, method=6)
+    print(language, name)
 
 
-def load():
+def load(code):
+    global language
+    language = "en"
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "journal.json"
-        file.write_text(json.dumps(moved(json.loads((HERE / "fixture.json").read_text()))))
+        file.write_text(json.dumps(moved(json.loads((HERE / "fixture.json").read_text()), code=code)))
         adb("push", file, "/sdcard/Download/journal.json")
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     adb("shell", "pm", "clear", APP)
@@ -135,7 +171,22 @@ def load():
     tap("^Import backup$")
     tap("^Import backup$", 1)  # under the dialog's title
     tap("^journal.json$")
-    find("^Data imported", 30)
+    done = {TEXTS[c]["toast.importedClips"].split(".")[0] for c in ("en", code)}
+    if not find("|".join(done), 30):
+        sys.exit("the journal was not imported")
+    language = code
+
+
+def quiet():
+    """A status bar without the emulator's own icons."""
+    adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
+    for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
+                    "network -e mobile hide", "notifications -e visible false"):
+        adb("shell", f"am broadcast -a com.android.systemui.demo -e command {command}")
+
+
+BALLADE = "Ballade No. 1 in G minor, Op. 23"
+QUESTION = "Should the pedal change on the downbeat of bar 36?"
 
 
 def clock():
@@ -145,12 +196,13 @@ def clock():
 
 
 def practise(title):
+    start = f"^{t('diary.startPractice')}: {t(title)}"
     launch()
-    reach(rf"^Start practice: {title}", 700)
-    tap(rf"^Start practice: {title}")
+    reach(start, 700)
+    tap(start)
     time.sleep(3)
     clock()
-    find("Finish", 10)
+    find(t("practice.finishLog"), 10)
 
 
 def today():
@@ -160,105 +212,128 @@ def today():
 
 def methods_hint():
     launch()
-    reach("^Last time you also used", 700)
+    reach(f"^{t('methods.hintAdded')}", 700)
     shot("methods-hint")
 
 
 def library():
     launch()
-    tap("^Library$")
+    tap(f"^{t('nav.library')}$")
     shot("library")
 
 
 def routine():
     launch()
-    tap("^Plan$")
-    tap("^Routines$")
-    tap("^Edit.*Adaptive workshop")
+    tap(f"^{t('nav.planShort')}$")
+    tap(f"^{t('plan.tab.routines')}$")
+    tap(f"^{t('common.edit')}.*{t('Adaptive workshop — technique and repertoire')}")
     shot("routine")
 
 
 def metronome():
     launch()
-    tap("^Metronome$")
+    tap(f"^{t('practice.metronome')}$")
     shot("metronome")
 
 
 def library_editor():
     launch()
-    tap("^Library$")
-    tap("^More: Ballade")
-    tap("^Edit$")
+    tap(f"^{t('nav.library')}$")
+    tap(f"^{t('common.more')}: {t(BALLADE)}")
+    tap(f"^{t('common.edit')}$")
     back()  # the keyboard
-    reach("Introduction$")
-    tap("Introduction$")
-    reach("Introduction$", 890)
+    reach(f"{t('mm. 1–8 — Introduction')}$")
+    tap(f"{t('mm. 1–8 — Introduction')}$")
+    reach(f"{t('mm. 1–8 — Introduction')}$", 890)
     shot("library-editor")
+
+
+def sections():
+    launch()
+    tap(f"^{t('nav.library')}$")
+    tap(f"^{t(BALLADE)}")
+    tap(f"^{t('item.tab.segments')}")
+    shot("sections")
+
+
+def homework():
+    launch()
+    tap(TEXTS[language]["diary.homework_plural"].split("}} ")[1])
+    shot("homework")
+
+
+def tuner():
+    adb("shell", "pm", "grant", APP, "android.permission.RECORD_AUDIO")
+    launch()
+    tap(f"^{t('tuner.title')}$")
+    tap(f"^{t('tuner.pitch')}: ")
+    shot("tuner")
 
 
 def teacher_questions():
     launch()
-    tap("^Library$")
-    tap("^Ask the teacher: Ballade")
-    tap("^New question$")
-    adb("shell", "input", "text", "Should%sthe%spedal%schange%son%sthe%sdownbeat%sof%sbar%s36?")
+    tap(f"^{t('nav.library')}$")
+    tap(f"^{t('library.askTeacher')}: {t(BALLADE)}")
+    tap(f"^{t('help.newQuestion')}$")
+    adb("shell", "input", "text", TEXTS[language].get(QUESTION, QUESTION).replace(" ", "%s"))
     back()
-    tap("inner-voice")
+    tap(t("How do you shape the inner-voice crescendo in mm. 28–32 without losing the bass line?"))
     shot("teacher-questions")
 
 
 def teacher_answers():
     launch()
-    tap("^Teacher's answers$")
+    tap(f"^{t('teacherAnswers.openLabel')}$")
     shot("teacher-answers")
 
 
 def repertoire():
     launch()
-    tap("^Library$")
-    tap("^Repertoire$")
+    tap(f"^{t('nav.library')}$")
+    tap(f"^{t('repertoire.tab')}$")
     shot("repertoire")
-    tap("^Performances$")
+    tap(f"^{t('performances.tab')}$")
     shot("events")
 
 
 def practice():
-    practise("Ballade — first theme")
-    if find("^Ignore$", 2):
-        tap("^Ignore$")
+    practise("Ballade — first theme (slow, voicing)")
+    if find(f"^{t('common.ignore')}$", 2):
+        tap(f"^{t('common.ignore')}$")
     clock()
     shot("practice")
     clock()
-    tap("^Add method")
-    tap("^Hands apart$")
+    tap(f"^{t('methods.add')}")
+    tap(f"^{t('Hands apart')}$")
     back()
-    tap("^Outcome")
-    tap("^With methods$")
+    tap(f"^{t('practice.outcome')}")
+    tap(f"^{t('methods.with')}$")
     tap("^3 — ")
     clock()
     shot("methods-practice")
     clock()
-    tap("Last sessions$")
+    tap(f"{t('methods.lastRuns')}$")
     shot("recent-sessions")
 
 
 def merge():
-    practise("Ballade — Intro")
+    practise("Ballade — Intro + First theme (slow run-through)")
     clock()
     shot("merge-hint")
     clock()
-    tap("^Together from here on$")
+    tap(f"^{t('mergeHint.apply')}$")
     time.sleep(6)
     clock()
     shot("merge-done")
 
 
-SCREENS = [today, methods_hint, library, routine, metronome, library_editor, teacher_questions, teacher_answers, repertoire, practice, merge]
+SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, tuner, teacher_questions, teacher_answers, repertoire, practice, merge]
 
 if __name__ == "__main__":
-    asked = {name.replace("-", "_") for name in sys.argv[1:]}
-    if not asked:
-        load()
-    for screen in SCREENS:
-        if not asked or screen.__name__ in asked:
-            screen()
+    names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}
+    quiet()
+    for code in [code for code in LANGUAGES if code in sys.argv[1:]] or LANGUAGES:
+        load(code)
+        for screen in SCREENS:
+            if not names or screen.__name__ in names:
+                screen()

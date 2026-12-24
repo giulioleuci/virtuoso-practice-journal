@@ -3,64 +3,415 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6f1">
-  <meta name="description" content="Virtuoso is a private, offline-first practice journal for musicians. Plan, practise and keep track of your musical life.">
-  <title>Virtuoso — make practice count</title>
+  <title>Virtuoso, the practice journal for musicians</title>
+  <meta name="description" content="Virtuoso plans your practice, keeps the metronome running and records tempo and confidence section by section. Free, open source, for Android.">
+  <meta name="theme-color" content="#2c4f3c">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/CormorantGaramond-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Both languages are in the page; CSS shows the one of <html lang>: English, unless ?lang=it.
+    if (new URLSearchParams(location.search).get('lang') === 'it') {
+      document.documentElement.lang = 'it';
+      document.title = 'Virtuoso, il diario di studio per musicisti';
+      document.querySelector('[name=description]').content = 'Virtuoso organizza lo studio, tiene il metronomo e segna tempo e sicurezza sezione per sezione. Gratuito, open source, per Android.';
+    }
+  </script>
   <style>
-    :root{color-scheme:light;--paper:#f8f6f1;--sheet:#f2efe8;--ink:#3b3028;--muted:#675b50;--line:#d5cbbd;--rust:#88472f;--sage:#375f4b;--gold:#8a6528;--serif:Georgia,'Times New Roman',serif;--sans:'Atkinson Hyperlegible',Arial,sans-serif}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--sage);outline-offset:4px}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;gap:12px;align-items:center;text-decoration:none;font:600 25px var(--serif);letter-spacing:-.03em}.brand img{width:37px;height:37px}.nav{display:flex;align-items:center;gap:26px}.nav a{text-decoration:none;font-size:14px}.lang{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:5px;padding:8px 12px;font:600 13px var(--sans);cursor:pointer}.hero{padding:104px 0 96px;display:grid;grid-template-columns:1.04fr .96fr;gap:72px;align-items:center}.hero h1{font:500 clamp(54px,7vw,86px)/.98 var(--serif);letter-spacing:-.055em;margin:0 0 27px;max-width:620px}.hero h1 em{font-weight:400;color:var(--rust)}.lead{font-size:19px;line-height:1.55;color:var(--muted);max-width:490px;margin:0 0 32px}.actions{display:flex;gap:12px;flex-wrap:wrap}.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 19px;border-radius:5px;text-decoration:none;font-weight:600;font-size:14px}.button.primary{background:var(--rust);color:#fffaf4}.button.secondary{border:1px solid var(--line);background:var(--paper)}.fine{font-size:12px;color:var(--muted);margin:15px 0 0}.journal{position:relative;background:var(--sheet);border:1px solid var(--line);padding:30px 32px 28px;box-shadow:8px 10px 0 #e8e2d8;transform:rotate(1.2deg)}.journal:before{content:'';position:absolute;left:53px;top:0;bottom:0;border-left:1px solid #dcb7a6}.jtop{display:flex;justify-content:space-between;padding-left:40px;color:var(--muted);font-size:12px}.jtitle{font:500 31px/1.1 var(--serif);margin:32px 0 22px;padding-left:40px}.rule{border-top:1px solid var(--line);margin:13px 0}.entry{display:grid;grid-template-columns:40px 1fr auto;gap:13px;align-items:center;padding:11px 0 11px 40px}.entry .time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.entry strong{font-size:14px;font-weight:600}.entry small{display:block;color:var(--muted);font-size:12px}.tag{border-radius:3px;padding:3px 7px;background:#e2e9df;color:var(--sage);font-size:11px}.tag.rust{background:#eee0d8;color:var(--rust)}.journal-foot{display:flex;justify-content:space-between;padding:18px 0 0 40px;color:var(--muted);font-size:12px}.section{border-top:1px solid var(--line);padding:76px 0}.section-head{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:37px}.section h2{font:500 clamp(35px,4vw,48px)/1.08 var(--serif);letter-spacing:-.035em;margin:0}.section-head p{margin:0;color:var(--muted);max-width:430px}.features{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.feature{padding:26px 26px 27px 0}.feature+.feature{border-left:1px solid var(--line);padding-left:26px}.feature h3{font:500 24px var(--serif);margin:0 0 9px}.feature p{font-size:14px;color:var(--muted);margin:0;max-width:300px}.feature .mark{display:block;width:25px;height:3px;background:var(--rust);margin-bottom:20px}.trust{background:var(--sheet);padding:48px;display:grid;grid-template-columns:1fr 1.2fr;gap:50px;align-items:center}.trust h2{font:500 37px/1.1 var(--serif);margin:0}.trust p{color:var(--muted);margin:0}.future{padding-top:72px}.future-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}.future-card{border:1px solid var(--line);padding:21px 22px;min-height:130px}.future-card b{display:block;font:500 21px var(--serif);margin-bottom:7px}.future-card span{font-size:13px;color:var(--muted)}footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;align-items:center;gap:18px}.foot a{color:var(--ink)}
-    .icon-link{display:inline-flex;align-items:center;gap:9px}.icon{width:19px;height:19px;fill:currentColor;flex:none}.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.shot{margin:0;min-width:0}.shot img{display:block;width:100%;height:auto;aspect-ratio:412/915;object-fit:cover;border:1px solid var(--line);background:var(--sheet)}.shot figcaption{padding:11px 1px 0;font:500 19px var(--serif)}.shot p{margin:2px 0 0;color:var(--muted);font-size:13px}.download{background:var(--sage);color:#fff}.repo-link{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;text-decoration:none}.repo-link .icon{width:21px;height:21px}
-    @media(max-width:760px){.wrap{width:min(100% - 36px,560px)}.topbar{height:70px}.nav{gap:14px}.nav a{display:none}.hero{padding:65px 0 64px;grid-template-columns:1fr;gap:45px}.hero h1{font-size:clamp(54px,14vw,76px)}.journal{max-width:500px;margin:auto;width:100%}.section{padding:54px 0}.section-head{grid-template-columns:1fr;gap:14px}.features{grid-template-columns:1fr}.feature,.feature+.feature{border-left:0;padding:23px 0;border-bottom:1px solid var(--line)}.feature:last-child{border-bottom:0}.trust{padding:28px;grid-template-columns:1fr;gap:16px}.future-grid{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.foot{align-items:flex-start;flex-direction:column}}
-    @media(max-width:420px){.gallery{grid-template-columns:1fr}.shot{max-width:330px;margin:auto}.actions .button{width:100%}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+    @font-face { font-family: "Cormorant Garamond"; src: url(fonts/CormorantGaramond-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: "Atkinson Hyperlegible Next"; src: url(fonts/AtkinsonHyperlegibleNext-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Atkinson Hyperlegible Next"; src: url(fonts/AtkinsonHyperlegibleNext-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+    /* The colours of the icon: paper, leather spine, the two tabs, the pendulum's weight. */
+    :root {
+      --paper: #f7f3ec; --rule: #d9cebd; --ink: #3a2d22; --muted: #65574a;
+      --green: #2c4f3c; --on-green: #d5e0d6; --terracotta: #8a4129; --gold: #dcae5c;
+      --gutter: max(clamp(20px, 5vw, 72px), (100vw - 1296px) / 2);
+      color-scheme: light; accent-color: var(--terracotta);
+    }
+    :root:lang(en) [lang=it]:not(a), :root:lang(it) [lang=en]:not(a) { display: none; }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3, .brand, dt, figcaption strong { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; text-wrap: balance; }
+    h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; text-underline-offset: .2em; }
+    ::selection { background: var(--gold); color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+    .paper :focus-visible { outline-color: var(--terracotta); }
+    .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    /* Cover */
+    .cover { background: var(--green); color: var(--paper); overflow: clip; }
+    header { display: flex; align-items: center; gap: 8px 28px; padding: 20px var(--gutter); }
+    .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 1.75rem; text-decoration: none; }
+    .brand img { width: 40px; }
+    header a:not(.brand) { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-green); text-decoration: none; }
+    header a:not(.brand):hover { color: var(--paper); text-decoration: underline; }
+    header svg { width: 22px; height: 22px; fill: currentColor; }
+    .languages { display: flex; gap: 16px; }
+    :root:lang(en) .languages [lang=en], :root:lang(it) .languages [lang=it] { color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px clamp(32px, 4vw, 64px); align-items: end; padding: clamp(24px, 3vw, 44px) var(--gutter) 16px; }
+    h1 { font-size: clamp(2.75rem, 6.1vw, 5.75rem); line-height: .98; letter-spacing: -.025em; }
+    .intro p:first-child { font-size: 1.1875rem; line-height: 1.5; max-width: 36em; margin-bottom: 24px; }
+
+    /* Where to get it */
+    .stores { display: flex; flex-wrap: wrap; gap: 10px; }
+    .stores li:first-child { flex-basis: 100%; display: flex; }
+    .store { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 20px 8px 16px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: .875rem; line-height: 1.3; text-decoration: none; transition: background .2s; }
+    .store b { display: block; font-size: 1rem; }
+    .store svg { flex: none; width: 28px; height: 28px; fill: currentColor; }
+    a.store:hover { background: var(--gold); }
+    .store.soon { background: #55605a; color: #e3e6e4; }
+    .store.soon svg { opacity: .6; }
+    .note { margin-top: 12px; font-size: .9375rem; color: var(--on-green); }
+
+    /* The screens hang on the arc of a metronome: scrolling swings them, and the pendulum with them. */
+    .wheel { --w: clamp(212px, min(24vw, 40vh), 320px); --swing: 23deg; --drop: calc((100vw + var(--w)) * .1); timeline-scope: --wheel; --i: 4; }
+    .track { position: relative; display: flex; gap: clamp(20px, 3vw, 48px); overflow: auto hidden; padding: 36px calc(50% - var(--w) / 2) 260px; margin-bottom: -96px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; scroll-timeline: --wheel inline; }
+    .track:focus-visible { outline-offset: -6px; }
+    .track li { flex: 0 0 var(--w); min-width: 0; scroll-snap-align: center; cursor: pointer; }
+    figure { position: relative; }
+    .phone { border: 9px solid #211811; border-radius: 34px; overflow: hidden; background: var(--paper); box-shadow: 0 24px 40px -16px rgb(12 26 18 / .6); }
+    .phone img { width: 100%; aspect-ratio: 9 / 20; }
+    figcaption { position: absolute; top: calc(100% + 26px); left: 50%; width: calc(var(--w) + 44px); translate: -50%; text-align: center; font-size: 1rem; line-height: 1.45; color: var(--on-green); }
+    figcaption strong { display: block; margin-bottom: 4px; font-size: 1.5rem; line-height: 1.15; color: var(--paper); }
+
+    .dial { --r: 430px; --step: 12deg; position: relative; height: 236px; overflow: clip; pointer-events: none; }
+    .dial > * { position: absolute; left: 50%; }
+    .arc { top: 56px; width: calc(var(--r) * 2); max-width: none; translate: -50%; overflow: visible; fill: none; stroke: var(--on-green); stroke-opacity: .45; stroke-width: 2; }
+    .arc path { vector-effect: non-scaling-stroke; }
+    .dial button { --a: calc(var(--n) * var(--step)); top: calc(56px + var(--r)); display: grid; justify-items: center; align-content: end; gap: 6px; min-width: 44px; height: 48px; padding: 0; border: 0; background: none; color: var(--on-green); font: inherit; font-size: .9375rem; cursor: pointer; pointer-events: auto;
+      transform: translate(-50%, -100%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)); transform-origin: 50% 100%; }
+    .dial button::after { content: ""; width: 2px; height: 12px; background: currentColor; rotate: var(--a); transform-origin: 50% 100%; }
+    .dial button:hover { color: var(--paper); }
+    .dial button[aria-current=true] { color: var(--gold); font-weight: 600; }
+    .dial button[aria-current=true]::after { width: 4px; height: 18px; }
+    .needle { top: 72px; width: 44px; height: calc(var(--r) - 16px); translate: -50%; transform-origin: 50% 100%; transform: rotate(calc((var(--i) - 4) * var(--step))); }
+    @keyframes needle { from { transform: rotate(calc(var(--step) * -4)); } to { transform: rotate(calc(var(--step) * 4)); } }
+    @keyframes swing {
+      0% { transform: translateY(var(--drop)) rotate(var(--swing)); }
+      25% { transform: translateY(calc(var(--drop) * .25)) rotate(calc(var(--swing) * .5)); }
+      37.5% { transform: translateY(calc(var(--drop) * .0625)) rotate(calc(var(--swing) * .25)); }
+      50% { transform: none; }
+      62.5% { transform: translateY(calc(var(--drop) * .0625)) rotate(calc(var(--swing) * -.25)); }
+      75% { transform: translateY(calc(var(--drop) * .25)) rotate(calc(var(--swing) * -.5)); }
+      100% { transform: translateY(var(--drop)) rotate(calc(var(--swing) * -1)); }
+    }
+    @keyframes caption { 0%, 41% { opacity: 0; } 49%, 51% { opacity: 1; } 59%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .needle { transition: transform .5s cubic-bezier(.2, 1, .3, 1); }
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .track li { view-timeline: --screen inline; }
+        .phone { animation: swing linear both; animation-timeline: --screen; }
+        figcaption { animation: caption linear both; animation-timeline: --screen; }
+        .needle { transition: none; animation: needle linear both; animation-timeline: --wheel; }
+      }
+    }
+
+    /* Pages */
+    .paper section { padding: clamp(64px, 9vw, 128px) var(--gutter) 0; }
+    .paper section:last-child { padding-bottom: clamp(72px, 10vw, 144px); }
+    h2 { font-size: clamp(2.25rem, 4.4vw, 3.75rem); line-height: 1.04; letter-spacing: -.02em; margin-bottom: clamp(28px, 4vw, 52px); }
+    .scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 28px clamp(32px, 7vw, 112px); align-items: center; padding: clamp(28px, 4vw, 52px) 0; border-top: 1px solid var(--rule); }
+    h3 { font-size: clamp(1.75rem, 2.6vw, 2.375rem); line-height: 1.1; letter-spacing: -.01em; margin-bottom: 14px; }
+    .scene p { max-width: 34em; color: var(--muted); }
+    .crop { overflow: hidden; border-radius: 12px; border: 1px solid var(--rule); }
+    /* --from and --tall: the lines shown, of the 915 of a 412 wide screen. */
+    .crop img { width: 100%; aspect-ratio: 412 / var(--tall); object-fit: cover; object-position: 0 calc(var(--from) / (915 - var(--tall)) * 100%); }
+    .index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); column-gap: clamp(32px, 7vw, 112px); }
+    .index div, .details div { display: grid; grid-template-columns: 10.5rem 1fr; gap: 4px 24px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--rule); }
+    dt { font-size: 1.4375rem; line-height: 1.15; }
+    .details { margin-top: 20px; max-width: 36em; }
+    .details div { grid-template-columns: 7.5rem 1fr; padding: 12px 0; }
+    .details dt { font-size: 1.25rem; }
+    dd { color: var(--muted); }
+
+    /* Back cover */
+    .back { background: var(--ink); color: var(--paper); --on-green: #dccfbf; }
+    .back > div { padding: clamp(64px, 9vw, 120px) var(--gutter) 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 7vw, 112px); align-items: end; }
+    .back h2 { margin: 0 0 20px; }
+    .back p { max-width: 36em; }
+    footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; margin-top: clamp(32px, 6vw, 80px); padding-top: 20px; border-top: 1px solid #5f4e40; font-size: .9375rem; color: var(--on-green); }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; }
+    footer span:first-child { margin-right: auto; }
+
+    @media (max-width: 860px) {
+      header { gap: 8px 20px; }
+      .jump { display: none !important; }
+      .intro, .scene, .back > div { grid-template-columns: minmax(0, 1fr); }
+      .scene { gap: 24px; }
+      .wheel { --swing: 15deg; --drop: calc((100vw + var(--w)) * .065); }
+      .dial { --r: 270px; --step: 9deg; height: 170px; }
+      .track { margin-bottom: -76px; }
+      .arc { top: 24px; }
+      .dial button { top: calc(24px + var(--r)); min-width: 40px; height: 44px; }
+      .dial button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .needle { top: 40px; }
+    }
+    @media (max-width: 480px) {
+      .stores li { flex: 1 1 40%; }
+      .stores li:first-child .store { flex: 1; }
+      .store { padding-inline: 14px; }
+      .index div, .details div { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <header class="wrap topbar">
-    <a class="brand" href="#home" aria-label="Virtuoso home"><img src="../assets/icon.svg" alt=""><span>Virtuoso</span></a>
-    <nav class="nav" aria-label="Main navigation"><a href="#practice" data-en="How it works" data-it="Come funziona">How it works</a><a href="#about" data-en="About" data-it="Il progetto">About</a><a class="repo-link" href="https://github.com/giulioleuci/virtuoso-practice-journal" target="_blank" rel="noreferrer" aria-label="Virtuoso on GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .1.8 1.6 3.26 1.19.1-.73.39-1.22.7-1.5-2.5-.28-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.16a10.7 10.7 0 0 1 5.61 0c2.14-1.46 3.08-1.16 3.08-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.64 5.29-5.15 5.57.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a><button class="lang" id="language" type="button" aria-label="Switch language">IT&nbsp; · &nbsp;Italiano</button></nav>
-  </header>
-  <main id="home">
-    <section class="wrap hero">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol><symbol id="googleplay" viewBox="0 0 24 24"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></symbol><symbol id="fdroid" viewBox="0 0 24 24"><path d="M20.472,10.081H3.528c-0.877,0-1.589,0.711-1.589,1.589v10.59c0,0.877,0.711,1.589,1.589,1.589h16.944 c0.877,0,1.589-0.711,1.589-1.589V11.67C22.061,10.792,21.349,10.081,20.472,10.081z M12,22.525c-3.066,0-5.56-2.494-5.56-5.56 s2.494-5.56,5.56-5.56c3.066,0,5.56,2.494,5.56,5.56S15.066,22.525,12,22.525z M12,12.411c-2.511,0-4.554,2.043-4.554,4.554 S9.489,21.519,12,21.519s4.554-2.043,4.554-4.554S14.511,12.411,12,12.411z M12,20.274c-1.563,0-2.881-1.103-3.221-2.568h1.67 c0.275,0.581,0.859,0.979,1.551,0.979c0.96,0,1.721-0.761,1.721-1.721c0-0.96-0.761-1.721-1.721-1.721 c-0.649,0-1.2,0.352-1.493,0.874H8.805c0.378-1.412,1.669-2.462,3.195-2.462c1.818,0,3.309,1.491,3.309,3.309 C15.309,18.783,13.818,20.274,12,20.274z M23.849,0.396c-0.001,0.001-0.002,0.002-0.002,0.003 c-0.002-0.002-0.004-0.003-0.006-0.005c0.001-0.001,0.002-0.003,0.004-0.004c-0.116-0.137-0.279-0.231-0.519-0.238 c-0.202,0.005-0.391,0.097-0.512,0.259l-1.818,2.353c-0.164-0.058-0.339-0.095-0.523-0.095H3.528c-0.184,0-0.358,0.038-0.523,0.095 L1.187,0.41c-0.121-0.162-0.31-0.253-0.512-0.259c-0.24,0.006-0.403,0.1-0.519,0.238c0.001,0.001,0.002,0.003,0.004,0.004 C0.157,0.395,0.155,0.397,0.153,0.399C0.153,0.398,0.152,0.397,0.151,0.396C0.085,0.474-0.146,0.822,0.139,1.22l1.909,2.471 C1.981,3.867,1.94,4.057,1.94,4.257v3.707c0,0.877,0.711,1.589,1.589,1.589h16.944c0.877,0,1.589-0.711,1.589-1.589V4.257 c0-0.2-0.041-0.39-0.109-0.566l1.909-2.471C24.146,0.822,23.915,0.474,23.849,0.396z M6.904,8.228c-0.987,0-1.787-0.8-1.787-1.787 s0.8-1.787,1.787-1.787s1.787,0.8,1.787,1.787S7.891,8.228,6.904,8.228z M17.229,8.228c-0.987,0-1.787-0.8-1.787-1.787 s0.8-1.787,1.787-1.787c0.987,0,1.787,0.8,1.787,1.787S18.216,8.228,17.229,8.228z"/></symbol></svg>
+
+  <div class="cover">
+    <header>
+      <a class="brand" href="./"><img src="icon.svg" width="40" height="40" alt="">Virtuoso</a>
+      <a class="jump" href="#how"><span lang="en">How it helps</span><span lang="it">Come aiuta</span></a>
+      <a class="jump" href="#more"><span lang="en">Everything in it</span><span lang="it">Cosa contiene</span></a>
+      <a href="https://github.com/giulioleuci/virtuoso-practice-journal"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span class="hidden"><span lang="en">Source code on GitHub</span><span lang="it">Codice sorgente su GitHub</span></span></a>
+      <nav class="languages"><a href="?lang=en" lang="en" hreflang="en">English</a><a href="?lang=it" lang="it" hreflang="it">Italiano</a></nav>
+    </header>
+
+    <main class="intro">
+      <h1><span lang="en">The practice journal that remembers every passage</span><span lang="it">Il diario di studio che ricorda ogni passaggio</span></h1>
       <div>
-        <h1 data-en="Make every practice session <em>count.</em>" data-it="Dai valore a ogni sessione <em>di studio.</em>">Make every practice session <em>count.</em></h1>
-        <p class="lead" data-en="A thoughtful practice journal for musicians. Plan what to work on, capture how it went, and see your progress take shape." data-it="Un diario di studio pensato per i musicisti. Pianifica cosa studiare, registra com’è andata e segui i tuoi progressi.">A thoughtful practice journal for musicians. Plan what to work on, capture how it went, and see your progress take shape.</p>
-        <div class="actions"><a class="button primary icon-link" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3 1.4 1.42-5.7 5.7-5.7-5.7 1.4-1.42 3.3 3.3V4a1 1 0 0 1 1-1ZM5 19h14v2H5z"/></svg><span data-en="Download latest release" data-it="Scarica l’ultima versione">Download latest release</span></a><a class="button secondary icon-link" href="https://github.com/giulioleuci/virtuoso-practice-journal" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .1.8 1.6 3.26 1.19.1-.73.39-1.22.7-1.5-2.5-.28-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.16a10.7 10.7 0 0 1 5.61 0c2.14-1.46 3.08-1.16 3.08-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.64 5.29-5.15 5.57.4.35.75 1.03.75 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg><span data-en="GitHub project" data-it="Progetto GitHub">GitHub project</span></a></div>
-        <p class="fine" data-en="Private by design · Works offline · Made for Android" data-it="Privato per scelta · Funziona offline · Per Android">Private by design · Works offline · Made for Android</p>
+        <p><span lang="en">Virtuoso plans your day at the instrument, keeps the metronome running and records tempo and confidence, section by section. It is free, open source and works offline.</span><span lang="it">Virtuoso organizza la giornata allo strumento, tiene il metronomo e segna tempo e sicurezza, sezione per sezione. È gratuito, open source e funziona offline.</span></p>
+        <ul class="stores">
+          <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">from GitHub, latest version</span><span lang="it">da GitHub, ultima versione</span></span></a></li>
+          <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#googleplay"/></svg><span><b>Google Play</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
+          <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fdroid"/></svg><span><b>F-Droid</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
+        </ul>
+        <p class="note"><span lang="en">Android 8 or later. The first time, Android asks for permission to install from the browser.</span><span lang="it">Da Android 8 in poi. La prima volta Android chiede il permesso di installare dal browser.</span></p>
       </div>
-      <div class="journal" aria-label="Illustration of a practice journal">
-        <div class="jtop"><span data-en="MONDAY, 12 MAY" data-it="LUNEDÌ 12 MAGGIO">MONDAY, 12 MAY</span><span>♪</span></div>
-        <div class="jtitle" data-en="Today’s practice" data-it="Lo studio di oggi">Today’s practice</div>
-        <div class="rule"></div>
-        <div class="entry"><span class="time">09:15</span><div><strong data-en="Bach · Prelude in C" data-it="Bach · Preludio in Do">Bach · Prelude in C</strong><small data-en="Opening · hands together" data-it="Inizio · a mani unite">Opening · hands together</small></div><span class="tag">♩ 72</span></div>
-        <div class="entry"><span class="time">09:40</span><div><strong data-en="Scales · D major" data-it="Scale · Re maggiore">Scales · D major</strong><small data-en="Two octaves · even tone" data-it="Due ottave · suono uniforme">Two octaves · even tone</small></div><span class="tag rust" data-en="Done" data-it="Fatto">Done</span></div>
-        <div class="entry"><span class="time">10:00</span><div><strong data-en="Debussy · Arabesque No. 1" data-it="Debussy · Arabesque n. 1">Debussy · Arabesque No. 1</strong><small data-en="Middle section · slow and light" data-it="Parte centrale · lenta e leggera">Middle section · slow and light</small></div><span class="tag">♩ 56</span></div>
-        <div class="rule"></div><div class="journal-foot"><span data-en="3 things to work on" data-it="3 cose da studiare">3 things to work on</span><span>◷ 45 min</span></div>
+    </main>
+
+    <section class="wheel" aria-labelledby="screens">
+      <h2 class="hidden" id="screens"><span lang="en">Screens of the app</span><span lang="it">Schermate dell’app</span></h2>
+      <ul class="track" tabindex="0" aria-labelledby="screens">
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/events.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Events screen">
+            <img lang="it" src="shots/it/events.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Eventi">
+            </div>
+            <figcaption><strong><span lang="en">Concerts, exams, auditions</span><span lang="it">Concerti, esami, audizioni</span></strong><span lang="en">Each event has its program and shows how many sections still need work.</span><span lang="it">Ogni evento ha il suo programma e mostra quante sezioni sono ancora da sistemare.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/repertoire.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Repertoire screen">
+            <img lang="it" src="shots/it/repertoire.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Repertorio">
+            </div>
+            <figcaption><strong><span lang="en">Your repertoire, kept alive</span><span lang="it">Il repertorio, sempre vivo</span></strong><span lang="en">Tempo reached, confidence and relaxation for every piece you can perform.</span><span lang="it">Tempo raggiunto, sicurezza e rilassamento per ogni brano che puoi eseguire.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/library.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Library screen">
+            <img lang="it" src="shots/it/library.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Libreria">
+            </div>
+            <figcaption><strong><span lang="en">Everything you study</span><span lang="it">Tutto quello che studi</span></strong><span lang="en">Pieces, studies, exercises and theory, each with its sections and target tempo.</span><span lang="it">Brani, studi, esercizi e teoria, ognuno con le sue sezioni e il tempo da raggiungere.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/today.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Today screen">
+            <img lang="it" src="shots/it/today.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Oggi">
+            </div>
+            <figcaption><strong><span lang="en">The day, already planned</span><span lang="it">La giornata, già pronta</span></strong><span lang="en">Tasks by subject, with homework to plan and what you keep skipping.</span><span lang="it">Le attività per materia, con i compiti da pianificare e quello che continui a saltare.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/practice.webp" width="864" height="1920" loading="lazy" fetchpriority="high" alt="Virtuoso, Practice screen">
+            <img lang="it" src="shots/it/practice.webp" width="864" height="1920" loading="lazy" fetchpriority="high" alt="Virtuoso, schermata Pratica">
+            </div>
+            <figcaption><strong><span lang="en">Practice with the metronome on</span><span lang="it">Studi con il metronomo acceso</span></strong><span lang="en">Tempo, repetitions and result on one screen. Finishing logs the session.</span><span lang="it">Tempo, ripetizioni ed esito in una schermata. Quando finisci, la sessione è registrata.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/recent-sessions.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, History screen">
+            <img lang="it" src="shots/it/recent-sessions.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Storico">
+            </div>
+            <figcaption><strong><span lang="en">What happened last time</span><span lang="it">Com’è andata l’ultima volta</span></strong><span lang="en">The last three sessions of a section, one tap away while you play.</span><span lang="it">Le ultime tre sessioni di una sezione, a un tocco mentre suoni.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/metronome.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Metronome screen">
+            <img lang="it" src="shots/it/metronome.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Metronomo">
+            </div>
+            <figcaption><strong><span lang="en">A metronome for the stand</span><span lang="it">Un metronomo da leggio</span></strong><span lang="en">Digits you can read from the keyboard, and it keeps going with the screen off.</span><span lang="it">Cifre che si leggono dalla tastiera, e continua anche a schermo spento.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/routine.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Routines screen">
+            <img lang="it" src="shots/it/routine.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Routine">
+            </div>
+            <figcaption><strong><span lang="en">Routines that pick for you</span><span lang="it">Routine che scelgono per te</span></strong><span lang="en">Give a group of materials and the days: Virtuoso draws the tasks.</span><span lang="it">Indichi i materiali e i giorni: Virtuoso estrae le attività.</span></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="phone">
+            <img lang="en" src="shots/en/teacher-answers.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, Answers screen">
+            <img lang="it" src="shots/it/teacher-answers.webp" width="864" height="1920" loading="lazy" alt="Virtuoso, schermata Risposte">
+            </div>
+            <figcaption><strong><span lang="en">The teacher’s answers, on the piece</span><span lang="it">Le risposte del maestro, sul brano</span></strong><span lang="en">Questions noted while practicing, answers noted in the lesson.</span><span lang="it">Le domande segnate mentre studi, le risposte segnate a lezione.</span></figcaption>
+          </figure>
+        </li>
+      </ul>
+      <div class="dial">
+        <svg class="arc" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-78.8-61.6A100 100 0 0 1 78.8-61.6"/></svg>
+        <svg class="needle" viewBox="0 0 44 414" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect x="19" width="6" height="414" rx="3" fill="#f7f3ec"/><path d="M4 44h36l-6 34H10z" fill="#dcae5c"/></svg>
+        <button type="button" style="--n:-4"><span lang="en">Events</span><span lang="it">Eventi</span></button>
+        <button type="button" style="--n:-3"><span lang="en">Repertoire</span><span lang="it">Repertorio</span></button>
+        <button type="button" style="--n:-2"><span lang="en">Library</span><span lang="it">Libreria</span></button>
+        <button type="button" style="--n:-1"><span lang="en">Today</span><span lang="it">Oggi</span></button>
+        <button type="button" style="--n:0"><span lang="en">Practice</span><span lang="it">Pratica</span></button>
+        <button type="button" style="--n:1"><span lang="en">History</span><span lang="it">Storico</span></button>
+        <button type="button" style="--n:2"><span lang="en">Metronome</span><span lang="it">Metronomo</span></button>
+        <button type="button" style="--n:3"><span lang="en">Routines</span><span lang="it">Routine</span></button>
+        <button type="button" style="--n:4"><span lang="en">Answers</span><span lang="it">Risposte</span></button>
       </div>
     </section>
-    <section class="section" id="practice"><div class="wrap"><div class="section-head"><h2 data-en="A place for the whole practice." data-it="Tutto il tuo studio, in un solo posto.">A place for the whole practice.</h2><p data-en="From the first plan to the last note, keep the details that help you move forward." data-it="Dal primo piano all’ultima nota, conserva i dettagli che ti aiutano a progredire.">From the first plan to the last note, keep the details that help you move forward.</p></div>
-      <div class="features"><article class="feature"><span class="mark"></span><h3 data-en="Plan your days" data-it="Pianifica le giornate">Plan your days</h3><p data-en="Build routines and daily tasks around the pieces, exercises and ideas you’re learning." data-it="Crea routine e attività quotidiane con i brani, gli esercizi e le idee che stai studiando.">Build routines and daily tasks around the pieces, exercises and ideas you’re learning.</p></article><article class="feature"><span class="mark" style="background:var(--sage)"></span><h3 data-en="Record the details" data-it="Registra i dettagli">Record the details</h3><p data-en="Track tempo, sections, techniques and how each session felt, without slowing practice down." data-it="Segna tempo, sezioni, tecniche e sensazioni di ogni sessione, senza interrompere lo studio.">Track tempo, sections, techniques and how each session felt, without slowing practice down.</p></article><article class="feature"><span class="mark" style="background:var(--gold)"></span><h3 data-en="Keep it all together" data-it="Tieni tutto insieme">Keep it all together</h3><p data-en="Organise repertoire, lessons and teacher assignments alongside your practice history." data-it="Organizza repertorio, lezioni e compiti dell’insegnante insieme alla cronologia dello studio.">Organise repertoire, lessons and teacher assignments alongside your practice history.</p></article></div>
-    </div></section>
-    <section class="section"><div class="wrap"><div class="section-head"><h2 data-en="A closer look." data-it="Uno sguardo da vicino.">A closer look.</h2><p data-en="Real screens from the app, showing the tools that support a musician’s everyday practice." data-it="Schermate reali dell’app, con gli strumenti che accompagnano lo studio quotidiano di un musicista.">Real screens from the app, showing the tools that support a musician’s everyday practice.</p></div><div class="gallery"><figure class="shot"><img src="../docs/readme-screenshots/today.png" alt="Virtuoso Today screen with the day’s practice tasks" loading="lazy"><figcaption data-en="A clear plan for today" data-it="Il piano di oggi, chiaro">A clear plan for today</figcaption><p data-en="Tasks and routines at a glance." data-it="Attività e routine a colpo d’occhio.">Tasks and routines at a glance.</p></figure><figure class="shot"><img src="../docs/readme-screenshots/practice.png" alt="Virtuoso practice screen for logging a music session" loading="lazy"><figcaption data-en="Practice, then capture it" data-it="Studia e registra la sessione">Practice, then capture it</figcaption><p data-en="Keep useful session details." data-it="Conserva i dettagli utili della sessione.">Keep useful session details.</p></figure><figure class="shot"><img src="../docs/readme-screenshots/library.png" alt="Virtuoso library of pieces and study materials" loading="lazy"><figcaption data-en="Your musical library" data-it="La tua biblioteca musicale">Your musical library</figcaption><p data-en="Pieces, studies and exercises together." data-it="Brani, studi ed esercizi insieme.">Pieces, studies and exercises together.</p></figure><figure class="shot"><img src="../docs/readme-screenshots/routine.png" alt="Virtuoso routine editor" loading="lazy"><figcaption data-en="Routines that fit your life" data-it="Routine adatte alle tue giornate">Routines that fit your life</figcaption><p data-en="Shape a practice plan that works for you." data-it="Costruisci un piano di studio su misura.">Shape a practice plan that works for you.</p></figure><figure class="shot"><img src="../docs/readme-screenshots/metronome.png" alt="Virtuoso metronome screen" loading="lazy"><figcaption data-en="A metronome close at hand" data-it="Il metronomo sempre a portata">A metronome close at hand</figcaption><p data-en="Keep time while you work." data-it="Tieni il tempo mentre studi.">Keep time while you work.</p></figure><figure class="shot"><img src="../docs/readme-screenshots/repertoire.png" alt="Virtuoso repertoire screen" loading="lazy"><figcaption data-en="See your repertoire grow" data-it="Segui la crescita del repertorio">See your repertoire grow</figcaption><p data-en="Keep the pieces you’re preparing in view." data-it="Tieni sotto controllo i brani che prepari.">Keep the pieces you’re preparing in view.</p></figure></div></div></section>
-    <section class="wrap" id="about"><div class="trust"><h2 data-en="Your music. Your device. Your journal." data-it="La tua musica. Il tuo dispositivo. Il tuo diario.">Your music. Your device. Your journal.</h2><p data-en="Virtuoso is local-first and works offline. Your practice data stays on your device, and you can export a backup whenever you need one. No account or cloud service required." data-it="Virtuoso mette al primo posto l’archiviazione locale e funziona offline. I dati del tuo studio restano sul dispositivo e puoi esportare una copia di sicurezza quando vuoi. Nessun account o servizio cloud necessario.">Virtuoso is local-first and works offline. Your practice data stays on your device, and you can export a backup whenever you need one. No account or cloud service required.</p></div></section>
-    <section class="wrap future" aria-label="More ways to get Virtuoso"><div class="section-head"><h2 data-en="Find your way to Virtuoso." data-it="Trova il tuo modo di usare Virtuoso.">Find your way to Virtuoso.</h2><p data-en="More ways to get and support the project can live here as they become available." data-it="Qui troverai altri modi per ottenere e sostenere il progetto, quando saranno disponibili.">More ways to get and support the project can live here as they become available.</p></div><div class="future-grid"><div class="future-card" id="play-store"><b>Google Play</b><span data-en="Store link coming soon" data-it="Link allo store in arrivo">Store link coming soon</span></div><div class="future-card" id="f-droid"><b>F-Droid</b><span data-en="Store link coming soon" data-it="Link allo store in arrivo">Store link coming soon</span></div><div class="future-card" id="donate"><b data-en="Support Virtuoso" data-it="Sostieni Virtuoso">Support Virtuoso</b><span data-en="Donation page coming soon" data-it="Pagina donazioni in arrivo">Donation page coming soon</span></div></div></section>
-  </main>
-  <footer><div class="wrap foot"><span>© Virtuoso</span><span><a href="https://github.com/giulioleuci/virtuoso-practice-journal" target="_blank" rel="noreferrer" data-en="Open source project on GitHub" data-it="Progetto open source su GitHub">Open source project on GitHub</a></span></div></footer>
-  <script>
-    const languageButton = document.querySelector('#language');
-    const params = new URLSearchParams(location.search);
-    let language = params.get('lang') === 'it' ? 'it' : 'en';
-    if (language === 'it') document.querySelectorAll('[data-en]').forEach((element) => { element.innerHTML = element.dataset.it; });
-    document.documentElement.lang = language;
-    languageButton.textContent = language === 'en' ? 'IT  ·  Italiano' : 'EN  ·  English';
-    languageButton.addEventListener('click', () => {
-      language = language === 'en' ? 'it' : 'en';
-      history.replaceState(null, '', `${location.pathname}?lang=${language}${location.hash}`);
-      document.documentElement.lang = language;
-      document.querySelectorAll('[data-en]').forEach((element) => { element.innerHTML = element.dataset[language]; });
-      languageButton.textContent = language === 'en' ? 'IT  ·  Italiano' : 'EN  ·  English';
-      languageButton.setAttribute('aria-label', language === 'en' ? 'Switch language to Italian' : 'Switch language to English');
-    });
+  </div>
+
+  <div class="paper">
+    <section id="how">
+      <h2><span lang="en">From the lesson to the stage</span><span lang="it">Dalla lezione al palco</span></h2>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Homework that reaches your week</span><span lang="it">I compiti arrivano nella tua settimana</span></h3>
+          <p><span lang="en">Write down assignments while the lesson is going on. They wait in a list until you turn each one into a task for the days you choose, so nothing your teacher asked for gets lost.</span><span lang="it">Scrivi i compiti mentre la lezione è in corso. Restano in un elenco finché non trasformi ognuno in un’attività per i giorni che vuoi, così nulla di quello che ha chiesto il maestro va perso.</span></p>
+        </div>
+        <div class="crop" style="--from:62;--tall:486">
+            <img lang="en" src="shots/en/homework.webp" width="864" height="1920" loading="lazy" alt="List of homework assignments to schedule, each with a button to make a task">
+            <img lang="it" src="shots/it/homework.webp" width="864" height="1920" loading="lazy" alt="Elenco dei compiti da pianificare, ognuno con il pulsante per creare un esercizio">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Questions for your teacher</span><span lang="it">Le domande per il maestro</span></h3>
+          <p><span lang="en">A doubt that comes up at the instrument is written on the piece, or on the exact section, before you forget it. At the lesson you find it there, record the answer, and read it again whenever you practice that piece.</span><span lang="it">Un dubbio nato allo strumento si scrive sul brano, o sulla sezione precisa, prima di dimenticarlo. A lezione lo ritrovi lì, registri la risposta e la rileggi ogni volta che studi quel brano.</span></p>
+        </div>
+        <div class="crop" style="--from:150;--tall:505">
+            <img lang="en" src="shots/en/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="A new question about a Ballade, above one still waiting for an answer">
+            <img lang="it" src="shots/it/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="Una nuova domanda su una Ballata, sopra una che aspetta ancora risposta">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Build a routine once</span><span lang="it">Costruisci la routine una volta sola</span></h3>
+          <p><span lang="en">Put your material into groups: fragments to consolidate, repertoire to keep up, exercise books. Choose the days and how much to draw from each group. Virtuoso fills the days, giving more room to what you feel least sure of. With a tempo rule it also suggests when to speed up, and nothing changes until you accept.</span><span lang="it">Dividi il materiale in gruppi: frammenti da consolidare, repertorio da mantenere, raccolte di esercizi. Scegli i giorni e quanto estrarre da ogni gruppo. Virtuoso riempie le giornate, dando più spazio a quello di cui sei meno sicuro. Con una regola di tempo propone anche quando accelerare, e nulla cambia finché non accetti.</span></p>
+        </div>
+        <div class="crop" style="--from:300;--tall:438">
+            <img lang="en" src="shots/en/routine.webp" width="864" height="1920" loading="lazy" alt="Routine editor with groups, materials, days and advanced options">
+            <img lang="it" src="shots/it/routine.webp" width="864" height="1920" loading="lazy" alt="Editor di una routine con gruppi, materiali, giorni e opzioni avanzate">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Every section has its own tempo</span><span lang="it">Ogni sezione ha il suo tempo</span></h3>
+          <p><span lang="en">The introduction can be ready while the coda is still at half speed. Each section has its bars, its target tempo and the aspects to work on, and keeps a history of its own.</span><span lang="it">L’introduzione può essere pronta mentre la coda è ancora a metà velocità. Ogni sezione ha le sue battute, il suo tempo obiettivo e gli aspetti da curare, e conserva una storia tutta sua.</span></p>
+        </div>
+        <div class="crop" style="--from:282;--tall:533">
+            <img lang="en" src="shots/en/sections.webp" width="864" height="1920" loading="lazy" alt="Four sections of a Ballade with target tempos of 76, 76, 84 and 132">
+            <img lang="it" src="shots/it/sections.webp" width="864" height="1920" loading="lazy" alt="Quattro sezioni di una Ballata con tempi obiettivo di 76, 76, 84 e 132">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Practice mode, one screen</span><span lang="it">Modalità pratica, una schermata</span></h3>
+          <p><span lang="en">You start the clock and play. Everything you may need is within reach of one hand.</span><span lang="it">Avvii il cronometro e suoni. Tutto quello che può servirti è a portata di una mano.</span></p><dl class="details"><div><dt><span lang="en">Tempo</span><span lang="it">Tempo</span></dt><dd><span lang="en">Metronome with target and last tempo beside it. Tap the last one for the three latest sessions.</span><span lang="it">Il metronomo, con obiettivo e ultimo tempo accanto. Tocca l’ultimo per rivedere le tre sessioni più recenti.</span></dd></div><div><dt><span lang="en">Repetitions</span><span lang="it">Ripetizioni</span></dt><dd><span lang="en">Counted passage by passage, each at its own speed.</span><span lang="it">Contate passaggio per passaggio, ognuno alla sua velocità.</span></dd></div><div><dt><span lang="en">Methods</span><span lang="it">Metodi</span></dt><dd><span lang="en">Hands apart or dotted rhythms: a result reached with them is marked as such.</span><span lang="it">Mani separate o ritmi puntati: un risultato ottenuto così resta segnato come tale.</span></dd></div><div><dt><span lang="en">Outcome</span><span lang="it">Esito</span></dt><dd><span lang="en">Stars for how it went, hearts for how relaxed you were.</span><span lang="it">Stelle per com’è andata, cuori per quanto eri rilassato.</span></dd></div><div><dt><span lang="en">Notes</span><span lang="it">Appunti</span></dt><dd><span lang="en">Record a passage or write a question without leaving the page.</span><span lang="it">Registri un passaggio o scrivi una domanda senza uscire dalla pagina.</span></dd></div></dl>
+        </div>
+        <div class="crop" style="--from:108;--tall:604">
+            <img lang="en" src="shots/en/practice.webp" width="864" height="1920" loading="lazy" alt="Practice mode: metronome at 70, target and last tempo, repetitions of two passages">
+            <img lang="it" src="shots/it/practice.webp" width="864" height="1920" loading="lazy" alt="Modalità pratica: metronomo a 70, tempo obiettivo e ultimo tempo, ripetizioni di due passaggi">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">It notices when two sections are ready to join</span><span lang="it">Si accorge quando due sezioni si possono unire</span></h3>
+          <p><span lang="en">Once neighboring sections hold their target tempo, Virtuoso offers to practice them as one. You decide whether to accept.</span><span lang="it">Quando due sezioni vicine tengono il tempo obiettivo, Virtuoso propone di studiarle insieme. Decidi tu se accettare.</span></p>
+        </div>
+        <div class="crop" style="--from:84;--tall:252">
+            <img lang="en" src="shots/en/merge-hint.webp" width="864" height="1920" loading="lazy" alt="Suggestion to practice introduction and first theme together">
+            <img lang="it" src="shots/it/merge-hint.webp" width="864" height="1920" loading="lazy" alt="Proposta di studiare insieme introduzione e primo tema">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">A tuner that knows its history</span><span lang="it">Un accordatore che conosce la storia</span></h3>
+          <p><span lang="en">It listens as soon as you open it and names the notes the way your language does. A starts at 440 Hz: pick another pitch, from the French Baroque 392 to the German Chorton 466, or save your own.</span><span lang="it">Ascolta appena lo apri e chiama le note come nella tua lingua. Il La parte da 440 Hz: puoi scegliere un altro diapason, dal barocco francese a 392 al Chorton tedesco a 466, o salvarne uno tuo.</span></p>
+        </div>
+        <div class="crop" style="--from:232;--tall:568">
+            <img lang="en" src="shots/en/tuner.webp" width="864" height="1920" loading="lazy" alt="Concert pitches of the tuner, from 392 to 466 hertz">
+            <img lang="it" src="shots/it/tuner.webp" width="864" height="1920" loading="lazy" alt="I diapason dell’accordatore, da 392 a 466 hertz">
+        </div>
+      </article>
+    </section>
+    <section id="more">
+      <h2><span lang="en">Also in the journal</span><span lang="it">Nel diario trovi anche</span></h2>
+      <dl class="index">
+        <div><dt><span lang="en">Study methods</span><span lang="it">Metodi di studio</span></dt><dd><span lang="en">Hands apart, dotted rhythms, accents: tick what you used and find it offered next time.</span><span lang="it">Mani separate, ritmi puntati, accenti: spunti quello che hai usato e la volta dopo lo ritrovi proposto.</span></dd></div>
+        <div><dt><span lang="en">Collections</span><span lang="it">Raccolte</span></dt><dd><span lang="en">Exercise books, cycles and series in their own order, with page references.</span><span lang="it">Metodi, cicli e serie nel loro ordine, con i riferimenti alle pagine.</span></dd></div>
+        <div><dt><span lang="en">Analysis</span><span lang="it">Analisi</span></dt><dd><span lang="en">Time, days and tempo reached, plus a weekly summary to print for your teacher.</span><span lang="it">Tempo, giorni e velocità raggiunte, con un riepilogo settimanale da stampare per il maestro.</span></dd></div>
+        <div><dt><span lang="en">Backup</span><span lang="it">Backup</span></dt><dd><span lang="en">The whole journal in one file, to keep or move to another phone. Sessions also export as CSV.</span><span lang="it">Tutto il diario in un file, da conservare o portare su un altro telefono. Le sessioni si esportano anche in CSV.</span></dd></div>
+        <div><dt><span lang="en">Only the parts you need</span><span lang="it">Solo le parti che ti servono</span></dt><dd><span lang="en">No lessons, no concerts? Switch them off and they leave the screens.</span><span lang="it">Niente lezioni, niente concerti? Li disattivi e spariscono dalle schermate.</span></dd></div>
+        <div><dt><span lang="en">Six languages</span><span lang="it">Sei lingue</span></dt><dd><span lang="en">English, Italian, Spanish, Portuguese, German and Chinese, on phones and tablets.</span><span lang="it">Italiano, inglese, spagnolo, portoghese, tedesco e cinese, su telefoni e tablet.</span></dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="back">
+    <div>
+      <div>
+        <h2><span lang="en">Your journal stays on your phone</span><span lang="it">Il tuo diario resta sul tuo telefono</span></h2>
+        <p><span lang="en">There is no account and no server: what you write is saved on the device and leaves it only when you export a backup. The code is public, under the GPL, for anyone who wants to check.</span><span lang="it">Non ci sono account né server: quello che scrivi è salvato sul dispositivo e ne esce solo quando esporti un backup. Il codice è pubblico, con licenza GPL, per chi vuole controllare.</span></p>
+      </div>
+      <div>
+        <ul class="stores">
+          <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">from GitHub, latest version</span><span lang="it">da GitHub, ultima versione</span></span></a></li>
+          <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#googleplay"/></svg><span><b>Google Play</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
+          <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fdroid"/></svg><span><b>F-Droid</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
+        </ul>
+        <p class="note"><span lang="en">Android 8 or later. The first time, Android asks for permission to install from the browser.</span><span lang="it">Da Android 8 in poi. La prima volta Android chiede il permesso di installare dal browser.</span></p>
+      </div>
+      <footer>
+        <span>© 2026 Giulio Leuci</span>
+        <a href="https://github.com/giulioleuci/virtuoso-practice-journal"><span lang="en">Source code</span><span lang="it">Codice sorgente</span></a>
+        <a href="https://github.com/giulioleuci/virtuoso-practice-journal/blob/main/LICENSE"><span lang="en">License</span><span lang="it">Licenza</span></a>
+        <span><span lang="en">Donations: coming soon</span><span lang="it">Donazioni: in arrivo</span></span>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module">
+    const wheel = document.querySelector('.wheel'), track = wheel.querySelector('.track');
+    const screens = [...track.children], marks = [...wheel.querySelectorAll('.dial button')];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const show = (i, behavior = calm.matches ? 'instant' : 'smooth') =>
+      track.scrollTo({ left: screens[i].offsetLeft - (track.clientWidth - screens[i].offsetWidth) / 2, behavior });
+    const follow = () => {
+      const i = Math.round(track.scrollLeft / (track.scrollWidth - track.clientWidth) * (screens.length - 1));
+      wheel.style.setProperty('--i', i);
+      marks.forEach((mark, n) => mark.setAttribute('aria-current', n === i));
+    };
+    screens.forEach((screen, i) => screen.addEventListener('click', () => show(i)));
+    marks.forEach((mark, i) => mark.addEventListener('click', () => show(i)));
+    track.addEventListener('scroll', follow, { passive: true });
+    // Lazy only spares the other language: a phone must not swing in empty.
+    document.querySelectorAll(`img[lang=${document.documentElement.lang}]`).forEach((image) => { image.loading = 'eager'; });
+    show(4, 'instant'); // the middle one, so that the arc is full on both sides
+    follow();
   </script>
 </body>
 </html>

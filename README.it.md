@@ -12,15 +12,15 @@ Virtuoso è un diario di studio locale per musicisti. Aiuta a pianificare il lav
 
 ## Schermate
 
-Layout telefono con dati di esempio in inglese.
+Layout telefono con dati di esempio in italiano.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/today.png" alt="Diario di oggi" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/library.png" alt="Libreria" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="Editor routine" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="Modalità pratica" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="Metronomo" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/today.png" alt="Diario di oggi" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/library.png" alt="Libreria" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/routine.png" alt="Editor routine" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/practice.png" alt="Modalità pratica" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/metronome.png" alt="Metronomo" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Diario di oggi</sub></td>
@@ -35,11 +35,11 @@ Metodi di studio e unione dei sottotask.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="Diario di oggi che propone come predefiniti i metodi dell'ultima volta" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="Modalità pratica con metodi di studio e scelta con/senza" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="Ultime tre sessioni di una sezione" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="Proposta di studiare insieme le sezioni arrivate al target" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="Sezioni studiate come un unico sottotask" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/methods-hint.png" alt="Diario di oggi che propone come predefiniti i metodi dell'ultima volta" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/methods-practice.png" alt="Modalità pratica con metodi di studio e scelta con/senza" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/recent-sessions.png" alt="Ultime tre sessioni di una sezione" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/merge-hint.png" alt="Proposta di studiare insieme le sezioni arrivate al target" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/merge-done.png" alt="Sezioni studiate come un unico sottotask" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Metodi dell'ultima volta</sub></td>
@@ -54,11 +54,11 @@ Libreria, domande al maestro, repertorio ed eventi.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="Editor di un elemento della libreria con le sue sezioni" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="Scheda delle domande al maestro per un brano" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="Risposte del maestro registrate per un brano" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="Elenco del repertorio" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/events.png" alt="Elenco degli eventi" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/library-editor.png" alt="Editor di un elemento della libreria con le sue sezioni" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/teacher-questions.png" alt="Scheda delle domande al maestro per un brano" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/teacher-answers.png" alt="Risposte del maestro registrate per un brano" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/repertoire.png" alt="Elenco del repertorio" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/it/events.png" alt="Elenco degli eventi" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Editor libreria</sub></td>
