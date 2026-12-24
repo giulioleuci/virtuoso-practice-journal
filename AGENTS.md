@@ -123,27 +123,27 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 - Robolectric sees neither layout nor sound: look at changed screens on an emulator too.
 - Lint treats warnings as errors.
 
-## README screenshots
+## Screenshots
 
-`docs/readme-screenshots/<language>/*.png` are embedded in the six READMEs: `README.it.md` shows `it/`, all the others (`README.md`, `.es`, `.pt`, `.de`, `.zh`) show `en/` until their language has images of its own. The landing page shows larger copies (`landing-page/shots/<language>/*.webp`), written by the same script for the screens `landing-page/index.html` names. Retake the affected images in the same change whenever a UI edit alters that page:
+`landing-page/shots/<language>/*.webp` are the only screenshots: the landing page and the six READMEs show the same files, so a retaken image changes in both (on the page once pushed to `main`). `README.it.md` shows `it/`, all the others (`README.md`, `.es`, `.pt`, `.de`, `.zh`) show `en/` until their language has images of its own. Never copy an image elsewhere. Retake the affected images in the same change whenever a UI edit alters that page:
 
 | Image | Page | Regenerate when you change |
 |---|---|---|
-| `today.png` | Today, with skip badges and routine cards | `Today.kt` |
-| `library.png` | Library | `Library.kt` |
-| `routine.png` | Routine editor of "Adaptive workshop" | `Routine.kt`, `Schedule.kt` |
-| `practice.png` | Practice mode on "Ballade — first theme (slow, voicing)" | `Practice.kt`, `Metronome.kt` |
-| `metronome.png` | Standalone metronome | `Metronome.kt` |
-| `methods-hint.png` | Today card offering last time's methods | `Hints.kt`, `Today.kt` |
-| `methods-practice.png` | Practice mode, a method ticked, Outcome tab | `Methods.kt`, `Practice.kt` |
-| `recent-sessions.png` | Practice mode, tempo-history chip opened | `Practice.kt`, `Marks.kt` |
-| `merge-hint.png`, `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before and after "Together from here on" | `Hints.kt` |
-| `library-editor.png` | "Edit item" sheet on "Ballade", first section opened | `LibraryForms.kt` |
-| `teacher-questions.png`, `teacher-answers.png` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
-| `repertoire.png`, `events.png` | Repertoire and its Performances tab | `Performances.kt` |
+| `today.webp` | Today, with skip badges and routine cards | `Today.kt` |
+| `library.webp` | Library | `Library.kt` |
+| `routine.webp` | Routine editor of "Adaptive workshop" | `Routine.kt`, `Schedule.kt` |
+| `practice.webp` | Practice mode on "Ballade — first theme (slow, voicing)" | `Practice.kt`, `Metronome.kt` |
+| `metronome.webp` | Standalone metronome | `Metronome.kt` |
+| `methods-hint.webp` | Today card offering last time's methods | `Hints.kt`, `Today.kt` |
+| `methods-practice.webp` | Practice mode, a method ticked, Outcome tab | `Methods.kt`, `Practice.kt` |
+| `recent-sessions.webp` | Practice mode, tempo-history chip opened | `Practice.kt`, `Marks.kt` |
+| `merge-hint.webp`, `merge-done.webp` | Practice mode on "Ballade — Intro + First theme" before and after "Together from here on" | `Hints.kt` |
+| `library-editor.webp` | "Edit item" sheet on "Ballade", first section opened | `LibraryForms.kt` |
+| `teacher-questions.webp`, `teacher-answers.webp` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
+| `repertoire.webp`, `events.webp` | Repertoire and its Performances tab | `Performances.kt` |
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
 
-Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`).
+Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 864x1920 (the READMEs show each at `width="160"`).
 
 **Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English; `<language>.json` beside it holds its texts in another language, by their English (a text it lacks stays English). `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
 

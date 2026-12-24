@@ -16,11 +16,11 @@ Phone layout with English sample data.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/today.png" alt="Today diary" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/library.png" alt="Library" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/routine.png" alt="Routine editor" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/practice.png" alt="Practice mode" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/metronome.png" alt="Standalone metronome" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/today.webp" alt="Today diary" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/library.webp" alt="Library" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/routine.webp" alt="Routine editor" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/practice.webp" alt="Practice mode" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/metronome.webp" alt="Standalone metronome" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Today diary</sub></td>
@@ -35,11 +35,11 @@ Study methods and merging subtasks.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/methods-hint.png" alt="Today diary offering last time's study methods as default" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/methods-practice.png" alt="Practice mode with study methods and the with/without choice" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/recent-sessions.png" alt="Last three sessions of a section" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/merge-hint.png" alt="Offer to practice reached sections together" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/merge-done.png" alt="Sections practiced as one subtask" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/methods-hint.webp" alt="Today diary offering last time's study methods as default" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/methods-practice.webp" alt="Practice mode with study methods and the with/without choice" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/recent-sessions.webp" alt="Last three sessions of a section" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/merge-hint.webp" alt="Offer to practice reached sections together" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/merge-done.webp" alt="Sections practiced as one subtask" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Methods from last time</sub></td>
@@ -54,11 +54,11 @@ Library, teacher questions, repertoire and events.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/library-editor.png" alt="Library item editor with its sections" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/teacher-questions.png" alt="Ask the teacher sheet for a piece" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/teacher-answers.png" alt="Teacher's answers recorded for a piece" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/repertoire.png" alt="Repertoire list" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/events.png" alt="Performance events list" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/library-editor.webp" alt="Library item editor with its sections" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/teacher-questions.webp" alt="Ask the teacher sheet for a piece" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/teacher-answers.webp" alt="Teacher's answers recorded for a piece" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/repertoire.webp" alt="Repertoire list" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/events.webp" alt="Performance events list" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Library item editor</sub></td>

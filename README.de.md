@@ -16,11 +16,11 @@ Smartphone-Layout mit englischen Beispieldaten.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/today.png" alt="Tagebuch „Heute“" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/library.png" alt="Bibliothek" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/routine.png" alt="Routine-Editor" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/practice.png" alt="Übungsmodus" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/metronome.png" alt="Metronom" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/today.webp" alt="Tagebuch „Heute“" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/library.webp" alt="Bibliothek" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/routine.webp" alt="Routine-Editor" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/practice.webp" alt="Übungsmodus" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/metronome.webp" alt="Metronom" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Tagebuch „Heute“</sub></td>
@@ -35,11 +35,11 @@ Smartphone-Layout mit englischen Beispieldaten.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/methods-hint.png" alt="Tagebuch „Heute“ mit den Methoden vom letzten Mal als Standard-Vorschlag" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/methods-practice.png" alt="Übungsmodus mit Übungsmethoden und Auswahl mit/ohne" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/recent-sessions.png" alt="Die letzten drei Sitzungen eines Abschnitts" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/merge-hint.png" alt="Vorschlag, Abschnitte mit erreichtem Ziel gemeinsam zu üben" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/merge-done.png" alt="Als eine Teilaufgabe geübte Abschnitte" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/methods-hint.webp" alt="Tagebuch „Heute“ mit den Methoden vom letzten Mal als Standard-Vorschlag" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/methods-practice.webp" alt="Übungsmodus mit Übungsmethoden und Auswahl mit/ohne" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/recent-sessions.webp" alt="Die letzten drei Sitzungen eines Abschnitts" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/merge-hint.webp" alt="Vorschlag, Abschnitte mit erreichtem Ziel gemeinsam zu üben" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/merge-done.webp" alt="Als eine Teilaufgabe geübte Abschnitte" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Methoden vom letzten Mal</sub></td>
@@ -54,11 +54,11 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/library-editor.png" alt="Editor eines Bibliothekseintrags mit seinen Abschnitten" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/teacher-questions.png" alt="Fragen an die Lehrkraft zu einem Stück" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/teacher-answers.png" alt="Aufgezeichnete Antworten der Lehrkraft zu einem Stück" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/repertoire.png" alt="Repertoire-Liste" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/events.png" alt="Liste der Auftritte" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/library-editor.webp" alt="Editor eines Bibliothekseintrags mit seinen Abschnitten" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/teacher-questions.webp" alt="Fragen an die Lehrkraft zu einem Stück" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/teacher-answers.webp" alt="Aufgezeichnete Antworten der Lehrkraft zu einem Stück" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/repertoire.webp" alt="Repertoire-Liste" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/events.webp" alt="Liste der Auftritte" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Bibliothekseditor</sub></td>

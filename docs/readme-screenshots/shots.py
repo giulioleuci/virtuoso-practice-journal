@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Retakes the README screenshots on an emulator (1080x2400, 420 dpi) with the app installed.
+"""Retakes the screenshots of the READMEs and the landing page on an emulator (1080x2400, 420 dpi) with the app installed.
 
     python3 docs/readme-screenshots/shots.py [language ...] [name ...]     all of them, or only the named ones
 
 It replaces the data of the debug app with fixture.json, a fictitious backup, moved to today; <language>.json holds
-its texts in that language. Each image goes where it is shown: to <language>/ for the READMEs, larger to the landing page.
+its texts in that language. There is one image per screen and language, landing-page/shots/<language>/<name>.webp,
+shown by both.
 Needs Pillow and `adb`.
 """
 import html, json, re, subprocess, sys, tempfile, time
@@ -14,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).parent
-LANDING = HERE.parents[1] / "landing-page"
+SHOTS = HERE.parents[1] / "landing-page" / "shots"
 APP = "com.virtuoso.practicejournal.rn.debug"
 LANGUAGES = ["en", "it"]
 language = "en"  # of what is on screen: the app starts in English and takes the journal's when it is imported
@@ -139,10 +140,7 @@ def launch():
 def shot(name):
     time.sleep(1)
     image = Image.open(BytesIO(adb("exec-out", "screencap", "-p"))).convert("RGB")
-    if f"/{name}.png" in (HERE.parents[1] / "README.md").read_text():
-        image.resize((412, 915), Image.LANCZOS).save(HERE / language / f"{name}.png", optimize=True)
-    if f"/{name}.webp" in (LANDING / "index.html").read_text():
-        image.resize((864, 1920), Image.LANCZOS).save(LANDING / "shots" / language / f"{name}.webp", quality=82, method=6)
+    image.resize((864, 1920), Image.LANCZOS).save(SHOTS / language / f"{name}.webp", quality=82, method=6)
     print(language, name)
 
 

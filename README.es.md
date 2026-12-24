@@ -16,11 +16,11 @@ Diseño de teléfono con datos de ejemplo en inglés.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/today.png" alt="Diario de hoy" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/library.png" alt="Biblioteca" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/routine.png" alt="Editor de rutinas" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/practice.png" alt="Modo práctica" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/metronome.png" alt="Metrónomo" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/today.webp" alt="Diario de hoy" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/library.webp" alt="Biblioteca" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/routine.webp" alt="Editor de rutinas" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/practice.webp" alt="Modo práctica" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/metronome.webp" alt="Metrónomo" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Diario de hoy</sub></td>
@@ -35,11 +35,11 @@ Métodos de estudio y unión de subtareas.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/methods-hint.png" alt="Diario de hoy que propone por defecto los métodos de la última vez" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/methods-practice.png" alt="Modo de práctica con métodos de estudio y elección con/sin" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/recent-sessions.png" alt="Últimas tres sesiones de una sección" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/merge-hint.png" alt="Propuesta de estudiar juntas las secciones que alcanzaron el objetivo" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/merge-done.png" alt="Secciones estudiadas como una sola subtarea" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/methods-hint.webp" alt="Diario de hoy que propone por defecto los métodos de la última vez" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/methods-practice.webp" alt="Modo de práctica con métodos de estudio y elección con/sin" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/recent-sessions.webp" alt="Últimas tres sesiones de una sección" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/merge-hint.webp" alt="Propuesta de estudiar juntas las secciones que alcanzaron el objetivo" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/merge-done.webp" alt="Secciones estudiadas como una sola subtarea" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Métodos de la última vez</sub></td>
@@ -54,11 +54,11 @@ Biblioteca, preguntas al maestro, repertorio y eventos.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme-screenshots/en/library-editor.png" alt="Editor de un elemento de la biblioteca con sus secciones" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/teacher-questions.png" alt="Hoja de preguntas al maestro para una pieza" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/teacher-answers.png" alt="Respuestas del maestro registradas para una pieza" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/repertoire.png" alt="Lista del repertorio" width="160"></td>
-    <td align="center"><img src="docs/readme-screenshots/en/events.png" alt="Lista de eventos" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/library-editor.webp" alt="Editor de un elemento de la biblioteca con sus secciones" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/teacher-questions.webp" alt="Hoja de preguntas al maestro para una pieza" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/teacher-answers.webp" alt="Respuestas del maestro registradas para una pieza" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/repertoire.webp" alt="Lista del repertorio" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/events.webp" alt="Lista de eventos" width="160"></td>
   </tr>
   <tr>
     <td align="center"><sub>Editor de biblioteca</sub></td>
