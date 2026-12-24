@@ -1285,7 +1285,6 @@
   "summary.title": "Sessão salva",
   "summary.continue": "Continuar",
   "summary.dontShow": "Não mostrar de novo",
-  "summary.ofTarget": "{{pct}}% da meta",
   "summary.targetReached": "Meta alcançada",
   "summary.personalBest": "Recorde pessoal",
   "summary.first": "Primeiro registro",

@@ -1285,7 +1285,6 @@
   "summary.title": "Sesión guardada",
   "summary.continue": "Continuar",
   "summary.dontShow": "No volver a mostrar",
-  "summary.ofTarget": "{{pct}}% del objetivo",
   "summary.targetReached": "Objetivo alcanzado",
   "summary.personalBest": "Récord personal",
   "summary.first": "Primera vez registrada",

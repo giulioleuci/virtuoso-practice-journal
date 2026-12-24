@@ -188,10 +188,12 @@ fun WeekdayDots(days: kotlin.collections.Collection<Int>) {
     }
 }
 
+@Composable
+private fun RatingIcon(heart: Boolean, size: Dp, color: Color, filled: Boolean = true) = Ic(if (heart) Icons.Heart else Icons.Star, size, color, filled)
 /** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation. Without `label` the words beside it say the value. */
 @Composable
 fun StarMeter(value: Double, label: String? = null, modifier: Modifier = Modifier, hearts: Boolean = false) = Box(modifier.label(label)) {
-    val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { Ic(if (hearts) Icons.Heart else Icons.Star, 12.dp, color, filled = true) } } }
+    val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { RatingIcon(hearts, 12.dp, color) } } }
     row(C.border, Modifier)
     row(if (hearts) C.sage else C.primary, Modifier.drawWithContent { clipRect(right = size.width * (value / 5).coerceIn(0.0, 1.0).toFloat()) { this@drawWithContent.drawContent() } })
 }
@@ -202,10 +204,15 @@ fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = 
     fun one(v: Double) = "%.1f".format(Locale.ROOT, v)
     confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to one(it))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to one(it)), hearts = true) }
 }
+/** Share of the target tempo reached, `grown` while it is being drawn. Green only when the standing is complete: a full bar in terracotta still has something to settle. */
+@Composable
+fun TempoBar(s: Standing, modifier: Modifier = Modifier, height: Dp = 4.dp, grown: Float = 1f) {
+    s.attained?.let { ProgressBar(it.toFloat() * grown, modifier.label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (s.complete) C.success else C.primary, height) }
+}
 /** How far some material has come: share of the target tempo, confidence and relaxation. Nothing without results. */
 @Composable
-fun StandingRow(s: Standing) { if (s != Standing(null, null, null)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Box(Modifier.weight(1f)) { s.attained?.let { ProgressBar(it.coerceAtMost(1.0).toFloat(), Modifier.widthIn(max = 96.dp).label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (it > 1) C.info else if (it == 1.0) C.success else C.primary) } }
+fun StandingRow(s: Standing) { if (s.attained != null || s.confidence != null || s.relaxation != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Box(Modifier.weight(1f)) { TempoBar(s, Modifier.widthIn(max = 96.dp)) }
     RatingMeters(s.confidence, s.relaxation)
 } }
 
@@ -220,7 +227,7 @@ private fun RatingScale(label: String, name: String, labels: List<String>, value
         labels.forEachIndexed { i, words ->
             val filled = value != null && i < value
             Box(Modifier.size(if (compact) 32.dp else 48.dp, if (compact) 44.dp else 48.dp).clip(R4.md).then(if (invalid && i == 0 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == i + 1, role = Role.RadioButton) { onChange(i + 1) }.label("${i + 1} — $words"), Alignment.Center) {
-                Ic(if (hearts) Icons.Heart else Icons.Star, if (compact) 20.dp else 24.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
+                RatingIcon(hearts, if (compact) 20.dp else 24.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
             }
         }
     }

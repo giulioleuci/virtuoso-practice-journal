@@ -5,6 +5,7 @@ import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.covers
@@ -47,11 +48,13 @@ fun practiceStats(sessions: List<Session>, from: String, to: String): PracticeSt
     )
 }
 
+/** Session first: one with many sections weighs as one observation. */
+private fun meanBySession(sessions: List<List<SegmentMark>>, key: RatingKey) = sessions.mapNotNull { meanRating(it, key) }.meanOrNull()
 /** `confidence` and `relaxation` are means over the sessions that have them. */
 data class Share(val key: String, val label: String, val sessions: Int, val confidence: Double?, val relaxation: Double?)
 private fun shareOf(key: String, label: String, sessions: List<Session>): Share {
-    fun mean(rating: RatingKey) = sessions.mapNotNull { meanRating(it.marks, rating) }.meanOrNull()
-    return Share(key, label, sessions.size, mean(RatingKey.confidence), mean(RatingKey.relaxation))
+    val marks = sessions.map { it.marks }
+    return Share(key, label, sessions.size, meanBySession(marks, RatingKey.confidence), meanBySession(marks, RatingKey.relaxation))
 }
 
 /** Sessions ranked by group; groups past `top` fold into one `other` row (empty label: the caller names it). Sessions without a group are skipped. */
@@ -97,7 +100,9 @@ fun streakOf(days: Iterable<String>, today: String): Streak {
 // ---------- Progress ----------
 
 /** One Monday week: best verified tempo in quarter-note BPM, session-first mean ratings, distinct practice days, and the percentage of tracked results reaching their target. */
-data class ProgressWeek(val weekKey: String, val bpm: Double?, val ratings: Map<RatingKey, Double?>, val activeDays: Int, val goalRate: Int?)
+data class ProgressWeek(val weekKey: String, val bpm: Double?, val ratings: Map<RatingKey, Double?>, val activeDays: Int, val goalRate: Int?) {
+    val standing get() = Standing(goalRate?.div(100.0), ratings[RatingKey.confidence], ratings[RatingKey.relaxation], goalRate == 100)
+}
 data class ProgressFilter(val subjectId: Int? = null, val itemId: Int? = null, val segmentId: Int? = null, val from: String? = null, val to: String? = null)
 
 private fun marksIn(s: Session, f: ProgressFilter): List<SegmentMark>? {
@@ -118,8 +123,7 @@ fun weeklyProgress(sessions: List<Session>, tasks: List<Task>, filter: ProgressF
         val tracked = tempos.filter { it.second != null }
         ProgressWeek(
             week, tempos.maxOfOrNull { it.first.inUnits(NoteVal.quarter) },
-            // Session first, then week: a task with many sections weighs as one observation.
-            RatingKey.entries.associateWith { key -> rows.mapNotNull { meanRating(it.second, key) }.meanOrNull()?.let { Math.round(it * 100) / 100.0 } },
+            RatingKey.entries.associateWith { key -> meanBySession(rows.map { it.second }, key)?.let { Math.round(it * 100) / 100.0 } },
             rows.distinctBy { it.first.date }.size, if (tracked.isEmpty()) null else Math.round(tracked.count { it.first.speed >= it.second!!.speed } * 100.0 / tracked.size).toInt(),
         )
     }

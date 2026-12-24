@@ -1285,7 +1285,6 @@
   "summary.title": "Session saved",
   "summary.continue": "Continue",
   "summary.dontShow": "Don't show again",
-  "summary.ofTarget": "{{pct}}% of target",
   "summary.targetReached": "Target reached",
   "summary.personalBest": "Personal best",
   "summary.first": "First time logged",

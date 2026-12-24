@@ -1,7 +1,6 @@
 package com.virtuoso.practicejournal.feature.library.domain
 
 import com.virtuoso.practicejournal.core.domain.NoteVal
-import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
@@ -12,10 +11,9 @@ import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.meanConfidence
-import com.virtuoso.practicejournal.core.domain.meanRating
 import com.virtuoso.practicejournal.core.domain.speed
+import com.virtuoso.practicejournal.core.domain.standingOf
 import com.virtuoso.practicejournal.core.domain.tempo
-import com.virtuoso.practicejournal.core.domain.tempoAttainment
 import com.virtuoso.practicejournal.core.domain.topMark
 
 // ---------- Readiness ----------
@@ -53,15 +51,11 @@ fun pieceEvidence(targetBpm: Int?, segments: List<Segment>, sessions: List<Sessi
     }
     val sections = if (segments.isEmpty()) listOf(evidence(null, "")) else segments.map { evidence(it.id, it.label) }
     val best = marks.filter { (_, m) -> m.isClean && m.noteVal != null && (m.bpm ?: 0) > 0 }.groupBy { it.second.noteVal }.values.map { all -> all.maxBy { it.second.bpm!! }.let { (date, m) -> DatedTempo(m.bpm!!, m.noteVal, date) } }
-    fun latest(has: (SegmentMark) -> Boolean) = sections.mapNotNull { s -> marks.lastOrNull { (_, m) -> m.isClean && has(m) && (s.segmentId == null || m.covers(s.segmentId)) }?.second }
     return PieceEvidence(
         segments.size, if (segments.isEmpty()) 0 else sections.count { it.lastConfidence != null }, sections, sessions.maxOfOrNull { it.date },
         if (segments.isEmpty()) emptyList() else sections.filter { it.lastStudied == null }.map { it.label }, sections.filter { (it.lastConfidence?.first ?: 5) <= 2 }.map { it.label },
         best.sortedByDescending { Tempo(it.bpm, it.noteVal!!).speed }, targetBpm,
-        Standing(
-            tempoAttainment(latest { it.tempo != null }) { m -> segments.find { it.id == m.segmentId }?.goal ?: goal },
-            meanConfidence(latest { it.confidence != null }), meanRating(latest { it.relaxation != null }, RatingKey.relaxation),
-        ),
+        standingOf(segments, goal, { it.size < sections.size }) { has -> sections.mapNotNull { s -> marks.lastOrNull { (_, m) -> m.isClean && has(m) && (s.segmentId == null || m.covers(s.segmentId)) }?.second } },
     )
 }
 

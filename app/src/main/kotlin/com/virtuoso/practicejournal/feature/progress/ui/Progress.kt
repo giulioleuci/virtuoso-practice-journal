@@ -90,6 +90,7 @@ import com.virtuoso.practicejournal.core.ui.StarMeter
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
+import com.virtuoso.practicejournal.core.ui.TempoBar
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
@@ -230,7 +231,7 @@ private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp),
     }
     listOf(RatingKey.confidence, RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> chart(t("progress.$key"), 1.0..5.0, "", false, { StarMeter(it, hearts = key == RatingKey.relaxation) }) { it.ratings[key] } }
     Txt(t("progress.contextHint"), T.xs.muted.italic)
-    chart(t("progress.consistency"), 0.0..7.0, "", true, {}) { it.activeDays.toDouble() }; chart(t("progress.goals"), 0.0..100.0, "%", false, { ProgressBar(it.toFloat() / 100, Modifier.width(96.dp), if (it >= 100) C.success else C.primary) }) { it.goalRate?.toDouble() }
+    chart(t("progress.consistency"), 0.0..7.0, "", true, {}) { it.activeDays.toDouble() }; chart(t("progress.goals"), 0.0..100.0, "%", false, { TempoBar(rows.last { it.goalRate != null }.standing, Modifier.width(96.dp)) }) { it.goalRate?.toDouble() }
     if (model.itemId != null) chart("${t("progress.bpm")} · ${t("note.quarter")}", null, "", false, {}) { it.bpm } else Txt(t("progress.bpmHint"), T.xs.muted.italic.center, Modifier.fillMaxWidth())
 }
 

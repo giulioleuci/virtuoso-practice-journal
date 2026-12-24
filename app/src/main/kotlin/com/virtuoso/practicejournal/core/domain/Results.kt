@@ -26,9 +26,23 @@ fun tempoAttainment(marks: List<SegmentMark>, goal: (SegmentMark) -> Tempo? = { 
 }.meanOrNull()
 
 /** Where some material stands: mean tempo reached against its goals (1 = there) and mean ratings, each absent without results. */
-data class Standing(val attained: Double?, val confidence: Double?, val relaxation: Double?)
-/** Of several materials together: each weighs the same, and what one lacks is left out. */
-fun meanStanding(all: List<Standing>) = Standing(all.mapNotNull { it.attained }.meanOrNull(), all.mapNotNull { it.confidence }.meanOrNull(), all.mapNotNull { it.relaxation }.meanOrNull())
+data class Standing(val attained: Double?, val confidence: Double?, val relaxation: Double?, /** No part is left below its target. */ val everywhere: Boolean = false) {
+    /** Nothing left to do: a mean at its target is not enough, nor is the tempo without full confidence. */
+    val complete get() = everywhere && confidence == 5.0
+}
+/** The standing of the newest results of each part, as `latest` finds them, against the section's goal tempo, else `goal`, else the target saved with the result. `missing`: whether these tempos leave a part out. */
+fun standingOf(segments: List<Segment>, goal: Tempo?, missing: (List<SegmentMark>) -> Boolean, latest: ((SegmentMark) -> Boolean) -> List<SegmentMark>): Standing {
+    val tempos = latest { it.bpm != null && it.isClean }
+    // A group holds the tempo of each of its sections; one without a target has nothing to reach.
+    fun reached(m: SegmentMark) = m.tempo != null && segments.filter { m.covers(it.id) }.map { it.goal ?: goal }.ifEmpty { listOf(goal) }.all { (tempoShortfall(m, it) ?: 0.0) == 0.0 }
+    return Standing(
+        tempoAttainment(tempos) { m -> segments.find { it.id == m.segmentId }?.goal ?: goal },
+        meanConfidence(latest { it.confidence != null }), meanRating(latest { it.relaxation != null }, RatingKey.relaxation),
+        tempos.isNotEmpty() && !missing(tempos) && tempos.all(::reached),
+    )
+}
+/** Of several materials together: each weighs the same, and what one lacks is left out; complete only when all of them are. */
+fun meanStanding(all: List<Standing>) = Standing(all.mapNotNull { it.attained }.meanOrNull(), all.mapNotNull { it.confidence }.meanOrNull(), all.mapNotNull { it.relaxation }.meanOrNull(), all.isNotEmpty() && all.all { it.complete })
 
 data class SummaryRow(
     val key: String, val label: String, val tempo: Tempo, val previous: Tempo?,
@@ -37,7 +51,10 @@ data class SummaryRow(
     /** Faster than every earlier tempo of this section (and there was at least one). */
     val record: Boolean,
     val confidence: Int?,
-) { val reachedTarget get() = (targetPct ?: 0) >= 100 }
+) {
+    val reachedTarget get() = (targetPct ?: 0) >= 100
+    val standing get() = Standing(targetPct?.div(100.0), confidence?.toDouble(), null, reachedTarget)
+}
 
 /** One row per logged section that has a tempo, compared with its previous result and its history; tempos compare by normalized speed. */
 fun sessionSummary(marks: List<SegmentMark>, previous: List<SegmentMark>, history: List<Session>, label: (SegmentMark) -> String): List<SummaryRow> = marks.mapNotNull { m ->

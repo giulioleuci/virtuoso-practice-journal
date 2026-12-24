@@ -3,10 +3,19 @@ package com.virtuoso.practicejournal
 import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Standing
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
+import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.today.state.DayView
@@ -60,6 +69,18 @@ class StateTest {
         assertTrue(assertNotNull(evidence.standing.attained) > 0); assertEquals(Standing(null, null, null), pieceEvidence(null, emptyList(), emptyList()).standing)
         assertEquals(Standing(0.5, 3.0, null), meanStanding(listOf(Standing(0.5, 2.0, null), Standing(null, 4.0, null), Standing(null, null, null))))
         val share = graph.progressModels.analysis(mutableStateOf(Period())).share(true).value; assertTrue(share.isNotEmpty()); assertTrue(share.all { it.confidence == null || it.confidence in 1.0..5.0 }); assertTrue(share.any { it.relaxation != null })
+    }
+    @Test fun `the bar is complete only with every part at its target and full confidence`() {
+        val parts = listOf(Segment(1, 1, "A", 0), Segment(2, 1, "B", 1, targetBpm = 120, noteVal = NoteVal.quarter)); val goal = Tempo(100, NoteVal.quarter)
+        fun mark(id: Int, bpm: Int, stars: Int = 5, with: List<Int>? = null) = SegmentMark(segmentId = id, with = with, bpm = bpm, noteVal = NoteVal.quarter, confidence = stars)
+        fun piece(vararg marks: SegmentMark) = pieceEvidence(100, parts, listOf(Session(id = 1, itemId = 1, date = "2026-01-01", marks = marks.toList(), createdAt = 0)), goal).standing
+        assertTrue(piece(mark(1, 100), mark(2, 130)).complete); assertFalse(piece(mark(1, 100), mark(2, 120, stars = 4)).complete)
+        val uneven = piece(mark(1, 150), mark(2, 110)); assertTrue(uneven.attained!! > 1); assertFalse(uneven.complete, "a mean past the target hides a section below it")
+        assertFalse(piece(mark(1, 100)).complete, "a section never studied"); assertFalse(piece(mark(1, 100, with = listOf(2))).complete, "a group below the target of its second section"); assertTrue(piece(mark(1, 120, with = listOf(2))).complete)
+        val done = Standing(1.0, 5.0, null, true); assertTrue(meanStanding(listOf(done, done)).complete); assertFalse(meanStanding(listOf(done, Standing(null, null, null))).complete); assertFalse(meanStanding(emptyList()).complete)
+        val task = Task(subjectId = 1, title = "", date = "", itemId = 1, createdAt = 0); val item = LibraryItem(id = 1, subjectId = 1, title = "", kind = LibraryKind.piece, createdAt = 0, targetBpm = 100, noteVal = NoteVal.quarter)
+        fun today(vararg marks: SegmentMark) = taskProgress(task, listOf(Session(id = 1, itemId = 1, date = "2026-01-01", marks = marks.toList(), createdAt = 0)), item, parts).complete
+        assertTrue(today(mark(1, 100), mark(2, 120))); assertFalse(today(mark(1, 100))); assertFalse(today(mark(1, 100), mark(2, 120, stars = 4)))
     }
     @Test fun `a feature switched off leaves the screens and keeps its data`() {
         val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.libraryModels.showsPerformances)

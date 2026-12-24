@@ -67,7 +67,6 @@ import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.PlanTab
-import com.virtuoso.practicejournal.core.ui.ProgressBar
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
@@ -75,6 +74,7 @@ import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
+import com.virtuoso.practicejournal.core.ui.TempoBar
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
@@ -154,7 +154,7 @@ private fun LastSession(last: Session, itemId: Int?, onRestart: () -> Unit) = Co
     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 4.dp).ruleTop(C.border.alpha(0.4f)).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
         rows.forEach { (s, m) ->
             Row(Modifier.fillMaxWidth().press(t("session.segmentHistory"), itemId != null) { nav.go(Screen.Section(itemId!!, m.segmentId!!)) }.heightIn(min = 44.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Txt(listOfNotNull(s.label, s.barStart?.let { t("segments.bars", "start" to it, "end" to s.barEnd!!) }).joinToString(" · "), T.xs, Modifier.weight(1f), 1); Txt(listOfNotNull(m.bpm?.let { tempoLabel(m.noteVal, it) }, m.confidence?.let { "★$it" }).joinToString(" "), T.xs.num.muted)
+                Txt(listOfNotNull(s.label, s.barStart?.let { t("segments.bars", "start" to it, "end" to s.barEnd!!) }).joinToString(" · "), T.xs, Modifier.weight(1f), 1); Txt(listOfNotNull(m.bpm?.let { tempoLabel(m.noteVal, it) }, m.confidence?.let { confidenceLabel(it.toDouble()) }).joinToString(" "), T.xs.num.muted)
             }
         }
     }
@@ -233,7 +233,7 @@ private fun SummarySheet(rows: List<SummaryRow>, onClose: () -> Unit, onOpen: ()
                 row.previous?.let { Txt("${it.noteVal.glyph} ${it.bpm} →", T.base.num.muted, Modifier.alignByBaseline()) }; Txt("${now.noteVal.glyph} ${now.bpm}", T.lg.num, Modifier.alignByBaseline())
                 if (change != null && change != 0) Txt(if (change > 0) "+$change" else "$change", if (change > 0) T.sm.num.success else T.sm.num.muted, Modifier.alignByBaseline())
             }
-            row.targetPct?.let { pct -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { ProgressBar(pct / 100f * grown.value, Modifier.weight(1f).label(t("summary.ofTarget", "pct" to pct)), height = 6.dp); Txt("$pct%", T.xs.num.muted.copy(textAlign = TextAlign.End), Modifier.width(40.dp).clearAndSetSemantics { }) } }
+            row.targetPct?.let { pct -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { TempoBar(row.standing, Modifier.weight(1f), 6.dp, grown.value); Txt("$pct%", T.xs.num.muted.copy(textAlign = TextAlign.End), Modifier.width(40.dp).clearAndSetSemantics { }) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 val good = @Composable { icon: Char, words: String -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(icon, 14.dp, C.success); Txt(words, T.xs.success) } }
                 if (row.reachedTarget) good(Icons.CheckCircle, t("summary.targetReached")); if (row.record) good(Icons.TrendingUp, t("summary.personalBest")); if (row.previous == null) Txt(t("summary.first"), T.xs.muted)

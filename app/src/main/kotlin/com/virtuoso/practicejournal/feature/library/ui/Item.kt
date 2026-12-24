@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -70,7 +69,6 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.PlotChart
-import com.virtuoso.practicejournal.core.ui.ProgressBar
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.RatingMeters
 import com.virtuoso.practicejournal.core.ui.Ruled
@@ -81,7 +79,6 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
@@ -247,8 +244,8 @@ fun MarkResult(m: SegmentMark, lead: @Composable () -> Unit = {}, after: @Compos
         lead(); m.bpm?.let { Txt(tempoLabel(m.noteVal, it), T.sm.num.medium) }
         if (m.assisted == true) Txt(t("methods.assisted"), T.xs.medium)
         m.click?.takeIf { it != ClickLevel.all }?.let { Txt(t("click.${it.key}"), T.xs.muted) }
-        listOf(RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> key.of(m)?.let { Txt("${t("rating.$key")} $it", T.xs.num.muted) } }
-        m.confidence?.let { Txt(confidenceLabel(it.toDouble()), T.xs.num.muted) }
+        listOf(RatingKey.mood, RatingKey.focus).forEach { key -> key.of(m)?.let { Txt("${t("rating.$key")} $it", T.xs.num.muted) } }
+        RatingMeters(m.confidence?.toDouble(), m.relaxation?.toDouble())
     }
     after()
     m.targetBpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(m.targetNoteVal, it)}", T.xs.muted) }
@@ -256,7 +253,6 @@ fun MarkResult(m: SegmentMark, lead: @Composable () -> Unit = {}, after: @Compos
     val models = LocalLibrary.current; val names by remember(m.techniques) { models.techniqueNames(m.techniques) }
     if (m.layers.isNotEmpty() || names.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp)) { (m.layers + names).forEach { Txt(it, T.xs.muted) } }
     m.notes?.let { Txt(it, T.xs.muted, Modifier.padding(top = 4.dp)) }
-    m.confidence?.let { ProgressBar(it / 5f, Modifier.padding(top = 8.dp).widthIn(max = 320.dp).clearAndSetSemantics { }, if (it >= 4) C.primary else if (it >= 2) C.primary.alpha(0.5f) else C.mutedForeground.alpha(0.4f), 6.dp) }
 }
 
 /** The tempo reached over time, all in one note value, with a slider that reads out one session. `section`: only its results. */
