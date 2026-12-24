@@ -403,6 +403,8 @@ data class Profile(
     val metronomeSubdivisionPulse: Boolean? = null, val metronomeSubdivisionClicks: Boolean? = null,
     /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */
     val metronomeCountIn: Int? = null,
+    /** The notification that controls the metronome; absent = shown. */
+    val metronomeControls: Boolean? = null,
     val metronomePresets: List<MetronomePreset>? = null, val tunerPresets: List<TunerPreset>? = null, val hideSessionSummary: Boolean? = null,
     /** Offer structured scale, arpeggio and cadence fields when adding technique or exercise material. */
     val structuredTechnique: Boolean? = null,

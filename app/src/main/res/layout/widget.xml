@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled in by PracticeWidget.kt: the day's tasks, or in their place the one being practiced. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card" android:paddingHorizontal="16dp" android:paddingVertical="8dp">
+    <LinearLayout android:id="@+id/day" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <LinearLayout style="@style/Widget.Row">
+            <TextView android:id="@+id/title" style="@style/Widget.Link" android:layout_width="0dp" android:layout_weight="1" android:fontFamily="serif" android:textColor="@color/ink" android:textSize="18sp" />
+            <TextView android:id="@+id/before" style="@style/Widget.Link" android:gravity="center" android:text="@string/before" android:textSize="22sp" />
+            <TextView android:id="@+id/after" style="@style/Widget.Link" android:gravity="center" android:text="@string/after" android:textSize="22sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/tasks" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <TextView android:id="@+id/empty" style="@style/Widget.Soft" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:maxLines="4" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/practice" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:visibility="gone">
+        <LinearLayout style="@style/Widget.Row">
+            <TextView android:id="@+id/leave" style="@style/Widget.Link" android:layout_width="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/app" style="@style/Widget.Link" />
+        </LinearLayout>
+        <LinearLayout style="@style/Widget.Row">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/piece" style="@style/Widget" android:fontFamily="serif" android:textSize="16sp" />
+                <TextView android:id="@+id/section" style="@style/Widget.Soft" />
+            </LinearLayout>
+            <TextView android:id="@+id/previous" style="@style/Widget.Link" android:gravity="center" android:text="@string/before" android:textSize="22sp" />
+            <TextView android:id="@+id/next" style="@style/Widget.Link" android:gravity="center" android:text="@string/after" android:textSize="22sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/play" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:id="@+id/tempos" style="@style/Widget.Row">
+                <TextView android:id="@+id/tempo" style="@style/Widget" android:textSize="20sp" android:textStyle="bold" />
+                <TextView android:id="@+id/last" style="@style/Widget.Soft" android:layout_width="0dp" android:layout_marginStart="12dp" android:layout_weight="1" />
+                <TextView android:id="@+id/offer" style="@style/Widget.Link" android:background="@drawable/widget_button" android:paddingHorizontal="12dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/steps" style="@style/Widget.Row" />
+            <LinearLayout style="@style/Widget.Row">
+                <Chronometer android:id="@+id/running" style="@style/Widget" android:textSize="16sp" />
+                <TextView android:id="@+id/paused" style="@style/Widget.Soft" android:textSize="16sp" />
+                <TextView android:id="@+id/clock" style="@style/Widget.Link" android:layout_marginStart="16dp" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/outcome" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout style="@style/Widget.Row">
+                <TextView android:id="@+id/confidence_name" style="@style/Widget.Soft" android:layout_width="96dp" />
+                <LinearLayout android:id="@+id/confidence" style="@style/Widget.Row" />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.Row">
+                <TextView android:id="@+id/relaxation_name" style="@style/Widget.Soft" android:layout_width="96dp" />
+                <LinearLayout android:id="@+id/relaxation" style="@style/Widget.Row" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/methods" style="@style/Widget.Row" />
+        </LinearLayout>
+        <TextView android:id="@+id/note" style="@style/Widget.Soft" android:maxLines="2" android:paddingVertical="2dp" />
+        <LinearLayout android:id="@+id/bar" style="@style/Widget.Row" />
+    </LinearLayout>
+</FrameLayout>

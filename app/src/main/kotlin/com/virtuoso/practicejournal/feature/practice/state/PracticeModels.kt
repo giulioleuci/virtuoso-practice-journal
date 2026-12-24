@@ -2,7 +2,6 @@ package com.virtuoso.practicejournal.feature.practice.state
 
 import androidx.compose.runtime.Stable
 import com.virtuoso.practicejournal.core.audio.ClipPlayer
-import com.virtuoso.practicejournal.core.audio.Metronome
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.AudioDraft
@@ -23,6 +22,7 @@ import com.virtuoso.practicejournal.core.domain.recentRuns
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
+import com.virtuoso.practicejournal.core.state.MetronomeDesk
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
@@ -40,20 +40,23 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 @Stable
 class PracticeModels(
     private val log: SessionLog, private val drafts: Drafts, private val clips: ClipStore, private val sessions: SessionRepository, private val tasks: TaskRepository, private val routines: RoutineRepository, private val tempo: TempoRepository,
-    private val library: LibraryRepository, private val subjects: SubjectRepository, private val questions: QuestionRepository, private val profiles: ProfileRepository, private val clock: Clock, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val library: LibraryRepository, private val subjects: SubjectRepository, private val questions: QuestionRepository, private val profiles: ProfileRepository, private val desk: MetronomeDesk, private val clock: Clock, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     val player = ClipPlayer(clips::file)
     fun recorder(record: Record, ask: () -> Unit, onClip: (AudioDraft) -> Unit) = Recorder(clips, feedback, t, record, ask, onClip)
 
-    /** `metronome` plays the click of the section being practiced. */
-    fun practice(task: Task, metronome: Metronome) =
-        PracticeModel(task, metronome, Draft(task.draftScope, drafts, clips) { SessionDraft(blankMarks(task.plan)) }, tasks, routines, sessions, library, subjects, tempo, profiles, clock, calendar, feedback, t)
+    /** The session under way on the task, or a new one: practice mode and the widget each hold a model of the same. */
+    fun practice(task: Task) =
+        PracticeModel(task, desk, Draft(task.draftScope, drafts, clips) { SessionDraft(blankMarks(task.plan)) }.also { settle(task, it) }, tasks, routines, sessions, library, subjects, tempo, profiles, clock, calendar, feedback, t)
+    /** A clock left running by an app that was ended is not practice; the one of the widget, which runs without the app, is. */
+    private fun settle(task: Task, draft: Draft, stop: Boolean = false) { if (draft.value.since != null && (stop || drafts.inWidget != task.id)) draft.update { if (drafts.inWidget == task.id) it.clocked(clock.now(), false) else it.copy(since = null) } }
     /** The last sessions that studied a subtask. One merged since shows the results of its sections, a section later studied in a group those of the group. */
     fun recentRuns(itemId: Int?, entry: EntryRef) = live { recentRuns(sessions.studying(itemId, entry.members), entry) }
 
-    /** Null when there is no such task. */
-    fun logTask(id: Int) = tasks[id]?.takeIf { it.deletedAt == null }?.let { task ->
+    /** Null when there is no such task. The log is written after playing: its page stops the clock and the metronome of the task. */
+    fun logTask(id: Int, stop: Boolean = true) = tasks[id]?.takeIf { it.deletedAt == null }?.let { task ->
         val draft = Draft(task.draftScope, drafts, clips) { SessionDraft(drafts.oldMarks(id) ?: marksFromPlan(task.plan)) }
+        if (stop) { settle(task, draft, stop = true); desk.silence(draft.scope) }
         TaskLogForm(task, draft, drafts, log, tasks, routines, sessions, library, subjects, questions, profiles, calendar, feedback, t)
     }
     /** A session of no task. */

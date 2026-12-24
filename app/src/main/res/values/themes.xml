@@ -1,5 +1,11 @@
 <resources>
     <color name="paper">#F8F6F2</color>
+    <!-- For the widget, which the launcher draws: the same as in Theme.kt. -->
+    <color name="ink">#392C22</color>
+    <color name="ink_soft">#635345</color>
+    <color name="primary">#884730</color>
+    <color name="on_primary">#FAF6F0</color>
+    <color name="wrong">#B82E2E</color>
     <!-- Android's own dialogs follow the app: always light, tinted with Colors.primary. -->
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#884730</item>
@@ -9,5 +15,29 @@
         <item name="windowSplashScreenBackground">@color/paper</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+    <style name="Widget">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="Widget.Link">
+        <item name="android:layout_height">40dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minWidth">40dp</item>
+        <item name="android:textColor">@color/primary</item>
+    </style>
+    <style name="Widget.Soft">
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="Widget.Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
     </style>
 </resources>

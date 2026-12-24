@@ -22,6 +22,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 internal const val REMINDER = 1000
+/** The reminder put off for an hour; planning the others again leaves it alone. */
+internal const val LATER = 1001
 internal const val ALERTS = 2000
 internal const val MAX_ALERTS = 100
 

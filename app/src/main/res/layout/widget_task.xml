@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.Row" android:layout_height="44dp">
+    <TextView android:id="@+id/title" style="@style/Widget" android:layout_width="0dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:maxLines="2" />
+    <TextView android:id="@+id/begin" style="@style/Widget.Link" android:background="@drawable/widget_button_on" android:paddingHorizontal="12dp" android:textColor="@color/on_primary" android:textSize="13sp" />
+    <TextView android:id="@+id/open" style="@style/Widget.Link" android:background="@drawable/widget_button" android:paddingHorizontal="12dp" android:textColor="@color/ink" android:textSize="13sp" />
+</LinearLayout>

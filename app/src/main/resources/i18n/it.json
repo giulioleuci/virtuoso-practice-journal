@@ -1463,5 +1463,19 @@
   "features.title": "Parti dell'app",
   "features.hint": "Disattiva ciò che non usi: sparisce dalle schermate e i suoi dati restano.",
   "features.performances": "Esibizioni: concerti, esami e audizioni",
-  "features.lessons": "Lezioni: orario, compiti e domande per il maestro"
+  "features.lessons": "Lezioni: orario, compiti e domande per il maestro",
+  "profile.metronomeControls": "Comandi del metronomo nelle notifiche",
+  "reminder.later": "Tra un'ora",
+  "widget.add": "Aggiungi il widget alla schermata Home",
+  "widget.addHint": "Vedi le attività di oggi, studiale e registra la sessione senza aprire l'app.",
+  "widget.toDo": "Oggi · {{count}} da fare",
+  "widget.toDo_plural": "Oggi · {{count}} da fare",
+  "widget.practice": "Studia",
+  "widget.open": "Apri",
+  "widget.openApp": "Apri l'app",
+  "widget.tasks": "Attività",
+  "widget.previousTasks": "Attività precedenti",
+  "widget.nextTasks": "Altre attività",
+  "widget.pause": "Pausa",
+  "widget.resume": "Riprendi"
 }

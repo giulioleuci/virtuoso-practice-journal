@@ -180,6 +180,7 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
     // The first answer missing comes into view, so the musician sees which section; other problems show in their list.
     LaunchedEffect(form.attempts) { if (form.attempts > 0) try { problem.requestFocus() } catch (_: IllegalStateException) { list.requestFocus() } }
     BackHandler { leave() }
+    LaunchedEffect(draft.gone) { if (draft.gone) nav.back() } // saved from the widget meanwhile
     Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) nav.back() } }) {
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TextLink(t(if (fromPractice) "practice.practiceMode" else "nav.today"), Icons.ChevronLeft, style = T.of(13, 19.5).medium.primary) { back(leave) }

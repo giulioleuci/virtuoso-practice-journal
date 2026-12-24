@@ -1463,5 +1463,19 @@
   "features.title": "Parts of the app",
   "features.hint": "Switch off what you do not use: it leaves the screens, and its data stays.",
   "features.performances": "Performances: concerts, exams and auditions",
-  "features.lessons": "Lessons: schedule, homework and questions for the teacher"
+  "features.lessons": "Lessons: schedule, homework and questions for the teacher",
+  "profile.metronomeControls": "Metronome controls in the notifications",
+  "reminder.later": "In an hour",
+  "widget.add": "Add the widget to the home screen",
+  "widget.addHint": "See today's tasks, practice them and log the session without opening the app.",
+  "widget.toDo": "Today · {{count}} to do",
+  "widget.toDo_plural": "Today · {{count}} to do",
+  "widget.practice": "Practice",
+  "widget.open": "Open",
+  "widget.openApp": "Open app",
+  "widget.tasks": "Tasks",
+  "widget.previousTasks": "Previous tasks",
+  "widget.nextTasks": "More tasks",
+  "widget.pause": "Pause",
+  "widget.resume": "Resume"
 }

@@ -1,9 +1,12 @@
 package com.virtuoso.practicejournal.feature.metronome.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.SystemClock
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -53,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.virtuoso.practicejournal.core.audio.Metronome
-import com.virtuoso.practicejournal.core.audio.PlayingBehind
 import com.virtuoso.practicejournal.core.audio.ReferenceTone
 import com.virtuoso.practicejournal.core.domain.ACCENT_PATTERNS
 import com.virtuoso.practicejournal.core.domain.BEAT_CHOICES
@@ -82,6 +84,7 @@ import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.rhythmGlyphs
 import com.virtuoso.practicejournal.core.domain.tap
 import com.virtuoso.practicejournal.core.domain.text
+import com.virtuoso.practicejournal.core.state.Player
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -127,7 +130,9 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.metronome.serve
 import com.virtuoso.practicejournal.feature.metronome.state.MetronomeModels
+import com.virtuoso.practicejournal.feature.reminders.mayNotify
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -141,14 +146,15 @@ fun KeepAwake(on: Boolean) { val view = LocalView.current; DisposableEffect(view
 
 val LocalMetronome = staticCompositionLocalOf<MetronomeModels> { error("No metronome models") }
 
-/** A metronome that lives as long as the screen that shows it, which gives it what to play. */
+/** The metronome in the hands of the page that shows it for as long as it is open; the notification that controls it asks to be allowed. */
 @Composable
-fun rememberMetronome(): Metronome {
-    val metronome = remember { Metronome() }
-    val context = LocalContext.current; val title = t("practice.metronome"); val behind = remember { PlayingBehind(context) }
-    LifecycleStartEffect(title) { behind.stop(); onStopOrDispose { if (metronome.on) behind.start(title) } }
-    DisposableEffect(Unit) { onDispose { metronome.stop(); behind.stop() } }
-    return metronome
+fun rememberMetronome(player: Player): Metronome {
+    val desk = LocalMetronome.current.desk; val context = LocalContext.current; val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    player.sound(); SideEffect { desk.sync() } // read here, so that whatever changes it reaches the metronome
+    LifecycleStartEffect(player) { desk.show(player); context.serve(desk); onStopOrDispose { desk.hide(player); context.serve(desk) } }
+    DisposableEffect(player) { onDispose { desk.close(player) } }
+    LaunchedEffect(Unit) { if (desk.controls && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    return desk.metronome
 }
 @Composable
 fun rememberReferenceTone(): ReferenceTone {
@@ -303,8 +309,9 @@ fun MetronomeScreen() = Page(narrow = true) {
     // Like the rest of the free metronome, the aids for the subdivision start off at every visit.
     var flash by remember { mutableStateOf(false) }; var clicks by remember { mutableStateOf(false) }
     val beats = barBeats(config.meter, config.beatsPerBar); val now = config.copy(beatsPerBar = beats)
-    val metronome = rememberMetronome(); val sound = ClickSettings(bpm, beats, muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, LocalMetronome.current.countIn); SideEffect { metronome.settings = sound }
-    val reference = rememberReferenceTone(); val roomy = wide; val height = LocalWindow.current.height; val digits = if (roomy) 128f else minOf(96f, height.value * 0.11f); val tapTempo = rememberTap { bpm = it }
+    val models = LocalMetronome.current; val reference = rememberReferenceTone(); val metronome = models.desk.metronome; val toggle = { reference.stop(); metronome.toggle() }
+    rememberMetronome(remember { Player("free", { ClickSettings(bpm, barBeats(config.meter, config.beatsPerBar), muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, models.countIn) }, tempo = { bpm = it }, toggle = toggle) })
+    val roomy = wide; val height = LocalWindow.current.height; val digits = if (roomy) 128f else minOf(96f, height.value * 0.11f); val tapTempo = rememberTap { bpm = it }
     KeepAwake(metronome.on || reference.playing)
     PageHeader(t("practice.metronome")) {
         IconBtn(Icons.Bookmark, t("metronome.presets"), look = Look.outline) { presets = true }
@@ -322,7 +329,7 @@ fun MetronomeScreen() = Page(narrow = true) {
         Slider(minOf(bpm, SLIDER_BPM_MAX), { bpm = it }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
         ClickOptions(now, { config = it }, null, {}, flash, { flash = it }, clicks) { clicks = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Btn({ reference.stop(); metronome.toggle() }, Modifier.weight(1f)) { Txt(t(if (metronome.on) "practice.stop" else "practice.start"), LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 24.sp)) }
+            Btn(toggle, Modifier.weight(1f)) { Txt(t(if (metronome.on) "practice.stop" else "practice.start"), LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 24.sp)) }
             ReferenceButton(reference, Modifier.weight(1f)) { metronome.stop() }
         }
     }

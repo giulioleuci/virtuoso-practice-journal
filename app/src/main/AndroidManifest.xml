@@ -32,7 +32,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".core.audio.PlaybackService"
+            android:name=".feature.metronome.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".feature.reminders.NoticeReceiver" android:exported="false">
@@ -42,6 +42,14 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
+        </receiver>
+        <receiver android:name=".feature.widget.PracticeWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/practice_widget" />
         </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -349,5 +349,10 @@
   "update.download": "Transferir",
   "features.title": "Partes da aplicação",
   "features.hint": "Desative o que não usa: sai dos ecrãs, e os dados ficam.",
-  "features.lessons": "Aulas: horário, trabalhos de casa e perguntas para o professor"
+  "features.lessons": "Aulas: horário, trabalhos de casa e perguntas para o professor",
+  "profile.metronomeControls": "Controlos do metrónomo nas notificações",
+  "reminder.later": "Daqui a uma hora",
+  "widget.add": "Adicionar o widget ao ecrã principal",
+  "widget.addHint": "Veja as tarefas de hoje, estude e registe a sessão sem abrir a app.",
+  "widget.openApp": "Abrir a app"
 }

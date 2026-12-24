@@ -66,5 +66,7 @@
   "meter.quarterTriplet": "Crotchet triplets (3:2)",
   "technique.cadence.half": "Imperfect",
   "technique.cadence.deceptive": "Interrupted",
-  "features.lessons": "Lessons: timetable, homework and questions for the teacher"
+  "features.lessons": "Lessons: timetable, homework and questions for the teacher",
+  "widget.addHint": "See today's tasks, practise them and log the session without opening the app.",
+  "widget.practice": "Practise"
 }

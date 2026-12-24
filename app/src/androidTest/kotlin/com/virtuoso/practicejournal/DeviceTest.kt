@@ -65,7 +65,12 @@ class DeviceTest {
 
         val texts = com.virtuoso.practicejournal.core.domain.I18n.of(journal.profile.value!!.lang)
         ActivityScenario.launch(MainActivity::class.java).use { app ->
-            tap(texts("practice.metronome")); ui.waitForIdle(); tap(texts("practice.start"))
+            tap(texts("practice.metronome")); ui.waitForIdle(); until("its controls are shown") { playing() }; tap(texts("practice.start"))
+            val desk = context.graph.desk; app.moveToState(Lifecycle.State.CREATED); Thread.sleep(1000); assertTrue(playing()); assertTrue(desk.metronome.on)
+            app.moveToState(Lifecycle.State.RESUMED); app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; ui.waitForIdle(); until("the page is left, and the service stops") { !playing() }; assertTrue(!desk.metronome.on)
+            // Without the controls only a click behind other apps has a notification.
+            instrumentation.runOnMainSync { context.graph.profiles.update { it.copy(metronomeControls = false) } }
+            tap(texts("practice.metronome")); ui.waitForIdle(); tap(texts("practice.start")); Thread.sleep(1000); assertTrue(!playing())
             app.moveToState(Lifecycle.State.CREATED); until("the service starts") { playing() }
             app.moveToState(Lifecycle.State.RESUMED); until("the service stops") { !playing() }
             // Drawn anew (as after a change of language), the service is asked for and refused in one step: Android ends an app that gets this wrong.

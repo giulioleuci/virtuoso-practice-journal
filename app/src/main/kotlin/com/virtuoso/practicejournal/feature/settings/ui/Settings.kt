@@ -86,6 +86,8 @@ import com.virtuoso.practicejournal.feature.reminders.domain.DEFAULT_MISSED_AFTE
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
 import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import com.virtuoso.practicejournal.feature.settings.state.SettingsModels
+import com.virtuoso.practicejournal.feature.widget.addWidget
+import com.virtuoso.practicejournal.feature.widget.offersWidgets
 import kotlinx.coroutines.launch
 
 val LocalSettings = staticCompositionLocalOf<SettingsModels> { error("No settings models") }
@@ -101,6 +103,7 @@ fun SettingsScreen(section: String?) = Page {
         PageHeader(t("nav.settings"))
         part("preferences", t("settings.preferences"), false) { Preferences(profile, save, switch, number) }
         part("practice", t("profile.settings"), false) {
+            val context = LocalContext.current; if (context.offersWidgets) RowButton(t("widget.add"), t("widget.addHint"), icon = Icons.Plus) { context.addWidget() }
             RowButton(t("rhythms.open"), t("rhythms.openHint"), icon = Icons.ChevronRight) { nav.go(Screen.Rhythms) }
             number("profile.lateRecovery", profile.lateRecoveryDays, 0..14) { copy(lateRecoveryDays = it) }; number("profile.carryover", profile.carryoverDays ?: 2, 0..14) { copy(carryoverDays = it) }
             EditSection(t("skip.title"), (profile.skipLevels ?: DEFAULT_SKIP_LEVELS).joinToString(" · ")) { SkipFields(profile, inherit = false) { skip -> save { it.copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) } } }
@@ -108,6 +111,7 @@ fun SettingsScreen(section: String?) = Page {
             pick("profile.weekStartsOn", profile.weekStart, (0..6).map { it to t("weekday.$it") }) { copy(weekStartsOn = it) }; pick("profile.countIn", profile.metronomeCountIn ?: 1, (0..2).map { it to if (it == 0) t("profile.countInOff") else t("profile.countInBars", "count" to it) }) { copy(metronomeCountIn = it) }
             switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }; switch("profile.groupByPhase", profile.groupByPhase) { copy(groupByPhase = it) }; switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }
             switch("practice.subdivisionPulse", profile.metronomeSubdivisionPulse == true) { copy(metronomeSubdivisionPulse = it) }; switch("practice.subdivisionClicks", profile.metronomeSubdivisionClicks == true) { copy(metronomeSubdivisionClicks = it) }
+            switch("profile.metronomeControls", profile.metronomeControls != false) { copy(metronomeControls = it) }
             switch("profile.showSummary", profile.hideSessionSummary != true) { copy(hideSessionSummary = !it) }; switch("profile.structuredTechnique", profile.structuredTechnique == true) { copy(structuredTechnique = it) }
         }
         part("features", t("features.title"), false) {

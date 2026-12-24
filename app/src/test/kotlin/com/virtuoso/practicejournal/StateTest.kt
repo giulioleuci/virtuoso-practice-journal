@@ -21,6 +21,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.today.state.DayView
+import com.virtuoso.practicejournal.feature.widget.state.WidgetTap
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -105,5 +106,45 @@ class StateTest {
         assertFalse(graph.libraryModels.showsPerformances); assertFalse(graph.performanceModels.showsEvents); assertEquals(events, app.journal.performances.count())
         val copy = Bench().apply { graph.backup.import(app.graph.backup.export()) }; assertFalse(copy.graph.profiles.shows(Feature.performances)); assertEquals(events, copy.journal.performances.count())
         graph.settingsModels.change { it.show(Feature.performances, true) }; assertTrue(graph.libraryModels.showsPerformances); assertNull(assertNotNull(graph.profiles.profile).hiddenFeatures)
+    }
+    @Test fun `a practice begun in the widget goes on in the app, and either one saves it`() {
+        var now = System.currentTimeMillis(); app.clock = { now }; val widget = graph.widget; val before = graph.sessions.count()
+        val task = graph.todayModels.list.first { !it.done && it.plan.size < 2 }; assertEquals(graph.todayModels.list.map { it.id }, widget.view.tasks.map { it.id }); assertTrue(widget.view.tasks.map { it.done }.let { it == it.sorted() })
+        widget.act(WidgetTap.practice, task.id); assertTrue(widget.view.practice!!.running); val tempo = widget.view.practice!!.tempo!!.bpm; now += 60_000
+        widget.act(WidgetTap.tempo, 5); widget.act(WidgetTap.confidence, 4)
+        val page = graph.practiceModels.practice(task); assertEquals(tempo + 5, page.bpm); assertEquals(4, page.mark.confidence); assertEquals(60_000, page.time().practiced)
+        graph.desk.show(page.player); now += 60_000; page.change(page.mark.copy(relaxation = null, bpm = 77)); graph.desk.close(page.player); now += 60_000
+        assertFalse(widget.view.practice!!.running, "leaving the page stops the clock"); assertEquals(120_000, widget.view.practice!!.clock); assertEquals(77, widget.view.practice!!.tempo!!.bpm)
+        widget.act(WidgetTap.save, 0); assertEquals(before, graph.sessions.count()); assertNotNull(widget.view.practice!!.problem); assertTrue(widget.view.practice!!.outcome)
+        widget.act(WidgetTap.relaxation, 5); if (widget.view.practice!!.asksMethods) widget.act(WidgetTap.methods, 0); widget.act(WidgetTap.save, 0)
+        assertNull(widget.view.practice); assertTrue(page.draft.gone); val saved = graph.sessions.ofTask(task.id).last()
+        assertEquals(before + 1, graph.sessions.count()); assertEquals(listOf(77, 4, 5), saved.marks.single().run { listOf(bpm, confidence, relaxation) }); assertEquals(120_000, saved.durationMs); assertTrue(widget.view.tasks.single { it.id == task.id }.done)
+        page.change(page.mark.copy(confidence = 1)); assertNull(graph.practiceModels.practice(task).mark.confidence, "the page left open does not bring the draft back")
+    }
+    @Test fun `what is saved in the app leaves the widget, which logs only the sections studied`() {
+        val task = graph.todayModels.list.first { !it.done && it.plan.size > 1 }; val widget = graph.widget; widget.act(WidgetTap.practice, task.id); val count = widget.view.practice!!.count; assertTrue(count > 1)
+        widget.act(WidgetTap.save, 0); assertEquals(graph.texts("rating.pickStudied"), widget.view.practice!!.problem)
+        widget.act(WidgetTap.section, 1); widget.act(WidgetTap.confidence, 3); widget.act(WidgetTap.relaxation, 3); assertEquals(1, widget.view.practice!!.at); assertEquals(1, widget.view.practice!!.studied); assertNull(widget.view.practice!!.problem)
+        val form = graph.practiceModels.logTask(task.id)!!; assertFalse(widget.view.practice!!.running, "the log stops the clock"); assertEquals(count, form.marks.size)
+        widget.act(WidgetTap.save, 0); assertTrue(form.draft.gone); assertEquals(1, graph.sessions.ofTask(task.id).last().marks.size); assertFalse(graph.tasks[task.id]!!.done)
+        widget.act(WidgetTap.practice, task.id); assertNull(widget.view.practice!!.confidence); assertEquals(0, widget.view.practice!!.at)
+        val log = graph.practiceModels.logTask(task.id)!!; log.rate(log.marks.map { it.copy(confidence = 4, relaxation = 4, methods = null) }); assertEquals(emptyList(), log.errors); log.save({}, {}); assertNull(widget.view.practice); assertTrue(widget.view.tasks.single { it.id == task.id }.done)
+    }
+    @Test fun `the widget takes up its practice when the app was ended meanwhile`() {
+        val file = java.io.File.createTempFile("storage", null); val journal = java.io.File.createTempFile("journal", null).apply { delete() }; var now = System.currentTimeMillis()
+        fun app() = Bench(journal.path, storage = file.path).apply { clock = { now } }
+        val first = app().apply { graph.backup.import(fixture()) }; val task = first.graph.todayModels.list.first { !it.done && it.plan.size > 1 }
+        first.graph.widget.act(WidgetTap.practice, task.id); first.graph.widget.act(WidgetTap.section, 1); now += 300_000
+        val second = app().graph; second.widget.restore(); val practice = second.widget.view.practice!!; assertTrue(practice.running); assertEquals(300_000, now - practice.clock); assertEquals(1, practice.at)
+        second.widget.act(WidgetTap.leave, 0); assertNull(second.widget.view.practice); val third = app().graph; third.widget.restore(); assertNull(third.widget.view.practice)
+        assertEquals(300_000, third.practiceModels.practice(third.tasks[task.id]!!).time().practiced, "the session is kept for later"); file.delete(); journal.delete()
+    }
+    @Test fun `the metronome is in one hand at a time, and its notification follows it`() {
+        val desk = graph.desk; val (one, two) = graph.todayModels.list.filter { !it.done }.take(2).map { graph.practiceModels.practice(it).apply { seed() } }; assertNull(desk.notice)
+        desk.show(one.player); assertEquals(one.bpm, desk.notice!!.bpm); assertTrue(one.running); assertEquals(one.name ?: one.task.title, desk.notice!!.section)
+        desk.step(1); assertEquals(desk.notice!!.bpm, one.bpm); assertEquals(one.bpm, desk.metronome.settings.bpm)
+        desk.hide(one.player); assertFalse(one.running); assertNotNull(desk.notice, "also while the app is hidden")
+        desk.take(two.player); assertEquals(two.bpm, desk.notice!!.bpm); desk.show(one.player); assertEquals(one.bpm, desk.notice!!.bpm); desk.close(one.player); assertNull(desk.notice)
+        graph.settingsModels.change { it.copy(metronomeControls = false) }; desk.show(two.player); desk.hide(two.player); assertNull(desk.notice, "silent and without controls there is nothing to show")
     }
 }

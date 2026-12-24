@@ -6,6 +6,7 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.MetronomePreset
 import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.state.Feedback
+import com.virtuoso.practicejournal.core.state.MetronomeDesk
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.metronome.domain.exportPresets
@@ -14,7 +15,7 @@ import java.util.UUID
 
 /** The settings and the saved setups of the free metronome, and the pitches saved for the tuner. */
 @Stable
-class MetronomeModels(private val profiles: ProfileRepository, private val feedback: Feedback, private val t: Texts) {
+class MetronomeModels(val desk: MetronomeDesk, private val profiles: ProfileRepository, private val feedback: Feedback, private val t: Texts) {
     val countIn by live { profiles.profile?.metronomeCountIn ?: 1 }
     val presets by live { profiles.profile?.metronomePresets.orEmpty() }
     private fun store(next: List<MetronomePreset>) = profiles.update { it.copy(metronomePresets = next) }

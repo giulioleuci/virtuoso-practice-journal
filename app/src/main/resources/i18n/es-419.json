@@ -98,5 +98,6 @@
   "methods.hintAppliedRoutine": "Agregados a esta actividad y a la rutina desde mañana.",
   "methods.add": "Agregar método",
   "practice.howRelaxed": "¿Qué tan relajado estabas?",
-  "features.performances": "Presentaciones: conciertos, exámenes y audiciones"
+  "features.performances": "Presentaciones: conciertos, exámenes y audiciones",
+  "widget.add": "Agregar el widget a la pantalla de inicio"
 }

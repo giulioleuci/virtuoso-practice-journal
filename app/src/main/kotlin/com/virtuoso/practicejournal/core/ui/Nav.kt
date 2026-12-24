@@ -67,6 +67,8 @@ class Nav(val visits: MutableList<NavKey>) {
         val key = (visits.last() as Visit).key + 1
         if (replace) visits[visits.lastIndex] = Visit(to, key) else visits += Visit(to, key)
     }
+    /** To Today from outside the app: always a new visit, in place of the one already there. */
+    fun open(to: Screen.Today) { val visit = Visit(to, (visits.last() as Visit).key + 1); if (screen is Screen.Today) visits[visits.lastIndex] = visit else visits += visit }
     /** To a screen above this one: back when it is where the visit came from. */
     fun up(to: Screen) { if ((visits.getOrNull(visits.size - 2) as Visit?)?.screen?.place == to.place) back() else go(to) }
     /** Forgets the visits to what has been switched off. */

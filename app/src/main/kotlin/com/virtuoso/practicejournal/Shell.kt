@@ -136,6 +136,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     LaunchedEffect(shell.hiddenFeatures) { nav.forget(shell.hiddenFeatures) }
     LaunchedEffect(nav.visits.last()) { nav.barHidden = false }
     LaunchedEffect(Unit) { while (true) { delay(60_000); shell.follow() } }
+    LaunchedEffect(shell.asked) { shell.asked?.let { nav.open(it); shell.asked = null } }
     LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }
     Notices(shell.notices)
 

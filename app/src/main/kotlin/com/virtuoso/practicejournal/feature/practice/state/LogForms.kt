@@ -134,6 +134,10 @@ class TaskLogForm(
         return Logged(log.logSession(task.target, input(task.date, marks)), task.title, summary)
     }
     override fun forget() { super.forget(); drafts.dropOldMarks(task.id) }
+    /** Saves with no page open to say how it went: from the widget. */
+    fun saveQuietly(): Boolean = errors.isEmpty() && feedback.attempt { write() }.also { if (it) {
+        forget(); try { task.studyRoutineId?.let { routines.adaptRoutine(it, task.date) } } catch (e: Exception) { Log.w("Virtuoso", e) }
+    } }
     /** Adaptive routines plan again after a log; that has an outcome of its own, so a planning that fails never touches the saved session. */
     override fun afterwards(onPlan: () -> Unit) {
         val again = try { routines.adaptRoutine(task.studyRoutineId ?: return, task.date) } catch (e: Exception) {

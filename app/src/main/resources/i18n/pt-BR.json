@@ -1463,5 +1463,19 @@
   "features.title": "Partes do app",
   "features.hint": "Desative o que não usa: sai das telas, e os dados ficam.",
   "features.performances": "Apresentações: concertos, exames e audições",
-  "features.lessons": "Aulas: horário, lição de casa e perguntas para o professor"
+  "features.lessons": "Aulas: horário, lição de casa e perguntas para o professor",
+  "profile.metronomeControls": "Controles do metrônomo nas notificações",
+  "reminder.later": "Em uma hora",
+  "widget.add": "Adicionar o widget à tela inicial",
+  "widget.addHint": "Veja as tarefas de hoje, estude e registre a sessão sem abrir o app.",
+  "widget.toDo": "Hoje · {{count}} pendente",
+  "widget.toDo_plural": "Hoje · {{count}} pendentes",
+  "widget.practice": "Estudar",
+  "widget.open": "Abrir",
+  "widget.openApp": "Abrir o app",
+  "widget.tasks": "Tarefas",
+  "widget.previousTasks": "Tarefas anteriores",
+  "widget.nextTasks": "Mais tarefas",
+  "widget.pause": "Pausar",
+  "widget.resume": "Retomar"
 }

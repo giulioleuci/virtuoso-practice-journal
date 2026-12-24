@@ -7,6 +7,7 @@ import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
+import com.virtuoso.practicejournal.core.state.MetronomeDesk
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
@@ -35,6 +36,7 @@ import com.virtuoso.practicejournal.feature.settings.state.SettingsModels
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import com.virtuoso.practicejournal.feature.subjects.state.SubjectModels
 import com.virtuoso.practicejournal.feature.today.state.TodayModels
+import com.virtuoso.practicejournal.feature.widget.state.WidgetModel
 import kotlin.random.Random
 
 /**
@@ -47,6 +49,7 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val texts = Texts(profiles)
     val calendar = Calendar(clock)
     val feedback = Feedback(texts)
+    val desk = MetronomeDesk(profiles)
 
     val subjects = SubjectRepository(db, journal.subjects, journal.techniques, profiles, clock)
     val sessions = SessionRepository(journal.sessions, journal.recordings, clips, clock)
@@ -74,9 +77,10 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, profiles, calendar, feedback, texts)
     val planningModels = PlanningModels(tasks, routines, sharing, tempo, library, subjects, sessions, lessons, profiles, calendar, feedback, texts)
 
-    val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, clock, calendar, feedback, texts)
-    val metronomeModels = MetronomeModels(profiles, feedback, texts)
+    val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, desk, clock, calendar, feedback, texts)
+    val metronomeModels = MetronomeModels(desk, profiles, feedback, texts)
     val todayModels = TodayModels(tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, texts)
+    val widget = WidgetModel(practiceModels, todayModels, drafts, tasks, desk, texts)
     val progressModels = ProgressModels(progress, sessions, tasks, library, subjects, lessons, profiles, calendar, feedback, texts)
     val settingsModels = SettingsModels(profiles, subjects, sessions, backup, drafts, liveLesson, calendar, feedback, texts)
     val shell = ShellModel(profiles, routines, reminders, calendar, feedback, texts)

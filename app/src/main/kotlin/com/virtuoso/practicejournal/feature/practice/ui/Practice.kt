@@ -21,7 +21,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -156,16 +155,15 @@ val LocalPractice = staticCompositionLocalOf<PracticeModels> { error("No practic
 /** Practicing a task over the whole screen: the metronome of each section, its repetitions and its outcome, all kept in the draft until the session is logged. */
 @Composable
 fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShowAnswers: (() -> Unit)?) {
-    val models = LocalPractice.current; val context = LocalContext.current; val metronome = rememberMetronome(); val model = remember { models.practice(opened, metronome) }
+    val models = LocalPractice.current; val context = LocalContext.current; val model = remember { models.practice(opened) }; val metronome = rememberMetronome(model.player)
     val task = model.task; val item = model.item; val draft = model.draft; val sections = model.sections; val marks = model.marks; val at = model.at; val mark = model.mark; val name = model.name; val setup = model.setup; val bpm = model.bpm
     var about by remember { mutableStateOf(false) }; var asking by remember { mutableStateOf(false) }; var runs by remember { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }
-    val sound = model.sound; SideEffect { metronome.settings = sound }
     val recorder = rememberRecorder(draft::addClip)
     KeepAwake(true)
 
     LaunchedEffect(Unit) { model.run() }
+    LaunchedEffect(draft.gone) { if (draft.gone) onClose() } // logged from the widget meanwhile
     val nextName = model.nextName; val blockEnd = t("practice.blockEndTitle"); val blockNext = t("practice.blockEndBody", "section" to nextName)
-    LifecycleStartEffect(model.blocks.paused) { model.count(true); onStopOrDispose { model.count(false) } }
     LifecycleStartEffect(nextName) {
         context.noticeBlockEnd(null); val ticking = lifecycle.coroutineScope.launch { while (true) { model.blocks.tick(); delay(250) } }
         onStopOrDispose { ticking.cancel(); model.blocks.endAt?.let { context.noticeBlockEnd(it, blockEnd, blockNext) } }
@@ -233,7 +231,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                                 model.last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastSafety", "stars" to it), true) }
                             }
                         }
-                        model.offer?.let { TempoOffer(it, model.offerFrom) { model.accept(it) } }
+                        model.offer?.let { TempoOffer(it, model.offerWords.orEmpty()) { model.accept(it) } }
                     }
                 }
             }
@@ -273,7 +271,7 @@ private fun RowScope.FinishButton(recording: Boolean, onFinish: () -> Unit) = Bt
 private fun ClockChip(model: PracticeModel) {
     val blocks = model.blocks; var now by remember { mutableStateOf(model.time()) }; LaunchedEffect(Unit) { while (true) { now = model.time(); delay(250) } }
     val left = now.left; val time = if (left == null) formatClock(now.practiced) else if (now.isBreak) "${t("practice.break")} ${formatClock(left)}" else "−${formatClock(left)}"
-    Btn(blocks::togglePause, look = Look.ghost, size = Size.icon, label = t(if (blocks.paused) "practice.resumeClock" else "practice.pauseClock", "time" to time)) {
+    Btn(model::toggleClock, look = Look.ghost, size = Size.icon, label = t(if (blocks.paused) "practice.resumeClock" else "practice.pauseClock", "time" to time)) {
         Row(Modifier.padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(if (blocks.paused) Icons.Play else Icons.Pause); Txt(time, T.sm.num.muted) }
     }
 }
@@ -332,8 +330,7 @@ private fun TempoBadge(icon: Char, text: String, full: String, good: Boolean = f
     Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
 ) { val ink = if (good) C.success else C.foreground; Ic(icon, 14.dp, ink, good); Txt(text, T.xs.medium.copy(color = ink)) }
 @Composable
-private fun TempoOffer(offer: TempoSuggestion, click: ClickLevel?, onApply: () -> Unit) {
-    val level = offer.click?.let { t("click.${it.key}") }; val words = if (level != null) t(if (click == null || click == ClickLevel.all) "practice.suggestRelease" else "practice.suggestClick", "level" to level) else t("practice.suggestBpm", "note" to offer.tempo.noteVal.glyph, "bpm" to offer.tempo.bpm)
+private fun TempoOffer(offer: TempoSuggestion, words: String, onApply: () -> Unit) {
     Row(Modifier.fillMaxWidth().soft().clip(R4.lg).background(C.foreground).press(words, onClick = onApply).heightIn(min = 44.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Ic(if (offer.increase) Icons.ArrowUp else Icons.ArrowDown, color = C.background); Txt(words, T.base.semibold.copy(color = C.background), Modifier.weight(1f))
         Txt(t("practice.applySuggestion"), T.xs.semibold, Modifier.background(C.background, R4.md).padding(10.dp, 4.dp))

@@ -14,14 +14,18 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.virtuoso.practicejournal.R
 import com.virtuoso.practicejournal.feature.reminders.data.ALERTS
+import com.virtuoso.practicejournal.feature.reminders.data.LATER
 import com.virtuoso.practicejournal.feature.reminders.data.MAX_ALERTS
 import com.virtuoso.practicejournal.feature.reminders.data.REMINDER
 import com.virtuoso.practicejournal.feature.reminders.domain.Notice
+import com.virtuoso.practicejournal.feature.widget.awaitNewDay
 import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.opening
 import java.time.ZoneId
 
 private const val CHANNEL = "practice"
 private const val BLOCK_END = 3000
+private const val POSTPONE = "postpone"
 
 private fun Context.pending(id: Int, flags: Int, title: String = "", body: String = ""): PendingIntent? =
     PendingIntent.getBroadcast(this, id, Intent(this, NoticeReceiver::class.java).putExtra("id", id).putExtra("title", title).putExtra("body", body), flags or PendingIntent.FLAG_IMMUTABLE)
@@ -47,12 +51,25 @@ class NoticeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Not exported, so only the system and this app reach it: any other action just plans again.
         val graph = context.graph; val id = intent.getIntExtra("id", 0); val profile = graph.profiles.profile
-        if (id != 0 && context.mayNotify) {
-            val manager = context.getSystemService(NotificationManager::class.java); manager.createNotificationChannel(NotificationChannel(CHANNEL, "Practice", NotificationManager.IMPORTANCE_DEFAULT))
-            val (title, body) = if (id == REMINDER && profile != null) graph.reminders.reminderText(profile) else intent.getStringExtra("title") to intent.getStringExtra("body")
-            manager.notify(id, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_icon).setContentTitle(title).setContentText(body).setStyle(Notification.BigTextStyle().bigText(body)).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)).build())
+        val manager = context.getSystemService(NotificationManager::class.java); val reminder = id == REMINDER || id == LATER
+        graph.calendar.follow(); context.awaitNewDay()
+        if (intent.action == POSTPONE) { manager.cancel(REMINDER); return context.arm(LATER, graph.clock.now() + 3_600_000, "", "") }
+        // Reminders switched off within the hour are off for the one put off too.
+        if (id != 0 && context.mayNotify && !(id == LATER && profile?.reminderEnabled == false)) {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Practice", NotificationManager.IMPORTANCE_DEFAULT))
+            val (title, body) = if (reminder && profile != null) graph.reminders.reminderText(profile) else intent.getStringExtra("title") to intent.getStringExtra("body")
+            val open = if (reminder) graph.todayModels.list.filter { !it.done } else emptyList()
+            val notice = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_icon).setContentTitle(title).setContentText(body).setAutoCancel(true)
+                .setStyle(Notification.BigTextStyle().bigText((listOf(body) + open.map { "• ${it.title}" }).joinToString("\n"))).setContentIntent(context.opening())
+            if (open.isNotEmpty()) {
+                val later = PendingIntent.getBroadcast(context, 0, Intent(context, NoticeReceiver::class.java).setAction(POSTPONE), PendingIntent.FLAG_IMMUTABLE)
+                notice.addAction(Notification.Action.Builder(null, graph.texts("practice.start"), context.opening(open.first().id)).build()).addAction(Notification.Action.Builder(null, graph.texts("reminder.later"), later).build())
+            }
+            manager.notify(if (reminder) REMINDER else id, notice.build())
         }
         if (id != BLOCK_END) context.arm(graph.reminders.notices())
     }
 }
+
+/** Its buttons do not take a reminder away by themselves. */
+fun Context.dismissReminder() = getSystemService(NotificationManager::class.java).cancel(REMINDER)

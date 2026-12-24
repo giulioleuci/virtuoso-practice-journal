@@ -27,6 +27,7 @@ import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.domain.diaryTaskGroups
+import com.virtuoso.practicejournal.feature.today.domain.sortDiaryTasks
 import kotlinx.serialization.Serializable
 
 /** The day at hand, for whatever shows it. */
@@ -37,6 +38,8 @@ class TodayModels(
 ) {
     /** `view` outlives the visit's absence from the screen: whoever draws the day keeps it. */
     fun day(view: MutableState<DayView>) = DayModel(view, tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, t)
+    /** Today's tasks in the order of the page, the ones done last. */
+    val list by live { sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale) }
     fun missed() = MissedModel(tasks, subjects, profiles, calendar, feedback, t)
     /** The days with tasks in the week that starts on `first`. */
     fun busyDays(first: String) = live { tasks.between(first, shiftDay(first, 7)).map { it.date }.toSet() }
