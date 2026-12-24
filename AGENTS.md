@@ -149,6 +149,10 @@ Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake al
 
 Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `python3 docs/readme-screenshots/shots.py` (needs Pillow and `adb` on the PATH). It erases the debug app's data, imports the journal, walks the app and writes every image, once per language; languages and names of its steps as arguments (`it today`) take only those. In the script, `t(…)` is a text of the app by key or of the journal by its English. To add a language: its code in `LANGUAGES`, its `<language>.json`, and the paths in its README. To add a scenario: import the journal, edit it in the app, export a backup, save it over `fixture.json` and keep the tests green.
 
+## Landing page
+
+`landing-page/` is a self-contained folder: a push to `main` that touches it publishes it at https://giulioleuci.github.io/virtuoso-practice-journal/ (`.github/workflows/pages.yml`). It says that the APK on GitHub is a debug version and that the final one needs a new installation: change that text when the definitive key is in use.
+
 ## Releases and APK updates
 
 - **Version:** `versionName` in `gradle.properties` is the single source (SemVer). `versionCode` is the commit count (`BUILD_NUMBER` overrides it), in local builds too: a build from fewer commits cannot be installed over a newer one.

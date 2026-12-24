@@ -6,6 +6,10 @@
   <title>Virtuoso, the practice journal for musicians</title>
   <meta name="description" content="Virtuoso plans your practice, keeps the metronome running and records tempo and confidence section by section. Free, open source, for Android.">
   <meta name="theme-color" content="#2c4f3c">
+  <link rel="canonical" href="https://giulioleuci.github.io/virtuoso-practice-journal/">
+  <meta property="og:title" content="Virtuoso, the practice journal for musicians">
+  <meta property="og:description" content="Plans your practice, keeps the metronome running and records tempo and confidence section by section. Free, for Android.">
+  <meta property="og:image" content="https://giulioleuci.github.io/virtuoso-practice-journal/share.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/CormorantGaramond-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -51,8 +55,10 @@
     header a:not(.brand):hover { color: var(--paper); text-decoration: underline; }
     header svg { width: 22px; height: 22px; fill: currentColor; }
     .languages { display: flex; gap: 16px; }
+    .languages a { gap: 8px; }
+    header .flag { width: 24px; height: 16px; border-radius: 2px; }
     :root:lang(en) .languages [lang=en], :root:lang(it) .languages [lang=it] { color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
-    .intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px clamp(32px, 4vw, 64px); align-items: end; padding: clamp(24px, 3vw, 44px) var(--gutter) 16px; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px clamp(32px, 4vw, 64px); align-items: start; padding: clamp(24px, 3vw, 44px) var(--gutter) 16px; }
     h1 { font-size: clamp(2.75rem, 6.1vw, 5.75rem); line-height: .98; letter-spacing: -.025em; }
     .intro p:first-child { font-size: 1.1875rem; line-height: 1.5; max-width: 36em; margin-bottom: 24px; }
 
@@ -68,11 +74,20 @@
     .note { margin-top: 12px; font-size: .9375rem; color: var(--on-green); }
 
     /* The screens hang on the arc of a metronome: scrolling swings them, and the pendulum with them. */
-    .wheel { --w: clamp(212px, min(24vw, 40vh), 320px); --swing: 23deg; --drop: calc((100vw + var(--w)) * .1); timeline-scope: --wheel; --i: 4; }
-    .track { position: relative; display: flex; gap: clamp(20px, 3vw, 48px); overflow: auto hidden; padding: 36px calc(50% - var(--w) / 2) 260px; margin-bottom: -96px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; scroll-timeline: --wheel inline; }
+    .wheel { position: relative; --w: clamp(212px, min(24vw, 40vh), 320px); --swing: 23deg; --drop: calc((100vw + var(--w)) * .1); --gap: clamp(20px, 3vw, 48px); timeline-scope: --wheel; --i: 4; }
+    .track { position: relative; display: flex; gap: var(--gap); overflow: auto hidden; padding: 36px calc(50% - var(--w) / 2) 260px; margin-bottom: -96px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; scroll-timeline: --wheel inline; }
     .track:focus-visible { outline-offset: -6px; }
-    .track li { flex: 0 0 var(--w); min-width: 0; scroll-snap-align: center; cursor: pointer; }
+    .track li { flex: 0 0 var(--w); min-width: 0; scroll-snap-align: center; cursor: grab; }
     figure { position: relative; }
+    .track.held { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+    .hint { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 12px var(--gutter) 0; font-weight: 600; }
+    .hint::before, .hint::after { content: ""; width: 28px; height: 10px; background: var(--gold); clip-path: polygon(0 50%, 30% 0, 30% 40%, 100% 40%, 100% 60%, 30% 60%, 30% 100%); }
+    .hint::after { rotate: 180deg; }
+    .turn { position: absolute; z-index: 1; left: 50%; top: calc(76px + var(--w) * 10 / 9); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--gold); color: var(--ink); cursor: pointer; box-shadow: 0 6px 16px -4px rgb(12 26 18 / .7); transition: background .2s;
+      transform: translate(-50%, -50%) translateX(calc(var(--side) * (var(--w) / 2 + var(--gap) / 2))); }
+    .turn:hover { background: var(--paper); }
+    .turn:focus-visible { outline-color: var(--paper); border-radius: 50%; }
+    .turn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     .phone { border: 9px solid #211811; border-radius: 34px; overflow: hidden; background: var(--paper); box-shadow: 0 24px 40px -16px rgb(12 26 18 / .6); }
     .phone img { width: 100%; aspect-ratio: 9 / 20; }
     figcaption { position: absolute; top: calc(100% + 26px); left: 50%; width: calc(var(--w) + 44px); translate: -50%; text-align: center; font-size: 1rem; line-height: 1.45; color: var(--on-green); }
@@ -151,6 +166,12 @@
       .needle { top: 40px; }
     }
     @media (max-width: 480px) {
+      header { flex-wrap: wrap; }
+      .source { display: none !important; }
+      .brand { gap: 8px; font-size: 1.5rem; }
+      .languages { gap: 12px; }
+      .languages a { gap: 6px; font-size: .9375rem; }
+      header .flag { width: 21px; height: 14px; }
       .stores li { flex: 1 1 40%; }
       .stores li:first-child .store { flex: 1; }
       .store { padding-inline: 14px; }
@@ -164,10 +185,11 @@
   <div class="cover">
     <header>
       <a class="brand" href="./"><img src="icon.svg" width="40" height="40" alt="">Virtuoso</a>
-      <a class="jump" href="#how"><span lang="en">How it helps</span><span lang="it">Come aiuta</span></a>
-      <a class="jump" href="#more"><span lang="en">Everything in it</span><span lang="it">Cosa contiene</span></a>
-      <a href="https://github.com/giulioleuci/virtuoso-practice-journal"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span class="hidden"><span lang="en">Source code on GitHub</span><span lang="it">Codice sorgente su GitHub</span></span></a>
-      <nav class="languages"><a href="?lang=en" lang="en" hreflang="en">English</a><a href="?lang=it" lang="it" hreflang="it">Italiano</a></nav>
+      <a class="jump" href="#play"><span lang="en">At the instrument</span><span lang="it">Allo strumento</span></a>
+      <a class="jump" href="#between"><span lang="en">Between lessons</span><span lang="it">Tra le lezioni</span></a>
+      <a class="jump" href="#get"><span lang="en">Download</span><span lang="it">Scarica</span></a>
+      <a class="source" href="https://github.com/giulioleuci/virtuoso-practice-journal"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span class="hidden"><span lang="en">Source code on GitHub</span><span lang="it">Codice sorgente su GitHub</span></span></a>
+      <nav class="languages"><a href="?lang=en" lang="en" hreflang="en"><svg class="flag" viewBox="0 0 39 26" aria-hidden="true"><path fill="#fff" d="M0 0h39v26H0z"/><path stroke="#b22234" stroke-width="2" d="M0 1h39M0 5h39M0 9h39M0 13h39M0 17h39M0 21h39M0 25h39"/><path fill="#3c3b6e" d="M0 0h17v14H0z"/><path stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 3.4" d="M1.8 2.4H16M3.5 5.4H15M1.8 8.4H16M3.5 11.4H15"/></svg>English</a><a href="?lang=it" lang="it" hreflang="it"><svg class="flag" viewBox="0 0 39 26" aria-hidden="true"><path fill="#fff" d="M0 0h39v26H0z"/><path fill="#009246" d="M0 0h13v26H0z"/><path fill="#ce2b37" d="M26 0h13v26H26z"/></svg>Italiano</a></nav>
     </header>
 
     <main class="intro">
@@ -175,16 +197,18 @@
       <div>
         <p><span lang="en">Virtuoso plans your day at the instrument, keeps the metronome running and records tempo and confidence, section by section. It is free, open source and works offline.</span><span lang="it">Virtuoso organizza la giornata allo strumento, tiene il metronomo e segna tempo e sicurezza, sezione per sezione. È gratuito, open source e funziona offline.</span></p>
         <ul class="stores">
-          <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">from GitHub, latest version</span><span lang="it">da GitHub, ultima versione</span></span></a></li>
+          <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">Debug version, from GitHub</span><span lang="it">Versione di debug, da GitHub</span></span></a></li>
           <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#googleplay"/></svg><span><b>Google Play</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
           <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fdroid"/></svg><span><b>F-Droid</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
         </ul>
-        <p class="note"><span lang="en">Android 8 or later. The first time, Android asks for permission to install from the browser.</span><span lang="it">Da Android 8 in poi. La prima volta Android chiede il permesso di installare dal browser.</span></p>
+        <p class="note"><span lang="en">For now GitHub has a debug version. The final one is coming and will be a new installation: you export a backup here and import it there. Audio recordings are not part of the backup.</span><span lang="it">Per ora su GitHub c’è una versione di debug. Quella definitiva è in arrivo e sarà una nuova installazione: esporti il backup da questa e lo importi nell’altra. Le registrazioni audio non fanno parte del backup.</span></p>
+        <p class="note"><span lang="en">For Android 8 or later. Android asks you to allow installing from the browser.</span><span lang="it">Da Android 8 in poi. Android chiede di consentire l’installazione dal browser.</span></p>
       </div>
     </main>
 
     <section class="wheel" aria-labelledby="screens">
       <h2 class="hidden" id="screens"><span lang="en">Screens of the app</span><span lang="it">Schermate dell’app</span></h2>
+      <p class="hint"><span lang="en">Swipe, drag or use the arrows</span><span lang="it">Scorri, trascina o usa le frecce</span></p>
       <ul class="track" tabindex="0" aria-labelledby="screens">
         <li>
           <figure>
@@ -268,6 +292,8 @@
           </figure>
         </li>
       </ul>
+      <button type="button" class="turn" style="--side:-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg><span class="hidden"><span lang="en">Previous screen</span><span lang="it">Schermata precedente</span></span></button>
+      <button type="button" class="turn" style="--side:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg><span class="hidden"><span lang="en">Next screen</span><span lang="it">Schermata successiva</span></span></button>
       <div class="dial">
         <svg class="arc" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-78.8-61.6A100 100 0 0 1 78.8-61.6"/></svg>
         <svg class="needle" viewBox="0 0 44 414" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect x="19" width="6" height="414" rx="3" fill="#f7f3ec"/><path d="M4 44h36l-6 34H10z" fill="#dcae5c"/></svg>
@@ -285,36 +311,16 @@
   </div>
 
   <div class="paper">
-    <section id="how">
-      <h2><span lang="en">From the lesson to the stage</span><span lang="it">Dalla lezione al palco</span></h2>
+    <section id="play">
+      <h2><span lang="en">At the instrument</span><span lang="it">Allo strumento</span></h2>
       <article class="scene">
         <div>
-          <h3><span lang="en">Homework that reaches your week</span><span lang="it">I compiti arrivano nella tua settimana</span></h3>
-          <p><span lang="en">Write down assignments while the lesson is going on. They wait in a list until you turn each one into a task for the days you choose, so nothing your teacher asked for gets lost.</span><span lang="it">Scrivi i compiti mentre la lezione è in corso. Restano in un elenco finché non trasformi ognuno in un’attività per i giorni che vuoi, così nulla di quello che ha chiesto il maestro va perso.</span></p>
+          <h3><span lang="en">Practice mode, one screen</span><span lang="it">Modalità pratica, una schermata</span></h3>
+          <p><span lang="en">You start the clock and play. Everything you may need is within reach of one hand.</span><span lang="it">Avvii il cronometro e suoni. Tutto quello che può servirti è a portata di una mano.</span></p><dl class="details"><div><dt><span lang="en">Tempo</span><span lang="it">Tempo</span></dt><dd><span lang="en">Metronome with target and last tempo beside it. Tap the last one for the three latest sessions.</span><span lang="it">Il metronomo, con obiettivo e ultimo tempo accanto. Tocca l’ultimo per rivedere le tre sessioni più recenti.</span></dd></div><div><dt><span lang="en">Repetitions</span><span lang="it">Ripetizioni</span></dt><dd><span lang="en">Counted passage by passage, each at its own speed.</span><span lang="it">Contate passaggio per passaggio, ognuno alla sua velocità.</span></dd></div><div><dt><span lang="en">Methods</span><span lang="it">Metodi</span></dt><dd><span lang="en">Hands apart or dotted rhythms: a result reached with them is marked as such.</span><span lang="it">Mani separate o ritmi puntati: un risultato ottenuto così resta segnato come tale.</span></dd></div><div><dt><span lang="en">Outcome</span><span lang="it">Esito</span></dt><dd><span lang="en">Stars for how it went, hearts for how relaxed you were.</span><span lang="it">Stelle per com’è andata, cuori per quanto eri rilassato.</span></dd></div><div><dt><span lang="en">Notes</span><span lang="it">Appunti</span></dt><dd><span lang="en">Record a passage or write a question without leaving the page.</span><span lang="it">Registri un passaggio o scrivi una domanda senza uscire dalla pagina.</span></dd></div></dl>
         </div>
-        <div class="crop" style="--from:62;--tall:486">
-            <img lang="en" src="shots/en/homework.webp" width="864" height="1920" loading="lazy" alt="List of homework assignments to schedule, each with a button to make a task">
-            <img lang="it" src="shots/it/homework.webp" width="864" height="1920" loading="lazy" alt="Elenco dei compiti da pianificare, ognuno con il pulsante per creare un esercizio">
-        </div>
-      </article>
-      <article class="scene">
-        <div>
-          <h3><span lang="en">Questions for your teacher</span><span lang="it">Le domande per il maestro</span></h3>
-          <p><span lang="en">A doubt that comes up at the instrument is written on the piece, or on the exact section, before you forget it. At the lesson you find it there, record the answer, and read it again whenever you practice that piece.</span><span lang="it">Un dubbio nato allo strumento si scrive sul brano, o sulla sezione precisa, prima di dimenticarlo. A lezione lo ritrovi lì, registri la risposta e la rileggi ogni volta che studi quel brano.</span></p>
-        </div>
-        <div class="crop" style="--from:150;--tall:505">
-            <img lang="en" src="shots/en/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="A new question about a Ballade, above one still waiting for an answer">
-            <img lang="it" src="shots/it/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="Una nuova domanda su una Ballata, sopra una che aspetta ancora risposta">
-        </div>
-      </article>
-      <article class="scene">
-        <div>
-          <h3><span lang="en">Build a routine once</span><span lang="it">Costruisci la routine una volta sola</span></h3>
-          <p><span lang="en">Put your material into groups: fragments to consolidate, repertoire to keep up, exercise books. Choose the days and how much to draw from each group. Virtuoso fills the days, giving more room to what you feel least sure of. With a tempo rule it also suggests when to speed up, and nothing changes until you accept.</span><span lang="it">Dividi il materiale in gruppi: frammenti da consolidare, repertorio da mantenere, raccolte di esercizi. Scegli i giorni e quanto estrarre da ogni gruppo. Virtuoso riempie le giornate, dando più spazio a quello di cui sei meno sicuro. Con una regola di tempo propone anche quando accelerare, e nulla cambia finché non accetti.</span></p>
-        </div>
-        <div class="crop" style="--from:300;--tall:438">
-            <img lang="en" src="shots/en/routine.webp" width="864" height="1920" loading="lazy" alt="Routine editor with groups, materials, days and advanced options">
-            <img lang="it" src="shots/it/routine.webp" width="864" height="1920" loading="lazy" alt="Editor di una routine con gruppi, materiali, giorni e opzioni avanzate">
+        <div class="crop" style="--from:108;--tall:604">
+            <img lang="en" src="shots/en/practice.webp" width="864" height="1920" loading="lazy" alt="Practice mode: metronome at 70, target and last tempo, repetitions of two passages">
+            <img lang="it" src="shots/it/practice.webp" width="864" height="1920" loading="lazy" alt="Modalità pratica: metronomo a 70, tempo obiettivo e ultimo tempo, ripetizioni di due passaggi">
         </div>
       </article>
       <article class="scene">
@@ -325,16 +331,6 @@
         <div class="crop" style="--from:282;--tall:533">
             <img lang="en" src="shots/en/sections.webp" width="864" height="1920" loading="lazy" alt="Four sections of a Ballade with target tempos of 76, 76, 84 and 132">
             <img lang="it" src="shots/it/sections.webp" width="864" height="1920" loading="lazy" alt="Quattro sezioni di una Ballata con tempi obiettivo di 76, 76, 84 e 132">
-        </div>
-      </article>
-      <article class="scene">
-        <div>
-          <h3><span lang="en">Practice mode, one screen</span><span lang="it">Modalità pratica, una schermata</span></h3>
-          <p><span lang="en">You start the clock and play. Everything you may need is within reach of one hand.</span><span lang="it">Avvii il cronometro e suoni. Tutto quello che può servirti è a portata di una mano.</span></p><dl class="details"><div><dt><span lang="en">Tempo</span><span lang="it">Tempo</span></dt><dd><span lang="en">Metronome with target and last tempo beside it. Tap the last one for the three latest sessions.</span><span lang="it">Il metronomo, con obiettivo e ultimo tempo accanto. Tocca l’ultimo per rivedere le tre sessioni più recenti.</span></dd></div><div><dt><span lang="en">Repetitions</span><span lang="it">Ripetizioni</span></dt><dd><span lang="en">Counted passage by passage, each at its own speed.</span><span lang="it">Contate passaggio per passaggio, ognuno alla sua velocità.</span></dd></div><div><dt><span lang="en">Methods</span><span lang="it">Metodi</span></dt><dd><span lang="en">Hands apart or dotted rhythms: a result reached with them is marked as such.</span><span lang="it">Mani separate o ritmi puntati: un risultato ottenuto così resta segnato come tale.</span></dd></div><div><dt><span lang="en">Outcome</span><span lang="it">Esito</span></dt><dd><span lang="en">Stars for how it went, hearts for how relaxed you were.</span><span lang="it">Stelle per com’è andata, cuori per quanto eri rilassato.</span></dd></div><div><dt><span lang="en">Notes</span><span lang="it">Appunti</span></dt><dd><span lang="en">Record a passage or write a question without leaving the page.</span><span lang="it">Registri un passaggio o scrivi una domanda senza uscire dalla pagina.</span></dd></div></dl>
-        </div>
-        <div class="crop" style="--from:108;--tall:604">
-            <img lang="en" src="shots/en/practice.webp" width="864" height="1920" loading="lazy" alt="Practice mode: metronome at 70, target and last tempo, repetitions of two passages">
-            <img lang="it" src="shots/it/practice.webp" width="864" height="1920" loading="lazy" alt="Modalità pratica: metronomo a 70, tempo obiettivo e ultimo tempo, ripetizioni di due passaggi">
         </div>
       </article>
       <article class="scene">
@@ -358,6 +354,39 @@
         </div>
       </article>
     </section>
+    <section id="between">
+      <h2><span lang="en">Between one lesson and the next</span><span lang="it">Tra una lezione e l’altra</span></h2>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Build a routine once</span><span lang="it">Costruisci la routine una volta sola</span></h3>
+          <p><span lang="en">Put your material into groups: fragments to consolidate, repertoire to keep up, exercise books. Choose the days and how much to draw from each group. Virtuoso fills the days, giving more room to what you feel least sure of. With a tempo rule it also suggests when to speed up, and nothing changes until you accept.</span><span lang="it">Dividi il materiale in gruppi: frammenti da consolidare, repertorio da mantenere, raccolte di esercizi. Scegli i giorni e quanto estrarre da ogni gruppo. Virtuoso riempie le giornate, dando più spazio a quello di cui sei meno sicuro. Con una regola di tempo propone anche quando accelerare, e nulla cambia finché non accetti.</span></p>
+        </div>
+        <div class="crop" style="--from:300;--tall:438">
+            <img lang="en" src="shots/en/routine.webp" width="864" height="1920" loading="lazy" alt="Routine editor with groups, materials, days and advanced options">
+            <img lang="it" src="shots/it/routine.webp" width="864" height="1920" loading="lazy" alt="Editor di una routine con gruppi, materiali, giorni e opzioni avanzate">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Homework that reaches your week</span><span lang="it">I compiti arrivano nella tua settimana</span></h3>
+          <p><span lang="en">Write down assignments while the lesson is going on. They wait in a list until you turn each one into a task for the days you choose, so nothing your teacher asked for gets lost.</span><span lang="it">Scrivi i compiti mentre la lezione è in corso. Restano in un elenco finché non trasformi ognuno in un’attività per i giorni che vuoi, così nulla di quello che ha chiesto il maestro va perso.</span></p>
+        </div>
+        <div class="crop" style="--from:62;--tall:486">
+            <img lang="en" src="shots/en/homework.webp" width="864" height="1920" loading="lazy" alt="List of homework assignments to schedule, each with a button to make a task">
+            <img lang="it" src="shots/it/homework.webp" width="864" height="1920" loading="lazy" alt="Elenco dei compiti da pianificare, ognuno con il pulsante per creare un esercizio">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Questions for your teacher</span><span lang="it">Le domande per il maestro</span></h3>
+          <p><span lang="en">A doubt that comes up at the instrument is written on the piece, or on the exact section, before you forget it. At the lesson you find it there, record the answer, and read it again whenever you practice that piece.</span><span lang="it">Un dubbio nato allo strumento si scrive sul brano, o sulla sezione precisa, prima di dimenticarlo. A lezione lo ritrovi lì, registri la risposta e la rileggi ogni volta che studi quel brano.</span></p>
+        </div>
+        <div class="crop" style="--from:150;--tall:505">
+            <img lang="en" src="shots/en/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="A new question about a Ballade, above one still waiting for an answer">
+            <img lang="it" src="shots/it/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="Una nuova domanda su una Ballata, sopra una che aspetta ancora risposta">
+        </div>
+      </article>
+    </section>
     <section id="more">
       <h2><span lang="en">Also in the journal</span><span lang="it">Nel diario trovi anche</span></h2>
       <dl class="index">
@@ -371,7 +400,7 @@
     </section>
   </div>
 
-  <div class="back">
+  <div class="back" id="get">
     <div>
       <div>
         <h2><span lang="en">Your journal stays on your phone</span><span lang="it">Il tuo diario resta sul tuo telefono</span></h2>
@@ -379,11 +408,12 @@
       </div>
       <div>
         <ul class="stores">
-          <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">from GitHub, latest version</span><span lang="it">da GitHub, ultima versione</span></span></a></li>
+          <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">Debug version, from GitHub</span><span lang="it">Versione di debug, da GitHub</span></span></a></li>
           <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#googleplay"/></svg><span><b>Google Play</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
           <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fdroid"/></svg><span><b>F-Droid</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
         </ul>
-        <p class="note"><span lang="en">Android 8 or later. The first time, Android asks for permission to install from the browser.</span><span lang="it">Da Android 8 in poi. La prima volta Android chiede il permesso di installare dal browser.</span></p>
+        <p class="note"><span lang="en">For now GitHub has a debug version. The final one is coming and will be a new installation: you export a backup here and import it there. Audio recordings are not part of the backup.</span><span lang="it">Per ora su GitHub c’è una versione di debug. Quella definitiva è in arrivo e sarà una nuova installazione: esporti il backup da questa e lo importi nell’altra. Le registrazioni audio non fanno parte del backup.</span></p>
+        <p class="note"><span lang="en">For Android 8 or later. Android asks you to allow installing from the browser.</span><span lang="it">Da Android 8 in poi. Android chiede di consentire l’installazione dal browser.</span></p>
       </div>
       <footer>
         <span>© 2026 Giulio Leuci</span>
@@ -398,20 +428,54 @@
     const wheel = document.querySelector('.wheel'), track = wheel.querySelector('.track');
     const screens = [...track.children], marks = [...wheel.querySelectorAll('.dial button')];
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const show = (i, behavior = calm.matches ? 'instant' : 'smooth') =>
+    let target = null; // the screen a click is still scrolling to
+    const show = (i, behavior = calm.matches ? 'instant' : 'smooth') => {
+      target = i;
       track.scrollTo({ left: screens[i].offsetLeft - (track.clientWidth - screens[i].offsetWidth) / 2, behavior });
-    const follow = () => {
-      const i = Math.round(track.scrollLeft / (track.scrollWidth - track.clientWidth) * (screens.length - 1));
-      wheel.style.setProperty('--i', i);
-      marks.forEach((mark, n) => mark.setAttribute('aria-current', n === i));
     };
-    screens.forEach((screen, i) => screen.addEventListener('click', () => show(i)));
+    const current = () => Math.round(track.scrollLeft / (track.scrollWidth - track.clientWidth) * (screens.length - 1));
+    const follow = () => {
+      wheel.style.setProperty('--i', current());
+      marks.forEach((mark, n) => mark.setAttribute('aria-current', n === current()));
+    };
     marks.forEach((mark, i) => mark.addEventListener('click', () => show(i)));
+    wheel.querySelectorAll('.turn').forEach((button, side) => button.addEventListener('click', () =>
+      show(((target ?? current()) + (side ? 1 : -1) + screens.length) % screens.length)));
     track.addEventListener('scroll', follow, { passive: true });
+    track.addEventListener('scrollend', () => { target = null; });
+
+    // Touch scrolls by itself; a mouse drags the wheel, or clicks a screen to bring it to the middle.
+    let from = null, moved = 0;
+    track.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse' || event.button) return;
+      from = event.clientX; moved = 0;
+    });
+    addEventListener('pointermove', (event) => {
+      if (from === null) return;
+      moved += Math.abs(event.clientX - from);
+      if (moved > 4) track.classList.add('held');
+      track.scrollLeft -= event.clientX - from;
+      from = event.clientX;
+    });
+    addEventListener('pointerup', (event) => {
+      if (from === null) return;
+      from = null;
+      const clicked = screens.findIndex((screen) => screen.contains(event.target)), here = current();
+      if (moved > 4) show(here); else if (clicked >= 0) show(clicked);
+      track.classList.remove('held');
+    });
+    track.addEventListener('dragstart', (event) => event.preventDefault());
+
     // Lazy only spares the other language: a phone must not swing in empty.
     document.querySelectorAll(`img[lang=${document.documentElement.lang}]`).forEach((image) => { image.loading = 'eager'; });
-    show(4, 'instant'); // the middle one, so that the arc is full on both sides
+    // It opens beside the middle one and swings there when first seen: the wheel turns, and the arc ends full on both sides.
+    show(3, 'instant');
     follow();
+    new IntersectionObserver((seen, observer) => {
+      if (!seen[0].isIntersecting) return;
+      observer.disconnect();
+      setTimeout(() => { if (current() === 3 && from === null) show(4); }, 700);
+    }, { threshold: .3 }).observe(track);
   </script>
 </body>
 </html>

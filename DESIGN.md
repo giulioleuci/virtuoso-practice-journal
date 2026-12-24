@@ -308,9 +308,11 @@ Open band between two rules, optional serif quote, muted icon, serif title, 60ch
 
 ## Landing page
 
-`landing-page/index.html` is one self-contained page in the same world, but it persuades where the app operates, so it takes its colours from the icon: a deep sage cover (`#2c4f3c`, paper text), paper pages, an espresso back cover (`#3a2d22`). Gold (`#dcae5c`) is only the pendulum's weight and what it points at. The screens hang on the icon's arc: scrolling the track swings the phones and the pendulum together (scroll-driven CSS; without it, or with reduced motion, a plain snapping row). A store that is not open yet is a grey tile that says so, not a link.
+`landing-page/index.html` is one self-contained page in the same world, but it persuades where the app operates, so it takes its colours from the icon: a deep sage cover (`#2c4f3c`, paper text), paper pages, an espresso back cover (`#3a2d22`). Gold (`#dcae5c`) is only the pendulum's weight and what it points at. The screens hang on the icon's arc: scrolling the track swings the phones and the pendulum together (scroll-driven CSS; without it, or with reduced motion, a plain snapping row). That it turns must be plain at a glance: two gold arrows, a line that says so, and one swing by itself when it is first seen. A store that is not open yet is a grey tile that says so, not a link.
 
 Both languages are in the markup (`<span lang="en">`, `<span lang="it">`); CSS shows the one of `<html lang>`, English unless the address says `?lang=it`. A new text is written in both.
+
+The order sells: what it is and where to get it, the screens, practice at the instrument, the days between lessons, everything else, then privacy beside the download again.
 
 ## Do's and Don'ts
 
