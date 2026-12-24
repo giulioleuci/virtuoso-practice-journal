@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For themed icons, which Android tints: spine, note, arc and pendulum in one colour, with heavier lines. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="1536" android:viewportHeight="1536">
+    <group android:translateX="256" android:translateY="256">
+        <path android:fillColor="#FFFFFF" android:pathData="M-256,-256H176V1280H-256Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:pathData="M260,387A456,456 0,0 1,796 387" />
+        <group android:rotation="-22" android:pivotX="316" android:pivotY="608">
+            <path android:fillColor="#FFFFFF" android:pathData="M268,608a48,34 0,1 1,96 0a48,34 0,1 1,-96 0Z" />
+        </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M344,424H358C412,442 438,490 422,542C410,578 386,600 364,614C384,580 394,544 390,512C386,482 380,470 368,462V600H344Z" />
+        <group android:rotation="30" android:pivotX="528" android:pivotY="756">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:pathData="M528,312V743" />
+            <path android:fillColor="#FFFFFF" android:pathData="M472,414H584L568,498H488Z" />
+        </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M486,756a42,42 0,1 1,84 0a42,42 0,1 1,-84 0Z" />
+    </group>
+</vector>

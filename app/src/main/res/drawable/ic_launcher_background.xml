@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The notebook of assets/icon.svg without its round edge: page, staff, spine, ribbon and tabs run past the 72dp a launcher
+  can show, so every mask cuts plain paper or leather. 1024 units of the drawing are those 72dp.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="1536" android:viewportHeight="1536">
+    <path android:fillColor="#F7F3EC" android:pathData="M0,0H1536V1536H0Z" />
+    <group android:translateX="256" android:translateY="256">
+        <path android:strokeColor="#E2D8C8" android:strokeWidth="4.5" android:pathData="M170,452H930M170,504H930M170,556H930M170,608H930M170,660H930" />
+        <path android:fillColor="#3A2D22" android:pathData="M-256,-256H176V1280H-256Z" />
+        <path android:strokeColor="#E2D8C8" android:strokeWidth="5" android:pathData="M194,-256V1280" />
+        <path android:fillColor="#9D4425" android:pathData="M238,-256H312V188L275,156L238,188Z" />
+        <path android:fillColor="#9D4425" android:pathData="M914,296H1280V448H914A24,24 0,0 1,890 424V320A24,24 0,0 1,914 296Z" />
+        <path android:fillColor="#37624A" android:pathData="M914,474H1280V626H914A24,24 0,0 1,890 602V498A24,24 0,0 1,914 474Z" />
+    </group>
+</vector>

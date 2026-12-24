@@ -38,8 +38,8 @@ android {
     sourceSets { getByName("androidTest") { resources.directories += "src/test/resources" } }
     lint {
         warningsAsErrors = true
-        // The icon is the one of the web app, untouched; parameters are ordered by how often they are given; 36 is the newest version the tests can run.
-        disable += listOf("IconLauncherShape", "MonochromeLauncherIcon", "ObsoleteSdkInt", "ModifierParameter", "OldTargetApi")
+        // Parameters are ordered by how often they are given; 36 is the newest version the tests can run.
+        disable += listOf("ObsoleteSdkInt", "ModifierParameter", "OldTargetApi")
     }
     testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxHeapSize = "1536m" } } }
 }

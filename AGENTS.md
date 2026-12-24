@@ -79,7 +79,7 @@ English, Italian, Spanish and German, in `app/src/main/resources/i18n/*.json`, r
 
 ### Icons and fonts
 
-- The launcher icon is the one of the `main` branch (`assets/icon.png`); do not regenerate it.
+- The app icon is drawn in `assets/icon.svg`. `scripts/build-launcher-icons.py` makes every bitmap from it: legacy launcher icons, the logo in the sidebar, `assets/icon.png` (website) and the store icon (`fastlane/metadata/android/en-US/images/icon.png`, read by F-Droid and uploaded to Google Play). The adaptive, themed, splash and status bar icons are the same shapes as vector drawables (`res/drawable/ic_launcher_*.xml`, `ic_stat_icon.xml`): note, arc and pendulum stay inside the 66dp circle that no launcher mask cuts, page and spine run past it.
 - Glyphs of the icon font are named in `Icons.kt`. To add one, add its code there and run `scripts/build-icons.py`. `scripts/build-fonts.py` does the same for the text fonts.
 
 ## Testing
