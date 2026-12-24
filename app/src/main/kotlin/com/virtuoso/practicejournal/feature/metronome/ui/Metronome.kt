@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -120,7 +121,6 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.dashed
 import com.virtuoso.practicejournal.core.ui.expandable
@@ -128,7 +128,6 @@ import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.line
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -142,11 +141,9 @@ import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.core.ui.undoable
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.metronome.domain.exportPresets
-import com.virtuoso.practicejournal.feature.metronome.domain.parsePresets
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.metronome.state.MetronomeModels
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.abs
@@ -159,11 +156,12 @@ import kotlin.math.sin
 @Composable
 fun KeepAwake(on: Boolean) { val view = LocalView.current; DisposableEffect(view, on) { view.keepScreenOn = on; onDispose { view.keepScreenOn = false } } }
 
-/** A metronome that lives as long as the screen that shows it. */
+val LocalMetronome = staticCompositionLocalOf<MetronomeModels> { error("No metronome models") }
+
+/** A metronome that lives as long as the screen that shows it, which gives it what to play. */
 @Composable
-fun rememberMetronome(settings: ClickSettings): Metronome {
+fun rememberMetronome(): Metronome {
     val metronome = remember { Metronome() }
-    SideEffect { metronome.settings = settings }
     val context = LocalContext.current
     LifecycleStartEffect(Unit) { context.keepPlaying(false); onStopOrDispose { if (metronome.on) context.keepPlaying(true) } }
     DisposableEffect(Unit) { onDispose { metronome.stop(); context.keepPlaying(false) } }
@@ -307,12 +305,10 @@ fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: 
 /** Saved metronome setups: load, rename, duplicate, delete with undo, and share as a file. */
 @Composable
 private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> Unit, onClose: () -> Unit) {
-    val presets = live { profiles.profile?.metronomePresets }.orEmpty(); val context = LocalContext.current
-    val store = { next: List<MetronomePreset> -> graph.profiles.update { it.copy(metronomePresets = next) } }
+    val models = LocalMetronome.current; val presets = models.presets; val context = LocalContext.current
     val suggested = t("metronome.presetName", "beats" to current.beatsPerBar, "meter" to meterLabel(current.meter, i18n, true), "bpm" to current.bpm)
     var name by remember { mutableStateOf(suggested) }; var renaming by remember { mutableStateOf<MetronomePreset?>(null) }
-    val add = { if (name.isNotBlank()) attempt { store(presets + current.copy(id = "${UUID.randomUUID()}", name = name.trim())) } }
-    val pick = rememberPicker(t("presets.importInvalid")) { text -> val read = parsePresets(text); if (attempt { store(presets + read) }) toast(t("presets.imported", "count" to read.size)) }
+    val add = { models.add(current, name) }; val pick = rememberPicker(t("presets.importInvalid"), models::import)
     Sheet(t("metronome.presets"), onClose, footer = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Input(name, { name = it }, t("presets.name"), Modifier.weight(1f), max = 60, onSubmit = add); Btn(t("presets.save"), onClick = add) }
         Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
@@ -325,15 +321,14 @@ private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val draft = renaming?.takeIf { it.id == p.id }
                 if (draft != null) Input(draft.name, { renaming = draft.copy(name = it) }, t("presets.rename"), Modifier.weight(1f), max = 60, autoFocus = true, onBlur = { renaming = null }) {
-                    if (draft.name.isNotBlank()) attempt { store(presets.map { if (it.id == p.id) p.copy(name = draft.name.trim()) else it }) }
-                    renaming = null
+                    models.rename(p, draft.name); renaming = null
                 } else Column(Modifier.weight(1f).press { onLoad(p); onClose() }.heightIn(min = 48.dp), Arrangement.Center) {
                     Txt(p.name, T.sm.medium, lines = 1); Txt("${p.bpm} · ${p.beatsPerBar} · ${meterLabel(p.meter, i18n, true)}", T.xs.num.muted)
                 }
                 MenuButton("${t("common.more")}: ${p.name}") { close ->
                     MenuItem(t("presets.rename")) { renaming = p; close() }
-                    MenuItem(t("presets.duplicate")) { attempt { store(presets.flatMap { if (it.id == p.id) listOf(it, it.copy(id = "${UUID.randomUUID()}", name = "${it.name} 2".take(60))) else listOf(it) }) }; close() }
-                    MenuItem(t("presets.delete")) { undoable(t("presets.deleted"), { store(presets.filter { it.id != p.id }) }) { store(presets) }; close() }
+                    MenuItem(t("presets.duplicate")) { models.duplicate(p); close() }
+                    MenuItem(t("presets.delete")) { models.delete(p); close() }
                 }
             }
         }
@@ -359,7 +354,7 @@ fun MetronomeScreen() = Page(narrow = true) {
     // Like the rest of the free metronome, the aids for the subdivision start off at every visit.
     var flash by remember { mutableStateOf(false) }; var clicks by remember { mutableStateOf(false) }
     val beats = barBeats(config.meter, config.beatsPerBar); val now = config.copy(beatsPerBar = beats)
-    val metronome = rememberMetronome(ClickSettings(bpm, beats, muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, live { profiles.profile?.metronomeCountIn } ?: 1))
+    val metronome = rememberMetronome(); val sound = ClickSettings(bpm, beats, muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, LocalMetronome.current.countIn); SideEffect { metronome.settings = sound }
     val reference = rememberReferenceTone(); val roomy = wide; val height = LocalWindow.current.height; val digits = if (roomy) 128f else minOf(96f, height.value * 0.11f); val tapTempo = rememberTap { bpm = it }
     KeepAwake(metronome.on || reference.playing)
     PageHeader(t("practice.metronome"), true) {

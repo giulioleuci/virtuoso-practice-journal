@@ -14,11 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
-import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.methods
@@ -42,7 +40,6 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -52,20 +49,13 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
-import com.virtuoso.practicejournal.feature.library.ui.layerOptions
 import com.virtuoso.practicejournal.feature.planning.ui.AssistedChoice
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.MethodBoxes
 import com.virtuoso.practicejournal.feature.planning.ui.RepetitionsEditor
 import com.virtuoso.practicejournal.feature.planning.ui.RepsMode
+import com.virtuoso.practicejournal.feature.practice.state.MarkOptions
 import kotlin.math.roundToInt
-
-/** What the subject offers for a session on `item`: its aspects (in view from the start when `aspectsOpen`), techniques and study methods, and whether a tempo makes sense. */
-class MarkOptions(val layers: List<Pair<String, String>>, val techniques: List<Pair<Int, String>>, val methods: List<String>, val aspectsOpen: Boolean, val tempo: Boolean)
-@Composable
-fun markOptions(subject: Subject?, item: LibraryItem?): MarkOptions {
-    return MarkOptions(layerOptions(subject), live(subject?.id) { subject?.let { s -> this.subjects.techniquesOf(s.id) }.orEmpty() }.map { it.id to it.name }, subject?.practiceModifiers.orEmpty(), subject?.type?.aspects.orEmpty().isNotEmpty(), item?.kind?.tempo ?: subject?.type?.tempo ?: true)
-}
 
 /** A row per section, or one for the whole when there are none; a section switched on starts from `seed`. */
 @Composable

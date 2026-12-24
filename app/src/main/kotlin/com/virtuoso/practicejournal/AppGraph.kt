@@ -13,6 +13,7 @@ import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.lessons.state.LessonModels
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.state.LibraryModels
+import com.virtuoso.practicejournal.feature.metronome.state.MetronomeModels
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
@@ -22,6 +23,7 @@ import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
 import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
+import com.virtuoso.practicejournal.feature.practice.state.PracticeModels
 import com.virtuoso.practicejournal.feature.progress.data.ProgressRepository
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.questions.state.QuestionModels
@@ -69,6 +71,8 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
     val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, calendar, feedback, texts)
     val planningModels = PlanningModels(tasks, routines, sharing, tempo, library, subjects, sessions, lessons, profiles, calendar, feedback, texts)
 
+    val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, clock, calendar, feedback, texts)
+    val metronomeModels = MetronomeModels(profiles, feedback, texts)
     /** Called when the device refuses to read or keep the journal. */
     var onFailure by db::onFailure
 }

@@ -55,20 +55,17 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.virtuoso.practicejournal.core.audio.AudioError
-import com.virtuoso.practicejournal.core.audio.AudioProblem
 import com.virtuoso.practicejournal.core.audio.ClipRecording
 import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.Recording
 import com.virtuoso.practicejournal.core.domain.formatClock
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.orNull
+import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
-import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -79,16 +76,15 @@ import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.ask
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberMicrophone
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.practice.state.Draft
+import com.virtuoso.practicejournal.feature.practice.state.Recorder
 import java.io.IOException
 import java.util.Locale
 import kotlin.math.abs
@@ -104,23 +100,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun AudioNotice() = Txt(t("audio.notice"), T.xs.muted)
 
-/** Starts and stops one recording at a time; it ends by itself, keeping what was taken, when the app is hidden or the screen goes. */
-@Stable
-class Recorder internal constructor(private val context: Context, private val ask: () -> Unit) {
-    internal var onClip: (AudioDraft) -> Unit = {}
-    private var clip by mutableStateOf<ClipRecording?>(null)
-    private var section: Int? = null
-    val on get() = clip != null
-    fun start(segmentId: Int?) { if (!on) { section = segmentId; ask() } }
-    internal fun begin(granted: Boolean) = report { if (!granted) throw AudioError(AudioProblem.denied); clip = ClipRecording(context, graph.clips::file) { stop(true) } }
-    fun stop(interrupted: Boolean = false) { val ending = clip ?: return; clip = null; report { onClip(ending.stop().copy(segmentId = section)); if (interrupted) toast(t("audio.error.interrupted")) } }
-    private fun report(action: () -> Unit) = try { action() } catch (e: AudioError) { toast(t("audio.error.${e.problem}")) }
-}
+/** A recorder that ends by itself, keeping what was taken, when the app is hidden or the screen goes. */
 @Composable
 fun rememberRecorder(onClip: (AudioDraft) -> Unit): Recorder {
-    val context = LocalContext.current; lateinit var recorder: Recorder
+    val context = LocalContext.current; val models = LocalPractice.current; lateinit var recorder: Recorder
     val ask by rememberUpdatedState(rememberMicrophone { recorder.begin(it) })
-    recorder = remember { Recorder(context) { ask() } }; SideEffect { recorder.onClip = onClip }
+    recorder = remember { models.recorder({ file, onInterrupt -> ClipRecording(context, file, onInterrupt) }, { ask() }, onClip) }
     LifecycleStartEffect(Unit) { onStopOrDispose { recorder.stop(true) } }
     return recorder
 }
@@ -130,72 +115,60 @@ private fun StopRecording(recorder: Recorder) = Btn(t("audio.stop"), Icons.Squar
 @Composable
 fun RecordButton(recorder: Recorder, segmentId: Int?) = if (recorder.on) StopRecording(recorder) else IconBtn(Icons.Mic, t("audio.record"), look = Look.outline) { recorder.start(segmentId) }
 
-private val playing = mutableStateOf<MediaPlayer?>(null)
-/** Plays one clip; starting it pauses any other, so that two takes can be compared back to back. */
+/** Plays one clip. */
 @Composable
 private fun ClipPlayer(uid: String, label: String) {
-    val player = remember(uid) { MediaPlayer().run { try { setDataSource(graph.clips.file(uid).path); prepare(); this } catch (_: IOException) { release(); null } } }
-        ?: return Txt(t("audio.unavailable"), T.xs.muted)
-    val length = maxOf(1, player.duration); var at by remember(uid) { mutableIntStateOf(0) }; val on = playing.value === player
-    DisposableEffect(player) {
-        player.setOnCompletionListener { if (playing.value === player) playing.value = null; at = length }
-        onDispose { if (playing.value === player) playing.value = null; player.release() }
-    }
-    LaunchedEffect(on) { while (on) { at = player.currentPosition; delay(100) } }
+    val player = LocalPractice.current.player; val take = remember(uid) { player.open(uid) } ?: return Txt(t("audio.unavailable"), T.xs.muted)
+    DisposableEffect(take) { onDispose { take.close() } }
+    val on = take.on; LaunchedEffect(take, on) { while (on) { take.follow(); delay(100) } }
     Row(Modifier.fillMaxWidth().height(48.dp).background(C.background, R4.full).border(1.dp, C.border, R4.full).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        IconBtn(if (on) Icons.Pause else Icons.Play, "${t(if (on) "audio.stop" else "practice.start")}: $label") {
-            playing.value?.pause()
-            if (on) playing.value = null else { if (at >= length - 50) player.seekTo(0); player.start(); playing.value = player }
-        }
-        Txt("${formatClock(at.toLong())} / ${formatClock(length.toLong())}", T.xs.num)
-        Slider(minOf(at, length), { at = it; player.seekTo(it) }, 0..length, label, Modifier.weight(1f).padding(end = 12.dp), valueText = formatClock(at.toLong()))
+        IconBtn(if (on) Icons.Pause else Icons.Play, "${t(if (on) "audio.stop" else "practice.start")}: $label", onClick = take::toggle)
+        Txt("${formatClock(take.at.toLong())} / ${formatClock(take.length.toLong())}", T.xs.num)
+        Slider(minOf(take.at, take.length), take::seek, 0..take.length, label, Modifier.weight(1f).padding(end = 12.dp), valueText = formatClock(take.at.toLong()))
     }
 }
 
 /** The clips of a session not saved yet: kept on the device already, discarded only on request. */
 @Composable
-fun ClipDrafts(clips: List<AudioDraft>, sections: List<Pair<Int, String>>, onChange: (List<AudioDraft>) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-    clips.forEach { clip ->
+fun ClipDrafts(draft: Draft, sections: List<Pair<Int, String>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    draft.value.clips.forEach { clip ->
         key(clip.uid) {
-            val patch = { title: String -> onChange(clips.map { if (it.uid == clip.uid) it.copy(title = title.orNull()) else it }) }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Txt(t("audio.draft") + (clip.segmentId?.let { id -> " · ${sections.find { it.first == id }?.second.orEmpty()}" } ?: ""), T.xs.muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Input(clip.title.orEmpty(), patch, t("audio.rename"), Modifier.weight(1f), t("audio.rename"), max = 160)
-                    IconBtn(Icons.Trash, t("audio.discard")) { graph.clips.discard(listOf(clip.uid)); onChange(clips.filter { it.uid != clip.uid }) }
+                    Input(clip.title.orEmpty(), { draft.renameClip(clip.uid, it) }, t("audio.rename"), Modifier.weight(1f), t("audio.rename"), max = 160)
+                    IconBtn(Icons.Trash, t("audio.discard")) { draft.discardClip(clip.uid) }
                 }
                 ClipPlayer(clip.uid, clip.title ?: t("audio.draft"))
             }
         }
     }
 }
-/** The log page's recordings: a recorder with the section to record, and the clips taken so far. */
+/** Records a clip, of the whole or of one of the sections. */
 @Composable
-fun ClipRecorder(recorder: Recorder, clips: List<AudioDraft>, sections: List<Pair<Int, String>>, titled: Boolean = true, onChange: (List<AudioDraft>) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+fun ClipRecorder(recorder: Recorder, sections: List<Pair<Int, String>>) {
     var section by remember { mutableStateOf<Int?>(null) }
-    if (titled) Heading(t("audio.title"), T.sm.medium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (sections.isNotEmpty()) Select(section, listOf(null to t("audio.noSegment")) + sections, { section = it }, t("audio.segment"), enabled = !recorder.on)
         if (recorder.on) { StopRecording(recorder); Txt(t("audio.recording"), T.sm.medium.destructive) } else Btn(t("audio.record"), Icons.Mic, look = Look.outline) { recorder.start(section) }
     }
-    ClipDrafts(clips, sections, onChange)
 }
 
 /** Saved clips: play, rename, delete with their audio. */
 @Composable
-fun ClipList(recordings: List<Recording>, sections: List<Pair<Int, String>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
+fun ClipList(recordings: List<Recording>, sections: List<Pair<Int, String>>, onRename: (Recording, String) -> Unit, onRemove: (Recording) -> Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
     var deleting by remember { mutableStateOf<Recording?>(null) }
     recordings.forEach { r ->
         key(r.uid) {
             var title by remember { mutableStateOf(r.title.orEmpty()) }; val name = listOfNotNull(formatDate(r.date, i18n.lang, DateStyle.medium), sections.find { it.first == r.segmentId }?.second).joinToString(" · ")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Input(title, { title = it }, t("audio.rename"), Modifier.weight(1f), name, max = 160, onBlur = { if (title.trim() != r.title.orEmpty()) attempt { graph.sessions.renameRecording(r.id, title.trim().orNull()) } })
+                    Input(title, { title = it }, t("audio.rename"), Modifier.weight(1f), name, max = 160, onBlur = { onRename(r, title) })
                     IconBtn(Icons.Trash, t("audio.delete")) { deleting = r }
                 }
                 ClipPlayer(r.uid, r.title ?: name)
             }
         }
     }
-    deleting?.let { r -> ConfirmDialog(t("audio.delete"), t("audio.deleteDesc"), { deleting = null }) { attempt { graph.sessions.removeRecording(r) } } }
+    deleting?.let { r -> ConfirmDialog(t("audio.delete"), t("audio.deleteDesc"), { deleting = null }) { onRemove(r) } }
 }

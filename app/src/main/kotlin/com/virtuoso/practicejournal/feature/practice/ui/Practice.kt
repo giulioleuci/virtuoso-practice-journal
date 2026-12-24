@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,17 +54,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.coroutineScope
 import com.virtuoso.practicejournal.ActionBar
-import com.virtuoso.practicejournal.core.audio.Metronome
 import com.virtuoso.practicejournal.core.domain.BPM_MIN
-import com.virtuoso.practicejournal.core.domain.BlockPhase
 import com.virtuoso.practicejournal.core.domain.ClickLevel
-import com.virtuoso.practicejournal.core.domain.ClickSettings
-import com.virtuoso.practicejournal.core.domain.Clock
-import com.virtuoso.practicejournal.core.domain.DEFAULT_BPM
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.EntryRef
-import com.virtuoso.practicejournal.core.domain.Meter
-import com.virtuoso.practicejournal.core.domain.MetronomeConfig
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SLIDER_BPM_MAX
@@ -72,31 +66,23 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
-import com.virtuoso.practicejournal.core.domain.arrangeMarks
-import com.virtuoso.practicejournal.core.domain.barBeats
-import com.virtuoso.practicejournal.core.domain.blankMarks
 import com.virtuoso.practicejournal.core.domain.clampBpm
+import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.entryFor
 import com.virtuoso.practicejournal.core.domain.entryLabel
 import com.virtuoso.practicejournal.core.domain.formatClock
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.lastMarkFor
 import com.virtuoso.practicejournal.core.domain.marks
-import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
-import com.virtuoso.practicejournal.core.domain.nextPhase
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.recentRuns
-import com.virtuoso.practicejournal.core.domain.scheduledOrder
-import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.snapshotLabel
-import com.virtuoso.practicejournal.core.domain.startingMark
 import com.virtuoso.practicejournal.core.domain.tap
+import com.virtuoso.practicejournal.core.domain.target
+import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempo
-import com.virtuoso.practicejournal.core.domain.withHintedMethods
-import com.virtuoso.practicejournal.core.domain.withRepetitionMethods
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.CenterDialog
@@ -126,13 +112,11 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.ask
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.now
@@ -145,10 +129,9 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.shortLandscape
+import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.soft
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.ui.MarkResult
 import com.virtuoso.practicejournal.feature.metronome.ui.BeatDots
@@ -158,10 +141,6 @@ import com.virtuoso.practicejournal.feature.metronome.ui.Pendulum
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberMetronome
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberTap
 import com.virtuoso.practicejournal.feature.planning.domain.TempoSuggestion
-import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
-import com.virtuoso.practicejournal.feature.planning.domain.tempoOffer
-import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
-import com.virtuoso.practicejournal.feature.planning.domain.worstSkip
 import com.virtuoso.practicejournal.feature.planning.ui.AssistedChoice
 import com.virtuoso.practicejournal.feature.planning.ui.MethodLine
 import com.virtuoso.practicejournal.feature.planning.ui.PieceHints
@@ -169,129 +148,39 @@ import com.virtuoso.practicejournal.feature.planning.ui.RepetitionsEditor
 import com.virtuoso.practicejournal.feature.planning.ui.RepsMode
 import com.virtuoso.practicejournal.feature.planning.ui.struck
 import com.virtuoso.practicejournal.feature.planning.ui.words
-import com.virtuoso.practicejournal.feature.practice.data.draftScope
-import com.virtuoso.practicejournal.feature.practice.domain.SessionDraft
+import com.virtuoso.practicejournal.feature.practice.state.PracticeModel
+import com.virtuoso.practicejournal.feature.practice.state.PracticeModels
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
 import com.virtuoso.practicejournal.feature.reminders.noticeBlockEnd
 import com.virtuoso.practicejournal.feature.today.ui.SkipBadge
 import com.virtuoso.practicejournal.feature.today.ui.SkipMark
-import com.virtuoso.practicejournal.graph
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The time practiced, read from the clock: it runs only while the app is in view and practice is not paused. */
-private class PracticeClock(private val clock: Clock, private var banked: Long) {
-    private var since: Long? = null
-    fun read(at: Long = clock.now()) = banked + (since?.let { maxOf(0, at - it) } ?: 0)
-    fun run(on: Boolean) { banked = read(); since = if (on) clock.now() else null }
-}
-
-/** Timed blocks: sections run one after another for their planned `minutes`. Rounds, breaks and the cue at the end belong to this practice alone; a pause freezes the block. */
-@Stable
-class PracticeBlocks(private val clock: Clock, private val metronome: Metronome, private val onSection: (Int) -> Unit, private val onDone: () -> Unit) {
-    var minutes = emptyList<Int?>()
-    var beatsPerBar = 1
-    var rounds by mutableIntStateOf(1)
-    var breakMinutes by mutableIntStateOf(0)
-    var paused by mutableStateOf(false); private set
-    var phase by mutableStateOf<BlockPhase?>(BlockPhase(false, 0, 0)); private set
-    var endAt by mutableStateOf<Long?>(null); private set
-    private var frozen by mutableStateOf<Long?>(null)
-    /** The next section waits for the downbeat, so that the click is never cut within a bar. */
-    private var waiting by mutableStateOf<BlockPhase?>(null)
-    val on get() = minutes.any { it != null && it > 0 }
-    fun left(at: Long) = frozen ?: endAt?.let { maxOf(0, it - at) }
-
-    fun begin(p: BlockPhase) {
-        phase = p; waiting = null
-        val length = (if (p.isBreak) breakMinutes else minutes.getOrNull(p.index))?.takeIf { it > 0 }?.let { it * 60000L }
-        endAt = length?.takeIf { !paused }?.let { clock.now() + it }; frozen = length?.takeIf { paused }
-    }
-    private fun advance(p: BlockPhase) { onSection(p.index); begin(p) }
-    /** Ends the phase whose time is over. */
-    fun tick() {
-        if (clock.now() < (endAt ?: return)) return
-        metronome.cue(); endAt = null
-        val next = phase?.let { nextPhase(it, minutes.size, rounds, breakMinutes) }
-        if (next == null) { phase = null; onDone() }
-        else if (next.isBreak) { metronome.stop(); begin(next) }
-        else if (metronome.on) waiting = next else advance(next)
-    }
-    /** Follows the metronome: `pulse` is the beat it plays. */
-    fun follow(pulse: Int) { waiting?.let { if (!metronome.on || pulse > 0 && (pulse - 1) % beatsPerBar == 0) advance(it) } }
-    fun togglePause() {
-        if (paused) { frozen?.let { endAt = clock.now() + it }; frozen = null } else endAt?.let { frozen = maxOf(0, it - clock.now()); endAt = null }
-        paused = !paused
-    }
-    /** A section chosen by hand starts its own block, in the round being played. */
-    fun jumpTo(index: Int) { if (on) begin(BlockPhase(false, index, phase?.round ?: 0)) }
-}
+val LocalPractice = staticCompositionLocalOf<PracticeModels> { error("No practice models") }
 
 /** Practicing a task over the whole screen: the metronome of each section, its repetitions and its outcome, all kept in the draft until the session is logged. */
 @Composable
 fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShowAnswers: (() -> Unit)?) {
-    // Live: merging sections or going whole from here changes the subtasks at once.
-    val task = live(opened.id) { this.tasks[opened.id] } ?: opened; val context = LocalContext.current; val today = today(); val locale = i18n.lang.code
-    val subject = live(task.subjectId) { this.subjects[task.subjectId] }; val item = live(task.itemId) { this.library[task.itemId] }; val collection = live(task.collectionId) { this.library.collection(task.collectionId) }; val profile = live { profiles.profile }
-    val sections = live(task.plan) { this.library.sections(task.plan.sectionIds()) }; val latest = live(task, today) { this.sessions.lastMarks(task.id, task.itemId, task.plan.sectionIds(), today) }; val lastFocus = live(task, today) { this.sessions.last(task.id, task.itemId, today) }?.nextFocus
-    // Subtasks left out of earlier, otherwise practiced occurrences of this series or routine.
-    val skips = live(task.date, task.id) { this.tasks.skipAlerts(task.date)[task.id] }; val levels = skips?.levels ?: profile?.skipLevels
-    val noted = live(task.itemId) { task.itemId?.let { this.sessions.ofItem(it) }.orEmpty() }.filter { s -> !s.notes.isNullOrEmpty() || s.marks.any { !it.notes.isNullOrEmpty() } }.sortedWith(compareByDescending<Session> { it.date }.thenByDescending { it.createdAt })
-    val options = subject?.practiceModifiers.orEmpty()
-
-    val draft = remember { graph.drafts.open(opened.draftScope) { SessionDraft(blankMarks(opened.plan)) } }; val clips = draft.value.clips
-    var order by remember { mutableStateOf(task.scheduledOrder) }
-    fun arrange(by: SubtaskOrder, saved: List<SegmentMark>) = arrangeMarks(task.plan, saved, by, sections, locale, latest)
-    val marks = remember(draft.value.marks, task.plan, order, sections, latest) { arrange(order, draft.value.marks) }
-    var current by remember { mutableIntStateOf(0) }; val at = current.coerceIn(0, marks.lastIndex); val mark = marks[at]; val bpm = mark.bpm ?: DEFAULT_BPM
-    val patch = { next: SegmentMark -> draft.update { it.copy(marks = marks.mapIndexed { i, m -> if (i == at) next else m }) } }
-    // Each section opens on its fragments when it has some, else on the tab that closes it.
-    var outcome by remember { mutableStateOf(marks[0].repetitions.isNullOrEmpty()) }
-    val show = { i: Int -> current = i; outcome = marks.getOrNull(i)?.repetitions.isNullOrEmpty() }
+    val models = LocalPractice.current; val context = LocalContext.current; val metronome = rememberMetronome(); val model = remember { models.practice(opened, metronome) }
+    val task = model.task; val item = model.item; val draft = model.draft; val sections = model.sections; val marks = model.marks; val at = model.at; val mark = model.mark; val name = model.name; val setup = model.setup; val bpm = model.bpm
     var about by remember { mutableStateOf(false) }; var asking by remember { mutableStateOf(false) }; var runs by remember { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }
-    // Read-through without the click: the ratings go on, the tempo is left out of the log.
-    var skipTempo by remember { mutableStateOf(false) }
-
-    val setup = MetronomeConfig(barBeats(mark.meter, mark.beatsPerBar ?: 1), mark.meter ?: Meter.simple, mark.click ?: ClickLevel.all, mark.accents, mark.dropout, mark.polyBeats)
-    // Each section keeps its own choices for the subdivision; until it has one, those of the settings apply.
-    val flash = mark.subdivisionPulse ?: profile?.metronomeSubdivisionPulse ?: false; val clicks = mark.subdivisionClicks ?: profile?.metronomeSubdivisionClicks ?: false
-    val metronome = rememberMetronome(ClickSettings(bpm, setup.beatsPerBar, false, setup.click, setup.meter, clicks, setup.accents, setup.dropout, setup.polyBeats, profile?.metronomeCountIn ?: 1))
-    val showSection by rememberUpdatedState(show)
-    val blocks = remember { PracticeBlocks(graph.clock, metronome, { showSection(it) }) { toast(t("practice.blocksDone")) } }
-    SideEffect { blocks.minutes = marks.map { it.minutes }; blocks.beatsPerBar = setup.beatsPerBar }
-    val clock = remember { PracticeClock(graph.clock, draft.value.durationMs ?: 0) }
-    val recorder = rememberRecorder { clip -> draft.update { it.copy(clips = it.clips + clip) } }
+    val sound = model.sound; SideEffect { metronome.settings = sound }
+    val recorder = rememberRecorder(draft::addClip)
     KeepAwake(true)
 
-    // The starting tempo, once per plan: seeded again when the subtasks change; a tempo already set stays.
-    LaunchedEffect(task.plan.map { it.key }) { draft.update { d -> d.copy(marks = arrange(order, d.marks).map { startingMark(it, latest) }) } }
-    LaunchedEffect(Unit) { if (blocks.on) blocks.begin(BlockPhase(false, 0, 0)); while (true) { delay(15000); draft.update { it.copy(durationMs = clock.read()) } } }
-    LaunchedEffect(Unit) { snapshotFlow { metronome.pulse to metronome.on }.collect { blocks.follow(it.first) } }
-    val nextName = entryLabel(marks[(at + 1) % marks.size], sections).orEmpty()
-    LifecycleStartEffect(blocks.paused) { clock.run(!blocks.paused); onStopOrDispose { clock.run(false) } }
+    LaunchedEffect(Unit) { model.run() }
+    val nextName = model.nextName; val blockEnd = t("practice.blockEndTitle"); val blockNext = t("practice.blockEndBody", "section" to nextName)
+    LifecycleStartEffect(model.blocks.paused) { model.count(true); onStopOrDispose { model.count(false) } }
     LifecycleStartEffect(nextName) {
-        context.noticeBlockEnd(null); val ticking = lifecycle.coroutineScope.launch { while (true) { blocks.tick(); delay(250) } }
-        onStopOrDispose { ticking.cancel(); blocks.endAt?.let { context.noticeBlockEnd(it, t("practice.blockEndTitle"), t("practice.blockEndBody", "section" to nextName)) } }
+        context.noticeBlockEnd(null); val ticking = lifecycle.coroutineScope.launch { while (true) { model.blocks.tick(); delay(250) } }
+        onStopOrDispose { ticking.cancel(); model.blocks.endAt?.let { context.noticeBlockEnd(it, blockEnd, blockNext) } }
     }
     DisposableEffect(Unit) { onDispose { context.noticeBlockEnd(null) } }
+    val warning = t("draft.leaveWarning"); val leave = { if (model.leave()) onClose() else context.ask(warning, onClose) }; val finish = { model.finish(); onFinish() }
 
-    val go = { i: Int -> show(i); metronome.restart(); blocks.jumpTo(i) }
-    // Without a click nothing sounds: a running metronome stops when its level goes silent.
-    val pick = { next: SegmentMark -> if (next.click == ClickLevel.none && mark.click != ClickLevel.none) metronome.stop(); patch(next) }
-    val leave = { draft.update { it.copy(durationMs = clock.read()) }; if (draft.failed) context.ask(t("draft.leaveWarning"), onClose) else onClose() }
-    val toggleSkip = { if (!skipTempo) metronome.stop(); skipTempo = !skipTempo }
-    val chooseOrder = { next: SubtaskOrder ->
-        order = next; current = maxOf(0, arrange(next, marks).indexOfFirst { it.key == mark.key })
-        attempt { val routine = task.studyRoutineId; if (routine != null) graph.routines.setRoutineOrder(routine, next) else graph.tasks.setOrder(task.id, next) }; Unit
-    }
-    val finish = { draft.update { it.copy(marks = if (skipTempo) marks.map { m -> m.copy(bpm = null, noteVal = null) } else marks, durationMs = clock.read()) }; onFinish() }
-
-    // The next tempo of the progression, offered and never applied: a tap moves the metronome there.
-    val owner = task.tempoOwner; val place = remember(task, mark, sections) { resolveTempoContext(task.itemId, mark, sections) }
-    val progress = live(owner, place) { if (owner != null && place != null) this.tempo.tempoView(owner, place) else null }; val offer = tempoOffer(progress?.evaluation?.suggestion, mark.tempo)
-    val last = lastMarkFor(latest, mark); val name = entryLabel(mark, sections); val skipOf = { m: SegmentMark -> worstSkip(m.members.map { skips?.subtasks?.get(it) }) }
     val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
     Overlay(leave, solid = true) {
@@ -305,55 +194,54 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                     }
                     if (about) Column(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(4.dp)) {
                         item?.let { Txt(listOfNotNull(it.title, it.composer).joinToString(" · "), T.sm.muted) }
-                        collection?.let { Txt("${t("practice.collectionLabel")}: ${it.name}", T.sm.muted.italic) }
-                        val focus = mark.layers + live(mark.techniques) { this.subjects.techniqueNames(mark.techniques) }
-                        if (focus.isNotEmpty()) Txt(focus.joinToString(), T.xs.muted)
+                        model.collection?.let { Txt("${t("practice.collectionLabel")}: ${it.name}", T.sm.muted.italic) }
+                        if (model.focus.isNotEmpty()) Txt(model.focus.joinToString(), T.xs.muted)
                         task.executionNotes?.let { Txt(it, T.xs.muted) }
                     }
                 }
                 Row {
-                    ClockChip(clock, blocks)
-                    PracticeMenu(leave, onShowAnswers, if (noted.isEmpty()) null else ({ reading = true }), skipTempo, toggleSkip, blocks, if (marks.size > 1) order else null, chooseOrder)
+                    ClockChip(model)
+                    PracticeMenu(model, leave, onShowAnswers, if (model.noted.isEmpty()) null else ({ reading = true }))
                     IconBtn(Icons.Close, t("practice.close"), onClick = leave)
                 }
             }
-            PieceHints(task.id, onMethods = { hints -> draft.update { it.copy(marks = withHintedMethods(marks, hints)) } }) { go(0) }
-            lastFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.xs.muted, lines = 2) }
-            if (marks.size > 1 || name != null) SectionPager(marks, at, sections, go) { m, here -> if (!(roomy && here) && marks.size > 1) skipOf(m)?.let { SkipMark(it, levels, entryLabel(m, sections).orEmpty()) } }
-            if (roomy || marks.size == 1) skipOf(mark)?.let { SkipBadge(it, levels, name.orEmpty()) }
-            key(mark.key) { MethodLine(options, task.plan.entryFor(mark)?.methods.orEmpty(), mark, patch) }
+            PieceHints(task.id, onMethods = model::adopt) { model.go(0) }
+            model.lastFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.xs.muted, lines = 2) }
+            if (marks.size > 1 || name != null) SectionPager(marks, at, sections, model::go) { m, here -> if (!(roomy && here) && marks.size > 1) model.skipOf(m)?.let { SkipMark(it, model.skipLevels, entryLabel(m, sections).orEmpty()) } }
+            if (roomy || marks.size == 1) model.skipOf(mark)?.let { SkipBadge(it, model.skipLevels, name.orEmpty()) }
+            key(mark.key) { MethodLine(model.methods, task.plan.entryFor(mark)?.methods.orEmpty(), mark, model::change) }
 
-            val sound = @Composable { modifier: Modifier ->
+            val player = @Composable { modifier: Modifier ->
                 Column(modifier.fillMaxWidth().paperRaised().padding(if (low) 16.dp else if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
                     Row(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecordButton(recorder, mark.segmentId)
                             if (task.itemId != null) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), look = Look.outline) { asking = true }
                         }
-                        if (skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = toggleSkip)
+                        if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = model::toggleSkipTempo)
                         else if (setup.click != ClickLevel.none) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ClickOptions(setup, { c -> pick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { patch(mark.copy(noteVal = it)) },
-                                flash, { patch(mark.copy(subdivisionPulse = it)) }, clicks) { patch(mark.copy(subdivisionClicks = it)) }
-                            Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, Modifier.widthIn(min = 96.dp)) { if (mark.bpm == null) patch(mark.copy(bpm = bpm)); metronome.toggle() }
+                            ClickOptions(setup, { c -> model.changeClick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { model.change(mark.copy(noteVal = it)) },
+                                model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks) { model.change(mark.copy(subdivisionClicks = it)) }
+                            Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, Modifier.widthIn(min = 96.dp), onClick = model::toggleMetronome)
                         }
                     }
-                    if (!skipTempo) {
-                        TempoRow(bpm, mark.noteVal ?: NoteVal.quarter, metronome.count, offer != null) { patch(mark.copy(bpm = it)) }
-                        Slider(minOf(bpm, SLIDER_BPM_MAX), { patch(mark.copy(bpm = it)) }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
-                        BeatDots(metronome, setup.beatsPerBar, setup.click, setup.accents, setup.polyBeats, dense = true) { patch(mark.copy(accents = it)) }
-                        val tapTempo = rememberTap { patch(mark.copy(bpm = it)) }
+                    if (!model.skipTempo) {
+                        TempoRow(bpm, mark.noteVal ?: NoteVal.quarter, metronome.count, model.offer != null) { model.change(mark.copy(bpm = it)) }
+                        Slider(minOf(bpm, SLIDER_BPM_MAX), { model.change(mark.copy(bpm = it)) }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
+                        BeatDots(metronome, setup.beatsPerBar, setup.click, setup.accents, setup.polyBeats, dense = true) { model.change(mark.copy(accents = it)) }
+                        val tapTempo = rememberTap { model.change(mark.copy(bpm = it)) }
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                            val tap = @Composable { Pendulum(metronome, bpm, setup.beatsPerBar, setup.meter, flash, Modifier.size(if (roomy) 64.dp else 36.dp)); Txt(t("metronome.tap"), T.of(11, 16.5).muted) }
+                            val tap = @Composable { Pendulum(metronome, bpm, setup.beatsPerBar, setup.meter, model.flash, Modifier.size(if (roomy) 64.dp else 36.dp)); Txt(t("metronome.tap"), T.of(11, 16.5).muted) }
                             val press = Modifier.clip(R4.sm).press(t("metronome.tapTempo")) { tapTempo() }.heightIn(min = 44.dp)
                             if (roomy) Column(press, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) { tap() } else Row(press, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { tap() }
                             // Where the section stands: target, last tempo, last safety.
                             FlowRow(Modifier.weight(1f), Arrangement.spacedBy(6.dp, Alignment.End), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                                 mark.targetBpm?.let { target -> val note = (mark.targetNoteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.Target, "$note $target", t("diary.targetBpm", "note" to note, "bpm" to target)) }
-                                last?.bpm?.let { was -> val note = (last.noteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.History, "$note $was", "${t("practice.lastBpm", "note" to note, "bpm" to was)}. ${t("methods.lastRuns")}") { runs = true } }
-                                last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastSafety", "stars" to it), true) }
+                                model.last?.bpm?.let { was -> val note = (model.last?.noteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.History, "$note $was", "${t("practice.lastBpm", "note" to note, "bpm" to was)}. ${t("methods.lastRuns")}") { runs = true } }
+                                model.last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastSafety", "stars" to it), true) }
                             }
                         }
-                        offer?.let { TempoOffer(it, progress?.state?.click) { pick(mark.copy(bpm = it.tempo.bpm, noteVal = it.tempo.noteVal, click = it.click ?: mark.click)) } }
+                        model.offer?.let { TempoOffer(it, model.offerFrom) { model.accept(it) } }
                     }
                 }
             }
@@ -361,20 +249,20 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
             val results = @Composable { modifier: Modifier ->
                 Column(modifier.fillMaxWidth()) {
                     val count = @Composable { words: String -> Txt(words, T.sm.num.muted) }
-                    Tabs(outcome, listOf(false to t("reps.title"), true to t("practice.outcome")), { outcome = it }, lined = true, mark = { rating ->
+                    Tabs(model.onOutcome, listOf(false to t("reps.title"), true to t("practice.outcome")), { model.onOutcome = it }, lined = true, mark = { rating ->
                         if (rating) mark.confidence?.let { { count("$it★") } } else mark.repetitions?.takeIf { it.isNotEmpty() }?.let { { count("${it.sumOf { r -> r.count }}") } }
                     })
                     key(mark.key) {
-                        if (!outcome) RepetitionsEditor(mark.repetitions.orEmpty(), options, mark.noteVal ?: mark.targetNoteVal, RepsMode.practice) { rows -> patch(mark.copy(repetitions = rows.ifEmpty { null }, methods = withRepetitionMethods(mark.methods, rows, options))) }
+                        if (!model.onOutcome) RepetitionsEditor(mark.repetitions.orEmpty(), model.methods, mark.noteVal ?: mark.targetNoteVal, RepsMode.practice, model::changeRepetitions)
                         else Column(verticalArrangement = Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
-                            AssistedChoice(mark, compact = true, onChange = patch)
-                            RatingFields(mark, patch, compact = true)
-                            if (clips.isNotEmpty()) Column(Modifier.ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) { Heading(t("audio.title"), T.sm.medium); ClipDrafts(clips, sections.map { it.id to it.label }) { next -> draft.update { it.copy(clips = next) } } }
+                            AssistedChoice(mark, compact = true, onChange = model::change)
+                            RatingFields(mark, model::change, compact = true)
+                            if (draft.value.clips.isNotEmpty()) Column(Modifier.ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) { Heading(t("audio.title"), T.sm.medium); ClipDrafts(draft, sections.map { it.id to it.label }) }
                         }
                     }
                 }
             }
-            if (big || low) Row(horizontalArrangement = Arrangement.spacedBy(if (big) 32.dp else 16.dp)) { sound(Modifier.weight(1f)); results(Modifier.weight(1f)) } else { sound(Modifier); results(Modifier.padding(top = 10.dp)) }
+            if (big || low) Row(horizontalArrangement = Arrangement.spacedBy(if (big) 32.dp else 16.dp)) { player(Modifier.weight(1f)); results(Modifier.weight(1f)) } else { player(Modifier); results(Modifier.padding(top = 10.dp)) }
             if (low) ActionBar { FinishButton(recorder.on, finish) }
         }
         // On a short landscape screen the bar would cover the metronome: there it ends the page instead.
@@ -382,7 +270,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
 
         if (runs) RecentRuns(mark, task.itemId, name) { runs = false }
         if (asking && item != null) QuestionsSheet(item.id, item.title, mark.segmentId) { asking = false }
-        if (reading) CenterDialog(t("practice.notesHistory"), { reading = false }) { NotesHistory(noted) }
+        if (reading) CenterDialog(t("practice.notesHistory"), { reading = false }) { NotesHistory(model.noted) }
     }
 }
 @Composable
@@ -390,31 +278,31 @@ private fun RowScope.FinishButton(recording: Boolean, onFinish: () -> Unit) = Bt
 
 /** The only part redrawn as time passes: it counts up, or down to the end of a timed block or break. */
 @Composable
-private fun ClockChip(clock: PracticeClock, blocks: PracticeBlocks) {
-    var at by remember { mutableLongStateOf(now()) }; LaunchedEffect(Unit) { while (true) { at = now(); delay(250) } }
-    val left = blocks.left(at); val time = if (left == null) formatClock(clock.read(at)) else if (blocks.phase?.isBreak == true) "${t("practice.break")} ${formatClock(left)}" else "−${formatClock(left)}"
+private fun ClockChip(model: PracticeModel) {
+    val blocks = model.blocks; var now by remember { mutableStateOf(model.time()) }; LaunchedEffect(Unit) { while (true) { now = model.time(); delay(250) } }
+    val left = now.left; val time = if (left == null) formatClock(now.practiced) else if (now.isBreak) "${t("practice.break")} ${formatClock(left)}" else "−${formatClock(left)}"
     Btn(blocks::togglePause, look = Look.ghost, size = Size.icon, label = t(if (blocks.paused) "practice.resumeClock" else "practice.pauseClock", "time" to time)) {
         Row(Modifier.padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(if (blocks.paused) Icons.Play else Icons.Pause); Txt(time, T.sm.num.muted) }
     }
 }
 @Composable
-private fun PracticeMenu(onLeave: () -> Unit, onAnswers: (() -> Unit)?, onNotes: (() -> Unit)?, skipTempo: Boolean, onSkip: () -> Unit, blocks: PracticeBlocks, order: SubtaskOrder?, onOrder: (SubtaskOrder) -> Unit) = MenuButton(t("common.more")) { close ->
-    val words = T.of(14, 20, Fonts.control)
+private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onAnswers: (() -> Unit)?, onNotes: (() -> Unit)?) = MenuButton(t("common.more")) { close ->
+    val blocks = model.blocks; val words = T.of(14, 20, Fonts.control)
     MenuItem(t("draft.leave"), Icons.Bookmark) { close(); onLeave() }
     MenuRule()
     if (onAnswers != null) MenuItem(t("teacherAnswers.openLabel"), Icons.MessageSquareQuote) { close(); onAnswers() }
     if (onNotes != null) MenuItem(t("practice.notesHistory"), Icons.NotebookText) { close(); onNotes() }
     if (onAnswers != null || onNotes != null) MenuRule()
-    MenuRow({ onSkip(); close() }, chosen = skipTempo, tick = true, role = Role.Checkbox) { Txt(t("practice.skipTempo"), words) }
+    MenuRow({ model.toggleSkipTempo(); close() }, chosen = model.skipTempo, tick = true, role = Role.Checkbox) { Txt(t("practice.skipTempo"), words) }
     if (blocks.on) {
         MenuRule(); MenuLabel(t("practice.rounds"))
         (1..4).forEach { n -> MenuRow({ blocks.rounds = n; close() }, chosen = blocks.rounds == n, tick = true, role = Role.RadioButton) { Txt("$n", words.num) } }
         MenuLabel(t("practice.breaks"))
         listOf(0, 1, 2, 5).forEach { n -> MenuRow({ blocks.breakMinutes = n; close() }, chosen = blocks.breakMinutes == n, tick = true, role = Role.RadioButton) { Txt(if (n == 0) t("practice.noBreak") else t("practice.breakMinutes", "count" to n), words) } }
     }
-    if (order != null) {
+    if (model.marks.size > 1) {
         MenuRule(); MenuLabel(t("tasks.subtaskOrder"))
-        SubtaskOrder.entries.forEach { o -> MenuRow({ onOrder(o); close() }, chosen = order == o, tick = true, role = Role.RadioButton) { Txt(t(o.words), words) } }
+        SubtaskOrder.entries.forEach { o -> MenuRow({ model.arrangeBy(o); close() }, chosen = model.order == o, tick = true, role = Role.RadioButton) { Txt(t(o.words), words) } }
     }
 }
 
@@ -460,10 +348,10 @@ private fun TempoOffer(offer: TempoSuggestion, click: ClickLevel?, onApply: () -
     }
 }
 
-/** The last three sessions that studied a subtask, a card each. One merged since shows the results of its sections, a section later studied in a group those of the group. */
+/** The last three sessions that studied a subtask, a card each. */
 @Composable
-fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: () -> Unit) = Sheet(listOfNotNull(t("methods.lastRuns"), name).joinToString(" · "), onClose, footer = { Btn(t("common.close"), null, Modifier.fillMaxWidth(), onClick = onClose) }) {
-    val nav = LocalNav.current; val runs = recentRuns(live(itemId, entry.members) { this.sessions.studying(itemId, entry.members) }, entry)
+private fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: () -> Unit) = Sheet(listOfNotNull(t("methods.lastRuns"), name).joinToString(" · "), onClose, footer = { Btn(t("common.close"), null, Modifier.fillMaxWidth(), onClick = onClose) }) {
+    val nav = LocalNav.current; val models = LocalPractice.current; val runs by remember(itemId, entry.key) { models.recentRuns(itemId, entry) }
     if (runs.isEmpty()) Txt(t("methods.lastRunsEmpty"), T.sm.muted)
     runs.forEach { (session, marks) ->
         Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card).border(1.dp, C.border, R4.md).padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
@@ -474,7 +362,7 @@ fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: () -> Unit
 }
 /** The notes of past sessions and of their sections, newest first. */
 @Composable
-fun NotesHistory(sessions: List<Session>) = Paged(sessions, 5) { page ->
+private fun NotesHistory(sessions: List<Session>) = Paged(sessions, 5) { page ->
     Ruled(page) { s ->
         Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
             Txt(formatDate(s.date, i18n.lang, DateStyle.weekdayShort), T.sm.num.medium); s.notes?.let { Txt(it, T.sm) }

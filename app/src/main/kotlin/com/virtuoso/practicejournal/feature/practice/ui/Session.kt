@@ -24,24 +24,16 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
-import com.virtuoso.practicejournal.core.domain.carryMarksToPlan
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
-import com.virtuoso.practicejournal.core.domain.entryFor
-import com.virtuoso.practicejournal.core.domain.fasterThanPlan
-import com.virtuoso.practicejournal.core.domain.followUpTasks
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.loggedSections
 import com.virtuoso.practicejournal.core.domain.marks
-import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.next
-import com.virtuoso.practicejournal.core.domain.notStudiedIds
 import com.virtuoso.practicejournal.core.domain.orNull
-import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.session
-import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempoLabel
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
@@ -68,11 +60,9 @@ import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -83,44 +73,34 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.ui.TempoSuggestions
 import com.virtuoso.practicejournal.feature.planning.ui.hasTempoOffer
-import com.virtuoso.practicejournal.feature.practice.domain.editedSessionErrors
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.practice.state.SessionModel
 
 /** One logged session: what it reached, with the context of its day, and its editor. */
 @Composable
 fun SessionScreen(id: Int) {
-    val session = live(id) { this.sessions[id] }; val nav = LocalNav.current
-    if (session == null) return Page { EmptyState(t("sessionPage.notFound"), action = t("nav.history"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.History()) }) }
-    val task = live(session.taskId) { this.tasks[session.taskId]?.takeIf { it.deletedAt == null } }; val item = live(session.itemId) { this.library[session.itemId] }; val subject = live(session.subjectId) { this.subjects[session.subjectId] }
-    val clips = live(id) { this.sessions.recordings(id) }; val options = markOptions(subject, item); val snapshot = session.snapshot
-    val sections = loggedSections(session) { s -> listOfNotNull(s.label, s.barStart?.let { t("segments.bars", "start" to it, "end" to s.barEnd!!) }).joinToString(" · ") }
-    var draft by remember { mutableStateOf<Session?>(null) }; var deleting by remember { mutableStateOf(false) }; val edited = draft
-    val errors = edited?.let { editedSessionErrors(it.date, it.notes.orEmpty(), it.marks, i18n) }.orEmpty()
+    val nav = LocalNav.current; val models = LocalPractice.current; val model = remember(id) { models.session(id) }
+    val session = model.session ?: return Page { EmptyState(t("sessionPage.notFound"), action = t("nav.history"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.History()) }) }
+    val item = model.item; val snapshot = session.snapshot; val sections = model.sections; val edited = model.edited; var deleting by remember { mutableStateOf(false) }
     Page(bar = if (edited == null) null else ({
-        Btn(t("common.cancel"), look = Look.ghost) { draft = null }
-        Btn(t("common.save"), enabled = errors.isEmpty()) {
-            val planned = if (session.taskId == null) emptyList() else sections.map { it.first }
-            if (attempt { graph.log.updateSession(id) { it.copy(date = edited.date, notes = edited.notes?.trim()?.orNull(), marks = edited.marks, notStudied = notStudiedIds(planned, edited.marks)) } }) { toast(t("toast.sessionUpdated")); draft = null }
-        }
+        Btn(t("common.cancel"), look = Look.ghost, onClick = model::cancel)
+        Btn(t("common.save"), enabled = model.errors.isEmpty(), onClick = model::save)
     })) {
         BackLink(t("nav.history")) { nav.up(Screen.History()) }
-        PageHeader(snapshot?.taskTitle ?: task?.title ?: t("session.sessionTitle"), actions = if (edited != null) null else ({
-            Btn(t("common.edit"), Icons.Pencil, look = Look.outline) { draft = session }; IconBtn(Icons.Trash, t("session.delete")) { deleting = true }
+        PageHeader(snapshot?.taskTitle ?: model.task?.title ?: t("session.sessionTitle"), actions = if (edited != null) null else ({
+            Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = model::edit); IconBtn(Icons.Trash, t("session.delete")) { deleting = true }
         }))
         Txt(formatDate(session.date, i18n.lang, DateStyle.long), T.sm.num.muted, Modifier.padding(bottom = 24.dp))
         if (edited != null) FormCard(820.dp) {
-            Labeled(t("common.date"), Modifier.widthIn(max = 320.dp).padding(bottom = 24.dp), T.xs.medium) { DateField(edited.date, { draft = edited.copy(date = it) }, t("common.date")) }
-            EditMarks(edited.marks, { draft = draft?.copy(marks = it) }, sections, options) { SegmentMark(it) }
-            Labeled(t("session.notes"), Modifier.part(), T.xs.medium) { Input(edited.notes.orEmpty(), { draft = edited.copy(notes = it) }, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = 2000) }
-            FormErrors(errors, Modifier.padding(top = 24.dp))
+            Labeled(t("common.date"), Modifier.widthIn(max = 320.dp).padding(bottom = 24.dp), T.xs.medium) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
+            EditMarks(edited.marks, { marks -> model.change { it.copy(marks = marks) } }, sections, model.options) { SegmentMark(it) }
+            Labeled(t("session.notes"), Modifier.part(), T.xs.medium) { Input(edited.notes.orEmpty(), { notes -> model.change { it.copy(notes = notes) } }, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = 2000) }
+            FormErrors(model.errors, Modifier.padding(top = 24.dp))
         } else {
             val width = LocalWindow.current.width
-            val results = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(40.dp)) { Results(session, task, sections, options, clips) } }
+            val results = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(40.dp)) { Results(model, session) } }
             val context = @Composable { modifier: Modifier -> Column(modifier) {
                 Heading(t("sessionPage.context").uppercase(), T.xs.medium.muted.spaced, Modifier.padding(bottom = 8.dp))
                 (snapshot?.itemTitle ?: item?.title)?.let { title ->
@@ -129,19 +109,18 @@ fun SessionScreen(id: Int) {
                 }
                 if (sections.isNotEmpty()) Txt("${t(if (sections.size > 1) "session.segmentTitle_plural" else "session.segmentTitle")}: ${sections.joinToString { it.second }}", T.sm.muted.italic, Modifier.padding(top = 8.dp))
                 snapshot?.collectionName?.let { Txt("${t("session.collectionLabel")}: $it", T.sm.muted.italic) }; snapshot?.let { Txt(it.subjectName, T.xs.muted, Modifier.padding(top = 12.dp)) }
-                // Only the newest session of a material may push its results into the next task: older ones would roll the targets back.
-                if (live(session) { this.sessions.isLatest(session) }) NextTask(session, Modifier.padding(top = 32.dp))
+                if (model.canCarryOver) NextTask(session, model.next, Modifier.padding(top = 32.dp))
             } }
             if (width >= 900.dp) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { results(Modifier.weight(1f)); context(Modifier.width(if (width >= 1151.dp) 340.dp else 260.dp)) }
             else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) { results(Modifier); context(Modifier) }
         }
     }
-    if (deleting) ConfirmDialog(t("session.delete"), t("dialog.deleteSessionDesc") + if (clips.isEmpty()) "" else " ${t("audio.deleteSessionClips", "count" to clips.size)}", { deleting = false }) { attempt { graph.log.deleteSession(id) }.also { if (it) { toast(t("toast.sessionDeleted")); nav.back(Screen.History()) } } }
+    if (deleting) ConfirmDialog(t("session.delete"), t("dialog.deleteSessionDesc") + model.recordings.size.let { if (it == 0) "" else " ${t("audio.deleteSessionClips", "count" to it)}" }, { deleting = false }) { model.delete().also { if (it) nav.back(Screen.History()) } }
 }
 
 @Composable
-private fun Results(session: Session, task: Task?, sections: List<Pair<Int, String>>, options: MarkOptions, clips: List<Recording>) {
-    val names = sections.toMap(); val offered = task != null && hasTempoOffer(task, session)
+private fun Results(model: SessionModel, session: Session) {
+    val task = model.task; val sections = model.sections; val options = model.options; val names = sections.toMap(); val offered = task != null && hasTempoOffer(task, session)
     if (task?.tempoOwner != null) Details(t("tempo.title"), Modifier.ruleTop().ruleBottom().padding(vertical = 8.dp), offered, T.xl.serif.semibold) { Column(Modifier.padding(top = 16.dp)) { TempoSuggestions(task, session) } }
     Column {
         SectionHeader(t("sessionPage.measures"))
@@ -161,36 +140,27 @@ private fun Results(session: Session, task: Task?, sections: List<Pair<Int, Stri
         if (!session.notStudied.isNullOrEmpty()) Txt("${t("rating.notStudied")}: ${session.notStudied.joinToString { names[it] ?: "—" }}", T.sm.muted, Modifier.padding(top = 12.dp))
     }
     listOf("session.notes" to session.notes, "reflection.improved" to session.improved, "reflection.nextFocus" to session.nextFocus).forEach { (title, text) -> if (!text.isNullOrEmpty()) Column { SectionHeader(t(title)); Txt(text, T.sm, Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp)) } }
-    val recorder = rememberRecorder { clip -> if (!attempt { graph.sessions.addRecording(clip, session) }) graph.clips.discard(listOf(clip.uid)) }
-    Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, emptyList(), sections, titled = false) {}; if (clips.isNotEmpty()) Column(Modifier.padding(top = 16.dp)) { ClipList(clips, sections) } }
-    val others = live(session.id, session.itemId) { session.itemId?.let { this.sessions.recordingsOf(it) }.orEmpty().filter { it.sessionId != session.id } }
-    if (others.isNotEmpty()) Column { SectionHeader(t("audio.other")); ClipList(others, sections) }
+    val recorder = rememberRecorder(model::record); val clips = @Composable { list: List<Recording> -> ClipList(list, sections, model::rename, model::remove) }
+    Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, sections); if (model.recordings.isNotEmpty()) Column(Modifier.padding(top = 16.dp)) { clips(model.recordings) } }
+    if (model.others.isNotEmpty()) Column { SectionHeader(t("audio.other")); clips(model.others) }
 }
 
-/** Carries the results, where the musician picks them, into the next task on the same material; shown first, applied on request. */
+/** Offers to carry the results into the `next` task on the same material, or to plan one. */
 @Composable
-private fun NextTask(session: Session, modifier: Modifier) = Column(modifier, Arrangement.spacedBy(12.dp)) {
-    val nav = LocalNav.current; val from = shiftDay(today(), 1)
-    val next = live(session, from) { // never today's tasks
-        followUpTasks(Task(id = session.taskId ?: 0, date = session.date, subjectId = session.subjectId ?: -1, title = session.snapshot?.taskTitle.orEmpty(), itemId = session.itemId, collectionId = session.collectionId, createdAt = 0), session.marks, this.tasks.from(from)).firstOrNull()
-    }
+private fun NextTask(session: Session, next: Task?, modifier: Modifier) = Column(modifier, Arrangement.spacedBy(12.dp)) {
+    val nav = LocalNav.current; val models = LocalPractice.current
     Heading(t("nextTask.title").uppercase(), T.xs.medium.muted.spaced)
     if (next == null) {
         Txt(t("nextTask.none"), T.sm.muted)
         return@Column Btn(t("nextTask.create"), look = Look.outline, size = Size.sm) { nav.go(Screen.NewTask(prefill = TaskPrefill(session.subjectId, session.itemId, session.marks.sectionIds(), session.collectionId, session.snapshot?.taskTitle))) }
     }
-    // Under a tempo progression the targets are the engine's to move.
-    val managed = live(next.tempoOwner) { next.tempoOwner?.let { this.tempo.tempoData(it).rule?.enabled } == true }; val labels = session.snapshot?.segments.orEmpty().associate { it.id.toInt() to it.label }
-    var picked by remember(next.id) { mutableStateOf(fasterThanPlan(next.plan, session.marks).toSet()) }; var extras by remember(next.id) { mutableStateOf(false) }; val tempo = if (managed) emptySet() else picked
-    Txt("${next.title} · ${formatDate(next.date, i18n.lang, DateStyle.medium)}", T.sm.medium)
-    Ruled(next.plan.mapNotNull { e -> session.marks.entryFor(e)?.let { e to it } }, Modifier.ruleTop()) { (e, m) -> Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
-        if (e.segmentId != null) Txt(e.members.joinToString(" + ") { labels[it] ?: "—" }, T.sm.medium)
+    val model = remember(session, next.id) { models.carryOver(session, next) }
+    Txt("${model.task.title} · ${formatDate(model.task.date, i18n.lang, DateStyle.medium)}", T.sm.medium)
+    Ruled(model.rows, Modifier.ruleTop()) { (e, m) -> Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
+        if (e.segmentId != null) Txt(model.nameOf(e), T.sm.medium)
         Txt("${t("nextTask.planned")}: ${e.bpm?.let { tempoLabel(e.noteVal, it) } ?: "—"} · ${t("nextTask.reached")}: ${m.bpm?.let { tempoLabel(m.noteVal, it) } ?: "—"}", T.sm.num.muted)
-        if (m.bpm != null && !managed) CheckBox(e.segmentId in tempo, { picked = if (it) picked + e.segmentId else picked - e.segmentId }, text = t("nextTask.useAsTarget")) else Txt(t(if (managed) "tempo.title" else "nextTask.noTempo"), T.xs.muted)
+        if (m.bpm != null && !model.managed) CheckBox(e.segmentId in model.tempos, { model.pick(e, it) }, text = t("nextTask.useAsTarget")) else Txt(t(if (model.managed) "tempo.title" else "nextTask.noTempo"), T.xs.muted)
     } }
-    CheckBox(extras, { extras = it }, text = t("nextTask.extras"))
-    Btn(t("nextTask.apply"), size = Size.sm, enabled = tempo.isNotEmpty() || extras) {
-        val done = attempt { graph.tasks.setPlan(next.id, carryMarksToPlan(next.plan, session.marks, tempo, extras), if (next.studyRoutineId != null) true else next.customized) }
-        if (done) toast(t("nextTask.applied"), action = t("common.undo")) { attempt { graph.tasks.setPlan(next.id, next.plan, next.customized) } }
-    }
+    CheckBox(model.extras, { model.extras = it }, text = t("nextTask.extras"))
+    Btn(t("nextTask.apply"), size = Size.sm, enabled = model.canApply, onClick = model::apply)
 }
