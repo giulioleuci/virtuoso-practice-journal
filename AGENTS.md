@@ -98,7 +98,7 @@ Patterns to know:
 
 ### Audio
 
-The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `core/domain/Click.kt`, without Android and tested. A foreground service keeps it going while the app is hidden. The metronome and the reference tone exclude each other. The tuner's maths is `core/domain/Pitch.kt`; `Microphone.kt` only listens.
+The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `core/domain/Click.kt`, without Android and tested. A foreground service keeps it going while the app is hidden. The metronome and the reference tone exclude each other. The tuner's maths is `core/domain/Pitch.kt`; `Microphone.kt` only listens. Every opening of the tuner starts from A4 = 440 Hz: another pitch is chosen behind its button and never kept, while the presets the musician saves are in the profile (`tunerPresets`).
 
 ### Texts
 

@@ -10,9 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.virtuoso.practicejournal.core.domain.AudioDraft
-import com.virtuoso.practicejournal.core.domain.TunerReading
 import com.virtuoso.practicejournal.core.domain.findPitch
-import com.virtuoso.practicejournal.core.domain.nearestNote
 import java.io.File
 import java.util.UUID
 import kotlin.concurrent.thread
@@ -20,8 +18,8 @@ import kotlin.math.sqrt
 
 private const val RATE = 44100
 
-/** Listens for a pitch until closed; `onReading` gets null when the note has died away. Needs the microphone permission. */
-class PitchListener(private val onReading: (TunerReading?) -> Unit, private val onError: () -> Unit) {
+/** Listens for a pitch until closed; `onPitch` gets its hertz about 20 times a second, null when the note has died away. Needs the microphone permission. */
+class PitchListener(private val onPitch: (Double?) -> Unit, private val onError: () -> Unit) {
     @Volatile private var open = true
     init { thread(name = "Tuner", block = ::run) }
     fun close() { open = false }
@@ -32,12 +30,12 @@ class PitchListener(private val onReading: (TunerReading?) -> Unit, private val 
         val input = AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
         try {
             input.startRecording(); check(input.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone busy" }
-            val window = FloatArray(8192); val chunk = FloatArray(4096); var heard = 0L
+            val window = FloatArray(8192); val chunk = FloatArray(2048); var heard = 0L
             while (open) {
                 check(input.read(chunk, 0, chunk.size, AudioRecord.READ_BLOCKING) == chunk.size) { "Microphone lost" }
                 window.copyInto(window, 0, chunk.size); chunk.copyInto(window, window.size - chunk.size)
                 val loudness = sqrt(window.sumOf { it.toDouble() * it } / window.size); val (frequency, clarity) = findPitch(window, RATE); val now = System.currentTimeMillis()
-                if (loudness > 0.008 && clarity > 0.92 && frequency in 20.0..5000.0) { heard = now; post { onReading(nearestNote(frequency)) } } else if (now - heard > 450) post { onReading(null) }
+                if (loudness > 0.008 && clarity > 0.92 && frequency in 20.0..5000.0) { heard = now; post { onPitch(frequency) } } else if (now - heard > 450) post { onPitch(null) }
             }
         } finally { input.release() }
     } catch (e: Exception) { Log.w("Virtuoso", e); post(onError) }

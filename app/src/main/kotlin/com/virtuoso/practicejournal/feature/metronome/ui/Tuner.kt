@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,8 +48,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.virtuoso.practicejournal.core.audio.PitchListener
-import com.virtuoso.practicejournal.core.domain.TunerReading
+import com.virtuoso.practicejournal.core.domain.CHROMATIC
+import com.virtuoso.practicejournal.core.domain.HISTORIC_PITCHES
+import com.virtuoso.practicejournal.core.domain.PITCH_RANGE
+import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.label
+import com.virtuoso.practicejournal.core.domain.nearestNote
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -54,7 +61,13 @@ import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.Input
+import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Overlay
+import com.virtuoso.practicejournal.core.ui.RadioRow
+import com.virtuoso.practicejournal.core.ui.Ruled
+import com.virtuoso.practicejournal.core.ui.Sheet
+import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.center
@@ -85,31 +98,31 @@ fun rememberMicrophone(onAnswer: (Boolean) -> Unit): () -> Unit {
 
 // ---------- Tuner ----------
 
-private val NOTE_NAMES = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 private enum class Hearing { idle, starting, listening, denied, failed }
 /** A chromatic tuner over the whole screen; it listens from the moment it opens. */
 @Composable
 fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
-    val title = t("tuner.title"); var status by remember { mutableStateOf(Hearing.idle) }; var reading by remember { mutableStateOf<TunerReading?>(null) }; var listener by remember { mutableStateOf<PitchListener?>(null) }
-    val stop = { listener?.close(); listener = null; reading = null; status = Hearing.idle }
+    val title = t("tuner.title"); var status by remember { mutableStateOf(Hearing.idle) }; var frequency by remember { mutableStateOf<Double?>(null) }; var pitching by remember { mutableStateOf(false) }; var listener by remember { mutableStateOf<PitchListener?>(null) }
+    val stop = { listener?.close(); listener = null; frequency = null; status = Hearing.idle }
     val microphone = rememberMicrophone { granted ->
-        if (!granted) status = Hearing.denied else { listener?.close(); status = Hearing.listening; listener = PitchListener({ reading = it }) { stop(); status = Hearing.failed } }
+        if (!granted) status = Hearing.denied else { listener?.close(); status = Hearing.listening; listener = PitchListener({ frequency = it }) { stop(); status = Hearing.failed } }
     }
     val start = { status = Hearing.starting; microphone() }
-    val reference = rememberReferenceTone()
+    val reference = rememberReferenceTone() // a new one at every opening, so the tuner always starts from 440 Hz
     LaunchedEffect(Unit) { start() }
     LifecycleStartEffect(Unit) { onStopOrDispose { stop() } }
     KeepAwake(status == Hearing.listening || reference.playing)
-    val roomy = wide; val active = status == Hearing.listening; val heard = reading; val tuned = heard != null && abs(heard.cents) <= 5; val ink = if (tuned) C.success else C.foreground
+    val roomy = wide; val active = status == Hearing.listening; val heard = frequency?.let { nearestNote(it, reference.hz) }; val tuned = heard != null && abs(heard.cents) <= 5; val ink = if (tuned) C.success else C.foreground
     Column(Modifier.fillMaxSize().safeDrawingPadding().semantics { paneTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.widthIn(max = 768.dp).fillMaxWidth().padding(if (roomy) 32.dp else 20.dp, if (roomy) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) { Heading(t("tuner.title"), T.xl2.serif, Modifier.weight(1f)); IconBtn(Icons.Close, t("common.close"), onClick = onClose) }
+        Row(Modifier.widthIn(max = 768.dp).fillMaxWidth().padding(if (roomy) 32.dp else 20.dp, if (roomy) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) { Heading(t("tuner.title"), T.xl2.serif, Modifier.weight(1f)); IconBtn(Icons.SlidersHorizontal, "${t("tuner.pitch")}: ${reference.hz} Hz") { pitching = true }; IconBtn(Icons.Close, t("common.close"), onClick = onClose) }
+        if (pitching) PitchSheet(reference.hz, { reference.hz = it }) { pitching = false }
         Column(Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (roomy) 40.dp else 24.dp, if (roomy) 24.dp else 8.dp), Arrangement.spacedBy(if (roomy) 24.dp else 12.dp, Alignment.CenterVertically)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Txt(t("tuner.chromatic"), T.sm.muted)
-                val name = heard?.let { NOTE_NAMES[it.noteIndex] } ?: "—"
+                val name = heard?.let { t("pitch.${CHROMATIC[it.noteIndex].key}") } ?: "—"; val letters = name.trimEnd('#', '♯')
                 Row(Modifier.padding(top = if (roomy) 16.dp else 4.dp).height(if (roomy) 112.dp else 104.dp).clearAndSetSemantics { contentDescription = name + (heard?.octave ?: "") }) {
-                    Txt(name.take(1), T.of(96, 96).num.medium.copy(color = ink), Modifier.alignByBaseline())
-                    if (name.length > 1) Txt("♯", T.xl4.num.copy(color = ink), Modifier.padding(top = 8.dp))
+                    Txt(letters, T.of(96, 96).num.medium.copy(color = ink), Modifier.alignByBaseline())
+                    if (name != letters) Txt("♯", T.xl4.num.copy(color = ink), Modifier.padding(top = 8.dp))
                     if (heard != null) Txt("${heard.octave}", T.xl2.num.copy(color = ink), Modifier.padding(start = 4.dp).alignByBaseline())
                 }
                 Txt("${heard?.let { "%.1f".format(Locale.forLanguageTag(i18n.lang.code), it.frequency) } ?: "—"} Hz", T.sm.num.muted, Modifier.height(24.dp))
@@ -126,7 +139,7 @@ fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
                     }
                     side("${t("tuner.sharp")} ♯", heard != null && heard.cents > 5)
                 }
-                Txt(if (tuned) t("tuner.inTune") else "A4 = 440 Hz", T.sm.center.let { if (tuned) it.success else it.muted }, Modifier.fillMaxWidth().height(24.dp))
+                Txt(if (tuned) t("tuner.inTune") else pitchName(reference.hz), T.sm.center.let { if (tuned) it.success else it.muted }, Modifier.fillMaxWidth().height(24.dp))
             }
             Column(Modifier.fillMaxWidth().ruleTop().padding(top = if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
                 Txt(t("tuner.$status"), T.sm.muted.center, Modifier.fillMaxWidth().heightIn(min = if (roomy) 40.dp else 24.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -138,17 +151,44 @@ fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
         }
     }
 }
-/** How far from the note, from 50 cents below to 50 above. */
 @Composable
-private fun Dial(cents: Float, ink: Color) = Canvas(Modifier.fillMaxWidth().aspectRatio(400 / 150f).label(t("tuner.meter"))) {
-    val unit = size.width / 400; fun at(x: Float, y: Float) = Offset(x * unit, y * unit)
-    drawPath(Path().apply { moveTo(35 * unit, 110 * unit); quadraticTo(200 * unit, -40 * unit, 365 * unit, 110 * unit) }, C.border, style = Stroke(2 * unit))
-    repeat(21) { i ->
-        val angle = Math.toRadians(-60.0 + i * 6); val inner = if (i % 5 == 0) 146 else 158; fun spot(r: Int) = at(200 + (sin(angle) * r).toFloat(), 190 - (cos(angle) * r).toFloat())
-        drawLine(if (i == 10) C.success else C.mutedForeground, spot(170), spot(inner), (if (i == 10) 3f else 1.5f) * unit)
+private fun pitchName(hz: Int) = "${t("pitch.A")}4 = $hz Hz"
+/** Moves the A the tuner works from: to one of history, to one saved, or anywhere with the slider. */
+@Composable
+private fun PitchSheet(hz: Int, onChange: (Int) -> Unit, onClose: () -> Unit) {
+    val models = LocalMetronome.current; val title = t("tuner.pitch"); var name by remember { mutableStateOf("") }
+    val move = { to: Int -> onChange(to.coerceIn(PITCH_RANGE)) }; val save = { if (models.addPitch(name, hz)) name = "" }
+    Sheet(title, onClose, footer = {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Input(name, { name = it }, t("presets.name"), Modifier.weight(1f), t("presets.name"), max = 60, onSubmit = save); Btn(t("presets.save"), enabled = name.isNotBlank(), onClick = save) }
+    }) {
+        Txt(pitchName(hz), T.xl2.num.center, Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(Icons.Minus, t("tuner.lower"), look = Look.outline) { move(hz - 1) }
+            Slider(hz, move, PITCH_RANGE, title, Modifier.weight(1f), valueText = "$hz Hz")
+            IconBtn(Icons.Plus, t("tuner.higher"), look = Look.outline) { move(hz + 1) }
+        }
+        Ruled(HISTORIC_PITCHES.map { TunerPreset(t("tuner.pitch.$it"), it) to false } + models.pitches.map { it to true }) { (preset, saved) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioRow(preset.hz == hz, { onChange(preset.hz) }, Modifier.weight(1f)) { Txt("${preset.hz} Hz", T.sm.num.medium); Txt(preset.name, T.sm.muted, Modifier.weight(1f)) }
+                if (saved) IconBtn(Icons.Trash, "${t("presets.delete")}: ${preset.name}") { models.deletePitch(preset) }
+            }
+        }
     }
-    rotate(cents * 1.2f, at(200f, 190f)) {
-        drawLine(ink, at(200f, 142f), at(200f, 38f), 3 * unit, StrokeCap.Round)
-        drawPath(Path().apply { moveTo(195 * unit, 43 * unit); lineTo(200 * unit, 29 * unit); lineTo(205 * unit, 43 * unit); close() }, ink)
+}
+/** How far from the note, from 50 cents below to 50 above. The needle glides from one reading to the next, keeping its speed. */
+@Composable
+private fun Dial(cents: Float, ink: Color) {
+    val needle by animateFloatAsState(cents * 1.2f, spring(stiffness = Spring.StiffnessMediumLow))
+    Canvas(Modifier.fillMaxWidth().aspectRatio(400 / 150f).label(t("tuner.meter"))) {
+        val unit = size.width / 400; fun at(x: Float, y: Float) = Offset(x * unit, y * unit)
+        drawPath(Path().apply { moveTo(35 * unit, 110 * unit); quadraticTo(200 * unit, -40 * unit, 365 * unit, 110 * unit) }, C.border, style = Stroke(2 * unit))
+        repeat(21) { i ->
+            val angle = Math.toRadians(-60.0 + i * 6); val inner = if (i % 5 == 0) 146 else 158; fun spot(r: Int) = at(200 + (sin(angle) * r).toFloat(), 190 - (cos(angle) * r).toFloat())
+            drawLine(if (i == 10) C.success else C.mutedForeground, spot(170), spot(inner), (if (i == 10) 3f else 1.5f) * unit)
+        }
+        rotate(needle, at(200f, 190f)) {
+            drawLine(ink, at(200f, 142f), at(200f, 38f), 3 * unit, StrokeCap.Round)
+            drawPath(Path().apply { moveTo(195 * unit, 43 * unit); lineTo(200 * unit, 29 * unit); lineTo(205 * unit, 43 * unit); close() }, ink)
+        }
     }
 }

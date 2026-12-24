@@ -7,6 +7,7 @@ import com.virtuoso.practicejournal.core.data.Table
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Entry
 import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.PITCH_RANGE
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.Row
@@ -136,7 +137,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
 
     fun check() {
         requireValid(problems {
-            profile?.let { p -> each("metronomePresets", p.metronomePresets) { preset(it) }; skips(p) }
+            profile?.let { p -> each("metronomePresets", p.metronomePresets) { preset(it) }; each("tunerPresets", p.tunerPresets) { text(it.name, 60, "name"); range(it.hz, PITCH_RANGE, "hz") }; skips(p) }
             each("subjects", subjects) { text(it.name, 1000, "name"); methods(it.practiceModifiers, "practiceModifiers") }
             each("techniques", techniques) { text(it.name, 1000, "name") }
             each("library", library) { libraryItem(it) }; each("segments", segments) { segment(it) }; each("collections", collections) { collection(it) }; each("collectionItems", links) { collectionLink(it) }

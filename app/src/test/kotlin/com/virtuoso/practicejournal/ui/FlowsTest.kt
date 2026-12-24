@@ -7,10 +7,16 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.marks
@@ -131,6 +137,13 @@ class FlowsTest : UiTest() {
 
     @Test fun `the free metronome is set up in one sheet`() {
         start(Screen.Metronome); tap("Click options: 1 · Simple · Every beat"); tap("3"); assertFalse(shows("Dotted half note"), "a note value means nothing without a target"); tap("Close"); assertTrue(shows("Click options: 3 · Simple · Every beat"))
+    }
+
+    @Test fun `the tuner takes another A, keeps it as a preset and starts again from 440`() {
+        start(); graph.profiles.update { it.copy(lang = Lang.find("it")!!) }; ui.waitForIdle(); tap("Accordatore"); assertTrue(shows("La4 = 440 Hz")); assertTrue(shows("Suona il La · 440 Hz"))
+        tap("Diapason: 440 Hz"); tap("415 Hz"); tap("1 Hz in meno"); assertTrue(shows("Suona il La · 414 Hz")); write("Nome del preset", "Organo"); tap("Salva attuale"); assertTrue(shows("Organo")); assertEquals(414, graph.metronomeModels.pitches.single().hz)
+        ui.onAllNodes(hasContentDescription("Chiudi") and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); assertTrue(shows("La4 = 414 Hz"))
+        tap("Chiudi"); tap("Accordatore"); assertTrue(shows("La4 = 440 Hz"))
     }
 
     @Test fun `Today follows the day when it turns with the app open`() {

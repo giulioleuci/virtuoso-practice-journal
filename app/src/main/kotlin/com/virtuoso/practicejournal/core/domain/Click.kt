@@ -75,10 +75,17 @@ fun dropoutDecider(dropout: Dropout?, rand: () -> Double = Random::nextDouble): 
 
 data class TunerReading(val noteIndex: Int, val octave: Int, val cents: Double, val frequency: Double)
 
-/** Equal temperament, concert A4 = 440 Hz; no instrument-specific tuning. */
-fun nearestNote(frequency: Double): TunerReading? {
+/** Hertz of the A4 every tuner starts from, the ones it can be moved to, and those with a place in history (named by `tuner.pitch.<hertz>`). */
+const val CONCERT_A = 440
+val PITCH_RANGE = 380..480
+val HISTORIC_PITCHES = listOf(392, 415, 430, 432, 435, CONCERT_A, 442, 452, 466)
+/** The names of the twelve notes from C, with sharps. */
+val CHROMATIC = Pitch.entries.filter { 'b' !in it.key }
+
+/** Equal temperament on the A4 given; no instrument-specific tuning. */
+fun nearestNote(frequency: Double, a4: Int = CONCERT_A): TunerReading? {
     if (!frequency.isFinite() || frequency <= 0) return null
-    val position = 69 + 12 * kotlin.math.log2(frequency / 440)
+    val position = 69 + 12 * kotlin.math.log2(frequency / a4)
     val midi = Math.round(position).toInt()
     return TunerReading(midi.mod(12), midi.floorDiv(12) - 1, (position - midi) * 100, frequency)
 }

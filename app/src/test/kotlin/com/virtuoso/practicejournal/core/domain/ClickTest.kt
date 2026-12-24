@@ -49,4 +49,8 @@ class ClickTest {
         }
         assertEquals(0.0 to 0.0, findPitch(FloatArray(4096), 44100)); assertEquals(9, nearestNote(440.0)!!.noteIndex); assertEquals(4, nearestNote(440.0)!!.octave)
     }
+    @Test fun `the tuner follows the A it is given`() {
+        val low = nearestNote(415.0, 415)!!; assertEquals(Pitch.A, CHROMATIC[low.noteIndex]); assertEquals(0.0, low.cents, 1e-9)
+        assertEquals(Pitch.Gs, CHROMATIC[nearestNote(415.0)!!.noteIndex]); assertEquals(12, CHROMATIC.size); assertTrue(HISTORIC_PITCHES.all { it in PITCH_RANGE })
+    }
 }

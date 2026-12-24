@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.MetronomePreset
+import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
@@ -11,7 +12,7 @@ import com.virtuoso.practicejournal.feature.metronome.domain.exportPresets
 import com.virtuoso.practicejournal.feature.metronome.domain.parsePresets
 import java.util.UUID
 
-/** The settings and the saved setups of the free metronome. */
+/** The settings and the saved setups of the free metronome, and the pitches saved for the tuner. */
 @Stable
 class MetronomeModels(private val profiles: ProfileRepository, private val feedback: Feedback, private val t: Texts) {
     val countIn by live { profiles.profile?.metronomeCountIn ?: 1 }
@@ -26,4 +27,9 @@ class MetronomeModels(private val profiles: ProfileRepository, private val feedb
     fun rename(preset: MetronomePreset, name: String) { if (name.isNotBlank()) feedback.attempt { store(presets.map { if (it.id == preset.id) it.copy(name = name.trim()) else it }) } }
     fun duplicate(preset: MetronomePreset) = feedback.attempt { store(presets.flatMap { if (it.id == preset.id) listOf(it, it.copy(id = newId(), name = "${it.name} 2".take(60))) else listOf(it) }) }
     fun delete(preset: MetronomePreset) { val before = presets; feedback.undoable(t("presets.deleted"), { store(before.filter { it.id != preset.id }) }) { store(before) } }
+
+    val pitches by live { profiles.profile?.tunerPresets.orEmpty() }
+    private fun storePitches(next: List<TunerPreset>) = profiles.update { it.copy(tunerPresets = next) }
+    fun addPitch(name: String, hz: Int) = name.isNotBlank() && feedback.attempt { storePitches((pitches + TunerPreset(name.trim(), hz)).distinct()) }
+    fun deletePitch(preset: TunerPreset) { val before = pitches; feedback.undoable(t("presets.deleted"), { storePitches(before - preset) }) { storePitches(before) } }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.domain.CONCERT_A
 import com.virtuoso.practicejournal.core.domain.ClickOutput
 import com.virtuoso.practicejournal.core.domain.ClickSettings
 import com.virtuoso.practicejournal.core.domain.ClickSound
@@ -116,16 +117,18 @@ class Metronome {
     fun cue() { val mixer = Mixer().apply { add(0.01, ClickSound.cue); add(0.2, ClickSound.cue) }; Output(mixer::mix) }
 }
 
-/** Concert A, whatever the metronome does. */
+/** Concert A, whatever the metronome does. `hz` can change while it sounds. */
 class ReferenceTone(private val onError: () -> Unit) {
+    var hz by mutableIntStateOf(CONCERT_A)
     var playing by mutableStateOf(false); private set
     @Volatile private var wanted = false
     fun toggle() { if (playing) stop() else start() }
     fun stop() { wanted = false; playing = false }
     private fun start() {
-        wanted = true; playing = true; var level = 0f; val ramp = 0.18f / (0.04f * RATE)
-        Output({ block, at ->
-            for (i in block.indices) { level = if (wanted) minOf(0.18f, level + ramp) else maxOf(0f, level - ramp); block[i] = level * sin(2 * PI * ((at + i) * 440.0 / RATE % 1)).toFloat() }
+        wanted = true; playing = true; var level = 0f; var phase = 0.0; val ramp = 0.18f / (0.04f * RATE)
+        Output({ block, _ ->
+            val step = hz.toDouble() / RATE
+            for (i in block.indices) { level = if (wanted) minOf(0.18f, level + ramp) else maxOf(0f, level - ramp); block[i] = level * sin(2 * PI * phase).toFloat(); phase = (phase + step) % 1 }
             wanted || level > 0f
         }) { stop(); onError() }
     }

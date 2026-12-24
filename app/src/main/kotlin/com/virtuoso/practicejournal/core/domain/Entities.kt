@@ -378,6 +378,9 @@ data class MetronomePreset(
     val dropout: Dropout? = null, val polyBeats: Int? = null,
 ) { val config get() = MetronomeConfig(beatsPerBar, meter, click, accents, dropout, polyBeats) }
 
+/** A concert pitch the musician saved for the tuner: the hertz of its A4. */
+@Serializable data class TunerPreset(val name: String, val hz: Int)
+
 @Serializable enum class ReminderPreset { gentle, motivational, playful, minimal, custom }
 
 /** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. */
@@ -400,7 +403,7 @@ data class Profile(
     val metronomeSubdivisionPulse: Boolean? = null, val metronomeSubdivisionClicks: Boolean? = null,
     /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */
     val metronomeCountIn: Int? = null,
-    val metronomePresets: List<MetronomePreset>? = null, val hideSessionSummary: Boolean? = null,
+    val metronomePresets: List<MetronomePreset>? = null, val tunerPresets: List<TunerPreset>? = null, val hideSessionSummary: Boolean? = null,
     /** Offer structured scale, arpeggio and cadence fields when adding technique or exercise material. */
     val structuredTechnique: Boolean? = null,
     val weekStartsOn: Int? = null, @EncodeDefault val onboarded: Boolean = false, val introSeen: Boolean? = null,

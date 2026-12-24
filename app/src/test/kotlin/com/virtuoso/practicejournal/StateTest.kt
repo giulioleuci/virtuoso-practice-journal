@@ -12,6 +12,7 @@ import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.Tempo
+import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
@@ -81,6 +82,13 @@ class StateTest {
         val task = Task(subjectId = 1, title = "", date = "", itemId = 1, createdAt = 0); val item = LibraryItem(id = 1, subjectId = 1, title = "", kind = LibraryKind.piece, createdAt = 0, targetBpm = 100, noteVal = NoteVal.quarter)
         fun today(vararg marks: SegmentMark) = taskProgress(task, listOf(Session(id = 1, itemId = 1, date = "2026-01-01", marks = marks.toList(), createdAt = 0)), item, parts).complete
         assertTrue(today(mark(1, 100), mark(2, 120))); assertFalse(today(mark(1, 100))); assertFalse(today(mark(1, 100), mark(2, 120, stars = 4)))
+    }
+    @Test fun `a pitch saved for the tuner travels with the backup, and one out of reach is refused`() {
+        val models = graph.metronomeModels; assertFalse(models.addPitch(" ", 438)); assertTrue(models.addPitch(" Organ ", 438)); models.addPitch("Organ", 438)
+        assertEquals(listOf(TunerPreset("Organ", 438)), models.pitches)
+        val file = graph.backup.export(); assertEquals(models.pitches, Bench().apply { graph.backup.import(file) }.graph.metronomeModels.pitches)
+        assertTrue(runCatching { Bench().graph.backup.import(file.replace("\"hz\":438", "\"hz\":4380")) }.isFailure)
+        models.deletePitch(models.pitches.single()); assertTrue(models.pitches.isEmpty()); graph.feedback.toasts.last().onAction(); assertEquals(1, models.pitches.size)
     }
     @Test fun `a feature switched off leaves the screens and keeps its data`() {
         val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.libraryModels.showsPerformances)

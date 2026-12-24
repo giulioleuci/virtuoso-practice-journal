@@ -329,7 +329,7 @@ fun MetronomeScreen() = Page(narrow = true) {
 /** Plays concert A; `before` silences what would sound over it. */
 @Composable
 fun ReferenceButton(reference: ReferenceTone, modifier: Modifier = Modifier, enabled: Boolean = true, before: () -> Unit) =
-    Btn(t(if (reference.playing) "practice.stopReference" else "practice.playReference"), if (reference.playing) Icons.Square else Icons.Music, modifier, if (reference.playing) Look.secondary else Look.outline, Size.sm, enabled) { before(); reference.toggle() }
+    Btn(t(if (reference.playing) "practice.stopReference" else "practice.playReference", "hz" to reference.hz), if (reference.playing) Icons.Square else Icons.Music, modifier, if (reference.playing) Look.secondary else Look.outline, Size.sm, enabled) { before(); reference.toggle() }
 
 /** Rhythm editor: a text built with the Musical Rhythms glyphs (private-use characters), to copy into any text field. */
 @Composable
