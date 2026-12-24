@@ -67,23 +67,18 @@ import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.data.askQuestion
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.resolveQuestions
-import com.virtuoso.practicejournal.data.saveAnswer
-import com.virtuoso.practicejournal.data.sectionsOf
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.questions.domain.questionsOn
+import com.virtuoso.practicejournal.graph
 
 /** The section a question is about; nothing for a material without sections. */
 @Composable
 fun QuestionSection(itemId: Int?, value: Int?, onChange: (Int?) -> Unit) {
-    val sections = live(itemId) { itemId?.let { sectionsOf(it) }.orEmpty() }
+    val sections = live(itemId) { itemId?.let { this.library.sectionsOf(it) }.orEmpty() }
     if (sections.isNotEmpty()) Labeled(t("help.section"), style = T.sm, gap = 4.dp) { Select(value, listOf(null to t("progress.allSegments")) + sections.map { it.id to it.label }, onChange, t("help.section")) }
 }
 /** The section's name, deleted ones included. */
 @Composable
-fun sectionName(question: HelpRequest): String? = live(question.segmentId) { question.segmentId?.let { segments[it]?.label } }
+fun sectionName(question: HelpRequest): String? = live(question.segmentId) { this.library.section(question.segmentId)?.label }
 @Composable
 private fun Caps(text: String) = Txt(text.uppercase(), T.xs.muted.spaced)
 
@@ -97,7 +92,7 @@ private fun Answer(question: HelpRequest, editing: Boolean, heading: String, onD
             Input(text, { text = it }, t("recap.editAnswer"), placeholder = t("help.answerPlaceholder"), multiline = true, minHeight = 96.dp, autoFocus = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn(t("common.cancel"), null, Modifier.weight(1f), Look.outline, onClick = onDone)
-                Btn(t("recap.saveAnswer"), null, Modifier.weight(2f), enabled = text.isNotBlank()) { if (attempt { db.saveAnswer(question.id, text) }) { toast(t("toast.answerSaved")); onDone() } }
+                Btn(t("recap.saveAnswer"), null, Modifier.weight(2f), enabled = text.isNotBlank()) { if (attempt { graph.questions.answer(question.id, text) }) { toast(t("toast.answerSaved")); onDone() } }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.MessageSquareQuote, 14.dp, C.mutedForeground); Caps(heading) }
@@ -112,12 +107,12 @@ private fun Answer(question: HelpRequest, editing: Boolean, heading: String, onD
 fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     var draft by remember { mutableStateOf("") }; var about by remember { mutableStateOf(section) }
     var open by remember { mutableStateOf<Int?>(null) }; var answering by remember { mutableStateOf<Int?>(null) }; var deleting by remember { mutableStateOf<Int?>(null) }
-    val questions = live(itemId) { helpRequests.rows("{itemId} = ?", itemId) }.sortedWith(compareBy<HelpRequest> { it.resolved }.thenByDescending { it.createdAt })
+    val questions = live(itemId) { this.questions.of(itemId) }.sortedWith(compareBy<HelpRequest> { it.resolved }.thenByDescending { it.createdAt })
     Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card).padding(16.dp), Arrangement.spacedBy(12.dp)) {
         Caps(t("help.newQuestion"))
         Input(draft, { draft = it }, t("help.newQuestion"), placeholder = t("help.questionPlaceholder"), multiline = true)
         QuestionSection(itemId, about) { about = it }
-        Btn(t("help.newQuestion"), Icons.Plus, Modifier.fillMaxWidth(), enabled = draft.isNotBlank()) { if (attempt { db.askQuestion(itemId, draft, about) }) { draft = ""; toast(t("help.questionSaved")) } }
+        Btn(t("help.newQuestion"), Icons.Plus, Modifier.fillMaxWidth(), enabled = draft.isNotBlank()) { if (attempt { graph.questions.ask(itemId, draft, about) }) { draft = ""; toast(t("help.questionSaved")) } }
     }
     if (questions.isEmpty()) return@Column EmptyState(t("help.noQuestions"))
     Column(Modifier.ruleTop()) {
@@ -140,7 +135,7 @@ fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangemen
             }
         }
     }
-    deleting?.let { id -> ConfirmDialog(t("help.deleteQuestion"), t("help.deleteQuestionDesc"), { deleting = null }) { db.helpRequests.delete(id) } }
+    deleting?.let { id -> ConfirmDialog(t("help.deleteQuestion"), t("help.deleteQuestionDesc"), { deleting = null }) { graph.questions.delete(id) } }
 }
 /** One of the actions sharing the row under something. */
 @Composable
@@ -155,9 +150,9 @@ fun QuestionsSheet(itemId: Int, title: String, section: Int? = null, onClose: ()
 @Composable
 fun AnswersSheet(itemId: Int, title: String? = null, onClose: () -> Unit) {
     var editing by remember { mutableStateOf<Int?>(null) }
-    val answered = live(itemId) { helpRequests.rows("{itemId} = ?", itemId) }.filter { !it.answer.isNullOrEmpty() }.sortedByDescending { it.answeredAt ?: 0 }
+    val answered = live(itemId) { this.questions.of(itemId) }.filter { !it.answer.isNullOrEmpty() }.sortedByDescending { it.answeredAt ?: 0 }
     Sheet(t("teacherAnswers.title"), onClose, t("teacherAnswers.subtitle"), tall = true) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookMarked, 14.dp, C.mutedForeground); Txt(title ?: live(itemId) { library[itemId]?.title }.orEmpty(), T.xs.muted) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookMarked, 14.dp, C.mutedForeground); Txt(title ?: live(itemId) { this.library[itemId]?.title }.orEmpty(), T.xs.muted) }
         if (answered.isEmpty()) EmptyState(t("teacherAnswers.empty"))
         answered.forEach { q ->
             Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card)) {
@@ -172,12 +167,12 @@ fun AnswersSheet(itemId: Int, title: String? = null, onClose: () -> Unit) {
 @Composable
 fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
     val nav = LocalNav.current; var answered by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<Int?>(null) }
-    val items = live { library.active() }; val subjects = live { subjects.rows() }; val all = live { helpRequests.rows() }.let { if (subjectId == null) it else questionsOn(subjectId, it, items) }
+    val items = live { this.library.active() }; val subjects = live { this.subjects.all() }; val all = live { this.questions.all() }.let { if (subjectId == null) it else questionsOn(subjectId, it, items) }
     val shown = all.filter { it.resolved == answered }.sortedByDescending { it.createdAt }
     Sheet(t("recap.title"), onClose, t("recap.subtitle"), tall = true) {
         Tabs(answered, listOf(false to t("recap.openTab"), true to t("recap.answeredTab")), { answered = it }, Modifier.fillMaxWidth(), boxed = true)
         if (shown.isEmpty()) return@Sheet EmptyState(t(if (answered) "recap.noAnswers" else "recap.noOpenQuestions"))
-        if (!answered) Btn(t("recap.resolveAll"), Icons.CheckCircle, Modifier.fillMaxWidth(), Look.outline, Size.sm) { if (attempt { db.resolveQuestions(shown.map { it.id }) }) toast(t("toast.allMarkedResolved")) }
+        if (!answered) Btn(t("recap.resolveAll"), Icons.CheckCircle, Modifier.fillMaxWidth(), Look.outline, Size.sm) { if (attempt { graph.questions.resolve(shown.map { it.id }) }) toast(t("toast.allMarkedResolved")) }
         shown.groupBy { q -> items.find { it.id == q.itemId }?.let { item -> subjects.find { it.id == item.subjectId } } }.forEach { (subject, asked) ->
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Heading((subject?.name ?: t("diary.otherSubject")).uppercase(), T.xs.serif.muted.spaced, Modifier.padding(horizontal = 4.dp))
@@ -199,7 +194,7 @@ fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
                                     Answer(q, editing == q.id, t("teacherAnswers.answer"), { editing = null })
                                     if (editing != q.id) Row(Modifier.fillMaxWidth().ruleTop(C.border.alpha(0.5f))) {
                                         RowAction(t(if (q.answer != null) "recap.editAnswer" else "recap.recordAnswer"), Icons.MessageSquareQuote, true, Modifier.weight(1f)) { editing = q.id }
-                                        if (!q.resolved) RowAction(t("recap.resolve"), Icons.CheckCircle, false, Modifier.weight(1f)) { if (attempt { db.resolveQuestions(listOf(q.id)) }) toast(t("toast.markedResolved")) }
+                                        if (!q.resolved) RowAction(t("recap.resolve"), Icons.CheckCircle, false, Modifier.weight(1f)) { if (attempt { graph.questions.resolve(listOf(q.id)) }) toast(t("toast.markedResolved")) }
                                     }
                                 }
                             } }
@@ -213,7 +208,7 @@ fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
 /** Under a lesson: the open questions of its subject, and the summary to print for it. */
 @Composable
 fun LessonLinks(subjectId: Int) {
-    val nav = LocalNav.current; var open by remember { mutableStateOf(false) }; val asked = live(subjectId) { questionsOn(subjectId, helpRequests.rows(), library.active()) }.count { !it.resolved }
+    val nav = LocalNav.current; var open by remember { mutableStateOf(false) }; val asked = live(subjectId) { this.questions.on(subjectId) }.count { !it.resolved }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         val link = @Composable { icon: Char, words: String, count: Int, onClick: () -> Unit ->
             Row(Modifier.press(onClick = onClick).heightIn(min = 44.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {

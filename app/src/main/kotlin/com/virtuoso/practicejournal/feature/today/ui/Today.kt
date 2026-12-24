@@ -59,11 +59,13 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.nearDate
 import com.virtuoso.practicejournal.core.domain.next
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.pickQuote
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.planTempoLabel
 import com.virtuoso.practicejournal.core.domain.sessionLabel
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.skips
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
@@ -112,7 +114,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.ruleBottom
@@ -128,23 +129,7 @@ import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.LiveLesson
-import com.virtuoso.practicejournal.data.askQuestion
-import com.virtuoso.practicejournal.data.carryOver
-import com.virtuoso.practicejournal.data.dayProgress
-import com.virtuoso.practicejournal.data.logSession
-import com.virtuoso.practicejournal.data.methodHints
-import com.virtuoso.practicejournal.data.missedTasks
-import com.virtuoso.practicejournal.data.moveTasks
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.practiceDays
-import com.virtuoso.practicejournal.data.removeTasks
-import com.virtuoso.practicejournal.data.reopenTask
-import com.virtuoso.practicejournal.data.sessionsByTask
-import com.virtuoso.practicejournal.data.setDone
-import com.virtuoso.practicejournal.data.setSkipped
-import com.virtuoso.practicejournal.data.skipAlerts
-import com.virtuoso.practicejournal.db
+import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
 import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
@@ -160,7 +145,7 @@ import com.virtuoso.practicejournal.feature.questions.ui.LessonLinks
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.domain.diaryTaskGroups
 import com.virtuoso.practicejournal.floating
-import com.virtuoso.practicejournal.liveLesson
+import com.virtuoso.practicejournal.graph
 import com.virtuoso.practicejournal.toPlan
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -168,20 +153,20 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun TodayScreen(first: String?, startPractice: Int?) {
-    val nav = LocalNav.current; val context = LocalContext.current; val lang = i18n.lang; val today = today(); val profile = live { profile }
+    val nav = LocalNav.current; val context = LocalContext.current; val lang = i18n.lang; val today = today(); val profile = live { profiles.profile }
     // A day chosen stays; today is not one, so that it follows the clock.
     var chosen by rememberSaveable { mutableStateOf(first) }; val date = chosen ?: today; val isToday = date == today; val pickDay = { day: String -> chosen = day.takeIf { it != today } }
     var practicing by rememberSaveable { mutableStateOf(startPractice) }; var tuning by remember { mutableStateOf(false) }; var answersFor by remember { mutableStateOf<Task?>(null) }; var reopening by remember { mutableStateOf<Task?>(null) }
     var completed by remember { mutableStateOf<Task?>(null) }; var selecting by rememberSaveable { mutableStateOf(false) }; var pickedIds by remember { mutableStateOf(emptySet<Int>()) }; var deleting by remember { mutableStateOf(false) }
     var subject by rememberSaveable { mutableStateOf<Int?>(null) }; var order by rememberSaveable { mutableStateOf(DiaryOrder.routine) }
 
-    val tasks = live(date) { tasks.active("{date} = ?", date) }; val logged = live(tasks) { sessionsByTask(tasks) }
-    val subjects = live { subjects.rows() }.associateBy { it.id }; val routines = live { studyRoutines.active() }; val sessionCount = live { sessions.count() }
-    val answered = live { helpRequests.rows("{answer} IS NOT NULL AND {itemId} IS NOT NULL").mapNotNull { q -> q.itemId.takeIf { !q.answer.isNullOrEmpty() } }.toSet() }
+    val tasks = live(date) { this.tasks.on(date) }; val logged = live(tasks) { this.sessions.byTask(tasks) }
+    val subjects = live { this.subjects.all() }.associateBy { it.id }; val routines = live { this.routines.active() }; val sessionCount = live { this.sessions.count() }
+    val answered = live { this.questions.answered() }
     val shown = if (subject == null) tasks else tasks.filter { it.subjectId == subject }; val done = tasks.count { it.done }
     val picked = shown.filter { it.id in pickedIds }; val pickedOpen = picked.filter { !it.done }
     val bulk = { items: List<Task>, message: String, write: (List<Int>) -> Unit -> if (attempt(t("diary.batchError")) { write(items.map { it.id }) }) { toast(t(message, "count" to items.size)); pickedIds = emptySet() } }
-    val setDone = { task: Task, on: Boolean -> attempt(t("rate.failed")) { db.setDone(listOf(task.id), on) }.also { if (it && !on) toast(t("toast.taskReopened")) } }
+    val setDone = { task: Task, on: Boolean -> attempt(t("rate.failed")) { graph.tasks.setDone(listOf(task.id), on) }.also { if (it && !on) toast(t("toast.taskReopened")) } }
 
     Page(over = { place ->
         completed?.let { task -> key(task.id) { CompletionBar(task, place, { completed = null }, { completed = null; setDone(task, false) }) { completed = null; nav.go(Screen.Log(task.id)) } } }
@@ -189,9 +174,9 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             Txt(t("diary.selectedCount", "count" to picked.size), T.sm.num.semibold)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Btn(t("common.all"), look = Look.ghost, size = Size.sm) { pickedIds = shown.map { it.id }.toSet() }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { pickedIds = emptySet() } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Btn(t("diary.bulkComplete"), Icons.Check, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { bulk(pickedOpen, "toast.tasksBulkDone") { db.setDone(it, true) } }
-                Btn(t("diary.bulkTomorrow"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { bulk(pickedOpen, "diary.bulkMoved") { db.moveTasks(it, shiftDay(today, 1)) } }
-                Btn(t("diary.bulkArchive"), Icons.EyeOff, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { bulk(picked, "toast.ignored") { db.setSkipped(it, true) } }
+                Btn(t("diary.bulkComplete"), Icons.Check, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { bulk(pickedOpen, "toast.tasksBulkDone") { graph.tasks.setDone(it, true) } }
+                Btn(t("diary.bulkTomorrow"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { bulk(pickedOpen, "diary.bulkMoved") { graph.tasks.moveTasks(it, shiftDay(today, 1)) } }
+                Btn(t("diary.bulkArchive"), Icons.EyeOff, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { bulk(picked, "toast.ignored") { graph.tasks.setSkipped(it, true) } }
                 Btn({ deleting = true }, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { Ic(Icons.Trash, color = C.destructive); Txt(t("common.delete"), LocalTextStyle.current.destructive) }
             }
         }
@@ -201,7 +186,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             IconBtn(Icons.Metronome, t("practice.metronome"), look = Look.outline) { nav.go(Screen.Metronome) }
             IconBtn(Icons.AudioLines, t("tuner.title"), look = Look.outline) { tuning = true }
         }
-        val lessons = live(today) { lessonsOn(recurrences.active(), today) }
+        val lessons = live(today) { lessonsOn(this.lessons.teachers(), today) }
         if (lessons.isNotEmpty()) Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) { lessons.forEach { (rec, slot) -> LessonBanner(rec, slot.startTime, subjects[rec.subjectId]?.takeIf { it.active }?.name) } }
         WeekStrip(date, Modifier.padding(bottom = 24.dp)) { pickDay(it) }
 
@@ -234,7 +219,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                 else if (tasks.isEmpty()) EmptyState(hint = t("diary.empty"), quote = if (profile?.hideHeroQuote == true) remember(lang) { pickQuote(QuotePool.practice, lang) } else null, action = t("diary.beginTask"), onAction = { nav.go(Screen.NewTask(date)) })
                 else if (shown.isEmpty()) Txt(t("common.noResults"), T.sm.muted.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
                 else {
-                    val skips = live(date) { skipAlerts(date) }; val hints = live(date) { methodHints(date) }; val progress = live(date) { dayProgress(date) }; val names = routines.associate { it.id to it.name }
+                    val skips = live(date) { this.tasks.skipAlerts(date) }; val hints = live(date) { this.tasks.methodHints(date) }; val progress = live(date) { this.tasks.dayProgress(date) }; val names = routines.associate { it.id to it.name }
                     val groups = diaryTaskGroups(shown, routines, order, lang.locale)
                     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { groups.forEach { (subjectId, items) ->
                         Column {
@@ -259,14 +244,14 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                 }
             }
             // Sessions logged without a task have no row of their own: listed so that a free session never vanishes from its day.
-            val free = live(date) { sessions.rows("{date} = ? AND {taskId} IS NULL", date) }
+            val free = live(date) { this.sessions.freeOn(date) }
             if (free.isNotEmpty()) Column { SectionHeader(t("diary.freeSessions")); Ruled(free) { s ->
                 Row(Modifier.fillMaxWidth().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 44.dp).padding(vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(s.snapshot?.taskTitle ?: t("logPage.free"), T.sm.medium, Modifier.weight(1f, false)); Txt(sessionLabel(s.marks), T.xs.num.primary, Modifier.padding(start = 12.dp)) }
             } }
             if (isToday) Missed(today, profile?.carryoverDays ?: 2, subjects)
         } }
         val aside = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(if (LocalWindow.current.width >= 900.dp) 32.dp else 24.dp)) {
-            val run = live { streakOf(practiceDays()) }
+            val run = live { streakOf(this.sessions.practiceDays(), clock.today()) }
             if (run.streak > 0) Column {
                 Heading(t("diary.continuity"), T.sm.medium.muted, Modifier.padding(bottom = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Txt(t("common.daysShort", "count" to run.streak), T.xl.num.semibold, Modifier.alignByBaseline()); if (run.best > run.streak) Txt("· ${t("diary.bestStreak", "count" to run.best)}", T.xs.muted, Modifier.alignByBaseline()) }
@@ -277,11 +262,11 @@ fun TodayScreen(first: String?, startPractice: Int?) {
         if (LocalWindow.current.width >= 1151.dp) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { main(Modifier.weight(1f)); aside(Modifier.width(300.dp)) } else { main(Modifier); aside(Modifier.padding(top = 32.dp)) }
     }
 
-    live(practicing) { db.tasks[practicing] }?.let { task -> PracticeMode(task, { practicing = null }, { practicing = null; nav.go(Screen.Log(task.id, fromPractice = true)) }, if (task.itemId in answered) { { answersFor = task } } else null) }
+    live(practicing) { this.tasks[practicing] }?.let { task -> PracticeMode(task, { practicing = null }, { practicing = null; nav.go(Screen.Log(task.id, fromPractice = true)) }, if (task.itemId in answered) { { answersFor = task } } else null) }
     if (tuning) TunerSheet { tuning = false }
     answersFor?.let { task -> AnswersSheet(task.itemId!!, task.title) { answersFor = null } }
-    if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { bulk(picked, "diary.bulkRemoved") { db.removeTasks(it) } }
-    reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { reopening = null }, t("dialog.reopen")) { if (attempt { db.reopenTask(task.id) }) toast(t("toast.taskReopened")) } }
+    if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { bulk(picked, "diary.bulkRemoved") { graph.tasks.removeTasks(it) } }
+    reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { reopening = null }, t("dialog.reopen")) { if (attempt { graph.log.reopenTask(task.id) }) toast(t("toast.taskReopened")) } }
 }
 
 /** One task. Phones: one rail left of the text holds start, done and log (done tasks: done, edit, log); wide screens keep the buttons on the right. */
@@ -322,23 +307,23 @@ private fun LessonBanner(rec: LessonRecurrence, time: String, subject: String?) 
     Heading(rec.teacher.orNull()?.let { t("diary.lessonTodayWith", "teacher" to it) } ?: t("diary.lessonToday"), T.sm.semibold.copy(color = C.info))
     Txt(listOfNotNull(subject, time).joinToString(" · "), T.sm.copy(color = C.info), Modifier.padding(top = 4.dp))
     // Resumes only this slot's lesson; any other lesson in progress is reached through the shell.
-    Btn({ nav.go(lesson) }, Modifier.padding(top = 12.dp)) { Txt(t(if (liveLesson.address == lesson.address) "lessonLive.resume" else "lessonLive.title")); Ic(Icons.ArrowRight, 14.dp) }
+    Btn({ nav.go(lesson) }, Modifier.padding(top = 12.dp)) { Txt(t(if (graph.liveLesson.address == lesson.address) "lessonLive.resume" else "lessonLive.title")); Ic(Icons.ArrowRight, 14.dp) }
     LessonLinks(rec.subjectId)
 }
 
 /** The last days' tasks left behind, to move to today or set aside, and the ones set aside. */
 @Composable
 private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
-    val lang = i18n.lang; val from = shiftDay(today, -days); val missed = live(from, today) { missedTasks(from, today, false) }.sortedByDescending { it.date }; val ignored = live(from, today) { missedTasks(from, today, true) }
+    val lang = i18n.lang; val from = shiftDay(today, -days); val missed = live(from, today) { this.tasks.missedTasks(from, today, false) }.sortedByDescending { it.date }; val ignored = live(from, today) { this.tasks.missedTasks(from, today, true) }
     var ids by remember { mutableStateOf(emptySet<Int>()) }; val picked = missed.filter { it.id in ids }
     if (missed.isNotEmpty()) Column {
         SectionHeader(t("diary.unfinished")) { Txt(t("diary.fromLastDays", "count" to days), T.xs.num.muted) }
         if (missed.size > 1) Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().ruleTop().ruleBottom().padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
             CheckBox(picked.size == missed.size, { ids = if (picked.size == missed.size) emptySet() else missed.map { it.id }.toSet() }, text = t("diary.selectAll", "count" to missed.size), partial = picked.isNotEmpty() && picked.size < missed.size)
             if (picked.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val run = { message: String, write: () -> Unit -> if (attempt(t("diary.batchError")) { db.transaction(write) }) { ids = emptySet(); toast(t(message)) } }
-                Btn(t("diary.moveSelected", "count" to picked.size), Icons.ArrowRightCircle, size = Size.sm) { run("toast.movedToToday") { picked.forEach { db.carryOver(it.id, today) } } }
-                Btn(t("diary.archiveSelected"), Icons.EyeOff, look = Look.outline, size = Size.sm) { run("toast.ignored") { db.setSkipped(picked.map { it.id }, true) } }
+                val run = { message: String, write: () -> Unit -> if (attempt(t("diary.batchError")) { write() }) { ids = emptySet(); toast(t(message)) } }
+                Btn(t("diary.moveSelected", "count" to picked.size), Icons.ArrowRightCircle, size = Size.sm) { run("toast.movedToToday") { graph.tasks.carryOver(picked.map { it.id }, today) } }
+                Btn(t("diary.archiveSelected"), Icons.EyeOff, look = Look.outline, size = Size.sm) { run("toast.ignored") { graph.tasks.setSkipped(picked.map { it.id }, true) } }
             }
         }
         Paged(missed, 4) { page -> Ruled(page) { task -> key(task.id) {
@@ -346,10 +331,10 @@ private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
                 CheckBox(task.id in ids, { ids = if (it) ids + task.id else ids - task.id }, label = t("diary.selectTask", "title" to task.title))
                 Column(Modifier.weight(1f)) {
                     Txt(task.title, T.sm.medium)
-                    FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) { SubjectDot(subjects[task.subjectId]); Txt(nearDate(task.date, lang), T.xs.num.muted); planTempoLabel(task.plan)?.let { Txt(it, T.xs.num.muted) } }
+                    FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) { SubjectDot(subjects[task.subjectId]); Txt(nearDate(task.date, lang, today), T.xs.num.muted); planTempoLabel(task.plan)?.let { Txt(it, T.xs.num.muted) } }
                 }
-                Btn(t("common.today"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, label = t("diary.moveToToday")) { if (attempt { db.carryOver(task.id, today) }) toast(t("toast.movedToToday")) }
-                IconBtn(Icons.EyeOff, t("common.ignore")) { if (attempt { db.setSkipped(listOf(task.id), true) }) toast(t("toast.ignored")) }
+                Btn(t("common.today"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, label = t("diary.moveToToday")) { if (attempt { graph.tasks.carryOver(task.id, today) }) toast(t("toast.movedToToday")) }
+                IconBtn(Icons.EyeOff, t("common.ignore")) { if (attempt { graph.tasks.setSkipped(listOf(task.id), true) }) toast(t("toast.ignored")) }
             }
         } } }
     }
@@ -358,8 +343,8 @@ private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
         Row(Modifier.heightIn(min = 44.dp).press { open = !open }.expandable(open) { open = !open }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Ic(Icons.EyeOff, color = C.mutedForeground); Txt(t("diary.ignored", "count" to ignored.size), T.sm.muted) }
         if (open) Paged(ignored, 5) { page -> Ruled(page, Modifier.padding(top = 12.dp)) { task ->
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Txt(task.title, T.sm.medium); Txt(listOfNotNull(nearDate(task.date, lang), planTempoLabel(task.plan)).joinToString(" · "), T.xs.num.muted) }
-                Btn(t("diary.unignore"), Icons.RotateCcw, size = Size.sm) { if (attempt { db.setSkipped(listOf(task.id), false) }) toast(t("toast.restored")) }
+                Column(Modifier.weight(1f)) { Txt(task.title, T.sm.medium); Txt(listOfNotNull(nearDate(task.date, lang, today), planTempoLabel(task.plan)).joinToString(" · "), T.xs.num.muted) }
+                Btn(t("diary.unignore"), Icons.RotateCcw, size = Size.sm) { if (attempt { graph.tasks.setSkipped(listOf(task.id), false) }) toast(t("toast.restored")) }
             }
         } }
     }
@@ -368,7 +353,7 @@ private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
 /** The week of the chosen date, full width; a dot marks the days that have tasks. */
 @Composable
 private fun WeekStrip(date: String, modifier: Modifier, onSelect: (String) -> Unit) {
-    val lang = i18n.lang; val start = weekKey(date, lang.weekStartsOn); val busy = live(start) { tasks.active("{date} >= ? AND {date} < ?", start, shiftDay(start, 7)).map { it.date }.toSet() }
+    val lang = i18n.lang; val start = weekKey(date, lang.weekStartsOn); val busy = live(start) { this.tasks.between(start, shiftDay(start, 7)).map { it.date }.toSet() }
     @Composable fun arrow(icon: Char, label: String, days: Int) = Box(Modifier.size(32.dp, 48.dp).clip(R4.lg).press(label) { onSelect(shiftDay(date, days)) }, Alignment.Center) { Ic(icon, color = C.mutedForeground) }
     Row(modifier.fillMaxWidth().label(t("week.label")), verticalAlignment = Alignment.CenterVertically) {
         arrow(Icons.ChevronLeft, t("week.prev"), -7)
@@ -418,7 +403,7 @@ private fun CompletionBar(task: Task, modifier: Modifier, onClose: () -> Unit, o
     LaunchedEffect(asking) { while (!asking && left > 0) { delay(100); left -= 100 }; if (left <= 0) onClose() }
     val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
     LaunchedEffect(Unit) { if (reader) undo.requestFocus() }
-    val ask = { if (question.isNotBlank() && attempt { db.askQuestion(task.itemId!!, question.trim()) }) { question = ""; asking = false; left += 3000; toast(t("rate.asked")) } }
+    val ask = { if (question.isNotBlank() && attempt { graph.questions.ask(task.itemId!!, question.trim()) }) { question = ""; asking = false; left += 3000; toast(t("rate.asked")) } }
     Column(modifier.padding(horizontal = 8.dp).widthIn(max = if (wide) 560.dp else Dp.Infinity).fillMaxWidth().floating().label(t("rate.region"))) {
         ProgressBar(left.toFloat() / maxOf(total, left), Modifier.clearAndSetSemantics { }, C.success, 2.dp)
         Column(Modifier.padding(12.dp), Arrangement.spacedBy(4.dp)) {

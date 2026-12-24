@@ -32,11 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
 import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.R
-import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Row
-import com.virtuoso.practicejournal.core.domain.active
-import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.text
@@ -64,7 +61,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.ruleBottom
@@ -73,34 +69,13 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.data.Db
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.practiceDays
-import com.virtuoso.practicejournal.data.sessionsBetween
-import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.ui.SettingRow
-import com.virtuoso.practicejournal.feature.progress.domain.PieceRow
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
-import com.virtuoso.practicejournal.feature.progress.domain.SummaryPeriod
+import com.virtuoso.practicejournal.feature.progress.domain.Summary
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPreset
-import com.virtuoso.practicejournal.feature.progress.domain.assignmentsBetween
-import com.virtuoso.practicejournal.feature.progress.domain.pieceReport
 import com.virtuoso.practicejournal.feature.progress.domain.summaryPeriod
-import com.virtuoso.practicejournal.feature.reminders.Notice
+import com.virtuoso.practicejournal.feature.reminders.data.Notice
 
-/** What the teacher gets to read about a period: shown on the page and printed (or saved as PDF) by the system's print service. */
-class Summary(val title: String, val period: String, val who: String?, val sessions: Int, val practiced: String, val pieces: List<PieceRow>, val homework: List<String>, val notes: List<Pair<String, String>>, val made: String)
-
-private const val NOTES = 8
-fun Db.summary(period: SummaryPeriod, subjectId: Int?, i18n: I18n): Summary {
-    val lang = i18n.lang; fun <R> List<R>.ofSubject(subject: (R) -> Int?) = if (subjectId == null) this else filter { subject(it) == subjectId }
-    val (from, to) = period; val logged = sessionsBetween(from, to).ofSubject { it.subjectId }; val before = period.previous.let { sessionsBetween(it.first, it.second) }.ofSubject { it.subjectId }
-    return Summary(
-        i18n("print.title"), "${formatDate(from, lang, DateStyle.medium)} – ${formatDate(to, lang, DateStyle.medium)}", listOfNotNull(profile?.name.orNull(), subjects[subjectId]?.name).joinToString(" · ").orNull(), logged.size, "${logged.distinctBy { it.date }.size} / ${period.days}",
-        pieceReport(logged, before, library.active(), segments.active(), i18n("history.untitled")), assignmentsBetween(assignments.rows(), lessons.rows().ofSubject { it.subjectId }, period.lessonFrom, to).map { it.text },
-        logged.filter { !it.notes.isNullOrBlank() }.take(NOTES).map { formatDate(it.date, lang, DateStyle.dayMonth) to it.notes!! }, i18n("print.generated", "date" to formatDate(today(), lang, DateStyle.medium)),
-    )
-}
 private fun change(delta: Int, i18n: I18n) = i18n("print.bpmDelta", "value" to if (delta > 0) "+$delta" else "$delta")
 
 private const val STYLE = """body{font:11pt sans-serif;color:#39301f;margin:12mm}h1{font:22pt serif;margin:0 0 4pt}h2{font:15pt serif;margin:14pt 0 6pt}p{margin:2pt 0}
@@ -127,8 +102,8 @@ private fun Context.print(name: String, html: String) {
 @Composable
 fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
     val nav = LocalNav.current; val context = LocalContext.current; val today = today(); var preset by rememberSaveable { mutableStateOf(SummaryPreset.week) }; var from by rememberSaveable { mutableStateOf(shiftDay(today, -6)) }; var to by rememberSaveable { mutableStateOf(today) }; var sinceLesson by rememberSaveable { mutableStateOf(true) }
-    if (subjectId != null && live(subjectId) { subjects[subjectId]?.deletedAt != null || subjects[subjectId] == null }) return@Page Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Heading(t("print.title"), T.xl3.serif); Notice(t("subjects.notFound")) { TextLink(t("library.allSubjects"), style = T.sm.primary) { nav.go(Screen.Print(), replace = true) } } }
-    val s = live(preset, from, to, sinceLesson, subjectId, today, i18n) { summary(summaryPeriod(preset, from to to, today, if (sinceLesson) lessons.rows().filter { subjectId == null || it.subjectId == subjectId } else emptyList()), subjectId, i18n) }
+    if (subjectId != null && live(subjectId) { this.subjects[subjectId]?.deletedAt != null || this.subjects[subjectId] == null }) return@Page Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Heading(t("print.title"), T.xl3.serif); Notice(t("subjects.notFound")) { TextLink(t("library.allSubjects"), style = T.sm.primary) { nav.go(Screen.Print(), replace = true) } } }
+    val s = live(preset, from, to, sinceLesson, subjectId, today, i18n) { this.progress.summary(summaryPeriod(preset, from to to, today, if (sinceLesson) this.lessons.all().filter { subjectId == null || it.subjectId == subjectId } else emptyList()), subjectId, i18n) }
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { context.print(s.title, s.html(i18n)) } }
     Tabs(preset, SummaryPreset.entries.map { it to t("print.range.$it") }, { preset = it }, Modifier.label(t("print.period")))
     if (preset == SummaryPreset.custom) Box(Modifier.padding(bottom = 12.dp)) { FilterDates(from, to) { a, b -> if (a.isNotEmpty()) from = a; if (b.isNotEmpty()) to = b } }

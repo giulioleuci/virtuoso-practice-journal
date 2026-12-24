@@ -1,0 +1,58 @@
+package com.virtuoso.practicejournal
+
+import com.virtuoso.practicejournal.core.data.ClipStore
+import com.virtuoso.practicejournal.core.data.Journal
+import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.data.Storage
+import com.virtuoso.practicejournal.core.domain.Clock
+import com.virtuoso.practicejournal.core.state.Calendar
+import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
+import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
+import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
+import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
+import com.virtuoso.practicejournal.feature.planning.data.RoutineSharing
+import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
+import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
+import com.virtuoso.practicejournal.feature.practice.data.Drafts
+import com.virtuoso.practicejournal.feature.practice.data.SessionLog
+import com.virtuoso.practicejournal.feature.progress.data.ProgressRepository
+import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
+import com.virtuoso.practicejournal.feature.reminders.data.Reminders
+import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
+import com.virtuoso.practicejournal.feature.settings.data.Backup
+import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
+import kotlin.random.Random
+
+/**
+ * What the app is made of, put together by hand: each part is given what it needs and reaches for nothing else. Every table goes to the feature that
+ * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines.
+ */
+class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble) {
+    private val db = journal.db
+    val profiles = ProfileRepository(journal.profile)
+    val texts = Texts(profiles)
+    val calendar = Calendar(clock)
+
+    val subjects = SubjectRepository(db, journal.subjects, journal.techniques, profiles, clock)
+    val sessions = SessionRepository(journal.sessions, journal.recordings, clips, clock)
+    val library = LibraryRepository(db, journal.library, journal.segments, journal.collections, journal.collectionItems, subjects, sessions, clock) { listOf(tasks, questions, performances) }
+    val questions: QuestionRepository = QuestionRepository(journal.helpRequests, library, clock)
+    val performances: PerformanceRepository = PerformanceRepository(db, journal.performances, journal.performanceItems, library, clock)
+    val tempo = TempoRepository(db, journal.tasks, journal.studyRoutines, journal.tempoProgressions, library, sessions, clock)
+    val tasks: TaskRepository = TaskRepository(db, journal.tasks, journal.studyRoutines, journal.tempoProgressions, library, sessions, profiles, tempo, clock)
+    val routines = RoutineRepository(db, journal.studyRoutines, journal.tasks, journal.tempoProgressions, library, sessions, profiles, tempo, tasks, clock, random)
+    val sharing = RoutineSharing(db, routines, library, subjects, clock)
+    val lessons = LessonRepository(db, journal.recurrences, journal.lessons, journal.assignments, subjects, tasks, clock)
+    val log = SessionLog(db, sessions, tasks, tempo, library, subjects, questions, clips, clock)
+    val progress = ProgressRepository(sessions, tasks, library, subjects, lessons, profiles, clock)
+    val reminders = Reminders(profiles, tasks, sessions, texts::current, clock)
+    val backup = Backup(journal, clips, clock)
+
+    val drafts = Drafts(storage)
+    val liveLesson = LiveLesson(storage)
+
+    /** Called when the device refuses to read or keep the journal. */
+    var onFailure by db::onFailure
+}

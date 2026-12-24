@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
@@ -57,6 +58,7 @@ import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.domain.sessionLabel
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -99,7 +101,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.ruleBottom
@@ -112,13 +113,7 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.logSession
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.practiceDays
-import com.virtuoso.practicejournal.data.progressWeeks
-import com.virtuoso.practicejournal.data.sectionsOf
-import com.virtuoso.practicejournal.data.sessionsBetween
-import com.virtuoso.practicejournal.db
+import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.progress.domain.Activity
 import com.virtuoso.practicejournal.feature.progress.domain.HistoryGrouping
 import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
@@ -127,6 +122,7 @@ import com.virtuoso.practicejournal.feature.progress.domain.groupSessions
 import com.virtuoso.practicejournal.feature.progress.domain.practiceStats
 import com.virtuoso.practicejournal.feature.progress.domain.sessionActivity
 import com.virtuoso.practicejournal.feature.progress.domain.shareBy
+import com.virtuoso.practicejournal.graph
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -153,8 +149,8 @@ fun ProgressScreen() {
         repeat(2) { withFrameNanos { } }
         val lang = i18n.lang; val all = t("common.all")
         val lines = listOf(
-            "${t("analytics.pdfPeriod")}: ${from.orNull()?.let { formatDate(it, lang) } ?: "…"} – ${to.orNull()?.let { formatDate(it, lang) } ?: "…"}", "${t("common.subject")}: ${db.subjects[choice.subject]?.name ?: all}",
-            "${t("progress.item")}: ${db.library[choice.item]?.title ?: t("progress.allItems")}", "${t("progress.segment")}: ${db.segments[choice.section]?.label ?: t("progress.allSegments")}", "${t("analytics.pdfWeeks")}: ${choice.weeks}",
+            "${t("analytics.pdfPeriod")}: ${from.orNull()?.let { formatDate(it, lang) } ?: "…"} – ${to.orNull()?.let { formatDate(it, lang) } ?: "…"}", "${t("common.subject")}: ${graph.subjects[choice.subject]?.name ?: all}",
+            "${t("progress.item")}: ${graph.library[choice.item]?.title ?: t("progress.allItems")}", "${t("progress.segment")}: ${graph.library.section(choice.section)?.label ?: t("progress.allSegments")}", "${t("analytics.pdfWeeks")}: ${choice.weeks}",
         )
         try { context.sharePicture("analytics-${today()}.pdf", t("analytics.title"), lines, picture, slice, density); toast(t("analytics.pdfDone")) } catch (e: Exception) { ensureActive(); Log.w("Virtuoso", e); toast(t("analytics.pdfError")) }
         exporting = false
@@ -171,7 +167,7 @@ fun ProgressScreen() {
 private fun Activity(from: String?, to: String?) = Column(Modifier.fillMaxWidth().ruleTop().ruleBottom().padding(vertical = 20.dp), Arrangement.spacedBy(16.dp)) {
     val nav = LocalNav.current; val lang = i18n.lang; val today = today(); val ranged = from != null || to != null
     // The charts draw 90 days at most: older sessions are only counted.
-    val since = shiftDay(minOf(to ?: today, today), -89); val sessions = live(from, to, since) { sessionsBetween(maxOf(from.orEmpty(), since), to) }; val total = live(from, to) { this.sessions.count("{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff") }
+    val since = shiftDay(minOf(to ?: today, today), -89); val sessions = live(from, to, since) { this.sessions.between(maxOf(from.orEmpty(), since), to) }; val total = live(from, to) { this.sessions.count(from, to) }
     val a = remember(sessions, from, to, today) { sessionActivity(sessions.map { it.date }, from, to, today) }; val stats = remember(sessions, a) { practiceStats(sessions, a.from, a.to) }
     val figure = @Composable { value: String, name: String, sub: String?, modifier: Modifier -> Column(modifier) { Txt(value, T.of(24, 24).num); Txt(name.uppercase(), caps, Modifier.padding(top = 4.dp)); sub?.let { Txt(it, T.xs.muted.italic) } } }
     Row(Modifier.widthIn(max = 512.dp).height(IntrinsicSize.Min).padding(vertical = 12.dp), Arrangement.spacedBy(24.dp)) {
@@ -192,7 +188,7 @@ private fun Activity(from: String?, to: String?) = Column(Modifier.fillMaxWidth(
         ChartData(a.daily.filter { it.count >= 0 }.map { day -> DataPoint(formatDate(day.key, lang, DateStyle.medium), day.count.toDouble()) { nav.go(Screen.History(day.key, day.key)) } }, title, t("stats.sessions"))
     }
     Column {
-        val first = live { profile }.weekStart; val days = List(7) { (first + it) % 7 }; val most = maxOf(1, stats.weekdays.max()); Txt(t("stats.byWeekday").uppercase(), caps, Modifier.padding(bottom = 8.dp))
+        val first = live { profiles.profile }.weekStart; val days = List(7) { (first + it) % 7 }; val most = maxOf(1, stats.weekdays.max()); Txt(t("stats.byWeekday").uppercase(), caps, Modifier.padding(bottom = 8.dp))
         Row(Modifier.height(64.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { days.forEach { day -> val n = stats.weekdays[day]; Box(Modifier.weight(1f).fillMaxHeight(n / most.toFloat()).heightIn(min = if (n > 0) 2.dp else 0.dp).background(C.primary.alpha(0.7f), R4.sm)) } }
         Row(Modifier.padding(top = 4.dp).clearAndSetSemantics { }, Arrangement.spacedBy(8.dp)) { days.forEach { Txt(t("weekday.$it").take(3), T.of(11, 16.5).muted.center, Modifier.weight(1f), 1) } }
         ChartData(days.map { DataPoint(t("weekday.$it"), stats.weekdays[it].toDouble()) }, t("stats.byWeekday"), t("stats.sessions"))
@@ -220,10 +216,10 @@ private fun Spark(counts: List<Int>) = Canvas(Modifier.fillMaxWidth().height(40.
 
 @Composable
 private fun Trends(from: String?, to: String?, choice: ProgressChoice) = Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) {
-    val lang = i18n.lang; val subjects = live { subjects.active() }; val items = live { library.active() }; val sections = live(choice.item) { choice.item?.let { sectionsOf(it) }.orEmpty() }; val firstDay = live { practiceDays().firstOrNull() }
+    val lang = i18n.lang; val subjects = live { this.subjects.active() }; val items = live { this.library.active() }; val sections = live(choice.item) { choice.item?.let { this.library.sectionsOf(it) }.orEmpty() }; val firstDay = live { this.sessions.practiceDays().firstOrNull() }
     var back by remember(choice.subject, choice.item, choice.section, choice.weeks) { mutableIntStateOf(0) }; val weeks = choice.weeks; val end = shiftDay(to ?: today(), -back * weeks * 7)
     val subject = { id: Int? -> choice.subject = id; choice.item = null; choice.section = null }; val item = { id: Int? -> choice.item = id; choice.section = null }; val span = { n: Int -> t("progress.weeks", "count" to n) }
-    val filter = ProgressFilter(choice.subject, choice.item, choice.section, from, to); val rows = live(filter, weeks, end) { progressWeeks(filter, weeks, end) }
+    val filter = ProgressFilter(choice.subject, choice.item, choice.section, from, to); val rows = live(filter, weeks, end) { this.progress.progressWeeks(filter, weeks, end) }
     FilterPanel(active = listOfNotNull(
         choice.subject?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: id}") { subject(null) } }, choice.item?.let { id -> ActiveFilter(items.find { it.id == id }?.title ?: "$id") { item(null) } },
         choice.section?.let { id -> ActiveFilter(sections.find { it.id == id }?.label ?: "$id") { choice.section = null } }, if (weeks != 12) ActiveFilter(span(weeks)) { choice.weeks = 12 } else null,
@@ -260,15 +256,15 @@ private const val PAGE = 15
 fun HistoryScreen(first: Screen.History) = Page {
     val nav = LocalNav.current; val lang = i18n.lang; var by by rememberSaveable { mutableStateOf(HistoryGrouping.day) }; var newest by rememberSaveable { mutableStateOf(true) }; var subjectId by rememberSaveable { mutableStateOf<Int?>(null) }; var kind by rememberSaveable { mutableStateOf<LibraryKind?>(null) }
     var from by rememberSaveable { mutableStateOf(first.from.orEmpty()) }; var to by rememberSaveable { mutableStateOf(first.to.orEmpty()) }; val pick = { a: String, b: String -> from = a; to = b }; var asked by remember(by, newest, subjectId, kind, from, to) { mutableIntStateOf(0) }
-    val subjects = live { subjects.rows() }; val items = live { library.active() }.associateBy { it.id }; val a = from.orNull(); val b = to.orNull()
+    val subjects = live { this.subjects.all() }; val items = live { this.library.active() }.associateBy { it.id }; val a = from.orNull(); val b = to.orNull()
     // By day and unfiltered, a page is known from the days alone: only its sessions are read, not the whole history.
-    val byDay = by == HistoryGrouping.day && subjectId == null && kind == null; val days = live(a, b) { practiceDays(a, b) }.let { if (newest) it.asReversed() else it }; fun pages(n: Int) = maxOf(1, (n + PAGE - 1) / PAGE)
+    val byDay = by == HistoryGrouping.day && subjectId == null && kind == null; val days = live(a, b) { this.sessions.practiceDays(a, b) }.let { if (newest) it.asReversed() else it }; fun pages(n: Int) = maxOf(1, (n + PAGE - 1) / PAGE)
     val dayPage = minOf(asked, pages(days.size) - 1); val shown = days.drop(dayPage * PAGE).take(PAGE).sorted()
-    val sessions = live(byDay, shown, a, b) { if (!byDay) sessionsBetween(a, b) else if (shown.isEmpty()) emptyList() else sessionsBetween(shown.first(), shown.last()) }.filter { (subjectId == null || it.subjectId == subjectId) && (kind == null || items[it.itemId]?.kind == kind) }
-    val segments = live { segments.active() }; val collections = live { collections.rows() }; val groups = remember(sessions, by, newest, items, segments, collections, lang) { groupSessions(sessions, by, newest, items, segments.associateBy { it.id }, collections.associateBy { it.id }, i18n) }
-    val page = if (byDay) dayPage else minOf(asked, pages(groups.size) - 1); val visible = if (byDay) groups else groups.drop(page * PAGE).take(PAGE); val count = if (byDay) live(a, b) { this.sessions.count("{date} >= ? AND {date} <= ?", a.orEmpty(), b ?: "\uffff") } else sessions.size
+    val sessions = live(byDay, shown, a, b) { if (!byDay) this.sessions.between(a, b) else if (shown.isEmpty()) emptyList() else this.sessions.between(shown.first(), shown.last()) }.filter { (subjectId == null || it.subjectId == subjectId) && (kind == null || items[it.itemId]?.kind == kind) }
+    val segments = live { this.library.sections() }; val collections = live { this.library.allCollections() }; val groups = remember(sessions, by, newest, items, segments, collections, lang) { groupSessions(sessions, by, newest, items, segments.associateBy { it.id }, collections.associateBy { it.id }, i18n) }
+    val page = if (byDay) dayPage else minOf(asked, pages(groups.size) - 1); val visible = if (byDay) groups else groups.drop(page * PAGE).take(PAGE); val count = if (byDay) live(a, b) { this.sessions.count(a, b) } else sessions.size
     // A renamed task shows its current title.
-    val titles = live(visible) { tasks[visible.flatMap { g -> g.sessions.mapNotNull { it.taskId } }] }.associate { it.id to it.title }
+    val titles = live(visible) { this.tasks[visible.flatMap { g -> g.sessions.mapNotNull { it.taskId } }] }.associate { it.id to it.title }
 
     PageHeader(t("nav.progress")) { Btn(t("diary.logSession"), Icons.BookPlus) { nav.go(Screen.Log()) } }; ProgressTabs(true)
     Tabs(by, listOf(HistoryGrouping.day to "history.groupDay", HistoryGrouping.task to "history.groupTask", HistoryGrouping.item to "history.groupItem", HistoryGrouping.segment to "history.groupSegment").map { it.first to t(it.second) }, { by = it }, Modifier.fillMaxWidth(), boxed = true)

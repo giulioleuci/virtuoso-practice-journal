@@ -1,5 +1,10 @@
-package com.virtuoso.practicejournal.data
+package com.virtuoso.practicejournal.feature.settings.data
 
+import androidx.compose.runtime.getValue
+import com.virtuoso.practicejournal.core.data.ClipStore
+import com.virtuoso.practicejournal.core.data.Journal
+import com.virtuoso.practicejournal.core.data.Table
+import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Entry
 import com.virtuoso.practicejournal.core.domain.OwnerKind
 import com.virtuoso.practicejournal.core.domain.PoolType
@@ -15,12 +20,12 @@ import com.virtuoso.practicejournal.core.domain.dayOf
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.group
 import com.virtuoso.practicejournal.core.domain.isDay
+import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.libraryItem
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
-import com.virtuoso.practicejournal.core.domain.now
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.preset
 import com.virtuoso.practicejournal.core.domain.problems
@@ -34,45 +39,80 @@ import com.virtuoso.practicejournal.core.domain.skips
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.text
-import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.core.domain.trimmed
+import com.virtuoso.practicejournal.core.ui.now
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
 import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.scheduleWindowEnd
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import kotlin.math.max
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 const val BACKUP_VERSION = 6
 private val SUPPORTED_VERSIONS = 4..BACKUP_VERSION
-
-/** Every record, as one JSON file. Recordings travel as metadata only. */
-fun Db.exportBackup(): String = tables.joinToString(",", """{"version":$BACKUP_VERSION,"exportedAt":${now()},"data":{"profile":[${profile?.let { json.encodeToString(it) }.orEmpty()}],""", "}}") { "\"${it.name}\":${it.export()}" }
-
-@Serializable private class BackupFile(val version: Int? = null, val exportedAt: Long? = null, val data: Map<String, List<JsonObject>>)
-
+enum class Sample { piano, guitar }
 /** Clips named by a restored backup, and how many of them are on this device. */
 data class ImportSummary(val recordings: Int, val available: Int)
 
-/** Replaces every record with the ones of a backup. The whole file is checked first: anything wrong in it throws and changes nothing. */
-fun Db.importBackup(text: String): ImportSummary {
-    val file = json.decodeFromString<BackupFile>(text)
-    require(file.version in SUPPORTED_VERSIONS) { "Unsupported backup version: ${file.version}" }
-    (file.data.keys - tables.map { it.name }.toSet() - "profile").firstOrNull()?.let { throw IllegalArgumentException("Unknown backup table: $it") }
-    val rows = Rows(file, this)
-    rows.check()
-    transaction {
-        clear()
-        rows.profile?.let { profile = it }
-        rows.saves.forEach { it() }
-        pruneSchedule(today())
+/** The whole journal as a file, out and in: the one feature that knows every table. */
+class Backup(private val journal: Journal, private val clips: ClipStore, private val clock: Clock) {
+    /** Every record, as one JSON file. Recordings travel as metadata only. */
+    fun export(): String = journal.db.tables.joinToString(",", """{"version":$BACKUP_VERSION,"exportedAt":${clock.now()},"data":{"profile":[${journal.profile.value?.let { json.encodeToString(it) }.orEmpty()}],""", "}}") { "\"${it.name}\":${it.export()}" }
+
+    /** Replaces every record with the ones of a backup. The whole file is checked first: anything wrong in it throws and changes nothing. */
+    fun import(text: String): ImportSummary {
+        val file = json.decodeFromString<BackupFile>(text)
+        require(file.version in SUPPORTED_VERSIONS) { "Unsupported backup version: ${file.version}" }
+        (file.data.keys - journal.db.tables.map { it.name }.toSet() - "profile").firstOrNull()?.let { throw IllegalArgumentException("Unknown backup table: $it") }
+        val rows = Rows(file, journal)
+        rows.check()
+        journal.db.transaction {
+            journal.db.clear()
+            rows.profile?.let { journal.profile.value = it }
+            rows.saves.forEach { it() }
+            pruneSchedule(clock.today())
+        }
+        return ImportSummary(rows.recordings.size, rows.recordings.count { clips.file(it.uid).exists() })
     }
-    return ImportSummary(rows.recordings.size, rows.recordings.count { clip(it.uid).exists() })
+    /** Replaces everything with an example journal. */
+    fun loadSample(sample: Sample) { import(shiftBackup(text("samples/$sample.json"), clock.today())) }
+    /** Erases every record and recording. */
+    fun wipe() { journal.db.clear(); clips.clear() }
+
+    /** Deletes untouched routine and series rows written beyond the rolling window (data from before it existed) and stamps `materializedUntil` on every series, so the top-up at launch continues from the window. */
+    private fun pruneSchedule(today: String) {
+        val all = journal.tasks.rows(); val routines = journal.studyRoutines.rows(); val roots = all.filter { it.recurrence != null }
+        val starts = routines.associate { TempoOwner(OwnerKind.routine, it.id) to it.startDate } + roots.associate { TempoOwner(OwnerKind.recurrence, it.id) to it.recurrence!!.startDate }
+        val used = journal.sessions.ints("taskId") + journal.assignments.rows().flatMap { it.taskIds }
+        val gone = all.filter { t ->
+            val start = starts[t.tempoOwner]
+            start != null && t.date > scheduleWindowEnd(start, today) && t.recurrence == null && !t.done && t.skipped != true && t.customized != true && t.executionNotes.isNullOrEmpty() && t.id !in used
+        }.map { it.id }.toSet()
+        journal.tasks.deleteAll(gone.toList())
+        journal.studyRoutines.putAll(routines.map { it.copy(materializedUntil = scheduleWindowEnd(it.startDate, today)) })
+        journal.tasks.putAll(roots.map { root ->
+            val end = scheduleWindowEnd(root.recurrence!!.startDate, today)
+            // Protected rows past the window must not move the stamp, or the gap before them would never be filled.
+            root.copy(materializedUntil = all.filter { it.id !in gone && it.active && (it.id == root.id || it.recurrenceTaskId == root.id) && it.date <= end }.maxOfOrNull { it.date } ?: end)
+        })
+    }
 }
 
-private class Rows(private val file: BackupFile, db: Db) {
+@Serializable private class BackupFile(val version: Int? = null, val exportedAt: Long? = null, val data: Map<String, List<JsonObject>>)
+
+private class Rows(private val file: BackupFile, journal: Journal) {
     val saves = mutableListOf<() -> Unit>()
     private fun <T : Row<T>> Table<T>.parsed(clean: (T) -> T = { it }): List<T> {
         val rows = parse(file.data[name].orEmpty()).map(clean); val ids = rows.map { it.id }.filter { it != 0 || name != "recordings" }
@@ -81,22 +121,22 @@ private class Rows(private val file: BackupFile, db: Db) {
         return rows
     }
     val profile = file.data["profile"]?.firstOrNull()?.let { json.decodeFromJsonElement<Profile>(it) }
-    val subjects = db.subjects.parsed { if (it.type.aspects.isNotEmpty() && (it.layers == null || file.version == 4 && it.layers.isEmpty())) it.copy(layers = it.type.aspects) else it }
-    val techniques = db.techniques.parsed()
-    val library = db.library.parsed { it.trimmed() }
-    val segments = db.segments.parsed { it.trimmed() }
-    val collections = db.collections.parsed { it.trimmed() }
-    val links = db.collectionItems.parsed()
+    val subjects = journal.subjects.parsed { if (it.type.aspects.isNotEmpty() && (it.layers == null || file.version == 4 && it.layers.isEmpty())) it.copy(layers = it.type.aspects) else it }
+    val techniques = journal.techniques.parsed()
+    val library = journal.library.parsed { it.trimmed() }
+    val segments = journal.segments.parsed { it.trimmed() }
+    val collections = journal.collections.parsed { it.trimmed() }
+    val links = journal.collectionItems.parsed()
     // Earlier versions could plan the same row twice, in tasks combining several pieces.
-    val tasks = db.tasks.parsed { t -> t.copy(plan = t.plan.distinctBy { it.key }) }
-    val sessions = db.sessions.parsed { it.withMarks(it.marks) }
-    val recordings = db.recordings.parsed()
-    val questions = db.helpRequests.parsed()
-    val routines = db.studyRoutines.parsed()
-    val progressions = db.tempoProgressions.parsed()
-    val events = db.performances.parsed()
-    val programme = db.performanceItems.parsed()
-    init { for (table in listOf(db.recurrences, db.lessons, db.assignments)) table.parsed() }
+    val tasks = journal.tasks.parsed { t -> t.copy(plan = t.plan.distinctBy { it.key }) }
+    val sessions = journal.sessions.parsed { it.withMarks(it.marks) }
+    val recordings = journal.recordings.parsed()
+    val questions = journal.helpRequests.parsed()
+    val routines = journal.studyRoutines.parsed()
+    val progressions = journal.tempoProgressions.parsed()
+    val events = journal.performances.parsed()
+    val programme = journal.performanceItems.parsed()
+    init { for (table in listOf(journal.recurrences, journal.lessons, journal.assignments)) table.parsed() }
 
     fun check() {
         requireValid(problems {
@@ -187,26 +227,8 @@ private class Rows(private val file: BackupFile, db: Db) {
     }
 }
 
-/** Deletes untouched routine and series rows written beyond the rolling window (data from before it existed) and stamps `materializedUntil` on every series, so the top-up at launch continues from the window. */
-internal fun Db.pruneSchedule(today: String) {
-    val all = tasks.rows(); val routines = studyRoutines.rows(); val roots = all.filter { it.recurrence != null }
-    val starts = routines.associate { TempoOwner(OwnerKind.routine, it.id) to it.startDate } + roots.associate { TempoOwner(OwnerKind.recurrence, it.id) to it.recurrence!!.startDate }
-    val used = sessions.ints("taskId") + assignments.rows().flatMap { it.taskIds }
-    val gone = all.filter { t ->
-        val start = starts[t.tempoOwner]
-        start != null && t.date > scheduleWindowEnd(start, today) && t.recurrence == null && !t.done && t.skipped != true && t.customized != true && t.executionNotes.isNullOrEmpty() && t.id !in used
-    }.map { it.id }.toSet()
-    tasks.deleteAll(gone.toList())
-    studyRoutines.putAll(routines.map { it.copy(materializedUntil = scheduleWindowEnd(it.startDate, today)) })
-    tasks.putAll(roots.map { root ->
-        val end = scheduleWindowEnd(root.recurrence!!.startDate, today)
-        // Protected rows past the window must not move the stamp, or the gap before them would never be filled.
-        root.copy(materializedUntil = all.filter { it.id !in gone && it.active && (it.id == root.id || it.recurrenceTaskId == root.id) && it.date <= end }.maxOfOrNull { it.date } ?: end)
-    })
-}
-
 /** A backup moved in time so that the day it was made becomes `today`: every day, moment and weekday-keyed rule turns with it. */
-fun shiftBackup(text: String, today: String = today()): String {
+fun shiftBackup(text: String, today: String): String {
     val file = json.parseToJsonElement(text).jsonObject
     val delta = daysBetween(dayOf(file.getValue("exportedAt").jsonPrimitive.long), today)
     fun week(day: JsonElement) = JsonPrimitive((day.jsonPrimitive.int + delta).mod(7))
@@ -222,7 +244,3 @@ fun shiftBackup(text: String, today: String = today()): String {
     }
     return "${move(file, "")}"
 }
-
-enum class Sample { piano, guitar }
-/** Replaces everything with an example journal. */
-fun Db.loadSample(sample: Sample) { importBackup(shiftBackup(Db::class.java.getResource("/samples/$sample.json")!!.readText())) }

@@ -69,7 +69,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
-import com.virtuoso.practicejournal.data.LibraryException
+import com.virtuoso.practicejournal.core.domain.Refused
 import kotlinx.coroutines.delay
 
 // ---------- Short messages ----------
@@ -103,7 +103,7 @@ fun BoxScope.Toaster() {
 }
 
 /** Runs a write; one that fails leaves everything as it was, says so and answers false. */
-fun attempt(message: String? = null, write: () -> Unit): Boolean = try { write(); true } catch (e: Exception) { android.util.Log.w("Virtuoso", e); toast(message ?: t((e as? LibraryException)?.message ?: "errors.couldNotSave")); false }
+fun attempt(message: String? = null, write: () -> Unit): Boolean = try { write(); true } catch (e: Exception) { android.util.Log.w("Virtuoso", e); toast(message ?: t((e as? Refused)?.message ?: "errors.couldNotSave")); false }
 /** Deletes at once and offers to take it back. */
 fun <R> undoable(message: String, remove: () -> R, restore: (R) -> Unit) { attempt { val removed = remove(); toast(message, 6000, t("common.undo")) { attempt { restore(removed) } } } }
 /** The write of a form that leaves the screen once saved: after a success it does nothing more, so a second tap cannot save twice. */

@@ -38,6 +38,7 @@ import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.matchesSearch
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.DateField
 import com.virtuoso.practicejournal.core.ui.Fonts
@@ -52,16 +53,13 @@ import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.muted
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.saveEvent
-import com.virtuoso.practicejournal.db
+import com.virtuoso.practicejournal.graph
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -70,11 +68,11 @@ import kotlin.math.sin
 @Composable
 fun EventSheet(event: PerformanceEvent?, onClose: () -> Unit) {
     var draft by remember { mutableStateOf(event ?: PerformanceEvent(name = "", kind = PerformanceKind.concert, date = today())) }
-    var programme by remember { mutableStateOf(event?.let { db.performanceItems.rows("{eventId} = ?", it.id).map { link -> link.itemId } }.orEmpty()) }
+    var programme by remember { mutableStateOf(event?.let { graph.performances.programmeIds(it.id) }.orEmpty()) }
     var search by remember { mutableStateOf("") }; val save = rememberSave()
-    val pieces = live { library.active() }.filter { it.kind.performable }.filter { matchesSearch(search, it.title, it.composer) }.sortedBy { it.title.lowercase() }
+    val pieces = live { this.library.active() }.filter { it.kind.performable }.filter { matchesSearch(search, it.title, it.composer) }.sortedBy { it.title.lowercase() }
     Sheet(t(if (event != null) "performances.edit" else "performances.new"), onClose, t("performances.hint"), footer = {
-        SaveRow(onClose, t("common.save"), draft.name.isNotBlank() && draft.date.isNotEmpty()) { if (save { db.saveEvent(draft.copy(name = draft.name.trim()), programme) }) { toast(t(if (event != null) "toast.updated" else "toast.added")); onClose() } }
+        SaveRow(onClose, t("common.save"), draft.name.isNotBlank() && draft.date.isNotEmpty()) { if (save { graph.performances.save(draft.copy(name = draft.name.trim()), programme) }) { toast(t(if (event != null) "toast.updated" else "toast.added")); onClose() } }
     }) {
         Small(t("common.name")) { Input(draft.name, { draft = draft.copy(name = it) }, t("common.name"), placeholder = t("performances.namePlaceholder")) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -82,7 +80,7 @@ fun EventSheet(event: PerformanceEvent?, onClose: () -> Unit) {
             Small(t("common.date"), Modifier.weight(1f)) { DateField(draft.date, { draft = draft.copy(date = it) }, t("common.date")) }
         }
         Small(t("performances.venue")) { Input(draft.venue.orEmpty(), { draft = draft.copy(venue = it.orNull()) }, t("performances.venue")) }
-        Small(t("common.subject")) { SubjectSelect(live { subjects.active() }, draft.subjectId, { draft = draft.copy(subjectId = it) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
+        Small(t("common.subject")) { SubjectSelect(live { this.subjects.active() }, draft.subjectId, { draft = draft.copy(subjectId = it) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
         Small("${t("performances.programme")} · ${programme.size}") {
             Input(search, { search = it }, t("library.searchTitleComposer"), placeholder = t("library.searchTitleComposer"), search = true)
             if (pieces.isEmpty()) Txt(t("common.noResults"), T.sm.muted)

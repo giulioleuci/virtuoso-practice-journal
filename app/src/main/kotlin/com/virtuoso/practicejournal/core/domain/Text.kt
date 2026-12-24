@@ -23,3 +23,6 @@ fun matchesSearch(query: String, vararg fields: String?) = query.trim().lowercas
 
 /** Whether another entry already has this name, ignoring case. */
 fun nameTaken(names: List<Pair<Int, String>>, name: String, ownId: Int? = null) = names.any { it.first != ownId && it.second.equals(name, ignoreCase = true) }
+
+/** What an optional field holds: nothing rather than blanks. */
+fun String?.orNull() = if (isNullOrBlank()) null else this

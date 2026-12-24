@@ -53,6 +53,7 @@ import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.monthStart
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.tempoRule
@@ -92,7 +93,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.ruleTop
@@ -102,7 +102,6 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.of
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
@@ -203,7 +202,7 @@ private val RecurrenceState.pattern get() = when {
 /** The "repeat" row of a new task: presets, weekdays, end and a preview of the days. */
 @Composable
 fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (RecurrenceState) -> Unit) {
-    val rec = state.build(nextLesson); val weekly = state.kind == RecurrenceKind.weekdays
+    val rec = state.build(nextLesson, today()); val weekly = state.kind == RecurrenceKind.weekdays
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
         WEEK.filter { it in state.days }.joinToString { weekdayName(it, i18n.lang) }.takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -274,7 +273,7 @@ val SkipSettings.isSet get() = skipLevels != null || skipWindow != null || skipR
 /** The skipped-task notice: three thresholds in a row, and the look-back of the soft "sometimes skipped" one. `inherit`: nothing set means "as in the settings". */
 @Composable
 fun SkipFields(value: SkipSettings, inherit: Boolean = true, onChange: (SkipChoice) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-    val base = live { skipDefaults(profile) }
+    val base = live { skipDefaults(profiles.profile) }
     val shown = SkipChoice(value.skipLevels ?: base.skipLevels, value.skipWindow ?: base.skipWindow, value.skipRunDays ?: base.skipRunDays)
     val on = !inherit || value.isSet
     if (inherit) ToggleRow(on, { onChange(if (it) base else SkipChoice()) }) { Txt(t("skip.title"), T.sm.medium); Txt(t("skip.hintSeries"), T.xs.muted) }

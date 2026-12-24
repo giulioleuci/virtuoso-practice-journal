@@ -18,9 +18,9 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.schoolYearEnd
 import com.virtuoso.practicejournal.core.domain.sectionIds
-import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.today
 
 
 
@@ -33,12 +33,12 @@ fun taskErrors(subjectId: Int?, linkType: TaskLinkType?, itemId: Int?, collectio
 enum class EndMode { never, nextLesson, date, count }
 /** The "repeat" choices of a new task. Numbers are null while their field is empty. */
 data class RecurrenceState(
-    val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int> = listOf(1, 3, 5), val everyX: Int = 2, val startDate: String = today(),
+    val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int> = listOf(1, 3, 5), val everyX: Int = 2, val startDate: String,
     val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10,
 ) {
-    fun build(nextLessonDate: String?): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
+    fun build(nextLessonDate: String?, today: String): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
         kind, days.sorted().takeIf { kind == RecurrenceKind.weekdays }, everyX.takeIf { kind == RecurrenceKind.interval }, startDate,
-        when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> schoolYearEnd(); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
+        when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> schoolYearEnd(today); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
     )
     fun errors(nextLessonDate: String?, t: I18n): List<String> = if (!enabled) emptyList() else listOfNotNull(
         "errors.pickOneDay".takeIf { kind == RecurrenceKind.weekdays && days.isEmpty() }, "errors.intervalRange".takeIf { kind == RecurrenceKind.interval && everyX !in 1..60 },

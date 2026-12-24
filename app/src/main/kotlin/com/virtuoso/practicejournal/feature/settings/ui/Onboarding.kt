@@ -53,7 +53,6 @@ import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Toaster
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.firstLang
 import com.virtuoso.practicejournal.core.ui.focusTarget
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.icon
@@ -67,8 +66,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.initialize
-import com.virtuoso.practicejournal.db
+import com.virtuoso.practicejournal.graph
 
 /** First launch: language, name, what is studied. */
 @Composable
@@ -88,7 +86,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                     0 -> {
                         Heading(t("onb.welcome"), T.xl4.serif, Modifier.padding(bottom = 4.dp)); Txt(t("onb.welcome.sub"), T.base.muted, Modifier.padding(bottom = 32.dp))
                         Txt(t("onb.lang").uppercase(), T.sm.medium.muted.copy(letterSpacing = 0.05.em), Modifier.padding(bottom = 12.dp))
-                        Cells(Lang.all, 2, gap = 12.dp) { lang -> Tile(i18n.lang == lang, { firstLang = lang }, 16.dp) { Column { Txt(lang.label, T.xl2.serif); Txt(lang.code.uppercase(), T.xs.muted.spaced) } } }
+                        Cells(Lang.all, 2, gap = 12.dp) { lang -> Tile(i18n.lang == lang, { graph.texts.picked = lang }, 16.dp) { Column { Txt(lang.label, T.xl2.serif); Txt(lang.code.uppercase(), T.xs.muted.spaced) } } }
                     }
                     1 -> {
                         Heading(t("onb.name"), T.xl4.serif, Modifier.padding(bottom = 32.dp))
@@ -106,7 +104,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                 if (step > 0) Btn(t("common.back"), null, Modifier.weight(1f), Look.ghost) { step-- }
                 if (step < 2) Btn(t(if (step == 1 && name.isBlank()) "onb.skipName" else "onb.continue"), null, Modifier.weight(1f)) { step++ }
                 else Btn(t("onb.finish"), null, Modifier.weight(1f), enabled = chosen.isNotEmpty()) {
-                    save { db.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = i18n.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true), chosen.map { (name, type) -> Subject(name = name, type = type, createdAt = 0) }) }
+                    save { graph.subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = i18n.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true), chosen.map { (name, type) -> Subject(name = name, type = type, createdAt = 0) }) }
                 }
             }
         }

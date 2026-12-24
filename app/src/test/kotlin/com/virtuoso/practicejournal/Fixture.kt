@@ -1,11 +1,15 @@
 package com.virtuoso.practicejournal
 
+import com.virtuoso.practicejournal.core.data.ClipStore
+import com.virtuoso.practicejournal.core.data.Journal
+import com.virtuoso.practicejournal.core.data.Storage
+import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Lang
-import com.virtuoso.practicejournal.data.shiftBackup
+import com.virtuoso.practicejournal.feature.settings.data.shiftBackup
 import java.io.File
 
 /** The README's fictitious journal with its own day moved to today, as docs/readme-screenshots/shots.py loads it. */
-fun fixture(): String = shiftBackup(File("../docs/readme-screenshots/fixture.json").readText())
+fun fixture(): String = shiftBackup(File("../docs/readme-screenshots/fixture.json").readText(), Clock().today())
 
 /** Small deterministic generator: the one the TypeScript app was recorded with. */
 fun mulberry32(seed: Int): () -> Double {
@@ -21,3 +25,12 @@ fun mulberry32(seed: Int): () -> Double {
 val Lang.Companion.en get() = find("en")!!
 val Lang.Companion.it get() = find("it")!!
 val Lang.Companion.de get() = find("de")!!
+
+/** The app without its screens, on a journal of the test: its tables, the parts that work on them, and a clock and draws the test decides. */
+class Bench(path: String = ":memory:", clips: File = File("build/none"), storage: String = ":memory:") {
+    var clock: () -> Long = System::currentTimeMillis
+    var random: () -> Double = kotlin.random.Random::nextDouble
+    val journal = Journal(path)
+    val graph = AppGraph(journal, ClipStore(clips), Storage(storage), Clock { clock() }) { random() }
+    val today get() = graph.clock.today()
+}

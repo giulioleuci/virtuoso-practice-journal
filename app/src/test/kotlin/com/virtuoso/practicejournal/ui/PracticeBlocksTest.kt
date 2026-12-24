@@ -1,10 +1,8 @@
 package com.virtuoso.practicejournal.ui
 
 import com.virtuoso.practicejournal.core.audio.Metronome
-import com.virtuoso.practicejournal.core.domain.clock
+import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.feature.practice.ui.PracticeBlocks
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,14 +14,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class PracticeBlocksTest {
     private var at = 0L
-    private val real = clock
     private val sections = mutableListOf<Int>()
     private var done = 0
-    private val blocks = PracticeBlocks(Metronome(), { sections += it }) { done++ }.apply { minutes = listOf(1, 2) }
+    private val blocks = PracticeBlocks(Clock { at }, Metronome(), { sections += it }) { done++ }.apply { minutes = listOf(1, 2) }
     private fun pass(minutes: Double) { at += (minutes * 60_000).toLong(); blocks.tick() }
-
-    @BeforeTest fun freeze() { clock = { at } }
-    @AfterTest fun release() { clock = real }
 
     @Test fun `sections follow one another through rounds and breaks`() {
         blocks.rounds = 2; blocks.breakMinutes = 1; blocks.jumpTo(0)

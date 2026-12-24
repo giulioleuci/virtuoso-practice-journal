@@ -74,7 +74,6 @@ import androidx.navigation3.ui.NavDisplay
 import com.virtuoso.practicejournal.R
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Row
-import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
@@ -96,7 +95,6 @@ import com.virtuoso.practicejournal.core.ui.Toaster
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.followDay
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
@@ -111,14 +109,9 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.LiveLesson
-import com.virtuoso.practicejournal.data.extendSchedule
-import com.virtuoso.practicejournal.data.homeworkToPlan
-import com.virtuoso.practicejournal.data.lessonAt
-import com.virtuoso.practicejournal.data.of
+import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.reminders.arm
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
-import com.virtuoso.practicejournal.feature.reminders.notices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -126,7 +119,7 @@ import kotlinx.coroutines.withContext
 
 private class Place(val screen: Screen, val icon: Char, val text: String, val short: String = text, val badge: Int = 0, val here: (Screen) -> Boolean)
 
-val toPlan: List<Assignment> @Composable get() = live { homeworkToPlan() }
+val toPlan: List<Assignment> @Composable get() = live { this.lessons.homeworkToPlan() }
 
 private var navHidden by mutableStateOf(false)
 /** What the bottom navigation covers now. */
@@ -135,8 +128,8 @@ private val navGone: Boolean @Composable get() = navHidden || typing || LocalNav
 private val typing: Boolean @Composable get() = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 /** The lesson being taken, to go back to it. One deleted since is dropped, never linked to. */
 private val lessonOpen: Screen.LiveLesson? @Composable get() {
-    val lesson = live { liveLesson.address?.let(::lessonAt)?.takeIf { (it.lesson == null || lessons[it.lesson] != null) && (it.recurrence == null || recurrences[it.recurrence]?.active == true) } }
-    LaunchedEffect(lesson) { if (lesson == null && liveLesson.address != null) liveLesson.clear() }
+    val lesson = live { liveLesson.address?.let(::lessonAt)?.takeIf { (it.lesson == null || this.lessons[it.lesson] != null) && (it.recurrence == null || this.lessons.teacher(it.recurrence) != null) } }
+    LaunchedEffect(lesson) { if (lesson == null && graph.liveLesson.address != null) graph.liveLesson.clear() }
     return lesson.takeIf { LocalNav.current.screen !is Screen.LiveLesson }
 }
 val Screen.LiveLesson.address get() = "/lessons/live?" + listOfNotNull(lesson?.let { "lesson=$it" }, recurrence?.let { "recurrence=$it" }, subject?.let { "subject=$it" }, date?.let { "date=$it" }).joinToString("&")
@@ -164,8 +157,8 @@ fun AppShell(nav: Nav = rememberNav()) = androidx.compose.runtime.CompositionLoc
     )
     ExitGuard(nav.visits.size == 1)
     LaunchedEffect(nav.visits.last()) { navHidden = false }
-    LaunchedEffect(Unit) { while (true) { delay(60_000); followDay() } }
-    LifecycleResumeEffect(Unit) { followDay(); try { db.extendSchedule() } catch (e: Exception) { android.util.Log.w("Virtuoso", e) }; onPauseOrDispose { } }
+    LaunchedEffect(Unit) { while (true) { delay(60_000); graph.calendar.follow() } }
+    LifecycleResumeEffect(Unit) { graph.calendar.follow(); try { graph.routines.extendSchedule() } catch (e: Exception) { android.util.Log.w("Virtuoso", e) }; onPauseOrDispose { } }
     Notices()
 
     Row(Modifier.fillMaxSize().background(C.background)) {
@@ -184,7 +177,7 @@ fun AppShell(nav: Nav = rememberNav()) = androidx.compose.runtime.CompositionLoc
 /** Keeps the phone's reminders and alerts in step with the journal; asks to show them once there is one to show. */
 @Composable
 private fun Notices() {
-    val context = LocalContext.current; val notices = live { notices() }
+    val context = LocalContext.current; val notices = live { reminders.notices() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(notices) { withContext(Dispatchers.Default) { context.arm(notices) } }
     LaunchedEffect(notices.isEmpty()) { if (notices.isNotEmpty() && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
@@ -218,7 +211,7 @@ private fun Sidebar(main: List<Place>, more: List<Place>) {
         }
         Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(6.dp)) {
             more.forEach { link(it) }
-            val name = live { profile?.name }.orEmpty()
+            val name = live { profiles.profile?.name }.orEmpty()
             Row(Modifier.padding(10.dp, 28.dp, 10.dp, 0.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).background(C.primary.alpha(0.1f), R4.full), Alignment.Center) { Txt(name.take(1).uppercase(), T.xs.semibold.primary) }; Txt(name, T.of(13, 19.5).semibold, lines = 1)
             }

@@ -28,8 +28,6 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.random.Random
 
-/** Chance in the whole app; tests fix it. */
-var chance: () -> Double = Random::nextDouble
 
 /** Pure study-routine task generation: pool keys, adaptive weighting, sampling, day loop. The repository resolves pool entries and practice stats first. */
 data class PoolItem(
@@ -70,7 +68,7 @@ fun adaptiveWeight(stat: PoolStat?, adaptivity: StudyAdaptivity, today: String):
     return raw.pow(when (adaptivity) { StudyAdaptivity.obsessive -> 4; StudyAdaptivity.aggressive -> 2; else -> 1 })
 }
 
-fun weightedSample(items: List<PoolItem>, count: Int, weights: Map<String, Double>, rng: () -> Double = chance): List<PoolItem> {
+fun weightedSample(items: List<PoolItem>, count: Int, weights: Map<String, Double>, rng: () -> Double): List<PoolItem> {
     if (count >= items.size) return items
     val remaining = items.toMutableList()
     fun weight(item: PoolItem) = weights[item.key] ?: 3.0
@@ -121,7 +119,7 @@ private fun combinedPlan(items: List<PoolItem>): List<SegmentEntry> {
 /** Everything a run needs besides the routine. `toDate` is exclusive; `lastUsed`: pool key to the last day it was drawn before `fromDate`; `seedCounters`: draws already used up this week. */
 data class RoutineRun(
     val fromDate: String, val createdAt: Long, val toDate: String? = null, val stats: Map<String, PoolStat> = emptyMap(), val lastUsed: Map<String, String> = emptyMap(),
-    val seedCounters: Map<String, Int> = emptyMap(), val weekStartsOn: Int = 1, val rng: () -> Double = chance, val progressions: List<TempoProgression> = emptyList(),
+    val seedCounters: Map<String, Int> = emptyMap(), val weekStartsOn: Int = 1, val rng: () -> Double, val progressions: List<TempoProgression> = emptyList(),
 )
 
 /** The concrete tasks of a routine over its horizon, given the resolved pool of each group. */

@@ -71,3 +71,6 @@ fun pieceReport(sessions: List<Session>, previous: List<Session>, items: List<Li
         PieceRow(row(key, title(all[0]), all.size, tops.map { it.tempo }.fastest(), tops.firstNotNullOfOrNull { it.targetNoteVal }), itemById[all[0].itemId]?.composer ?: all[0].snapshot?.itemComposer, fragments)
     }.sortedByDescending { it.piece.count }
 }
+
+/** What the teacher gets to read about a period: shown on the page and printed (or saved as PDF) by the system's print service. */
+class Summary(val title: String, val period: String, val who: String?, val sessions: Int, val practiced: String, val pieces: List<PieceRow>, val homework: List<String>, val notes: List<Pair<String, String>>, val made: String)

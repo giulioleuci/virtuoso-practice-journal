@@ -8,9 +8,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.virtuoso.practicejournal.core.audio.Metronome
+import com.virtuoso.practicejournal.core.data.ClipStore
+import com.virtuoso.practicejournal.core.data.Journal
+import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.ClickSettings
-import com.virtuoso.practicejournal.core.domain.today
-import com.virtuoso.practicejournal.data.*
+import com.virtuoso.practicejournal.core.ui.today
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -27,15 +29,17 @@ class DeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val folder = context.cacheDir.resolve("test")
-    private val own by lazy { Triple(db, storage, liveLesson) }
+    private val own by lazy { graph }
+
+    private lateinit var journal: Journal
 
     @Before fun open() {
         own; folder.deleteRecursively(); folder.mkdirs()
         val file = folder.resolve("virtuoso.db").apply { writeBytes(DeviceTest::class.java.getResourceAsStream("/react-native.db.gz")!!.let(::GZIPInputStream).readBytes()) }
-        instrumentation.runOnMainSync { db = Db(file.path, folder.resolve("clips")); storage = Storage(folder.resolve("storage").path); liveLesson = LiveLesson(storage) }
+        instrumentation.runOnMainSync { journal = Journal(file.path); graph = AppGraph(journal, ClipStore(folder.resolve("clips")), Storage(folder.resolve("storage").path)) }
         if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
     }
-    @After fun close() { instrumentation.runOnMainSync { db = own.first; storage = own.second; liveLesson = own.third }; folder.deleteRecursively() }
+    @After fun close() { instrumentation.runOnMainSync { graph = own }; folder.deleteRecursively() }
 
     @Suppress("DEPRECATION") // Still answers for the app's own services.
     private fun playing() = context.getSystemService(ActivityManager::class.java).getRunningServices(10).any { it.foreground && it.service.className.endsWith("PlaybackService") }
@@ -43,13 +47,13 @@ class DeviceTest {
     private fun tap(label: String) { ui.onAllNodes((hasText(label) or hasContentDescription(label)) and hasClickAction()).onFirst().performScrollTo().performClick() }
 
     @Test fun opensTheJournalOfTheReactNativeApp() {
-        val sessions = db.sessions.count(); val texts = com.virtuoso.practicejournal.core.domain.I18n.of(db.profile!!.lang)
+        val sessions = journal.sessions.count(); val texts = com.virtuoso.practicejournal.core.domain.I18n.of(journal.profile.value!!.lang)
         ActivityScenario.launch(MainActivity::class.java).use {
-            ui.onAllNodes(hasText(db.profile!!.name!!, substring = true)).onFirst().assertExists()
+            ui.onAllNodes(hasText(journal.profile.value!!.name!!, substring = true)).onFirst().assertExists()
             ui.onAllNodes((hasText(texts("diary.logSession")) or hasContentDescription(texts("diary.logSession"))) and hasClickAction()).onFirst().performClick(); ui.waitForIdle()
         }
-        assertTrue(sessions > 5); assertEquals(sessions, db.sessions.count())
-        db.sessions.add(db.sessions[db.sessions.ids().first()]!!.copy(id = 0, date = today())); assertEquals(sessions + 1, db.sessions.count())
+        assertTrue(sessions > 5); assertEquals(sessions, journal.sessions.count())
+        journal.sessions.add(journal.sessions[journal.sessions.ids().first()]!!.copy(id = 0, date = today())); assertEquals(sessions + 1, journal.sessions.count())
     }
 
     @Test fun theMetronomeKeepsTimeAndPlaysOnBehindOtherApps() {
@@ -59,7 +63,7 @@ class DeviceTest {
         val beats = (metronome.pulse - from) * 0.5; val seconds = (System.nanoTime() - at) / 1e9
         instrumentation.runOnMainSync { metronome.stop() }; assertTrue(kotlin.math.abs(beats - seconds) < 0.8, "$beats s of beats in $seconds s")
 
-        val texts = com.virtuoso.practicejournal.core.domain.I18n.of(db.profile!!.lang)
+        val texts = com.virtuoso.practicejournal.core.domain.I18n.of(journal.profile.value!!.lang)
         ActivityScenario.launch(MainActivity::class.java).use { app ->
             tap(texts("practice.metronome")); ui.waitForIdle(); tap(texts("practice.start"))
             app.moveToState(Lifecycle.State.CREATED); until("the service starts") { playing() }

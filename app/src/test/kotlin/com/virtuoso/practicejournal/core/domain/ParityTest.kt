@@ -54,10 +54,7 @@ import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.domain.diaryTaskGroups
 import com.virtuoso.practicejournal.it
 import com.virtuoso.practicejournal.mulberry32
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 import kotlin.math.abs
@@ -76,6 +73,8 @@ internal fun difference(a: JsonElement?, b: JsonElement?, path: String = ""): St
 
 /** Results recorded from the TypeScript app this one replaces, on random and hand-picked inputs: the same input must still give the same output. */
 class ParityTest {
+    /** The day the results were recorded for. */
+    private val today = "2026-10-14"
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private inline fun <reified T> JsonElement.to(): T = json.decodeFromJsonElement(this)
     private inline fun <reified T> T.js(): JsonElement = json.encodeToJsonElement(this)
@@ -162,7 +161,7 @@ class ParityTest {
         "weekly" -> any(weeklySessionCounts(a.at(0), a.at(1), a.at(2)).map { obj("weekKey" to it.weekKey, "count" to it.count) })
         "activity" -> sessionActivity(a.at(0), a.at(1), null, a.at(2)).let { x -> fun days(d: List<DayCount>) = d.map { obj("key" to it.key, "count" to it.count) }
             obj("daily" to days(x.daily), "recent" to days(x.recent), "weeks" to x.weeks.map { w -> w.map { it?.key.orEmpty() } }, "thisWeek" to x.thisWeek, "total" to x.total, "from" to x.from, "to" to x.to) }
-        "streak" -> streakOf(a.at<List<String>>(0)).let { obj("streak" to it.streak, "best" to it.best) }
+        "streak" -> streakOf(a.at<List<String>>(0), today).let { obj("streak" to it.streak, "best" to it.best) }
         "weeklyProgress" -> a[2].jsonObject.let { f -> ProgressFilter(f["subjectId"]?.to(), f["itemId"]?.to(), f["segmentId"]?.to(), f["from"]?.to(), f["to"]?.to()) }.let { any(weeklyProgress(a.at(0), a.at(1), it, a.at(3), a.at(4)).map { w ->
             obj("weekKey" to w.weekKey, "bpm" to w.bpm, "activeDays" to w.activeDays, "goalRate" to w.goalRate, *w.ratings.map { it.key.name to it.value }.toTypedArray()) }) }
         "evidence" -> pieceEvidence(a.at(0), a.at(1), a.at(2)).let { e -> obj("total" to e.total, "rated" to e.rated, "lastStudied" to e.lastStudied, "toDo" to e.toDo, "lowConfidence" to e.lowConfidence, "best" to e.best.map(::dated), "targetBpm" to e.targetBpm,
@@ -173,11 +172,11 @@ class ParityTest {
         "csv" -> any(practiceCsv(a.at(0)))
         "skip" -> any(taskSkipAlert(a.at(0), a.at(1), a.at<Map<Int, List<Session>>>(2), a.at(3), a.at(4), 7, if (a[3] is JsonNull) listOf(2, 4, 6) else null)?.let(::alert))
         "diaryGroups" -> any(diaryTaskGroups(a.at(0), a.at(1), DiaryOrder.valueOf(a.at(2)), "it").map { (subject, tasks) -> listOf(subject) + tasks.map { it.id } })
-        "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["seriesOnly"]!!.to(), f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today()) }.map { it.id }.js()
-        "alerts" -> any(planAlerts(a.at(0), a.at(1), a.at<List<String>>(2).toSet(), LocalDateTime.ofInstant(Instant.ofEpochMilli(now()), ZoneId.systemDefault())).map { list(it.at.toLocalDate().toString(), it.at.hour, it.recurring, it.count) })
+        "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["seriesOnly"]!!.to(), f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today) }.map { it.id }.js()
+        "alerts" -> any(planAlerts(a.at(0), a.at(1), a.at<List<String>>(2).toSet(), LocalDateTime.of(2026, 10, 14, 10, 30)).map { list(it.at.toLocalDate().toString(), it.at.hour, it.recurring, it.count) })
         "sortLibrary" -> sortLibrary(a.at(0), LibrarySort.valueOf(a.at(1)), "it", a.at(2), a.at(3)).map { it.id }.js()
         "generate" -> a.at<StudyRoutine>(0).let { r -> generateRoutineTasks(r, a[1].jsonObject.mapValues { g -> g.value.jsonArray.map(::poolItem) }, RoutineRun(a.at(3), 77, stats = a[2].jsonObject.mapValues { (_, s) -> s.jsonObject.let { PoolStat(it["confidence"]?.to(), it["tempoShortfall"]?.to(), it["lastPracticed"]?.to()) } },
-            lastUsed = mapOf("segment:1" to shiftDay(today(), -1)), seedCounters = mapOf("segment:3" to 1), weekStartsOn = a.at(4), rng = mulberry32(a.at(5)),
+            lastUsed = mapOf("segment:1" to shiftDay(today, -1)), seedCounters = mapOf("segment:3" to 1), weekStartsOn = a.at(4), rng = mulberry32(a.at(5)),
             progressions = TempoContext(1, 1).let { listOf(TempoProgression(5, TempoOwner(OwnerKind.routine, 1), it, it.contextKey, Tempo(60, NoteVal.quarter), null, 2, 1, 1)) })) }.js()
         "warnings" -> any(collectRoutineWarnings(a.at(0), a.at(1), a.at(2)).map { list(it.day, it.groupName) })
         "mulberry" -> mulberry32(a.at(0)).let { r -> List(10) { r() } }.js()
@@ -185,17 +184,17 @@ class ParityTest {
         "expand" -> expandTaskRecurrence(a.at(0)).js()
         "windowed" -> windowedRecurrenceDates(a.at(0), a.at(1), a.at(2)).js()
         "lessonDates" -> upcomingLessonDates(a.at(0), a.at(1), a.at(2)).js()
-        "slots" -> List(40) { slotForDate(a.at(0), shiftDay(today(), it))?.startTime.orEmpty() }.js()
-        "nextLesson" -> nextLessonDate(a.at(0), a.at(1), a.at(2)).js()
-        "agenda" -> lessonAgenda(a.at(0)).let { (next, later) -> list(next.map { list(it.rec.id, it.date) }, later.map { list(it.rec.id, it.date) }) }
-        "period" -> summaryPeriod(SummaryPreset.valueOf(a.at(0)), a.at<String>(1) to a.at(2), today(), a.at<List<String>>(3).map { Lesson(subjectId = 1, date = it, createdAt = 1) }).let { list(it.from, it.to, it.days, it.lessonFrom, it.previous.first, it.previous.second) }
+        "slots" -> List(40) { slotForDate(a.at(0), shiftDay(today, it))?.startTime.orEmpty() }.js()
+        "nextLesson" -> nextLessonDate(a.at(0), a.at(1), a.at(2), emptyList(), today).js()
+        "agenda" -> lessonAgenda(a.at(0), today).let { (next, later) -> list(next.map { list(it.rec.id, it.date) }, later.map { list(it.rec.id, it.date) }) }
+        "period" -> summaryPeriod(SummaryPreset.valueOf(a.at(0)), a.at<String>(1) to a.at(2), today, a.at<List<String>>(3).map { Lesson(subjectId = 1, date = it, createdAt = 1) }).let { list(it.from, it.to, it.days, it.lessonFrom, it.previous.first, it.previous.second) }
         "monthGrid" -> monthGrid(a.at(0)).js()
         "monthStart" -> a.at<String>(0).let { listOf(monthStart(it), monthStart(it, 1), monthStart(it, -1)) }.js()
         "weekKey" -> a.at<String>(0).let { listOf(weekKey(it, 0), weekKey(it, 1)) }.js()
         "schoolYear" -> schoolYearEnd(a.at(0)).js()
         "formatDate" -> formatDate(a.at(0), a.at(1), DateStyle.valueOf(a.at(2))).js()
         "quote" -> pickQuote(QuotePool.valueOf(a.at(0)), a.at(1), a.at(2)).js()
-        "nearDate" -> nearDate(a.at(0), a.at(1)).js()
+        "nearDate" -> nearDate(a.at(0), a.at(1), today).js()
         "clock" -> formatClock(a.at(0)).js()
         "list" -> I18n.of(a.at(0)).list(a.at(1)).js()
         "t" -> I18n.of(a.at(0))(a.at(1), *a[2].jsonObject.map { it.key to it.value.jsonPrimitive.int }.toTypedArray()).js()
@@ -204,8 +203,8 @@ class ParityTest {
 
     /** Where two results first differ, or null; null and absent mean the same, numbers compare by value. */
     @Test fun `every recorded result is reproduced`() {
-        val zone = TimeZone.getDefault(); val real = clock
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC")); clock = { LocalDateTime.of(2026, 10, 14, 10, 30).toInstant(ZoneOffset.UTC).toEpochMilli() }
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
             val cases = GZIPInputStream(javaClass.getResourceAsStream("/parity.jsonl.gz")!!).bufferedReader().readLines().map { json.parseToJsonElement(it).jsonObject }
             val wrong = cases.mapNotNull { case ->
@@ -215,6 +214,6 @@ class ParityTest {
             }
             assertTrue(cases.size > 1500)
             assertTrue(wrong.isEmpty(), "${wrong.size} of ${cases.size} differ: ${wrong.groupingBy { it.first }.eachCount()}\n" + wrong.take(30).joinToString("\n") { "${it.first}${it.second.take(600)}" })
-        } finally { TimeZone.setDefault(zone); clock = real }
+        } finally { TimeZone.setDefault(zone) }
     }
 }

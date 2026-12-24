@@ -1,4 +1,4 @@
-package com.virtuoso.practicejournal.data
+package com.virtuoso.practicejournal.feature.settings.data
 
 import java.net.HttpURLConnection
 import java.net.URI

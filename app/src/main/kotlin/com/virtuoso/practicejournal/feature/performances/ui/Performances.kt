@@ -96,16 +96,10 @@ import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.undoable
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.Db
-import com.virtuoso.practicejournal.data.evidenceOf
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.removeEvent
-import com.virtuoso.practicejournal.data.sessionsOf
-import com.virtuoso.practicejournal.data.setInRepertoire
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
 import com.virtuoso.practicejournal.feature.library.ui.study
+import com.virtuoso.practicejournal.graph
 import kotlin.math.max
 import kotlin.math.min
 
@@ -113,7 +107,6 @@ import kotlin.math.min
 
 /** How much of a piece has been rated and when it was last studied. */
 fun coverage(e: PieceEvidence) = "${if (e.total > 0) t("evidence.rated", "rated" to e.rated, "total" to e.total) else t("evidence.whole")} · ${e.lastStudied?.let { t("evidence.lastStudied", "date" to formatDate(it, i18n.lang, DateStyle.dayMonth)) } ?: t("evidence.never")}"
-private fun Db.programme(event: Int) = performanceItems.rows("{eventId} = ?", event).mapNotNull { library[it.itemId]?.takeIf { item -> item.deletedAt == null } }
 
 @Composable
 fun RepertoireScreen(performances: Boolean) = Page {
@@ -125,7 +118,7 @@ fun RepertoireScreen(performances: Boolean) = Page {
     PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { creating = true } }
     Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { events = it }, Modifier.label(t("repertoire.title")))
     if (!events) {
-        val all = live { library.active("{inRepertoire} = 1") }.filter { it.kind.performable }
+        val all = live { this.library.repertoire() }
         val found = all.filter { (composer == null || it.composer == composer) && matchesSearch(search, it.title, it.composer, it.catalog) }.sortedWith(compareBy(names) { it.title })
         FilterPanel(search, { search = it }, t("library.searchTitleComposer"), listOfNotNull(composer?.let { ActiveFilter("${t("collection.author")}: $it") { composer = null } }), { search = ""; composer = null }, found.size) {
             FilterSelect(t("collection.author"), composer, listOf(null to t("collection.allAuthors")) + all.mapNotNull { it.composer }.distinct().sortedWith(names).map { it to it }) { composer = it }
@@ -133,11 +126,11 @@ fun RepertoireScreen(performances: Boolean) = Page {
         if (all.isEmpty()) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
         else Column(Modifier.ruleTop()) {
             found.forEach { item -> key(item.id) {
-                val evidence = live(item) { evidenceOf(item) }
+                val evidence = live(item) { this.library.evidenceOf(item) }
                 Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) { Heading(item.title, T.of(20, 25, Fonts.serif)); item.composer?.let { Txt(it, T.sm.muted.italic) } }
-                        MenuButton("${t("common.more")}: ${item.title}") { close -> MenuItem(t("repertoire.remove"), Icons.Trash, danger = true) { close(); undoable(t("repertoire.removed"), { db.setInRepertoire(item.id, false) }) { db.setInRepertoire(item.id, true) } } }
+                        MenuButton("${t("common.more")}: ${item.title}") { close -> MenuItem(t("repertoire.remove"), Icons.Trash, danger = true) { close(); undoable(t("repertoire.removed"), { graph.library.setInRepertoire(item.id, false) }) { graph.library.setInRepertoire(item.id, true) } } }
                     }
                     Btn(t("library.practiceThis"), Icons.ListPlus, look = Look.outline, size = Size.sm) { nav.study(item) }
                     Txt(coverage(evidence) + if (evidence.toDo.isEmpty()) "" else " · ${t("evidence.programmeToDo", "count" to evidence.toDo.size)}", T.xs.num.muted)
@@ -157,7 +150,7 @@ fun RepertoireScreen(performances: Boolean) = Page {
         if (all.isEmpty()) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { creating = true }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
         else Column(Modifier.ruleTop()) {
             found.forEach { event -> key(event.id) {
-                val pieces = live(event.id) { programme(event.id).map { evidenceOf(it) } }; val left = daysBetween(today, event.date)
+                val pieces = live(event.id) { this.performances.programme(event.id).map { this.library.evidenceOf(it) } }; val left = daysBetween(today, event.date)
                 val words = @Composable { modifier: Modifier ->
                     Column(modifier) {
                         Heading(event.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.Event(event.id)) })
@@ -176,15 +169,15 @@ fun RepertoireScreen(performances: Boolean) = Page {
     }
     if (creating) EventSheet(null) { creating = false }
     editing?.let { EventSheet(it) { editing = null } }
-    deleting?.let { event -> ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = null }) { db.removeEvent(event.id); toast(t("toast.deleted")) } }
+    deleting?.let { event -> ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = null }) { graph.performances.remove(event.id); toast(t("toast.deleted")) } }
 }
 
 /** One concert, exam or audition: how ready each piece of the programme is. */
 @Composable
 fun EventScreen(id: Int) = Page {
     val nav = LocalNav.current; var editing by remember { mutableStateOf(false) }; var deleting by remember { mutableStateOf(false) }
-    val event = live(id) { performances[id] } ?: return@Page EmptyState(t("event.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
-    val rows = live(id) { programme(id).map { it to evidenceOf(it) } }.sortedByDescending { (_, e) -> e.toDo.size + e.lowConfidence.size }
+    val event = live(id) { this.performances[id] } ?: return@Page EmptyState(t("event.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
+    val rows = live(id) { this.performances.programme(id).map { it to this.library.evidenceOf(it) } }.sortedByDescending { (_, e) -> e.toDo.size + e.lowConfidence.size }
     BackLink(t("event.back")) { nav.up(Screen.Repertoire(true)) }
     PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline) { editing = true }; IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
     SectionHeader(t("event.programme")); Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
@@ -204,16 +197,16 @@ fun EventScreen(id: Int) = Page {
         }
     }
     if (editing) EventSheet(event) { editing = false }
-    if (deleting) ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = false }) { db.removeEvent(id); toast(t("toast.deleted")); nav.up(Screen.Repertoire(true)) }
+    if (deleting) ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = false }) { graph.performances.remove(id); toast(t("toast.deleted")); nav.up(Screen.Repertoire(true)) }
 }
 
 /** What the log holds for one piece of a programme: coverage, latest ratings and tempi with their dates, sessions and questions. */
 @Composable
 fun ReadinessScreen(event: Int, id: Int) = Page {
     val nav = LocalNav.current; val lang = i18n.lang
-    val item = live(event, id) { library[id]?.takeIf { it.deletedAt == null && performances[event] != null && performanceItems.count("{eventId} = ? AND {itemId} = ?", event, id) > 0 } }
+    val item = live(event, id) { this.library[id]?.takeIf { it.deletedAt == null && this.performances[event] != null && id in this.performances.programmeIds(event) } }
         ?: return@Page EmptyState(t("readiness.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
-    val e = live(item) { evidenceOf(item) }; val sessions = live(id) { sessionsOf(id) }; val questions = live(id) { helpRequests.rows("{itemId} = ?", id) }
+    val e = live(item) { this.library.evidenceOf(item) }; val sessions = live(id) { this.sessions.ofItem(id) }; val questions = live(id) { this.questions.of(id) }
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
     PageHeader(t("readiness.title", "title" to item.title)); Txt(coverage(e), T.sm.num.muted, Modifier.padding(bottom = 32.dp))

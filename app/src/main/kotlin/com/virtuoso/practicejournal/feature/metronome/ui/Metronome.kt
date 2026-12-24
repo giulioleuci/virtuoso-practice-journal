@@ -80,6 +80,7 @@ import com.virtuoso.practicejournal.core.domain.beatSeconds
 import com.virtuoso.practicejournal.core.domain.beatSubdivisions
 import com.virtuoso.practicejournal.core.domain.clampBpm
 import com.virtuoso.practicejournal.core.domain.group
+import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.meterLabel
@@ -143,10 +144,9 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.undoable
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.exportPresets
-import com.virtuoso.practicejournal.data.json
-import com.virtuoso.practicejournal.data.parsePresets
-import com.virtuoso.practicejournal.db
+import com.virtuoso.practicejournal.feature.metronome.domain.exportPresets
+import com.virtuoso.practicejournal.feature.metronome.domain.parsePresets
+import com.virtuoso.practicejournal.graph
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.abs
@@ -307,8 +307,8 @@ fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: 
 /** Saved metronome setups: load, rename, duplicate, delete with undo, and share as a file. */
 @Composable
 private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> Unit, onClose: () -> Unit) {
-    val presets = live { profile?.metronomePresets }.orEmpty(); val context = LocalContext.current
-    val store = { next: List<MetronomePreset> -> db.updateProfile { it.copy(metronomePresets = next) } }
+    val presets = live { profiles.profile?.metronomePresets }.orEmpty(); val context = LocalContext.current
+    val store = { next: List<MetronomePreset> -> graph.profiles.update { it.copy(metronomePresets = next) } }
     val suggested = t("metronome.presetName", "beats" to current.beatsPerBar, "meter" to meterLabel(current.meter, i18n, true), "bpm" to current.bpm)
     var name by remember { mutableStateOf(suggested) }; var renaming by remember { mutableStateOf<MetronomePreset?>(null) }
     val add = { if (name.isNotBlank()) attempt { store(presets + current.copy(id = "${UUID.randomUUID()}", name = name.trim())) } }
@@ -359,7 +359,7 @@ fun MetronomeScreen() = Page(narrow = true) {
     // Like the rest of the free metronome, the aids for the subdivision start off at every visit.
     var flash by remember { mutableStateOf(false) }; var clicks by remember { mutableStateOf(false) }
     val beats = barBeats(config.meter, config.beatsPerBar); val now = config.copy(beatsPerBar = beats)
-    val metronome = rememberMetronome(ClickSettings(bpm, beats, muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, live { profile?.metronomeCountIn } ?: 1))
+    val metronome = rememberMetronome(ClickSettings(bpm, beats, muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, live { profiles.profile?.metronomeCountIn } ?: 1))
     val reference = rememberReferenceTone(); val roomy = wide; val height = LocalWindow.current.height; val digits = if (roomy) 128f else minOf(96f, height.value * 0.11f); val tapTempo = rememberTap { bpm = it }
     KeepAwake(metronome.on || reference.playing)
     PageHeader(t("practice.metronome"), true) {

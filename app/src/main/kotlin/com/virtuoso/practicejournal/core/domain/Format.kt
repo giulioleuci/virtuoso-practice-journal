@@ -37,7 +37,7 @@ fun techniqueTitle(spec: TechniqueSpec, t: I18n): String = t(
 fun formatClock(ms: Long): String = (ms / 1000).let { s -> if (s >= 3600) "%d:%02d:%02d".format(Locale.ROOT, s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(Locale.ROOT, s / 60, s % 60) }
 
 /** "Today", "Yesterday" or "N days ago" for a day key. */
-fun daysAgoLabel(key: String, t: I18n): String = when (val diff = daysBetween(key, today())) {
+fun daysAgoLabel(key: String, today: String, t: I18n): String = when (val diff = daysBetween(key, today)) {
     0 -> t("common.today"); 1 -> t("session.lastSessionYesterday"); else -> t("session.lastSessionDaysAgo", "count" to diff)
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +45,7 @@ import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.mergeEntries
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.orderSubtasks
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.scheduledOrder
@@ -91,7 +93,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
@@ -101,13 +102,8 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
+import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.createTask
-import com.virtuoso.practicejournal.data.linkTask
-import com.virtuoso.practicejournal.data.sectionsOf
-import com.virtuoso.practicejournal.data.updateTask
-import com.virtuoso.practicejournal.db
-import com.virtuoso.practicejournal.feature.lessons.domain.nextLessonDate
 import com.virtuoso.practicejournal.feature.library.domain.LibraryFilter
 import com.virtuoso.practicejournal.feature.library.domain.LibrarySort
 import com.virtuoso.practicejournal.feature.library.domain.filterLibrary
@@ -124,6 +120,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
 import com.virtuoso.practicejournal.feature.planning.domain.linkedTitle
 import com.virtuoso.practicejournal.feature.planning.domain.taskErrors
 import com.virtuoso.practicejournal.feature.planning.domain.taskPatch
+import com.virtuoso.practicejournal.graph
 
 // ---------- What a task practises ----------
 
@@ -142,7 +139,7 @@ private fun titled(title: String, composer: String?) = if (composer.isNullOrEmpt
 /** What the plan holds on each chosen section: tempo, aspects, techniques, methods and repetitions. */
 @Composable
 fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subject?, order: SubtaskOrder?, onOrder: ((SubtaskOrder) -> Unit)?, onChange: (List<SegmentEntry>) -> Unit, onReorder: (List<SegmentEntry>) -> Unit = onChange) = Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-    val techniques = live(subject?.id) { subject?.let { techniques.active("{subjectId} = ?", it.id) }.orEmpty() }.map { it.id to it.name }
+    val techniques = live(subject?.id) { subject?.let { this.subjects.techniquesOf(it.id) }.orEmpty() }.map { it.id to it.name }
     val methods = subject?.practiceModifiers.orEmpty(); val ordered = orderSubtasks(plan, order, sections, i18n.lang.locale)
     fun name(e: SegmentEntry) = entryLabel(e, sections) ?: "—"
     if (order != null && onOrder != null) OrderSelect(order, onOrder)
@@ -170,7 +167,7 @@ fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subje
 /** What both task forms hold. The plan has one entry per chosen section and follows every change of what the task is linked to. */
 @Stable
 class TaskForm(task: Task?, from: TaskPrefill = TaskPrefill()) {
-    var subjectId by mutableStateOf(task?.subjectId ?: db.library[from.item]?.subjectId ?: from.subject); private set
+    var subjectId by mutableStateOf(task?.subjectId ?: graph.library[from.item]?.subjectId ?: from.subject); private set
     var linkType by mutableStateOf(if (task != null) task.linkType ?: if (task.collectionId != null) TaskLinkType.collection else if (task.itemId != null) TaskLinkType.item else TaskLinkType.free else if (from.collection != null) TaskLinkType.collection else TaskLinkType.item); private set
     var itemId by mutableStateOf(if (task != null) task.itemId else from.item); private set
     var collectionId by mutableStateOf(if (task != null) task.collectionId else from.collection); private set
@@ -184,8 +181,8 @@ class TaskForm(task: Task?, from: TaskPrefill = TaskPrefill()) {
     init { link(true) }
 
     private fun link(same: Boolean) {
-        val subject = db.subjects[subjectId]; val item = db.library[itemId]; val chosen = db.segments[sectionIds].associateBy { it.id }
-        if (!named) (if (linkType == TaskLinkType.item) item?.let { linkedTitle(it, chosen.values.toList(), i18n) } else db.collections[collectionId]?.name)?.let { title = it }
+        val subject = graph.subjects[subjectId]; val item = graph.library[itemId]; val chosen = graph.library.sections(sectionIds).associateBy { it.id }
+        if (!named) (if (linkType == TaskLinkType.item) item?.let { linkedTitle(it, chosen.values.toList(), i18n) } else graph.library.collection(collectionId)?.name)?.let { title = it }
         val base = if (same) plan else emptyList()
         if (subject == null || linkType == TaskLinkType.item && item == null || chosen.size < sectionIds.toSet().size) { plan = base; return }
         // A combined routine task is linked to nothing although it has sections, of several materials.
@@ -210,7 +207,7 @@ class TaskForm(task: Task?, from: TaskPrefill = TaskPrefill()) {
 
 @Composable
 private fun LinkFields(form: TaskForm) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    val collections = live { collections.active() }; val sections = live(form.itemId) { form.itemId?.let { sectionsOf(it) }.orEmpty() }
+    val collections = live { this.library.collections() }; val sections = live(form.itemId) { form.itemId?.let { this.library.sectionsOf(it) }.orEmpty() }
     Labeled(t("link.linkTo"), style = T.xs.medium, gap = 8.dp) {
         Choices(t("link.linkTo"), form.linkType, listOf(Choice(TaskLinkType.free, t("link.freeTask")), Choice(TaskLinkType.item, t("link.item")), Choice(TaskLinkType.collection, t("link.collection"))), form::pickLink, 3)
     }
@@ -225,7 +222,7 @@ private fun LinkFields(form: TaskForm) = Column(verticalArrangement = Arrangemen
 private fun ItemPicker(form: TaskForm, collections: List<Collection>) = Column {
     var kind by remember { mutableStateOf<LibraryKind?>(null) }; var repertoire by remember { mutableStateOf(false) }; var within by remember { mutableStateOf<Int?>(null) }
     var search by remember { mutableStateOf("") }; var by by remember { mutableStateOf(LibrarySort.title) }
-    val library = live(form.subjectId) { form.subjectId?.let { library.active("{subjectId} = ?", it) }.orEmpty() }; val links = live { collectionItems.rows() }
+    val library = live(form.subjectId) { form.subjectId?.let { this.library.ofSubject(it) }.orEmpty() }; val links = live { this.library.links() }
     val found = sortLibrary(filterLibrary(library, LibraryFilter(kind = kind, collectionId = within, repertoireOnly = repertoire), links).filter { matchesSearch(search, it.title, it.composer, it.catalog) }, by, i18n.lang.locale)
     FilterPanel(search, { search = it }, t("library.searchTitleComposer"), listOfNotNull(
         kind?.let { ActiveFilter(t("library.kind.$it")) { kind = null } }, if (repertoire) ActiveFilter(t("repertoire.title")) { repertoire = false } else null,
@@ -256,7 +253,7 @@ private fun rememberProblem(form: TaskForm): Problem = remember { Problem() }.al
 
 @Composable
 private fun SubjectField(form: TaskForm, problem: Problem) = Labeled(t("common.subject"), Modifier.fillMaxWidth(), T.xs.medium) {
-    SubjectSelect(live { subjects.active() }, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = problem.shown && form.subjectId == null)
+    SubjectSelect(live { this.subjects.active() }, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = problem.shown && form.subjectId == null)
 }
 @Composable
 private fun TitleField(form: TaskForm, problem: Problem, onSubmit: () -> Unit) = Labeled(t("common.title"), Modifier.fillMaxWidth(), T.xs.medium) {
@@ -276,15 +273,15 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
     val nav = LocalNav.current; val form = remember { TaskForm(null, prefill) }; val problem = rememberProblem(form); val save = rememberSave()
     var rec by remember { mutableStateOf(RecurrenceState(days = listOf(weekday(date)), startDate = date)) }; var order by remember { mutableStateOf(SubtaskOrder.library) }
     var tempo by remember { mutableStateOf<TempoProgressionRule?>(null) }; var tempoValid by remember { mutableStateOf(true) }; var skip by remember { mutableStateOf(SkipChoice()) }
-    val nextLesson = live(form.subjectId, rec.startDate) { form.subjectId?.let { id -> nextLessonDate(recurrences.active(), id, rec.startDate.orNull(), lessons.rows()) } }
+    val nextLesson = live(form.subjectId, rec.startDate) { form.subjectId?.let { id -> this.lessons.nextLesson(id, rec.startDate.orNull()) } }
     val errors = form.errors(rec.startDate) + rec.errors(nextLesson, i18n)
     val submit: () -> Unit = {
         if (errors.isNotEmpty() || rec.enabled && !tempoValid) problem.attempts += 1 else {
-            val repeats = rec.build(nextLesson)
+            val repeats = rec.build(nextLesson, today())
             val task = Task(
                 date = rec.startDate, subjectId = form.subjectId!!, linkType = form.linkType, itemId = form.itemId, collectionId = form.collectionId, title = form.title.trim(), plan = form.plan, importance = form.importance, executionNotes = form.notes.trim().orNull(),
             ).let { if (repeats == null) it else it.copy(recurrence = repeats, subtaskOrder = order, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) }
-            if (save { db.transaction { val id = db.createTask(task); prefill.assignment?.let { db.linkTask(it, id) } } }) { toast(t(if (repeats != null) "toast.recurringTaskCreated" else "toast.taskAdded")); nav.back() }
+            if (save { graph.lessons.createTask(task, prefill.assignment) }) { toast(t(if (repeats != null) "toast.recurringTaskCreated" else "toast.taskAdded")); nav.back() }
         }
     }
     Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { nav.back() }; Btn(t("tasks.addTask"), onClick = submit) }) {
@@ -296,7 +293,7 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
                 if (it == 0) TitleField(form, problem, submit)
                 else t(if (rec.enabled) "teacher.startDate" else "common.date").let { label -> Labeled(label, Modifier.fillMaxWidth(), T.xs.medium) { DateField(rec.startDate, { rec = rec.copy(startDate = it) }, label) } }
             }
-            val sections = live(form.sectionIds) { segments[form.sectionIds] }; val subject = live(form.subjectId) { subjects[form.subjectId] }
+            val sections = live(form.sectionIds) { this.library.sections(form.sectionIds) }; val subject = live(form.subjectId) { this.subjects[form.subjectId] }
             if (form.plan.isNotEmpty()) Box(Modifier.part()) { PlanEditor(form.plan, sections, subject, order.takeIf { rec.enabled }, { order = it }, { form.plan = it }) }
             DetailFields(form)
             Column(Modifier.padding(top = 24.dp).ruleBottom()) {
@@ -310,7 +307,7 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
 
 @Composable
 fun EditTaskScreen(id: Int) {
-    val task = live(id) { tasks[id] }
+    val task = live(id) { this.tasks[id] }
     if (task == null) Page { val nav = LocalNav.current; EmptyState(t("tasks.notFound"), action = t("nav.plan"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Plan()) }) } else EditTask(task)
 }
 @Composable
@@ -320,7 +317,7 @@ private fun EditTask(task: Task) {
     var tempo by remember { mutableStateOf<TempoEdit?>(null) }; var tempoValid by remember { mutableStateOf(true) }; var skip by remember { mutableStateOf<SkipChoice?>(null) }
     // The activity edited is the "current day": the others reached follow the chosen scope.
     var scope by remember { mutableStateOf(ApplyScope()) }
-    val root = task.seriesRootId?.let { id -> live(id) { tasks[id] } }; val series = task.seriesRootId != null
+    val root = task.seriesRootId?.let { id -> live(id) { this.tasks[id] } }; val series = task.seriesRootId != null
     fun Task.sameTarget() = subjectId == form.subjectId && itemId == form.itemId && collectionId == form.collectionId
     // A change of target stays on this activity: the series keeps its own.
     val repeatable = root?.sameTarget() == true && task.sameTarget(); val propagate = repeatable && scope.mode != ApplyMode.only; val range = scope.range(task.date)
@@ -331,10 +328,10 @@ private fun EditTask(task: Task) {
         if (errors.isNotEmpty() || !tempoValid) problem.attempts += 1 else {
             val traits = SeriesEdit(tempo, skip, if (series) order ?: SubtaskOrder.custom.takeIf { reordered } else null)
             val patch = taskPatch(task, TaskEdit(form.subjectId!!, form.linkType, form.itemId, form.collectionId, form.title, date, form.plan, form.importance, form.notes, form.sectionIds, planChanged), traits, shared)
-            if (save { db.updateTask(task.id, traits, if (reordered) form.plan.sectionIds() else null, propagate && patch.sectionsTouched, range.takeIf { propagate }) { patch.task } }) { toast(t("toast.taskUpdated")); nav.back(Screen.Plan()) }
+            if (save { graph.tasks.updateTask(task.id, traits, if (reordered) form.plan.sectionIds() else null, propagate && patch.sectionsTouched, range.takeIf { propagate }) { patch.task } }) { toast(t("toast.taskUpdated")); nav.back(Screen.Plan()) }
         }
     }
-    val item = live(form.itemId) { library[form.itemId] }; val sections = live(form.sectionIds) { segments[form.sectionIds] }; val subject = live(form.subjectId) { subjects[form.subjectId] }
+    val item = live(form.itemId) { this.library[form.itemId] }; val sections = live(form.sectionIds) { this.library.sections(form.sectionIds) }; val subject = live(form.subjectId) { this.subjects[form.subjectId] }
     val hints = @Composable { PieceHints(task.id, Modifier.padding(top = 24.dp), { form.plan = withHintedMethods(form.plan, it) }) { form.adopt(it) } }
     val plan = @Composable {
         PlanEditor(form.plan, sections, subject, order ?: task.scheduledOrder, if (series) { { order = it } } else null, { planChanged = true; form.plan = it }) { reordered = true; form.plan = it }
@@ -349,7 +346,7 @@ private fun EditTask(task: Task) {
             if (series) Column(Modifier.padding(top = 24.dp).ruleBottom()) {
                 val (target, missing) = when (form.linkType) {
                     TaskLinkType.item -> item?.title to "errors.pickItem".takeIf { form.itemId == null }
-                    TaskLinkType.collection -> live(form.collectionId) { collections[form.collectionId]?.name } to "errors.pickCollection".takeIf { form.collectionId == null }
+                    TaskLinkType.collection -> live(form.collectionId) { this.library.collection(form.collectionId)?.name } to "errors.pickCollection".takeIf { form.collectionId == null }
                     TaskLinkType.free -> t("link.freeTask") to null
                 }
                 EditSection(t("link.linkTo"), target ?: "—", missing?.let { t(it) }) { LinkFields(form) }

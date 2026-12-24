@@ -54,7 +54,7 @@ import com.virtuoso.practicejournal.core.domain.keyInfo
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.layerLabel
 import com.virtuoso.practicejournal.core.domain.layersOf
-import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.domain.techniqueTitle
@@ -90,8 +90,8 @@ import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
+import com.virtuoso.practicejournal.core.ui.now
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.rememberSave
@@ -100,12 +100,8 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.saveCollection
-import com.virtuoso.practicejournal.data.saveItem
-import com.virtuoso.practicejournal.data.sectionsOf
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.library.domain.libraryItemErrors
+import com.virtuoso.practicejournal.graph
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -117,22 +113,22 @@ fun layerOptions(subject: Subject?) = layersOf(subject).map { it to layerLabel(s
 /** The editor of a material: a new one of `kind`, or `item`. */
 @Composable
 fun ItemSheet(kind: LibraryKind, item: LibraryItem?, onClose: () -> Unit) {
-    val subjects = live { subjects.active() }; val profile = live { profile }
+    val subjects = live { this.subjects.active() }; val profile = live { profiles.profile }
     var draft by remember { mutableStateOf(item ?: LibraryItem(subjectId = subjects.firstOrNull()?.id ?: 0, kind = kind, title = "", createdAt = now())) }
-    var segments by remember { mutableStateOf(item?.let { db.sectionsOf(it.id) }.orEmpty()) }
-    var within by remember { mutableStateOf(item?.let { db.collectionItems.rows("{itemId} = ?", it.id).map { link -> link.collectionId } }.orEmpty()) }
+    var segments by remember { mutableStateOf(item?.let { graph.library.sectionsOf(it.id) }.orEmpty()) }
+    var within by remember { mutableStateOf(item?.let { graph.library.collectionsOf(it.id).map { c -> c.id } }.orEmpty()) }
     /** The title the technique made, to tell it apart from one typed. */
     var made by remember { mutableStateOf(item?.technique?.let { techniqueTitle(it, i18n) }) }
     var newCollection by remember { mutableStateOf(false) }
-    val collections = live { collections.active() }.sortedBy { it.name.lowercase() }; val subject = subjects.find { it.id == draft.subjectId }
-    val techniques = live(draft.subjectId) { techniques.active("{subjectId} = ?", draft.subjectId) }.map { it.id to it.name }
+    val collections = live { this.library.collections() }.sortedBy { it.name.lowercase() }; val subject = subjects.find { it.id == draft.subjectId }
+    val techniques = live(draft.subjectId) { this.subjects.techniquesOf(draft.subjectId) }.map { it.id to it.name }
     val structured = profile?.structuredTechnique == true && draft.kind.structured
     val result = if (structured) draft else draft.copy(technique = null)
     val errors = libraryItemErrors(result.trimmed(), segments.map { it.trimmed() }, i18n)
     val save = rememberSave()
     Sheet(t(if (item != null) "library.editItem" else "library.add"), onClose, t("library.captureHint"), tall = true, footer = {
         if (errors.isNotEmpty()) Txt(errors.joinToString(" · "), T.xs.muted)
-        SaveRow(onClose, t(if (item != null) "collections.saveChanges" else "library.saveToLibrary"), errors.isEmpty()) { if (save { db.saveItem(result, segments, within) }) { toast(t(if (item != null) "toast.updated" else "toast.added")); onClose() } }
+        SaveRow(onClose, t(if (item != null) "collections.saveChanges" else "library.saveToLibrary"), errors.isEmpty()) { if (save { graph.library.saveItem(result, segments, within) }) { toast(t(if (item != null) "toast.updated" else "toast.added")); onClose() } }
     }) {
         Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
         Small(t("common.subject")) { SubjectSelect(subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
@@ -274,10 +270,10 @@ private fun CircleOfFifths(value: Pitch, minor: Boolean, onChange: (Pitch) -> Un
 @Composable
 fun CollectionSheet(kind: CollectionKind, collection: Collection?, onClose: () -> Unit, onSaved: (Int) -> Unit = {}) {
     var draft by remember { mutableStateOf(collection ?: Collection(kind = kind, name = "")) }
-    val subjects = live { subjects.active() }; val save = rememberSave(); val author = t(if (draft.kind == CollectionKind.manual) "library.labelAuthor" else "library.labelComposer")
+    val subjects = live { this.subjects.active() }; val save = rememberSave(); val author = t(if (draft.kind == CollectionKind.manual) "library.labelAuthor" else "library.labelComposer")
     Sheet(t(if (collection != null) "collections.editCollection" else "collections.newByKind.${draft.kind}"), onClose, t("collections.groupHintByKind.${draft.kind}"), tall = true, footer = {
         SaveRow(onClose, t(if (collection != null) "collections.saveChanges" else "collections.createCollection"), problems { valid(draft.trimmed()) }.isEmpty()) {
-            if (save { onSaved(db.saveCollection(draft)) }) { toast(t(if (collection != null) "toast.collectionUpdated" else "toast.collectionCreated")); onClose() }
+            if (save { onSaved(graph.library.saveCollection(draft)) }) { toast(t(if (collection != null) "toast.collectionUpdated" else "toast.collectionCreated")); onClose() }
         }
     }) {
         Small(t("collections.kind")) { Select(draft.kind, CollectionKind.entries.map { it to t("collections.kind.$it") }, { draft = draft.copy(kind = it) }, t("collections.kind")) }

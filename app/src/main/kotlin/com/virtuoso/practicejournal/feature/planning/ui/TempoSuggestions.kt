@@ -58,23 +58,20 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.data.TempoAccepted
-import com.virtuoso.practicejournal.data.TempoChangeRequest
-import com.virtuoso.practicejournal.data.TempoPreview
-import com.virtuoso.practicejournal.data.acceptTempo
-import com.virtuoso.practicejournal.data.previewTempo
-import com.virtuoso.practicejournal.data.tempoView
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
+import com.virtuoso.practicejournal.feature.planning.domain.TempoAccepted
+import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest
+import com.virtuoso.practicejournal.feature.planning.domain.TempoPreview
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import com.virtuoso.practicejournal.graph
 
 /** Where the tempo progression of a task stands, section by section, and the next step to review and accept. `source`: a saved session, whose results are looked at instead of the plan. */
 @Composable
 fun TempoSuggestions(task: Task, source: Session? = null, onStart: (TempoProgression, TempoProgressionRef) -> Unit = { _, _ -> }) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     val owner = task.tempoOwner ?: return@Column; val entries: List<Entry> = source?.marks ?: task.plan
-    val sections = live(entries.sectionIds()) { segments[entries.sectionIds()] }; val itemId = if (source == null) task.itemId else source.itemId ?: task.itemId
+    val sections = live(entries.sectionIds()) { this.library.sections(entries.sectionIds()) }; val itemId = if (source == null) task.itemId else source.itemId ?: task.itemId
     val contexts = orderSubtasks(entries, if (source == null) task.scheduledOrder else null, sections, i18n.lang.code).map { resolveTempoContext(itemId, it, sections) }
     var reviewing by remember { mutableStateOf<String?>(null) }
     if (null in contexts) Txt(t("tempo.unavailable"), T.sm.muted)
@@ -84,12 +81,12 @@ fun TempoSuggestions(task: Task, source: Session? = null, onStart: (TempoProgres
 @Composable
 fun hasTempoOffer(task: Task, session: Session): Boolean {
     val owner = task.tempoOwner ?: return false
-    return live(task, session) { val sections = segments[session.marks.sectionIds()]; session.marks.mapNotNull { resolveTempoContext(session.itemId ?: task.itemId, it, sections) }.any { c -> tempoView(owner, c).let { it.evaluation?.suggestion != null && !it.released } } }
+    return live(task, session) { val sections = this.library.sections(session.marks.sectionIds()); session.marks.mapNotNull { resolveTempoContext(session.itemId ?: task.itemId, it, sections) }.any { c -> this.tempo.tempoView(owner, c).let { it.evaluation?.suggestion != null && !it.released } } }
 }
 
 @Composable
 private fun Progression(task: Task, owner: TempoOwner, context: TempoContext, sourceTaskId: Int?, onStart: (TempoProgression, TempoProgressionRef) -> Unit, open: Boolean, onOpen: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val view = live(owner, context) { tempoView(owner, context) }; val rule = view.rule; val lang = i18n.lang
+    val view = live(owner, context) { this.tempo.tempoView(owner, context) }; val rule = view.rule; val lang = i18n.lang
     if (rule?.enabled != true) return@Column Txt(t("tempo.disabled"), T.sm.muted)
     val evaluation = view.evaluation; val suggestion = evaluation?.suggestion; val offered = suggestion != null && !view.released; val state = view.state
     var typed by remember { mutableStateOf<Pair<Int?, NoteVal?>?>(null) }; val (bpm, note) = typed ?: view.initial?.mark?.let { it.bpm to it.noteVal } ?: (null to NoteVal.quarter)
@@ -97,7 +94,7 @@ private fun Progression(task: Task, owner: TempoOwner, context: TempoContext, so
     fun level(click: ClickLevel?) = t("click.${(click ?: ClickLevel.all).key}")
     fun Tempo.with(click: ClickLevel?) = if (preview?.currentClick != null || preview?.proposedClick != null) "$label · ${level(click)}" else label
 
-    Heading((live(context.itemId) { library[context.itemId]?.title } ?: task.title) + if (context.segmentId == null) "" else " · ${live(context.members) { entryLabel(context, segments[context.members]) } ?: "—"}", T.sm.medium)
+    Heading((live(context.itemId) { this.library[context.itemId]?.title } ?: task.title) + if (context.segmentId == null) "" else " · ${live(context.members) { entryLabel(context, this.library.sections(context.members)) } ?: "—"}", T.sm.medium)
     if (context.layers.isNotEmpty()) Txt(context.layers.joinToString(), T.sm.muted)
     val window = rule.window; val num = T.sm.num
     val counts = evaluation?.let { t("tempo.counts", "successes" to if (window == null) it.trailingSuccesses else it.successes, "evaluated" to if (window == null) it.evaluated else minOf(window, it.evaluated), "required" to rule.successes) + if (window == null) "" else " · ${t("tempo.windowSize", "count" to window)}" }
@@ -116,7 +113,7 @@ private fun Progression(task: Task, owner: TempoOwner, context: TempoContext, so
     val chosen = if (bpm != null && bpm in BPM_MIN..BPM_MAX && note != null) Tempo(bpm, note) else null
     if (suggestion != null || state == null && bpm != null && bpm in BPM_MIN..BPM_MAX) Btn(t("tempo.review"), look = Look.outline) {
         message = null
-        attempt(t("tempo.error")) { preview = db.previewTempo(TempoChangeRequest(owner, context, chosen.takeIf { state == null && !offered }, sourceTaskId)); onOpen(true); if (preview == null) message = t("tempo.insufficient") }
+        attempt(t("tempo.error")) { preview = graph.tempo.previewTempo(TempoChangeRequest(owner, context, chosen.takeIf { state == null && !offered }, sourceTaskId)); onOpen(true); if (preview == null) message = t("tempo.insufficient") }
     }
     val shown = preview
     if (open && shown != null) Column(Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
@@ -126,7 +123,7 @@ private fun Progression(task: Task, owner: TempoOwner, context: TempoContext, so
         if (shown.excluded.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { shown.excluded.forEach { Txt("#${it.taskId} · ${t("tempo.excluded${it.reason.name.replaceFirstChar(Char::uppercase)}")}", T.sm.muted) } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Btn(t(if (shown.updates.isEmpty()) "tempo.saveFuture" else "tempo.apply", "count" to shown.updates.size)) {
-                attempt(t("tempo.error")) { when (val result = db.acceptTempo(shown)) {
+                attempt(t("tempo.error")) { when (val result = graph.tempo.acceptTempo(shown)) {
                     is TempoAccepted.Stale -> { preview = result.preview; message = t("tempo.stale") }
                     is TempoAccepted.Applied -> { if (shown.current == null) onStart(result.state, result.reference); preview = null; onOpen(false); message = t("tempo.applied") }
                 } }

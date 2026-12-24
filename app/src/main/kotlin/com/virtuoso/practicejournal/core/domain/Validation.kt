@@ -131,3 +131,6 @@ fun Problems.collectionLink(l: CollectionItem) {
 fun LibraryItem.trimmed() = copy(title = title.trim(), composer = composer?.trim(), catalog = catalog?.trim(), notes = notes?.trim())
 fun Segment.trimmed() = copy(label = label.trim(), notes = notes?.trim())
 fun Collection.trimmed() = copy(name = name.trim(), composer = composer?.trim(), catalog = catalog?.trim(), edition = edition?.trim(), notes = notes?.trim())
+
+/** A rule of the journal broken by a save; the message is the key of the text that tells it. */
+class Refused(key: String) : IllegalStateException(key)

@@ -36,7 +36,9 @@ import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.ReminderPreset
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.day
+import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.next
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.domain.weekStart
 import com.virtuoso.practicejournal.core.ui.Btn
@@ -71,7 +73,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.rememberPicker
 import com.virtuoso.practicejournal.core.ui.ruleBottom
@@ -81,14 +82,6 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.Sample
-import com.virtuoso.practicejournal.data.clearSessionDrafts
-import com.virtuoso.practicejournal.data.exportBackup
-import com.virtuoso.practicejournal.data.importBackup
-import com.virtuoso.practicejournal.data.json
-import com.virtuoso.practicejournal.data.loadSample
-import com.virtuoso.practicejournal.data.sessionsBetween
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.RowButton
@@ -99,14 +92,14 @@ import com.virtuoso.practicejournal.feature.practice.ui.AudioNotice
 import com.virtuoso.practicejournal.feature.reminders.domain.DEFAULT_ALERT_TIME
 import com.virtuoso.practicejournal.feature.reminders.domain.DEFAULT_MISSED_AFTER
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
+import com.virtuoso.practicejournal.feature.settings.data.Sample
 import com.virtuoso.practicejournal.feature.settings.domain.practiceCsv
-import com.virtuoso.practicejournal.liveLesson
-import com.virtuoso.practicejournal.storage
+import com.virtuoso.practicejournal.graph
 import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(section: String?) = Page {
-    val profile = live { profile } ?: return@Page; val nav = LocalNav.current; val context = LocalContext.current; val save = { change: (Profile) -> Profile -> attempt { db.updateProfile(change) }; Unit }; val target = remember { BringIntoViewRequester() }
+    val profile = live { profiles.profile } ?: return@Page; val nav = LocalNav.current; val context = LocalContext.current; val save = { change: (Profile) -> Profile -> attempt { graph.profiles.update(change) }; Unit }; val target = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { if (section != null) { withFrameNanos { }; target.bringIntoView() } }
     val part = @Composable { id: String, title: String, danger: Boolean, content: @Composable ColumnScope.() -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 32.dp).then(if (id == section) Modifier.bringIntoViewRequester(target) else Modifier)) { SectionHeader(title, color = if (danger) C.destructive else Color.Unspecified); Column(Modifier.ruleBottom(), content = content) } }
     val switch = @Composable { key: String, on: Boolean, change: Profile.(Boolean) -> Profile -> SettingRow(t(key)) { Toggle(on, { v -> save { it.change(v) } }, t(key)) } }
@@ -130,7 +123,7 @@ fun SettingsScreen(section: String?) = Page {
         part("danger", t("profile.wipe"), true) { RowButton(t("profile.wipe"), icon = Icons.Trash, danger = true) { wiping = true } }
         TextLink(t("profile.about"), Icons.Info, style = T.xs.muted) { about = true }
         if (samples) CenterDialog(t("profile.sampleDataChoose"), { samples = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { samples = false } }) {
-            val load = { sample: Sample -> context.ask(t("profile.sampleDataWarning")) { if (attempt(t("profile.sampleFailed")) { db.loadSample(sample) }) { toast(t("toast.sampleDataCreated")); nav.go(Screen.Today()) } } }
+            val load = { sample: Sample -> context.ask(t("profile.sampleDataWarning")) { if (attempt(t("profile.sampleFailed")) { graph.backup.loadSample(sample) }) { toast(t("toast.sampleDataCreated")); nav.go(Screen.Today()) } } }
             listOf(Sample.piano to "Full", Sample.guitar to "Guitar").forEach { (sample, name) -> Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card).border(1.dp, C.border, R4.md).press { load(sample) }.padding(12.dp)) { Txt(t("profile.sampleDataSet$name"), T.sm.medium); Txt(t("profile.sampleDataSet${name}Desc"), T.xs.muted, Modifier.padding(top = 2.dp)) } }
         }
         if (wiping) WipeSheet { wiping = false }
@@ -143,7 +136,7 @@ private fun ColumnScope.Preferences(profile: Profile, save: ((Profile) -> Profil
     val context = LocalContext.current; var naming by remember { mutableStateOf(false) }; val columns = if (wide) 3 else 2; val reminding = profile.reminderEnabled != false
     RowButton(t("common.name"), profile.name.orNull() ?: t("common.unnamed")) { naming = true }
     if (naming) {
-        var name by remember { mutableStateOf(profile.name.orEmpty()) }; val keep = { if (attempt { db.updateProfile { it.copy(name = name.trim()) } }) { naming = false; toast(t("toast.nameSaved")) } }
+        var name by remember { mutableStateOf(profile.name.orEmpty()) }; val keep = { if (attempt { graph.profiles.update { it.copy(name = name.trim()) } }) { naming = false; toast(t("toast.nameSaved")) } }
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
     SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.label }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
@@ -178,13 +171,13 @@ private fun ColumnScope.Preferences(profile: Profile, save: ((Profile) -> Profil
 @Composable
 private fun ColumnScope.Data() {
     val context = LocalContext.current; var importing by remember { mutableStateOf(false) }; var from by remember { mutableStateOf("") }; var to by remember { mutableStateOf("") }
-    val pick = rememberPicker(t("errors.invalidFile")) { text -> val s = db.importBackup(text); toast(if (s.recordings > 0) t("toast.importedClips", "available" to s.available, "missing" to s.recordings - s.available) else t("toast.imported")) }
-    RowButton(t("profile.exportData"), icon = Icons.Download) { if (context.share("virtuoso-${today()}.json", db.exportBackup())) toast(t("toast.exported")) }
+    val pick = rememberPicker(t("errors.invalidFile")) { text -> val s = graph.backup.import(text); toast(if (s.recordings > 0) t("toast.importedClips", "available" to s.available, "missing" to s.recordings - s.available) else t("toast.imported")) }
+    RowButton(t("profile.exportData"), icon = Icons.Download) { if (context.share("virtuoso-${today()}.json", graph.backup.export())) toast(t("toast.exported")) }
     RowButton(t("profile.import"), icon = Icons.Upload) { importing = true }
     EditSection(t("profile.exportCsv"), "${from.ifEmpty { "…" }} – ${to.ifEmpty { "…" }}") {
         FilterDates(from, to) { a, b -> from = a; to = b }; Txt(t("profile.csvHint"), T.xs.muted)
         Btn(t("profile.exportCsv"), Icons.FileSpreadsheet, look = Look.outline) {
-            val (sessions, marks) = practiceCsv(db.sessionsBetween(from.orNull(), to.orNull())); if (context.share("practice-sessions-${today()}.csv", sessions) && context.share("practice-marks-${today()}.csv", marks)) toast(t("toast.csvExported"))
+            val (sessions, marks) = practiceCsv(graph.sessions.between(from.orNull(), to.orNull())); if (context.share("practice-sessions-${today()}.csv", sessions) && context.share("practice-marks-${today()}.csv", marks)) toast(t("toast.csvExported"))
         }
     }
     Box(Modifier.fillMaxWidth().ruleTop().padding(vertical = 12.dp)) { AudioNotice() }
@@ -197,6 +190,6 @@ private fun WipeSheet(onClose: () -> Unit) {
     Sheet(t("profile.wipe"), onClose, t("profile.wipeAudio"), { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn(t("common.cancel"), null, Modifier.weight(1f), Look.ghost, onClick = onClose)
         // Without a profile the app starts over from its first screen.
-        Btn(t("common.confirm"), null, Modifier.weight(1f), Look.destructive, enabled = typed == "DELETE") { if (attempt { db.wipe() }) { storage.clearSessionDrafts(); liveLesson.clear(); clearToasts() } }
+        Btn(t("common.confirm"), null, Modifier.weight(1f), Look.destructive, enabled = typed == "DELETE") { if (attempt { graph.backup.wipe() }) { graph.drafts.clear(); graph.liveLesson.clear(); clearToasts() } }
     } }) { Txt(t("profile.typeDelete"), T.sm.muted); Input(typed, { typed = it }, t("profile.typeDelete")) }
 }

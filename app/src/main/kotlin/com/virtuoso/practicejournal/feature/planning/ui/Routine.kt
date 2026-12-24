@@ -60,6 +60,7 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -116,7 +117,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
@@ -128,16 +128,13 @@ import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.createRoutine
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.updateRoutine
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.library.ui.moved
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.collectRoutineWarnings
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.ref
+import com.virtuoso.practicejournal.graph
 import java.util.UUID
 
 private const val MAX_PER_DAY = 10
@@ -146,7 +143,7 @@ private const val MAX_PER_DAY = 10
 @Stable
 private class RoutineDraft(val initial: StudyRoutine?) {
     var name by mutableStateOf(initial?.name.orEmpty())
-    var subjectId by mutableStateOf(initial?.subjectId ?: db.subjects.active().firstOrNull()?.id); private set
+    var subjectId by mutableStateOf(initial?.subjectId ?: graph.subjects.active().firstOrNull()?.id); private set
     var groups by mutableStateOf(initial?.groups ?: listOf(newGroup(t("routine.groupDaily"))))
     var matrix by mutableStateOf(initial?.matrix.orEmpty())
     var weeks by mutableIntStateOf(initial?.weeksAhead ?: 4)
@@ -203,7 +200,7 @@ private class RoutineDraft(val initial: StudyRoutine?) {
             name = name.trim().ifEmpty { fallback }, subjectId = subjectId!!, groups = groups, matrix = days.associate { "$it" to row(it) }, weeksAhead = weeks, repetitionCap = cap, subtaskOrder = order, adaptivity = adaptivity, avoidBackToBack = apart,
             startDate = start, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays,
         ) }
-        if (initial != null) db.updateRoutine(initial.id, scope.range(today()), change) else db.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))
+        if (initial != null) graph.routines.updateRoutine(initial.id, scope.range(today()), change) else graph.routines.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))
     }
 }
 /** A section drawn within a joined entry counts as held. */
@@ -212,9 +209,9 @@ private fun StudyGroup.has(e: StudyPoolEntry) = pool.any { it.holds(e) }
 
 @Composable
 fun RoutineScreen(id: Int) {
-    val nav = LocalNav.current; val initial = remember { db.studyRoutines[id]?.takeIf { it.active } }; val back = { nav.up(Screen.Plan(PlanTab.routines)) }
+    val nav = LocalNav.current; val initial = remember { graph.routines.active(id) }; val back = { nav.up(Screen.Plan(PlanTab.routines)) }
     if (id != 0 && initial == null) return Page { PageHeader(t("routine.editTitle")); EmptyState(t("tasks.noTasks"), action = t("nav.plan"), actionIcon = Icons.ChevronLeft, onAction = back) }
-    val d = remember { RoutineDraft(initial) }; val save = rememberSave(); val context = LocalContext.current; val subjects = live { subjects.active() }; val lang = i18n.lang
+    val d = remember { RoutineDraft(initial) }; val save = rememberSave(); val context = LocalContext.current; val subjects = live { this.subjects.active() }; val lang = i18n.lang
     var tried by remember { mutableIntStateOf(0) }; val rows = remember { List(4) { FocusRequester() } }; var evening by remember { mutableStateOf(false) }
     val suggested = t("routine.suggestedName", "subject" to subjects.find { it.id == d.subjectId }?.name.orEmpty())
     val submit: () -> Unit = {
@@ -332,7 +329,7 @@ private enum class PoolTab(val key: String) { pick("routine.tabPick"), order("ro
 @Composable
 private fun MaterialsEditor(d: RoutineDraft) {
     val group = d.filling ?: return Txt(t("routine.groupsHint"), T.xs.muted)
-    val library = live(d.subjectId) { library.active("{subjectId} = ?", d.subjectId) }; val sections = live { segments.active(order = "{position}, id") }; val collections = live { collections.active() }
+    val library = live(d.subjectId) { this.library.ofSubject(d.subjectId) }; val sections = live { this.library.sections() }; val collections = live { this.library.collections() }
     var tab by rememberSaveable { mutableStateOf(PoolTab.pick) }
     if (d.groups.size > 1) Choices(t("routine.assignTo"), group.id, d.groups.map { Choice(it.id, "${d.nameOf(it)}  ${it.pool.size}") }, { d.fill(it) }, 2)
     Tabs(tab, PoolTab.entries.map { it to t(it.key) }, { tab = it }, boxed = true)
@@ -347,7 +344,7 @@ private fun PoolPicker(d: RoutineDraft, group: StudyGroup, library: List<Library
     var search by remember { mutableStateOf("") }; var kind by remember { mutableStateOf("all") }; var within by remember { mutableStateOf<Int?>(null) }; var open by remember { mutableStateOf<Int?>(null) }
     /** The rows picked when "selected only" was switched on, so that unticking one does not make it vanish under the finger. */
     var pinned by remember { mutableStateOf<Set<String>?>(null) }; var chosenSections by remember { mutableStateOf(false) }
-    val links = live { collectionItems.rows(order = "{position}, id") }.groupBy({ it.collectionId }, { it.itemId }); val byId = library.associateBy { it.id }
+    val links = live { this.library.links() }.groupBy({ it.collectionId }, { it.itemId }); val byId = library.associateBy { it.id }
     val source = if (within == null) library else links[within].orEmpty().mapNotNull { byId[it] }
     fun matches(i: LibraryItem) = matchesSearch(search, i.title, i.composer, i.catalog, *sections[i.id].orEmpty().map { it.label }.toTypedArray())
     val rows = source.filter { matches(it) && (kind == "all" || if (kind == "repertoire") it.inRepertoire == true else it.kind.name == kind) }.map { PoolRow(StudyPoolEntry(PoolType.item, it.id), it.title, it.composer, t("library.kind.${it.kind}"), it.id) } +
@@ -452,7 +449,7 @@ private fun PoolOrder(d: RoutineDraft, group: StudyGroup, library: List<LibraryI
 /** Methods and repetitions planned on every task a material draws. */
 @Composable
 private fun PoolRepetitions(d: RoutineDraft, group: StudyGroup, library: List<LibraryItem>, sections: List<Segment>, collections: List<Collection>) {
-    val names = PoolNames(library, sections, collections); val methods = live(d.subjectId) { subjects[d.subjectId]?.practiceModifiers }.orEmpty()
+    val names = PoolNames(library, sections, collections); val methods = live(d.subjectId) { this.subjects[d.subjectId]?.practiceModifiers }.orEmpty()
     if (group.pool.isEmpty()) return Txt(t("routine.noneSelected", "group" to group.name), T.xs.muted)
     Ruled(group.pool, Modifier.ruleTop().ruleBottom()) { e -> key(e.poolKey) {
         val name = names.name(e) ?: return@Ruled

@@ -11,10 +11,10 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.schoolYearEnd
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.syncPlan
-import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.size
+import com.virtuoso.practicejournal.core.ui.today
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -56,7 +56,8 @@ enum class RepeatPreset(private val rule: TaskRecurrence? = null) {
     fun from(startDate: String): TaskRecurrence? = rule?.copy(startDate = startDate, endDate = schoolYearEnd(startDate).takeIf { it >= startDate })
 }
 enum class When { today, tomorrow, custom;
-    fun day(custom: String): String = when (this) { today -> today(); tomorrow -> shiftDay(today(), 1); When.custom -> custom.ifEmpty { today() } }
+    /** `day`: today. */
+    fun day(custom: String, day: String): String = when (this) { today -> day; tomorrow -> shiftDay(day, 1); When.custom -> custom.ifEmpty { day } }
 }
 /** Every day a "when + repeat" choice creates a task on. */
 fun presetDates(date: String, repeat: RepeatPreset): List<String> = repeat.from(date)?.let(::expandTaskRecurrence) ?: listOf(date)

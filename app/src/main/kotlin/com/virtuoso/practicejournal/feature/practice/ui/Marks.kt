@@ -19,7 +19,6 @@ import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Subject
-import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.methods
@@ -52,7 +51,6 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.data.studied
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
 import com.virtuoso.practicejournal.feature.library.ui.layerOptions
 import com.virtuoso.practicejournal.feature.planning.ui.AssistedChoice
@@ -66,7 +64,7 @@ import kotlin.math.roundToInt
 class MarkOptions(val layers: List<Pair<String, String>>, val techniques: List<Pair<Int, String>>, val methods: List<String>, val aspectsOpen: Boolean, val tempo: Boolean)
 @Composable
 fun markOptions(subject: Subject?, item: LibraryItem?): MarkOptions {
-    return MarkOptions(layerOptions(subject), live(subject?.id) { subject?.let { s -> techniques.active("{subjectId} = ?", s.id) }.orEmpty() }.map { it.id to it.name }, subject?.practiceModifiers.orEmpty(), subject?.type?.aspects.orEmpty().isNotEmpty(), item?.kind?.tempo ?: subject?.type?.tempo ?: true)
+    return MarkOptions(layerOptions(subject), live(subject?.id) { subject?.let { s -> this.subjects.techniquesOf(s.id) }.orEmpty() }.map { it.id to it.name }, subject?.practiceModifiers.orEmpty(), subject?.type?.aspects.orEmpty().isNotEmpty(), item?.kind?.tempo ?: subject?.type?.tempo ?: true)
 }
 
 /** A row per section, or one for the whole when there are none; a section switched on starts from `seed`. */

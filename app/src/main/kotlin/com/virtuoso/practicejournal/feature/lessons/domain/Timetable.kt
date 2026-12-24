@@ -7,8 +7,8 @@ import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.core.domain.weekday
+import com.virtuoso.practicejournal.core.ui.today
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -28,7 +28,7 @@ private fun upcomingForSlot(slot: LessonScheduleSlot, rec: LessonRecurrence, cou
 }
 
 /** Next `count` lesson dates across all schedule slots, `from` included. */
-fun upcomingLessonDates(rec: LessonRecurrence, count: Int, from: String = today()): List<String> = rec.schedules.flatMap { upcomingForSlot(it, rec, count, from) }.distinct().sorted().take(count)
+fun upcomingLessonDates(rec: LessonRecurrence, count: Int, from: String): List<String> = rec.schedules.flatMap { upcomingForSlot(it, rec, count, from) }.distinct().sorted().take(count)
 
 /** The schedule slot active on a given date, if any. */
 fun slotForDate(rec: LessonRecurrence, date: String): LessonScheduleSlot? =
@@ -38,9 +38,9 @@ fun slotForDate(rec: LessonRecurrence, date: String): LessonScheduleSlot? =
 fun lessonsOn(recurrences: List<LessonRecurrence>, date: String): List<Pair<LessonRecurrence, LessonScheduleSlot>> = recurrences.mapNotNull { rec -> slotForDate(rec, date)?.let { rec to it } }
 
 /** The earliest lesson of a subject after the day `after` (or from today on), logged or planned; null when none falls within a year. */
-fun nextLessonDate(recurrences: List<LessonRecurrence>, subjectId: Int, after: String? = null, lessons: List<Lesson> = emptyList()): String? {
-    val from = after?.let { shiftDay(it, 1) } ?: today()
-    val limit = shiftDay(after ?: today(), 365)
+fun nextLessonDate(recurrences: List<LessonRecurrence>, subjectId: Int, after: String?, lessons: List<Lesson>, today: String): String? {
+    val from = after?.let { shiftDay(it, 1) } ?: today
+    val limit = shiftDay(after ?: today, 365)
     val planned = recurrences.filter { it.subjectId == subjectId && it.active }.flatMap { r -> upcomingLessonDates(r, 8, from).takeWhile { it <= limit } }
     return (lessons.filter { it.subjectId == subjectId && (after == null || it.date > after) }.map { it.date } + planned).minOrNull()
 }
@@ -48,7 +48,7 @@ fun nextLessonDate(recurrences: List<LessonRecurrence>, subjectId: Int, after: S
 data class PlannedLesson(val rec: LessonRecurrence, val date: String) { val slot get() = slotForDate(rec, date) }
 
 /** Coming lessons by day and hour: the next one of each teacher, then the ones after. */
-fun lessonAgenda(recurrences: List<LessonRecurrence>, from: String = today()): Pair<List<PlannedLesson>, List<PlannedLesson>> {
+fun lessonAgenda(recurrences: List<LessonRecurrence>, from: String): Pair<List<PlannedLesson>, List<PlannedLesson>> {
     val all = recurrences.flatMap { rec -> upcomingLessonDates(rec, 3, from).map { PlannedLesson(rec, it) } }.sortedWith(compareBy({ it.date }, { it.slot?.startTime.orEmpty() }))
     val next = all.distinctBy { it.rec.id }
     return next to all.filter { l -> next.none { it === l } }

@@ -1,0 +1,100 @@
+package com.virtuoso.practicejournal.feature.sessions.data
+
+import com.virtuoso.practicejournal.core.data.ClipStore
+import com.virtuoso.practicejournal.core.data.Table
+import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.Clock
+import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.Recording
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.daysBetween
+import com.virtuoso.practicejournal.core.domain.inUnits
+import com.virtuoso.practicejournal.core.domain.isNewestOfMaterial
+import com.virtuoso.practicejournal.core.domain.latestMarks
+import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.topMark
+import com.virtuoso.practicejournal.core.ui.now
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.put
+
+private const val OF_ITEM = "itemId = ?"
+private const val OF_TASK = "id IN (SELECT id FROM sessions WHERE {taskId} = ?)"
+private const val OF_SECTIONS = "id IN (SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?)"
+
+/**
+ * What was practised: the sessions and their recordings. Saving a session has consequences elsewhere (its task, the questions asked): that is the
+ * practice feature's `SessionLog`, the only one to use what writes sessions here.
+ */
+class SessionRepository(private val sessions: Table<Session>, private val recordings: Table<Recording>, private val clips: ClipStore, private val clock: Clock) {
+    operator fun get(id: Int?): Session? = sessions[id]
+    fun ofTask(taskId: Int): List<Session> = sessions.rows("{taskId} = ?", taskId)
+    fun ofTasks(taskIds: List<Int>): List<Session> = if (taskIds.isEmpty()) emptyList() else sessions.rows("{taskId} IN ?", taskIds)
+    fun byTask(tasks: List<Task>): Map<Int, List<Session>> = ofTasks(tasks.map { it.id }).groupBy { it.taskId!! }
+    /** The ones of these tasks a session was logged for. */
+    fun studied(taskIds: List<Int>): Set<Int> = if (taskIds.isEmpty()) emptySet() else sessions.ints("taskId", "{taskId} IN ?", taskIds)
+    /** Every session on a material, newest first. */
+    fun ofItem(itemId: Int): List<Session> = sessions.rows("{itemId} = ?", itemId, order = "{date} DESC, {createdAt} DESC")
+    /** The sessions of a day logged without a task. */
+    fun freeOn(date: String): List<Session> = sessions.rows("{date} = ? AND {taskId} IS NULL", date)
+    fun between(from: String?, to: String?): List<Session> = sessions.rows("{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff", order = "{date}, id")
+    fun count(from: String? = null, to: String? = null): Int = sessions.count("{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
+    /** The days practiced, oldest first, read from the index alone. */
+    fun practiceDays(from: String? = null, to: String? = null): List<String> = sessions.texts("date", "{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
+    fun isStudied(itemId: Int): Boolean = sessions.count("{itemId} = ?", itemId) > 0
+    /** Whether nothing newer was logged on the material of a session. */
+    fun isLatest(session: Session) = isNewestOfMaterial(session, if (session.itemId != null) sessions.rows("{itemId} = ?", session.itemId) else ofTask(session.taskId ?: -1))
+    /** Every saved session that studied one of `segmentIds` (alone or in a group), or the whole `itemId`. */
+    fun studying(itemId: Int?, segmentIds: List<Int>): List<Session> =
+        if (segmentIds.isNotEmpty()) sessions.holding("tempoSegmentIds", segmentIds) else if (itemId != null) sessions.rows("{itemId} = ?", itemId) else emptyList()
+    fun underProgressions(ids: List<Int>): List<Session> = sessions.holding("tempoProgressionIds", ids)
+    /** Every session on any of these materials, sections or collections. */
+    fun practising(itemIds: Set<Int>, segmentIds: Set<Int>, collectionIds: Set<Int>): List<Session> =
+        sessions.rows("id IN (SELECT id FROM sessions WHERE {itemId} IN ? UNION SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?) OR {collectionId} IN ?", itemIds, segmentIds, collectionIds)
+
+    /** The sessions, before a day, that hold the newest result of each subtask (or of each `subtask, detail`): what looks for the latest results finds in these few what it would in years of them. */
+    private fun newest(clause: String, vararg args: Any?, before: String = "\uffff", each: String = "subtask"): List<Session> =
+        sessions.rows("id IN (SELECT id FROM (SELECT id, max(moment) FROM sessions_results WHERE $clause AND moment < ? GROUP BY $each))", *args, before)
+    /** The sessions with the newest result of each subtask of a task: on its material, else its own. */
+    fun newestFor(task: Task): List<Session> = if (task.itemId != null) newest(OF_ITEM, task.itemId) else newest(OF_TASK, task.id)
+    /** The sessions with the newest result, for each rating and way of studying, on a material, by any of its tasks or on any of its sections. */
+    fun newestWays(itemId: Int, taskIds: List<Int>, segmentIds: List<Int>): List<Session> = newest(
+        "id IN (SELECT id FROM sessions WHERE {itemId} = ? UNION SELECT id FROM sessions WHERE {taskId} IN ? UNION SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?)", itemId, taskIds, segmentIds, each = "subtask, detail")
+
+    /** The last session before a day on the same material, or of the same task without one. */
+    fun last(taskId: Int?, itemId: Int?, before: String): Session? =
+        sessions.rows("{${if (itemId != null) "itemId" else "taskId"}} = ? AND {date} < ?", itemId ?: taskId, before, order = "{date} DESC, id DESC LIMIT 1").firstOrNull()
+    /** Newest earlier mark per section across every session that touched it: routines draw different sections each day, so the last session of an item rarely holds them all. */
+    fun lastMarks(taskId: Int?, itemId: Int?, segmentIds: List<Int>, before: String = "\uffff"): List<SegmentMark> = latestMarks((
+        (if (taskId != null) newest(OF_TASK, taskId, before = before) else emptyList()) + (if (itemId != null) newest(OF_ITEM, itemId, before = before) else emptyList()) +
+            if (segmentIds.isNotEmpty()) newest(OF_SECTIONS, segmentIds, before = before) else emptyList()).distinctBy { it.id }).values.toList()
+    /** Best tempo of each of the last 8 weeks by material, in quarters; a week without one repeats the week before, 0 before the first. */
+    fun weeklyBest(today: String): Map<Int, List<Double>> = between(shiftDay(today, -55), today).filter { it.itemId != null }.groupBy { it.itemId!! }.mapValues { (_, all) ->
+        val best = all.groupBy { 7 - daysBetween(it.date, today) / 7 }.mapValues { (_, week) -> week.mapNotNull { topMark(it.marks)?.tempo?.inUnits(NoteVal.quarter) }.maxOrNull() }
+        (0..7).runningFold(0.0) { last, week -> best[week] ?: last }.drop(1)
+    }.filterValues { it.last() > 0 }
+    /** The ones of these sections, of a material, that some session or recording names. */
+    fun naming(itemId: Int, segmentIds: Set<Int>): Set<Int> = recordings.ints("segmentId", "{segmentId} IN ?", segmentIds) +
+        sessions.rows("id IN (SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?) OR {itemId} = ?", segmentIds, itemId).flatMap { s -> s.marks.sectionIds() + s.notStudied.orEmpty() + s.snapshot?.segments.orEmpty().map { it.id.toInt() } }
+
+    /** Audio is already on the device: its metadata is saved with the session. */
+    internal fun add(session: Session, drafts: List<AudioDraft>): Int = sessions.add(session).also { id -> recordings.addAll(drafts.map { it.of(id, session.date) }) }
+    internal fun save(session: Session) { sessions.put(session) }
+    /** Deletes sessions with their recordings; returns the audio to discard once all is saved. */
+    internal fun delete(ids: List<Int>): List<String> = recordings.rows("{sessionId} IN ?", ids).let { taken -> recordings.deleteAll(taken.map { it.id }); sessions.deleteAll(ids); taken.map { it.uid } }
+
+    // ---------- Recordings ----------
+
+    fun recordings(sessionId: Int): List<Recording> = recordings.rows("{sessionId} = ?", sessionId, order = "{createdAt}")
+    /** The recordings of every session on a material. */
+    fun recordingsOf(itemId: Int): List<Recording> = recordings.rows("{sessionId} IN (SELECT id FROM sessions WHERE {itemId} = ?)", itemId)
+    private fun AudioDraft.of(sessionId: Int, date: String) = Recording(uid = uid, sessionId = sessionId, segmentId = segmentId, date = date, title = title, mimeType = mimeType, durationMs = durationMs, createdAt = clock.now())
+    fun addRecording(draft: AudioDraft, session: Session) { recordings.add(draft.of(session.id, session.date)) }
+    fun renameRecording(id: Int, title: String?) { recordings.update(id) { it.copy(title = title) } }
+    /** Metadata first: a failed audio delete leaves preserved audio, never a row that promises missing audio. */
+    fun removeRecording(recording: Recording) { recordings.delete(recording.id); clips.discard(listOf(recording.uid)) }
+}

@@ -50,6 +50,7 @@ import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.matchesSearch
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.pickQuote
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.problems
@@ -103,7 +104,6 @@ import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.orNull
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
@@ -114,26 +114,12 @@ import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.undoable
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.addToCollection
-import com.virtuoso.practicejournal.data.isStudied
-import com.virtuoso.practicejournal.data.linksOf
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.removeCollection
-import com.virtuoso.practicejournal.data.removeFromCollection
-import com.virtuoso.practicejournal.data.removeItem
-import com.virtuoso.practicejournal.data.reorderCollection
-import com.virtuoso.practicejournal.data.restoreCollection
-import com.virtuoso.practicejournal.data.restoreItem
-import com.virtuoso.practicejournal.data.restoreLink
-import com.virtuoso.practicejournal.data.setInRepertoire
-import com.virtuoso.practicejournal.data.updateLink
-import com.virtuoso.practicejournal.data.weeklyBest
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.library.domain.LibraryFilter
 import com.virtuoso.practicejournal.feature.library.domain.LibrarySort
 import com.virtuoso.practicejournal.feature.library.domain.filterLibrary
 import com.virtuoso.practicejournal.feature.library.domain.sortLibrary
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
+import com.virtuoso.practicejournal.graph
 import kotlin.math.max
 import kotlin.math.min
 
@@ -153,9 +139,9 @@ fun LibraryScreen() = Page {
     var search by rememberSaveable { mutableStateOf("") }; var filter by remember { mutableStateOf(LibraryFilter()) }
     var sort by rememberSaveable { mutableStateOf(LibrarySort.recent) }; var starred by rememberSaveable { mutableStateOf(true) }; var kept by rememberSaveable { mutableStateOf(true) }; var grouped by rememberSaveable { mutableStateOf(false) }
     val lang = i18n.lang; val names = alphabetical(lang.locale)
-    val items = live(kind) { library.active("{kind} = ?", kind) }; val subjects = live { subjects.active() }
-    val collections = live { collections.active() }.sortedWith(compareBy(names) { it.name }); val links = live { collectionItems.rows() }; val techniques = live { techniques.active() }
-    val sections = live { segments.active() }.groupingBy { it.itemId }.eachCount(); val questions = live { helpRequests.rows() }.groupBy { it.itemId }; val best = if (wide) live { weeklyBest() } else emptyMap()
+    val items = live(kind) { this.library.ofKind(kind) }; val subjects = live { this.subjects.active() }
+    val collections = live { this.library.collections() }.sortedWith(compareBy(names) { it.name }); val links = live { this.library.links() }; val techniques = live { this.subjects.techniques() }
+    val sections = live { this.library.sections() }.groupingBy { it.itemId }.eachCount(); val questions = live { this.questions.all() }.groupBy { it.itemId }; val best = if (wide) live { this.sessions.weeklyBest(clock.today()) } else emptyMap()
     val found = sortLibrary(filterLibrary(items, filter, links).filter { matchesSearch(search, it.title, it.composer, it.catalog, it.notes, *it.tags.orEmpty().toTypedArray()) }, sort, lang.locale, kept, starred)
     val composers = items.mapNotNull { it.composer }.distinct().sortedWith(names)
 
@@ -201,7 +187,7 @@ fun LibraryScreen() = Page {
                     ItemRow(
                         item, subjects.find { it.id == item.subjectId }, item.techniqueIds.orEmpty().mapNotNull { id -> techniques.find { it.id == id }?.name }, sections[item.id] ?: 0, questions[item.id].orEmpty(),
                         best[item.id]?.takeIf { item.kind.tempo }, { editing = item }, { asking = item },
-                    ) { if (db.isStudied(item.id)) deleting = item else undoable(t("toast.deleted"), { db.removeItem(item.id) }) { it?.let(db::restoreItem) } }
+                    ) { if (graph.library.isStudied(item.id)) deleting = item else undoable(t("toast.deleted"), { graph.library.removeItem(item.id) }) { it?.invoke() } }
                 } }
             }
         }
@@ -224,7 +210,7 @@ fun LibraryScreen() = Page {
     if (creating) ItemSheet(kind, null) { creating = false }
     editing?.let { ItemSheet(it.kind, it) { editing = null } }
     asking?.let { QuestionsSheet(it.id, it.title) { asking = null } }
-    deleting?.let { item -> ConfirmDialog(t("dialog.deleteItem"), t("dialog.deleteItemDesc"), { deleting = null }) { db.removeItem(item.id); toast(t("toast.archivedKeptInHistory")) } }
+    deleting?.let { item -> ConfirmDialog(t("dialog.deleteItem"), t("dialog.deleteItemDesc"), { deleting = null }) { graph.library.removeItem(item.id); toast(t("toast.archivedKeptInHistory")) } }
 }
 
 /** A material in the library's list. `best`: its tempo week by week, drawn on wide screens. */
@@ -248,7 +234,7 @@ private fun ItemRow(item: LibraryItem, subject: Subject?, techniques: List<Strin
             Btn(t("library.plan"), Icons.ListPlus, look = Look.outline, size = Size.sm, label = "${t("library.practiceThis")}: ${item.title}") { nav.study(item) }
             if (!wide) Box(Modifier.weight(1f))
             val star = item.isFavorite == true
-            Btn({ attempt { db.library.update(item.id) { it.copy(isFavorite = !star) } } }, look = Look.ghost, size = Size.icon, label = "${t(if (star) "library.removeFavorite" else "library.addFavorite")}: ${item.title}") { Ic(Icons.Star, color = if (star) C.primary else C.mutedForeground, filled = star) }
+            Btn({ attempt { graph.library.setFavorite(item.id, !star) } }, look = Look.ghost, size = Size.icon, label = "${t(if (star) "library.removeFavorite" else "library.addFavorite")}: ${item.title}") { Ic(Icons.Star, color = if (star) C.primary else C.mutedForeground, filled = star) }
             Box {
                 IconBtn(Icons.MessageCircleQuestion, "${t("library.askTeacher")}: ${item.title}" + if (questions.isEmpty()) "" else " (${questions.size})", tint = C.mutedForeground, onClick = onAsk)
                 val open = questions.any { !it.resolved }
@@ -258,7 +244,7 @@ private fun ItemRow(item: LibraryItem, subject: Subject?, techniques: List<Strin
                 MenuItem(t("common.edit"), Icons.Pencil) { close(); onEdit() }
                 MenuItem(t("library.analysis.menu"), Icons.LineChart) { close(); nav.go(Screen.Item(item.id, ItemTab.analysis)) }
                 val kept = item.inRepertoire == true
-                if (item.kind.performable) MenuItem(t(if (kept) "repertoire.remove" else "repertoire.add"), Icons.BookmarkCheck) { close(); if (attempt { db.setInRepertoire(item.id, !kept) }) toast(t(if (kept) "repertoire.removed" else "repertoire.added")) }
+                if (item.kind.performable) MenuItem(t(if (kept) "repertoire.remove" else "repertoire.add"), Icons.BookmarkCheck) { close(); if (attempt { graph.library.setInRepertoire(item.id, !kept) }) toast(t(if (kept) "repertoire.removed" else "repertoire.added")) }
                 MenuItem(t("common.delete"), Icons.Trash, danger = true) { close(); onDelete() }
             }
         }
@@ -283,7 +269,7 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
     val nav = LocalNav.current; val names = alphabetical(i18n.lang.locale)
     var kind by rememberSaveable { mutableStateOf(first ?: CollectionKind.collection) }; var search by remember { mutableStateOf("") }; var composer by remember(kind) { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<Collection?>(null) }
-    val all = live(kind) { collections.active("{kind} = ?", kind) }; val counts = live { collectionItems.rows() }.groupingBy { it.collectionId }.eachCount()
+    val all = live(kind) { this.library.collections(kind) }; val counts = live { this.library.links() }.groupingBy { it.collectionId }.eachCount()
     val found = all.filter { (composer == null || it.composer == composer) && matchesSearch(search, it.name, it.composer, it.catalog, it.edition) }.sortedWith(compareBy(names) { it.name })
     BackLink(t("nav.library")) { nav.up(Screen.Library) }
     PageHeader(t("collections.title")) { Btn(t("collections.newByKind.$kind"), Icons.Plus) { creating = true } }
@@ -311,7 +297,7 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
                 val actions = @Composable {
                     Btn(t("collection.manage"), Icons.FolderOpen, look = Look.outline, size = Size.sm) { nav.go(Screen.OneCollection(c.id)) }
                     IconBtn(Icons.Pencil, "${t("common.edit")} ${c.name}") { editing = c }
-                    IconBtn(Icons.Trash, "${t("common.delete")} ${c.name}") { undoable(t("toast.collectionRemoved"), { db.removeCollection(c.id) }) { db.restoreCollection(c, it) } }
+                    IconBtn(Icons.Trash, "${t("common.delete")} ${c.name}") { undoable(t("toast.collectionRemoved"), { graph.library.removeCollection(c.id) }) { graph.library.restoreCollection(c, it) } }
                 }
                 if (wide) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { name(Modifier.weight(1f)); actions() }
                 else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { name(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { actions() } }
@@ -326,8 +312,8 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
 @Composable
 fun CollectionScreen(id: Int) = Page {
     val nav = LocalNav.current; val names = alphabetical(i18n.lang.locale)
-    val collection = live(id) { collections[id] }?.takeIf { it.deletedAt == null } ?: return@Page EmptyState(t("collection.notFound"), action = t("collection.all"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Collections()) })
-    val library = live { library.active() }; val subjects = live { subjects.active() }.associateBy { it.id }; val links = live(id) { linksOf(id) }
+    val collection = live(id) { this.library.collection(id) }?.takeIf { it.deletedAt == null } ?: return@Page EmptyState(t("collection.notFound"), action = t("collection.all"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Collections()) })
+    val library = live { this.library.active() }; val subjects = live { this.subjects.active() }.associateBy { it.id }; val links = live(id) { this.library.linksOf(id) }
     val inside = links.mapNotNull { link -> library.find { it.id == link.itemId }?.let { link to it } }
     var search by remember { mutableStateOf("") }; var composer by remember { mutableStateOf<String?>(null) }; var editing by remember { mutableStateOf(false) }; var linking by remember { mutableStateOf<CollectionItem?>(null) }
     BackLink(t("collection.all")) { nav.up(Screen.Collections(collection.kind)) }
@@ -346,13 +332,13 @@ fun CollectionScreen(id: Int) = Page {
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     /** Swaps with the neighbour shown, whatever deleted material lies between. */
-                    val swap = { other: Int -> attempt { val ids = links.map { it.itemId }; db.reorderCollection(id, ids.moved(ids.indexOf(item.id), ids.indexOf(inside[other].second.id))) } }
+                    val swap = { other: Int -> attempt { val ids = links.map { it.itemId }; graph.library.reorderCollection(id, ids.moved(ids.indexOf(item.id), ids.indexOf(inside[other].second.id))) } }
                     IconBtn(Icons.ArrowUp, t("segments.moveUp"), enabled = i > 0) { swap(i - 1) }; IconBtn(Icons.ArrowDown, t("segments.moveDown"), enabled = i < inside.lastIndex) { swap(i + 1) }
                     IconBtn(Icons.Pencil, t("collection.editLink")) { linking = link }; Box(Modifier.weight(1f))
-                    IconBtn(Icons.Close, t("collection.removeNamed", "title" to item.title)) { undoable(t("toast.pieceRemoved"), { db.removeFromCollection(id, listOf(item.id)) }) { db.restoreLink(link) } }
+                    IconBtn(Icons.Close, t("collection.removeNamed", "title" to item.title)) { undoable(t("toast.pieceRemoved"), { graph.library.removeFromCollection(id, listOf(item.id)) }) { graph.library.restoreLink(link) } }
                 }
                 linking?.takeIf { it.id == link.id }?.let { draft ->
-                    val valid = problems { collectionLink(draft) }.isEmpty(); val save = { if (valid && attempt { db.updateLink(draft) }) linking = null }
+                    val valid = problems { collectionLink(draft) }.isEmpty(); val save = { if (valid && attempt { graph.library.updateLink(draft) }) linking = null }
                     Column(Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
                         Labeled(t("collection.reference"), style = T.xs.medium) { Input(draft.reference.orEmpty(), { linking = draft.copy(reference = it.orNull()) }, t("collection.reference"), max = 120, autoFocus = true, onSubmit = save) }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -380,7 +366,7 @@ fun CollectionScreen(id: Int) = Page {
                 Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     SubjectDot(subjects[item.subjectId])
                     Column(Modifier.weight(1f)) { Txt(item.title, T.sm.medium); item.composer?.let { Txt(it, T.xs.muted.italic) }; Txt(t("library.kind.${item.kind}"), T.xs.muted) }
-                    IconBtn(Icons.Plus, t("collection.addNamed", "title" to item.title), look = Look.outline) { if (attempt { db.addToCollection(id, listOf(item.id)) }) toast(t("toast.pieceAdded")) }
+                    IconBtn(Icons.Plus, t("collection.addNamed", "title" to item.title), look = Look.outline) { if (attempt { graph.library.addToCollection(id, listOf(item.id)) }) toast(t("toast.pieceAdded")) }
                 }
             }
         }

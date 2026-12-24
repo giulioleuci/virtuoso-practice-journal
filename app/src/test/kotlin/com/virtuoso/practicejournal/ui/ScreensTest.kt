@@ -3,12 +3,12 @@ package com.virtuoso.practicejournal.ui
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.TaskPrefill
-import com.virtuoso.practicejournal.db
+import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.graph
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 /** Opens every screen: none may fail, stay empty or show the name of a missing text. */
 class ScreensTest : UiTest() {
     private fun visitAll() {
-        start(); val d = db; val item = d.library.rows().first { it.title.startsWith("Ballade") }; val task = d.tasks.active("{date} = ?", today()).first { it.linkType != null }
+        start(); val d = journal; val item = d.library.rows().first { it.title.startsWith("Ballade") }; val task = d.tasks.active("{date} = ?", today()).first { it.linkType != null }
         val event = d.performances.rows().first(); val section = d.segments.active("{itemId} = ?", item.id).first(); val recurrence = d.recurrences.active().first()
         val screens = PlanTab.entries.map { Screen.Plan(it) } + ItemTab.entries.map { Screen.Item(item.id, it) } + listOf(
             Screen.NewTask(), Screen.NewTask(today(), TaskPrefill(item.subjectId, item.id, listOf(section.id))), Screen.BulkTasks(), Screen.BulkTasks(item.subjectId), Screen.EditTask(task.id), Screen.Routine(), Screen.Routine(d.studyRoutines.active().first().id),
@@ -36,5 +36,5 @@ class ScreensTest : UiTest() {
     @Test fun `on a phone`() = visitAll()
     @Test @Config(qualifiers = "w1200dp-h800dp-mdpi") fun `on a tablet`() = visitAll()
     @Test @Config(qualifiers = "w915dp-h412dp-xhdpi") fun `on a phone held sideways`() = visitAll()
-    @Test fun `in every language`() { start(); for (lang in Lang.all) { db.updateProfile { it.copy(lang = lang) }; for (screen in listOf(Screen.Library, Screen.Progress, Screen.Settings(), Screen.Today())) { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() }; assertTrue(shows(I18n.of(lang)("nav.today")), "$lang") } }
+    @Test fun `in every language`() { start(); for (lang in Lang.all) { graph.profiles.update { it.copy(lang = lang) }; for (screen in listOf(Screen.Library, Screen.Progress, Screen.Settings(), Screen.Today())) { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() }; assertTrue(shows(I18n.of(lang)("nav.today")), "$lang") } }
 }

@@ -21,10 +21,10 @@ import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.speed
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
-import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.ui.size
+import com.virtuoso.practicejournal.core.ui.today
 
 
 
@@ -85,7 +85,7 @@ fun sessionActivity(days: List<String>, from: String?, to: String?, today: Strin
 data class Streak(val streak: Int, val best: Int)
 
 /** Current and best run of consecutive practice days. Without a session today, a run ending yesterday still counts. */
-fun streakOf(days: Iterable<String>, today: String = today()): Streak {
+fun streakOf(days: Iterable<String>, today: String): Streak {
     val practiced = days.toSet()
     val streak = generateSequence(if (today in practiced) today else shiftDay(today, -1)) { shiftDay(it, -1) }.takeWhile { it in practiced }.count()
     var best = 0; var run = 0; var next = ""

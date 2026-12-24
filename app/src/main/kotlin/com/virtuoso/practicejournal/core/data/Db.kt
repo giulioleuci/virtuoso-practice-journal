@@ -1,41 +1,19 @@
-package com.virtuoso.practicejournal.data
+package com.virtuoso.practicejournal.core.data
 
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.virtuoso.practicejournal.core.domain.Assignment
-import com.virtuoso.practicejournal.core.domain.Collection
-import com.virtuoso.practicejournal.core.domain.CollectionItem
-import com.virtuoso.practicejournal.core.domain.HelpRequest
-import com.virtuoso.practicejournal.core.domain.Lesson
-import com.virtuoso.practicejournal.core.domain.LessonRecurrence
-import com.virtuoso.practicejournal.core.domain.LibraryItem
-import com.virtuoso.practicejournal.core.domain.PerformanceEvent
-import com.virtuoso.practicejournal.core.domain.PerformanceItem
-import com.virtuoso.practicejournal.core.domain.Profile
-import com.virtuoso.practicejournal.core.domain.Recording
 import com.virtuoso.practicejournal.core.domain.Row
-import com.virtuoso.practicejournal.core.domain.Segment
-import com.virtuoso.practicejournal.core.domain.Session
-import com.virtuoso.practicejournal.core.domain.StudyRoutine
-import com.virtuoso.practicejournal.core.domain.Subject
-import com.virtuoso.practicejournal.core.domain.Task
-import com.virtuoso.practicejournal.core.domain.Technique
-import com.virtuoso.practicejournal.core.domain.TempoProgression
-import com.virtuoso.practicejournal.core.ui.T
+import com.virtuoso.practicejournal.core.domain.json
 import java.io.File
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
-
-@OptIn(ExperimentalSerializationApi::class)
-val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
 /** Spells `{field}` as the indexes do, or SQLite skips them, and lets `IN ?` take a list. */
 private fun sql(text: String) = text.replace(Regex("\\{([\\w.]+)\\}"), "(data ->> '\\$.$1')").replace("IN ?", "IN (SELECT value FROM json_each(?))")
@@ -50,60 +28,34 @@ private fun <R> SQLiteConnection.query(source: String, args: Array<out Any?>, ro
 private fun openFile(path: String): SQLiteConnection { File(path).parentFile?.mkdirs(); return BundledSQLiteDriver().open(path) }
 
 /**
- * The app's data, in SQLite: one table per kind of record, holding an id and the record as JSON. Calls are synchronous: nothing can slip
+ * Records in SQLite: one table per kind of record, holding an id and the record as JSON. Calls are synchronous: nothing can slip
  * between the steps of a transaction, and a screen has its data on its first draw. Every read observes its table, so a Compose state
- * derived from reads follows the commits that touch them. The schema is the React Native app's (`user_version` 1): both open the same file.
+ * derived from reads follows the commits that touch them. It knows nothing of what the tables hold: that is the [Journal]'s.
  *
- * `clips`: the folder of the recordings, files of their own so that backups and data wipes of the tables never see them.
+ * `extras`: what the schema has besides its tables (constraints, triggers).
  */
-class Db(private val path: String, private val clips: File) {
+class Db(private val path: String, private val extras: List<String> = emptyList()) {
     /** Told of every write the device refused, so that none is lost in silence. */
     var onFailure: (Throwable) -> Unit = {}
     val tables = mutableListOf<Table<*>>()
-    private inline fun <reified T : Row<T>> table(name: String, vararg indexes: String) = Table<T>(this, name, serializer(), indexes.toList()).also(tables::add)
-
-    val subjects = table<Subject>("subjects")
-    val techniques = table<Technique>("techniques", "subjectId")
-    val library = table<LibraryItem>("library", "subjectId", "kind")
-    val segments = table<Segment>("segments", "itemId")
-    val tasks = table<Task>("tasks", "date", "itemId", "studyRoutineId", "recurrenceTaskId", "recurrence.kind")
-    val sessions = table<Session>("sessions", "taskId", "date", "itemId", "*tempoProgressionIds", "*tempoSegmentIds")
-    val recordings = table<Recording>("recordings", "sessionId")
-    val helpRequests = table<HelpRequest>("helpRequests", "itemId")
-    val recurrences = table<LessonRecurrence>("recurrences")
-    val lessons = table<Lesson>("lessons", "date")
-    val assignments = table<Assignment>("assignments", "lessonId")
-    val collections = table<Collection>("collections")
-    val collectionItems = table<CollectionItem>("collectionItems", "collectionId", "itemId")
-    val studyRoutines = table<StudyRoutine>("studyRoutines")
-    val performances = table<PerformanceEvent>("performances")
-    val performanceItems = table<PerformanceItem>("performanceItems", "eventId", "itemId")
-    val tempoProgressions = table<TempoProgression>("tempoProgressions", "owner.id")
-
-    /** The one row of the `profile` table; null until the onboarding ends. */
-    var profile: Profile?
-        get() = read("profile", "SELECT data FROM profile WHERE id = 'me'") { json.decodeFromString<Profile>(it.getText(0)) }.firstOrNull()
-        set(value) {
-            if (value == null) write("profile", "DELETE FROM profile")
-            else write("profile", "INSERT INTO profile (id, data) VALUES ('me', json_remove(?, '$.id')) ON CONFLICT (id) DO UPDATE SET data = excluded.data", json.encodeToString(value))
-        }
-    fun updateProfile(change: (Profile) -> Profile) { profile?.let { profile = change(it) } }
-
+    private val single = mutableListOf<Single<*>>()
     /** How many commits have touched each table. */
-    private val versions = (tables.map { it.name } + "profile").associateWith { mutableIntStateOf(0) }
+    private val versions = mutableMapOf<String, MutableIntState>()
     /** Tables written by the transaction under way. */
     private var changed: MutableSet<String>? = null
     private val connection by lazy(LazyThreadSafetyMode.NONE) { open() }
+
+    internal inline fun <reified T : Row<T>> table(name: String, vararg indexes: String) = add(Table<T>(this, name, serializer(), indexes.toList()))
+    internal inline fun <reified T : Any> single(name: String) = add(Single<T>(this, name, serializer()))
+    @PublishedApi internal fun <T : Row<T>> add(table: Table<T>) = table.also { tables += it; versions[it.name] = mutableIntStateOf(0) }
+    @PublishedApi internal fun <T : Any> add(row: Single<T>) = row.also { single += it; versions[it.name] = mutableIntStateOf(0) }
 
     private fun open() = openFile(path).apply {
         execSQL("PRAGMA journal_mode = WAL")
         // FULL: a save is on the disk, not in a cache, by the time it returns.
         execSQL("PRAGMA synchronous = FULL")
         if (query("PRAGMA user_version", emptyArray()) { it.getInt(0) }.first() < 1) atomically {
-            execSQL("CREATE TABLE profile (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
-            for (table in tables) table.schema.forEach { execSQL(it) }
-            CONSTRAINTS.forEach { execSQL(sql(it)) }
-            RESULTS.forEach { execSQL(it) }
+            (single.map { it.schema } + tables.flatMap { it.schema } + extras.map(::sql)).forEach { execSQL(it) }
             adoptRows()
             execSQL("PRAGMA user_version = 1")
         }
@@ -128,12 +80,8 @@ class Db(private val path: String, private val clips: File) {
     }
     private fun <T> reporting(statement: () -> T): T = try { statement() } catch (e: Exception) { onFailure(e); throw e }
 
-    fun clip(uid: String) = File(clips, "$uid.m4a")
-    fun discardClips(uids: List<String>) = uids.forEach { clip(it).delete() }
-
-    /** Erases every record and recording. */
-    fun wipe() { transaction { clear() }; clips.deleteRecursively() }
-    internal fun clear() { profile = null; tables.forEach { it.clear() } }
+    /** Erases every record. */
+    fun clear() = transaction { single.forEach { it.value = null }; tables.forEach { it.clear() } }
 }
 
 private fun <T> SQLiteConnection.atomically(run: (() -> Unit) -> Unit = { it() }, body: () -> T): T {
@@ -141,22 +89,7 @@ private fun <T> SQLiteConnection.atomically(run: (() -> Unit) -> Unit = { it() }
     return try { body().also { run { execSQL("COMMIT") } } } catch (e: Throwable) { try { execSQL("ROLLBACK") } catch (_: Exception) {} /* SQLite had already rolled back */; throw e }
 }
 
-private val CONSTRAINTS = listOf(
-    """CREATE UNIQUE INDEX "recordings.uid" ON recordings ({uid})""", """CREATE UNIQUE INDEX "tempoProgressions.context" ON tempoProgressions ({owner.kind}, {owner.id}, {contextKey})""",
-)
-
-/** Every result of every session, by the subtask it is of with what it holds (`subtask`), and by its ratings and way of studying (`detail`): finds the newest of each without opening years of sessions. Kept by triggers. */
-private const val ADD_RESULTS = """INSERT INTO sessions_results SELECT new.data ->> '$.itemId',
-  json_array(value ->> '$.segmentId', value ->> '$.with', value ->> '$.assisted', value ->> '$.bpm' IS NULL, value ->> '$.confidence' IS NULL, value ->> '$.relaxation' IS NULL),
-  json_array(value ->> '$.noteVal', value ->> '$.confidence', value ->> '$.relaxation', value ->> '$.layers', value ->> '$.techniques'),
-  (new.data ->> '$.date') || printf('%015d%015d', new.data ->> '$.createdAt', new.id), new.id FROM json_each(new.data, '$.marks');"""
-private const val DROP_RESULTS = "DELETE FROM sessions_results WHERE id = old.id;"
-private val RESULTS = listOf(
-    "CREATE TABLE sessions_results (itemId, subtask, detail, moment, id)", """CREATE INDEX "sessions_results.item" ON sessions_results (itemId, subtask, detail, moment, id)""",
-    """CREATE INDEX "sessions_results.id" ON sessions_results (id)""",
-) + triggers("sessions", "sessions_results", ADD_RESULTS, DROP_RESULTS)
-
-private fun triggers(table: String, links: String, add: String, drop: String) = listOf(
+internal fun triggers(table: String, links: String, add: String, drop: String) = listOf(
     "CREATE TRIGGER ${links}_insert AFTER INSERT ON $table BEGIN $add END", "CREATE TRIGGER ${links}_update AFTER UPDATE ON $table BEGIN $drop $add END", "CREATE TRIGGER ${links}_delete AFTER DELETE ON $table BEGIN $drop END",
 )
 
@@ -215,12 +148,16 @@ class Table<T : Row<T>> internal constructor(private val db: Db, val name: Strin
 }
 private const val SAVE = "ON CONFLICT (id) DO UPDATE SET data = excluded.data"
 
-/** The sessions, before a day, that hold the newest result of each subtask (or of each `subtask, detail`): what looks for the latest results finds in these few what it would in years of them. */
-internal fun Db.newestSessions(clause: String, vararg args: Any?, before: String = "\uffff", each: String = "subtask"): List<Session> =
-    sessions.rows("id IN (SELECT id FROM (SELECT id, max(moment) FROM sessions_results WHERE $clause AND moment < ? GROUP BY $each))", *args, before)
-internal const val OF_ITEM = "itemId = ?"
-internal const val OF_TASK = "id IN (SELECT id FROM sessions WHERE {taskId} = ?)"
-internal const val OF_SECTIONS = "id IN (SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?)"
+/** A table of one row, the record `me`; null while there is none. */
+class Single<T : Any> internal constructor(private val db: Db, val name: String, private val serializer: KSerializer<T>) {
+    internal val schema = "CREATE TABLE $name (id TEXT PRIMARY KEY, data TEXT NOT NULL)"
+    var value: T?
+        get() = db.read(name, "SELECT data FROM $name WHERE id = 'me'") { json.decodeFromString(serializer, it.getText(0)) }.firstOrNull()
+        set(value) {
+            if (value == null) db.write(name, "DELETE FROM $name")
+            else db.write(name, "INSERT INTO $name (id, data) VALUES ('me', json_remove(?, '$.id')) ON CONFLICT (id) DO UPDATE SET data = excluded.data", json.encodeToString(serializer, value))
+        }
+}
 
 /** Small values kept between launches (drafts, the live lesson, choices of a screen): the same table the React Native app used. */
 class Storage(path: String) {

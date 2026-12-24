@@ -76,8 +76,6 @@ import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.progression
 import com.virtuoso.practicejournal.core.domain.weekdayName
-import com.virtuoso.practicejournal.data.of
-import com.virtuoso.practicejournal.data.removeItem
 import java.time.DayOfWeek
 import java.util.Locale
 import kotlin.math.PI

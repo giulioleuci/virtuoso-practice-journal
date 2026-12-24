@@ -78,7 +78,6 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.isDay
-import com.virtuoso.practicejournal.core.domain.now
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -174,8 +173,6 @@ fun Labeled(label: String, modifier: Modifier = Modifier, style: TextStyle = T.s
 
 fun Modifier.field(active: Boolean, enabled: Boolean) = dimmed(!enabled).clip(R4.field).background(if (active) C.muted.alpha(0.8f) else C.muted).ruleBottom(if (active) C.primary else C.input, 2.dp)
 
-/** What an optional field holds: nothing rather than blanks. */
-fun String?.orNull() = if (isNullOrBlank()) null else this
 
 enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal), time(KeyboardType.Number) }
 /** A text field. `lines` over 1 makes it grow from that height; `onSubmit` runs on the keyboard's action key, which a taller field without it keeps for line breaks. */

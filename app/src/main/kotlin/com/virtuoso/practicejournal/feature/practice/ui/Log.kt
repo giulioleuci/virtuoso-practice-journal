@@ -122,58 +122,49 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.data.Draft
-import com.virtuoso.practicejournal.data.SessionDraft
-import com.virtuoso.practicejournal.data.SessionInput
-import com.virtuoso.practicejournal.data.adaptRoutine
-import com.virtuoso.practicejournal.data.draftScope
-import com.virtuoso.practicejournal.data.dropOldMarks
-import com.virtuoso.practicejournal.data.lastMarks
-import com.virtuoso.practicejournal.data.lastSession
-import com.virtuoso.practicejournal.data.logSession
-import com.virtuoso.practicejournal.data.oldMarks
-import com.virtuoso.practicejournal.data.sectionsOf
-import com.virtuoso.practicejournal.data.sessionsOf
-import com.virtuoso.practicejournal.db
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.PieceHints
 import com.virtuoso.practicejournal.feature.planning.ui.TempoSuggestions
+import com.virtuoso.practicejournal.feature.practice.data.Draft
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
+import com.virtuoso.practicejournal.feature.practice.data.draftScope
+import com.virtuoso.practicejournal.feature.practice.domain.SessionDraft
 import com.virtuoso.practicejournal.feature.practice.domain.newSessionErrors
 import com.virtuoso.practicejournal.feature.questions.ui.AnswersSheet
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionSection
-import com.virtuoso.practicejournal.storage
+import com.virtuoso.practicejournal.graph
 import kotlin.math.roundToInt
 
 /** Logs a session: of the planned task `taskId`, or a free one. */
 @Composable
 fun LogScreen(taskId: Int?, fromPractice: Boolean) {
     if (taskId == null) return FreeLog()
-    val task = live(taskId) { tasks[taskId]?.takeIf { it.deletedAt == null } }; val nav = LocalNav.current
+    val task = live(taskId) { this.tasks[taskId]?.takeIf { it.deletedAt == null } }; val nav = LocalNav.current
     if (task == null) Page { EmptyState(t("logPage.taskNotFound"), action = t("nav.today"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Today()) }) } else key(task.id) { TaskLog(task, fromPractice) }
 }
 
 /** Adaptive routines plan again after a log; that has an outcome of its own, so a planning that fails never touches the saved session. */
 private fun replan(routineId: Int, from: String, nav: Nav) {
-    val again = try { db.adaptRoutine(routineId, from) } catch (e: Exception) { Log.w("Virtuoso", e); return toast(t("routine.regenerateFailed"), action = t("common.retry")) { replan(routineId, from, nav) } }
+    val again = try { graph.routines.adaptRoutine(routineId, from) } catch (e: Exception) { Log.w("Virtuoso", e); return toast(t("routine.regenerateFailed"), action = t("common.retry")) { replan(routineId, from, nav) } }
     if (again) toast("${t("routine.regenerated")}\n${t("routine.regeneratedKept")}", action = t("routine.openPlan")) { nav.go(Screen.Plan(PlanTab.routines)) }
 }
 
 @Composable
 private fun TaskLog(task: Task, fromPractice: Boolean) {
-    val nav = LocalNav.current; val draft = remember { Draft(storage, task.draftScope) { SessionDraft(storage.oldMarks(task.id) ?: marksFromPlan(task.plan)) } }; val d = draft.value
+    val nav = LocalNav.current; val draft = remember { graph.drafts.open(task.draftScope) { SessionDraft(graph.drafts.oldMarks(task.id) ?: marksFromPlan(task.plan)) } }; val d = draft.value
     // A draft saved before sections were merged or the piece went whole follows the plan as it is now.
     val marks = alignMarks(task.plan, d.marks); val setMarks = { next: List<SegmentMark> -> draft.update { it.copy(marks = next) } }
-    val subject = live(task.subjectId) { subjects[task.subjectId] }; val item = live(task.itemId) { library[task.itemId] }; val options = markOptions(subject, item); val ids = task.plan.sectionIds()
-    val sections = live(ids) { segments[ids] }; val history = live(task) { lastMarks(task.id, task.itemId, ids, task.date) }; val today = today()
-    val answers = live(task.itemId) { task.itemId?.let { id -> helpRequests.rows("{itemId} = ?", id).count { !it.answer.isNullOrEmpty() } } ?: 0 }; var reading by remember { mutableStateOf(false) }
+    val subject = live(task.subjectId) { this.subjects[task.subjectId] }; val item = live(task.itemId) { this.library[task.itemId] }; val options = markOptions(subject, item); val ids = task.plan.sectionIds()
+    val sections = live(ids) { this.library.sections(ids) }; val history = live(task) { this.sessions.lastMarks(task.id, task.itemId, ids, task.date) }; val today = today()
+    val answers = live(task.itemId) { task.itemId?.let { id -> this.questions.of(id).count { !it.answer.isNullOrEmpty() } } ?: 0 }; var reading by remember { mutableStateOf(false) }
     // Every planned section keeps a row even when the library's was deleted.
     val rows = orderSubtasks(task.plan, task.scheduledOrder, sections, i18n.lang.code, history).mapNotNull { e -> e.segmentId?.let { it to (entryLabel(e, sections) ?: "—") } }
     LogPage(draft, t("logPage.title"), newSessionErrors(d.notes, marks, i18n) + listOfNotNull(t("session.helpDescribe").takeIf { d.needHelp && d.helpText.isBlank() }), rows, item, task.id, { if (fromPractice) nav.go(Screen.Today(practice = task.id)) else it() }, fromPractice, save = {
-        val summary = sessionSummary(marks, history, task.itemId?.let { db.sessionsOf(it) }.orEmpty()) { entryLabel(it, sections) ?: task.title }
-        val id = db.logSession(task.target, SessionInput(task.date, marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { d.needHelp }, d.helpSegmentId)); Logged(id, task.title, summary)
+        val summary = sessionSummary(marks, history, task.itemId?.let { graph.sessions.ofItem(it) }.orEmpty()) { entryLabel(it, sections) ?: task.title }
+        val id = graph.log.logSession(task.target, SessionInput(task.date, marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { d.needHelp }, d.helpSegmentId)); Logged(id, task.title, summary)
     }, after = { task.studyRoutineId?.let { replan(it, task.date, nav) } }, head = {
         Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(4.dp)) {
             Txt(task.title, T.base.semibold); if (item != null && item.title != task.title) Txt(item.title, T.sm.muted); task.executionNotes?.let { Txt(it, T.sm.muted) }
@@ -181,12 +172,12 @@ private fun TaskLog(task: Task, fromPractice: Boolean) {
         if (answers > 0) TextLink("${t("teacherAnswers.openLabel")} · $answers", Icons.MessageSquareQuote, Modifier.padding(bottom = 16.dp), T.of(13, 19.5).medium.primary) { reading = true }
     }) { attempted, problem ->
         PieceHints(task.id, Modifier.padding(bottom = 20.dp))
-        val last = live(task) { lastSession(task.id, task.itemId, today) }; val tempo = options.tempo && task.tempoOwner != null; var sheet by remember { mutableStateOf<String?>(null) }
+        val last = live(task) { this.sessions.last(task.id, task.itemId, today) }; val tempo = options.tempo && task.tempoOwner != null; var sheet by remember { mutableStateOf<String?>(null) }
         if (last != null || tempo) Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(8.dp)) {
             last?.nextFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.sm) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val chip = @Composable { words: String, onClick: () -> Unit -> Row(Modifier.heightIn(min = 44.dp).clip(R4.full).background(C.background).border(1.dp, C.input, R4.full).press(onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { Txt(words, T.sm.medium, lines = 1) } }
-                last?.let { s -> chip(listOfNotNull(t("session.lastSession"), topMark(s.marks)?.tempo?.label, daysAgoLabel(s.date, i18n)).joinToString(" · ")) { sheet = "last" } }
+                last?.let { s -> chip(listOfNotNull(t("session.lastSession"), topMark(s.marks)?.tempo?.label, daysAgoLabel(s.date, today, i18n)).joinToString(" · ")) { sheet = "last" } }
                 if (tempo) chip(t("tempo.title")) { sheet = "tempo" }
             }
         }
@@ -216,18 +207,18 @@ private fun LastSession(last: Session, itemId: Int?, onRestart: () -> Unit) = Co
 
 @Composable
 private fun FreeLog() {
-    val nav = LocalNav.current; val today = today(); val draft = remember { Draft(storage, "free") { SessionDraft(marksFromPlan(emptyList()), title = "", date = today) } }; val d = draft.value
-    val subjects = live { subjects.active() }; val subject = subjects.find { it.id == d.subjectId } ?: subjects.firstOrNull(); val pieces = live(subject?.id) { subject?.let { library.active("{subjectId} = ?", it.id) }.orEmpty() }.sortedBy { it.title.lowercase() }
-    val item = pieces.find { it.id == d.itemId }; val sections = live(item?.id) { item?.let { sectionsOf(it.id) }.orEmpty() }; val options = markOptions(subject, item); val date = d.date ?: today
-    val history = live(item?.id, sections) { lastMarks(null, item?.id, sections.map { it.id }, today) }; val rows = sections.map { it.id to it.label }; val earliest = shiftDay(today, -(live { profile?.lateRecoveryDays } ?: 3))
-    val pick = { subjectId: Int?, piece: LibraryItem? -> draft.update { it.copy(subjectId = subjectId, itemId = piece?.id, helpSegmentId = null, marks = if (piece != null && db.sectionsOf(piece.id).isNotEmpty()) emptyList() else marksFromPlan(syncPlan(emptyList(), emptyList(), piece))) } }
+    val nav = LocalNav.current; val today = today(); val draft = remember { graph.drafts.open("free") { SessionDraft(marksFromPlan(emptyList()), title = "", date = today) } }; val d = draft.value
+    val subjects = live { this.subjects.active() }; val subject = subjects.find { it.id == d.subjectId } ?: subjects.firstOrNull(); val pieces = live(subject?.id) { subject?.let { this.library.ofSubject(it.id) }.orEmpty() }.sortedBy { it.title.lowercase() }
+    val item = pieces.find { it.id == d.itemId }; val sections = live(item?.id) { item?.let { this.library.sectionsOf(it.id) }.orEmpty() }; val options = markOptions(subject, item); val date = d.date ?: today
+    val history = live(item?.id, sections) { this.sessions.lastMarks(null, item?.id, sections.map { it.id }, today) }; val rows = sections.map { it.id to it.label }; val earliest = shiftDay(today, -(live { profiles.profile?.lateRecoveryDays } ?: 3))
+    val pick = { subjectId: Int?, piece: LibraryItem? -> draft.update { it.copy(subjectId = subjectId, itemId = piece?.id, helpSegmentId = null, marks = if (piece != null && graph.library.sectionsOf(piece.id).isNotEmpty()) emptyList() else marksFromPlan(syncPlan(emptyList(), emptyList(), piece))) } }
     val errors = newSessionErrors(d.notes, d.marks, i18n) + listOfNotNull(
         t("errors.pickSubject").takeIf { subject == null }, t("session.dateRequired").takeIf { date.isEmpty() }, t("session.helpDescribe").takeIf { d.needHelp && d.helpText.isBlank() }, t("logPage.helpNoItem").takeIf { d.needHelp && item == null },
     )
     LogPage(draft, t("logPage.free"), errors, rows, item, null, { it() }, save = {
         val title = item?.title ?: d.title.orEmpty().trim().ifEmpty { t("logPage.free") }
-        val summary = sessionSummary(d.marks, history, item?.let { db.sessionsOf(it.id) }.orEmpty()) { entryLabel(it, sections) ?: title }
-        val id = db.logSession(SessionTarget(subjectId = subject!!.id, linkType = if (item != null) TaskLinkType.item else TaskLinkType.free, itemId = item?.id, title = title), SessionInput(date, d.marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { d.needHelp && item != null }, d.helpSegmentId))
+        val summary = sessionSummary(d.marks, history, item?.let { graph.sessions.ofItem(it.id) }.orEmpty()) { entryLabel(it, sections) ?: title }
+        val id = graph.log.logSession(SessionTarget(subjectId = subject!!.id, linkType = if (item != null) TaskLinkType.item else TaskLinkType.free, itemId = item?.id, title = title), SessionInput(date, d.marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { d.needHelp && item != null }, d.helpSegmentId))
         Logged(id, title, summary)
     }) { attempted, problem ->
         val fields = listOfNotNull<@Composable () -> Unit>(
@@ -255,8 +246,8 @@ private fun LogPage(draft: Draft, title: String, errors: List<String>, sections:
     val submit: () -> Unit = {
         if (errors.isNotEmpty()) attempts += 1
         else if (!recorder.on && saved == null && attempt { saved = save() }) {
-            draft.clear(); taskId?.let(storage::dropOldMarks); val done = saved!!
-            if (db.profile?.hideSessionSummary == true || done.summary.isEmpty()) { toast("${t("toast.sessionLogged")}\n${done.title}", action = t("toast.openSession")) { nav.go(Screen.OneSession(done.id)) }; nav.back() }
+            draft.clear(); taskId?.let(graph.drafts::dropOldMarks); val done = saved!!
+            if (graph.profiles.profile?.hideSessionSummary == true || done.summary.isEmpty()) { toast("${t("toast.sessionLogged")}\n${done.title}", action = t("toast.openSession")) { nav.go(Screen.OneSession(done.id)) }; nav.back() }
             after()
         }
     }
@@ -274,8 +265,8 @@ private fun LogPage(draft: Draft, title: String, errors: List<String>, sections:
         }
         if (draft.failed || d.hasContent) Txt(t(if (draft.failed) "draft.storageFailed" else "draft.kept"), if (draft.failed) T.xs.destructive else T.xs.muted, Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
-    if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { db.discardClips(d.clips.map { it.uid }); draft.clear(); taskId?.let(storage::dropOldMarks); nav.back() }
-    saved?.let { done -> if (done.summary.isNotEmpty() && db.profile?.hideSessionSummary != true) SummarySheet(done.summary, { saved = null; nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { attempt { db.updateProfile { it.copy(hideSessionSummary = true) } }; nav.back() } }
+    if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { graph.clips.discard(d.clips.map { it.uid }); draft.clear(); taskId?.let(graph.drafts::dropOldMarks); nav.back() }
+    saved?.let { done -> if (done.summary.isNotEmpty() && graph.profiles.profile?.hideSessionSummary != true) SummarySheet(done.summary, { saved = null; nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { attempt { graph.profiles.update { it.copy(hideSessionSummary = true) } }; nav.back() } }
 }
 /** Duration, notes and a question for the teacher, each in a row that opens its editor. */
 @Composable
