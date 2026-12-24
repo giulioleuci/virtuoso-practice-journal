@@ -35,3 +35,7 @@ virtuoso-backup-*.json
 /android/
 /node_modules/
 /.expo/
+
+# Working notes, kept on this machine only
+/EVOLUZIONE_APP.md
+/PROPOSTE_NUOVA_ICONA/
