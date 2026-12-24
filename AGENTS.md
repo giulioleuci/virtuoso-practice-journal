@@ -90,10 +90,12 @@ Patterns to know:
 ### Screens
 
 - `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, `Page.kt` the scrolling page and the pinned bar. A screen's root is `Page(...)`. Going back returns to where the page was left.
+- While pages change (`turn` in `Shell.kt`) both are drawn: the one being left takes no taps and `LocalLeaving` is true in it. A page whose record is gone shows `Missing(...)`, which stays blank there.
 - A screen draws and passes on; what it shows and what a tap does are in its state holder.
 - In a screen `today()` is the one of `core/ui/State.kt`, in a holder `calendar.today`: what reads it is drawn again when the day turns with the app open. Never keep today as a chosen day.
 - State of a form is a `@Stable` class of `mutableStateOf` fields in `state/`, saved as one record.
-- Controls come from `Controls.kt` and `Overlay.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open.
+- Controls come from `Controls.kt` and `Overlay.kt`, rows and headers from `Parts.kt`, charts from `Charts.kt`, ratings from `Ratings.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open.
+- Words need room in every language and text size: next to a control use `Beside`, `Entry` or `SettingRow`, for equal shares `Shares`, for names of days `shrink`, for a fixed size that holds text `.grown`.
 - Every control has a name for TalkBack: text, or `label`.
 
 ### Audio
@@ -116,11 +118,11 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 ## Testing
 
 - `ParityTest`, `ScenarioTest` and `BackupTest` replay results recorded from the TypeScript app this one was ported from (`app/src/test/resources/*.gz`). A failure means behaviour changed: when that is the aim, take the case out of the comparison in the test and say why.
-- `ui/ScreensTest` opens every screen on a phone, a tablet and in landscape, in all languages: add new screens to it. `ui/FlowsTest` walks the main flows. Both extend `UiTest` and start from the README journal.
+- `ui/ScreensTest` opens every screen on a phone, a tablet and in landscape, in all languages: add new screens to it. Its two `readable` tests lay the texts out for real and fail on a word cut in two or squeezed away. `ui/FlowsTest` walks the main flows. Both extend `UiTest` and start from the README journal.
 - `StateTest` uses state holders without a screen: the place for what a screen shows and does.
 - The clock and the draw of the routines are parameters of `AppGraph`; `Bench` lets a test change them.
 - `androidTest/DeviceTest` covers what needs a device: opening a React Native journal, sound, the foreground service.
-- Robolectric sees neither layout nor sound: look at changed screens on an emulator too.
+- Robolectric sees no sound, and layout only in the `readable` tests: look at changed screens on an emulator too.
 - Lint treats warnings as errors.
 
 ## Screenshots

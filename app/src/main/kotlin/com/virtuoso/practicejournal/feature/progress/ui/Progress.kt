@@ -58,12 +58,15 @@ import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.domain.sessionLabel
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.weekKey
+import com.virtuoso.practicejournal.core.domain.weekdayName
 import com.virtuoso.practicejournal.core.ui.ActiveFilter
+import com.virtuoso.practicejournal.core.ui.Beside
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.ChartData
 import com.virtuoso.practicejournal.core.ui.DataPoint
+import com.virtuoso.practicejournal.core.ui.DatedChart
 import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.FilterDates
 import com.virtuoso.practicejournal.core.ui.FilterPanel
@@ -76,7 +79,6 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Pager
-import com.virtuoso.practicejournal.core.ui.PlotChart
 import com.virtuoso.practicejournal.core.ui.ProgressBar
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.RatingMeters
@@ -174,14 +176,14 @@ private fun Activity(model: AnalysisModel) = Column(Modifier.fillMaxWidth().rule
     Column {
         val days = model.weekdays; val most = maxOf(1, stats.weekdays.max()); Txt(t("stats.byWeekday").uppercase(), caps, Modifier.padding(bottom = 8.dp))
         Row(Modifier.height(64.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { days.forEach { day -> val n = stats.weekdays[day]; Box(Modifier.weight(1f).fillMaxHeight(n / most.toFloat()).heightIn(min = if (n > 0) 2.dp else 0.dp).background(C.primary.alpha(0.7f), R4.sm)) } }
-        Row(Modifier.padding(top = 4.dp).clearAndSetSemantics { }, Arrangement.spacedBy(8.dp)) { days.forEach { Txt(t("weekday.$it").take(3), T.of(11, 16.5).muted.center, Modifier.weight(1f), 1) } }
+        Row(Modifier.padding(top = 4.dp).clearAndSetSemantics { }, Arrangement.spacedBy(8.dp)) { days.forEach { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.of(11, 16.5).muted.center, Modifier.weight(1f), shrink = true) } }
         ChartData(days.map { DataPoint(t("weekday.$it"), stats.weekdays[it].toDouble()) }, t("stats.byWeekday"), t("stats.sessions"))
     }
     var byItem by rememberSaveable { mutableStateOf(false) }
     val share by remember(byItem) { model.share(byItem) }; val whole = share.sumOf { it.sessions }.toFloat()
     if (share.isNotEmpty() || byItem) Column {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Txt(t("stats.share").uppercase(), caps, Modifier.weight(1f, false))
+        FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Txt(t("stats.share").uppercase(), caps)
             Row(Modifier.selectableGroup(), Arrangement.spacedBy(4.dp)) { listOf(false to "stats.bySubject", true to "stats.byItem").forEach { (item, name) -> val on = item == byItem
                 Box(Modifier.heightIn(min = 44.dp).clip(R4.sm).background(if (on) C.secondary else Color.Transparent).selectable(on, role = Role.RadioButton) { byItem = item }.padding(horizontal = 12.dp), Alignment.Center) { Txt(t(name), if (on) T.xs.medium else T.xs.muted) }
             } }
@@ -216,12 +218,10 @@ private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp),
         Txt("${formatDate(model.start, lang, DateStyle.medium)} – ${formatDate(model.end, lang, DateStyle.medium)}", T.sm.num.muted); IconBtn(Icons.ChevronRight, t("progress.nextPeriod"), enabled = model.hasLater, onClick = model::later)
     }
     val chart = @Composable { title: String, domain: ClosedFloatingPointRange<Double>?, unit: String, bars: Boolean, mark: @Composable (Double) -> Unit, read: (ProgressWeek) -> Double? ->
-        val values = rows.map(read); val latest = values.lastOrNull { it != null }
+        val latest = rows.mapNotNull(read).lastOrNull()
         Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt(title.uppercase(), caps, Modifier.weight(1f)); latest?.let { mark(it) }; Txt(latest?.let { decimal(Math.round(it * 10) / 10.0) + unit } ?: "—", T.lg.num) }
-            if (latest == null) Txt(t("progress.noData"), T.xs.muted.italic.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
-            else PlotChart(values.mapIndexed { i, it -> i to it }, rows.lastIndex, { rows.getOrNull(it)?.weekKey?.drop(5).orEmpty() }, Modifier.height(160.dp), bars, domain, dashed = true, label = title)
-            ChartData(rows.mapIndexed { i, week -> DataPoint(formatDate(week.weekKey, lang, DateStyle.medium), values[i]) }, title, if (unit.isEmpty()) title else "$title ($unit)")
+            Beside(words = { Txt(title.uppercase(), caps) }) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { latest?.let { mark(it) }; Txt(latest?.let { decimal(Math.round(it * 10) / 10.0) + unit } ?: "—", T.lg.num) } }
+            DatedChart(title, rows.map { it.weekKey to read(it) }, bars, domain, unit = unit)
         }
     }
     listOf(RatingKey.confidence, RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> chart(t("progress.$key"), 1.0..5.0, "", false, { StarMeter(it, hearts = key == RatingKey.relaxation) }) { it.ratings[key] } }

@@ -51,8 +51,9 @@ fun formatDate(key: String, lang: Lang, style: DateStyle = DateStyle.short): Str
 /** "today", "in 2 days" within 3 days of today, the short date otherwise. */
 fun nearDate(key: String, lang: Lang, today: String): String = daysBetween(today, key).let { if (it in -3..3) relativeDay(it, lang) else formatDate(key, lang) }
 
+/** Short by default: "Mon". Where the language has no short form (Portugal: "segunda") it is cut to three letters, as calendars there do. */
 fun weekdayName(day: Int, lang: Lang, full: Boolean = false): String =
-    DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(if (full) java.time.format.TextStyle.FULL else java.time.format.TextStyle.SHORT, Locale.forLanguageTag(lang.locale))
+    DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(if (full) java.time.format.TextStyle.FULL else java.time.format.TextStyle.SHORT, Locale.forLanguageTag(lang.locale)).let { if (full || it.length <= 4) it else it.take(3) }
 
 fun relativeDay(days: Int, lang: Lang): String = lang.near.ifEmpty { Lang.default.near }[days] ?: (if (days > 0) lang.ahead ?: Lang.default.ahead!! else lang.ago ?: Lang.default.ago!!).replace("{{days}}", "${kotlin.math.abs(days)}")
 

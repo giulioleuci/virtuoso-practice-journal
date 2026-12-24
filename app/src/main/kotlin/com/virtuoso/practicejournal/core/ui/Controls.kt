@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -24,10 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SliderState
@@ -54,6 +57,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -72,9 +76,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.isDay
@@ -84,8 +91,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** Any text. `shrink`: written smaller when its place is too narrow, for the short names that must stay whole on one line. */
 @Composable
-fun Txt(text: String, style: TextStyle = LocalTextStyle.current, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE) = Text(text, modifier, style.color.takeOrElse { LocalTextStyle.current.color }, maxLines = lines, overflow = TextOverflow.Ellipsis, style = style)
+fun Txt(text: String, style: TextStyle = LocalTextStyle.current, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, shrink: Boolean = false) = Text(
+    text, modifier, style.color.takeOrElse { LocalTextStyle.current.color }, if (shrink) TextAutoSize.StepBased(6.sp, style.fontSize, 0.5.sp) else null, maxLines = if (shrink) 1 else lines, overflow = TextOverflow.Ellipsis,
+    // A word longer than its line is divided as its language does.
+    style = style.copy(hyphens = Hyphens.Auto, localeList = LocalLocales.current),
+)
 @Composable
 fun Heading(text: String, style: TextStyle, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE) = Txt(text, style, modifier.semantics { heading() }, lines)
 
@@ -195,7 +207,7 @@ fun Input(
         keyboardOptions = KeyboardOptions(if (search || typing != Typing.text) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, keyboardType = typing.keyboard, imeAction = if (search) ImeAction.Search else if (multiline && onSubmit == null) ImeAction.Default else ImeAction.Done),
         keyboardActions = KeyboardActions { onSubmit?.invoke(); if (!multiline) manager.clearFocus() },
         decorationBox = { inner ->
-            Box(Modifier.field(focused || invalid != null).then(if (multiline) Modifier.heightIn(min = minHeight).padding(start, 8.dp, end, 8.dp) else Modifier.height(44.dp).padding(start = start, end = end)), if (multiline) Alignment.TopStart else Alignment.CenterStart) {
+            Box(Modifier.field(focused || invalid != null).then(if (multiline) Modifier.heightIn(min = minHeight).padding(start, 8.dp, end, 8.dp) else Modifier.heightIn(min = 44.dp).padding(start = start, end = end)), if (multiline) Alignment.TopStart else Alignment.CenterStart) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) Txt(placeholder, size.muted, Modifier.clearAndSetSemantics { }, if (multiline) Int.MAX_VALUE else 1)
                 inner()
             }
@@ -213,7 +225,7 @@ fun NumberInput(value: Int?, onChange: (Int?) -> Unit, label: String?, modifier:
 
 @Composable
 private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Modifier, enabled: Boolean = true, invalid: Boolean = false, faint: Boolean = false, style: TextStyle, expandable: Modifier = Modifier, onClick: () -> Unit) = Row(
-    modifier.fillMaxWidth().dimmed(!enabled).field(invalid).clickable(enabled, role = Role.DropdownList, onClick = onClick).then(expandable).semantics { if (label != null) { contentDescription = label; stateDescription = shown } }.height(44.dp).padding(horizontal = 12.dp),
+    modifier.fillMaxWidth().dimmed(!enabled).field(invalid).clickable(enabled, role = Role.DropdownList, onClick = onClick).then(expandable).semantics { if (label != null) { contentDescription = label; stateDescription = shown } }.heightIn(min = 44.dp).padding(horizontal = 12.dp),
     Arrangement.spacedBy(8.dp, Alignment.Start), Alignment.CenterVertically,
 ) { Txt(shown.ifEmpty { "—" }, style.copy(color = if (faint) C.mutedForeground else C.foreground), Modifier.weight(1f), 1); Ic(icon, color = if (icon == Icons.ChevronDown) C.mutedForeground else C.foreground) }
 
@@ -276,23 +288,59 @@ fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, 
 fun ProgressBar(share: Float, modifier: Modifier = Modifier, color: Color, height: Dp) =
     Box(modifier.fillMaxWidth().height(height).clip(R4.full).background(C.secondary)) { Box(Modifier.fillMaxHeight().fillMaxWidth(share.coerceIn(0f, 1f)).background(color)) }
 
-/** Underlined tabs: on phones they share the width, on wide screens or when `lined` they line up on the left. `boxed` fills the chosen one instead. */
+/**
+ * Things side by side over the whole width, `columns` to a row and fewer when the longest word of one would not fit. `even`: all as wide, in a grid;
+ * otherwise a row is shared by what each needs.
+ */
+@Composable
+fun Shares(modifier: Modifier, gap: Dp, columns: Int, even: Boolean = false, content: @Composable () -> Unit) = Layout(content, modifier) { parts, limits ->
+    val space = gap.roundToPx(); val words = parts.map { it.minIntrinsicWidth(Constraints.Infinity) }; val lines = parts.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+    fun widths(row: List<Int>, across: Int): List<Int>? {
+        val free = limits.maxWidth - space * (across - 1); val own = if (even) null else if (row.sumOf(lines::get) <= free) lines else words
+        return if (own == null) row.map { free / across }.takeIf { row.all { at -> words[at] <= free / across } } else (free - row.sumOf(own::get)).takeIf { it >= 0 }?.let { spare -> row.map { own[it] + spare / row.size } }
+    }
+    val rows = (1..columns).firstNotNullOfOrNull { r -> val across = (columns + r - 1) / r; parts.indices.chunked(across).map { row -> row to (widths(row, if (even) across else row.size) ?: return@firstNotNullOfOrNull null) } }
+        ?: parts.indices.map { listOf(it) to listOf(limits.maxWidth) }
+    val placed = rows.map { (row, widths) ->
+        val height = row.indices.maxOf { parts[row[it]].maxIntrinsicHeight(widths[it]) }
+        row.mapIndexed { i, at -> parts[at].measure(Constraints.fixed(widths[i], height)) }
+    }
+    val between = if (even) space else 0
+    layout(limits.maxWidth, placed.sumOf { it[0].height } + between * (placed.size - 1).coerceAtLeast(0)) {
+        var y = 0
+        placed.forEach { row -> var x = 0; row.forEach { it.place(x, y); x += it.width + space }; y += row[0].height + between }
+    }
+}
+/** One of many, as a grid of filled buttons. `name` replaces a glyph for a screen reader. */
+class Choice<V>(val value: V, val text: String, val name: String? = null, val enabled: Boolean = true)
+@Composable
+fun <V> Choices(label: String, value: V, options: List<Choice<V>>, onChange: (V) -> Unit, columns: Int, enabled: Boolean = true, style: TextStyle = T.of(14, 17.5).num.medium.center) = Shares(Modifier.fillMaxWidth().selectableGroup().label(label), 6.dp, columns, even = true) {
+    options.forEach { option ->
+        val on = option.value == value
+        Box(Modifier.dimmed(!(enabled && option.enabled)).heightIn(min = 44.dp).clip(R4.md).background(if (on) C.primary else C.background).border(1.dp, if (on) C.primary else C.input, R4.md)
+            .selectable(on, enabled && option.enabled, Role.RadioButton) { onChange(option.value) }.label(option.name).padding(6.dp, 4.dp), Alignment.Center) { Txt(option.text, style.copy(color = if (on) C.onPrimary else C.foreground)) }
+    }
+}
+
+/** Underlined tabs: on phones they share the width, on wide screens or when `lined` they line up on the left; what does not fit goes on in a second row. `boxed` fills the chosen one instead. */
 @Composable
 fun <V> Tabs(value: V, tabs: List<Pair<V, String>>, onChange: (V) -> Unit, modifier: Modifier = Modifier, boxed: Boolean = false, lined: Boolean = false, bare: Boolean = false, mark: (V) -> (@Composable () -> Unit)? = { null }) {
-    val roomy = wide || lined
-    Row(if (boxed) modifier.height(44.dp).clip(R4.md).background(C.muted).padding(4.dp) else if (bare) modifier else modifier.fillMaxWidth().padding(bottom = if (lined) 4.dp else 20.dp).ruleBottom(), Arrangement.spacedBy(if (boxed) 0.dp else if (roomy) 24.dp else 8.dp)) {
+    val roomy = (wide || lined) && !boxed
+    val each = @Composable {
         tabs.forEach { (tab, words) ->
             val on = tab == value
             Row(
-                (if (roomy && !boxed) Modifier else Modifier.weight(1f)).selectable(on, role = Role.Tab) { onChange(tab) }
-                    .then(if (boxed) Modifier.fillMaxHeight().clip(R4.sm).background(if (on) C.background else Color.Transparent).padding(horizontal = 12.dp) else Modifier.heightIn(min = if (lined) 36.dp else 44.dp).ruleBottom(if (on) C.primary else Color.Transparent, 2.dp).padding(bottom = 6.dp)),
+                Modifier.selectable(on, role = Role.Tab) { onChange(tab) }
+                    .then(if (boxed) Modifier.heightIn(min = 36.dp).clip(R4.sm).background(if (on) C.background else Color.Transparent).padding(8.dp, 4.dp) else Modifier.heightIn(min = if (lined) 36.dp else 44.dp).ruleBottom(if (on) C.primary else Color.Transparent, 2.dp).padding(bottom = 6.dp)),
                 Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
             ) {
-                Txt(words, (if (boxed || roomy) T.of(14, 17.5, Fonts.control) else T.of(12, 15, Fonts.control)).medium.center.copy(color = if (on) (if (boxed) C.foreground else C.primary) else C.mutedForeground))
+                Txt(words, (if (boxed || roomy) T.of(14, 17.5, Fonts.control) else T.of(12, 15, Fonts.control)).medium.center.copy(color = if (on) (if (boxed) C.foreground else C.primary) else C.mutedForeground), Modifier.weight(1f, false))
                 mark(tab)?.invoke()
             }
         }
     }
+    val row = if (boxed) modifier.clip(R4.md).background(C.muted).padding(4.dp) else if (bare) modifier else modifier.fillMaxWidth().padding(bottom = if (lined) 4.dp else 20.dp).ruleBottom()
+    if (roomy) FlowRow(row, Arrangement.spacedBy(24.dp)) { each() } else Shares(row, if (boxed) 0.dp else 8.dp, tabs.size, content = each)
 }
 
 /** Content folded behind a line of words. */

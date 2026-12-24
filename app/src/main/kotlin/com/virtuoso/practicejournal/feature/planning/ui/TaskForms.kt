@@ -54,7 +54,6 @@ import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.DateField
-import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.FilterPanel
 import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.FormCard
@@ -66,6 +65,7 @@ import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
@@ -225,7 +225,7 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
 @Composable
 fun EditTaskScreen(id: Int) {
     val models = LocalPlanning.current; val form = remember(id) { models.editTask(id) }
-    if (form?.exists != true) Page { val nav = LocalNav.current; EmptyState(t("tasks.notFound"), action = t("nav.plan"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Plan()) }) } else EditTask(form)
+    if (form?.exists != true) Page { Missing(t("tasks.notFound"), t("nav.plan"), Screen.Plan()) } else EditTask(form)
 }
 @Composable
 private fun EditTask(form: EditTaskForm) {

@@ -182,8 +182,8 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             }
             Column {
                 val lead = @Composable {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (tasks.isNotEmpty()) Txt(t("diary.doneSummary", "done" to done, "total" to tasks.size), T.of(13, 19.5).num.muted, Modifier.weight(1f)) else Box(Modifier.weight(1f))
+                    FlowRow(Modifier.fillMaxWidth(), if (tasks.isEmpty()) Arrangement.End else Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                        if (tasks.isNotEmpty()) Txt(t("diary.doneSummary", "done" to done, "total" to tasks.size), T.of(13, 19.5).num.muted)
                         if (!isToday) Btn(t("diary.backToToday"), look = Look.ghost, size = Size.sm) { day.pickDay(day.today) }
                         if (tasks.isNotEmpty()) Btn(t(if (selecting) "diary.selectDone" else "common.select"), if (selecting) Icons.Check else Icons.CheckSquare, Modifier.semantics { selected = selecting }, Look.ghost, Size.sm) { day.select(!selecting) }
                     }
@@ -325,7 +325,7 @@ private fun WeekStrip(date: String, modifier: Modifier, onSelect: (String) -> Un
         Cells((0..6).map { shiftDay(start, it) }, 7, Modifier.weight(1f), 4.dp) { d ->
             val on = d == date
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(R4.lg).background(if (on) C.primary else Color.Transparent).press(formatDate(d, lang, DateStyle.weekdayLong) + if (d in busy) ", ${t("week.hasTasks")}" else "") { onSelect(d) }.semantics { selected = on }.padding(vertical = 4.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                Txt(weekdayName(weekday(d), lang).replaceFirstChar(Char::uppercase), T.xs.center.copy(color = if (on) C.onPrimary else C.mutedForeground), lines = 1)
+                Txt(weekdayName(weekday(d), lang).replaceFirstChar(Char::uppercase), T.xs.center.copy(color = if (on) C.onPrimary else C.mutedForeground), shrink = true)
                 Txt("${day(d).dayOfMonth}", T.of(16, 20).num.medium.copy(color = if (on) C.onPrimary else C.foreground)); Box(Modifier.padding(top = 2.dp).size(4.dp).background(if (d !in busy) Color.Transparent else if (on) C.onPrimary else C.primary, R4.full))
             }
         }

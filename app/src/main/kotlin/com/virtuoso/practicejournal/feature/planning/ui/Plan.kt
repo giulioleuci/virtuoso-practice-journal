@@ -46,6 +46,7 @@ import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.weekdayName
 import com.virtuoso.practicejournal.core.ui.ActiveFilter
 import com.virtuoso.practicejournal.core.ui.Align
+import com.virtuoso.practicejournal.core.ui.Beside
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -87,6 +88,7 @@ import com.virtuoso.practicejournal.core.ui.WeekdayDots
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.expandable
+import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
@@ -181,16 +183,15 @@ private fun DeleteTask(task: Task, model: TaskListModel, onClose: () -> Unit) {
 private fun Calendar() {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPlanning.current; val today = today(); val saved = rememberSaveable { mutableStateOf(today) }; val model = remember { models.month(saved) }
     var chosen by model::chosen; val month = model.month; val subjects = model.subjects; val byDay = model.byDay
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Heading(monthTitle(month), T.of(28, 35, Fonts.serif).semibold, Modifier.weight(1f).padding(end = 8.dp))
+    Beside(Modifier.padding(bottom = 12.dp), words = { Heading(monthTitle(month), T.of(28, 35, Fonts.serif).semibold) }) { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         IconBtn(Icons.ChevronLeft, t("calendar.prevMonth"), look = Look.outline) { model.turn(-1) }
         Btn(t("common.today"), look = Look.outline, size = Size.sm) { chosen = today }
         IconBtn(Icons.ChevronRight, t("calendar.nextMonth"), look = Look.outline) { model.turn(1) }
-    }
+    } }
     val line = Modifier.border(0.5.dp, C.border)
-    Cells(WEEK, 7) { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.xs.medium.muted, Modifier.fillMaxWidth().background(C.card).then(line).padding(8.dp, 6.dp), 1) }
+    Cells(WEEK, 7) { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.xs.medium.muted, Modifier.fillMaxWidth().background(C.card).then(line).padding(6.dp), shrink = true) }
     Cells(monthGrid(month), 7) { key ->
-        val cell = Modifier.fillMaxWidth().height(if (wide) 104.dp else 54.dp)
+        val cell = Modifier.fillMaxWidth().height((if (wide) 104.dp else 54.dp).grown)
         if (key == null) return@Cells Box(cell.then(line))
         val list = byDay[key].orEmpty(); val done = list.isNotEmpty() && list.all { it.done }
         Column(cell.then(if (key == chosen) Modifier.background(C.primary.alpha(0.1f)) else Modifier).then(line).selectable(key == chosen, role = Role.Button) { chosen = key }
@@ -202,8 +203,7 @@ private fun Calendar() {
             } else if (list.isNotEmpty()) Row(Modifier.padding(top = 2.dp).clearAndSetSemantics { }, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { if (done) Ic(Icons.Check, 12.dp, C.success); Txt("${list.size}", T.xs.num.muted) }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Heading(formatDate(chosen, lang, DateStyle.long).replaceFirstChar(Char::uppercase), T.xl.serif.semibold, Modifier.weight(1f))
+    Beside(Modifier.padding(top = 24.dp, bottom = 4.dp), words = { Heading(formatDate(chosen, lang, DateStyle.long).replaceFirstChar(Char::uppercase), T.xl.serif.semibold) }) {
         Btn(t("calendar.addTask"), Icons.Plus, size = Size.sm) { nav.go(Screen.NewTask(chosen)) }
     }
     val list = byDay[chosen].orEmpty()

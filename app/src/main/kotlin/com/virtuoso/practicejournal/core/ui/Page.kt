@@ -77,6 +77,9 @@ fun Page(narrow: Boolean = false, bar: (@Composable RowScope.() -> Unit)? = null
     val place = Modifier.align(Alignment.BottomCenter).then(if (typing) Modifier.imePadding().padding(bottom = 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 12.dp + barHeight))
     over?.invoke(place); if (bar != null) ActionBar(place, bar)
 }
+/** Instead of a page whose record is gone; nothing while it is being left, as after deleting it. */
+@Composable
+fun Missing(words: String, back: String, to: Screen) { val nav = LocalNav.current; if (!LocalLeaving.current) EmptyState(words, action = back, actionIcon = Icons.ChevronLeft, onAction = { nav.up(to) }) }
 /** A strip of paper lying over the page. */
 fun Modifier.floating(fill: Color = C.card, line: Color = C.mutedForeground.alpha(0.4f)) = raised().clip(R4.lg).background(fill).border(1.dp, line, R4.lg)
 /** The save and cancel bar that stays on screen. */

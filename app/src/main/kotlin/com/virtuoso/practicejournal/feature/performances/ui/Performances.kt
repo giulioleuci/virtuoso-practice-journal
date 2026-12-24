@@ -39,6 +39,7 @@ import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.EmptyState
+import com.virtuoso.practicejournal.core.ui.Entry
 import com.virtuoso.practicejournal.core.ui.FilterPanel
 import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.Fonts
@@ -52,6 +53,7 @@ import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
+import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.RatingMeters
@@ -76,7 +78,6 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
 import com.virtuoso.practicejournal.feature.library.ui.ComposerFilter
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
@@ -131,20 +132,17 @@ fun RepertoireScreen(performances: Boolean) = Page {
         else Column(Modifier.ruleTop()) {
             found.forEach { event -> key(event.id) {
                 val pieces by remember(event.id) { models.evidence(event) }; val left = shows.daysLeft(event)
-                val words = @Composable { modifier: Modifier ->
-                    Column(modifier) {
+                Entry({
+                    Column {
                         Heading(event.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.Event(event.id)) })
                         Txt(listOfNotNull(t("performances.kind.${event.kind}"), formatDate(event.date, lang, DateStyle.medium), event.venue, t("performances.pieces", "count" to pieces.size)).joinToString(" · "), T.xs.muted, Modifier.padding(top = 2.dp))
                         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Txt(if (left >= 0) t("performances.daysLeft", "days" to left) else t("performances.past"), T.xs.num.muted); Txt(t("evidence.programmeToDo", "count" to pieces.sumOf { it.toDo.size }), T.xs.num) }
                         Box(Modifier.padding(top = 8.dp)) { StandingRow(meanStanding(pieces.map { it.standing })) }
                     }
-                }
-                val actions = @Composable {
+                }) {
                     Btn(t("event.preparation"), look = Look.outline, size = Size.sm) { nav.go(Screen.Event(event.id)) }
                     MenuButton("${t("common.more")}: ${event.name}") { close -> MenuItem(t("common.edit"), Icons.Pencil) { close(); editing = event }; MenuItem(t("common.delete"), Icons.Trash, danger = true) { close(); deleting = event } }
                 }
-                if (wide) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { words(Modifier.weight(1f)); actions() }
-                else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { words(Modifier); Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { actions() } }
             } }
         }
     }
@@ -157,7 +155,7 @@ fun RepertoireScreen(performances: Boolean) = Page {
 @Composable
 fun EventScreen(id: Int) = Page {
     val nav = LocalNav.current; var editing by remember { mutableStateOf(false) }; var deleting by remember { mutableStateOf(false) }
-    val models = LocalPerformances.current; val model = remember(id) { models.event(id) }; val rows = model.programme; val event = model.event ?: return@Page EmptyState(t("event.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
+    val models = LocalPerformances.current; val model = remember(id) { models.event(id) }; val rows = model.programme; val event = model.event ?: return@Page Missing(t("event.notFound"), t("event.back"), Screen.Repertoire(true))
     BackLink(t("event.back")) { nav.up(Screen.Repertoire(true)) }
     PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline) { editing = true }; IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
     SectionHeader(t("event.programme")); Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
@@ -186,7 +184,7 @@ fun EventScreen(id: Int) = Page {
 fun ReadinessScreen(event: Int, id: Int) = Page {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; val model = remember(event, id) { models.readiness(event, id) }; val sessions = model.sessions; val questions = model.questions
     val item = model.item; val e = model.evidence
-    if (item == null || e == null) return@Page EmptyState(t("readiness.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
+    if (item == null || e == null) return@Page Missing(t("readiness.notFound"), t("event.back"), Screen.Repertoire(true))
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
     PageHeader(t("readiness.title", "title" to item.title)); StandingRow(e.standing); Txt(coverage(e), T.sm.num.muted, Modifier.padding(top = 8.dp, bottom = 32.dp))

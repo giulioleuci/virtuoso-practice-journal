@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,8 @@ class Nav(val visits: MutableList<NavKey>) {
     fun back(fallback: Screen = Screen.Today()) { if (visits.size > 1) visits.removeAt(visits.lastIndex) else go(fallback, replace = true) }
 }
 val LocalNav = staticCompositionLocalOf<Nav> { error("No navigation") }
+/** True in a page another one is taking the place of. */
+val LocalLeaving = compositionLocalOf { false }
 
 @Composable
 fun rememberNav(first: Screen = Screen.Today()): Nav { val visits = rememberNavBackStack(Visit(first)); return remember(visits) { Nav(visits) } }

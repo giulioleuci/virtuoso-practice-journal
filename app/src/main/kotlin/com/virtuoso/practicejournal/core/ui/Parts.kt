@@ -1,6 +1,5 @@
 package com.virtuoso.practicejournal.core.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,12 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,71 +29,63 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Quote
-import com.virtuoso.practicejournal.core.domain.RatingKey
-import com.virtuoso.practicejournal.core.domain.SegmentMark
-import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
-import com.virtuoso.practicejournal.core.domain.confidenceLabel
-import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.next
-import com.virtuoso.practicejournal.core.domain.progression
 import com.virtuoso.practicejournal.core.domain.weekdayName
 import java.time.DayOfWeek
 import java.util.Locale
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.roundToInt
 
 // ---------- Titles, links and notices ----------
 
+/** Words with a control at the end of their row or, when that would leave them less than `least` or than their longest word, below. */
+@Composable
+fun Beside(modifier: Modifier = Modifier, least: Dp = 96.dp, align: Alignment.Vertical = Alignment.CenterVertically, words: @Composable () -> Unit, control: @Composable () -> Unit) = Layout({ Box { words() }; Box { control() } }, modifier.fillMaxWidth()) { (text, other), limits ->
+    val gap = 12.dp.roundToPx(); val loose = limits.copy(minWidth = 0, minHeight = 0); val end = other.measure(loose)
+    val room = limits.maxWidth - if (end.width == 0) 0 else end.width + gap; val below = end.width > 0 && room < maxOf(least.roundToPx(), text.minIntrinsicWidth(Constraints.Infinity))
+    val start = text.measure(if (below) loose else loose.copy(maxWidth = room)); val height = if (below) start.height + gap + end.height else maxOf(start.height, end.height, limits.minHeight)
+    layout(limits.maxWidth, height) { if (below) { start.place(0, 0); end.place(0, start.height + gap) } else { start.place(0, align.align(start.height, height)); end.place(limits.maxWidth - end.width, align.align(end.height, height)) } }
+}
 /** The page's title, with its actions beside it or, when they do not fit, below. */
 @Composable
-fun PageHeader(title: String, narrow: Boolean = false, actions: (@Composable FlowRowScope.() -> Unit)? = null) = Layout({
-    Heading(title, if (wide) T.of(36, 41.4, Fonts.serif).semibold.copy(letterSpacing = (-0.025).em) else T.of(28, 32.2, Fonts.serif).semibold.copy(letterSpacing = (-0.025).em), if (narrow) Modifier.widthIn(max = 260.dp) else Modifier)
-    if (actions != null) FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content = actions)
-}, Modifier.fillMaxWidth().padding(bottom = if (wide) 24.dp else 16.dp)) { parts, limits ->
-    val gap = 16.dp.roundToPx(); val loose = limits.copy(minWidth = 0, minHeight = 0)
-    val buttons = parts.getOrNull(1)?.measure(loose)
-    val beside = buttons == null || buttons.width + gap + 152.dp.roundToPx() <= limits.maxWidth
-    val words = parts[0].measure(loose.copy(maxWidth = if (beside && buttons != null) limits.maxWidth - buttons.width - gap else limits.maxWidth))
-    val top = if (beside) 0 else words.height + 12.dp.roundToPx()
-    layout(limits.maxWidth, maxOf(words.height, top + (buttons?.height ?: 0))) { words.place(0, 0); buttons?.place(if (beside) limits.maxWidth - buttons.width else 0, top) }
+fun PageHeader(title: String, actions: @Composable FlowRowScope.() -> Unit = {}) = Beside(Modifier.padding(bottom = if (wide) 24.dp else 16.dp), 152.dp, Alignment.Top, {
+    Heading(title, (if (wide) T.of(36, 41.4, Fonts.serif) else T.of(28, 32.2, Fonts.serif)).semibold.copy(letterSpacing = (-0.025).em))
+}) { FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content = actions) }
+/** A page in two: what it is about and what surrounds it, beside it where there is room and otherwise below. */
+@Composable
+fun WithAside(main: @Composable ColumnScope.() -> Unit, aside: @Composable ColumnScope.() -> Unit) {
+    val width = LocalWindow.current.width
+    if (width >= 900.dp) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { Column(Modifier.weight(1f), Arrangement.spacedBy(32.dp), content = main); Column(Modifier.width(if (width >= 1151.dp) 340.dp else 260.dp), content = aside) }
+    else Column { Column(Modifier.padding(bottom = 32.dp), Arrangement.spacedBy(32.dp), content = main); aside() }
 }
+/** An entry of a list: its words and what can be done with it, at the end of the row or below on phones. */
+@Composable
+fun Entry(words: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit) =
+    if (wide) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Box(Modifier.weight(1f)) { words() }; actions() }
+    else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { words(); Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically, content = actions) }
+/** One setting: its name, a hint and the control that changes it. */
+@Composable
+fun SettingRow(label: String, hint: String? = null, control: @Composable () -> Unit) = Beside(Modifier.ruleTop().padding(vertical = 8.dp).heightIn(min = 40.dp), words = { Column { Txt(label, T.sm.medium); hint?.let { Txt(it, T.xs.muted) } } }, control = control)
 @Composable
 fun SectionHeader(title: String, color: Color = Color.Unspecified, action: (@Composable FlowRowScope.() -> Unit)? = null) = FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Heading(title, T.xl2.serif.copy(color = color)); if (action != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically, content = action)
@@ -164,7 +152,7 @@ fun Fold(title: String, count: Int, content: @Composable ColumnScope.() -> Unit)
     if (open) content()
 }
 
-// ---------- Subjects, days and ratings ----------
+// ---------- Subjects and days ----------
 
 @Composable
 fun Dot(color: Color, name: String? = null, size: Dp = 10.dp, modifier: Modifier = Modifier) = Box(modifier.size(size).background(color, R4.full).label(name))
@@ -179,112 +167,13 @@ fun weekdayInitial(day: Int, lang: Lang): String = DayOfWeek.of(if (day == 0) 7 
 /** Seven weekday initials, Monday first: the chosen days are inked, the rest faint. */
 @Composable
 fun WeekdayDots(days: kotlin.collections.Collection<Int>) {
-    val lang = i18n.lang
+    val lang = i18n.lang; val side = 16.dp.grown
     Row(Modifier.clearAndSetSemantics { contentDescription = WEEK.filter { it in days }.joinToString { weekdayName(it, lang, true) } }, Arrangement.spacedBy(2.dp)) {
-        WEEK.forEach { Box(Modifier.size(16.dp).background(if (it in days) C.primary.alpha(0.15f) else Color.Transparent, R4.full), Alignment.Center) { Txt(weekdayInitial(it, lang), T.tiny.semibold.copy(color = if (it in days) C.primary else C.mutedForeground.alpha(0.5f))) } }
-    }
-}
-
-@Composable
-private fun RatingIcon(heart: Boolean, size: Dp, color: Color, filled: Boolean = true) = Ic(if (heart) Icons.Heart else Icons.Star, size, color, filled)
-/** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation. Without `label` the words beside it say the value. */
-@Composable
-fun StarMeter(value: Double, label: String? = null, hearts: Boolean = false) = Box(Modifier.label(label)) {
-    val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { RatingIcon(hearts, 12.dp, color) } } }
-    row(C.border, Modifier)
-    row(if (hearts) C.sage else C.primary, Modifier.drawWithContent { clipRect(right = size.width * (value / 5).coerceIn(0.0, 1.0).toFloat()) { this@drawWithContent.drawContent() } })
-}
-
-/** Mean confidence in stars and relaxation in hearts, the ones there are. */
-@Composable
-fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(8.dp)) {
-    fun one(v: Double) = "%.1f".format(Locale.ROOT, v)
-    confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to one(it))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to one(it)), hearts = true) }
-}
-/** Share of the target tempo reached, `grown` while it is being drawn. Blue past the target, whatever the confidence; green when the standing is complete: a full bar in terracotta still has something to settle. */
-@Composable
-fun TempoBar(s: Standing, modifier: Modifier = Modifier, height: Dp = 4.dp, grown: Float = 1f) {
-    s.attained?.let { ProgressBar(it.toFloat() * grown, modifier.label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (s.beyond) C.info else if (s.complete) C.success else C.primary, height) }
-}
-/** How far some material has come: share of the target tempo, confidence and relaxation. Nothing without results. Stars and hearts keep their place also when absent, so that every bar is as long. */
-@Composable
-fun StandingRow(s: Standing) { if (s.attained != null || s.confidence != null || s.relaxation != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Box(Modifier.weight(1f)) { TempoBar(s) }
-    Row(Modifier.width(132.dp), Arrangement.SpaceBetween) { RatingMeters(s.confidence, null); RatingMeters(null, s.relaxation) }
-} }
-
-/**
- * One 1-5 rating. The meaning of the chosen symbol (or the scale, before any choice) is spelled out, so state never relies on colour; a visible button clears it.
- * `compact`: a single row, the question, the symbols and the clear button.
- */
-@Composable
-private fun RatingScale(label: String, name: String, labels: List<String>, value: Int?, onChange: (Int?) -> Unit, invalid: Boolean, required: Boolean, compact: Boolean, hearts: Boolean, focus: FocusRequester?) {
-    val clear = "${t("rating.clear")}: $name"
-    val symbols = @Composable {
-        labels.forEachIndexed { i, words ->
-            val filled = value != null && i < value
-            Box(Modifier.size(if (compact) 32.dp else 48.dp, if (compact) 44.dp else 48.dp).clip(R4.md).then(if (invalid && i == 0 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == i + 1, role = Role.RadioButton) { onChange(i + 1) }.label("${i + 1} — $words"), Alignment.Center) {
-                RatingIcon(hearts, if (compact) 20.dp else 24.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
-            }
-        }
-    }
-    if (compact) return Column(Modifier.fillMaxWidth()) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            Txt(label, T.sm.medium)
-            Row(Modifier.selectableGroup().label(name), verticalAlignment = Alignment.CenterVertically) {
-                symbols()
-                Box(Modifier.size(28.dp, 44.dp).then(if (value == null) Modifier else Modifier.press(clear) { onChange(null) }), Alignment.Center) { if (value != null) Ic(Icons.Close, color = C.mutedForeground) }
-            }
-        }
-        if (invalid) Txt(t("rating.unanswered"), T.xs.medium.destructive)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Txt(label, T.xs.medium)
-        Row(Modifier.selectableGroup().label(label), Arrangement.spacedBy(4.dp)) { symbols() }
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Txt(value?.let { labels[it - 1] } ?: ((if (required) "${t("rating.unanswered")} · " else "") + t("rating.scaleHint", "low" to labels[0], "high" to labels[4])), if (invalid) T.xs.medium.destructive else T.xs.muted, Modifier.weight(1f))
-            if (value != null) Row(Modifier.heightIn(min = 48.dp).press(clear) { onChange(null) }.padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(Icons.Close, 14.dp, C.mutedForeground); Txt(t("rating.clear"), T.xs.medium.muted) }
-        }
-    }
-}
-
-enum class RatingPart { all, main, extras }
-/**
- * The four ratings and the note of one section. Confidence is required for a new session, relaxation only when the section's progression counts it.
- * `compact` is practice mode and the log card: single rows, the optional ones folded or (`part`) shown elsewhere.
- */
-@Composable
-fun RatingFields(mark: SegmentMark, onChange: (SegmentMark) -> Unit, required: Boolean = true, showErrors: Boolean = false, compact: Boolean = false, part: RatingPart = RatingPart.all, focus: FocusRequester? = null, between: @Composable () -> Unit = {}) {
-    val scale = @Composable { key: RatingKey ->
-        val needed = required && (key == RatingKey.confidence || key == RatingKey.relaxation && mark.progression?.minRelaxation != null)
-        val name = if (key == RatingKey.confidence) t("session.confidenceLabel") else t("rating.$key")
-        val value = key.of(mark)?.takeIf { it in 1..5 }
-        RatingScale(if (compact && key == RatingKey.confidence) t("practice.howDidItGo") else if (compact && key == RatingKey.relaxation) t("practice.howRelaxed") else name, name, (1..5).map { t("rating.$key.$it") }, value,
-            { onChange(key.set(mark, it)) }, needed && showErrors && value == null, needed, compact, key == RatingKey.relaxation, focus)
-    }
-    val note = @Composable { hint: String -> Input(mark.notes.orEmpty(), { onChange(mark.copy(notes = it.ifEmpty { null })) }, t("rating.sectionNote"), placeholder = hint, multiline = true, max = 2000) }
-    if (compact) Column(verticalArrangement = Arrangement.spacedBy(if (part == RatingPart.extras) 4.dp else 0.dp)) {
-        if (part != RatingPart.extras) { scale(RatingKey.confidence); scale(RatingKey.relaxation) } else { scale(RatingKey.mood); scale(RatingKey.focus); note(t("rating.sectionNote")) }
-        if (part == RatingPart.all) Details(t("rating.moreDetails"), Modifier.ruleTop(), listOfNotNull(mark.mood, mark.focus, mark.notes).isNotEmpty(), minHeight = if (wide) 44.dp else 32.dp) {
-            Column(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) { scale(RatingKey.mood); scale(RatingKey.focus); note(t("rating.sectionNote")) }
-        }
-    } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        scale(RatingKey.confidence); scale(RatingKey.relaxation); between()
-        Details(t("rating.optionalContext"), Modifier.ruleTop().padding(top = 12.dp)) { Cells(listOf(RatingKey.mood, RatingKey.focus), if (wide) 2 else 1, Modifier.padding(top = 12.dp), 16.dp) { scale(it) } }
-        Details(t("rating.sectionNote"), Modifier.ruleTop().padding(top = 12.dp), !mark.notes.isNullOrEmpty()) { note(t("session.notesPlaceholder")) }
+        WEEK.forEach { Box(Modifier.size(side).background(if (it in days) C.primary.alpha(0.15f) else Color.Transparent, R4.full), Alignment.Center) { Txt(weekdayInitial(it, lang), T.tiny.semibold.copy(color = if (it in days) C.primary else C.mutedForeground.alpha(0.5f))) } }
     }
 }
 
 // ---------- Choices ----------
-
-/** One of many, as a grid of filled buttons. `name` replaces a glyph for a screen reader. */
-class Choice<V>(val value: V, val text: String, val name: String? = null, val enabled: Boolean = true)
-@Composable
-fun <V> Choices(label: String, value: V, options: List<Choice<V>>, onChange: (V) -> Unit, columns: Int, enabled: Boolean = true, style: TextStyle = T.of(14, 17.5).num.medium.center) = Cells(options, columns, Modifier.selectableGroup().label(label), 6.dp) { option ->
-    val on = option.value == value
-    Box(Modifier.fillMaxWidth().dimmed(!(enabled && option.enabled)).heightIn(min = 44.dp).clip(R4.md).background(if (on) C.primary else C.background).border(1.dp, if (on) C.primary else C.input, R4.md)
-        .selectable(on, enabled && option.enabled, Role.RadioButton) { onChange(option.value) }.label(option.name).padding(6.dp, 4.dp), Alignment.Center) { Txt(option.text, style.copy(color = if (on) C.onPrimary else C.foreground)) }
-}
 
 /** Any number of `options`, picked from a list; the picked ones follow as removable chips, or with `summary` only as their count. */
 @Composable
@@ -355,69 +244,7 @@ fun FilterDates(from: String, to: String, onChange: (from: String, to: String) -
     Labeled(t("common.to"), Modifier.weight(1f)) { DateField(to, { onChange(from, it) }, t("common.to"), min = from.ifEmpty { null }) }
 }
 
-// ---------- Charts ----------
-
-/** About five whole-number ticks covering `lo`..`hi`. */
-fun ticks(lo: Double, hi: Double): List<Double> {
-    val raw = maxOf(1.0, (hi - lo) / 4); val unit = 10.0.pow(floor(log10(raw)))
-    val step = listOf(1.0, 2.0, 2.5, 5.0, 10.0).map { it * unit }.first { it >= raw && it % 1 == 0.0 }
-    return generateSequence(floor(lo / step) * step) { it + step }.takeWhile { it < hi + step }.toList()
-}
-/** Monotone cubic through the points: smooth, never overshooting a value. */
-private fun smooth(p: List<Offset>) = Path().apply {
-    if (p.size < 2) return@apply
-    val slope = p.zipWithNext { a, b -> (b.y - a.y) / (b.x - a.x).let { if (it == 0f) 1f else it } }
-    val tangent = p.indices.map { i -> val a = slope.getOrElse(i - 1) { slope[i] }; val b = slope.getOrElse(i) { slope[i - 1] }; if (a * b <= 0) 0f else 2 * a * b / (a + b) }
-    moveTo(p[0].x, p[0].y)
-    p.zipWithNext().forEachIndexed { i, (a, b) -> val third = (b.x - a.x) / 3; cubicTo(a.x + third, a.y + tangent[i] * third, b.x - third, b.y - tangent[i + 1] * third, b.x, b.y) }
-}
-/** The line and bar charts of progress and tempo history. `points`: x (0..`xMax`) to value, null for a gap; `domain` fixes the y range. */
-@Composable
-fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> String, modifier: Modifier, bars: Boolean = false, domain: ClosedFloatingPointRange<Double>? = null, dashed: Boolean = false, refY: Double? = null, refX: Int? = null, color: Color = C.primary, label: String) {
-    val measurer = rememberTextMeasurer(); val small = T.of(10, 12).muted
-    Canvas(modifier.fillMaxWidth().label(label)) {
-        val left = 34.dp.toPx(); val top = 8.dp.toPx(); val w = size.width - left - 8.dp.toPx(); val h = size.height - top - 18.dp.toPx()
-        val values = points.mapNotNull { it.second } + listOfNotNull(refY)
-        val fitted = ticks(domain?.start ?: values.minOrNull() ?: 0.0, domain?.endInclusive ?: values.maxOrNull() ?: 1.0)
-        val lo = domain?.start ?: fitted.first(); val hi = domain?.endInclusive ?: maxOf(fitted.last(), lo + 1)
-        val marks = if (domain == null) fitted else fitted.filter { it in lo..<hi } + hi
-        val slot = w / (xMax + 1)
-        fun px(x: Int) = left + if (bars) (x + 0.5f) * slot else if (xMax == 0) w / 2 else x * w / xMax
-        fun py(y: Double) = (top + h - (y - lo) / (hi - lo).coerceAtLeast(1e-9) * h).toFloat()
-        val dots = { on: Dp, off: Dp -> PathEffect.dashPathEffect(floatArrayOf(on.toPx(), off.toPx())) }
-        marks.forEach { v ->
-            drawLine(C.border, Offset(left, py(v)), Offset(left + w, py(v)), 1.dp.toPx(), pathEffect = if (dashed) dots(3.dp, 3.dp) else null)
-            measurer.measure("${v.toInt()}", small).let { drawText(it, topLeft = Offset(left - 6.dp.toPx() - it.size.width, py(v) - it.size.height / 2)) }
-        }
-        val every = maxOf(1, ceil(64.dp.toPx() / (w / maxOf(1, xMax))).toInt())
-        (0..xMax).filter { it == xMax || it % every == 0 && xMax - it >= every }.forEach { x ->
-            measurer.measure(xLabel(x), small, maxLines = 1).let { drawText(it, topLeft = Offset(px(x) - if (x == 0) 0f else if (x == xMax) it.size.width.toFloat() else it.size.width / 2f, size.height - it.size.height)) }
-        }
-        refY?.let { drawLine(C.mutedForeground, Offset(left, py(it)), Offset(left + w, py(it)), 1.dp.toPx(), pathEffect = dots(4.dp, 4.dp)) }
-        refX?.let { drawLine(C.primary, Offset(px(it), top), Offset(px(it), top + h), 1.5.dp.toPx()) }
-        val plotted = points.mapNotNull { (x, y) -> y?.let { Offset(px(x), py(it)) } }
-        if (bars) plotted.forEach { p ->
-            val round = CornerRadius(minOf(3.dp.toPx(), top + h - p.y))
-            drawPath(Path().apply { addRoundRect(RoundRect(p.x - slot * 0.4f, p.y, p.x + slot * 0.4f, top + h, round, round)) }, color.alpha(0.7f))
-        } else {
-            drawPath(smooth(plotted), color, style = Stroke(2.dp.toPx()))
-            plotted.forEach { drawCircle(C.background, 2.dp.toPx(), it); drawCircle(color, 2.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
-        }
-    }
-}
-class DataPoint(val label: String, val value: Double?, val open: (() -> Unit)? = null)
-/** A readable alternative to a chart, mounted only when asked for. */
-@Composable
-fun ChartData(points: List<DataPoint>, label: String, valueLabel: String = label) = Details("${t("analysis.dataTable")}: $label", style = T.xs.primary) {
-    val cell = T.xs.num
-    Row { Txt(t("common.date"), cell.semibold, Modifier.weight(1f).padding(vertical = 8.dp)); Txt(valueLabel, cell.semibold, Modifier.weight(1f).padding(vertical = 8.dp)) }
-    points.forEach { point ->
-        Row(Modifier.fillMaxWidth().ruleTop(), verticalAlignment = Alignment.CenterVertically) {
-            if (point.open != null) TextLink(point.label, modifier = Modifier.weight(1f), style = T.base.primary, onClick = point.open) else Txt(point.label, cell, Modifier.weight(1f).padding(vertical = 8.dp))
-            Txt(point.value?.let(::decimal) ?: "—", cell, Modifier.weight(1f).padding(vertical = 8.dp))
-        }
-    }
-}
+// ---------- Rows ----------
 
 /** A row of a list that opens another screen. */
 @Composable

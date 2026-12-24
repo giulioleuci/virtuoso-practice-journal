@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -329,7 +328,7 @@ private fun TempoRow(bpm: Int, note: NoteVal, count: Int, hinted: Boolean, onCha
 /** One fact about the section in a small pill; `full` is what it says to a screen reader. */
 @Composable
 private fun TempoBadge(icon: Char, text: String, full: String, good: Boolean = false, onClick: (() -> Unit)? = null) = Row(
-    Modifier.then(if (onClick != null) Modifier.minimumInteractiveComponentSize() else Modifier).height(28.dp).clip(R4.full).background(if (good) C.successSubtle else C.background).border(1.dp, if (good) Color.Transparent else C.border, R4.full).then(if (onClick != null) Modifier.press(full, onClick = onClick) else Modifier.clearAndSetSemantics { contentDescription = full }).padding(horizontal = 10.dp),
+    Modifier.then(if (onClick != null) Modifier.minimumInteractiveComponentSize() else Modifier).heightIn(min = 28.dp).clip(R4.full).background(if (good) C.successSubtle else C.background).border(1.dp, if (good) Color.Transparent else C.border, R4.full).then(if (onClick != null) Modifier.press(full, onClick = onClick) else Modifier.clearAndSetSemantics { contentDescription = full }).padding(horizontal = 10.dp),
     Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
 ) { val ink = if (good) C.success else C.foreground; Ic(icon, 14.dp, ink, good); Txt(text, T.xs.medium.copy(color = ink)) }
 @Composable

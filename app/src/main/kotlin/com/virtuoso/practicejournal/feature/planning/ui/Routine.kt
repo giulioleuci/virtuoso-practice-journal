@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -78,6 +77,7 @@ import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
@@ -87,6 +87,7 @@ import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
+import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
@@ -128,8 +129,8 @@ private const val MAX_PER_DAY = 10
 @Composable
 fun RoutineScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id) }; val back = { nav.up(Screen.Plan(PlanTab.routines)) }
-    if (d.missing) return Page { PageHeader(t("routine.editTitle")); EmptyState(t("tasks.noTasks"), action = t("nav.plan"), actionIcon = Icons.ChevronLeft, onAction = back) }
-    val context = LocalContext.current; val lang = i18n.lang
+    if (d.missing) return Page { PageHeader(t("routine.editTitle")); Missing(t("tasks.noTasks"), t("nav.plan"), Screen.Plan(PlanTab.routines)) }
+    val lang = i18n.lang
     var tried by remember { mutableIntStateOf(0) }; val rows = remember { List(4) { FocusRequester() } }; var evening by remember { mutableStateOf(false) }
     val submit: () -> Unit = {
         if (!d.valid) tried += 1 else if (d.save()) back()
@@ -206,7 +207,7 @@ private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
         Cells(WEEK, 7, Modifier.selectableGroup().label(t("routine.dayTabs")), 2.dp) { day ->
             val on = day == at; val ink = if (on) C.primary else C.mutedForeground
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).ruleBottom(if (on) C.primary else C.border, if (on) 2.dp else 1.dp).selectable(on, role = Role.Tab) { at = day }.padding(vertical = 6.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                Txt(weekdayName(day, lang), T.xs.copy(color = ink), lines = 1); Txt(d.total(day).takeIf { it > 0 }?.toString().orEmpty(), T.xs.num.copy(color = ink), Modifier.height(16.dp))
+                Txt(weekdayName(day, lang), T.xs.copy(color = ink), shrink = true); Txt(d.total(day).takeIf { it > 0 }?.toString().orEmpty(), T.xs.num.copy(color = ink), Modifier.height(16.dp))
             }
         }
         d.groups.forEach { g ->

@@ -102,9 +102,9 @@ fun rememberAsk(): (message: String, action: () -> Unit) -> Unit {
 
 // ---------- Panels over the page ----------
 
-/** A window over the page. `solid` fills the screen and closes only with the back button or its own controls; `outside` false keeps a tap beside the panel from closing it. */
+/** A window over the page. `solid` fills the screen and closes only with the back button or its own controls; `outside` false keeps a tap beside the panel from closing it. It goes at once with the page it belongs to. */
 @Composable
-fun Overlay(onClose: () -> Unit, solid: Boolean = false, outside: Boolean = true, content: @Composable BoxScope.() -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+fun Overlay(onClose: () -> Unit, solid: Boolean = false, outside: Boolean = true, content: @Composable BoxScope.() -> Unit) = if (LocalLeaving.current) Unit else Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     LaunchedEffect(window) { window?.let { it.setDimAmount(0f); WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = solid } }
     Box(Modifier.fillMaxSize().background(if (solid) C.background else C.foreground.alpha(0.6f)).then(if (solid) Modifier else Modifier.pointerInput(outside) { detectTapGestures { if (outside) onClose() } })) {

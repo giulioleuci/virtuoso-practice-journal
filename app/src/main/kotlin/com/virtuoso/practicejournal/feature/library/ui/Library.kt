@@ -49,11 +49,11 @@ import com.virtuoso.practicejournal.core.ui.ActiveFilter
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
-import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.Dot
 import com.virtuoso.practicejournal.core.ui.EmptyState
+import com.virtuoso.practicejournal.core.ui.Entry
 import com.virtuoso.practicejournal.core.ui.FilterPanel
 import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.Fonts
@@ -68,6 +68,7 @@ import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
+import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
@@ -77,6 +78,7 @@ import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.SaveRow
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
+import com.virtuoso.practicejournal.core.ui.Shares
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
@@ -132,9 +134,9 @@ fun LibraryScreen() = Page {
         Row { tiles.forEach { (icon, name, screen) -> TextLink(t(name), icon, Modifier.padding(horizontal = 12.dp), T.of(13, 16.25, Fonts.control).medium.muted) { nav.go(screen) } } }
     } else {
         tabs()
-        Cells(tiles, tiles.size, Modifier.ruleBottom().padding(bottom = 12.dp), 4.dp) { (icon, name, screen) ->
-            Column(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(R4.md).press { nav.go(screen) }.padding(4.dp, 8.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { Ic(icon, color = C.mutedForeground); Txt(t(name), T.of(12, 15, Fonts.control).medium.muted.center) }
-        }
+        Shares(Modifier.ruleBottom().padding(bottom = 12.dp), 4.dp, tiles.size) { tiles.forEach { (icon, name, screen) ->
+            Column(Modifier.heightIn(min = 44.dp).clip(R4.md).press { nav.go(screen) }.padding(4.dp, 8.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { Ic(icon, color = C.mutedForeground); Txt(t(name), T.of(12, 15, Fonts.control).medium.muted.center) }
+        } }
         Box(Modifier.height(20.dp))
     }
     FilterPanel(
@@ -186,8 +188,8 @@ fun LibraryScreen() = Page {
 @Composable
 private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit, onAsk: () -> Unit) {
     val nav = LocalNav.current; val item = row.item
-    val words = @Composable { modifier: Modifier ->
-        Column(modifier) {
+    Entry({
+        Column {
             Row(Modifier.press { nav.go(Screen.Item(item.id)) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Heading(item.title, T.of(20, 25, Fonts.serif).semibold, Modifier.weight(1f, false)); if (item.inRepertoire == true) Ic(Icons.Bookmark, color = C.primary, filled = true, label = t("repertoire.title"))
             }
@@ -197,9 +199,9 @@ private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit
                 (listOfNotNull(tempo, if (row.sections > 0) t("library.segments", "count" to row.sections) else null, item.catalog) + item.tags.orEmpty().map { "#$it" } + row.techniques).forEach { Txt(it, T.xs.num.muted) }
             }
         }
-    }
-    val actions = @Composable { modifier: Modifier ->
-        Row(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    }) {
+        if (wide) model.best[item.id]?.takeIf { item.kind.tempo }?.let { Sparkline(it) }
+        Row(if (wide) Modifier else Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             Btn(t("library.plan"), Icons.ListPlus, look = Look.outline, size = Size.sm, label = "${t("library.practiceThis")}: ${item.title}") { nav.study(item) }
             if (!wide) Box(Modifier.weight(1f))
             val star = item.isFavorite == true
@@ -216,8 +218,6 @@ private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit
             }
         }
     }
-    if (wide) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { words(Modifier.weight(1f)); model.best[item.id]?.takeIf { item.kind.tempo }?.let { Sparkline(it) }; actions(Modifier) }
-    else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) { words(Modifier.fillMaxWidth()); actions(Modifier.fillMaxWidth()) }
 }
 @Composable
 private fun Sparkline(best: List<Double>) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -251,8 +251,8 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
     else Paged(found, 5, kind, model.list.search, model.list.composer) { page ->
         Column(Modifier.ruleTop()) {
             page.forEach { c ->
-                val name = @Composable { modifier: Modifier ->
-                    Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Entry({
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Dot(c.color?.let(C.key::getValue) ?: C.muted, size = 12.dp)
                         Column(Modifier.weight(1f)) {
                             Heading(c.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.OneCollection(c.id)) })
@@ -262,14 +262,11 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
                             }
                         }
                     }
-                }
-                val actions = @Composable {
+                }) {
                     Btn(t("collection.manage"), Icons.FolderOpen, look = Look.outline, size = Size.sm) { nav.go(Screen.OneCollection(c.id)) }
                     IconBtn(Icons.Pencil, "${t("common.edit")} ${c.name}") { editing = c }
                     IconBtn(Icons.Trash, "${t("common.delete")} ${c.name}") { model.remove(c) }
                 }
-                if (wide) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { name(Modifier.weight(1f)); actions() }
-                else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { name(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { actions() } }
             }
         }
     }
@@ -281,7 +278,7 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
 @Composable
 fun CollectionScreen(id: Int) = Page {
     val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.collection(id) }
-    val collection = model.collection ?: return@Page EmptyState(t("collection.notFound"), action = t("collection.all"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Collections()) })
+    val collection = model.collection ?: return@Page Missing(t("collection.notFound"), t("collection.all"), Screen.Collections())
     val subjects = model.subjects; val inside = model.inside; val found = model.rest.found; var editing by remember { mutableStateOf(false) }
     BackLink(t("collection.all")) { nav.up(Screen.Collections(collection.kind)) }
     PageHeader(collection.name) { Btn(t("collections.editCollection"), Icons.Pencil, look = Look.outline) { editing = true } }

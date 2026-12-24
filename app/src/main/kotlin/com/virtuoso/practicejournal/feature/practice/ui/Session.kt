@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,7 +37,6 @@ import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.DateField
 import com.virtuoso.practicejournal.core.ui.Details
-import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.FormCard
 import com.virtuoso.practicejournal.core.ui.FormErrors
 import com.virtuoso.practicejournal.core.ui.Heading
@@ -47,8 +45,8 @@ import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.LocalNav
-import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Ruled
@@ -58,6 +56,7 @@ import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
+import com.virtuoso.practicejournal.core.ui.WithAside
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
@@ -80,16 +79,16 @@ import com.virtuoso.practicejournal.feature.practice.state.SessionModel
 @Composable
 fun SessionScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalPractice.current; val model = remember(id) { models.session(id) }
-    val session = model.session ?: return Page { EmptyState(t("sessionPage.notFound"), action = t("nav.history"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.History()) }) }
+    val session = model.session ?: return Page { Missing(t("sessionPage.notFound"), t("nav.history"), Screen.History()) }
     val item = model.item; val snapshot = session.snapshot; val sections = model.sections; val edited = model.edited; var deleting by remember { mutableStateOf(false) }
     Page(bar = if (edited == null) null else ({
         Btn(t("common.cancel"), look = Look.ghost, onClick = model::cancel)
         Btn(t("common.save"), enabled = model.errors.isEmpty(), onClick = model::save)
     })) {
         BackLink(t("nav.history")) { nav.up(Screen.History()) }
-        PageHeader(snapshot?.taskTitle ?: model.task?.title ?: t("session.sessionTitle"), actions = if (edited != null) null else ({
-            Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = model::edit); IconBtn(Icons.Trash, t("session.delete")) { deleting = true }
-        }))
+        PageHeader(snapshot?.taskTitle ?: model.task?.title ?: t("session.sessionTitle")) {
+            if (edited == null) { Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = model::edit); IconBtn(Icons.Trash, t("session.delete")) { deleting = true } }
+        }
         Txt(formatDate(session.date, i18n.lang, DateStyle.long), T.sm.num.muted, Modifier.padding(bottom = 24.dp))
         if (edited != null) FormCard(820.dp) {
             Labeled(t("common.date"), Modifier.widthIn(max = 320.dp).padding(bottom = 24.dp)) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
@@ -97,9 +96,7 @@ fun SessionScreen(id: Int) {
             Labeled(t("session.notes"), Modifier.part()) { Input(edited.notes.orEmpty(), { notes -> model.change { it.copy(notes = notes) } }, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = 2000) }
             FormErrors(model.errors, Modifier.padding(top = 24.dp))
         } else {
-            val width = LocalWindow.current.width
-            val results = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(40.dp)) { Results(model, session) } }
-            val context = @Composable { modifier: Modifier -> Column(modifier) {
+            WithAside({ Results(model, session) }) {
                 Heading(t("sessionPage.context").uppercase(), T.xs.medium.muted.spaced, Modifier.padding(bottom = 8.dp))
                 (snapshot?.itemTitle ?: item?.title)?.let { title ->
                     val by = (snapshot?.itemComposer ?: item?.composer)?.let { " · $it" }.orEmpty()
@@ -108,9 +105,7 @@ fun SessionScreen(id: Int) {
                 if (sections.isNotEmpty()) Txt("${t(if (sections.size > 1) "session.segmentTitle_plural" else "session.segmentTitle")}: ${sections.joinToString { it.second }}", T.sm.muted.italic, Modifier.padding(top = 8.dp))
                 snapshot?.collectionName?.let { Txt("${t("session.collectionLabel")}: $it", T.sm.muted.italic) }; snapshot?.let { Txt(it.subjectName, T.xs.muted, Modifier.padding(top = 12.dp)) }
                 if (model.canCarryOver) NextTask(session, model.next, Modifier.padding(top = 32.dp))
-            } }
-            if (width >= 900.dp) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { results(Modifier.weight(1f)); context(Modifier.width(if (width >= 1151.dp) 340.dp else 260.dp)) }
-            else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) { results(Modifier); context(Modifier) }
+            }
         }
     }
     if (deleting) ConfirmDialog(t("session.delete"), t("dialog.deleteSessionDesc") + model.recordings.size.let { if (it == 0) "" else " ${t("audio.deleteSessionClips", "count" to it)}" }, { deleting = false }) { model.delete().also { if (it) nav.back(Screen.History()) } }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -115,8 +116,7 @@ fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangemen
             val shown = open == q.id
             Column(Modifier.fillMaxWidth().ruleBottom()) {
                 Row(Modifier.fillMaxWidth().unfold(shown) { open = if (shown) null else q.id }.padding(12.dp), Arrangement.spacedBy(8.dp)) {
-                    Ic(if (q.resolved) Icons.CheckCircle else Icons.MessageCircleQuestion, color = if (q.resolved) C.mutedForeground else C.primary, modifier = Modifier.padding(top = 2.dp))
-                    Column(Modifier.weight(1f)) { sectionName(q)?.let { Txt(it, T.xs.serif.medium.muted) }; Txt(q.question, T.of(14, 19.25, Fonts.serif), lines = if (shown) Int.MAX_VALUE else 2) }
+                    Asked(q, sectionName(q), if (shown) Int.MAX_VALUE else 2)
                     Ic(if (shown) Icons.ChevronUp else Icons.ChevronDown)
                 }
                 if (shown) {
@@ -131,6 +131,12 @@ fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangemen
         }
     }
     deleting?.let { id -> ConfirmDialog(t("help.deleteQuestion"), t("help.deleteQuestionDesc"), { deleting = null }) { models.delete(id) } }
+}
+/** A question, whether it is settled and the section it is about. */
+@Composable
+private fun RowScope.Asked(q: HelpRequest, section: String?, lines: Int = Int.MAX_VALUE) {
+    Ic(if (q.resolved) Icons.CheckCircle else Icons.MessageCircleQuestion, color = if (q.resolved) C.mutedForeground else C.primary, modifier = Modifier.padding(top = 2.dp))
+    Column(Modifier.weight(1f)) { section?.let { Txt(it, T.xs.serif.medium.muted) }; Txt(q.question, T.of(14, 19.25, Fonts.serif), lines = lines) }
 }
 /** One of the actions sharing the row under something. */
 @Composable
@@ -180,8 +186,7 @@ fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { questions.forEach { q ->
                                 Column(Modifier.fillMaxWidth().clip(R4.lg).background(C.background.alpha(0.4f)).border(1.dp, C.border.alpha(0.5f), R4.lg)) {
                                     Row(Modifier.padding(12.dp, 12.dp, 12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
-                                        Ic(if (q.resolved) Icons.CheckCircle else Icons.MessageCircleQuestion, color = if (q.resolved) C.mutedForeground else C.primary, modifier = Modifier.padding(top = 2.dp))
-                                        Column(Modifier.weight(1f)) { sectionName(q)?.let { Txt(it, T.xs.medium.muted) }; Txt(q.question, T.sm) }
+                                        Asked(q, sectionName(q))
                                     }
                                     Answer(q, editing == q.id, t("teacherAnswers.answer"), { editing = null })
                                     if (editing != q.id) Row(Modifier.fillMaxWidth().ruleTop(C.border.alpha(0.5f))) {

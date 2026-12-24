@@ -5,10 +5,12 @@ import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -70,6 +74,7 @@ import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.LocalBarHeight
+import com.virtuoso.practicejournal.core.ui.LocalLeaving
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.MenuRow
@@ -139,13 +144,21 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
         Box(Modifier.weight(1f)) {
             NavDisplay(
                 nav.visits, onBack = { nav.back() }, entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                transitionSpec = { EnterTransition.None togetherWith ExitTransition.None }, popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None }, predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-            ) { visit -> NavEntry(visit, (visit as Visit).key) { Show(visit.screen) } }
+                transitionSpec = { turn(1) }, popTransitionSpec = { turn(-1) }, predictivePopTransitionSpec = { turn(-1) },
+            ) { visit -> NavEntry(visit, (visit as Visit).key) {
+                val leaving = visit != nav.visits.last()
+                CompositionLocalProvider(LocalLeaving provides leaving) { Box(if (leaving) Modifier.deaf() else Modifier) { Show(visit.screen) } }
+            } }
             if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOf(progress) + more)
             Toaster()
         }
     }
 } }
+
+/** A page gives way to another: the old one fades, then the new one comes in from the side it lies on (1 ahead, -1 behind). The phone's "Remove animations" leaves only the change. Short, as the page left lies deaf over the next one until all of it has ended. */
+private fun turn(side: Int) = slideInHorizontally(tween(200)) { side * it / 12 } + fadeIn(tween(160, 40)) togetherWith slideOutHorizontally(tween(200)) { -side * it / 12 } + fadeOut(tween(90))
+/** Takes no more taps: a second one on a page already left would save or go back twice. */
+private fun Modifier.deaf() = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }
 
 /** Keeps the phone's reminders and alerts in step with the journal; asks to show them once there is one to show. */
 @Composable
@@ -205,7 +218,7 @@ private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
             ProvideTextStyle(if (on) T.xs.semibold.primary else T.xs.muted) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box { Ic(place.icon, 21.dp); if (place.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(12.dp).background(C.card, R4.full).padding(2.dp).background(C.primary, R4.full).label(t("diary.homework", "count" to place.badge))) }
-                    Txt(place.short, lines = 1)
+                    Txt(place.short, shrink = true)
                 }
             }
         }

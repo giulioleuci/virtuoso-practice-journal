@@ -291,8 +291,14 @@ Use the existing responsive sheet for editors: bottom drawer on phones, dialog o
 ### Tabs
 Underline tabs share the width on phones and wrap between words; when large text or a very narrow window leaves too little room, they continue on a second row, so none is hidden.
 
+### Page transitions
+The old page fades (90ms) as the new one fades in with a short slide, from the right going ahead and from the left going back, 200ms in all. The back gesture drags the same motion. With "Remove animations" pages just change.
+
+### Text and room
+No word is cut for want of room. A control beside words moves below them when they would not fit; short names in fixed columns (days, bottom bar) shrink; a long word that must be divided takes the hyphen of its language.
+
 ### Charts and print
-Charts have a readable date/value table behind a 44px disclosure; tables are drawn only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.
+Dates under a chart are as many as fit without touching, both ends included. Bars stand on zero; ratings run from 1 to 5. Charts have a readable date/value table behind a 44px disclosure; tables are drawn only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.
 
 Where material stands is drawn alike on Today, in the repertoire, at the events and in the analysis: a bar for the share of the target tempo, stars for confidence, hearts for relaxation (`StandingRow`, made of `TempoBar` and `RatingMeters`: never drawn by hand). The bar takes the whole row up to the place of stars and hearts, kept also when they are absent, so all bars are as long. It is info slate blue when the tempo is past the target, whatever the confidence (`Standing.beyond`); up to the target it is success sage only when every part is there and confidence is exactly 5 (`Standing.complete`), otherwise terracotta, also when full. The value is written beside them or in their accessible name.
 

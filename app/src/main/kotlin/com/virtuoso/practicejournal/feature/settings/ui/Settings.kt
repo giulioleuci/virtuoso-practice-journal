@@ -53,6 +53,7 @@ import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Select
+import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
@@ -60,6 +61,7 @@ import com.virtuoso.practicejournal.core.ui.TimeField
 import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
+import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
@@ -76,7 +78,6 @@ import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.RowButton
-import com.virtuoso.practicejournal.feature.planning.ui.SettingRow
 import com.virtuoso.practicejournal.feature.planning.ui.SkipFields
 import com.virtuoso.practicejournal.feature.planning.ui.WeekdayPicker
 import com.virtuoso.practicejournal.feature.practice.ui.AudioNotice
@@ -103,7 +104,7 @@ fun SettingsScreen(section: String?) = Page {
             RowButton(t("rhythms.open"), t("rhythms.openHint"), icon = Icons.ChevronRight) { nav.go(Screen.Rhythms) }
             number("profile.lateRecovery", profile.lateRecoveryDays, 0..14) { copy(lateRecoveryDays = it) }; number("profile.carryover", profile.carryoverDays ?: 2, 0..14) { copy(carryoverDays = it) }
             EditSection(t("skip.title"), (profile.skipLevels ?: DEFAULT_SKIP_LEVELS).joinToString(" · ")) { SkipFields(profile, inherit = false) { skip -> save { it.copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) } } }
-            val pick = @Composable { key: String, value: Int, options: List<Pair<Int, String>>, change: Profile.(Int) -> Profile -> SettingRow(t(key)) { Select(value, options, { v -> save { it.change(v) } }, t(key), Modifier.width(144.dp)) } }
+            val pick = @Composable { key: String, value: Int, options: List<Pair<Int, String>>, change: Profile.(Int) -> Profile -> SettingRow(t(key)) { Select(value, options, { v -> save { it.change(v) } }, t(key), Modifier.width(144.dp.grown)) } }
             pick("profile.weekStartsOn", profile.weekStart, (0..6).map { it to t("weekday.$it") }) { copy(weekStartsOn = it) }; pick("profile.countIn", profile.metronomeCountIn ?: 1, (0..2).map { it to if (it == 0) t("profile.countInOff") else t("profile.countInBars", "count" to it) }) { copy(metronomeCountIn = it) }
             switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }; switch("profile.groupByPhase", profile.groupByPhase) { copy(groupByPhase = it) }; switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }
             switch("practice.subdivisionPulse", profile.metronomeSubdivisionPulse == true) { copy(metronomeSubdivisionPulse = it) }; switch("practice.subdivisionClicks", profile.metronomeSubdivisionClicks == true) { copy(metronomeSubdivisionClicks = it) }
@@ -137,7 +138,7 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
         var name by remember { mutableStateOf(profile.name) }; val keep = { if (models.rename(name)) naming = false }
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
-    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(216.dp)) }
+    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(216.dp.grown)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }

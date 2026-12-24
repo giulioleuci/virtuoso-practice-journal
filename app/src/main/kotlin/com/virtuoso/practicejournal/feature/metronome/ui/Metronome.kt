@@ -247,6 +247,10 @@ fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: 
 
 // ---------- The free metronome ----------
 
+/** Names a preset and keeps it. */
+@Composable
+fun SavePreset(name: String, onName: (String) -> Unit, onSave: () -> Unit) =
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Input(name, onName, t("presets.name"), Modifier.weight(1f), t("presets.name"), max = 60, onSubmit = onSave); Btn(t("presets.save"), enabled = name.isNotBlank(), onClick = onSave) }
 /** Saved metronome setups: load, rename, duplicate, delete with undo, and share as a file. */
 @Composable
 private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> Unit, onClose: () -> Unit) {
@@ -255,7 +259,7 @@ private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> 
     var name by remember { mutableStateOf(suggested) }; var renaming by remember { mutableStateOf<MetronomePreset?>(null) }
     val add = { models.add(current, name) }; val pick = rememberPicker(t("presets.importInvalid"), models::import)
     Sheet(t("metronome.presets"), onClose, footer = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Input(name, { name = it }, t("presets.name"), Modifier.weight(1f), max = 60, onSubmit = add); Btn(t("presets.save"), onClick = add) }
+        SavePreset(name, { name = it }, add)
         Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
             Btn(t("presets.import"), null, Modifier.weight(1f), Look.outline, onClick = pick)
             Btn(t("presets.export"), null, Modifier.weight(1f), Look.outline, enabled = presets.isNotEmpty()) { models.export(context::share) }
@@ -302,7 +306,7 @@ fun MetronomeScreen() = Page(narrow = true) {
     val metronome = rememberMetronome(); val sound = ClickSettings(bpm, beats, muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, LocalMetronome.current.countIn); SideEffect { metronome.settings = sound }
     val reference = rememberReferenceTone(); val roomy = wide; val height = LocalWindow.current.height; val digits = if (roomy) 128f else minOf(96f, height.value * 0.11f); val tapTempo = rememberTap { bpm = it }
     KeepAwake(metronome.on || reference.playing)
-    PageHeader(t("practice.metronome"), true) {
+    PageHeader(t("practice.metronome")) {
         IconBtn(Icons.Bookmark, t("metronome.presets"), look = Look.outline) { presets = true }
         IconBtn(if (muted) Icons.VolumeX else Icons.Volume, t(if (muted) "practice.unmute" else "practice.mute"), look = Look.outline) { muted = !muted }
     }
@@ -314,7 +318,7 @@ fun MetronomeScreen() = Page(narrow = true) {
         }
         val count = metronome.count
         Txt("${if (count > 0) count else bpm}", T.of(digits, digits).num.center.copy(color = if (count > 0) C.mutedForeground else C.foreground), Modifier.fillMaxWidth().then(if (count > 0) Modifier.clearAndSetSemantics { } else Modifier))
-        TempoSteps(bpm, { bpm = it }) { Btn({ tapTempo() }, it, Look.outline, Size.icon) { Txt(t("metronome.tap"), LocalTextStyle.current, lines = 1) } }
+        TempoSteps(bpm, { bpm = it }) { Btn({ tapTempo() }, it, Look.outline, Size.icon) { Txt(t("metronome.tap"), LocalTextStyle.current, shrink = true) } }
         Slider(minOf(bpm, SLIDER_BPM_MAX), { bpm = it }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
         ClickOptions(now, { config = it }, null, {}, flash, { flash = it }, clicks) { clicks = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -334,7 +338,7 @@ fun RhythmsScreen() = Page(narrow = true) {
     var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }; var search by rememberSaveable { mutableStateOf("") }; val context = LocalContext.current
     val big = T.of(30, 48); val put = { next: String -> text = TextFieldValue(next, TextRange(next.length)) }
     val feedback = LocalFeedback.current; val copied = t("rhythms.copied")
-    PageHeader(t("rhythms.title"), true)
+    PageHeader(t("rhythms.title"))
     Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         BasicTextField(text, { text = it }, Modifier.fillMaxWidth().label(t("rhythms.text")), textStyle = big.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), decorationBox = { inner ->
             Box(Modifier.field(active = false).heightIn(min = 162.dp).padding(12.dp, 8.dp)) { if (text.text.isEmpty()) Txt(t("rhythms.placeholder"), big.muted, Modifier.clearAndSetSemantics { }); inner() }

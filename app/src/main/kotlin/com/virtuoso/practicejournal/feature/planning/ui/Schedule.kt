@@ -123,11 +123,6 @@ fun RowButton(label: String, summary: String? = null, hint: String? = null, modi
         }
         Box(Modifier.size(44.dp).clip(R4.md).background(C.background).border(1.dp, if (danger) C.destructive.alpha(0.4f) else C.input, R4.md), Alignment.Center) { Ic(icon, color = if (danger) C.destructive else C.foreground) }
     }
-/** A row that holds its own control on the right instead of opening anything. */
-@Composable
-fun SettingRow(label: String, hint: String? = null, control: @Composable () -> Unit) = Row(Modifier.fillMaxWidth().ruleTop().heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) { Txt(label, T.sm.medium); hint?.let { Txt(it, T.xs.muted) } }; control()
-}
 /** A row and the sheet it opens. The sheet holds the controls for that one job and edits the page's draft live, so "done" only closes it. */
 @Composable
 fun EditSection(label: String, summary: String, hint: String? = null, modifier: Modifier = Modifier, title: String = label, description: String? = null, dot: Color? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -175,7 +170,7 @@ fun WeekdayPicker(days: Collection<Int>, label: String, onToggle: (Int, Boolean)
     Cells(if (lang.weekStartsOn == 1) WEEK else (0..6).toList(), 7, Modifier.label(label), 4.dp) { day ->
         val on = day in days
         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(R4.md).background(if (on) C.primary else C.background).border(1.dp, if (on) C.primary else C.input, R4.md).toggleable(on, role = Role.Checkbox) { onToggle(day, it) }.label(weekdayName(day, lang, true)), Alignment.Center) {
-            Txt(weekdayName(day, lang), T.xs.medium.center.copy(color = if (on) C.onPrimary else C.mutedForeground), lines = 1)
+            Txt(weekdayName(day, lang), T.xs.medium.center.copy(color = if (on) C.onPrimary else C.mutedForeground), shrink = true)
         }
     }
 }

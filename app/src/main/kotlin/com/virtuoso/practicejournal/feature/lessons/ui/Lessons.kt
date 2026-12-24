@@ -57,6 +57,7 @@ import com.virtuoso.practicejournal.core.domain.pickQuote
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.ui.BackLink
+import com.virtuoso.practicejournal.core.ui.Beside
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -95,6 +96,7 @@ import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
+import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
@@ -188,12 +190,7 @@ internal fun inDays(days: Int, lang: Lang): String = RelativeDateTimeFormatter.g
 @Composable
 private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Unit, onQuestions: () -> Unit) = Column(Modifier.fillMaxWidth().label("${t("lessons.nextLesson")}: ${lesson.rec.teacher}").paperRaised().padding(if (wide) 24.dp else 16.dp)) {
     val nav = LocalNav.current; val models = LocalLessons.current; val rec = lesson.rec; val lang = i18n.lang; val days = daysBetween(today(), lesson.date)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
-            Txt(inDays(days, lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp))
-        }
-        Btn(t("lessons.log"), Icons.NotebookPen, onClick = onLog)
-    }
+    Beside(align = Alignment.Top, words = { Column { Txt(inDays(days, lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp)) } }) { Btn(t("lessons.log"), Icons.NotebookPen, onClick = onLog) }
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp)) { Ic(Icons.CalendarClock, 16.dp, muted, modifier = Modifier.padding(top = 2.dp)); Txt("${subject?.name ?: t("diary.otherSubject")} · ${when_(lesson, formatDate(lesson.date, lang, DateStyle.weekdayShort))}", T.sm.muted) }
     // Homework given in a lesson, on one line: it goes to that day's lesson, created on first use.
     var typed by remember { mutableStateOf("") }; val add = { val text = typed.trim(); if (text.isNotEmpty() && models.addHomework(lesson, text)) typed = "" }
@@ -205,9 +202,10 @@ private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Un
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading(t("homework.addShort"), part)
             if (homework.isEmpty()) Txt(t("lessons.noOpenHomework"), T.xs.muted) else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { homework.forEach { (a, linked) -> key(a.id) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.padding(top = 8.dp).size(12.dp).border(1.dp, C.border, R4.sm)); Txt(a.text, T.sm, Modifier.weight(1f).padding(vertical = 4.dp))
-                if (linked > 0) Txt(t("homework.tasksLinked", "count" to linked), T.xs.primary, Modifier.padding(vertical = 4.dp)) else TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(taskFrom(a, rec.subjectId)) }
-                IgnoreButton(a)
+                Box(Modifier.padding(top = 8.dp).size(12.dp).border(1.dp, C.border, R4.sm)); Beside(Modifier.weight(1f), 144.dp, Alignment.Top, { Txt(a.text, T.sm, Modifier.padding(vertical = 4.dp)) }) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (linked > 0) Txt(t("homework.tasksLinked", "count" to linked), T.xs.primary, Modifier.padding(vertical = 4.dp)) else TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(taskFrom(a, rec.subjectId)) }
+                    IgnoreButton(a)
+                } }
             } } } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -316,7 +314,7 @@ fun LiveLessonScreen(at: LessonAddress) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Txt(t("common.date"), T.sm.muted)
-                    DateField(model.date, { day -> model.moveTo(day)?.let { nav.go(it.screen, replace = true) } }, t("common.date"), Modifier.width(170.dp), invalid = model.dateError != null)
+                    DateField(model.date, { day -> model.moveTo(day)?.let { nav.go(it.screen, replace = true) } }, t("common.date"), Modifier.width(170.dp.grown), invalid = model.dateError != null)
                 }
                 LessonLinks(subjectId)
                 Btn(t("lessonLive.toDiary"), Icons.CalendarDays, look = Look.ghost) { nav.go(Screen.Today()) }

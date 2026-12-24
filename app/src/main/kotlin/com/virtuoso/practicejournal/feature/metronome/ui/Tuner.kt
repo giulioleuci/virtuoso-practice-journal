@@ -60,7 +60,6 @@ import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
-import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Overlay
 import com.virtuoso.practicejournal.core.ui.RadioRow
@@ -157,9 +156,7 @@ private fun pitchName(hz: Int) = "${t("pitch.A")}4 = $hz Hz"
 private fun PitchSheet(hz: Int, onChange: (Int) -> Unit, onClose: () -> Unit) {
     val models = LocalMetronome.current; val title = t("tuner.pitch"); var name by remember { mutableStateOf("") }
     val move = { to: Int -> onChange(to.coerceIn(PITCH_RANGE)) }; val save = { if (models.addPitch(name, hz)) name = "" }
-    Sheet(title, onClose, footer = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Input(name, { name = it }, t("presets.name"), Modifier.weight(1f), t("presets.name"), max = 60, onSubmit = save); Btn(t("presets.save"), enabled = name.isNotBlank(), onClick = save) }
-    }) {
+    Sheet(title, onClose, footer = { SavePreset(name, { name = it }, save) }) {
         Txt(pitchName(hz), T.xl2.num.center, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Icons.Minus, t("tuner.lower"), look = Look.outline) { move(hz - 1) }

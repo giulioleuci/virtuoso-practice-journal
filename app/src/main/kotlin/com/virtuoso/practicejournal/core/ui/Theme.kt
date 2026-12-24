@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -34,8 +36,10 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
@@ -108,6 +112,8 @@ val TextStyle.num get() = copy(fontFamily = Fonts.numeric, fontFeatureSettings =
 /** Small group labels, set in capitals by the caller. */
 val TextStyle.spaced get() = copy(letterSpacing = 0.05.em)
 fun TextStyle.size(size: TextUnit) = copy(fontSize = size)
+/** The room for some text: larger when the phone's text is. */
+val Dp.grown @Composable get() = this * LocalDensity.current.fontScale
 
 object R4 { val sm = RoundedCornerShape(4.dp); val md = RoundedCornerShape(6.dp); val lg = RoundedCornerShape(10.dp); val full = CircleShape; val field = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) }
 
@@ -120,6 +126,9 @@ val LocalWindow = staticCompositionLocalOf { DpSize(412.dp, 915.dp) }
 val wide: Boolean @Composable get() = LocalWindow.current.width >= 700.dp
 /** A phone on its side. */
 val shortLandscape: Boolean @Composable get() = LocalWindow.current.let { it.width > it.height && it.height <= 500.dp }
+
+/** The language the texts are in, for dividing their words: not always the phone's. */
+val LocalLocales = staticCompositionLocalOf<LocaleList> { error("No theme") }
 
 /** Pressed controls dim, everywhere. */
 private object Dim : IndicationNodeFactory {
@@ -136,6 +145,7 @@ private object Dim : IndicationNodeFactory {
 
 @Composable
 fun Theme(content: @Composable () -> Unit) = CompositionLocalProvider(
+    LocalLocales provides i18n.lang.locale.let { remember(it) { LocaleList(it) } },
     LocalWindow provides LocalWindowInfo.current.containerDpSize, LocalIndication provides Dim, LocalTextStyle provides T.base.foreground,
     LocalTextSelectionColors provides TextSelectionColors(C.primary, C.primary.alpha(0.3f)), content = content,
 )

@@ -18,11 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +45,7 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Notice
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.TextLink
@@ -66,7 +65,6 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.feature.planning.ui.SettingRow
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
 import com.virtuoso.practicejournal.feature.progress.domain.Summary
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPreset
@@ -111,12 +109,12 @@ fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
     val part = @Composable { title: String, content: @Composable ColumnScope.() -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) { Heading(title, T.xl.serif, Modifier.padding(bottom = 8.dp)); content() } }
     part(t("print.pieces")) {
         if (s.pieces.isEmpty()) return@part Txt(t("print.noPieces"), T.sm.muted)
-        val line = @Composable { modifier: Modifier, a: @Composable () -> Unit, b: @Composable ColumnScope.() -> Unit, c: @Composable () -> Unit -> Row(modifier.fillMaxWidth()) { Box(Modifier.weight(0.48f).padding(end = 8.dp)) { a() }; Column(Modifier.weight(0.24f), horizontalAlignment = Alignment.End) { b() }; Box(Modifier.weight(0.28f).padding(start = 12.dp), Alignment.TopEnd) { c() } } }
-        val head = T.xs.semibold.muted; line(Modifier.ruleBottom().padding(vertical = 8.dp), { Txt(t("progress.item"), head) }, { Txt(t("progress.bpm"), head) }, { Txt(t("print.sessions"), head) })
-        val report = @Composable { modifier: Modifier, r: ReportRow, style: TextStyle, name: @Composable () -> Unit -> line(modifier, name, { Txt(r.top?.label ?: "—", style.num.muted); r.delta?.let { Txt(change(it, i18n), T.of(11, 16.5, color = C.foreground.alpha(0.7f)).copy(textAlign = TextAlign.End)) } }) { Txt(t("history.sessions", "count" to r.count), style.num.muted.copy(textAlign = TextAlign.End)) } }
+        val line = @Composable { modifier: Modifier, name: @Composable ColumnScope.() -> Unit, bpm: @Composable () -> Unit, count: @Composable () -> Unit -> Row(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { Column(Modifier.weight(0.47f), content = name); Box(Modifier.weight(0.28f), Alignment.TopEnd) { bpm() }; Box(Modifier.weight(0.25f), Alignment.TopEnd) { count() } } }
+        val head = T.xs.semibold.muted; val end = head.copy(textAlign = TextAlign.End); line(Modifier.ruleBottom().padding(vertical = 8.dp), { Txt(t("progress.item"), head) }, { Txt(t("progress.bpm"), end) }, { Txt(t("print.sessions"), end) })
+        val report = @Composable { modifier: Modifier, r: ReportRow, style: TextStyle, name: @Composable ColumnScope.() -> Unit -> line(modifier, { name(); r.delta?.let { Txt(change(it, i18n), T.of(11, 16.5).muted) } }, { Txt(r.top?.label ?: "—", style.num.muted) }) { Txt("${r.count}", style.num.muted, Modifier.label(t("history.sessions", "count" to r.count))) } }
         s.pieces.forEach { p ->
-            report(Modifier.ruleBottom(C.border.alpha(0.6f)).padding(vertical = 6.dp), p.piece, T.sm) { Column { Txt(p.piece.title, T.sm); p.composer?.let { Txt(it, T.sm.muted.italic) } } }
-            p.fragments.forEach { f -> report(Modifier.ruleBottom(C.border.alpha(0.4f)).padding(start = 16.dp, top = 4.dp, bottom = 4.dp), f, T.xs) { Txt("↳ ${f.title}", T.xs.muted) } }
+            report(Modifier.ruleBottom(C.border.alpha(0.6f)).padding(vertical = 6.dp), p.piece, T.sm) { Txt(p.piece.title, T.sm); p.composer?.let { Txt(it, T.sm.muted.italic) } }
+            p.fragments.forEach { f -> report(Modifier.ruleBottom(C.border.alpha(0.4f)).padding(vertical = 4.dp), f, T.xs) { Txt("↳ ${f.title}", T.xs.muted) } }
         }
     }
     if (s.homework != null) part(t("print.assignments")) { if (s.homework.isEmpty()) Txt(t("print.noAssignments"), T.sm.muted) else Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(4.dp)) { s.homework.forEach { Txt("• $it", T.sm) } } }

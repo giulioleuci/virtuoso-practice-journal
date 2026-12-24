@@ -11,6 +11,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -54,6 +56,20 @@ class FlowsTest : UiTest() {
         val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(4, session.marks.single().confidence); assertEquals(task.id, session.taskId)
         tap("Open session"); tap("Delete session"); tap("Delete")
         assertEquals(before, journal.sessions.count()); assertFalse(journal.tasks[task.id]!!.done)
+    }
+
+    @Test fun `a page being left takes no more taps and does not say that its record is gone`() {
+        start(Screen.History()); val id = journal.sessions.ids().max(); ui.runOnIdle { nav.go(Screen.Library); nav.go(Screen.OneSession(id)) }; ui.waitForIdle()
+        tap("Delete session"); ui.mainClock.autoAdvance = false; tap("Delete"); ui.mainClock.advanceTimeBy(48)
+        assertNull(journal.sessions[id]); assertFalse(shows("Session not found."))
+        ui.mainClock.autoAdvance = true; ui.runOnIdle { nav.go(Screen.NewTask()) }; ui.waitForIdle(); val before = nav.visits.dropLast(1)
+        ui.mainClock.autoAdvance = false; repeat(2) { ui.onNodeWithText("Cancel").performClick(); ui.mainClock.advanceTimeBy(32) }; ui.mainClock.autoAdvance = true; ui.waitForIdle()
+        assertEquals(before, nav.visits.toList())
+    }
+
+    @Test fun `a sheet goes at once with the page it belongs to`() {
+        start(); tap("Log: ${theme().title}"); tap("4 — Secure"); tap("Save session"); assertTrue(shows("Session saved"))
+        ui.mainClock.autoAdvance = false; tap("Open session"); ui.mainClock.advanceTimeBy(48); assertFalse(shows("Session saved")); assertTrue(nav.screen is Screen.OneSession)
     }
 
     @Test fun `what was typed in the log is still there after leaving it`() {
