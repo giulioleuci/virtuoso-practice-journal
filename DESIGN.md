@@ -299,6 +299,8 @@ Weekly print reports use fixed columns, wrap long titles and preserve material i
 ### Metronome (practice mode)
 Beats are written into the sound itself; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 5rem. On phones the step buttons keep a fixed 44px hit area, so the screen fits and nothing reflows at large OS text sizes or during the count-in.
 
+The standalone page and practice mode set the click up in the same sheet, "Click options", behind one button. The page has room to write the current setup on it; practice mode shows the icon alone.
+
 ### Empty states
 Open band between two rules, optional serif quote, muted icon, serif title, 60ch hint, primary CTA plus ghost secondary.
 

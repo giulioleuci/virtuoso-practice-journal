@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.active
@@ -64,7 +65,7 @@ class DayModel(
     val sessionCount by live { sessions.count() }
     val streak by live { streakOf(sessions.practiceDays(), today) }
     /** Today's lessons with their hour and the name of the subject. */
-    val lessonsToday by live { lessonsOn(lessons.teachers(), today).map { (teacher, slot) -> Triple(teacher, slot.startTime, bySubject[teacher.subjectId]?.takeIf { it.active }?.name) } }
+    val lessonsToday by live { lessonsOn(if (profiles.shows(Feature.lessons)) lessons.teachers() else emptyList(), today).map { (teacher, slot) -> Triple(teacher, slot.startTime, bySubject[teacher.subjectId]?.takeIf { it.active }?.name) } }
 
     private val bySubject by live { subjects.all().associateBy { it.id } }
     val all by live { tasks.on(date) }
@@ -84,7 +85,7 @@ class DayModel(
     fun skipOf(task: Task) = skips[task.id]?.takeIf { !task.done }
     private val hints by live { tasks.methodHints(date) }
     fun hintsFor(task: Task) = hints[task.id]?.ifEmpty { null }
-    private val answered by live { questions.answered() }
+    private val answered by live { if (profiles.shows(Feature.lessons)) questions.answered() else emptySet() }
     /** Whether the teacher answered something about its material. */
     fun hasAnswers(task: Task) = task.itemId in answered
     /** Sessions logged without a task have no row of their own: listed so that a free session never vanishes from its day. */

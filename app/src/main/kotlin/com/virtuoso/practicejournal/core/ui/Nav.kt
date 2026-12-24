@@ -56,7 +56,7 @@ sealed interface Screen {
 private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id); is Screen.Collections -> Screen.Collections(); is Screen.Repertoire -> Screen.Repertoire(); is Screen.Plan -> Screen.Plan(); is Screen.History -> Screen.History(); else -> this }
 
 /** The feature a screen belongs to, for those that can be switched off. */
-private val Screen.feature get() = when (this) { is Screen.Event, is Screen.Readiness -> Feature.performances; else -> null }
+private val Screen.feature get() = when (this) { is Screen.Event, is Screen.Readiness -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework -> Feature.lessons; else -> null }
 class Nav(val visits: MutableList<NavKey>) {
     val screen get() = (visits.last() as Visit).screen
     /** The bar at the bottom steps aside while a page is read downwards. */

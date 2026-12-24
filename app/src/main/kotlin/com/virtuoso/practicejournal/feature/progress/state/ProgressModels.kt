@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.active
@@ -48,7 +49,7 @@ class ProgressModels(
     fun history(view: MutableState<HistoryView>) = HistoryModel(view, sessions, tasks, library, subjects, t)
     fun newReport() = ReportView(from = shiftDay(calendar.today, -6), to = calendar.today)
     /** Of one subject, or of all. */
-    fun report(subjectId: Int?, view: MutableState<ReportView>) = ReportModel(subjectId, view, progress, subjects, lessons, calendar, t)
+    fun report(subjectId: Int?, view: MutableState<ReportView>) = ReportModel(subjectId, view, progress, subjects, lessons, profiles, calendar, t)
 }
 
 /** From a day to another, empty for no limit. */
@@ -163,12 +164,12 @@ data class ReportView(val preset: SummaryPreset = SummaryPreset.week, val from: 
 
 /** The report of a period, to read or print. */
 @Stable
-class ReportModel(private val subjectId: Int?, view: MutableState<ReportView>, private val progress: ProgressRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val calendar: Calendar, private val t: Texts) {
+class ReportModel(private val subjectId: Int?, view: MutableState<ReportView>, private val progress: ProgressRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val t: Texts) {
     var view by view
     /** The subject is gone. */
     val isMissing by live { subjectId != null && subjects[subjectId]?.takeIf { it.deletedAt == null } == null }
     val summary by live {
-        val held = if (this.view.sinceLesson) lessons.all().filter { subjectId == null || it.subjectId == subjectId } else emptyList()
+        val held = if (this.view.sinceLesson && profiles.shows(Feature.lessons)) lessons.all().filter { subjectId == null || it.subjectId == subjectId } else emptyList()
         this.view.run { progress.summary(summaryPeriod(preset, from to to, calendar.today, held), subjectId, t.current) }
     }
 }

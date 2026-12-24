@@ -86,6 +86,8 @@
   "onb.lang": "Wähle deine Sprache",
   "onb.name": "Wie sollen wir dich nennen?",
   "onb.name.ph": "Dein Name",
+  "onb.features": "Was brauchst du?",
+  "onb.features.sub": "Schalte aus, was du nicht nutzen wirst. Das kannst du später in den Einstellungen ändern.",
   "onb.subjects": "Was übst du?",
   "onb.subjects.sub": "Wähle die Fächer, die du übst. Weitere kannst du später hinzufügen.",
   "onb.subjects.of.instrument": "Instrumente",
@@ -1449,5 +1451,6 @@
   "update.download": "Herunterladen",
   "features.title": "Teile der App",
   "features.hint": "Schalte aus, was du nicht nutzt: Es verschwindet aus den Ansichten, die Daten bleiben erhalten.",
-  "features.performances": "Auftritte: Konzerte, Prüfungen und Vorspiele"
+  "features.performances": "Auftritte: Konzerte, Prüfungen und Vorspiele",
+  "features.lessons": "Stunden: Stundenplan, Aufgaben und Fragen an den Lehrer"
 }

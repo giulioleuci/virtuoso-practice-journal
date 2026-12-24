@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.Subject
@@ -49,11 +50,14 @@ class SettingsModels(
     fun onboarding() = OnboardingModel(subjects, feedback, t)
 }
 
-/** First launch: language, name, what is studied. */
+/** First launch: language, name, parts of the app, what is studied. */
 @Stable
 class OnboardingModel(private val subjects: SubjectRepository, feedback: Feedback, private val t: Texts) {
     val language get() = t.lang
     fun speak(lang: Lang) { t.picked = lang }
+    /** The parts of the app to do without: none until switched off. */
+    var hidden by mutableStateOf(emptyList<Feature>()); private set
+    fun show(feature: Feature, on: Boolean) { hidden = if (on) hidden - feature else hidden + feature }
     /** Name and kind of the first subjects. */
     var chosen by mutableStateOf(emptyList<Pair<String, SubjectType>>()); private set
     fun has(name: String) = chosen.any { it.first == name }
@@ -66,6 +70,6 @@ class OnboardingModel(private val subjects: SubjectRepository, feedback: Feedbac
     }
     private val once = SaveOnce(feedback)
     fun finish(name: String) = once {
-        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
+        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
     }
 }

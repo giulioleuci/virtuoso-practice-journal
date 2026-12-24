@@ -3,6 +3,7 @@ package com.virtuoso.practicejournal.feature.progress.data
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.formatDate
@@ -42,7 +43,7 @@ class ProgressRepository(
         val (from, to) = period; val logged = sessions.between(from, to).ofSubject { it.subjectId }; val before = period.previous.let { sessions.between(it.first, it.second) }.ofSubject { it.subjectId }
         return Summary(
             i18n("print.title"), "${formatDate(from, lang, DateStyle.medium)} – ${formatDate(to, lang, DateStyle.medium)}", listOfNotNull(profiles.profile?.name.orNull(), subjects[subjectId]?.name).joinToString(" · ").orNull(), logged.size, "${logged.distinctBy { it.date }.size} / ${period.days}",
-            pieceReport(logged, before, library.active(), library.sections(), i18n("history.untitled")), assignmentsBetween(lessons.assignments(), lessons.all().ofSubject { it.subjectId }, period.lessonFrom, to).map { it.text },
+            pieceReport(logged, before, library.active(), library.sections(), i18n("history.untitled")), if (profiles.shows(Feature.lessons)) assignmentsBetween(lessons.assignments(), lessons.all().ofSubject { it.subjectId }, period.lessonFrom, to).map { it.text } else null,
             logged.filter { !it.notes.isNullOrBlank() }.take(NOTES).map { formatDate(it.date, lang, DateStyle.dayMonth) to it.notes!! }, i18n("print.generated", "date" to formatDate(clock.today(), lang, DateStyle.medium)),
         )
     }

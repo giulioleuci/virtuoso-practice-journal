@@ -86,7 +86,7 @@ fun Summary.html(i18n: I18n): String {
     return "<!doctype html><html><head><meta charset=\"utf-8\"><style>$STYLE</style></head><body><h1>${e(title)}</h1><p class=\"muted\">$period</p>${who?.let { "<p class=\"muted\">${e(it)}</p>" }.orEmpty()}" +
         "<p>${e(i18n("print.sessions"))}: <b>$sessions</b> · ${e(i18n("print.practiceDays"))}: <b>$practiced</b></p><h2>${e(i18n("print.pieces"))}</h2>" +
         (if (pieces.isEmpty()) "<p class=\"muted\">${e(i18n("print.noPieces"))}</p>" else "<table><tr><th>${e(i18n("progress.item"))}</th><th class=\"num\">${e(i18n("progress.bpm"))}</th><th class=\"num\">${e(i18n("print.sessions"))}</th></tr>$table</table>") +
-        "<h2>${e(i18n("print.assignments"))}</h2>${list(homework.map(::e), i18n("print.noAssignments"))}" + (if (notes.isEmpty()) "" else "<h2>${e(i18n("print.notes"))}</h2>${list(notes.map { (day, text) -> "<span class=\"muted\">$day —</span> ${e(text)}" }, "")}") +
+        homework?.let { "<h2>${e(i18n("print.assignments"))}</h2>${list(it.map(::e), i18n("print.noAssignments"))}" }.orEmpty() + (if (notes.isEmpty()) "" else "<h2>${e(i18n("print.notes"))}</h2>${list(notes.map { (day, text) -> "<span class=\"muted\">$day —</span> ${e(text)}" }, "")}") +
         "<p class=\"small muted\">${e(made)}</p></body></html>"
 }
 /** Hands a page to the system's print dialog, "Save as PDF" included. */
@@ -104,7 +104,7 @@ fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { context.print(s.title, s.html(i18n), feedback) } }
     Tabs(view.preset, SummaryPreset.entries.map { it to t("print.range.$it") }, { model.view = view.copy(preset = it) }, Modifier.label(t("print.period")))
     if (view.preset == SummaryPreset.custom) Box(Modifier.padding(bottom = 12.dp)) { FilterDates(view.from, view.to) { a, b -> model.view = view.copy(from = a.ifEmpty { view.from }, to = b.ifEmpty { view.to }) } }
-    Box(Modifier.padding(bottom = 20.dp).ruleBottom()) { SettingRow(t("print.sinceLesson")) { Toggle(view.sinceLesson, { model.view = view.copy(sinceLesson = it) }, t("print.sinceLesson")) } }
+    if (s.homework != null) Box(Modifier.padding(bottom = 20.dp).ruleBottom()) { SettingRow(t("print.sinceLesson")) { Toggle(view.sinceLesson, { model.view = view.copy(sinceLesson = it) }, t("print.sinceLesson")) } }
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).ruleBottom().padding(bottom = 12.dp)) { Heading(s.title, T.of(30, 37.5).serif); Txt(s.period, T.sm.num.muted, Modifier.padding(top = 6.dp)); s.who?.let { Txt(it, T.sm.muted) } }
     Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).ruleTop().ruleBottom().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
         val figure = @Composable { name: String, value: String, modifier: Modifier -> Column(modifier.padding(vertical = 12.dp)) { Txt(name, T.xs.medium.muted); Txt(value, T.xl2.num) } }
@@ -121,7 +121,7 @@ fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
             p.fragments.forEach { f -> report(Modifier.ruleBottom(C.border.alpha(0.4f)).padding(start = 16.dp, top = 4.dp, bottom = 4.dp), f, T.xs) { Txt("↳ ${f.title}", T.xs.muted) } }
         }
     }
-    part(t("print.assignments")) { if (s.homework.isEmpty()) Txt(t("print.noAssignments"), T.sm.muted) else Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(4.dp)) { s.homework.forEach { Txt("• $it", T.sm) } } }
+    if (s.homework != null) part(t("print.assignments")) { if (s.homework.isEmpty()) Txt(t("print.noAssignments"), T.sm.muted) else Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(4.dp)) { s.homework.forEach { Txt("• $it", T.sm) } } }
     if (s.notes.isNotEmpty()) part(t("print.notes")) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { s.notes.forEach { (day, text) -> Row { Txt("$day — ", T.sm.num.muted); Txt(text, T.sm) } } } }
     Txt(s.made, T.xs.muted, Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp))
 }

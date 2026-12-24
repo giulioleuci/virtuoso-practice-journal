@@ -70,5 +70,5 @@ fun pieceReport(sessions: List<Session>, previous: List<Session>, items: List<Li
     }.sortedByDescending { it.piece.count }
 }
 
-/** What the teacher gets to read about a period: shown on the page and printed (or saved as PDF) by the system's print service. */
-class Summary(val title: String, val period: String, val who: String?, val sessions: Int, val practiced: String, val pieces: List<PieceRow>, val homework: List<String>, val notes: List<Pair<String, String>>, val made: String)
+/** What the teacher gets to read about a period; `homework` is null for whoever takes no lessons. Shown on the page and printed (or saved as PDF) by the system's print service. */
+class Summary(val title: String, val period: String, val who: String?, val sessions: Int, val practiced: String, val pieces: List<PieceRow>, val homework: List<String>?, val notes: List<Pair<String, String>>, val made: String)

@@ -121,11 +121,11 @@ fun Virtuoso(graph: AppGraph, nav: @Composable () -> Nav = { rememberNav() }) = 
 
 @Composable
 private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(LocalNav provides nav) { CompositionLocalProvider(LocalBarHeight provides if (lessonOpen != null) 116.dp else 72.dp) {
-    val homework = LocalLessons.current.toPlan.size
+    val teaching = LocalLessons.current
     val today = Place(Screen.Today(), Icons.CalendarDays, t("nav.today")) { it is Screen.Today || it is Screen.Log }
     val plan = Place(Screen.Plan(), Icons.ListChecks, t("nav.plan"), t("nav.planShort")) { it is Screen.Plan || it is Screen.NewTask || it is Screen.BulkTasks || it is Screen.EditTask || it is Screen.Routine }
     val library = Place(Screen.Library, Icons.BookMarked, t("nav.library")) { it is Screen.Library || it is Screen.Item || it is Screen.Section || it is Screen.Collections || it is Screen.OneCollection || it is Screen.Repertoire || it is Screen.Event || it is Screen.Readiness }
-    val lessons = Place(Screen.Lessons, Icons.GraduationCap, t("nav.lessons"), badge = homework) { it is Screen.Lessons || it is Screen.LiveLesson || it is Screen.Homework }
+    val lessons = Place(Screen.Lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size) { it is Screen.Lessons || it is Screen.LiveLesson || it is Screen.Homework }.takeIf { teaching.shown }
     val progress = Place(Screen.Progress, Icons.BarChart, t("nav.progress")) { it is Screen.Progress || it is Screen.History || it is Screen.OneSession }
     val more = listOf(
         Place(Screen.StudySetup(), Icons.Shapes, t("nav.studySetup")) { it is Screen.StudySetup }, Place(Screen.Print(), Icons.Printer, t("nav.weeklySummary")) { it is Screen.Print },
@@ -139,13 +139,13 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     Notices(shell.notices)
 
     Row(Modifier.fillMaxSize().background(C.background)) {
-        if (wide) Sidebar(shell.name, listOf(today, plan, library, lessons, progress), more)
+        if (wide) Sidebar(shell.name, listOfNotNull(today, plan, library, lessons, progress), more)
         Box(Modifier.weight(1f)) {
             NavDisplay(
                 nav.visits, onBack = { nav.back() }, entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
                 transitionSpec = { EnterTransition.None togetherWith ExitTransition.None }, popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None }, predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
             ) { visit -> NavEntry(visit, (visit as Visit).key) { Show(visit.screen) } }
-            if (!wide) BottomBar(listOf(plan, lessons, today, library), listOf(progress) + more)
+            if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOf(progress) + more)
             Toaster()
         }
     }

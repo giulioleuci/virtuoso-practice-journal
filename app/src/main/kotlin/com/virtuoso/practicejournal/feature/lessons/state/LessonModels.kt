@@ -4,8 +4,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.ColorKey
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonFrequency
 import com.virtuoso.practicejournal.core.domain.LessonNote
@@ -36,8 +38,10 @@ data class Given(val assignment: Assignment, val tasks: List<Task>)
 @Stable
 class LessonModels(
     private val lessons: LessonRepository, private val subjectRepository: SubjectRepository, private val questions: QuestionRepository, private val tasks: TaskRepository,
-    private val taking: LiveLesson, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val taking: LiveLesson, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
+    /** Whether lessons are part of the app: without them no homework waits and none is being taken, whatever the journal holds. */
+    val shown by live { profiles.shows(Feature.lessons) }
     val teachers by live { lessons.teachers() }
     /** Deleted ones too: lessons keep naming them. */
     val subjects by live { subjectRepository.all().associateBy { it.id } }
@@ -47,7 +51,7 @@ class LessonModels(
     /** Lessons already held, the latest first. */
     val held by live { lessons.held() }
     /** Homework no task was planned for yet, with the lesson it was given in. */
-    val toPlan by live { val waiting = lessons.homeworkToPlan(); val given = lessons[waiting.map { it.lessonId }].associateBy { it.id }; waiting.map { it to given[it.lessonId] } }
+    val toPlan by live { val waiting = if (shown) lessons.homeworkToPlan() else emptyList(); val given = lessons[waiting.map { it.lessonId }].associateBy { it.id }; waiting.map { it to given[it.lessonId] } }
 
     fun homeworkOf(teacher: LessonRecurrence) = live { lessons.homeworkOf(teacher) }
     fun questionsFor(teacher: LessonRecurrence) = live { questions.on(teacher.subjectId).filter { !it.resolved } }
@@ -63,9 +67,9 @@ class LessonModels(
     fun take(at: LessonAddress) = LiveLessonModel(at, lessons, subjectRepository, taking, calendar, feedback, t)
 
     /** The lesson being taken, to go back to it; null as well for one deleted since. */
-    val open by live { taking.address?.takeIf { (it.lesson == null || lessons[it.lesson] != null) && (it.recurrence == null || lessons.teacher(it.recurrence) != null) } }
+    val open by live { taking.address?.takeIf { shown && (it.lesson == null || lessons[it.lesson] != null) && (it.recurrence == null || lessons.teacher(it.recurrence) != null) } }
     /** Forgets a lesson deleted while it was being taken. */
-    fun forgetMissing() { if (open == null && taking.address != null) taking.clear() }
+    fun forgetMissing() { if (shown && open == null && taking.address != null) taking.clear() }
 
     // What writes answers whether it was saved.
     /** Homework given at a lesson, whose record is created with it. */

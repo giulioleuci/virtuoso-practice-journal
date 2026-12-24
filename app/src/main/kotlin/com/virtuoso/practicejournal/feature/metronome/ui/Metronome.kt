@@ -13,7 +13,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,11 +46,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -87,17 +84,13 @@ import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.rhythmGlyphs
 import com.virtuoso.practicejournal.core.domain.tap
 import com.virtuoso.practicejournal.core.domain.text
-import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
-import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.Details
-import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Heading
-import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -107,12 +100,8 @@ import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
-import com.virtuoso.practicejournal.core.ui.MenuLabel
-import com.virtuoso.practicejournal.core.ui.MenuRow
-import com.virtuoso.practicejournal.core.ui.MenuRule
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
-import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Sheet
@@ -124,7 +113,6 @@ import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.dashed
-import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
@@ -235,56 +223,18 @@ private val SECOND_VOICES = listOf(null, 2, 3, 4, 5, 7)
 @Composable
 private fun voiceName(beats: Int?) = if (beats == null) t("metronome.secondVoiceOff") else t("metronome.secondVoiceBeats", "count" to beats)
 
-/** A small label over the current choice, which opens its menu. */
+/** One button that names the click setup and opens all that shapes it in a sheet. A change of bar or meter forgets the accents. Without a `note` value to choose, as in the free metronome, there is room to show the setup in words. */
 @Composable
-private fun ClickMenu(label: String, value: String, modifier: Modifier, spoken: String = value, enabled: Boolean = true, lines: Int = 1, num: Boolean = true, align: Align = Align.center, up: Boolean = false, width: Dp? = null, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(R4.sm).press("$label: $spoken", enabled) { open = true }.expandable(open) { open = !open }.padding(top = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-            Txt(label, T.of(11, 16.5).muted, lines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Txt(value, T.sm.center.let { if (num) it.num else it }, Modifier.weight(1f, false), lines); Ic(Icons.ChevronDown, 14.dp, C.mutedForeground) }
-        }
-        if (open) Popover({ open = false }, align, up, width, 4.dp) { menu { open = false } }
-    }
-}
-@Composable
-private fun <V> MenuChoices(options: List<V>, value: V, num: Boolean = false, name: @Composable (V) -> String, onPick: (V) -> Unit) = options.forEach { option ->
-    MenuRow({ onPick(option) }, chosen = option == value, tick = true, role = Role.RadioButton) { Txt(name(option), T.of(14, 20, Fonts.control).let { if (num) it.num else it }) }
-}
-@Composable
-private fun ClickMenus(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, flash: Boolean, onFlash: (Boolean) -> Unit, clicks: Boolean, onClicks: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().ruleTop().padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
-    val third = Modifier.weight(1f)
-    ClickMenu(t("practice.beatsPerBar"), "${c.beatsPerBar}", third, enabled = !c.meter.irregular, align = Align.start) { close ->
-        MenuChoices(BEAT_CHOICES, c.beatsPerBar, true, { "$it" }) { onChange(c.copy(beatsPerBar = it, accents = null)); close() }
-        MenuRule(); MenuLabel(t("metronome.patterns"))
-        ACCENT_PATTERNS.forEach { (name, accents) -> MenuItem(t("pattern.$name")) { onChange(c.copy(beatsPerBar = accents.size, accents = accents)); close() } }
-        MenuRule(); MenuLabel(t("metronome.secondVoice"))
-        MenuChoices(SECOND_VOICES, c.polyBeats, name = { voiceName(it) }) { onChange(c.copy(polyBeats = it)); close() }
-    }
-    ClickMenu(t("practice.meter"), meterLabel(c.meter, i18n, true), third, meterLabel(c.meter, i18n), up = true, width = 288.dp) { close ->
-        Cells(Meter.entries, 2) { m -> MenuChoices(listOf(m), c.meter, true, { meterLabel(it, i18n) }) { onChange(c.copy(meter = it, accents = null)); close() } }
-        MenuRule()
-        CheckBox(flash, onFlash, Modifier.fillMaxWidth().padding(horizontal = 8.dp), t("practice.subdivisionPulse")); CheckBox(clicks, onClicks, Modifier.fillMaxWidth().padding(horizontal = 8.dp), t("practice.subdivisionClicks"))
-    }
-    val level = t("click.${c.click.key}")
-    ClickMenu(t("practice.clickLevel"), level, third, level + if (c.dropout == null) "" else ", ${t("dropout.title")}: ${dropoutName(c.dropout)}", lines = 2, num = false, align = Align.end) { close ->
-        MenuChoices(clickChoices(c.beatsPerBar, c.click), c.click, name = { t("click.${it.key}") }) { onChange(c.copy(click = it)); close() }
-        MenuRule(); MenuLabel(t("dropout.title"))
-        MenuChoices(dropouts(), c.dropout, name = { dropoutName(it) }) { onChange(c.copy(dropout = it)); close() }
-    }
-}
-
-/** Practice mode: one button that names the click setup and opens all that shapes it in a sheet. A change of bar or meter forgets the accents. */
-@Composable
-fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: NoteVal, onNote: (NoteVal) -> Unit, flash: Boolean, onFlash: (Boolean) -> Unit, clicks: Boolean, onClicks: (Boolean) -> Unit) {
+fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: NoteVal?, onNote: (NoteVal) -> Unit, flash: Boolean, onFlash: (Boolean) -> Unit, clicks: Boolean, onClicks: (Boolean) -> Unit) {
     var open by remember { mutableStateOf(false) }; val title = t("practice.clickOptions")
-    IconBtn(Icons.SlidersHorizontal, "$title: ${listOf("${c.beatsPerBar}", meterLabel(c.meter, i18n, true), note.glyph, t("click.${c.click.key}")).joinToString(" · ")}", look = Look.outline) { open = true }
+    val setup = "$title: ${listOfNotNull("${c.beatsPerBar}", meterLabel(c.meter, i18n, true), note?.glyph, t("click.${c.click.key}")).joinToString(" · ")}"
+    if (note != null) IconBtn(Icons.SlidersHorizontal, setup, look = Look.outline) { open = true } else Btn(setup, Icons.SlidersHorizontal, Modifier.fillMaxWidth(), Look.outline) { open = true }
     if (open) Sheet(title, { open = false }, footer = { Btn(t("common.close"), null, Modifier.fillMaxWidth()) { open = false } }) {
         val group = @Composable { label: String, body: @Composable () -> Unit -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Txt(label, T.xs.medium.muted); body() } }
         val words = T.of(14, 17.5).medium.center
         t("practice.beatsPerBar").let { label -> group(label) { Choices(label, c.beatsPerBar, BEAT_CHOICES.map { Choice(it, "$it") }, { onChange(c.copy(beatsPerBar = it, accents = null)) }, 5, enabled = !c.meter.irregular) } }
         t("practice.meter").let { label -> group(label) { Choices(label, c.meter, Meter.entries.map { Choice(it, meterLabel(it, i18n, true), meterLabel(it, i18n)) }, { onChange(c.copy(meter = it, accents = null)) }, 3) } }
-        t("practice.noteLabel").let { label -> group(label) { Choices(label, note, (NoteVal.simple + NoteVal.compound).map { Choice(it, it.glyph, t("note.${it.key}")) }, onNote, 4, style = T.of(16, 16).center) } }
+        if (note != null) t("practice.noteLabel").let { label -> group(label) { Choices(label, note, (NoteVal.simple + NoteVal.compound).map { Choice(it, it.glyph, t("note.${it.key}")) }, onNote, 4, style = T.of(16, 16).center) } }
         t("practice.clickLevel").let { label -> group(label) { Choices(label, c.click, clickChoices(c.beatsPerBar, c.click).map { Choice(it, t("click.${it.key}")) }, { onChange(c.copy(click = it)) }, 2, style = words) } }
         ToggleRow(clicks, onClicks) { Txt(t("practice.subdivisionClicks"), T.sm) }
         ToggleRow(flash, onFlash) { Txt(t("practice.subdivisionPulse"), T.sm) }
@@ -369,7 +319,7 @@ fun MetronomeScreen() = Page(narrow = true) {
         Txt("${if (count > 0) count else bpm}", T.of(digits, digits).num.center.copy(color = if (count > 0) C.mutedForeground else C.foreground), Modifier.fillMaxWidth().then(if (count > 0) Modifier.clearAndSetSemantics { } else Modifier))
         TempoSteps(bpm, { bpm = it }) { Btn({ tapTempo() }, it, Look.outline, Size.icon) { Txt(t("metronome.tap"), LocalTextStyle.current, lines = 1) } }
         Slider(minOf(bpm, SLIDER_BPM_MAX), { bpm = it }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
-        ClickMenus(now, { config = it }, flash, { flash = it }, clicks) { clicks = it }
+        ClickOptions(now, { config = it }, null, {}, flash, { flash = it }, clicks) { clicks = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Btn({ reference.stop(); metronome.toggle() }, Modifier.weight(1f)) { Txt(t(if (metronome.on) "practice.stop" else "practice.start"), LocalTextStyle.current.size(16.sp).line(24)) }
             ReferenceButton(reference, Modifier.weight(1f)) { metronome.stop() }

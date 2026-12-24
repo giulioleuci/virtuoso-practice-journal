@@ -29,6 +29,11 @@ class TextsTest {
         assertEquals(pickQuote(QuotePool.library, Lang.default, "a"), pickQuote(QuotePool.library, bare, "a"))
         assertEquals(Lang.default, Json.decodeFromString<Lang>("\"xx\"")); assertEquals("\"it\"", Json.encodeToString(Lang.it))
     }
+    @Test fun `Chinese writes dates and lists its own way`() {
+        val zh = Lang.find("zh")!!; assertEquals("🇨🇳  简体中文", zh.title); assertEquals("a、b和c", I18n.of(zh).list(listOf("a", "b", "c")))
+        assertEquals(listOf("2026年12月24日 星期四", "后天", "3 天前"), listOf(formatDate("2026-12-24", zh, DateStyle.long), relativeDay(2, zh), relativeDay(-3, zh)))
+        assertEquals(pickQuote(QuotePool.lesson, Lang.default, "a"), pickQuote(QuotePool.lesson, zh, "a"))
+    }
     @Test fun `the code asks for no text that is missing`() {
         val families = english.keys.map { it.substringBefore('.') }.toSet()
         val others = setOf("rhythms.json", "recurrence.kind", "tempo.bpm", "dropout.on") // a file and fields

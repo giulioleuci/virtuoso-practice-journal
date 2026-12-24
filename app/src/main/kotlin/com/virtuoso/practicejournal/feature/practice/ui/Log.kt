@@ -106,6 +106,7 @@ import com.virtuoso.practicejournal.feature.practice.state.FreeLogForm
 import com.virtuoso.practicejournal.feature.practice.state.LogForm
 import com.virtuoso.practicejournal.feature.practice.state.TaskLogForm
 import com.virtuoso.practicejournal.feature.questions.ui.AnswersSheet
+import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionSection
 import kotlin.math.roundToInt
 
@@ -209,7 +210,7 @@ private fun SessionDetails(draft: Draft, item: LibraryItem?) = Column(Modifier.p
         field(t("reflection.improved"), d.improved.orEmpty(), "") { next -> draft.update { it.copy(improved = next) } }
         field(t("reflection.nextFocus"), d.nextFocus.orEmpty(), "") { next -> draft.update { it.copy(nextFocus = next) } }
     }
-    EditSection(t("session.needHelp"), if (d.needHelp) d.helpText.trim().ifEmpty { t("session.flagLesson") } else "—") {
+    if (LocalQuestions.current.shown) EditSection(t("session.needHelp"), if (d.needHelp) d.helpText.trim().ifEmpty { t("session.flagLesson") } else "—") {
         ToggleRow(d.needHelp, { on -> draft.update { it.copy(needHelp = on) } }) { Column { Txt(t("session.needHelp"), T.sm.medium); Txt(t("session.flagLesson"), T.xs.muted) } }
         if (d.needHelp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Input(d.helpText, { next -> draft.update { it.copy(helpText = next) } }, t("help.questionPlaceholder"), placeholder = t("help.questionPlaceholder"), multiline = true, max = 1000)

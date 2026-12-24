@@ -68,10 +68,10 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
 
     // What the screens are given: state to draw and what can be done with it.
     val subjectModels = SubjectModels(subjects, library, feedback, texts)
-    val questionModels = QuestionModels(questions, library, subjects, feedback, texts)
+    val questionModels = QuestionModels(questions, library, subjects, profiles, feedback, texts)
     val libraryModels = LibraryModels(library, subjects, sessions, questions, profiles, calendar, feedback, texts)
     val performanceModels = PerformanceModels(performances, library, sessions, subjects, questions, profiles, calendar, feedback, texts)
-    val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, calendar, feedback, texts)
+    val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, profiles, calendar, feedback, texts)
     val planningModels = PlanningModels(tasks, routines, sharing, tempo, library, subjects, sessions, lessons, profiles, calendar, feedback, texts)
 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, clock, calendar, feedback, texts)

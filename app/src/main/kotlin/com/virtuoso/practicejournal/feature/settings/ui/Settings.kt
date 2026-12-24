@@ -122,6 +122,8 @@ fun SettingsScreen(section: String?) = Page {
         part("advanced", t("profile.dev"), false) { RowButton(t("profile.createSampleData"), t("profile.devDesc"), icon = Icons.BookMarked) { samples = true } }
         part("danger", t("profile.wipe"), true) { RowButton(t("profile.wipe"), icon = Icons.Trash, danger = true) { wiping = true } }
         TextLink(t("profile.about"), Icons.Info, style = T.xs.muted) { about = true }
+        // Always in English, for whoever cannot read the language picked by mistake.
+        Btn("${Lang.default.flag}  Switch interface to English", null, Modifier.padding(top = 16.dp), Look.outline, label = "Switch interface to English") { save { it.copy(lang = Lang.default) } }
         if (samples) CenterDialog(t("profile.sampleDataChoose"), { samples = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { samples = false } }) {
             val ask = rememberAsk(); val warning = t("profile.sampleDataWarning"); val load = { sample: Sample -> ask(warning) { if (models.loadSample(sample)) nav.go(Screen.Today()) } }
             listOf(Sample.piano to "Full", Sample.guitar to "Guitar").forEach { (sample, name) -> Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card).border(1.dp, C.border, R4.md).press { load(sample) }.padding(12.dp)) { Txt(t("profile.sampleDataSet$name"), T.sm.medium); Txt(t("profile.sampleDataSet${name}Desc"), T.xs.muted, Modifier.padding(top = 2.dp)) } }
@@ -139,7 +141,7 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
         var name by remember { mutableStateOf(profile.name) }; val keep = { if (models.rename(name)) naming = false }
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
-    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.label }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
+    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }

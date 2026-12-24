@@ -18,20 +18,22 @@ internal fun text(path: String) = I18n::class.java.getResource("/$path")!!.readT
 /**
  * A language of the app, as `i18n/languages.json` describes it: to add one, add its entry there and its texts beside it. Only the code, the name and
  * the locale are needed: whatever else it leaves out, texts and quotes included, is taken from the first of the list.
- * `near`: words for the days around today; `ahead` and `ago` for the others. `and` joins two things, `lastAnd` the last of many; `andBefore`: another word before what matches.
+ * `near`: words for the days around today; `ahead` and `ago` for the others. `and` joins two things, `lastAnd` the last of many; `andBefore`: another word before what matches; `comma` parts the others.
  */
 @KeepGeneratedSerializer @Serializable(LangCode::class)
 data class Lang(
     val code: String, val label: String, val locale: String, val weekStartsOn: Int = 1, val dates: Map<DateStyle, String> = emptyMap(),
     val near: Map<Int, String> = emptyMap(), val ahead: String? = null, val ago: String? = null,
-    val and: String? = null, val lastAnd: String? = null, val andBefore: Map<String, String> = emptyMap(),
+    val and: String? = null, val lastAnd: String? = null, val andBefore: Map<String, String> = emptyMap(), val comma: String = ", ",
 ) {
+    /** Of the country in the locale: its two letters as the symbols that fonts draw as a flag. */
+    val flag get() = Locale.forLanguageTag(locale).country.map { Character.toString(it - 'A' + 0x1F1E6) }.joinToString("")
+    /** How the language is offered: its flag and its own name. */
+    val title get() = "$flag  $label"
     companion object {
         val all: List<Lang> by lazy { Json.decodeFromString(ListSerializer(generatedSerializer()), text("i18n/languages.json")) }
         val default get() = all.first()
         fun find(code: String) = all.find { it.code == code }
-        /** The device's language when the app speaks it, else the default. For screens outside a profile (onboarding, root errors). */
-        fun device() = find(Locale.getDefault().language) ?: default
     }
 }
 /** Records hold a language by its code. One this version does not speak (a journal from a later one) reads as the default. */
@@ -59,7 +61,7 @@ class I18n private constructor(val lang: Lang) {
         if (items.size < 2) return items.joinToString("")
         val last = items.last(); val and = lang.and ?: Lang.default.and!!
         val word = lang.andBefore.entries.find { Regex(it.key, RegexOption.IGNORE_CASE).containsMatchIn(last) }?.value ?: if (items.size > 2) lang.lastAnd ?: and else and
-        return items.dropLast(1).joinToString(", ") + word + last
+        return items.dropLast(1).joinToString(lang.comma) + word + last
     }
 
     companion object {

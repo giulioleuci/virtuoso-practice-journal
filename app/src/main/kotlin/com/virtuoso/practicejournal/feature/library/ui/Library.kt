@@ -106,6 +106,7 @@ import com.virtuoso.practicejournal.feature.library.state.LibraryListModel
 import com.virtuoso.practicejournal.feature.library.state.LibraryModels
 import com.virtuoso.practicejournal.feature.library.state.LibraryRow
 import com.virtuoso.practicejournal.feature.library.state.LibraryView
+import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
 import kotlin.math.max
 import kotlin.math.min
@@ -206,7 +207,7 @@ private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit
             if (!wide) Box(Modifier.weight(1f))
             val star = item.isFavorite == true
             Btn({ model.toggleFavorite(item) }, look = Look.ghost, size = Size.icon, label = "${t(if (star) "library.removeFavorite" else "library.addFavorite")}: ${item.title}") { Ic(Icons.Star, color = if (star) C.primary else C.mutedForeground, filled = star) }
-            Box {
+            if (LocalQuestions.current.shown) Box {
                 IconBtn(Icons.MessageCircleQuestion, "${t("library.askTeacher")}: ${item.title}" + if (row.questions == 0) "" else " (${row.questions})", tint = C.mutedForeground, onClick = onAsk)
                 if (row.questions > 0) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).defaultMinSize(14.dp, 14.dp).background(if (row.waiting) C.primary else C.muted, R4.full).padding(horizontal = 4.dp).clearAndSetSemantics { }, Alignment.Center) { Txt("${row.questions}", T.of(10, 12).num.copy(color = if (row.waiting) C.onPrimary else C.mutedForeground)) }
             }

@@ -57,7 +57,7 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 
 ### Optional features
 
-`Feature` (`Entities.kt`) lists the parts that Settings can switch off; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it.
+`Feature` (`Entities.kt`) lists the parts that the first launch and Settings can switch off: performances, and lessons with the questions for the teacher; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it.
 
 ### Data
 
@@ -101,9 +101,9 @@ The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks 
 
 ### Texts
 
-English, Italian, Spanish and German, in `app/src/main/resources/i18n/`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
+English, Italian, Spanish, German and Chinese, in `app/src/main/resources/i18n/`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
 
-To add a language: its entry in `i18n/languages.json` (code, name, locale; date patterns, words for near days and how a list ends), its texts in `i18n/<code>.json` and, if there are any, its quotes in `quotes.json`. No code changes. What is left out comes from the first language of the list.
+To add a language: its entry in `i18n/languages.json` (code, name, locale, whose country gives the flag; date patterns, words for near days and how a list is joined), its texts in `i18n/<code>.json` and, if there are any, its quotes in `quotes.json`. No code changes. What is left out comes from the first language of the list, which is also the one the app starts in and the one the button at the bottom of Settings goes back to.
 
 ### Icons and fonts
 
@@ -122,7 +122,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale; date 
 
 ## README screenshots
 
-`docs/readme-screenshots/*.png` are embedded in all four READMEs (`README.md`, `.it`, `.es`, `.de`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
+`docs/readme-screenshots/*.png` are embedded in all five READMEs (`README.md`, `.it`, `.es`, `.de`, `.zh`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
 
 | Image | Page | Regenerate when you change |
 |---|---|---|

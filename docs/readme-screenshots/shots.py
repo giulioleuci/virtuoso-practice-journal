@@ -125,6 +125,7 @@ def load():
     tap("^Continue$")
     back()  # the keyboard
     tap("^Skip name$")
+    tap("^Continue$")  # every part of the app stays on
     tap("^Piano$")
     tap("^Begin$")
     find("^Hello", 20)

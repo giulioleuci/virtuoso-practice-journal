@@ -99,21 +99,23 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.tempoPoints
 import com.virtuoso.practicejournal.feature.questions.ui.ItemQuestions
+import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** One material: overview, sections, sessions, analysis and questions. */
 @Composable
 fun ItemScreen(id: Int, first: ItemTab) = Page {
-    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var tab by rememberSaveable { mutableStateOf(first) }; var editing by remember { mutableStateOf(false) }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var picked by rememberSaveable { mutableStateOf(first) }; var editing by remember { mutableStateOf(false) }
     val item = model.item ?: return@Page EmptyState(t("item.notFound"), action = t("item.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Library) })
     val sections = model.sections; val sessions = model.sessions; val timed = item.kind.tempo
     Row(Modifier.fillMaxWidth().ruleBottom().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { TextLink(t("item.back"), Icons.ChevronLeft) { nav.up(Screen.Library) }; Btn(t("common.edit"), Icons.Pencil, look = Look.outline) { editing = true } }
     Box(Modifier.height(20.dp)); PageHeader(item.title, narrow = true)
+    val tabs = if (LocalQuestions.current.shown) ItemTab.entries else ItemTab.entries - ItemTab.questions; val tab = picked.takeIf { it in tabs } ?: ItemTab.overview
     val counts = mapOf(ItemTab.segments to sections.size, ItemTab.sessions to sessions.size, ItemTab.questions to model.openQuestions)
-    Tabs(tab, ItemTab.entries.map { it to t("item.tab.$it") }, { tab = it }, Modifier.label(item.title)) { of -> counts[of]?.takeIf { it > 0 }?.let { { Txt("$it", T.xs.num) } } }
+    Tabs(tab, tabs.map { it to t("item.tab.$it") }, { picked = it }, Modifier.label(item.title)) { of -> counts[of]?.takeIf { it > 0 }?.let { { Txt("$it", T.xs.num) } } }
     val study = @Composable { Btn(t("library.practiceThis"), Icons.ListPlus) { nav.study(item) } }
-    val link = @Composable { words: String, to: ItemTab -> TextLink(t(words), style = T.of(13, 19.5, Fonts.control).medium.primary) { tab = to } }
+    val link = @Composable { words: String, to: ItemTab -> TextLink(t(words), style = T.of(13, 19.5, Fonts.control).medium.primary) { picked = to } }
     val rows = @Composable { list: List<Session> ->
         Column(Modifier.ruleTop()) {
             list.forEach { s ->

@@ -86,6 +86,8 @@
   "onb.lang": "Choose your language",
   "onb.name": "What should we call you?",
   "onb.name.ph": "Your name",
+  "onb.features": "What do you need?",
+  "onb.features.sub": "Switch off what you will not use. You can change this later in Settings.",
   "onb.subjects": "What do you study?",
   "onb.subjects.sub": "Pick the subjects you practice. You can add more later.",
   "onb.subjects.of.instrument": "Instruments",
@@ -1449,5 +1451,6 @@
   "update.download": "Download",
   "features.title": "Parts of the app",
   "features.hint": "Switch off what you do not use: it leaves the screens, and its data stays.",
-  "features.performances": "Performances: concerts, exams and auditions"
+  "features.performances": "Performances: concerts, exams and auditions",
+  "features.lessons": "Lessons: timetable, homework and questions for the teacher"
 }

@@ -172,20 +172,20 @@ fun Sheet(title: String, onClose: () -> Unit, description: String? = null, foote
 
 // ---------- Panels against a control ----------
 
-enum class Align { start, center, end }
+enum class Align { start, end }
 private class Beside(val align: Align, val up: Boolean, val gap: Int, val margin: Int, val top: Int, val bottom: Int, val placed: (Int) -> Unit) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val above = anchorBounds.top - top - gap - margin; val below = windowSize.height - bottom - anchorBounds.bottom - gap - margin
         val over = if (up) above >= popupContentSize.height || above > below else below < popupContentSize.height && above > below
         placed(if (over) above else below)
         val height = minOf(popupContentSize.height, if (over) above else below)
-        val x = when (align) { Align.start -> anchorBounds.left; Align.end -> anchorBounds.right - popupContentSize.width; Align.center -> anchorBounds.center.x - popupContentSize.width / 2 }
+        val x = when (align) { Align.start -> anchorBounds.left; Align.end -> anchorBounds.right - popupContentSize.width }
         return IntOffset(x.coerceIn(margin, maxOf(margin, windowSize.width - popupContentSize.width - margin)), if (over) anchorBounds.top - gap - height else anchorBounds.bottom + gap)
     }
 }
 /** A panel placed against the box that holds it, kept on screen; it scrolls when there is little room. */
 @Composable
-fun Popover(onClose: () -> Unit, align: Align = Align.center, up: Boolean = false, width: Dp? = null, pad: Dp = 16.dp, minWidth: Dp = 128.dp, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Popover(onClose: () -> Unit, align: Align, up: Boolean = false, width: Dp? = null, pad: Dp = 16.dp, minWidth: Dp = 128.dp, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val window = LocalWindow.current; val density = LocalDensity.current
 
     var room by remember { mutableStateOf(window.height * 0.7f) }
@@ -216,7 +216,7 @@ fun MenuRule() = Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(1
 
 /** A button that opens a menu under itself; pressing a [MenuItem] closes it through `close`. */
 @Composable
-fun MenuButton(label: String, icon: Char = Icons.MoreVertical, modifier: Modifier = Modifier, look: Look = Look.ghost, align: Align = Align.end, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+fun MenuButton(label: String, icon: Char = Icons.MoreVertical, modifier: Modifier = Modifier, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier) { IconBtn(icon, label, Modifier.expandable(open) { open = !open }, look) { open = true }; if (open) Popover({ open = false }, align, pad = 4.dp) { menu { open = false } } }
+    Box(modifier) { IconBtn(icon, label, Modifier.expandable(open) { open = !open }) { open = true }; if (open) Popover({ open = false }, Align.end, pad = 4.dp) { menu { open = false } } }
 }

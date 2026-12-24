@@ -113,7 +113,7 @@ private fun Names(names: List<Pair<Any, String>>, addLabel: String, max: Int = I
         if (editing) NameEdit(t("common.name"), name, max = max, onCancel = { editing = false }) { if (onRename(i, it)) editing = false }
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).press { editing = true }.heightIn(min = 48.dp).padding(vertical = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt(name, T.base, Modifier.weight(1f, false)); Ic(Icons.Pencil, 14.dp, C.mutedForeground) }
-            MenuButton("${t("common.more")}: $name", Icons.MoreVertical, look = Look.ghost) { close -> MenuItem(t("common.remove"), Icons.Trash, danger = true) { close(); onRemove(i) } }
+            MenuButton("${t("common.more")}: $name", Icons.MoreVertical) { close -> MenuItem(t("common.remove"), Icons.Trash, danger = true) { close(); onRemove(i) } }
         }
     } } } }
     if (adding) NameEdit(addLabel, adding = true, max = max, onCancel = { adding = false }) { if (onAdd(it)) adding = false } else Btn(addLabel, Icons.Plus, look = Look.outline) { adding = true }

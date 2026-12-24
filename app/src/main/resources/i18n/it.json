@@ -86,6 +86,8 @@
   "onb.lang": "Scegli la lingua",
   "onb.name": "Come ti chiami?",
   "onb.name.ph": "Il tuo nome",
+  "onb.features": "Di che cosa hai bisogno?",
+  "onb.features.sub": "Disattiva ciò che non userai. Puoi cambiare idea in seguito nelle Impostazioni.",
   "onb.subjects": "Cosa studi?",
   "onb.subjects.sub": "Scegli le materie che pratichi. Puoi aggiungerne altre in seguito.",
   "onb.subjects.of.instrument": "Strumenti",
@@ -1449,5 +1451,6 @@
   "update.download": "Scarica",
   "features.title": "Parti dell'app",
   "features.hint": "Disattiva ciò che non usi: sparisce dalle schermate e i suoi dati restano.",
-  "features.performances": "Esibizioni: concerti, esami e audizioni"
+  "features.performances": "Esibizioni: concerti, esami e audizioni",
+  "features.lessons": "Lezioni: orario, compiti e domande per il maestro"
 }

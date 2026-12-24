@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
@@ -94,9 +95,12 @@ abstract class LogForm(val draft: Draft, private val profiles: ProfileRepository
     fun closeSummary() { summary = null }
     fun neverSumUp() { closeSummary(); feedback.attempt { profiles.update { it.copy(hideSessionSummary = true) } } }
     fun discard() = feedback.attempt { draft.discardClips(); forget() }
-    protected val helpMissing get() = t("session.helpDescribe").takeIf { draft.value.needHelp && draft.value.helpText.isBlank() }
+    protected val asksTeachers get() = profiles.shows(Feature.lessons)
+    /** One left in the draft by lessons switched off since is not asked, nor in the way. */
+    protected val asks get() = draft.value.needHelp && asksTeachers
+    protected val helpMissing get() = t("session.helpDescribe").takeIf { asks && draft.value.helpText.isBlank() }
     protected fun input(date: String, marks: List<SegmentMark>, canAsk: Boolean = true) = draft.value.let { d ->
-        SessionInput(date, marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { d.needHelp && canAsk }, d.helpSegmentId)
+        SessionInput(date, marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { asks && canAsk }, d.helpSegmentId)
     }
 }
 
@@ -113,7 +117,7 @@ class TaskLogForm(
     private val history by live { sessions.lastMarks(task.id, task.itemId, task.plan.sectionIds(), task.date) }
     /** The session before, on the same material. */
     val last by live { sessions.last(task.id, task.itemId, calendar.today) }
-    val answers by live { task.itemId?.let { id -> questions.of(id).count { !it.answer.isNullOrEmpty() } } ?: 0 }
+    val answers by live { task.itemId?.takeIf { asksTeachers }?.let { id -> questions.of(id).count { !it.answer.isNullOrEmpty() } } ?: 0 }
     /** Every planned section keeps a row even when the library's was deleted. */
     override val sections by live { orderSubtasks(task.plan, task.scheduledOrder, planned, t.lang.code, history).mapNotNull { e -> e.segmentId?.let { it to (entryLabel(e, planned) ?: "—") } } }
     /** A draft saved before sections were merged or the piece went whole follows the plan as it is now. */
@@ -159,7 +163,7 @@ class FreeLogForm(
     private val history by live { sessions.lastMarks(null, item?.id, studied.map { it.id }, calendar.today) }
     override val errors by live {
         newSessionErrors(draft.value.notes, marks, t.current) + listOfNotNull(
-            t("errors.pickSubject").takeIf { subject == null }, t("session.dateRequired").takeIf { date.isEmpty() }, helpMissing, t("logPage.helpNoItem").takeIf { draft.value.needHelp && item == null },
+            t("errors.pickSubject").takeIf { subject == null }, t("session.dateRequired").takeIf { date.isEmpty() }, helpMissing, t("logPage.helpNoItem").takeIf { asks && item == null },
         )
     }
     fun pickSubject(id: Int?) = pick(id, null)

@@ -80,6 +80,7 @@ import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
 import com.virtuoso.practicejournal.feature.library.ui.study
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
+import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import kotlin.math.max
 
 // ---------- Repertoire and performances ----------
@@ -220,7 +221,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
                 }
             }
         }
-        Column {
+        if (LocalQuestions.current.shown) Column {
             SectionHeader(t("drilldown.helpRequests", "count" to questions.size))
             if (questions.isEmpty()) none(t("drilldown.noHelpRequests")) else Column(Modifier.ruleTop()) { questions.forEach { q -> Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) { Txt(q.question, T.sm); q.answer?.let { Txt(it, T.xs.muted) } } } }
             TextLink(t("readiness.openQuestions"), modifier = Modifier.padding(top = 12.dp)) { nav.go(Screen.Item(id, ItemTab.questions)) }

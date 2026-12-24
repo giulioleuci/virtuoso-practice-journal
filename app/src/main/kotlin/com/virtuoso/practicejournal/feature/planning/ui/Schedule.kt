@@ -101,6 +101,7 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
@@ -221,9 +222,9 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (Re
             Txt(t("recurrence.every"), T.sm.medium); Stepper(state.everyX, 1..60, t("recurrence.every")) { onChange(state.copy(everyX = it)) }; Txt(t("recurrence.daysWord"), T.sm.muted)
         }
         Txt(t("recurrence.ends"), T.xs.medium.muted)
-        Choices(t("recurrence.ends"), state.endMode, listOf(
+        Choices(t("recurrence.ends"), state.endMode, listOfNotNull(
             Choice(EndMode.never, t("recurrence.endSchoolYear")),
-            Choice(EndMode.nextLesson, t("recurrence.untilNextLesson") + (nextLesson?.let { " (${formatDate(it, i18n.lang)})" } ?: " ${t("recurrence.untilNextLessonNone")}"), enabled = nextLesson != null),
+            Choice(EndMode.nextLesson, t("recurrence.untilNextLesson") + (nextLesson?.let { " (${formatDate(it, i18n.lang)})" } ?: " ${t("recurrence.untilNextLessonNone")}"), enabled = nextLesson != null).takeIf { LocalLessons.current.shown },
             Choice(EndMode.date, t("recurrence.onADate")), Choice(EndMode.count, t("recurrence.afterNOccurrences")),
         ), { onChange(state.copy(endMode = it)) }, 2)
         if (state.endMode == EndMode.date) Labeled(t("recurrence.onADate"), style = T.xs.medium) { DateField(state.endDate, { onChange(state.copy(endDate = it)) }, t("recurrence.onADate")) }

@@ -1,8 +1,10 @@
 package com.virtuoso.practicejournal.ui
 
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Visit
 import kotlin.test.assertEquals
@@ -18,9 +20,12 @@ class FlowsTest : UiTest() {
 
     @Test fun `a new user is welcomed, then sees an empty day`() {
         start(journal = null)
-        tap("Italiano"); assertTrue(shows("Benvenuto")); tap("English"); tap("Continue"); write("What should we call you?", "Ada"); tap("Continue")
+        assertTrue(shows("Welcome"), "English until another language is picked")
+        choose("Choose your language", "🇮🇹  Italiano"); assertTrue(shows("Benvenuto")); choose("Scegli la lingua", "🇺🇸  English"); tap("Continue"); write("What should we call you?", "Ada"); tap("Continue")
+        tap("Performances: concerts, exams and auditions"); tap("Continue")
         tap("Piano"); write("New theory subject…", "Counterpoint"); tap("Add theory subject"); tap("Begin")
         assertTrue(shows("Hello, Ada")); assertEquals(listOf("Counterpoint", "Piano"), journal.subjects.active().map { it.name }.sorted()); assertEquals("Ada", journal.profile.value!!.name)
+        assertEquals(listOf(Feature.performances), journal.profile.value!!.hiddenFeatures); assertTrue(shows("Lessons"))
     }
 
     @Test fun `a task is logged, and its session deleted`() {
@@ -82,6 +87,26 @@ class FlowsTest : UiTest() {
         start(Screen.Library); assertTrue(shows("Events")); val event = graph.performances.active().first(); nav.go(Screen.Event(event.id)); ui.waitForIdle(); assertTrue(shows(event.name))
         nav.go(Screen.Settings()); ui.waitForIdle(); tap("Performances: concerts, exams and auditions"); assertEquals(listOf(Screen.Library, Screen.Settings()), nav.visits.map { (it as Visit).screen })
         nav.back(); ui.waitForIdle(); assertFalse(shows("Events")); tap("Repertoire"); assertFalse(shows("Performances")); assertNotNull(graph.performances[event.id])
+    }
+
+    @Test fun `lessons are switched off, and the questions for the teacher with them`() {
+        val lesson = "Lessons: timetable, homework and questions for the teacher"; val piece = "Ballade No. 1"
+        start(Screen.Library); assertTrue(shows("Lessons")); assertTrue(shows("Ask the teacher", false)); val item = journal.library.rows().first { it.title.startsWith(piece) }
+        nav.go(Screen.Item(item.id, ItemTab.questions)); nav.go(Screen.Lessons); nav.go(Screen.Settings()); ui.waitForIdle(); val kept = journal.helpRequests.count(); assertTrue(kept > 0)
+        tap(lesson); assertFalse(shows("Lessons")); assertEquals(listOf(Screen.Library, Screen.Item(item.id, ItemTab.questions), Screen.Settings()), nav.visits.map { (it as Visit).screen })
+        nav.back(); ui.waitForIdle(); assertFalse(shows("Questions")); assertTrue(shows("Studying this material")); nav.back(); ui.waitForIdle(); assertFalse(shows("Ask the teacher", false))
+        nav.go(Screen.Log()); ui.waitForIdle(); assertFalse(shows("Ask the teacher")); nav.go(Screen.Print()); ui.waitForIdle(); assertFalse(shows("Since the last lesson")); assertFalse(shows("Assignment notes"))
+        nav.go(Screen.Today()); ui.waitForIdle(); assertFalse(shows("Teacher's answers")); assertEquals(kept, journal.helpRequests.count())
+        nav.go(Screen.Settings()); ui.waitForIdle(); tap(lesson); assertTrue(shows("Lessons"))
+    }
+
+    @Test fun `whoever cannot read the language picked goes back to English`() {
+        start(Screen.Settings()); choose("Choose your language", "🇨🇳  简体中文"); assertTrue(shows("设置")); assertEquals("zh", journal.profile.value!!.lang.code)
+        tap("Switch interface to English"); assertTrue(shows("Settings")); assertEquals("en", journal.profile.value!!.lang.code)
+    }
+
+    @Test fun `the free metronome is set up in one sheet`() {
+        start(Screen.Metronome); tap("Click options: 1 · Simple · Every beat"); tap("3"); assertFalse(shows("Dotted half note"), "a note value means nothing without a target"); tap("Close"); assertTrue(shows("Click options: 3 · Simple · Every beat"))
     }
 
     @Test fun `Today follows the day when it turns with the app open`() {

@@ -381,7 +381,7 @@ data class MetronomePreset(
 @Serializable enum class ReminderPreset { gentle, motivational, playful, minimal, custom }
 
 /** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. */
-@Serializable enum class Feature { performances }
+@Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons }
 
 @Serializable
 data class Profile(

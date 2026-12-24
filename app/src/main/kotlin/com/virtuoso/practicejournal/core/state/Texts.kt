@@ -8,11 +8,11 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 
-/** The texts of the profile's language, else the device's; what shows them follows a change of language. */
+/** The texts of the profile's language, else the default one; what shows them follows a change of language. */
 class Texts(profiles: ProfileRepository) {
     /** The language picked while there is no profile yet. */
     var picked by mutableStateOf<Lang?>(null)
     operator fun invoke(key: String, vararg vars: Pair<String, Any?>): String = current(key, *vars)
     val lang: Lang get() = current.lang
-    val current: I18n by derivedStateOf { I18n.of(profiles.profile?.lang ?: picked ?: Lang.device()) }
+    val current: I18n by derivedStateOf { I18n.of(profiles.profile?.lang ?: picked ?: Lang.default) }
 }

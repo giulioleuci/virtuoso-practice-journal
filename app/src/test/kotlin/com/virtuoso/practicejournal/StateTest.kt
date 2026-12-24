@@ -1,7 +1,9 @@
 package com.virtuoso.practicejournal
 
 import androidx.compose.runtime.mutableStateOf
+import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import kotlin.test.assertEquals
@@ -39,6 +41,14 @@ class StateTest {
         val history = graph.progressModels.history(mutableStateOf(HistoryView())); assertEquals(graph.sessions.count(), history.count); assertTrue(history.pageCount > 1)
         val first = history.groups.first(); history.turnTo(1); assertTrue(history.groups.first().key < first.key); assertEquals(1, history.page)
         history.view = history.view.copy(subjectId = first.subjectIds.first()); assertEquals(0, history.page); assertTrue(history.groups.flatMap { it.sessions }.all { it.subjectId == first.subjectIds.first() })
+    }
+    @Test fun `without lessons nothing waits for one, and the one being taken is still there after`() {
+        val lessons = graph.lessonModels; val at = LessonAddress(recurrence = lessons.teachers.first().id, date = day().today); graph.liveLesson.address = at; assertEquals(at, lessons.open)
+        app.journal.assignments.add(Assignment(lessonId = app.journal.lessons.ids().first(), text = "Scales", createdAt = 0)); assertTrue(lessons.toPlan.isNotEmpty())
+        val log = graph.practiceModels.logFree(); log.draft.update { it.copy(needHelp = true) }; val missing = log.errors
+        graph.settingsModels.change { it.show(Feature.lessons, false) }; lessons.forgetMissing()
+        assertNull(lessons.open); assertTrue(lessons.toPlan.isEmpty()); assertTrue(day().lessonsToday.isEmpty()); assertFalse(graph.questionModels.shown); assertTrue(log.errors.size < missing.size, "a question no longer on screen is not asked for")
+        graph.settingsModels.change { it.show(Feature.lessons, true) }; assertEquals(at, lessons.open); assertTrue(lessons.toPlan.isNotEmpty())
     }
     @Test fun `a feature switched off leaves the screens and keeps its data`() {
         val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.libraryModels.showsPerformances)

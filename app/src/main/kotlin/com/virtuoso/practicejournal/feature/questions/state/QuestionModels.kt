@@ -4,6 +4,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.HelpRequest
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.active
@@ -16,7 +18,9 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
 /** The questions for the teacher, for whatever shows or asks one. */
 @Stable
-class QuestionModels(private val questions: QuestionRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val feedback: Feedback, private val t: Texts) {
+class QuestionModels(private val questions: QuestionRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val profiles: ProfileRepository, private val feedback: Feedback, private val t: Texts) {
+    /** Questions are for a teacher: they come and go with the lessons. */
+    val shown by live { profiles.shows(Feature.lessons) }
     fun sections(itemId: Int?) = live { library.sectionsOf(itemId) }
     /** The name of the section a question is about, deleted ones included. */
     fun sectionName(question: HelpRequest) = live { library.section(question.segmentId)?.label }

@@ -144,6 +144,7 @@ import com.virtuoso.practicejournal.feature.planning.ui.struck
 import com.virtuoso.practicejournal.feature.planning.ui.words
 import com.virtuoso.practicejournal.feature.practice.state.PracticeModel
 import com.virtuoso.practicejournal.feature.practice.state.PracticeModels
+import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
 import com.virtuoso.practicejournal.feature.reminders.noticeBlockEnd
 import com.virtuoso.practicejournal.feature.today.ui.SkipBadge
@@ -210,7 +211,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                     Row(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecordButton(recorder, mark.segmentId)
-                            if (task.itemId != null) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), look = Look.outline) { asking = true }
+                            if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), look = Look.outline) { asking = true }
                         }
                         if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = model::toggleSkipTempo)
                         else if (setup.click != ClickLevel.none) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

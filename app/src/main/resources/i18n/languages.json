@@ -101,5 +101,31 @@
     "ahead": "in {{days}} Tagen",
     "ago": "vor {{days}} Tagen",
     "and": " und "
+  },
+  {
+    "code": "zh",
+    "label": "简体中文",
+    "locale": "zh-CN",
+    "dates": {
+      "short": "yyyy/MM/dd",
+      "medium": "yyyy年M月d日",
+      "long": "yyyy年M月d日 EEEE",
+      "weekdayShort": "M月d日 EEE",
+      "weekdayMedium": "yyyy年M月d日 EEE",
+      "weekdayLong": "M月d日 EEEE",
+      "dayMonth": "M月d日",
+      "monthYear": "yyyy年M月"
+    },
+    "near": {
+      "-2": "前天",
+      "-1": "昨天",
+      "0": "今天",
+      "1": "明天",
+      "2": "后天"
+    },
+    "ahead": "{{days}} 天后",
+    "ago": "{{days}} 天前",
+    "and": "和",
+    "comma": "、"
   }
 ]

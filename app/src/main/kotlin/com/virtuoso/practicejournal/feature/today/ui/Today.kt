@@ -395,7 +395,7 @@ private fun CompletionBar(task: Task, modifier: Modifier, onClose: () -> Unit, o
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Row(Modifier.heightIn(min = 44.dp).press(onClick = onLog), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt(t("rate.logResults"), T.of(13, 19.5).medium.primary); Ic(Icons.ChevronRight, color = C.primary) }
-                if (task.itemId != null) IconBtn(Icons.MessageCircleQuestion, t("rate.question"), Modifier.expandable(asking) { asking = !asking }) { asking = !asking }
+                if (task.itemId != null && questions.shown) IconBtn(Icons.MessageCircleQuestion, t("rate.question"), Modifier.expandable(asking) { asking = !asking }) { asking = !asking }
             }
             if (asking) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Input(question, { question = it }, t("rate.question"), Modifier.weight(1f), t("rate.question"), max = 1000, autoFocus = true, onSubmit = { ask() }); Btn(t("rate.ask"), look = Look.outline, size = Size.sm, enabled = question.isNotBlank()) { ask() }
