@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "enabledManagers": ["npm"],
+  "enabledManagers": ["gradle", "gradle-wrapper"],
   "packageRules": [
     { "matchUpdateTypes": ["minor", "patch"], "groupName": "minor-patch" }
   ]

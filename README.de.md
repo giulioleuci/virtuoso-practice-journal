@@ -77,8 +77,8 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
 - **Unterricht.** Plane wiederkehrende Unterrichtsstunden, halte Notizen fest, nutze die Live-Unterrichtsansicht, bereite eine Zusammenfassung für die Lehrkraft vor und mache Aufgaben aus dem Unterricht zu Übungsaufgaben.
 - **Werkzeuge.** Enthält ein Stimmgerät, eine eigene Metronom-Seite, Sitzungsverlauf, Auswertungen und eine druckbare Wochenübersicht.
 - **Backup und Übertragbarkeit.** Exportiere und importiere JSON-Backups. Die App unterstützt außerdem CSV-Export und die im Projekt verwendeten lokalen Dateiabläufe.
-- **Standardmäßig lokal.** Daten werden auf dem Gerät gespeichert (Dexie, dauerhaft in SQLite). In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
-- **Android.** Eine mit Expo gebaute React-Native-App für Telefone und Tablets.
+- **Standardmäßig lokal.** Daten werden auf dem Gerät gespeichert (SQLite). In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
+- **Android.** Eine native App für Telefone und Tablets.
 
 ## Unterstützte Sprachen
 
@@ -86,59 +86,46 @@ Die Oberfläche ist auf Englisch, Italienisch, Spanisch und Deutsch verfügbar.
 
 ## Technischer Stack
 
-- React Native (Expo) und TypeScript, mit den eigenen Komponenten von React Native und `StyleSheet`
-- Dexie für Daten und Live-Abfragen, gespeichert in SQLite (`expo-sqlite`)
-- React Router
-- Vitest und Testing Library
+- Kotlin und Jetpack Compose
+- SQLite (`androidx.sqlite`) für die Daten, mit Ansichten, die sich bei Änderungen aktualisieren
+- Navigation 3 und kotlinx.serialization
+- JUnit, Robolectric und UI-Tests von Compose
 - Material Symbols von Google für die Icons
 
 ## Lokale Entwicklung
 
-Voraussetzungen: Node.js, npm, JDK 21 und das Android SDK, mit einem Emulator oder angeschlossenen Telefon.
+Voraussetzungen: JDK 21 oder neuer und das Android SDK (Android 8.0 oder neuer auf dem Gerät), mit einem Emulator oder angeschlossenen Telefon.
 
 ```bash
-# Abhängigkeiten installieren
-npm install
+# Debug-App bauen und neben der veröffentlichten installieren
+./gradlew installDebug
 
-# App bauen, installieren und mit Live-Reload starten
-npm run android
+# Lint und Tests
+./gradlew lintRelease testDebugUnitTest
 
-# Tests ausführen
-npm run test
+# Tests auf dem angeschlossenen Gerät
+./gradlew connectedDebugAndroidTest
 
-# Lint
-npm run lint
-
-# Abdeckung der Übersetzungsschlüssel prüfen
-npm run i18n:check
-
-# Release-APK (android/app/build/outputs/apk/release)
-npm run apk
-```
-
-Nützliche Projektbefehle:
-
-```bash
-# Vollständiger lokaler CI-Check
-npm run ci
+# Release-APK (app/build/outputs/apk/release)
+./gradlew assembleRelease
 ```
 
 ## Releases und Android-Updates
 
-- Die Version steht in `package.json`. Zum Veröffentlichen: `npm version minor`, dann `git push --follow-tags`. Das Tag `v*` lässt GitHub Actions die Android-APK bauen und als GitHub Release (`virtuoso.apk`) veröffentlichen.
+- Die Version ist `versionName` in `gradle.properties`. Ein Tag `v*` lässt GitHub Actions die Android-APK testen, bauen und als GitHub Release (`virtuoso.apk`) veröffentlichen.
 - Die Android-App prüft beim Start das neueste Release und zeigt einen Hinweis „Update verfügbar“ mit Download-Link. Die Installation erfolgt manuell.
-- **Einschränkung bei der Signatur:** Release-APKs sind mit dem Debug-Schlüssel signiert, damit sie sich ohne Deinstallation über eine vorhandene Debug-Build installieren lassen (Deinstallieren löscht die lokalen Daten). Das Repo braucht das Secret `DEBUG_KEYSTORE_B64` mit demselben `~/.android/debug.keystore`. Der Debug-Schlüssel hat ein allgemein bekanntes Passwort und wird von allen Debug-Builds des Rechners geteilt: für den persönlichen Gebrauch in Ordnung, nicht für breitere Verteilung oder den Play Store. Vor dem Wechsel zu einem eigenen Schlüssel ein Backup exportieren; dafür ist einmal Neuinstallieren nötig.
+- **Einschränkung bei der Signatur:** Release-APKs sind mit dem Debug-Schlüssel signiert, damit sie sich ohne Deinstallation über die vorhandene App installieren lassen (Deinstallieren löscht die lokalen Daten). Das Repo braucht das Secret `DEBUG_KEYSTORE_B64` mit demselben `~/.android/debug.keystore`. Der Debug-Schlüssel hat ein allgemein bekanntes Passwort und wird von allen Debug-Builds des Rechners geteilt: für den persönlichen Gebrauch in Ordnung, nicht für breitere Verteilung oder den Play Store. Vor dem Wechsel zu einem eigenen Schlüssel ein Backup exportieren; dafür ist einmal Neuinstallieren nötig.
 
 **Neue Version veröffentlichen** (alles andere läuft automatisch):
 
 1. Arbeit committen und nach `main` pushen.
-2. `npm version patch` (oder `minor` / `major`): erhöht `package.json`, erstellt Commit und Tag.
+2. `versionName` in `gradle.properties` setzen, committen und taggen: `git tag -a v1.2.3 -m v1.2.3`.
 3. `git push --follow-tags`: GitHub Actions baut die APK und veröffentlicht das Release.
 4. Telefone mit installierter App zeigen beim nächsten Start „Update verfügbar“; Hinweis antippen und die APK über die vorhandene App installieren.
 
 ## Hinweise zum Projekt
 
-- **Umstieg von der früheren Web- oder Capacitor-App:** Diese App hat einen eigenen Speicher und wird daneben installiert. Dort ein Backup exportieren und hier in den Einstellungen importieren.
+- **Umstieg von der früheren Web- oder Capacitor-App:** Diese App hat einen eigenen Speicher und wird daneben installiert. Dort ein Backup exportieren und hier in den Einstellungen importieren. Die React-Native-App wird direkt aktualisiert, samt ihren Daten.
 - Übungsdaten bleiben auf dem Gerät, sofern du sie nicht exportierst.
 
 ## Lizenz

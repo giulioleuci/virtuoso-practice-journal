@@ -1,7 +1,95 @@
-# Architecture rules
-- Keep reference-tone audio in a dedicated hook with fade-in/out and cleanup; the metronome and tuning tone are mutually exclusive to keep the pitch reference clear.
-- Keep chromatic pitch conversion in domain logic and microphone lifecycle in a hook; the tuner screen only presents readings and controls so audio cleanup and note math stay independently testable.
-- Keep supplemental piano fixture scenarios in a dedicated seed module sharing a local-calendar anchor; this makes feature coverage and relative dates independently testable.
+# Virtuoso
+
+A local-first Android app for musicians to track practice sessions, repertoire, lessons and tasks. Native: Kotlin and Jetpack Compose. All data lives on the device, there is no backend. `PRODUCT.md` says what it is for, `DESIGN.md` how it looks.
+
+## Commands
+
+```bash
+./gradlew installDebug                                # Build and install on an emulator or phone
+./gradlew lintRelease testDebugUnitTest               # Lint and tests: run before every commit
+./gradlew connectedDebugAndroidTest                   # Tests on a connected device
+./gradlew assembleRelease                             # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest --tests "*BackupTest"     # One test class
+```
+
+Needs JDK 21 or later and the Android SDK (`local.properties` or `ANDROID_HOME`). The debug build is another app (`….rn.debug`): it installs beside the real journal and never touches it. Device tests uninstall what they tested, so never run them on a build without that suffix.
+
+## Stack
+
+Kotlin 2.5, AGP 9.5 with its built-in Kotlin, Compose with Material 3, Navigation 3, `androidx.sqlite` with the bundled SQLite, kotlinx.serialization, coroutines. Versions are in `gradle/libs.versions.toml`. minSdk 26, targetSdk 36 (the newest Robolectric runs), compileSdk 37.2.
+
+## Architecture
+
+One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`:
+
+| Package | Holds | May use |
+|---|---|---|
+| `domain/` | Records (`Entities.kt`), rules and calculations, texts and dates. Pure Kotlin, no Android | nothing else |
+| `data/` | SQLite (`Db.kt`), use cases as extensions of `Db`, one file per subject, backups, drafts | `domain` |
+| `audio/` | Metronome, reference tone, tuner, recorder, foreground service | `domain`, and `t()` for the notification |
+| `ui/` | Theme, controls, screens | all of them |
+| root | `App.kt` (the globals `db`, `storage`, `liveLesson`), `MainActivity.kt`, `Notifications.kt` | all of them |
+
+No dependency injection framework, no ViewModels, no repositories, no interfaces with one implementation. Add one only for a need that exists.
+
+### Data
+
+- SQLite is the only copy of the data. `Db.kt` declares a table per kind of record: an `id` and the record as JSON in `data`. The fields listed there have an index; a `*field` is a list, searchable by any of its values. In a condition, `{field}` is a field of the record and `IN ?` takes a list. Inside a correlated subquery `{field}` means the inner table.
+- Ids are `Int`; 0 is a record not saved yet.
+- Everything is **synchronous and on the main thread**: `db.transaction { }` commits all of its body or none, and joins one already open. Never catch an error inside a transaction and carry on: what was written before it would be kept.
+- Writes from a screen go through `attempt { }`, `rememberSave()` (forms that close once saved), `undoable()` or `ConfirmDialog`, so that a refused save is told and never crashes.
+- `tasks` and `sessions` grow for years: read them by date range, id or item, never whole. Reads block the screen. Ten years of practice (11,000 sessions) must stay fluid.
+- Changing the schema: raise `user_version` in `Db.open` and add the step for databases of the version before. New optional fields need nothing. The files are the ones of the React Native app (`files/SQLite/`), which this app updates in place: keep reading them.
+- `Backup.kt` checks a whole file (versions 4 to 6) before replacing anything. A new field that names another record needs its check there.
+
+| Table | Purpose |
+|---|---|
+| `profile` | One row (id `me`): settings, language, instrument |
+| `subjects`, `techniques` | Study subjects and their practice techniques |
+| `library`, `segments` | Pieces, studies, exercises, theory; their sections |
+| `collections`, `collectionItems` | Ordered groups of library items |
+| `tasks` | Daily tasks: free, on a library item or on a collection. `plan` holds tempo, layers and techniques per section |
+| `sessions` | Practice logs: `marks` per section and a `snapshot` of the names as they were |
+| `recordings`, `helpRequests` | Audio clips (files in `files/clips`), questions for the teacher |
+| `studyRoutines`, `tempoProgressions` | Routines that draw tasks; tempo ladders of routines and series |
+| `recurrences`, `lessons`, `assignments` | Lesson timetable, lesson logs, homework with the `taskIds` planned for it |
+| `performances`, `performanceItems` | Events and their programmes |
+
+Patterns to know:
+- `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten.
+- Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Hints.kt`).
+- Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
+
+### Screens
+
+- `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, the scrolling page and the pinned bar. A screen's root is `Page(...)`. Going back returns to where the page was left.
+- `live(keys…) { … }` is a read of the database that follows its tables: done during composition, again when a table it used changes. `keys` must name every value of the screen the read uses.
+- In a screen `today()` is the one of `ui/State.kt`: what reads it is drawn again when the day turns with the app open. Never keep today as a chosen day.
+- State of a form is a small `@Stable` class of `mutableStateOf` fields, saved as one record.
+- Controls come from `Controls.kt` and `Overlay.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open.
+- Every control has a name for TalkBack: text, or `label`.
+
+### Audio
+
+The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `domain/Click.kt`, without Android and tested. A foreground service keeps it going while the app is hidden. The metronome and the reference tone exclude each other. The tuner's maths is `domain/Pitch.kt`; `Microphone.kt` only listens.
+
+### Texts
+
+English, Italian, Spanish and German, in `app/src/main/resources/i18n/*.json`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
+
+### Icons and fonts
+
+- The launcher icon is the one of the `main` branch (`assets/icon.png`); do not regenerate it.
+- Glyphs of the icon font are named in `Icons.kt`. To add one, add its code there and run `scripts/build-icons.py`. `scripts/build-fonts.py` does the same for the text fonts.
+
+## Testing
+
+- `domain/ParityTest`, `data/ScenarioTest` and `data/BackupTest` replay results recorded from the TypeScript app this one was ported from (`app/src/test/resources/*.gz`). A failure means behaviour changed: when that is the aim, take the case out of the comparison in the test and say why.
+- `ui/ScreensTest` opens every screen on a phone, a tablet and in landscape, in all languages: add new screens to it. `ui/FlowsTest` walks the main flows. Both extend `UiTest` and start from the README journal.
+- `clock` (`Dates.kt`) and `chance` (`RoutineGenerator.kt`) are replaceable, for tests with a date or a draw.
+- `androidTest/DeviceTest` covers what needs a device: opening a React Native journal, sound, the foreground service.
+- Robolectric sees neither layout nor sound: look at changed screens on an emulator too.
+- Lint treats warnings as errors.
 
 ## README screenshots
 
@@ -9,45 +97,41 @@
 
 | Image | Page | Regenerate when you change |
 |---|---|---|
-| `today.png` | Diary "Today" (`/`), incl. skip badges and routine cards | `Diary.tsx`, task cards, `SkipBadge`, week strip, app shell/nav, theme tokens |
-| `library.png` | Library (`/library`) | `Library.tsx`, library item cards, tabs, app shell/nav, theme tokens |
-| `routine.png` | Routine editor (`/tasks/routines/edit/<Adaptive workshop id>`) | `RoutineBuilder` and `src/components/schedule/*` editors |
-| `practice.png` | Practice mode opened from "Ballade — first theme (slow, voicing)" | `PracticeMode.tsx`, metronome controls, passage/repetition rows |
-| `metronome.png` | Standalone metronome (`/metronome`) | `Metronome.tsx`, shared metronome controls |
-| `methods-hint.png` | Today card offering last time's methods | `MethodsHint.tsx`, task cards in `Diary.tsx` |
-| `methods-practice.png` | Practice mode, a method ticked, Outcome tab with "with methods" | `MethodsField.tsx`, outcome tab of `PracticeMode.tsx` |
-| `recent-sessions.png` | Practice mode, tempo-history chip opened | `RecentRunsSheet.tsx`, `MarkResult.tsx` |
-| `merge-hint.png` / `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before / after "Together from here on" | `MergeHint` in `WholePieceHint.tsx` |
-| `library-editor.png` | Library "Edit item" sheet on "Ballade", first section opened | `NewLibraryItemSheet.tsx`, `SegmentsEditor.tsx`, `LibraryItemKindFields.tsx` |
-| `teacher-questions.png` | "Ask the Teacher" sheet from the Library (a question being written, one open) | `ItemHelpSheet.tsx` |
-| `teacher-answers.png` | "Teacher's answers" sheet opened from the Hanon card on Today | `TeacherAnswersSheet.tsx` |
-| `repertoire.png` / `events.png` | Repertoire (`/library/repertoire`) and Performances (`?tab=performances`) tabs | `pages/Repertoire.tsx`, `PerformanceEventSheet.tsx` |
+| `today.png` | Today, with skip badges and routine cards | `Today.kt` |
+| `library.png` | Library | `Library.kt` |
+| `routine.png` | Routine editor of "Adaptive workshop" | `Routine.kt`, `Schedule.kt` |
+| `practice.png` | Practice mode on "Ballade — first theme (slow, voicing)" | `Practice.kt`, `Metronome.kt` |
+| `metronome.png` | Standalone metronome | `Metronome.kt` |
+| `methods-hint.png` | Today card offering last time's methods | `Hints.kt`, `Today.kt` |
+| `methods-practice.png` | Practice mode, a method ticked, Outcome tab | `Methods.kt`, `Practice.kt` |
+| `recent-sessions.png` | Practice mode, tempo-history chip opened | `Practice.kt`, `Marks.kt` |
+| `merge-hint.png`, `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before and after "Together from here on" | `Hints.kt` |
+| `library-editor.png` | "Edit item" sheet on "Ballade", first section opened | `LibraryForms.kt` |
+| `teacher-questions.png`, `teacher-answers.png` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
+| `repertoire.png`, `events.png` | Repertoire and its Performances tab | `Library.kt` |
 
-Global UI changes (fonts, colors, buttons, nav, density) affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`): keep new ones the same size.
+Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`).
 
-**Always generate them from the same fixture:** `docs/readme-screenshots/fixture.json`, a fictitious backup (English piano data: skipped runs at three levels, routines, a series whose last run added a method, sections ready to merge). `load.mjs` moves every date and weekday rule so the fixture's day becomes the real today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
+**Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English. `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
 
-Procedure: start a 1080x2400, 420 dpi emulator with the app installed and empty, then run `python3 docs/readme-screenshots/shots.py`. It imports the fixture, walks the app through `adb` and writes every image. To add a scenario or after a schema change: import the fixture, edit it in the app, export a backup, save it over `fixture.json` and keep `src/application/useCases/readmeFixture.test.ts` green (it checks the fixture still imports and that dates shift correctly).
+Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `python3 docs/readme-screenshots/shots.py` (needs Pillow and `adb` on the PATH). It erases the debug app's data, imports the journal, walks the app and writes every image; with names of its steps as arguments it takes only those, from the data already there. To add a scenario: import the journal, edit it in the app, export a backup, save it over `fixture.json` and keep the tests green.
 
 ## Releases and APK updates
 
-- **Version:** `package.json` is the single source (SemVer). `app.config.js` reads it and sets the Android `versionCode` to the commit count (`BUILD_NUMBER` overrides it).
-- **Release:** `npm version minor` (or `patch`/`major`), then `git push --follow-tags`. The tag `v*` triggers `.github/workflows/release.yml` (tag must equal `package.json` version): `expo prebuild`, `./gradlew assembleRelease`, GitHub Release with `virtuoso.apk` attached and generated notes.
-- **In-app check:** `src/lib/updates.ts` + `UpdateNotice` (mounted in `Index.tsx`) read `releases/latest` on each launch; when newer, a toast offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual; there is no native installer.
-- **Build tools:** JDK 21 and the Android SDK.
-- **Package id:** `com.virtuoso.practicejournal.rn`, not the Capacitor app's: the two install side by side with separate storage, and data moves by backup export and import. The first release from this code reaches Capacitor users through the same update notice, so its notes must tell them to export a backup first.
+- **Version:** `versionName` in `gradle.properties` is the single source (SemVer). `versionCode` is the commit count (`BUILD_NUMBER` overrides it), in local builds too: a build from fewer commits cannot be installed over a newer one.
+- **In-app check:** `Updates.kt` reads `releases/latest` at launch; when it is newer, a notice offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual.
+- **Package id:** `com.virtuoso.practicejournal.rn`, from the React Native app, so that this one updates it with its data. The Capacitor app of the earlier releases has another id: the two install side by side and data moves by backup export and import. The first release from this code reaches Capacitor users through the same notice, so its notes must tell them to export a backup first.
 
 ### Releasing a new version
 
-Releases are fully automated from a tag; never edit the version by hand or build/upload the APK manually.
-1. Work committed and pushed on `main`; `npm run ci` green.
-2. `npm version patch|minor|major` (bumps `package.json`, commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`; needs a clean tracked tree).
+Releases are fully automated from a tag; never build or upload the APK by hand.
+1. Work committed and pushed on `main`, lint and tests green.
+2. Set `versionName` in `gradle.properties`, commit as `chore(release): vX.Y.Z`, then `git tag -a vX.Y.Z -m vX.Y.Z`.
 3. `git push --follow-tags`.
-4. Release APK workflow builds and publishes `virtuoso.apk` (check with `gh run watch` / `gh release view vX.Y.Z`). Installed Android apps show the update notice on next launch; the user taps it and installs the APK over the existing app.
+4. The Release APK workflow checks that tag and version match, runs lint and tests, builds and publishes `virtuoso.apk` with generated notes (`gh run watch`, `gh release view vX.Y.Z`).
 
 ### Signing limitation (important)
 
-- Release APKs are signed with the **debug key** (`~/.android/debug.keystore`, password `android`), on purpose, so they install over the debug build already on the phone. Android refuses an update signed with a different key, and uninstalling erases the local data.
+- Release APKs are signed with the **debug key** (`~/.android/debug.keystore`, password `android`), on purpose, so they install over the builds already on the phone. Android refuses an update signed with a different key, and uninstalling erases the local data.
 - CI needs that same file as repo secret `DEBUG_KEYSTORE_B64` (`base64 -w0 ~/.android/debug.keystore | gh secret set DEBUG_KEYSTORE_B64`); the workflow fails without it. Never commit the keystore.
-- That key is public-known-password and shared by every debug build on the machine: acceptable only for personal distribution. Before any wider distribution or Play Store, switch to a dedicated keystore (strong passwords in secrets, offline backup) and have users reinstall once after exporting a backup.
-- Release `versionCode` is the commit count, in local builds too: a build from fewer commits cannot be installed over a newer one.
+- That key has a publicly known password and is shared by every debug build on the machine: acceptable only for personal distribution. Before any wider distribution or Play Store, switch to a dedicated keystore (strong passwords in secrets, offline backup) and have users reinstall once after exporting a backup.

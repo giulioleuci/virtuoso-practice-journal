@@ -3,15 +3,39 @@
 
     python3 docs/readme-screenshots/shots.py [name ...]     all of them, or only the named ones
 
-It replaces the app's data with fixture.json, moved to today. Needs Node, Pillow and `adb`.
+It replaces the data of the debug app with fixture.json, a fictitious backup, moved to today. Needs Pillow and `adb`.
 """
-import html, re, subprocess, sys, tempfile, time
+import html, json, re, subprocess, sys, tempfile, time
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).parent
-APP = "com.virtuoso.practicejournal.rn"
+APP = "com.virtuoso.practicejournal.rn.debug"
+
+
+def moved(backup, day=None):
+    """The backup with every day and weekday rule moved, so that the day it was made becomes `day` (today)."""
+    delta = ((day or date.today()) - datetime.fromtimestamp(backup["exportedAt"] / 1000).date()).days
+    turn = lambda n: (int(n) + delta) % 7
+
+    def move(value, name=""):
+        if name == "matrix":
+            return {str(turn(k)): v for k, v in value.items()}
+        if name == "dayOfWeek":
+            return turn(value)
+        if name == "reminderDays":
+            return [turn(n) for n in value]
+        if isinstance(value, dict):
+            return {k: move(v, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [move(v) for v in value]
+        if isinstance(value, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+            return str(date.fromisoformat(value) + timedelta(delta))
+        return value
+
+    return {**backup, "data": move(backup["data"])}
 
 
 def adb(*args):
@@ -90,9 +114,10 @@ def shot(name):
 
 def load():
     with tempfile.TemporaryDirectory() as folder:
-        file = f"{folder}/journal.json"
-        subprocess.run(["node", HERE / "load.mjs", file], check=True)
+        file = Path(folder) / "journal.json"
+        file.write_text(json.dumps(moved(json.loads((HERE / "fixture.json").read_text()))))
         adb("push", file, "/sdcard/Download/journal.json")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     adb("shell", "pm", "clear", APP)
     adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
     adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
@@ -163,6 +188,7 @@ def library_editor():
     tap("^Library$")
     tap("^More: Ballade")
     tap("^Edit$")
+    back()  # the keyboard
     reach("Introduction$")
     tap("Introduction$")
     reach("Introduction$", 890)

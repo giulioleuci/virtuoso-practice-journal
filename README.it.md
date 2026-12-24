@@ -77,8 +77,8 @@ Libreria, domande al maestro, repertorio ed eventi.
 - **Lezioni.** Programma lezioni ricorrenti, registra appunti, usa la vista lezione dal vivo, prepara il riepilogo per l'insegnante e trasforma gli assegnamenti in compiti di studio.
 - **Strumenti.** Include accordatore, una pagina metronomo dedicata, cronologia delle sessioni, analisi e un riepilogo settimanale stampabile.
 - **Backup e portabilità.** Esporta e importa backup JSON. L'app supporta anche esportazione CSV e i flussi di file locali usati dal progetto.
-- **Locale per impostazione predefinita.** I dati sono salvati sul dispositivo (Dexie, conservati in SQLite). In questo repository non ci sono account né database lato server.
-- **Android.** Un'app React Native creata con Expo, per telefoni e tablet.
+- **Locale per impostazione predefinita.** I dati sono salvati sul dispositivo (SQLite). In questo repository non ci sono account né database lato server.
+- **Android.** Un'app nativa per telefoni e tablet.
 
 ## Lingue supportate
 
@@ -86,59 +86,46 @@ L'interfaccia è disponibile in inglese, italiano, spagnolo e tedesco.
 
 ## Stack tecnico
 
-- React Native (Expo) e TypeScript, con i componenti nativi di React Native e `StyleSheet`
-- Dexie per i dati e le query dal vivo, salvati in SQLite (`expo-sqlite`)
-- React Router
-- Vitest e Testing Library
+- Kotlin e Jetpack Compose
+- SQLite (`androidx.sqlite`) per i dati, con schermate che si aggiornano quando cambiano
+- Navigation 3 e kotlinx.serialization
+- JUnit, Robolectric e test dell'interfaccia di Compose
 - Material Symbols di Google per le icone
 
 ## Sviluppo locale
 
-Requisiti: Node.js, npm, JDK 21 e Android SDK, con un emulatore o un telefono collegato.
+Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispositivo), con un emulatore o un telefono collegato.
 
 ```bash
-# Installa le dipendenze
-npm install
+# Compila e installa l'app di debug, accanto a quella rilasciata
+./gradlew installDebug
 
-# Compila, installa e avvia l'app con ricarica automatica
-npm run android
+# Lint e test
+./gradlew lintRelease testDebugUnitTest
 
-# Esegui i test
-npm run test
+# Test sul dispositivo collegato
+./gradlew connectedDebugAndroidTest
 
-# Lint
-npm run lint
-
-# Controlla la copertura delle chiavi di traduzione
-npm run i18n:check
-
-# APK di release (android/app/build/outputs/apk/release)
-npm run apk
-```
-
-Comandi utili del progetto:
-
-```bash
-# Controllo CI locale completo
-npm run ci
+# APK di release (app/build/outputs/apk/release)
+./gradlew assembleRelease
 ```
 
 ## Release e aggiornamenti Android
 
-- La versione è in `package.json`. Per rilasciare: `npm version minor`, poi `git push --follow-tags`. Il tag `v*` fa compilare a GitHub Actions l'APK Android e lo pubblica come GitHub Release (`virtuoso.apk`).
+- La versione è `versionName` in `gradle.properties`. Un tag `v*` fa provare e compilare a GitHub Actions l'APK Android e lo pubblica come GitHub Release (`virtuoso.apk`).
 - L'app Android controlla l'ultima release all'avvio e mostra un avviso "aggiornamento disponibile" con il link per scaricarla. L'installazione è manuale.
-- **Limitazione sulla firma:** gli APK di release sono firmati con la chiave debug, così si installano sopra una build debug già presente senza disinstallare (disinstallare cancella i dati locali). Il repo richiede il secret `DEBUG_KEYSTORE_B64` con lo stesso `~/.android/debug.keystore`. La chiave debug ha una password nota a tutti ed è condivisa da tutte le build debug della macchina: va bene per uso personale, non per una distribuzione più ampia o per il Play Store. Esporta un backup prima di passare a una chiave dedicata, che richiede una reinstallazione.
+- **Limitazione sulla firma:** gli APK di release sono firmati con la chiave debug, così si installano sopra l'app già presente senza disinstallare (disinstallare cancella i dati locali). Il repo richiede il secret `DEBUG_KEYSTORE_B64` con lo stesso `~/.android/debug.keystore`. La chiave debug ha una password nota a tutti ed è condivisa da tutte le build debug della macchina: va bene per uso personale, non per una distribuzione più ampia o per il Play Store. Esporta un backup prima di passare a una chiave dedicata, che richiede una reinstallazione.
 
 **Pubblicare una nuova versione** (il resto è automatico):
 
 1. Fai commit e push del lavoro su `main`.
-2. `npm version patch` (o `minor` / `major`): aggiorna `package.json`, crea il commit e il tag.
+2. Imposta `versionName` in `gradle.properties`, fai commit e crea il tag: `git tag -a v1.2.3 -m v1.2.3`.
 3. `git push --follow-tags`: GitHub Actions compila l'APK e pubblica la release.
 4. I telefoni con l'app installata mostrano «aggiornamento disponibile» al prossimo avvio; tocca l'avviso e installa l'APK sopra l'app esistente.
 
 ## Note sul progetto
 
-- **Se arrivi dalla precedente app web o Capacitor:** questa ha un archivio separato e si installa accanto all'altra. Esporta lì un backup e importalo qui dalle Impostazioni.
+- **Se arrivi dalla precedente app web o Capacitor:** questa ha un archivio separato e si installa accanto all'altra. Esporta lì un backup e importalo qui dalle Impostazioni. L'app React Native viene invece aggiornata sul posto, con i suoi dati.
 - I dati di studio restano sul dispositivo, a meno che non li esporti.
 
 ## Licenza

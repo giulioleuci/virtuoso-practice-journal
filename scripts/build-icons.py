@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the icon font: the Material Symbols the app uses, plus a metronome, drawn by `src/ui/icons.tsx` as text.
+"""Builds the icon font: the Material Symbols the app uses, plus a metronome, drawn as text by the names in `ui/Icons.kt`.
 
 Usage: npm pack material-symbols && tar xzf material-symbols-*.tgz
        python3 scripts/build-icons.py package/material-symbols-rounded.woff2
@@ -16,7 +16,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
 METRONOME = 0xF8F0
-used = {int(code, 16) for code in re.findall(r"0x([0-9a-f]{4})", (ROOT / "src/ui/icons.tsx").read_text())} - {METRONOME}
+used = {int(code, 16) for code in re.findall(r"'\\u([0-9A-F]{4})'", (ROOT / "app/src/main/kotlin/com/virtuoso/practicejournal/ui/Icons.kt").read_text())} - {METRONOME}
 
 
 def metronome(font):
@@ -66,4 +66,4 @@ for weight, fill in ((400, 0), (700, 1)):
     os2 = font["OS/2"]
     os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap, os2.usWinAscent, os2.usWinDescent = 960, 0, 0, 960, 0
     font.flavor = None
-    font.save(ROOT / f"assets/fonts/icons_{weight}.ttf")
+    font.save(ROOT / f"app/src/main/res/font/icons_{weight}.ttf")

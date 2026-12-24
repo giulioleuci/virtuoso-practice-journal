@@ -7,7 +7,7 @@
 android
 
 ## Stack
-React Native (Expo) for Android, native components and `StyleSheet`, Dexie over SQLite. The design was carried over from the earlier web app: its own notebook look, not Material.
+Native Android: Kotlin, Jetpack Compose, SQLite. The design was carried over from the earlier web and React Native apps: its own notebook look, not Material's.
 
 ## Users
 (inferred from the repo and the request, not interviewed) A musician practicing an instrument or studying theory/composition, often with a teacher. Two situations drive design: logging practice quickly mid-session with an instrument in hand, and jotting down homework live during a lesson, then planning tasks calmly at home.
@@ -36,7 +36,7 @@ Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing
 - Offline and local-first.
 
 ## Evidence on Hand
-No users, testimonials or analytics. Sample data in `src/lib/sampleData.ts`.
+No users, testimonials or analytics. Sample data in `app/src/main/resources/samples/`.
 
 ## Tempo progression
 

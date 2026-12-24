@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds assets/fonts/*.ttf from the woff2 sources in assets/fonts-src.
+"""Builds the text fonts in app/src/main/res/font from the woff2 sources in assets/fonts-src.
 
-React Native has no CSS font fallback, so the rhythm (U+E000-E0FF) and music-note glyphs are copied into every face.
+Android falls back to its own fonts for missing glyphs, so the rhythm (U+E000-E0FF) and music-note glyphs are copied into every face.
 `Atkinson` is size-matched like the web's `font-size-adjust: 0.54` (x1.089); `AtkinsonUI` is the unadjusted face used in controls.
 Needs: pip install fonttools brotli
 """
@@ -11,7 +11,7 @@ from fontTools.pens.transformPen import TransformPen
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC, OUT = ROOT / "assets/fonts-src", ROOT / "assets/fonts"
+SRC, OUT = ROOT / "assets/fonts-src", ROOT / "app/src/main/res/font"
 BODY_ADJUST = 0.54 / 0.496
 
 
@@ -64,7 +64,6 @@ def build(name, out, adjust=1.0):
     print(out)
 
 
-OUT.mkdir(parents=True, exist_ok=True)
 for weight in (400, 500, 600, 700):
     build(f"AtkinsonHyperlegibleNext-{weight}", f"atkinson_{weight}", BODY_ADJUST)
     build(f"AtkinsonHyperlegibleNext-{weight}", f"atkinsonui_{weight}")

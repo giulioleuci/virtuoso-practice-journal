@@ -1,0 +1,55 @@
+package com.virtuoso.practicejournal.ui
+
+import android.app.Application
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import com.virtuoso.practicejournal.*
+import com.virtuoso.practicejournal.data.*
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaPlayer
+
+/** The app drawn over the README's journal, on a phone. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, qualifiers = "w412dp-h915dp-xhdpi", sdk = [36])
+abstract class UiTest {
+    @get:Rule val ui = createComposeRule()
+    @get:Rule val folder = TemporaryFolder()
+    lateinit var nav: Nav
+
+    @Before fun open() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        db = Db(folder.root.resolve("journal.db").path, folder.root.resolve("clips")); storage = Storage(folder.root.resolve("storage").path); liveLesson = LiveLesson(storage)
+        clearToasts(); ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(1000, 0) }
+    }
+    @After fun close() { com.virtuoso.practicejournal.domain.clock = System::currentTimeMillis }
+
+    fun start(screen: Screen = Screen.Today(), journal: String? = fixture()) {
+        journal?.let(db::importBackup)
+        ui.setContent { Theme { if (live { profile?.onboarded } == true) AppShell(rememberNav(screen).also { nav = it }) else Onboarding() } }
+    }
+
+    /** The first thing on screen that carries these words, as text or as a label. */
+    fun find(words: String, exact: Boolean = true) = ui.onAllNodes(hasText(words, !exact) or hasContentDescription(words, !exact)).onFirst()
+    fun shows(words: String, exact: Boolean = true) = ui.onAllNodes(hasText(words, !exact) or hasContentDescription(words, !exact)).fetchSemanticsNodes().isNotEmpty()
+    fun tap(words: String, exact: Boolean = true) {
+        val match = (hasText(words, !exact) or hasContentDescription(words, !exact))
+        val target = ui.onAllNodes((match or hasAnyDescendant(match)) and hasClickAction() and isEnabled())
+        val nodes = target.fetchSemanticsNodes(); check(nodes.isNotEmpty()) { "Nothing to tap: $words, among ${texts()}" }
+        // The innermost: a card holding the button also has it as a descendant.
+        val inner = nodes.indices.minBy { nodes[it].size.width.toLong() * nodes[it].size.height }
+        target[inner].performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle()
+    }
+    fun write(label: String, words: String) { ui.onAllNodes(hasSetTextAction() and hasContentDescription(label)).onFirst().performTextReplacement(words); ui.waitForIdle() }
+    fun choose(label: String, option: String) { tap(label); tap(option) }
+    fun texts() = ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+}

@@ -173,7 +173,7 @@ The app is an Operate surface: density is moderate, lists and sections stay open
 
 ## Colors
 
-Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `src/ui/theme.ts` (the CSS names below, in camel case).
+Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `ui/Theme.kt` (object `C`; the names below, in camel case).
 
 ### Primary
 - **Terracotta Ink** (`--primary`): buttons, active navigation, links, focus outlines, the text caret. Tuned for AA contrast on paper and on the tinted active-nav background (`primary/10`).
@@ -202,14 +202,14 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 
 **Display Font:** Cormorant Garamond (with Georgia, serif)
 **Body Font:** Atkinson Hyperlegible Next (with system-ui, sans-serif), rescaled by `scripts/build-fonts.py` to the x-height of the previous face (0.54)
-**Numeric Font:** Manrope with tabular figures (`fonts.numeric`)
+**Numeric Font:** Manrope with tabular figures (`Fonts.numeric`)
 
 **Character:** A literary serif for titles against a neutral, workmanlike sans; the pairing reads as a notebook with printed headings and practical entries. Fonts are embedded in the app.
 
 ### Hierarchy
-- **Display** (600, 2.25rem, 1.75rem on phone, 1.15): page titles via `PageHeader`.
+- **Display** (600, 2.25rem, 1.75rem on phone, 1.15): page titles.
 - **Feature title** (600, 1.75rem): next-teacher title and compact wordmark; the desktop wordmark steps to 2rem.
-- **Headline** (400, 1.5rem): section titles via `SectionHeader`.
+- **Headline** (400, 1.5rem): section titles.
 - **Title** (600, 1.25rem, snug): empty-state titles, card titles.
 - **Body** (400, 0.875rem): running text, hints; long hints capped at 60ch.
 - **Control** (500, 0.8125rem): buttons, nav items, desktop inputs. Inputs use 1rem.
@@ -221,35 +221,35 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 - **Status badge** (0.625rem): the secondary filter-count badge; the control’s accessible name includes its count.
 
 ### Named Rules
-**The Serif Is For Titles Rule.** Headings set `fonts.serif`; controls, labels and numbers never do.
+**The Serif Is For Titles Rule.** Headings use `.serif`; controls, labels and numbers never do.
 
 **The Measured Numbers Rule.** Any value a musician compares over time (tempo, minutes, counts) uses tabular numerals so columns and readouts do not jitter.
 
 ## Layout
 
-Mobile-first single column. Page gutters are 14px on phone (rem-based, so 17.5px at 125% text), 28px from 700px, 36px from 1151px; phone list rows use 12px vertical padding. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Ported pages use a 1200px max content width; others stay in a 3xl column. Page headers sit 16px (phone) or 24px above content; section headers 12px above their list.
+Mobile-first single column. Page gutters are 14px on phone, 28px from 700px, 36px from 1151px; phone list rows use 12px vertical padding. From 700px a fixed left sidebar (195px, 208px from 1151px, 250px from 1600px) replaces the bottom navigation. Pages use a 1200px max content width, forms a narrower column. Page headers sit 16px (phone) or 24px above content; section headers 12px above their list.
 
-The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; `FloatingActions` stays above it and above the keyboard. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
+The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; the pinned bar stays above it and above the keyboard. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
 
 ## Elevation & Depth
 
 Mostly flat, depth by tonal layering (paper, card paper, popover paper) and 1px rules. Shadows are warm (ink-tinted) and quiet, used only for tactile or floating surfaces.
 
 ### Shadow Vocabulary
-- **Soft** (`shadows.soft`: `0 2px 6px hsl(25 25% 18% / 0.05)`): `paper-raised` surfaces (forms, next lesson, metronome).
-- **Raised** (`shadows.raised`: `0 6px 20px -4px hsl(25 25% 18% / 0.12)`): floating action bar.
+- **Soft** (`Modifier.soft`: `0 2px 6px hsl(25 25% 18% / 0.05)`): `paper-raised` surfaces (forms, next lesson, metronome).
+- **Raised** (`Modifier.raised`: `0 6px 20px -4px hsl(25 25% 18% / 0.12)`): floating action bar.
 
 ### Named Rules
 **The Open Page Rule.** Ordinary lists and sections stay open on the page, separated by rules. Outlines (`paper-card`) are for selectable tiles and nested fields; shadows (`paper-raised`) for tactile surfaces only.
 
 ## Shapes
 
-Tight corners with pill buttons. Buttons and chips are fully rounded (`radius.full`; icon buttons are circles); fields have 8px top corners and a flat bottom edge; small radius 4px (`radius.sm`), paper cards 6px (`radius.md`), raised surfaces, floating bars and sheets 10px (`radius.lg`).
+Tight corners with pill buttons. Buttons and chips are fully rounded (`R4.full`; icon buttons are circles); fields have 8px top corners and a flat bottom edge; small radius 4px (`R4.sm`), paper cards 6px (`R4.md`), raised surfaces, floating bars and sheets 10px (`R4.lg`).
 
 ## Components
 
 ### Buttons
-- **Shape:** pill (`radius.full`); icon buttons are circles.
+- **Shape:** pill (`R4.full`); icon buttons are circles.
 - **Primary:** terracotta fill, paper text, 48px minimum on phones, 44px elsewhere, 13px medium label; it dims while pressed.
 - **Outline:** card-paper fill with rule-line border; **Ghost:** muted ink; **Small:** the same hit height with a compact label and narrower padding.
 - **Focus:** Android's own focus highlight, for hardware keyboards.
@@ -257,12 +257,12 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`radius.fu
 ### Inputs / Fields
 - **Style:** muted-paper fill, no outline, a 2px input-line bottom edge, 8px top corners, 44px tall (48px on phones), terracotta caret. Selects, date/time fields and the multi-select trigger share it.
 - **Focus:** the bottom edge turns terracotta and the fill darkens slightly. **Disabled:** 50% opacity.
-- **Capture field:** a one-line textarea that grows with its text up to 40% of the viewport, then scrolls. Enter adds homework. In a lesson note, Enter inserts a line break and the add button saves the note. Unsent text survives a reload. A label-style caption sits above it and a 44px outline + button beside it. Used for live lesson homework and notes, which sit together under the header; their entries follow below a rule, newest first, under title-size serif headings.
+- **Capture field:** a one-line field that grows with its text up to 40% of the viewport, then scrolls. Enter adds homework. In a lesson note, Enter inserts a line break and the add button saves the note. Unsent text survives closing the app. A label-style caption sits above it and a 44px outline + button beside it. Used for live lesson homework and notes, which sit together under the header; their entries follow below a rule, newest first, under title-size serif headings.
 
 ### Switches, selects and menus
 - Switches retain a quiet 24px track inside a 44px square hit area.
 - Select options and touch menu items are at least 44px tall; long lists scroll within available space.
-- Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area: `hitSlop` stretches it without moving neighbours.
+- Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area.
 - Named controls expose pressed, checked or expanded state where applicable.
 
 ### Cards / Containers
@@ -271,10 +271,10 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`radius.fu
 
 ### Navigation
 - **Sidebar (≥700px):** serif wordmark, 46px nav rows, inactive muted ink, active terracotta text on `primary/10`; pending homework count as a terracotta badge.
-- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging (`/log`). The nav is `inert` while hidden on scroll or keyboard.
-- **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. On phones `AppShell` adds 44px to `navHeight`, so floating bars and the main content's bottom padding clear it.
+- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging. The nav cannot be reached while hidden on scroll or keyboard.
+- **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. Floating bars and the page's bottom padding clear it.
 
-Route arrivals focus the main content and set a localized page title. Hash navigation and filter changes keep focus in place. Settings section links wrap on phones; active criteria return focus to Search or Filters after removal.
+Changing filters keeps focus in place. Settings section links wrap on phones.
 
 ### Chips
 - **Removable chip:** secondary pill button, at least 44px tall, label then a small X; the whole chip removes it. Used by the filter toolbar and the multi-select picker.
@@ -286,18 +286,18 @@ One filled terracotta button per screen region: Today's Log session, a form's sa
 Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 10px radius, raised shadow. App-wide pattern for forms.
 
 ### Sheets and dialogs
-Use the existing responsive sheet for editors: bottom drawer on phones (92dvh maximum), dialog on larger screens (85dvh maximum). Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Pending writes prevent dismissal. Every overlay has 10px corners (`rounded-lg`), a warm-ink scrim (`bg-foreground/60`) and a 44px close button; dialogs fade and scale in place, and under reduced motion every overlay only fades.
+Use the existing responsive sheet for editors: bottom drawer on phones, dialog on larger screens. Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Every overlay has 10px corners, a dark scrim and a 44px close button.
 
 ### Tabs
 Underline tabs share the width on phones and wrap between words; when large text or a very narrow window leaves too little room, they continue on a second row, so none is hidden.
 
 ### Charts and print
-Charts have a readable date/value table behind a 44px disclosure; tables mount only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.
+Charts have a readable date/value table behind a 44px disclosure; tables are drawn only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.
 
 Weekly print reports use fixed columns, wrap long titles and preserve material identity. Plain black ink on white paper, 11pt body, repeated table headings, 14mm margins, and natural page flow serve A4 and Letter.
 
 ### Metronome (practice mode)
-Beats are scheduled on the audio clock; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 5rem. On phones the readout and dial are capped by viewport share (`min(…, svh/vw)`) and the step buttons keep a fixed 44px hit area, so the screen fits and nothing reflows at large OS text sizes or during the count-in.
+Beats are written into the sound itself; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 5rem. On phones the step buttons keep a fixed 44px hit area, so the screen fits and nothing reflows at large OS text sizes or during the count-in.
 
 ### Empty states
 Open band between two rules, optional serif quote, muted icon, serif title, 60ch hint, primary CTA plus ghost secondary.
@@ -305,13 +305,13 @@ Open band between two rules, optional serif quote, muted icon, serif title, 60ch
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the tokens of `src/ui/theme.ts` (`colors.card`, `colors.mutedForeground`, `radius.md`, `sizes.sm`), never literals that duplicate them.
-- **Do** set tempo, counts and durations in `font-numeric` / `tabular-nums`.
-- **Do** aim for 48px touch targets on phones and respect `prefers-reduced-motion`.
-- **Do** place form save/cancel in `FloatingActions`.
+- **Do** use the tokens of `ui/Theme.kt` (`C.card`, `C.mutedForeground`, `R4.md`, `T.sm`), never literals that duplicate them.
+- **Do** set tempo, counts and durations with `.num`.
+- **Do** aim for 48px touch targets on phones and respect Android's "Remove animations".
+- **Do** place form save/cancel in the page's pinned `bar`.
 
 ### Don't:
 - **Don't** use success, warning or info hues for buttons or links.
 - **Don't** box ordinary lists in cards; use rules.
 - **Don't** set controls or numbers in the serif.
-- **Don't** use pure white or pure black on screen (print styles excepted).
+- **Don't** use pure white or pure black on screen (print excepted).
