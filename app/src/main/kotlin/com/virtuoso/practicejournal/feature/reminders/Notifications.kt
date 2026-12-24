@@ -13,7 +13,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.virtuoso.practicejournal.R
-import com.virtuoso.practicejournal.core.ui.Notice
 import com.virtuoso.practicejournal.feature.reminders.data.ALERTS
 import com.virtuoso.practicejournal.feature.reminders.data.MAX_ALERTS
 import com.virtuoso.practicejournal.feature.reminders.data.REMINDER

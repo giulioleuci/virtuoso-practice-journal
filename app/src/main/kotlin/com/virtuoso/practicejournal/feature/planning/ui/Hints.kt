@@ -1,7 +1,5 @@
 package com.virtuoso.practicejournal.feature.planning.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -14,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
@@ -28,13 +25,12 @@ import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Look
-import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.T
-import com.virtuoso.practicejournal.core.ui.Tone
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.medium
+import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.planning.state.OffersModel
 import com.virtuoso.practicejournal.feature.planning.state.TogetherOffer
@@ -55,7 +51,7 @@ fun MethodsHint(task: Task, hints: List<MethodHint>, onApplied: (List<MethodHint
     var hidden by remember { mutableStateOf(false) }
     if (task.done || hidden || hints.isEmpty()) return
     val models = LocalPlanning.current; val sections by remember(task.itemId) { models.sectionsOf(task.itemId) }
-    Row(Modifier.fillMaxWidth().clip(R4.md).background(C.primary.alpha(0.05f)).border(1.dp, C.primary.alpha(0.3f), R4.md).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().paperCard(C.primary.alpha(0.05f), C.primary.alpha(0.3f)).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
         Ic(Icons.Layers, 14.dp, C.primary, modifier = Modifier.padding(top = 2.dp))
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             Txt(t("methods.hintAdded"), T.xs.medium)
@@ -70,8 +66,8 @@ private fun HintButtons(apply: String, onIgnore: () -> Unit, onApply: () -> Unit
 }
 @Composable
 private fun Offer(text: String, title: String?, apply: String, onIgnore: () -> Unit, onApply: () -> Unit) =
-    Row(Modifier.fillMaxWidth().clip(R4.md).background(Tone.success.fill).border(1.dp, Tone.success.line, R4.md).padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
-        Ic(Tone.success.icon, modifier = Modifier.padding(top = 2.dp))
+    Row(Modifier.fillMaxWidth().paperCard(C.primary.alpha(0.05f), C.primary.alpha(0.3f)).padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+        Ic(Icons.CheckCircle, modifier = Modifier.padding(top = 2.dp))
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { title?.let { Txt(it, T.sm.medium) }; Txt(text, T.sm); HintButtons(apply, onIgnore, onApply) }
     }
 

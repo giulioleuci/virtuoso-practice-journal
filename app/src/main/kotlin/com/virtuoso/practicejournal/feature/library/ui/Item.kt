@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +32,6 @@ import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.RatingKey
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
@@ -92,7 +90,6 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.tempoPoints
@@ -204,7 +201,7 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
 }
 /** A number under its name. */
 @Composable
-fun Stat(name: String, value: String, modifier: Modifier = Modifier) = Column(modifier) { Txt(name, T.xs.muted); Txt(value, T.xl.num) }
+fun Stat(name: String, value: String) = Column { Txt(name, T.xs.muted); Txt(value, T.xl.num) }
 
 /** The history of one section. */
 @Composable
@@ -239,7 +236,7 @@ fun SectionHistory(itemId: Int, id: Int, bpm: Int?, note: NoteVal?) = Column(ver
 }
 /** What one session recorded for a section: tempo, ratings, methods, techniques, notes. `lead` opens the first row, `after` follows it. */
 @Composable
-fun MarkResult(m: SegmentMark, lead: @Composable () -> Unit = {}, after: @Composable () -> Unit = {}) = Column {
+fun MarkResult(m: SegmentMark, lead: @Composable () -> Unit, after: @Composable () -> Unit = {}) = Column {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         lead(); m.bpm?.let { Txt(tempoLabel(m.noteVal, it), T.sm.num.medium) }
         if (m.assisted == true) Txt(t("methods.assisted"), T.xs.medium)

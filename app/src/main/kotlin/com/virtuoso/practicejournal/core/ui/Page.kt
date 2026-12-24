@@ -34,10 +34,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.core.domain.Row
 import kotlinx.coroutines.delay
 
 /** The height of the navigation bar, when it is there. */
@@ -78,8 +78,7 @@ fun Page(narrow: Boolean = false, bar: (@Composable RowScope.() -> Unit)? = null
     over?.invoke(place); if (bar != null) ActionBar(place, bar)
 }
 /** A strip of paper lying over the page. */
-@Composable
-fun Modifier.floating() = raised().clip(R4.lg).background(C.card).border(1.dp, C.mutedForeground.alpha(0.4f), R4.lg)
+fun Modifier.floating(fill: Color = C.card, line: Color = C.mutedForeground.alpha(0.4f)) = raised().clip(R4.lg).background(fill).border(1.dp, line, R4.lg)
 /** The save and cancel bar that stays on screen. */
 @Composable
 fun ActionBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(

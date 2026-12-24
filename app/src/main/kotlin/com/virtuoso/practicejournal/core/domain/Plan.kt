@@ -198,9 +198,9 @@ fun methodsPending(marks: List<SegmentMark>) = marks.count { !it.methods.isNullO
 fun marksFor(e: EntryRef, marks: List<SegmentMark>): List<SegmentMark> =
     marks.entryFor(e)?.let { listOf(it) } ?: partResults(e, marks) { it }.ifEmpty { marks.filter { m -> e.members.any { m.covers(it) } } }
 
-/** The latest `count` sessions that studied `e`, newest first, each with the results that speak for it. */
-fun recentRuns(sessions: List<Session>, e: EntryRef, count: Int = 3): List<Pair<Session, List<SegmentMark>>> =
-    sessions.sortedWith(compareByDescending<Session> { it.date }.thenByDescending { it.id }).asSequence().map { it to marksFor(e, it.marks) }.filter { it.second.isNotEmpty() }.take(count).toList()
+/** The last three sessions that studied `e`, newest first, each with the results that speak for it. */
+fun recentRuns(sessions: List<Session>, e: EntryRef): List<Pair<Session, List<SegmentMark>>> =
+    sessions.sortedWith(compareByDescending<Session> { it.date }.thenByDescending { it.id }).asSequence().map { it to marksFor(e, it.marks) }.filter { it.second.isNotEmpty() }.take(3).toList()
 
 /** Study methods planned for a subtask on `methods`' behalf. */
 data class MethodHint(override val segmentId: Int?, override val with: List<Int>?, val methods: List<String>) : EntryRef

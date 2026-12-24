@@ -22,11 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.HelpRequest
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.dayOf
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
@@ -50,7 +47,6 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
@@ -61,9 +57,9 @@ import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.serif
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.feature.questions.state.QuestionModels
 
 val LocalQuestions = staticCompositionLocalOf<QuestionModels> { error("No questions") }
@@ -118,7 +114,7 @@ fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangemen
         questions.forEach { q ->
             val shown = open == q.id
             Column(Modifier.fillMaxWidth().ruleBottom()) {
-                Row(Modifier.fillMaxWidth().press { open = if (shown) null else q.id }.expandable(shown) { open = if (shown) null else q.id }.padding(12.dp), Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().unfold(shown) { open = if (shown) null else q.id }.padding(12.dp), Arrangement.spacedBy(8.dp)) {
                     Ic(if (q.resolved) Icons.CheckCircle else Icons.MessageCircleQuestion, color = if (q.resolved) C.mutedForeground else C.primary, modifier = Modifier.padding(top = 2.dp))
                     Column(Modifier.weight(1f)) { sectionName(q)?.let { Txt(it, T.xs.serif.medium.muted) }; Txt(q.question, T.of(14, 19.25, Fonts.serif), lines = if (shown) Int.MAX_VALUE else 2) }
                     Ic(if (shown) Icons.ChevronUp else Icons.ChevronDown)
@@ -138,7 +134,7 @@ fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangemen
 }
 /** One of the actions sharing the row under something. */
 @Composable
-fun RowAction(text: String, icon: Char, main: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Row(modifier.heightIn(min = 44.dp).press(onClick = onClick), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+fun RowAction(text: String, icon: Char, main: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(modifier.heightIn(min = 44.dp).press(onClick = onClick), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
     Ic(icon, 14.dp, if (main) C.primary else C.mutedForeground); Txt(text, T.of(12, 16, Fonts.control).copy(color = if (main) C.primary else C.mutedForeground))
 }
 
@@ -147,10 +143,10 @@ fun QuestionsSheet(itemId: Int, title: String, section: Int? = null, onClose: ()
 
 /** The teacher's recorded answers on a material, at hand during practice. */
 @Composable
-fun AnswersSheet(itemId: Int, title: String? = null, onClose: () -> Unit) {
-    var editing by remember { mutableStateOf<Int?>(null) }; val models = LocalQuestions.current; val answered by remember(itemId) { models.answers(itemId) }; val name by remember(itemId) { models.title(itemId) }
+fun AnswersSheet(itemId: Int, title: String, onClose: () -> Unit) {
+    var editing by remember { mutableStateOf<Int?>(null) }; val models = LocalQuestions.current; val answered by remember(itemId) { models.answers(itemId) }
     Sheet(t("teacherAnswers.title"), onClose, t("teacherAnswers.subtitle"), tall = true) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookMarked, 14.dp, C.mutedForeground); Txt(title ?: name, T.xs.muted) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookMarked, 14.dp, C.mutedForeground); Txt(title, T.xs.muted) }
         if (answered.isEmpty()) EmptyState(t("teacherAnswers.empty"))
         answered.forEach { q ->
             Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card)) {
@@ -175,7 +171,7 @@ fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
                 asked.forEach { about -> key(about.questions.first().itemId) {
                     var open by remember { mutableStateOf(false) }; val item = about.item; val questions = about.questions
                     Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card)) {
-                        Row(Modifier.fillMaxWidth().press { open = !open }.expandable(open) { open = !open }.heightIn(min = 48.dp).padding(14.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().unfold(open) { open = !open }.heightIn(min = 48.dp).padding(14.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             SubjectDot(subject); Txt(item?.title ?: t("recap.generalQuestions"), T.of(16, 22, Fonts.serif), Modifier.weight(1f), 1)
                             Txt("${questions.size}", T.xs.num.muted, Modifier.background(C.accent.alpha(0.6f), R4.full).padding(8.dp, 2.dp)); Ic(if (open) Icons.ChevronUp else Icons.ChevronDown, color = C.mutedForeground)
                         }

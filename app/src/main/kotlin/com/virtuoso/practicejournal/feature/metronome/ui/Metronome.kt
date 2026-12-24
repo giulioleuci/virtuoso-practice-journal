@@ -68,7 +68,6 @@ import com.virtuoso.practicejournal.core.domain.Meter
 import com.virtuoso.practicejournal.core.domain.MetronomeConfig
 import com.virtuoso.practicejournal.core.domain.MetronomePreset
 import com.virtuoso.practicejournal.core.domain.NoteVal
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SLIDER_BPM_MAX
 import com.virtuoso.practicejournal.core.domain.accentAt
 import com.virtuoso.practicejournal.core.domain.audible
@@ -78,7 +77,6 @@ import com.virtuoso.practicejournal.core.domain.beatSubdivisions
 import com.virtuoso.practicejournal.core.domain.clampBpm
 import com.virtuoso.practicejournal.core.domain.group
 import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.meterLabel
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.rhythmGlyphs
@@ -116,10 +114,10 @@ import com.virtuoso.practicejournal.core.ui.dashed
 import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.line
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
+import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.paperRaised
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.rememberPicker
@@ -127,7 +125,6 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.metronome.state.MetronomeModels
@@ -190,7 +187,7 @@ fun BeatDots(metronome: Metronome, beatsPerBar: Int, click: ClickLevel?, accents
 /** One clockwise turn per beat from the left mark, where the click sounds; the ticks split the turn into the beat's subdivisions, so that the eye counts them.
  *  Each beat starts the turn again, so it cannot drift from the click. Without animations nothing turns, and the beat dots carry the pulse. */
 @Composable
-fun Pendulum(metronome: Metronome, bpm: Int, beatsPerBar: Int, meter: Meter?, subdivisionPulse: Boolean, modifier: Modifier = Modifier.size(64.dp)) {
+fun Pendulum(metronome: Metronome, bpm: Int, beatsPerBar: Int, meter: Meter?, subdivisionPulse: Boolean, modifier: Modifier) {
     val context = LocalContext.current; val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     if (still) return Box(modifier)
     val pulse = metronome.pulse; val beat = maxOf(0, pulse - 1); val running = pulse > 0; val parts = beatSubdivisions(meter, beat); val accent = running && beat % barBeats(meter, beatsPerBar) == 0
@@ -288,10 +285,10 @@ private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> 
 fun rememberTap(onTempo: (Int) -> Unit): () -> Unit { val taps = remember { mutableListOf<Long>() }; return { val (kept, bpm) = tap(taps.toList(), SystemClock.uptimeMillis()); taps.clear(); taps += kept; bpm?.let(onTempo) } }
 /** The buttons that move the tempo: `middle` stands between the slower and the faster ones. */
 @Composable
-fun TempoSteps(bpm: Int, onChange: (Int) -> Unit, look: Look = Look.outline, middle: @Composable (Modifier) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+fun TempoSteps(bpm: Int, onChange: (Int) -> Unit, middle: @Composable (Modifier) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     listOf(-5, -1, 0, 1, 5).forEach { d ->
         if (d == 0) middle(Modifier.weight(1f))
-        else Btn({ onChange(clampBpm(bpm + d)) }, Modifier.weight(1f), look, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", LocalTextStyle.current.num) }
+        else Btn({ onChange(clampBpm(bpm + d)) }, Modifier.weight(1f), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", LocalTextStyle.current.num) }
     }
 }
 
@@ -321,14 +318,14 @@ fun MetronomeScreen() = Page(narrow = true) {
         Slider(minOf(bpm, SLIDER_BPM_MAX), { bpm = it }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
         ClickOptions(now, { config = it }, null, {}, flash, { flash = it }, clicks) { clicks = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Btn({ reference.stop(); metronome.toggle() }, Modifier.weight(1f)) { Txt(t(if (metronome.on) "practice.stop" else "practice.start"), LocalTextStyle.current.size(16.sp).line(24)) }
+            Btn({ reference.stop(); metronome.toggle() }, Modifier.weight(1f)) { Txt(t(if (metronome.on) "practice.stop" else "practice.start"), LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 24.sp)) }
             ReferenceButton(reference, Modifier.weight(1f)) { metronome.stop() }
         }
     }
 }
 /** Plays concert A; `before` silences what would sound over it. */
 @Composable
-fun ReferenceButton(reference: ReferenceTone, modifier: Modifier = Modifier, enabled: Boolean = true, before: () -> Unit) =
+fun ReferenceButton(reference: ReferenceTone, modifier: Modifier, enabled: Boolean = true, before: () -> Unit) =
     Btn(t(if (reference.playing) "practice.stopReference" else "practice.playReference", "hz" to reference.hz), if (reference.playing) Icons.Square else Icons.Music, modifier, if (reference.playing) Look.secondary else Look.outline, Size.sm, enabled) { before(); reference.toggle() }
 
 /** Rhythm editor: a text built with the Musical Rhythms glyphs (private-use characters), to copy into any text field. */
@@ -340,7 +337,7 @@ fun RhythmsScreen() = Page(narrow = true) {
     PageHeader(t("rhythms.title"), true)
     Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         BasicTextField(text, { text = it }, Modifier.fillMaxWidth().label(t("rhythms.text")), textStyle = big.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), decorationBox = { inner ->
-            Box(Modifier.field(active = false, enabled = true).heightIn(min = 162.dp).padding(12.dp, 8.dp)) { if (text.text.isEmpty()) Txt(t("rhythms.placeholder"), big.muted, Modifier.clearAndSetSemantics { }); inner() }
+            Box(Modifier.field(active = false).heightIn(min = 162.dp).padding(12.dp, 8.dp)) { if (text.text.isEmpty()) Txt(t("rhythms.placeholder"), big.muted, Modifier.clearAndSetSemantics { }); inner() }
         })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val some = text.text.isNotEmpty()
@@ -356,7 +353,7 @@ fun RhythmsScreen() = Page(narrow = true) {
                 Heading(group.name, T.xl.serif.semibold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     hits.forEach { g ->
-                        Box(Modifier.weight(1f).widthIn(min = 72.dp).height(80.dp).clip(R4.md).background(C.card).border(1.dp, C.border, R4.md).press(g.name) {
+                        Box(Modifier.weight(1f).widthIn(min = 72.dp).height(80.dp).paperCard().press(g.name) {
                             val at = text.selection; text = TextFieldValue(text.text.replaceRange(at.min, at.max, g.glyph), TextRange(at.min + g.glyph.length))
                         }, Alignment.Center) { Txt(g.glyph, T.xl5) }
                     }

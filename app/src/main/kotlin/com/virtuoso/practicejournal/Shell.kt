@@ -61,9 +61,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.virtuoso.practicejournal.R
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.C
@@ -76,7 +74,6 @@ import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.MenuRow
 import com.virtuoso.practicejournal.core.ui.Nav
-import com.virtuoso.practicejournal.core.ui.Notice
 import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Screen
@@ -97,7 +94,6 @@ import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons

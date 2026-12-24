@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
 import com.virtuoso.practicejournal.core.domain.I18n
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.state.Feedback
@@ -71,7 +70,6 @@ import com.virtuoso.practicejournal.feature.planning.ui.SettingRow
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
 import com.virtuoso.practicejournal.feature.progress.domain.Summary
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPreset
-import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 
 private fun change(delta: Int, i18n: I18n) = i18n("print.bpmDelta", "value" to if (delta > 0) "+$delta" else "$delta")
 

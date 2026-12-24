@@ -39,10 +39,10 @@ def t(text):
     return re.escape(TEXTS[language].get(text, text))
 
 
-def moved(backup, day=None, code="en"):
-    """The backup with every day and weekday rule moved, so that the day it was made becomes `day` (today), and its texts in `code`."""
+def moved(backup, code):
+    """The backup with every day and weekday rule moved, so that the day it was made becomes today, and its texts in `code`."""
     words = TEXTS[code]
-    delta = ((day or date.today()) - datetime.fromtimestamp(backup["exportedAt"] / 1000).date()).days
+    delta = (date.today() - datetime.fromtimestamp(backup["exportedAt"] / 1000).date()).days
     turn = lambda n: (int(n) + delta) % 7
 
     def move(value, name=""):
@@ -151,7 +151,7 @@ def load(code):
     language = "en"
     with tempfile.TemporaryDirectory() as folder:
         file = Path(folder) / "journal.json"
-        file.write_text(json.dumps(moved(json.loads((HERE / "fixture.json").read_text()), code=code)))
+        file.write_text(json.dumps(moved(json.loads((HERE / "fixture.json").read_text()), code)))
         adb("push", file, "/sdcard/Download/journal.json")
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     adb("shell", "pm", "clear", APP)

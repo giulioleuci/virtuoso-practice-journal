@@ -185,7 +185,7 @@ class TaskRepository(
      * reaches besides `id` itself (open, unstudied, untouched occurrences from today on): title, notes, importance when they changed, and with
      * `repeatInSeries` the sections and their repetitions. Without it, only `id` changes, plus the older series traits.
      */
-    fun updateTask(id: Int, series: SeriesEdit = SeriesEdit(), sequence: List<Int>? = null, repeatInSeries: Boolean = false, range: DateRange? = null, edit: (Task) -> Task = { it }) = db.transaction {
+    fun updateTask(id: Int, series: SeriesEdit = SeriesEdit(), sequence: List<Int>? = null, repeatInSeries: Boolean = false, range: DateRange? = null, edit: (Task) -> Task) = db.transaction {
         val current = tasks[id] ?: return@transaction
         val next = edit(current); val root = current.seriesRootId
         requireValid(problems { plan(next.plan) })
@@ -291,9 +291,9 @@ class TaskRepository(
     }
     override fun forget(itemId: Int, segmentIds: Set<Int>): () -> Unit {
         fun StudyPoolEntry.here() = type == PoolType.item && id == itemId || type == PoolType.segment && id in segmentIds
-        val planned = tasks.rows("{itemId} = ?", itemId); val ladders = progressions.rows("{context.itemId} = ?", itemId); val drawing = routines.rows().filter { r -> r.groups.any { g -> g.pool.any { it.here() } } }
+        val drawing = routines.rows().filter { r -> r.groups.any { g -> g.pool.any { it.here() } } }
         routines.putAll(drawing.map { r -> r.copy(groups = r.groups.map { g -> g.copy(pool = g.pool.filterNot { it.here() }) }) })
-        progressions.deleteWhere("{context.itemId} = ?", itemId); tasks.deleteWhere("{itemId} = ?", itemId)
-        return { tasks.putAll(planned); progressions.putAll(ladders); routines.putAll(drawing) }
+        val planned = tasks.take("{itemId} = ?", itemId); val ladders = progressions.take("{context.itemId} = ?", itemId)
+        return { planned(); ladders(); routines.putAll(drawing) }
     }
 }

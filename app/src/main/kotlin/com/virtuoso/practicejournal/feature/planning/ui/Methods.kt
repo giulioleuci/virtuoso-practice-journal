@@ -33,8 +33,6 @@ import com.virtuoso.practicejournal.core.domain.BPM_MIN
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.PracticeRepetition
 import com.virtuoso.practicejournal.core.domain.SegmentMark
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.ui.Align
@@ -60,13 +58,13 @@ import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.dashed
 import com.virtuoso.practicejournal.core.ui.destructive
-import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.unfold
 import java.util.UUID
 
 /** The subject's methods, then any chosen name since removed from its list, which stays visible while chosen. */
@@ -145,7 +143,7 @@ fun RepetitionsEditor(rows: List<PracticeRepetition>, modifiers: List<String>, n
             Column(Modifier.padding(vertical = 8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val toggle = { editing = if (open) null else row.id }
-                    Column(Modifier.weight(1f).press(onClick = toggle).expandable(open, toggle).heightIn(min = 48.dp).padding(vertical = 4.dp)) {
+                    Column(Modifier.weight(1f).unfold(open, toggle).heightIn(min = 48.dp).padding(vertical = 4.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Txt(name, T.sm.medium, Modifier.weight(1f, false)); Ic(Icons.Pencil, 14.dp, C.mutedForeground, modifier = Modifier.padding(top = 2.dp)) }
                         Txt((row.modifiers + listOfNotNull(row.bpm?.let { "${note.glyph} $it BPM" })).joinToString(" · ").ifEmpty { t("reps.details") }, T.xs.muted)
                     }

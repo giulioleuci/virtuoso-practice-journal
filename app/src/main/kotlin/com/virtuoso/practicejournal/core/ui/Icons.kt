@@ -30,7 +30,6 @@ fun Ic(glyph: Char, size: Dp = 16.dp, color: Color = Color.Unspecified, filled: 
 /** Glyphs of the icon font built by `scripts/build-icons.py`: Material Symbols, plus a metronome. */
 object Icons {
     const val Metronome = '\uF8F0'
-    const val AlertCircle = '\uE000'
     const val ArrowDown = '\uE5DB'
     const val ArrowRight = '\uE5C8'
     const val ArrowRightCircle = '\uEAAA'

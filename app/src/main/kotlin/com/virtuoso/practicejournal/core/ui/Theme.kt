@@ -107,12 +107,11 @@ val TextStyle.serif get() = copy(fontFamily = Fonts.serif)
 val TextStyle.num get() = copy(fontFamily = Fonts.numeric, fontFeatureSettings = "tnum")
 /** Small group labels, set in capitals by the caller. */
 val TextStyle.spaced get() = copy(letterSpacing = 0.05.em)
-fun TextStyle.line(height: Number): TextStyle = copy(lineHeight = height.toFloat().sp)
 fun TextStyle.size(size: TextUnit) = copy(fontSize = size)
 
 object R4 { val sm = RoundedCornerShape(4.dp); val md = RoundedCornerShape(6.dp); val lg = RoundedCornerShape(10.dp); val full = CircleShape; val field = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) }
 
-fun Modifier.soft(shape: Shape = R4.lg) = dropShadow(shape, Shadow(6.dp, C.foreground.alpha(0.05f), offset = DpOffset(0.dp, 2.dp)))
+fun Modifier.soft() = dropShadow(R4.lg, Shadow(6.dp, C.foreground.alpha(0.05f), offset = DpOffset(0.dp, 2.dp)))
 fun Modifier.raised(shape: Shape = R4.lg) = dropShadow(shape, Shadow(20.dp, C.foreground.alpha(0.12f), spread = (-4).dp, offset = DpOffset(0.dp, 6.dp)))
 
 /** The size of the app's window, also inside its dialogs. */

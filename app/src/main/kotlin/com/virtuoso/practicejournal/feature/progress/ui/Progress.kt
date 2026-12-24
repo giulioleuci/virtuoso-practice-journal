@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
@@ -49,13 +48,10 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.RatingKey
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.segment
@@ -94,7 +90,6 @@ import com.virtuoso.practicejournal.core.ui.TempoBar
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
-import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
@@ -108,9 +103,9 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.sharePicture
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.progress.domain.Activity
@@ -256,7 +251,7 @@ fun HistoryScreen(first: Screen.History) = Page {
     if (model.groups.isEmpty()) EmptyState(t("history.noSessionsMatch"), icon = Icons.SearchX)
     else Ruled(model.groups, Modifier.ruleTop().ruleBottom()) { g -> key(g.key) { Column {
         var open by rememberSaveable { mutableStateOf(false) }; var all by remember { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth().press { open = !open }.expandable(open) { open = !open }.heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().unfold(open) { open = !open }.heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) { Txt(model.titleOf(g.sessions[0]).takeIf { by == HistoryGrouping.task } ?: g.label, T.of(20, 27.5).serif); g.subjectIds.forEach { id -> SubjectDot(model.subject(id)) } }
                 g.sub?.let { Txt(it, T.xs.serif.muted) }

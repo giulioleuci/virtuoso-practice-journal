@@ -52,7 +52,6 @@ import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.monthStart
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.problems
@@ -115,8 +114,8 @@ import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 
 /** A tappable row: what it sets over what is set now, or without a `summary` one line saying what it does. */
 @Composable
-fun RowButton(label: String, summary: String? = null, hint: String? = null, modifier: Modifier = Modifier, icon: Char = Icons.Pencil, danger: Boolean = false, enabled: Boolean = true, dot: Color? = null, onClick: () -> Unit) =
-    Row(modifier.fillMaxWidth().ruleTop().press(enabled = enabled, onClick = onClick).heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+fun RowButton(label: String, summary: String? = null, hint: String? = null, modifier: Modifier = Modifier, icon: Char = Icons.Pencil, danger: Boolean = false, dot: Color? = null, onClick: () -> Unit) =
+    Row(modifier.fillMaxWidth().ruleTop().press(onClick = onClick).heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(label, if (summary != null) T.xs.medium.muted else if (danger) T.sm.medium.destructive else T.sm.medium)
             summary?.let { Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { if (dot != null) Box(Modifier.size(12.dp).background(dot, R4.full)); Txt(it, T.sm.medium) } }
@@ -227,7 +226,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (Re
             Choice(EndMode.nextLesson, t("recurrence.untilNextLesson") + (nextLesson?.let { " (${formatDate(it, i18n.lang)})" } ?: " ${t("recurrence.untilNextLessonNone")}"), enabled = nextLesson != null).takeIf { LocalLessons.current.shown },
             Choice(EndMode.date, t("recurrence.onADate")), Choice(EndMode.count, t("recurrence.afterNOccurrences")),
         ), { onChange(state.copy(endMode = it)) }, 2)
-        if (state.endMode == EndMode.date) Labeled(t("recurrence.onADate"), style = T.xs.medium) { DateField(state.endDate, { onChange(state.copy(endDate = it)) }, t("recurrence.onADate")) }
+        if (state.endMode == EndMode.date) Labeled(t("recurrence.onADate")) { DateField(state.endDate, { onChange(state.copy(endDate = it)) }, t("recurrence.onADate")) }
         if (state.endMode == EndMode.count) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Txt(t("recurrence.afterNOccurrences"), T.sm.medium); Stepper(state.occurrences, 1..200, t("recurrence.afterNOccurrences")) { onChange(state.copy(occurrences = it)) }
         }
@@ -245,8 +244,8 @@ fun ScopeSection(scope: ApplyScope, day: String, modifier: Modifier = Modifier, 
         Choices(t("scope.label"), scope.mode, ApplyMode.entries.map { Choice(it, t("scope.$it")) }, { onChange(scope.copy(mode = it, from = if (it == ApplyMode.custom) scope.from ?: range.from else scope.from)) }, 2)
         Txt(reach, T.sm.medium)
         if (scope.mode == ApplyMode.custom) {
-            Labeled(t("scope.from"), style = T.xs.medium) { DateField(scope.from.orEmpty(), { onChange(scope.copy(from = it.orNull())) }, t("scope.from"), min = today()) }
-            Labeled(t("scope.to"), style = T.xs.medium) { DateField(scope.to.orEmpty(), { onChange(scope.copy(to = it.orNull())) }, t("scope.to"), min = scope.from ?: today()) }
+            Labeled(t("scope.from")) { DateField(scope.from.orEmpty(), { onChange(scope.copy(from = it.orNull())) }, t("scope.from"), min = today()) }
+            Labeled(t("scope.to")) { DateField(scope.to.orEmpty(), { onChange(scope.copy(to = it.orNull())) }, t("scope.to"), min = scope.from ?: today()) }
         }
         Txt(t("scope.kept"), T.xs.muted)
     }
@@ -259,7 +258,7 @@ fun WhenFields(at: When, custom: String, repeat: RepeatPreset, onWhen: (When) ->
         listOf(When.today to "common.today", When.tomorrow to "quick.tomorrow", When.custom to "quick.pickDate").forEach { (choice, key) -> RadioRow(at == choice, { onWhen(choice) }) { Txt(t(key), T.of(13, 19.5)) } }
         if (at == When.custom) DateField(custom, onCustom, t("quick.dateLabel"), Modifier.width(180.dp))
     }
-    Labeled(t("quick.repeat"), style = T.xs.medium) { Select(repeat, RepeatPreset.entries.map { it to t("quick.repeat.$it") }, onRepeat, t("quick.repeat"), Modifier.width(220.dp)) }
+    Labeled(t("quick.repeat")) { Select(repeat, RepeatPreset.entries.map { it to t("quick.repeat.$it") }, onRepeat, t("quick.repeat"), Modifier.width(220.dp)) }
 }
 
 // ---------- Rules of a series or a routine ----------

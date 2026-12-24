@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -24,10 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.RatingKey
-import com.virtuoso.practicejournal.core.domain.Row
-import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.meanConfidence
@@ -79,10 +75,10 @@ import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
+import com.virtuoso.practicejournal.feature.library.ui.ComposerFilter
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
 import com.virtuoso.practicejournal.feature.library.ui.study
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
@@ -105,11 +101,9 @@ fun RepertoireScreen(performances: Boolean) = Page {
     PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { creating = true } }
     if (models.showsEvents) Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { asked = it }, Modifier.label(t("repertoire.title")))
     if (!events) {
-        val model = remember { models.repertoire() }; val found = model.found
-        FilterPanel(model.search, { model.search = it }, t("library.searchTitleComposer"), listOfNotNull(model.composer?.let { ActiveFilter("${t("collection.author")}: $it") { model.composer = null } }), model::clearFilters, found.size) {
-            FilterSelect(t("collection.author"), model.composer, listOf(null to t("collection.allAuthors")) + model.composers.map { it to it }) { model.composer = it }
-        }
-        if (model.isEmpty) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
+        val model = remember { models.repertoire() }; val found = model.list.found
+        ComposerFilter(model.list, t("library.searchTitleComposer"))
+        if (model.list.isEmpty) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
         else Column(Modifier.ruleTop()) {
             found.forEach { item -> key(item.id) {
                 val evidence by remember(item) { models.evidence(item) }

@@ -5,12 +5,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 
-/** A value stored and translated under `key`. Enums whose constants are spelled like their stored value use `name` instead. */
-interface Keyed { val key: String }
-
-/** Note values a tempo can be counted in; dotted ones serve compound meters. `weight`: length in sixteenths. */
+/** Note values a tempo can be counted in; dotted ones serve compound meters. `key`: how it is stored and translated, here and below; enums without one are spelled like their stored value. `weight`: length in sixteenths. */
 @Serializable
-enum class NoteVal(override val key: String, val weight: Int, val glyph: String) : Keyed {
+enum class NoteVal(val key: String, val weight: Int, val glyph: String) {
     whole("whole", 16, "\uD834\uDD5D"),
     half("half", 8, "\uD834\uDD5E"),
     quarter("quarter", 4, "\uD834\uDD5F"),
@@ -33,13 +30,13 @@ const val SLIDER_BPM_MAX = 200
 
 /** Metronome support ladder, most support to least, then a click that sounds only between the beats. */
 @Serializable
-enum class ClickLevel(override val key: String) : Keyed {
+enum class ClickLevel(val key: String) {
     all("all"), @SerialName("1-3") oneThree("1-3"), first("first"), bar2("bar2"), bar4("bar4"), none("none"), offbeat("offbeat");
 }
 
 /** Beat subdivision: simple (2), compound (3), sixteenths (4), sextuplets (6), quarter-note triplets (3:2) or an irregular bar grouped in 2s and 3s. */
 @Serializable
-enum class Meter(override val key: String, val groups: List<Int>) : Keyed {
+enum class Meter(val key: String, val groups: List<Int>) {
     simple("simple", listOf(2)), compound("compound", listOf(3)), sixteenths("sixteenths", listOf(4)), sextuplets("sextuplets", listOf(6)),
     @SerialName("3:2") quarterTriplet("3:2", listOf(1)),
     @SerialName("2+3") five23("2+3", listOf(2, 3)), @SerialName("3+2") five32("3+2", listOf(3, 2)),
@@ -74,7 +71,7 @@ sealed interface Dropout {
 val DROPOUT_BARS = listOf(1 to 1, 2 to 2, 4 to 4, 3 to 1)
 
 @Serializable
-enum class Pitch(override val key: String) : Keyed {
+enum class Pitch(val key: String) {
     C("C"), @SerialName("C#") Cs("C#"), Db("Db"), D("D"), @SerialName("D#") Ds("D#"), Eb("Eb"), E("E"), F("F"), @SerialName("F#") Fs("F#"),
     Gb("Gb"), G("G"), @SerialName("G#") Gs("G#"), Ab("Ab"), A("A"), @SerialName("A#") As("A#"), Bb("Bb"), B("B");
 }

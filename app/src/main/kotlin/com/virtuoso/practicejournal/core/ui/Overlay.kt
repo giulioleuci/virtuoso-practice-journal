@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -69,7 +68,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
-import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.text
 import kotlinx.coroutines.delay
 
@@ -87,7 +85,7 @@ fun BoxScope.Toaster() {
     Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp, 0.dp, 16.dp, 88.dp), Arrangement.spacedBy(8.dp)) {
         feedback.toasts.toList().forEach { toast -> key(toast) {
             LaunchedEffect(toast) { toast.ms?.let { delay(it); feedback.dismiss(toast) } }
-            Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().raised().clip(R4.lg).background(C.background).border(1.dp, C.border, R4.lg).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().floating(C.background, C.border).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Txt(toast.text, T.control.medium, Modifier.weight(1f).clickable { feedback.dismiss(toast) })
                 if (toast.action != null) Btn(toast.action, size = Size.sm) { toast.onAction(); feedback.dismiss(toast) }
             }
@@ -121,9 +119,9 @@ fun BoxScope.CloseButton(onClose: () -> Unit) = Box(Modifier.align(Alignment.Top
 
 /** A dialog centred over the page. */
 @Composable
-fun CenterDialog(title: String, onClose: () -> Unit, description: String? = null, alert: Boolean = false, large: Boolean = false, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {}) = Overlay(onClose, outside = !alert) {
+fun CenterDialog(title: String, onClose: () -> Unit, description: String? = null, alert: Boolean = false, large: Boolean = false, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Overlay(onClose, outside = !alert) {
     val gap = if (wide) 16.dp else 12.dp
-    Box(Modifier.align(Alignment.Center).safeDrawingPadding().padding(8.dp, 16.dp).widthIn(max = 512.dp).fillMaxWidth().raised().clip(R4.lg).background(C.background).border(1.dp, C.border, R4.lg).panel(title)) {
+    Box(Modifier.align(Alignment.Center).safeDrawingPadding().padding(8.dp, 16.dp).widthIn(max = 512.dp).fillMaxWidth().floating(C.background, C.border).panel(title)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(if (wide) 24.dp else 16.dp), Arrangement.spacedBy(gap)) {
             Column(if (alert) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(horizontal = 32.dp), Arrangement.spacedBy(6.dp)) {
                 Heading(title, (if (large) T.xl2 else T.lg).semibold.serif.center, Modifier.fillMaxWidth())
@@ -137,15 +135,15 @@ fun CenterDialog(title: String, onClose: () -> Unit, description: String? = null
 }
 /** The buttons of a dialog: side by side when there is room, else the main one on top. */
 @Composable
-fun DialogButtons(cancel: String, onCancel: () -> Unit, action: String, enabled: Boolean = true, look: Look = Look.primary, cancelEnabled: Boolean = true, onAction: () -> Unit) =
-    if (wide) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) { Btn(cancel, look = Look.outline, enabled = cancelEnabled, onClick = onCancel); Btn(action, look = look, enabled = enabled, onClick = onAction) }
-    else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Btn(action, null, Modifier.fillMaxWidth(), look, enabled = enabled, onClick = onAction); Btn(cancel, null, Modifier.fillMaxWidth(), Look.outline, enabled = cancelEnabled, onClick = onCancel) }
+fun DialogButtons(cancel: String, onCancel: () -> Unit, action: String, look: Look, onAction: () -> Unit) =
+    if (wide) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) { Btn(cancel, look = Look.outline, onClick = onCancel); Btn(action, look = look, onClick = onAction) }
+    else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Btn(action, null, Modifier.fillMaxWidth(), look, onClick = onAction); Btn(cancel, null, Modifier.fillMaxWidth(), Look.outline, onClick = onCancel) }
 
 /** Asks before an action, a delete unless told otherwise. `onConfirm` answers whether it was done: if not, the dialog stays open to try again. */
 @Composable
 fun ConfirmDialog(title: String, description: String, onClose: () -> Unit, confirm: String = t("common.delete"), destructive: Boolean = true, content: @Composable ColumnScope.() -> Unit = {}, onConfirm: () -> Boolean) {
     var done by remember { mutableStateOf(false) } // a second tap does nothing more
-    CenterDialog(title, onClose, description, alert = true, footer = { DialogButtons(t("common.cancel"), onClose, confirm, look = if (destructive) Look.destructive else Look.primary) { if (!done && onConfirm()) { done = true; onClose() } } }, content = content)
+    CenterDialog(title, onClose, description, alert = true, footer = { DialogButtons(t("common.cancel"), onClose, confirm, if (destructive) Look.destructive else Look.primary) { if (!done && onConfirm()) { done = true; onClose() } } }, content = content)
 }
 
 /** An editor or a list over the page: a drawer from the bottom edge on phones, a dialog on wide screens. */
@@ -187,13 +185,12 @@ private class Beside(val align: Align, val up: Boolean, val gap: Int, val margin
 @Composable
 fun Popover(onClose: () -> Unit, align: Align, up: Boolean = false, width: Dp? = null, pad: Dp = 16.dp, minWidth: Dp = 128.dp, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val window = LocalWindow.current; val density = LocalDensity.current
-
     var room by remember { mutableStateOf(window.height * 0.7f) }
     val bars = WindowInsets.systemBars
     val place = with(density) { Beside(align, up, 4.dp.roundToPx(), 8.dp.roundToPx(), bars.getTop(density), bars.getBottom(density)) { px -> px.toDp().let { if (it != room && it > 0.dp) room = it } } }
     Popup(place, onClose, PopupProperties(focusable = true)) {
         Column(
-            Modifier.raised().clip(R4.lg).background(C.popover).border(1.dp, C.border, R4.lg).semantics { if (title != null) paneTitle = title }.heightIn(max = room)
+            Modifier.floating(C.popover, C.border).semantics { if (title != null) paneTitle = title }.heightIn(max = room)
                 .then(if (width != null) Modifier.width(minOf(width, window.width - 32.dp)) else Modifier.widthIn(minWidth, window.width - 16.dp).width(IntrinsicSize.Max))
                 .verticalScroll(rememberScrollState()).padding(pad), content = content,
         )
@@ -201,22 +198,22 @@ fun Popover(onClose: () -> Unit, align: Align, up: Boolean = false, width: Dp? =
 }
 /** A line of a menu. `tick`: room for the mark of the `chosen` one. */
 @Composable
-fun MenuRow(onClick: () -> Unit, modifier: Modifier = Modifier, chosen: Boolean = false, tick: Boolean = false, role: Role = Role.Button, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.fillMaxWidth().clip(R4.sm).background(if (chosen) C.accent else Color.Transparent).dimmed(!enabled).clickable(enabled, role = role, onClick = onClick).semantics { if (tick) selected = chosen }
+fun MenuRow(onClick: () -> Unit, modifier: Modifier = Modifier, chosen: Boolean = false, tick: Boolean = false, role: Role = Role.Button, content: @Composable RowScope.() -> Unit) = Row(
+    modifier.fillMaxWidth().clip(R4.sm).background(if (chosen) C.accent else Color.Transparent).clickable(role = role, onClick = onClick).semantics { if (tick) selected = chosen }
         .heightIn(min = 44.dp).padding(8.dp, 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) { if (tick) Box(Modifier.size(16.dp)) { if (chosen) Ic(Icons.Check) }; content() }
 @Composable
-fun MenuItem(text: String, icon: Char? = null, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) = MenuRow(onClick, enabled = enabled) {
+fun MenuItem(text: String, icon: Char? = null, danger: Boolean = false, onClick: () -> Unit) = MenuRow(onClick) {
     val style = T.of(14, 20, Fonts.control).copy(color = if (danger) C.destructive else C.foreground); icon?.let { Ic(it, color = style.color) }; Txt(text, style)
 }
 @Composable
-fun MenuLabel(text: String) = Txt(text, T.xs.muted, Modifier.padding(PaddingValues(8.dp, 6.dp)))
+fun MenuLabel(text: String) = Txt(text, T.xs.muted, Modifier.padding(8.dp, 6.dp))
 @Composable
 fun MenuRule() = Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(1.dp, 1.dp).background(C.muted))
 
 /** A button that opens a menu under itself; pressing a [MenuItem] closes it through `close`. */
 @Composable
-fun MenuButton(label: String, icon: Char = Icons.MoreVertical, modifier: Modifier = Modifier, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+fun MenuButton(label: String, icon: Char = Icons.MoreVertical, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier) { IconBtn(icon, label, Modifier.expandable(open) { open = !open }) { open = true }; if (open) Popover({ open = false }, Align.end, pad = 4.dp) { menu { open = false } } }
+    Box { IconBtn(icon, label, Modifier.expandable(open) { open = !open }) { open = true }; if (open) Popover({ open = false }, Align.end, pad = 4.dp) { menu { open = false } } }
 }

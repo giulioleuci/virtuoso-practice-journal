@@ -31,5 +31,5 @@ class QuestionRepository(private val questions: Table<HelpRequest>, private val 
     fun delete(id: Int) = questions.delete(id)
 
     override fun naming(itemId: Int, segmentIds: Set<Int>) = of(itemId).mapNotNull { it.segmentId }.toSet()
-    override fun forget(itemId: Int, segmentIds: Set<Int>): () -> Unit { val mine = of(itemId); questions.deleteWhere("{itemId} = ?", itemId); return { questions.putAll(mine) } }
+    override fun forget(itemId: Int, segmentIds: Set<Int>) = questions.take("{itemId} = ?", itemId)
 }

@@ -181,10 +181,11 @@ class RoutineRepository(
         routines.update(id) { next.copy(tempoRuleRevision = it.tempoRuleRevision) }
         regenerate(id, range?.from ?: clock.today(), range?.to, includeToday = range != null)
     }
+    private fun openTasks(id: Int) = tasks.rows("{studyRoutineId} = ? AND {date} >= ?", id, clock.today()).filter { !it.done }.map { it.id }
     /** A new order alone (chosen while practicing) reorders the open tasks; it must not redraw them. */
     fun setRoutineOrder(id: Int, order: SubtaskOrder) = db.transaction {
         routines.update(id) { it.copy(subtaskOrder = order) }
-        tasks.updateAll(tasks.rows("{studyRoutineId} = ? AND {date} >= ?", id, clock.today()).filter { !it.done }.map { it.id }) { it.copy(subtaskOrder = order) }
+        tasks.updateAll(openTasks(id)) { it.copy(subtaskOrder = order) }
     }
 
     /** `parts` (sections) drawn as one subtask in every group that holds them all; tasks from `from` on are drawn again. */
@@ -213,7 +214,7 @@ class RoutineRepository(
     }
 
     fun removeRoutine(id: Int) = db.transaction {
-        planned.removeTasks(tasks.rows("{studyRoutineId} = ? AND {date} >= ?", id, clock.today()).filter { !it.done }.map { it.id })
+        planned.removeTasks(openTasks(id))
         routines.update(id) { it.copy(deletedAt = clock.now()) }
     }
 }

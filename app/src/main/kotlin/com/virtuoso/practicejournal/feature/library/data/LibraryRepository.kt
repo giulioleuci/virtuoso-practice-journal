@@ -90,10 +90,10 @@ class LibraryRepository(
         val item = library[id] ?: return@transaction null
         val back = { library.put(item.copy(deletedAt = null)); Unit }
         if (isStudied(id)) { library.put(item.copy(deletedAt = clock.now())); return@transaction back }
-        val sections = segments.rows("{itemId} = ?", id); val memberships = links.rows("{itemId} = ?", id)
-        val restores = users().map { it.forget(id, sections.map { s -> s.id }.toSet()) }
-        segments.deleteWhere("{itemId} = ?", id); links.deleteWhere("{itemId} = ?", id); library.delete(id);
-        { db.transaction { back(); segments.putAll(sections); links.putAll(memberships); restores.forEach { it() } } }
+        val sections = segments.ids("{itemId} = ?", id).toSet()
+        val restores = listOf(segments.take("{itemId} = ?", id), links.take("{itemId} = ?", id)) + users().map { it.forget(id, sections) }
+        library.delete(id);
+        { db.transaction { back(); restores.forEach { it() } } }
     }
 
     fun setInRepertoire(itemId: Int, inRepertoire: Boolean) = db.transaction {

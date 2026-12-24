@@ -47,9 +47,7 @@ import com.virtuoso.practicejournal.core.domain.TechniqueSpec
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collection as valid
 import com.virtuoso.practicejournal.core.domain.group
-import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.keyInfo
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.layerLabel
 import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.orNull

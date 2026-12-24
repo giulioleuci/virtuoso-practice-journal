@@ -48,13 +48,10 @@ import com.virtuoso.practicejournal.core.audio.Metronome
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.QuotePool
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.nearDate
 import com.virtuoso.practicejournal.core.domain.next
@@ -118,12 +115,12 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.soft
 import com.virtuoso.practicejournal.core.ui.success
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.tint
 import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
@@ -308,7 +305,7 @@ private fun Missed() {
     }
     if (ignored.isNotEmpty()) Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp)) {
         var open by remember { mutableStateOf(false) }
-        Row(Modifier.heightIn(min = 44.dp).press { open = !open }.expandable(open) { open = !open }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Ic(Icons.EyeOff, color = C.mutedForeground); Txt(t("diary.ignored", "count" to ignored.size), T.sm.muted) }
+        Row(Modifier.heightIn(min = 44.dp).unfold(open) { open = !open }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Ic(Icons.EyeOff, color = C.mutedForeground); Txt(t("diary.ignored", "count" to ignored.size), T.sm.muted) }
         if (open) Paged(ignored, 5) { page -> Ruled(page, Modifier.padding(top = 12.dp)) { task ->
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Txt(task.title, T.sm.medium); Txt(listOfNotNull(nearDate(task.date, lang, today), planTempoLabel(task.plan)).joinToString(" · "), T.xs.num.muted) }

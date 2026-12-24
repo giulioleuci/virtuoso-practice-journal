@@ -3,6 +3,8 @@ package com.virtuoso.practicejournal.core.domain
 import kotlin.math.floor
 import kotlin.math.max
 
+/** A tempo needs both the number and what it counts. */
+fun tempoOf(bpm: Int?, note: NoteVal?) = if (bpm != null && note != null) Tempo(bpm, note) else null
 /** Beats of the tempo in sixteenths per minute: what makes tempos in different note values comparable. */
 val Tempo.speed get() = bpm * noteVal.weight
 fun Tempo.inUnits(unit: NoteVal): Double = speed.toDouble() / unit.weight

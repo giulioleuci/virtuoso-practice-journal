@@ -69,11 +69,11 @@ interface EntryRef { val segmentId: Int?; val with: List<Int>? }
 @Serializable data class SectionRef(override val segmentId: Int? = null, override val with: List<Int>? = null) : EntryRef
 
 interface Entry : EntryRef {
-    val bpm: Int?; val noteVal: NoteVal?; val click: ClickLevel?
+    val bpm: Int?; val noteVal: NoteVal?
     val layers: List<String>; val techniques: List<Int>; val methods: List<String>?
     val repetitions: List<PracticeRepetition>?; val progression: TempoProgressionRef?
 }
-val Entry.tempo get() = bpm?.let { b -> noteVal?.let { Tempo(b, it) } }
+val Entry.tempo get() = tempoOf(bpm, noteVal)
 
 /** What is planned on one section. */
 @Serializable
@@ -81,7 +81,7 @@ data class SegmentEntry(
     override val segmentId: Int? = null, override val with: List<Int>? = null,
     override val bpm: Int? = null, override val noteVal: NoteVal? = null,
     /** Planned click level; absent means every beat. */
-    override val click: ClickLevel? = null,
+    val click: ClickLevel? = null,
     /** Minutes this subtask lasts in a timed block (practice mode moves on when they are up). */
     val minutes: Int? = null,
     @EncodeDefault override val layers: List<String> = emptyList(), @EncodeDefault override val techniques: List<Int> = emptyList(),
@@ -96,7 +96,7 @@ data class SegmentMark(
     override val segmentId: Int? = null, override val with: List<Int>? = null,
     override val bpm: Int? = null, override val noteVal: NoteVal? = null,
     /** Level actually played. */
-    override val click: ClickLevel? = null,
+    val click: ClickLevel? = null,
     val minutes: Int? = null,
     @EncodeDefault override val layers: List<String> = emptyList(), @EncodeDefault override val techniques: List<Int> = emptyList(),
     override val methods: List<String>? = null,
@@ -114,7 +114,7 @@ data class SegmentMark(
     /** Section's own metronome choices; absent = the profile default. */
     val subdivisionPulse: Boolean? = null, val subdivisionClicks: Boolean? = null,
 ) : Entry {
-    val target get() = targetBpm?.let { b -> targetNoteVal?.let { Tempo(b, it) } }
+    val target get() = tempoOf(targetBpm, targetNoteVal)
     /** A result reached without study methods: the only kind that counts toward readiness and tempo progression. */
     val isClean get() = assisted != true
 }
@@ -151,7 +151,7 @@ data class LibraryItem(
 ) : Row<LibraryItem>, Deletable {
     override fun withId(id: Int) = copy(id = id)
     /** The target tempo stored on the material, when complete. */
-    val goal get() = targetBpm?.let { b -> noteVal?.let { Tempo(b, it) } }
+    val goal get() = tempoOf(targetBpm, noteVal)
 }
 
 @Serializable
@@ -161,7 +161,7 @@ data class Segment(
     val techniqueIds: List<Int>? = null, val createdAt: Long = 0, override val deletedAt: Long? = null,
 ) : Row<Segment>, Deletable {
     override fun withId(id: Int) = copy(id = id)
-    val goal get() = targetBpm?.let { b -> noteVal?.let { Tempo(b, it) } }
+    val goal get() = tempoOf(targetBpm, noteVal)
 }
 
 @Serializable enum class RecurrenceKind { weekdays, interval }

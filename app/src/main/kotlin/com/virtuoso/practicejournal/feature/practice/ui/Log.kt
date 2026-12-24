@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.LibraryItem
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SummaryRow
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
@@ -83,7 +82,6 @@ import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.focusTarget
 import com.virtuoso.practicejournal.core.ui.i18n
-import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -164,10 +162,10 @@ private fun LastSession(last: Session, itemId: Int?, onRestart: () -> Unit) = Co
 private fun FreeLog(form: FreeLogForm) = LogPage(form, t("logPage.free"), { it() }) { problem ->
     val d = form.draft.value; val item = form.item; val today = today()
     val fields = listOfNotNull<@Composable () -> Unit>(
-        { Labeled(t("logPage.dateLabel"), style = T.xs.medium) { DateField(form.date, { next -> form.draft.update { it.copy(date = next) } }, t("logPage.dateLabel"), min = form.earliest, max = today) } },
-        if (form.subjects.size < 2) null else ({ Labeled(t("common.subject"), style = T.xs.medium) { SubjectSelect(form.subjects, form.subject?.id, form::pickSubject, t("common.subject")) } }),
-        { Labeled(t("logPage.itemOptional"), style = T.xs.medium) { Select(item?.id, listOf(null to t("common.none")) + form.pieces.map { it.id to it.title }, form::pickPiece, t("logPage.itemOptional")) } },
-        if (item != null) null else ({ Labeled(t("logPage.titleLabel"), style = T.xs.medium) { Input(d.title.orEmpty(), { next -> form.draft.update { it.copy(title = next) } }, t("logPage.titleLabel"), placeholder = t("logPage.free"), max = 160) } }),
+        { Labeled(t("logPage.dateLabel")) { DateField(form.date, { next -> form.draft.update { it.copy(date = next) } }, t("logPage.dateLabel"), min = form.earliest, max = today) } },
+        if (form.subjects.size < 2) null else ({ Labeled(t("common.subject")) { SubjectSelect(form.subjects, form.subject?.id, form::pickSubject, t("common.subject")) } }),
+        { Labeled(t("logPage.itemOptional")) { Select(item?.id, listOf(null to t("common.none")) + form.pieces.map { it.id to it.title }, form::pickPiece, t("logPage.itemOptional")) } },
+        if (item != null) null else ({ Labeled(t("logPage.titleLabel")) { Input(d.title.orEmpty(), { next -> form.draft.update { it.copy(title = next) } }, t("logPage.titleLabel"), placeholder = t("logPage.free"), max = 160) } }),
     )
     Cells(fields, if (wide) 2 else 1, gap = 16.dp) { it() }
     Column(Modifier.part()) { LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form::seed) }
@@ -205,7 +203,7 @@ private fun SessionDetails(draft: Draft, item: LibraryItem?) = Column(Modifier.p
     val d = draft.value
     EditSection(t("session.duration"), d.durationMs?.let { "${(it / 60000.0).roundToInt()}" } ?: "—") { DurationField(d.durationMs) { next -> draft.update { it.copy(durationMs = next) } } }
     EditSection(t("session.notes"), listOf(d.notes, d.improved, d.nextFocus).find { !it.isNullOrBlank() } ?: "—") {
-        val field = @Composable { label: String, value: String, hint: String, set: (String) -> Unit -> Labeled(label, style = T.xs.medium) { Input(value, set, label, placeholder = hint, multiline = true, max = 2000) } }
+        val field = @Composable { label: String, value: String, hint: String, set: (String) -> Unit -> Labeled(label) { Input(value, set, label, placeholder = hint, multiline = true, max = 2000) } }
         field(t("session.notes"), d.notes, t("session.notesPlaceholder")) { next -> draft.update { it.copy(notes = next) } }
         field(t("reflection.improved"), d.improved.orEmpty(), "") { next -> draft.update { it.copy(improved = next) } }
         field(t("reflection.nextFocus"), d.nextFocus.orEmpty(), "") { next -> draft.update { it.copy(nextFocus = next) } }

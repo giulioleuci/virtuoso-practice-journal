@@ -27,7 +27,6 @@ import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.TempoProgression
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.progression
 import com.virtuoso.practicejournal.core.domain.tempo
@@ -39,7 +38,6 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.focusTarget
 import com.virtuoso.practicejournal.core.ui.i18n
-import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num

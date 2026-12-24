@@ -85,7 +85,6 @@
   "common.undo": "Desfazer",
   "common.save": "Salvar",
   "common.select": "Selecionar",
-  "common.search": "Buscar",
   "common.unnamed": "Sem nome",
   "common.selected": "{{count}} selecionado",
   "common.selected_plural": "{{count}} selecionados",

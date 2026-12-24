@@ -10,7 +10,6 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.active
-import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.state.Calendar
@@ -19,6 +18,7 @@ import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.library.state.ComposerSearch
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
@@ -45,14 +45,7 @@ class PerformanceModels(
 /** The pieces kept in repertoire, searched and in order. */
 @Stable
 class RepertoireModel(private val library: LibraryRepository, private val feedback: Feedback, private val t: Texts) {
-    var search by mutableStateOf("")
-    var composer by mutableStateOf<String?>(null)
-    private val names by live { alphabetical(t.lang.locale) }
-    private val all by live { library.repertoire() }
-    val isEmpty by live { all.isEmpty() }
-    val composers by live { all.mapNotNull { it.composer }.distinct().sortedWith(names) }
-    val found by live { all.filter { (composer == null || it.composer == composer) && matchesSearch(search, it.title, it.composer, it.catalog) }.sortedWith(compareBy(names) { it.title }) }
-    fun clearFilters() { search = ""; composer = null }
+    val list = ComposerSearch(t, library::repertoire, { it.composer }) { listOf(it.title, it.composer, it.catalog) }
     fun remove(item: LibraryItem) { feedback.undoable(t("repertoire.removed"), { library.setInRepertoire(item.id, false) }) { library.setInRepertoire(item.id, true) } }
 }
 

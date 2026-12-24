@@ -47,14 +47,11 @@ import com.virtuoso.practicejournal.core.domain.LessonFrequency
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.QuotePool
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.pickQuote
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -112,7 +109,6 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
@@ -283,24 +279,23 @@ private fun TeacherSheet(teacher: LessonRecurrence?, onClose: () -> Unit) {
         Btn(t("common.cancel"), null, Modifier.weight(1f), Look.outline, onClick = onClose)
         Btn(t(if (teacher != null) "common.save" else "common.add"), null, Modifier.weight(1f), enabled = form.errors.isEmpty()) { if (form.save()) onClose() }
     } }) {
-        val small = T.xs.medium
-        Labeled(t("common.subject"), style = small) { SubjectSelect(form.subjects, form.subjectId, { form.subjectId = it }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
-        Labeled(t("teacher.teacherName"), style = small) { Input(d.teacher, { d = d.copy(teacher = it) }, t("teacher.teacherName"), placeholder = t("common.name")) }
+        Labeled(t("common.subject")) { SubjectSelect(form.subjects, form.subjectId, { form.subjectId = it }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
+        Labeled(t("teacher.teacherName")) { Input(d.teacher, { d = d.copy(teacher = it) }, t("teacher.teacherName"), placeholder = t("common.name")) }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.schedules"), small); Btn(t("teacher.addSchedule"), Icons.Plus, look = Look.ghost, size = Size.sm) { form.addSlot() } }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.schedules"), T.xs.medium); Btn(t("teacher.addSchedule"), Icons.Plus, look = Look.ghost, size = Size.sm) { form.addSlot() } }
             slots.forEachIndexed { i, s -> Column(Modifier.fillMaxWidth().background(C.card.alpha(0.4f), R4.lg).border(1.dp, C.border.alpha(0.6f), R4.lg).padding(12.dp), Arrangement.spacedBy(12.dp)) {
                 val set = { next: LessonScheduleSlot -> form.updateSlot(i, next) }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.scheduleN", "n" to i + 1).uppercase(), T.xs.muted.spaced); if (slots.size > 1) IconBtn(Icons.Trash, t("common.delete"), tint = muted) { form.removeSlot(i) } }
                 Cells(listOf<@Composable () -> Unit>(
-                    { Labeled(t("teacher.day"), style = small) { Select(s.dayOfWeek, (0..6).map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
-                    { Labeled(t("teacher.frequency"), style = small) { Select(s.frequency, LessonFrequency.entries.map { it to t("teacher.freq.$it") }, { set(s.copy(frequency = it)) }, t("teacher.frequency")) } },
-                    { Labeled(t("teacher.start"), style = small) { TimeField(s.startTime, { set(s.copy(startTime = it)) }, t("teacher.start")) } },
-                    { Labeled(t("teacher.end"), style = small) { TimeField(s.endTime, { set(s.copy(endTime = it)) }, t("teacher.end")) } },
+                    { Labeled(t("teacher.day")) { Select(s.dayOfWeek, (0..6).map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
+                    { Labeled(t("teacher.frequency")) { Select(s.frequency, LessonFrequency.entries.map { it to t("teacher.freq.$it") }, { set(s.copy(frequency = it)) }, t("teacher.frequency")) } },
+                    { Labeled(t("teacher.start")) { TimeField(s.startTime, { set(s.copy(startTime = it)) }, t("teacher.start")) } },
+                    { Labeled(t("teacher.end")) { TimeField(s.endTime, { set(s.copy(endTime = it)) }, t("teacher.end")) } },
                 ), 2, gap = 12.dp) { it() }
             } }
         }
-        Labeled(t("teacher.startDate"), style = small) { DateField(d.startDate, { d = d.copy(startDate = it) }, t("teacher.startDate")) }
-        Labeled(t("teacher.color"), style = small) { ColorPicker(ColorKey.entries.take(5), d.color) { d = d.copy(color = it!!) } }
+        Labeled(t("teacher.startDate")) { DateField(d.startDate, { d = d.copy(startDate = it) }, t("teacher.startDate")) }
+        Labeled(t("teacher.color")) { ColorPicker(ColorKey.entries.take(5), d.color) { d = d.copy(color = it!!) } }
         FormErrors(form.errors)
     }
 }

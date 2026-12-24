@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.PoolType
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SectionRepetitions
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
 import com.virtuoso.practicejournal.core.domain.StudyGroup
@@ -50,16 +49,11 @@ import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collection as valid
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.group
-import com.virtuoso.practicejournal.core.domain.joining
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
-import com.virtuoso.practicejournal.core.domain.replacing
 import com.virtuoso.practicejournal.core.domain.segment
-import com.virtuoso.practicejournal.core.domain.splitting
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.domain.weekdayName
@@ -82,7 +76,6 @@ import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
-import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.NumberInput
@@ -95,6 +88,7 @@ import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.Size
+import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
@@ -115,7 +109,6 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
@@ -147,8 +140,8 @@ fun RoutineScreen(id: Int) {
         PageHeader(t(if (d.isNew) "routine.newTitle" else "routine.editTitle"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
-                if (it == 0) Labeled(t("studyRoutine.name"), Modifier.fillMaxWidth(), T.xs.medium) { Input(d.name, { v -> d.name = v }, t("studyRoutine.name"), placeholder = d.suggestedName, max = 80, onSubmit = submit) }
-                else Labeled(t("common.subject"), Modifier.fillMaxWidth(), T.xs.medium) {
+                if (it == 0) Small(t("studyRoutine.name")) { Input(d.name, { v -> d.name = v }, t("studyRoutine.name"), placeholder = d.suggestedName, max = 80, onSubmit = submit) }
+                else Small(t("common.subject")) {
                     SubjectSelect(d.subjects, d.subjectId, { picked -> if (d.groups.any { g -> g.pool.isNotEmpty() }) ask(warning) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
                 }
             }

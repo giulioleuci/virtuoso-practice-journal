@@ -24,7 +24,6 @@ class QuestionModels(private val questions: QuestionRepository, private val libr
     fun sections(itemId: Int?) = live { library.sectionsOf(itemId) }
     /** The name of the section a question is about, deleted ones included. */
     fun sectionName(question: HelpRequest) = live { library.section(question.segmentId)?.label }
-    fun title(itemId: Int) = live { library[itemId]?.title.orEmpty() }
     /** On a material: the open ones first, then the latest. */
     fun of(itemId: Int) = live { questions.of(itemId).sortedWith(compareBy<HelpRequest> { it.resolved }.thenByDescending { it.createdAt }) }
     /** The answers of the teacher on a material, the latest first. */

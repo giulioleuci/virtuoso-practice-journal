@@ -133,25 +133,30 @@ class ItemModel(private val id: Int, private val library: LibraryRepository, pri
     val weeks by live { weeklySessionCounts(sessions.map { it.date }, 12, profiles.profile.weekStart) }
 }
 
+/** A list searched by its `words` and by composer, in the order of its titles, the first of the words. */
+@Stable
+class ComposerSearch<T>(t: Texts, list: () -> List<T>, private val composerOf: (T) -> String?, private val words: (T) -> List<String?>) {
+    var search by mutableStateOf("")
+    var composer by mutableStateOf<String?>(null)
+    private val names by live { alphabetical(t.lang.locale) }
+    private val all by live(list)
+    val isEmpty by live { all.isEmpty() }
+    val composers by live { all.mapNotNull(composerOf).distinct().sortedWith(names) }
+    val found by live { all.filter { (composer == null || composerOf(it) == composer) && matchesSearch(search, *words(it).toTypedArray()) }.sortedWith(compareBy(names) { words(it)[0].orEmpty() }) }
+    fun clear() { search = ""; composer = null }
+}
+
 /** Collections of one kind, searched and in order. */
 @Stable
 class CollectionsModel(kind: MutableState<CollectionKind>, private val library: LibraryRepository, private val feedback: Feedback, private val t: Texts) {
     private val shownKind = kind
     var kind: CollectionKind
         get() = shownKind.value
-        set(value) { shownKind.value = value; composer = null }
-    var search by mutableStateOf("")
-    var composer by mutableStateOf<String?>(null)
-
-    private val names by live { alphabetical(t.lang.locale) }
-    private val all by live { library.collections(this.kind) }
-    val isEmpty by live { all.isEmpty() }
-    val composers by live { all.mapNotNull { it.composer }.distinct().sortedWith(names) }
-    val found by live { all.filter { (composer == null || it.composer == composer) && matchesSearch(search, it.name, it.composer, it.catalog, it.edition) }.sortedWith(compareBy(names) { it.name }) }
+        set(value) { shownKind.value = value; list.composer = null }
+    val list = ComposerSearch(t, { library.collections(this.kind) }, { it.composer }) { listOf(it.name, it.composer, it.catalog, it.edition) }
     /** How many materials each collection holds. */
     val sizes by live { library.links().groupingBy { it.collectionId }.eachCount() }
 
-    fun clearFilters() { search = ""; composer = null }
     fun remove(collection: Collection) { feedback.undoable(t("toast.collectionRemoved"), { library.removeCollection(collection.id) }) { library.restoreCollection(collection, it) } }
 }
 
@@ -163,17 +168,12 @@ data class Placed(val link: CollectionItem, val item: LibraryItem)
 class CollectionModel(private val id: Int, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val feedback: Feedback, private val t: Texts) {
     val collection by live { library.collection(id)?.takeIf { it.active } }
     val subjects by live { subjectRepository.active().associateBy { it.id } }
-    private val names by live { alphabetical(t.lang.locale) }
     private val materials by live { library.active() }
     private val links by live { library.linksOf(id) }
     val inside by live { val byId = materials.associateBy { it.id }; links.mapNotNull { link -> byId[link.itemId]?.let { Placed(link, it) } } }
 
-    var search by mutableStateOf("")
-    var composer by mutableStateOf<String?>(null)
-    private val rest by live { val held = links.map { it.itemId }.toSet(); materials.filter { it.id !in held } }
-    val composers by live { rest.mapNotNull { it.composer }.distinct().sortedWith(names) }
-    val candidates by live { rest.filter { (composer == null || it.composer == composer) && matchesSearch(search, it.title, it.composer) }.sortedWith(compareBy(names) { it.title }) }
-    fun clearFilters() { search = ""; composer = null }
+    /** What can still be added. */
+    val rest = ComposerSearch(t, { val held = links.map { it.itemId }.toSet(); materials.filter { it.id !in held } }, { it.composer }) { listOf(it.title, it.composer) }
 
     fun add(item: LibraryItem) { feedback.attempt(done = t("toast.pieceAdded")) { library.addToCollection(id, listOf(item.id)) } }
     fun remove(placed: Placed) { feedback.undoable(t("toast.pieceRemoved"), { library.removeFromCollection(id, listOf(placed.item.id)) }) { library.restoreLink(placed.link) } }

@@ -17,8 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.methodsPending
 import com.virtuoso.practicejournal.core.domain.missingRatings
@@ -130,6 +128,6 @@ fun EditMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, s
 }
 /** Practice time in minutes; empty means "not timed", which is not zero. A time left alone keeps its exact length. */
 @Composable
-fun DurationField(ms: Long?, onChange: (Long?) -> Unit) = Labeled(t("session.duration"), style = T.xs.medium) {
+fun DurationField(ms: Long?, onChange: (Long?) -> Unit) = Labeled(t("session.duration")) {
     NumberInput(ms?.let { (it / 60000.0).roundToInt() }, { minutes -> onChange(minutes?.coerceIn(0, 600)?.let { it * 60000L }) }, t("session.duration"), Modifier.width(112.dp), style = T.control.num, max = 3); Txt(t("session.durationHint"), T.xs.muted)
 }

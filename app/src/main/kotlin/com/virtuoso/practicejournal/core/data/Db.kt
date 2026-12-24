@@ -141,6 +141,8 @@ class Table<T : Row<T>> internal constructor(private val db: Db, val name: Strin
     fun delete(id: Int) = deleteAll(listOf(id))
     fun deleteAll(ids: List<Int>) { if (ids.isNotEmpty()) db.write(name, "DELETE FROM $name WHERE id IN ?", ids) }
     fun deleteWhere(where: String, vararg args: Any?) { db.write(name, "DELETE FROM $name WHERE $where", *args) }
+    /** Deletes rows and answers how to put them back. */
+    fun take(where: String, vararg args: Any?): () -> Unit { val taken = rows(where, *args); deleteWhere(where, *args); return { putAll(taken) } }
     internal fun clear() = deleteWhere("true")
     internal fun export(): String = json.encodeToString(list, rows())
     internal fun parse(rows: List<JsonObject>): List<T> = json.decodeFromJsonElement(list, JsonArray(rows))

@@ -41,7 +41,7 @@ import kotlin.random.Random
  * What the app is made of, put together by hand: each part is given what it needs and reaches for nothing else. Every table goes to the feature that
  * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines.
  */
-class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble) {
+class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble) {
     private val db = journal.db
     val profiles = ProfileRepository(journal.profile)
     val texts = Texts(profiles)
@@ -63,7 +63,7 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
     val reminders = Reminders(profiles, tasks, sessions, texts::current, clock)
     val backup = Backup(journal, clips, clock)
 
-    val drafts = Drafts(storage)
+    private val drafts = Drafts(storage)
     val liveLesson = LiveLesson(storage)
 
     // What the screens are given: state to draw and what can be done with it.

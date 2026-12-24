@@ -2,6 +2,7 @@ package com.virtuoso.practicejournal
 
 import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
+import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
@@ -90,6 +91,13 @@ class StateTest {
         val file = graph.backup.export(); assertEquals(models.pitches, Bench().apply { graph.backup.import(file) }.graph.metronomeModels.pitches)
         assertTrue(runCatching { Bench().graph.backup.import(file.replace("\"hz\":438", "\"hz\":4380")) }.isFailure)
         models.deletePitch(models.pitches.single()); assertTrue(models.pitches.isEmpty()); graph.feedback.toasts.last().onAction(); assertEquals(1, models.pitches.size)
+    }
+    @Test fun `a list is searched by words and by composer together`() {
+        val list = graph.performanceModels.repertoire().list; assertEquals(listOf("Bach", "Beethoven", "Chopin", "Czerny"), list.composers); assertEquals(6, list.found.size)
+        list.composer = "Chopin"; assertEquals(listOf("Ballade No. 1", "Nocturne in E"), list.found.map { it.title.take(13).trim() }); list.search = "noct"; assertEquals(1, list.found.size)
+        list.composer = "Bach"; assertTrue(list.found.isEmpty()); list.clear(); assertEquals(6, list.found.size)
+        val kind = mutableStateOf(CollectionKind.collection); val collections = graph.libraryModels.collections(kind); collections.list.composer = "Bach"; assertEquals(1, collections.list.found.size)
+        collections.kind = CollectionKind.manual; assertNull(collections.list.composer); assertEquals(4, collections.list.found.size)
     }
     @Test fun `a feature switched off leaves the screens and keeps its data`() {
         val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.libraryModels.showsPerformances)

@@ -52,7 +52,6 @@ import com.virtuoso.practicejournal.core.domain.CHROMATIC
 import com.virtuoso.practicejournal.core.domain.HISTORIC_PITCHES
 import com.virtuoso.practicejournal.core.domain.PITCH_RANGE
 import com.virtuoso.practicejournal.core.domain.TunerPreset
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.nearestNote
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C

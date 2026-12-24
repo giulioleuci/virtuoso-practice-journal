@@ -85,7 +85,6 @@
   "common.undo": "撤销",
   "common.save": "保存",
   "common.select": "选择",
-  "common.search": "搜索",
   "common.unnamed": "未命名",
   "common.selected": "已选 {{count}} 项",
   "common.selected_plural": "已选 {{count}} 项",

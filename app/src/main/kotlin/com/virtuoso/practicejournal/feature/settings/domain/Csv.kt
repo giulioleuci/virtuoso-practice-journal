@@ -20,9 +20,9 @@ fun csvCell(value: Any?): String {
 private fun <R> csv(rows: List<R>, vararg columns: Pair<String, (R) -> Any?>) =
     "\uFEFF" + (listOf(columns.joinToString(",") { it.first }) + rows.map { row -> columns.joinToString(",") { csvCell(it.second(row)) } }).joinToString("\r\n") + "\r\n"
 
-/** `sessioni.csv` (one row per session) and `risultati.csv` (one row per studied section) for sessions dated in [from, to]. */
-fun practiceCsv(sessions: List<Session>, from: String? = null, to: String? = null): Pair<String, String> {
-    val picked = sessions.filter { (from == null || it.date >= from) && (to == null || it.date <= to) }.sortedWith(compareBy({ it.date }, { it.id }))
+/** `sessioni.csv` (one row per session) and `risultati.csv` (one row per studied section). */
+fun practiceCsv(sessions: List<Session>): Pair<String, String> {
+    val picked = sessions.sortedWith(compareBy({ it.date }, { it.id }))
     fun Pair<Session, SegmentMark>.bars() = first.snapshot?.segments?.find { it.id == second.segmentId?.toString() }
     return csv(
         picked, "session_id" to { it.id }, "task_id" to { it.taskId }, "date" to { it.date }, "subject_id" to { it.subjectId }, "subject" to { it.snapshot?.subjectName },

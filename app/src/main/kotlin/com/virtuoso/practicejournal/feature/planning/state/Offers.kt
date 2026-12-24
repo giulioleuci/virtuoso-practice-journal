@@ -12,7 +12,6 @@ import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.Task
-import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.TempoContext
 import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.active
@@ -26,6 +25,7 @@ import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.task
+import com.virtuoso.practicejournal.core.domain.tempoOf
 import com.virtuoso.practicejournal.core.domain.wholePieceReady
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
@@ -103,7 +103,7 @@ class TempoStepModel(private val owner: TempoOwner, private val context: TempoCo
     private val offered get() = view.evaluation?.suggestion != null && !view.released
     val canReview by live { view.evaluation?.suggestion != null || view.state == null && bpm.let { it != null && it in BPM_MIN..BPM_MAX } }
     fun review(): Boolean {
-        message = null; val chosen = bpm?.takeIf { it in BPM_MIN..BPM_MAX }?.let { bpm -> note?.let { Tempo(bpm, it) } }
+        message = null; val chosen = tempoOf(bpm?.takeIf { it in BPM_MIN..BPM_MAX }, note)
         return feedback.attempt(t("tempo.error")) { preview = tempo.previewTempo(TempoChangeRequest(owner, context, chosen.takeIf { view.state == null && !offered }, sourceTaskId)); if (preview == null) message = t("tempo.insufficient") }
     }
     /** Applies the change under review: null when it was not, because the journal had moved on (then there is a new one to review) or for an error. */

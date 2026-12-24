@@ -99,13 +99,13 @@ fun PageHeader(title: String, narrow: Boolean = false, actions: (@Composable Flo
     layout(limits.maxWidth, maxOf(words.height, top + (buttons?.height ?: 0))) { words.place(0, 0); buttons?.place(if (beside) limits.maxWidth - buttons.width else 0, top) }
 }
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, action: (@Composable FlowRowScope.() -> Unit)? = null) = FlowRow(modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+fun SectionHeader(title: String, color: Color = Color.Unspecified, action: (@Composable FlowRowScope.() -> Unit)? = null) = FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Heading(title, T.xl2.serif.copy(color = color)); if (action != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically, content = action)
 }
 /** A line of coloured words that opens another screen or acts. */
 @Composable
-fun TextLink(text: String, icon: Char? = null, modifier: Modifier = Modifier, style: TextStyle = T.sm.medium.primary, label: String? = null, onClick: () -> Unit) =
-    Row(modifier.heightIn(min = 44.dp).press(label, onClick = onClick), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { ProvideTextStyle(style) { icon?.let { Ic(it) }; Txt(text) } }
+fun TextLink(text: String, icon: Char? = null, modifier: Modifier = Modifier, style: TextStyle = T.sm.medium.primary, onClick: () -> Unit) =
+    Row(modifier.heightIn(min = 44.dp).press(onClick = onClick), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { ProvideTextStyle(style) { icon?.let { Ic(it) }; Txt(text) } }
 @Composable
 fun BackLink(text: String, onClick: () -> Unit) = TextLink(text, Icons.ChevronLeft, Modifier.padding(bottom = 4.dp), onClick = onClick)
 
@@ -122,14 +122,11 @@ fun EmptyState(title: String? = null, hint: String? = null, icon: Char? = null, 
         }
     }
 
-enum class Tone(val icon: Char, val ink: Color, val fill: Color, val line: Color) {
-    info(Icons.Info, C.foreground, C.card, C.border), success(Icons.CheckCircle, C.foreground, C.primary.alpha(0.05f), C.primary.alpha(0.3f))
-}
 /** A state the user should read, in the page. */
 @Composable
-fun Notice(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.info, action: (@Composable RowScope.() -> Unit)? = null) =
-    Row(modifier.fillMaxWidth().clip(R4.md).background(tone.fill).border(1.dp, tone.line, R4.md).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
-        Ic(tone.icon, color = tone.ink, modifier = Modifier.padding(top = 2.dp)); Txt(text, T.sm.copy(color = tone.ink), Modifier.weight(1f)); action?.invoke(this)
+fun Notice(text: String, action: (@Composable RowScope.() -> Unit)? = null) =
+    Row(Modifier.fillMaxWidth().paperCard().semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+        Ic(Icons.Info, modifier = Modifier.padding(top = 2.dp)); Txt(text, T.sm, Modifier.weight(1f)); action?.invoke(this)
     }
 /** What keeps a form from being saved, a line each. */
 @Composable
@@ -159,9 +156,9 @@ fun Modifier.part(gap: Dp = 24.dp) = padding(top = gap).ruleTop().padding(top = 
 
 /** Content folded behind a ruled row, with how many it holds. */
 @Composable
-fun Fold(title: String, count: Int = 0, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().ruleTop()) {
+fun Fold(title: String, count: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().ruleTop()) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().press { open = !open }.expandable(open) { open = !open }.heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().unfold(open) { open = !open }.heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Txt(title, T.sm.medium); Txt(if (count > 0) "$count" else "", T.sm.num.muted, Modifier.weight(1f)); Ic(if (open) Icons.ChevronUp else Icons.ChevronDown, color = C.mutedForeground)
     }
     if (open) content()
@@ -175,8 +172,8 @@ fun Dot(color: Color, name: String? = null, size: Dp = 10.dp, modifier: Modifier
 fun SubjectDot(subject: Subject?, modifier: Modifier = Modifier, size: Dp = 10.dp) = Dot(subject.tint, subject?.name, size, modifier)
 /** With `none` the pick can be cleared. */
 @Composable
-fun SubjectSelect(subjects: List<Subject>, value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, none: String? = null, placeholder: String = "", enabled: Boolean = true, invalid: Boolean = false) =
-    Select(value, listOfNotNull(none?.let { null to it }) + subjects.map { it.id to it.name }, onChange, label, modifier, placeholder, enabled, invalid)
+fun SubjectSelect(subjects: List<Subject>, value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, none: String? = null, placeholder: String = "", invalid: Boolean = false) =
+    Select(value, listOfNotNull(none?.let { null to it }) + subjects.map { it.id to it.name }, onChange, label, modifier, placeholder, invalid = invalid)
 
 fun weekdayInitial(day: Int, lang: Lang): String = DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.forLanguageTag(lang.locale)).uppercase()
 /** Seven weekday initials, Monday first: the chosen days are inked, the rest faint. */
@@ -192,7 +189,7 @@ fun WeekdayDots(days: kotlin.collections.Collection<Int>) {
 private fun RatingIcon(heart: Boolean, size: Dp, color: Color, filled: Boolean = true) = Ic(if (heart) Icons.Heart else Icons.Star, size, color, filled)
 /** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation. Without `label` the words beside it say the value. */
 @Composable
-fun StarMeter(value: Double, label: String? = null, modifier: Modifier = Modifier, hearts: Boolean = false) = Box(modifier.label(label)) {
+fun StarMeter(value: Double, label: String? = null, hearts: Boolean = false) = Box(Modifier.label(label)) {
     val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { RatingIcon(hearts, 12.dp, color) } } }
     row(C.border, Modifier)
     row(if (hearts) C.sage else C.primary, Modifier.drawWithContent { clipRect(right = size.width * (value / 5).coerceIn(0.0, 1.0).toFloat()) { this@drawWithContent.drawContent() } })
@@ -283,7 +280,7 @@ fun RatingFields(mark: SegmentMark, onChange: (SegmentMark) -> Unit, required: B
 /** One of many, as a grid of filled buttons. `name` replaces a glyph for a screen reader. */
 class Choice<V>(val value: V, val text: String, val name: String? = null, val enabled: Boolean = true)
 @Composable
-fun <V> Choices(label: String, value: V, options: List<Choice<V>>, onChange: (V) -> Unit, columns: Int, modifier: Modifier = Modifier, enabled: Boolean = true, style: TextStyle = T.of(14, 17.5).num.medium.center) = Cells(options, columns, modifier.selectableGroup().label(label), 6.dp) { option ->
+fun <V> Choices(label: String, value: V, options: List<Choice<V>>, onChange: (V) -> Unit, columns: Int, enabled: Boolean = true, style: TextStyle = T.of(14, 17.5).num.medium.center) = Cells(options, columns, Modifier.selectableGroup().label(label), 6.dp) { option ->
     val on = option.value == value
     Box(Modifier.fillMaxWidth().dimmed(!(enabled && option.enabled)).heightIn(min = 44.dp).clip(R4.md).background(if (on) C.primary else C.background).border(1.dp, if (on) C.primary else C.input, R4.md)
         .selectable(on, enabled && option.enabled, Role.RadioButton) { onChange(option.value) }.label(option.name).padding(6.dp, 4.dp), Alignment.Center) { Txt(option.text, style.copy(color = if (on) C.onPrimary else C.foreground)) }
@@ -291,14 +288,14 @@ fun <V> Choices(label: String, value: V, options: List<Choice<V>>, onChange: (V)
 
 /** Any number of `options`, picked from a list; the picked ones follow as removable chips, or with `summary` only as their count. */
 @Composable
-fun <V> MultiPicker(options: List<Pair<V, String>>, value: List<V>, onChange: (List<V>) -> Unit, label: String? = null, empty: String? = null, placeholder: String? = null, summary: Boolean = false) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-    if (label != null) Txt(label, T.xs.medium)
+fun <V> MultiPicker(options: List<Pair<V, String>>, value: List<V>, onChange: (List<V>) -> Unit, label: String, empty: String? = null, placeholder: String? = null, summary: Boolean = false) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+    Txt(label, T.xs.medium)
     if (options.isEmpty()) return@Column Txt(empty ?: t("common.noneDefinedYet"), T.xs.muted.italic)
     val hint = placeholder ?: "${t("common.select")}…"; val picked = options.filter { it.first in value }
     var open by remember { mutableStateOf(false) }; var listing by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
-            Row(Modifier.fillMaxWidth().clip(R4.field).background(C.muted).ruleBottom(C.input, 2.dp).press(label ?: hint) { open = true }.expandable(open) { open = !open }.heightIn(min = 44.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(R4.field).background(C.muted).ruleBottom(C.input, 2.dp).press(label) { open = true }.expandable(open) { open = !open }.heightIn(min = 44.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Txt(if (summary || picked.isEmpty()) hint else if (picked.size <= 2) picked.joinToString { it.second } else t("common.selected", "count" to picked.size), if (picked.isEmpty()) T.sm.muted else T.sm, Modifier.weight(1f), 1)
                 Ic(Icons.ChevronDown, color = C.foreground.alpha(0.6f))
             }
@@ -308,7 +305,7 @@ fun <V> MultiPicker(options: List<Pair<V, String>>, value: List<V>, onChange: (L
             }
         }
         if (summary) Box {
-            Box(Modifier.defaultMinSize(44.dp, 44.dp).clip(R4.md).border(1.dp, C.input, R4.md).press("${label ?: hint}: ${t("common.selected", "count" to picked.size)}", picked.isNotEmpty()) { listing = true }, Alignment.Center) { Txt("${picked.size}", T.sm.num) }
+            Box(Modifier.defaultMinSize(44.dp, 44.dp).clip(R4.md).border(1.dp, C.input, R4.md).press("$label: ${t("common.selected", "count" to picked.size)}", picked.isNotEmpty()) { listing = true }, Alignment.Center) { Txt("${picked.size}", T.sm.num) }
             if (listing) Popover({ listing = false }, Align.end, width = 384.dp, pad = 8.dp, title = label) { Ruled(picked) { Txt(it.second, T.sm, Modifier.padding(8.dp)) } }
         }
     }
@@ -322,8 +319,8 @@ class ActiveFilter(val label: String, val remove: () -> Unit)
 /** Search, filters and order of a list; the page owns the criteria. */
 @Composable
 fun FilterPanel(
-    search: String? = null, onSearch: (String) -> Unit = {}, placeholder: String = t("common.search"), active: List<ActiveFilter> = emptyList(), onReset: (() -> Unit)? = null, results: Int? = null,
-    lead: (@Composable () -> Unit)? = null, sorting: (@Composable ColumnScope.() -> Unit)? = null, filters: (@Composable ColumnScope.() -> Unit)? = null,
+    search: String? = null, onSearch: (String) -> Unit = {}, placeholder: String = "", active: List<ActiveFilter>, onReset: () -> Unit, results: Int? = null,
+    lead: (@Composable () -> Unit)? = null, sorting: (@Composable ColumnScope.() -> Unit)? = null, filters: (@Composable ColumnScope.() -> Unit)?,
 ) = Column(Modifier.fillMaxWidth().padding(bottom = if (lead == null && search != null) 16.dp else 8.dp), Arrangement.spacedBy(8.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.End), Alignment.CenterVertically) {
         if (search != null) Box(Modifier.weight(1f), Alignment.CenterStart) {
@@ -336,9 +333,9 @@ fun FilterPanel(
         if (sorting != null) FilterButton(t("link.sortBy"), Icons.ArrowUpDown, 0, sorting)
     }
     if (active.isNotEmpty()) FlowRow(Modifier.label(t("common.filtersActive")), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { active.forEach { Chip(it.label, it.remove) } }
-    if ((active.isNotEmpty() || !search.isNullOrEmpty()) && (results != null || onReset != null)) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    if (active.isNotEmpty() || !search.isNullOrEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         if (results != null) Txt(t("filters.results", "count" to results), T.xs.num.muted, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (onReset != null) IconBtn(Icons.RotateCcw, t("states.clearFilters"), onClick = onReset)
+        IconBtn(Icons.RotateCcw, t("states.clearFilters"), onClick = onReset)
     }
 }
 @Composable
@@ -351,11 +348,11 @@ private fun FilterButton(label: String, icon: Char, count: Int, content: @Compos
     }
 }
 @Composable
-fun <V> FilterSelect(label: String, value: V, options: List<Pair<V, String>>, modifier: Modifier = Modifier, onChange: (V) -> Unit) = Labeled(label, modifier.fillMaxWidth(), T.xs.medium) { Select(value, options, onChange, label) }
+fun <V> FilterSelect(label: String, value: V, options: List<Pair<V, String>>, onChange: (V) -> Unit) = Small(label) { Select(value, options, onChange, label) }
 @Composable
 fun FilterDates(from: String, to: String, onChange: (from: String, to: String) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Labeled(t("common.from"), Modifier.weight(1f), T.xs.medium) { DateField(from, { onChange(it, to) }, t("common.from"), max = to.ifEmpty { null }) }
-    Labeled(t("common.to"), Modifier.weight(1f), T.xs.medium) { DateField(to, { onChange(from, it) }, t("common.to"), min = from.ifEmpty { null }) }
+    Labeled(t("common.from"), Modifier.weight(1f)) { DateField(from, { onChange(it, to) }, t("common.from"), max = to.ifEmpty { null }) }
+    Labeled(t("common.to"), Modifier.weight(1f)) { DateField(to, { onChange(from, it) }, t("common.to"), min = from.ifEmpty { null }) }
 }
 
 // ---------- Charts ----------
@@ -376,7 +373,7 @@ private fun smooth(p: List<Offset>) = Path().apply {
 }
 /** The line and bar charts of progress and tempo history. `points`: x (0..`xMax`) to value, null for a gap; `domain` fixes the y range. */
 @Composable
-fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> String, modifier: Modifier = Modifier, bars: Boolean = false, domain: ClosedFloatingPointRange<Double>? = null, dashed: Boolean = false, refY: Double? = null, refX: Int? = null, color: Color = C.primary, label: String) {
+fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> String, modifier: Modifier, bars: Boolean = false, domain: ClosedFloatingPointRange<Double>? = null, dashed: Boolean = false, refY: Double? = null, refX: Int? = null, color: Color = C.primary, label: String) {
     val measurer = rememberTextMeasurer(); val small = T.of(10, 12).muted
     Canvas(modifier.fillMaxWidth().label(label)) {
         val left = 34.dp.toPx(); val top = 8.dp.toPx(); val w = size.width - left - 8.dp.toPx(); val h = size.height - top - 18.dp.toPx()
@@ -424,12 +421,12 @@ fun ChartData(points: List<DataPoint>, label: String, valueLabel: String = label
 
 /** A row of a list that opens another screen. */
 @Composable
-fun LinkRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Row(modifier.fillMaxWidth().ruleBottom().press(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f), content = content); Ic(Icons.ChevronRight, color = C.mutedForeground) }
+fun LinkRow(onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Row(Modifier.fillMaxWidth().ruleBottom().press(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f), content = content); Ic(Icons.ChevronRight, color = C.mutedForeground) }
 
 /** The two buttons under a form in a sheet, sharing its width. */
 @Composable
-fun SaveRow(onCancel: () -> Unit, save: String, enabled: Boolean = true, onSave: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+fun SaveRow(onCancel: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     Btn(t("common.cancel"), null, Modifier.weight(1f), Look.ghost, onClick = onCancel); Btn(save, null, Modifier.weight(1f), enabled = enabled, onClick = onSave)
 }
 @Composable
-fun Small(label: String, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) = Labeled(label, modifier.fillMaxWidth(), T.xs.medium, content = content)
+fun Small(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Labeled(label, modifier.fillMaxWidth(), content = content)

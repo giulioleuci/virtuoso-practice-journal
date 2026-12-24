@@ -95,7 +95,7 @@ fun Modifier.dimmed(on: Boolean) = if (on) alpha(0.5f) else this
 /** Tells a screen reader whether what this opens is open. */
 fun Modifier.expandable(open: Boolean, toggle: () -> Unit) = semantics { if (open) collapse { toggle(); true } else expand { toggle(); true } }
 /** A rule on one side only. */
-fun Modifier.ruleTop(color: Color = C.border, width: Dp = 1.dp) = drawBehind { drawLine(color, Offset(0f, width.toPx() / 2), Offset(size.width, width.toPx() / 2), width.toPx()) }
+fun Modifier.ruleTop(color: Color = C.border) = drawBehind { drawLine(color, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx()) }
 fun Modifier.ruleBottom(color: Color = C.border, width: Dp = 1.dp) = drawBehind { drawLine(color, Offset(0f, size.height - width.toPx() / 2), Offset(size.width, size.height - width.toPx() / 2), width.toPx()) }
 /** Selectable tiles and nested fields. */
 fun Modifier.paperCard(fill: Color = C.card, line: Color = C.border) = clip(R4.md).background(fill).border(1.dp, line, R4.md)
@@ -104,8 +104,8 @@ fun Modifier.paperRaised() = soft().clip(R4.lg).background(C.card)
 
 /** Children separated by thin rules, with `pad` on both sides of each and none at the ends. */
 @Composable
-fun <X> Ruled(items: List<X>, modifier: Modifier = Modifier, pad: Dp = 0.dp, line: Color = C.border, row: @Composable ColumnScope.(X) -> Unit) = Column(modifier.fillMaxWidth()) {
-    items.forEachIndexed { i, item -> Column(if (i == 0) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(top = pad).ruleTop(line).padding(top = pad)) { row(item) } }
+fun <X> Ruled(items: List<X>, modifier: Modifier = Modifier, pad: Dp = 0.dp, row: @Composable ColumnScope.(X) -> Unit) = Column(modifier.fillMaxWidth()) {
+    items.forEachIndexed { i, item -> Column(if (i == 0) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(top = pad).ruleTop().padding(top = pad)) { row(item) } }
 }
 /** Equal columns, row after row. */
 @Composable
@@ -133,34 +133,36 @@ fun IconBtn(icon: Char, label: String, modifier: Modifier = Modifier, look: Look
 
 /** Any content that acts when pressed, without a look of its own. */
 fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, onClick: () -> Unit) = dimmed(!enabled).clickable(enabled, role = role, onClick = onClick).label(label)
+/** Opens and closes something when pressed, and tells a screen reader which. */
+fun Modifier.unfold(open: Boolean, toggle: () -> Unit) = press(onClick = toggle).expandable(open, toggle)
 
 @Composable
-private fun Mark(on: Boolean, partial: Boolean = false, side: Dp = 18.dp) = Box(Modifier.size(side).clip(R4.sm).background(if (on || partial) C.primary else C.background).border(2.dp, if (on || partial) C.primary else C.mutedForeground, R4.sm), Alignment.Center) {
-    if (on || partial) Ic(if (partial) Icons.Minus else Icons.Check, side - 4.dp, C.onPrimary)
+private fun Mark(on: Boolean, partial: Boolean) = Box(Modifier.size(18.dp).clip(R4.sm).background(if (on || partial) C.primary else C.background).border(2.dp, if (on || partial) C.primary else C.mutedForeground, R4.sm), Alignment.Center) {
+    if (on || partial) Ic(if (partial) Icons.Minus else Icons.Check, 14.dp, C.onPrimary)
 }
 /** A tick box with its words; the whole row ticks it. Without words give a `label`. */
 @Composable
-fun CheckBox(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, text: String? = null, label: String? = null, enabled: Boolean = true, partial: Boolean = false, style: TextStyle = T.sm, content: (@Composable () -> Unit)? = null) = Row(
-    modifier.dimmed(!enabled).toggleable(checked, enabled, Role.Checkbox, onValueChange = onChange).label(label).defaultMinSize(44.dp, 44.dp), Arrangement.spacedBy(8.dp, if (text == null && content == null) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically,
+fun CheckBox(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, text: String? = null, label: String? = null, partial: Boolean = false, style: TextStyle = T.sm, content: (@Composable () -> Unit)? = null) = Row(
+    modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).label(label).defaultMinSize(44.dp, 44.dp), Arrangement.spacedBy(8.dp, if (text == null && content == null) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically,
 ) { Mark(checked, partial); if (text != null) Txt(text, style); content?.invoke() }
 @Composable
-fun RadioRow(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, label: String? = null, enabled: Boolean = true, align: Alignment.Vertical = Alignment.CenterVertically, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.dimmed(!enabled).selectable(checked, enabled, Role.RadioButton, onClick = onClick).label(label).defaultMinSize(minHeight = 44.dp), Arrangement.spacedBy(8.dp), align,
+fun RadioRow(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(
+    modifier.selectable(checked, role = Role.RadioButton, onClick = onClick).defaultMinSize(minHeight = 44.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Box(Modifier.size(20.dp).border(2.dp, if (checked) C.primary else C.mutedForeground, R4.full), Alignment.Center) { if (checked) Box(Modifier.size(10.dp).background(C.primary, R4.full)) }
     content()
 }
 @Composable
-fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, label: String?, modifier: Modifier = Modifier, enabled: Boolean = true) = Box(
-    modifier.dimmed(!enabled).then(if (label == null) Modifier else Modifier.toggleable(checked, enabled, Role.Switch, onValueChange = onChange).label(label)).size(44.dp), Alignment.CenterStart,
+fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, label: String?) = Box(
+    (if (label == null) Modifier else Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange).label(label)).size(44.dp), Alignment.CenterStart,
 ) {
     Box(Modifier.fillMaxWidth().height(24.dp).background(if (checked) C.primary else C.input, R4.full))
     Box(Modifier.offset(x = if (checked) 22.dp else 2.dp).size(20.dp).raised(R4.full).background(C.background, R4.full))
 }
 /** A switch at the end of its words; the whole row turns it. */
 @Composable
-fun ToggleRow(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, words: @Composable ColumnScope.() -> Unit) = Row(
-    modifier.fillMaxWidth().dimmed(!enabled).toggleable(checked, enabled, Role.Switch, onValueChange = onChange), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+fun ToggleRow(checked: Boolean, onChange: (Boolean) -> Unit, words: @Composable ColumnScope.() -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) { Column(Modifier.weight(1f), content = words); Toggle(checked, onChange, null) }
 
 /** Something that is not a field but can be brought into view and read out by `focus`. */
@@ -168,18 +170,17 @@ fun Modifier.focusTarget(focus: FocusRequester) = focusRequester(focus).focusabl
 
 /** A field under its name. */
 @Composable
-fun Labeled(label: String, modifier: Modifier = Modifier, style: TextStyle = T.sm.line(17.5).medium, gap: Dp = 6.dp, content: @Composable ColumnScope.() -> Unit) =
+fun Labeled(label: String, modifier: Modifier = Modifier, style: TextStyle = T.xs.medium, gap: Dp = 6.dp, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier, Arrangement.spacedBy(gap)) { Txt(label, style, Modifier.clearAndSetSemantics { }); content() }
 
-fun Modifier.field(active: Boolean, enabled: Boolean) = dimmed(!enabled).clip(R4.field).background(if (active) C.muted.alpha(0.8f) else C.muted).ruleBottom(if (active) C.primary else C.input, 2.dp)
-
+fun Modifier.field(active: Boolean) = clip(R4.field).background(if (active) C.muted.alpha(0.8f) else C.muted).ruleBottom(if (active) C.primary else C.input, 2.dp)
 
 enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal) }
 /** A text field. `lines` over 1 makes it grow from that height; `onSubmit` runs on the keyboard's action key, which a taller field without it keeps for line breaks. */
 @Composable
 fun Input(
     value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, placeholder: String = "", typing: Typing = Typing.text, multiline: Boolean = false, minHeight: Dp = 80.dp, max: Int = Int.MAX_VALUE,
-    enabled: Boolean = true, invalid: String? = null, style: TextStyle = T.control, focus: FocusRequester? = null, search: Boolean = false, onBlur: () -> Unit = {}, start: Dp = 12.dp, end: Dp = 12.dp, autoFocus: Boolean = false, onSubmit: (() -> Unit)? = null,
+    invalid: String? = null, style: TextStyle = T.control, focus: FocusRequester? = null, search: Boolean = false, onBlur: () -> Unit = {}, start: Dp = 12.dp, end: Dp = 12.dp, autoFocus: Boolean = false, onSubmit: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val manager = LocalFocusManager.current; val target = focus ?: remember { FocusRequester() }
@@ -190,11 +191,11 @@ fun Input(
     BasicTextField(
         field.copy(text = value), { typed -> field = typed; if (typed.text != last) { last = typed.text; onChange((if (typing == Typing.decimal) typed.text.replace(',', '.') else typed.text).take(max)) } },
         modifier.fillMaxWidth().focusRequester(target).onFocusChanged { if (focused && !it.isFocused) onBlur(); focused = it.isFocused }.semantics { if (label != null) contentDescription = label; if (invalid != null) error(invalid) },
-        enabled, textStyle = size.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), singleLine = !multiline,
+        textStyle = size.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), singleLine = !multiline,
         keyboardOptions = KeyboardOptions(if (search || typing != Typing.text) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, keyboardType = typing.keyboard, imeAction = if (search) ImeAction.Search else if (multiline && onSubmit == null) ImeAction.Default else ImeAction.Done),
         keyboardActions = KeyboardActions { onSubmit?.invoke(); if (!multiline) manager.clearFocus() },
         decorationBox = { inner ->
-            Box(Modifier.field(focused || invalid != null, enabled).then(if (multiline) Modifier.heightIn(min = minHeight).padding(start, 8.dp, end, 8.dp) else Modifier.height(44.dp).padding(start = start, end = end)), if (multiline) Alignment.TopStart else Alignment.CenterStart) {
+            Box(Modifier.field(focused || invalid != null).then(if (multiline) Modifier.heightIn(min = minHeight).padding(start, 8.dp, end, 8.dp) else Modifier.height(44.dp).padding(start = start, end = end)), if (multiline) Alignment.TopStart else Alignment.CenterStart) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) Txt(placeholder, size.muted, Modifier.clearAndSetSemantics { }, if (multiline) Int.MAX_VALUE else 1)
                 inner()
             }
@@ -203,26 +204,26 @@ fun Input(
 }
 /** A whole number typed freely and passed on once it is one, `null` when the field is emptied; leaving the field shows what was kept. */
 @Composable
-fun NumberInput(value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, placeholder: String = "", enabled: Boolean = true, invalid: String? = null, style: TextStyle = T.control, max: Int = 6) {
+fun NumberInput(value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, placeholder: String = "", invalid: String? = null, style: TextStyle = T.control, max: Int = 6) {
     var typed by remember { mutableStateOf(value?.toString().orEmpty()) }; var seen by remember { mutableStateOf(value) }
     val keep = { if (typed.toIntOrNull() != value) typed = value?.toString().orEmpty() }
     if (seen != value) { seen = value; keep() }
-    Input(typed, { text -> text.filter(Char::isDigit).let { typed = it; onChange(it.toIntOrNull()) } }, label, modifier, placeholder, Typing.number, max = max, enabled = enabled, invalid = invalid, style = style, onBlur = keep)
+    Input(typed, { text -> text.filter(Char::isDigit).let { typed = it; onChange(it.toIntOrNull()) } }, label, modifier, placeholder, Typing.number, max = max, invalid = invalid, style = style, onBlur = keep)
 }
 
 @Composable
-private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Modifier, enabled: Boolean, invalid: Boolean = false, faint: Boolean = false, style: TextStyle = T.control, expandable: Modifier = Modifier, onClick: () -> Unit) = Row(
-    modifier.fillMaxWidth().field(invalid, enabled).clickable(enabled, role = Role.DropdownList, onClick = onClick).then(expandable).semantics { if (label != null) { contentDescription = label; stateDescription = shown } }.height(44.dp).padding(horizontal = 12.dp),
+private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Modifier, enabled: Boolean = true, invalid: Boolean = false, faint: Boolean = false, style: TextStyle, expandable: Modifier = Modifier, onClick: () -> Unit) = Row(
+    modifier.fillMaxWidth().dimmed(!enabled).field(invalid).clickable(enabled, role = Role.DropdownList, onClick = onClick).then(expandable).semantics { if (label != null) { contentDescription = label; stateDescription = shown } }.height(44.dp).padding(horizontal = 12.dp),
     Arrangement.spacedBy(8.dp, Alignment.Start), Alignment.CenterVertically,
 ) { Txt(shown.ifEmpty { "—" }, style.copy(color = if (faint) C.mutedForeground else C.foreground), Modifier.weight(1f), 1); Ic(icon, color = if (icon == Icons.ChevronDown) C.mutedForeground else C.foreground) }
 
 /** The platform's calendar; the value is `YYYY-MM-DD`, empty when cleared. */
 @Composable
-fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, min: String? = null, max: String? = null, enabled: Boolean = true, invalid: Boolean = false) {
+fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, min: String? = null, max: String? = null, invalid: Boolean = false) {
     val context = LocalContext.current; val clear = t("rating.clear")
     fun day(text: String?) = text?.takeIf(::isDay)?.let(LocalDate::parse)
     fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    FieldButton(day(value)?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")).orEmpty(), Icons.CalendarDays, label, modifier, enabled, invalid, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
+    FieldButton(day(value)?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")).orEmpty(), Icons.CalendarDays, label, modifier, invalid = invalid, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
         val from = day(value) ?: LocalDate.now()
         DatePickerDialog(context, { _, y, m, d -> onChange("${LocalDate.of(y, m + 1, d)}") }, from.year, from.monthValue - 1, from.dayOfMonth).apply {
             day(min)?.let { datePicker.minDate = millis(it) }; day(max)?.let { datePicker.maxDate = millis(it) }
@@ -232,10 +233,10 @@ fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifie
 }
 /** The platform's clock; the value is `HH:MM`, empty when cleared. */
 @Composable
-fun TimeField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun TimeField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current; val clear = t("rating.clear")
-    FieldButton(value, Icons.Clock, label, modifier, enabled, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
-        TimePickerDialog(context, { _, h, m -> onChange("%02d:%02d".format(java.util.Locale.ROOT, h, m)) }, value.take(2).toIntOrNull() ?: 12, value.drop(3).toIntOrNull() ?: 0, true)
+    FieldButton(value, Icons.Clock, label, modifier, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
+        TimePickerDialog(context, { _, h, m -> onChange("%02d:%02d".format(Locale.ROOT, h, m)) }, value.take(2).toIntOrNull() ?: 12, value.drop(3).toIntOrNull() ?: 0, true)
             .apply { setButton(DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange("") } }.show()
     }
 }
@@ -257,11 +258,11 @@ fun <V> Select(value: V, options: List<Pair<V, String>>, onChange: (V) -> Unit, 
 private fun Modifier.slim(height: Dp, reach: Dp) = layout { measurable, limits -> val it = measurable.measure(limits.copy(minHeight = reach.roundToPx(), maxHeight = reach.roundToPx())); layout(it.width, height.roundToPx()) { it.place(0, (height.roundToPx() - it.height) / 2) } }
 /** A track that answers to taps, drags and the screen reader. */
 @Composable
-fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, valueText: String? = null) {
+fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier, valueText: String? = null) {
     val state = remember(range) { SliderState(value.toFloat(), trackRange = range.first.toFloat()..range.last.toFloat()) }
     if (state.value.roundToInt() != value) state.value = value.toFloat()
     androidx.compose.material3.Slider(
-        state, { typed -> typed.roundToInt().let { if (it != value) onChange(it) } }, modifier.dimmed(!enabled).slim(8.dp, 32.dp).semantics { contentDescription = label; if (valueText != null) stateDescription = valueText }, enabled,
+        state, { typed -> typed.roundToInt().let { if (it != value) onChange(it) } }, modifier.slim(8.dp, 32.dp).semantics { contentDescription = label; if (valueText != null) stateDescription = valueText },
         thumb = { Box(Modifier.size(20.dp).background(C.background, R4.full).border(2.dp, C.primary, R4.full)) },
         track = { // as wide as the control: the knob stops half its width before each end
             Box(Modifier.fillMaxWidth().height(8.dp).drawBehind {
@@ -272,7 +273,7 @@ fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, 
     )
 }
 @Composable
-fun ProgressBar(share: Float, modifier: Modifier = Modifier, color: Color = C.primary, height: Dp = 4.dp) =
+fun ProgressBar(share: Float, modifier: Modifier = Modifier, color: Color, height: Dp) =
     Box(modifier.fillMaxWidth().height(height).clip(R4.full).background(C.secondary)) { Box(Modifier.fillMaxHeight().fillMaxWidth(share.coerceIn(0f, 1f)).background(color)) }
 
 /** Underlined tabs: on phones they share the width, on wide screens or when `lined` they line up on the left. `boxed` fills the chosen one instead. */
@@ -299,7 +300,7 @@ fun <V> Tabs(value: V, tabs: List<Pair<V, String>>, onChange: (V) -> Unit, modif
 fun Details(summary: String, modifier: Modifier = Modifier, startOpen: Boolean = false, style: TextStyle = T.sm.muted.medium, minHeight: Dp = 44.dp, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable { mutableStateOf(startOpen) }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.clickable(role = Role.Button) { open = !open }.expandable(open) { open = !open }.heightIn(min = minHeight), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Row(Modifier.unfold(open) { open = !open }.heightIn(min = minHeight), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Txt(if (open) "▼" else "▶", style.size(T.caption.fontSize), Modifier.clearAndSetSemantics { }); Txt(summary, style)
         }
         if (open) content()

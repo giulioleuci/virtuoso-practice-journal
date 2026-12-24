@@ -29,5 +29,5 @@ class PerformanceRepository(private val db: Db, private val events: Table<Perfor
     fun remove(id: Int) = db.transaction { programme.deleteWhere("{eventId} = ?", id); events.delete(id) }
 
     override fun performs(itemId: Int) = programme.count("{itemId} = ?", itemId) > 0
-    override fun forget(itemId: Int, segmentIds: Set<Int>): () -> Unit { val mine = programme.rows("{itemId} = ?", itemId); programme.deleteWhere("{itemId} = ?", itemId); return { programme.putAll(mine) } }
+    override fun forget(itemId: Int, segmentIds: Set<Int>) = programme.take("{itemId} = ?", itemId)
 }

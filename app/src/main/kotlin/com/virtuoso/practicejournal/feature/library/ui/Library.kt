@@ -37,12 +37,9 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.QuotePool
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.decimal
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.pickQuote
 import com.virtuoso.practicejournal.core.domain.plan
@@ -98,10 +95,10 @@ import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.LibrarySort
+import com.virtuoso.practicejournal.feature.library.state.ComposerSearch
 import com.virtuoso.practicejournal.feature.library.state.LibraryListModel
 import com.virtuoso.practicejournal.feature.library.state.LibraryModels
 import com.virtuoso.practicejournal.feature.library.state.LibraryRow
@@ -118,7 +115,7 @@ val LocalLibrary = staticCompositionLocalOf<LibraryModels> { error("No library")
 fun Nav.study(item: LibraryItem, vararg sections: Int) = go(Screen.NewTask(prefill = TaskPrefill(item.subjectId, item.id, sections.toList())))
 /** Short facts on one or more lines. */
 @Composable
-fun Facts(vararg facts: String?, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null) = FlowRow(modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { lead?.invoke(); facts.forEach { if (it != null) Txt(it, T.xs.num.muted) } }
+fun Facts(vararg facts: String?) = FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { facts.forEach { if (it != null) Txt(it, T.xs.num.muted) } }
 
 @Composable
 fun LibraryScreen() = Page {
@@ -235,19 +232,23 @@ private fun Sparkline(best: List<Double>) = Row(horizontalArrangement = Arrangem
 // ---------- Collections ----------
 
 @Composable
+fun ComposerFilter(list: ComposerSearch<*>, hint: String) =
+    FilterPanel(list.search, { list.search = it }, hint, listOfNotNull(list.composer?.let { ActiveFilter("${t("collection.author")}: $it") { list.composer = null } }), list::clear, list.found.size) {
+        FilterSelect(t("collection.author"), list.composer, listOf(null to t("collection.allAuthors")) + list.composers.map { it to it }) { list.composer = it }
+    }
+
+@Composable
 fun CollectionsScreen(first: CollectionKind?) = Page {
     val nav = LocalNav.current; val models = LocalLibrary.current; val saved = rememberSaveable { mutableStateOf(first ?: CollectionKind.collection) }; val model = remember { models.collections(saved) }
-    val kind = model.kind; val composer = model.composer; val found = model.found
+    val kind = model.kind; val found = model.list.found
     var creating by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<Collection?>(null) }
     BackLink(t("nav.library")) { nav.up(Screen.Library) }
     PageHeader(t("collections.title")) { Btn(t("collections.newByKind.$kind"), Icons.Plus) { creating = true } }
     Tabs(kind, listOf(CollectionKind.manual, CollectionKind.collection).map { it to t("collections.kind.$it") }, { model.kind = it }, Modifier.label(t("collections.title")))
-    FilterPanel(model.search, { model.search = it }, t("library.searchTitleComposer"), listOfNotNull(composer?.let { ActiveFilter("${t("collection.author")}: $it") { model.composer = null } }), model::clearFilters, found.size) {
-        FilterSelect(t("collection.author"), composer, listOf(null to t("collection.allAuthors")) + model.composers.map { it to it }) { model.composer = it }
-    }
-    if (model.isEmpty) EmptyState(hint = t("collections.emptyByKind.$kind"), icon = Icons.FolderOpen, action = t("collections.newByKind.$kind"), onAction = { creating = true })
+    ComposerFilter(model.list, t("library.searchTitleComposer"))
+    if (model.list.isEmpty) EmptyState(hint = t("collections.emptyByKind.$kind"), icon = Icons.FolderOpen, action = t("collections.newByKind.$kind"), onAction = { creating = true })
     else if (found.isEmpty()) EmptyState(t("common.noResults"))
-    else Paged(found, 5, kind, model.search, composer) { page ->
+    else Paged(found, 5, kind, model.list.search, model.list.composer) { page ->
         Column(Modifier.ruleTop()) {
             page.forEach { c ->
                 val name = @Composable { modifier: Modifier ->
@@ -281,7 +282,7 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
 fun CollectionScreen(id: Int) = Page {
     val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.collection(id) }
     val collection = model.collection ?: return@Page EmptyState(t("collection.notFound"), action = t("collection.all"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Collections()) })
-    val subjects = model.subjects; val inside = model.inside; val composer = model.composer; val found = model.candidates; var editing by remember { mutableStateOf(false) }
+    val subjects = model.subjects; val inside = model.inside; val found = model.rest.found; var editing by remember { mutableStateOf(false) }
     BackLink(t("collection.all")) { nav.up(Screen.Collections(collection.kind)) }
     PageHeader(collection.name) { Btn(t("collections.editCollection"), Icons.Pencil, look = Look.outline) { editing = true } }
     SectionHeader(t("collection.items")) { if (inside.isNotEmpty()) Btn(t("collection.study"), Icons.ListPlus) { nav.go(Screen.NewTask(prefill = TaskPrefill(collection.defaultSubjectId ?: inside[0].item.subjectId, collection = id))) } }
@@ -305,10 +306,10 @@ fun CollectionScreen(id: Int) = Page {
                 model.linking?.takeIf { it.id == link.id }?.let { draft ->
                     val valid = model.linkValid; val save = model::saveLink
                     Column(Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-                        Labeled(t("collection.reference"), style = T.xs.medium) { Input(draft.reference.orEmpty(), { model.linking = draft.copy(reference = it.orNull()) }, t("collection.reference"), max = 120, autoFocus = true, onSubmit = save) }
+                        Labeled(t("collection.reference")) { Input(draft.reference.orEmpty(), { model.linking = draft.copy(reference = it.orNull()) }, t("collection.reference"), max = 120, autoFocus = true, onSubmit = save) }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Labeled(t("collection.pageStart"), Modifier.weight(1f), T.xs.medium) { NumberInput(draft.pageStart, { model.linking = draft.copy(pageStart = it) }, t("collection.pageStart"), invalid = t("collection.error.pages").takeIf { !valid }) }
-                            Labeled(t("collection.pageEnd"), Modifier.weight(1f), T.xs.medium) { NumberInput(draft.pageEnd, { model.linking = draft.copy(pageEnd = it) }, t("collection.pageEnd"), invalid = t("collection.error.pages").takeIf { !valid }) }
+                            Labeled(t("collection.pageStart"), Modifier.weight(1f)) { NumberInput(draft.pageStart, { model.linking = draft.copy(pageStart = it) }, t("collection.pageStart"), invalid = t("collection.error.pages").takeIf { !valid }) }
+                            Labeled(t("collection.pageEnd"), Modifier.weight(1f)) { NumberInput(draft.pageEnd, { model.linking = draft.copy(pageEnd = it) }, t("collection.pageEnd"), invalid = t("collection.error.pages").takeIf { !valid }) }
                         }
                         if (!valid) Txt(t("collection.error.pages"), T.xs.destructive)
                         SaveRow({ model.linking = null }, t("common.save"), valid, save)
@@ -319,11 +320,9 @@ fun CollectionScreen(id: Int) = Page {
     }
     Box(Modifier.height(40.dp))
     SectionHeader(t("collection.addFromLibrary"))
-    FilterPanel(model.search, { model.search = it }, t("collection.search"), listOfNotNull(composer?.let { ActiveFilter("${t("collection.author")}: $it") { model.composer = null } }), model::clearFilters, found.size) {
-        FilterSelect(t("collection.author"), composer, listOf(null to t("collection.allAuthors")) + model.composers.map { it to it }) { model.composer = it }
-    }
+    ComposerFilter(model.rest, t("collection.search"))
     if (found.isEmpty()) EmptyState(t("collection.noCandidates"), t("collection.noCandidatesHint"))
-    else Paged(found, 5, model.search, composer) { page ->
+    else Paged(found, 5, model.rest.search, model.rest.composer) { page ->
         Column(Modifier.ruleTop()) {
             page.forEach { item ->
                 Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {

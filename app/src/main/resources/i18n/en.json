@@ -85,7 +85,6 @@
   "common.undo": "Undo",
   "common.save": "Save",
   "common.select": "Select",
-  "common.search": "Search",
   "common.unnamed": "Unnamed",
   "common.selected": "{{count}} selected",
   "common.selected_plural": "{{count}} selected",

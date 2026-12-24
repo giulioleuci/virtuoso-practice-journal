@@ -18,14 +18,12 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Recording
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.next
@@ -94,9 +92,9 @@ fun SessionScreen(id: Int) {
         }))
         Txt(formatDate(session.date, i18n.lang, DateStyle.long), T.sm.num.muted, Modifier.padding(bottom = 24.dp))
         if (edited != null) FormCard(820.dp) {
-            Labeled(t("common.date"), Modifier.widthIn(max = 320.dp).padding(bottom = 24.dp), T.xs.medium) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
+            Labeled(t("common.date"), Modifier.widthIn(max = 320.dp).padding(bottom = 24.dp)) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
             EditMarks(edited.marks, { marks -> model.change { it.copy(marks = marks) } }, sections, model.options) { SegmentMark(it) }
-            Labeled(t("session.notes"), Modifier.part(), T.xs.medium) { Input(edited.notes.orEmpty(), { notes -> model.change { it.copy(notes = notes) } }, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = 2000) }
+            Labeled(t("session.notes"), Modifier.part()) { Input(edited.notes.orEmpty(), { notes -> model.change { it.copy(notes = notes) } }, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = 2000) }
             FormErrors(model.errors, Modifier.padding(top = 24.dp))
         } else {
             val width = LocalWindow.current.width

@@ -53,7 +53,6 @@ import com.virtuoso.practicejournal.core.domain.ClickLevel
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.EntryRef
 import com.virtuoso.practicejournal.core.domain.NoteVal
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SLIDER_BPM_MAX
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
@@ -67,7 +66,6 @@ import com.virtuoso.practicejournal.core.domain.entryLabel
 import com.virtuoso.practicejournal.core.domain.formatClock
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
@@ -107,13 +105,13 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.destructive
-import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
+import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.paperRaised
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
@@ -123,9 +121,9 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.shortLandscape
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.soft
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.ui.MarkResult
 import com.virtuoso.practicejournal.feature.metronome.ui.BeatDots
@@ -184,7 +182,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
             if (draft.failed) Txt(t("draft.storageFailed"), T.xs.destructive)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Row(Modifier.press { about = !about }.expandable(about) { about = !about }.heightIn(min = if (roomy) 44.dp else 36.dp).padding(top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    Row(Modifier.unfold(about) { about = !about }.heightIn(min = if (roomy) 44.dp else 36.dp).padding(top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                         Heading(task.title, T.of(18, 22.5).serif.semibold, Modifier.weight(1f, false), if (about) Int.MAX_VALUE else 1); Ic(if (about) Icons.ChevronDown else Icons.ChevronRight, color = C.mutedForeground)
                     }
                     if (about) Column(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(4.dp)) {
@@ -349,7 +347,7 @@ private fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: ()
     val nav = LocalNav.current; val models = LocalPractice.current; val runs by remember(itemId, entry.key) { models.recentRuns(itemId, entry) }
     if (runs.isEmpty()) Txt(t("methods.lastRunsEmpty"), T.sm.muted)
     runs.forEach { (session, marks) ->
-        Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card).border(1.dp, C.border, R4.md).padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().paperCard().padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
             Txt(formatDate(session.date, i18n.lang, DateStyle.weekdayShort), T.sm.num.medium, Modifier.press(role = null) { nav.go(Screen.OneSession(session.id)) })
             marks.forEach { m -> Column(Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp)) { MarkResult(m, { if (m.key != entry.key) snapshotLabel(m, session.snapshot?.segments)?.let { Txt(it, T.xs.medium) } }) } }
         }

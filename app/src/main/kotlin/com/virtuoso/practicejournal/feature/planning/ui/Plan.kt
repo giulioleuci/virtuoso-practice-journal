@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
-import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
@@ -39,8 +38,6 @@ import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.monthGrid
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
@@ -104,7 +101,6 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
@@ -269,7 +265,7 @@ fun BulkScreen(first: Int?) {
     }) {
         PageHeader(t("bulk.title")) { Btn(t("bulk.back"), Icons.ChevronLeft, look = Look.outline) { nav.up(Screen.NewTask()) } }
         FormCard(1200.dp) {
-            Labeled(t("common.subject"), Modifier.fillMaxWidth(if (wide) 0.5f else 1f), T.xs.medium) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject")) }
+            Labeled(t("common.subject"), Modifier.fillMaxWidth(if (wide) 0.5f else 1f)) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject")) }
             Box(Modifier.height(16.dp))
             FilterPanel(form.search, { form.search = it }, t("bulk.searchPlaceholder"), if (form.repertoireOnly) listOf(ActiveFilter(t("repertoire.title")) { form.repertoireOnly = false }) else emptyList(), form::clearFilters, items.size) { CheckBox(form.repertoireOnly, { form.repertoireOnly = it }, text = t("repertoire.title")) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

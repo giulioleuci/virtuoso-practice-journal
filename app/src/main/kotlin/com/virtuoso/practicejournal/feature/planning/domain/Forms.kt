@@ -30,7 +30,7 @@ fun taskErrors(subjectId: Int?, linkType: TaskLinkType?, itemId: Int?, collectio
 enum class EndMode { never, nextLesson, date, count }
 /** The "repeat" choices of a new task. Numbers are null while their field is empty. */
 data class RecurrenceState(
-    val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int> = listOf(1, 3, 5), val everyX: Int = 2, val startDate: String,
+    val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int>, val everyX: Int = 2, val startDate: String,
     val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10,
 ) {
     fun build(nextLessonDate: String?, today: String): TaskRecurrence? = if (!enabled) null else TaskRecurrence(

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +34,6 @@ import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.entryLabel
 import com.virtuoso.practicejournal.core.domain.joining
 import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.orNull
@@ -75,6 +73,7 @@ import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.Size
+import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
@@ -89,15 +88,11 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
-import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.LibrarySort
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
 import com.virtuoso.practicejournal.feature.library.ui.layerOptions
-import com.virtuoso.practicejournal.feature.planning.domain.joining
-import com.virtuoso.practicejournal.feature.planning.domain.replacing
-import com.virtuoso.practicejournal.feature.planning.domain.splitting
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
 import com.virtuoso.practicejournal.feature.planning.state.ItemPicker
 import com.virtuoso.practicejournal.feature.planning.state.TaskForm
@@ -107,7 +102,7 @@ import com.virtuoso.practicejournal.feature.planning.state.TaskForm
 @Composable
 fun ImportanceSelect(value: TaskImportance?, label: String = t("importance.label"), onChange: (TaskImportance) -> Unit) = Select(value ?: TaskImportance.medium, TaskImportance.entries.map { it to t("importance.$it") }, onChange, label)
 @Composable
-fun OrderSelect(value: SubtaskOrder, onChange: (SubtaskOrder) -> Unit) = Labeled(t("tasks.subtaskOrder"), Modifier.fillMaxWidth(), T.xs.medium) { Select(value, SubtaskOrder.entries.map { it to t(it.words) }, onChange, t("tasks.subtaskOrder")) }
+fun OrderSelect(value: SubtaskOrder, onChange: (SubtaskOrder) -> Unit) = Small(t("tasks.subtaskOrder")) { Select(value, SubtaskOrder.entries.map { it to t(it.words) }, onChange, t("tasks.subtaskOrder")) }
 val SubtaskOrder.words get() = when (this) { SubtaskOrder.library -> "tasks.subtaskOrderLibrary"; SubtaskOrder.furthest -> "tasks.subtaskOrderFurthest"; SubtaskOrder.alphabetical -> "tasks.subtaskOrderAlphabetical"; SubtaskOrder.custom -> "tasks.subtaskOrderCustom" }
 @Composable
 fun MoveButtons(name: String, index: Int, count: Int, look: Look = Look.ghost, onMove: (Int) -> Unit) = Row {
@@ -134,7 +129,7 @@ fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subje
                 if (previous?.segmentId != null) IconBtn(Icons.Link, t("tasks.joinNextLabel", "a" to name(previous), "b" to name(e)), tint = C.mutedForeground) { onChange(plan.joining(previous, e)) }
                 if (order == SubtaskOrder.custom && plan.size > 1 && onOrder != null) MoveButtons(name(e), i, plan.size) { onReorder(plan.moved(i, it)) }
             }
-            Labeled(t("tasks.blockMinutes"), style = T.xs.medium) { NumberInput(e.minutes, { patch(e.copy(minutes = it?.coerceIn(1, 180))) }, t("tasks.blockMinutes"), Modifier.width(112.dp), max = 3, style = T.control.num) }
+            Labeled(t("tasks.blockMinutes")) { NumberInput(e.minutes, { patch(e.copy(minutes = it?.coerceIn(1, 180))) }, t("tasks.blockMinutes"), Modifier.width(112.dp), max = 3, style = T.control.num) }
             TempoField(e.bpm, e.noteVal, t("tasks.targetTempo")) { bpm, note -> patch(e.copy(bpm = bpm, noteVal = note)) }
             MultiPicker(layerOptions(subject), e.layers, { patch(e.copy(layers = it)) }, t("tasks.layersToPractice"), t("tasks.defineLayersHint"))
             MultiPicker(techniques, e.techniques, { patch(e.copy(techniques = it)) }, t("tasks.techniquesToFocus"), t("tasks.addTechniquesHint"))
@@ -147,12 +142,12 @@ fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subje
 @Composable
 private fun LinkFields(form: TaskForm) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     val collections = form.collections; val sections = form.itemSections
-    Labeled(t("link.linkTo"), style = T.xs.medium, gap = 8.dp) {
+    Labeled(t("link.linkTo"), gap = 8.dp) {
         Choices(t("link.linkTo"), form.linkType, listOf(Choice(TaskLinkType.free, t("link.freeTask")), Choice(TaskLinkType.item, t("link.item")), Choice(TaskLinkType.collection, t("link.collection"))), form::pickLink, 3)
     }
     if (form.linkType == TaskLinkType.item) ItemPicker(form, form.picker)
     if (form.linkType == TaskLinkType.item && sections.isNotEmpty()) MultiPicker(sections.map { it.id to it.label }, form.sectionIds, form::pickSections, t("link.segmentsOptional"), placeholder = t("link.wholeItem"))
-    if (form.linkType == TaskLinkType.collection) Labeled(t("link.collection"), style = T.xs.medium, gap = 8.dp) {
+    if (form.linkType == TaskLinkType.collection) Labeled(t("link.collection"), gap = 8.dp) {
         Select(form.collectionId, collections.map { it.id to titled(it.name, it.composer) }, form::pickCollection, t("link.collection"), placeholder = t("link.pickCollection"))
         if (collections.isEmpty()) Txt(t("link.noCollections"), T.sm.muted)
     }
@@ -172,7 +167,7 @@ private fun ItemPicker(form: TaskForm, picker: ItemPicker) = Column {
         }
         if (collections.isNotEmpty()) FilterSelect(t("link.filterByCollection"), filter.collectionId, listOf(null to t("link.allCollections")) + collections.map { it.id to it.name }) { picker.filter = filter.copy(collectionId = it) }
     }
-    Labeled(t("link.item"), style = T.xs.medium, gap = 8.dp) {
+    Labeled(t("link.item"), gap = 8.dp) {
         Select(form.itemId, picker.shown.map { it.id to titled(it.title, it.composer) }, form::pickItem, t("link.item"), placeholder = t(if (form.subjectId == null) "link.pickSubjectFirst" else "link.pickItem"), enabled = form.subjectId != null)
         if (form.subjectId != null && picker.found.isEmpty()) Txt(t("link.noItems"), T.sm.muted)
     }
@@ -186,17 +181,17 @@ private class Problem { val subject = FocusRequester(); val title = FocusRequest
 private fun rememberProblem(form: TaskForm): Problem = remember { Problem() }.also { p -> LaunchedEffect(p.attempts) { if (p.shown) (if (form.subjectId == null) p.subject else if (form.title.isBlank()) p.title else p.list).requestFocus() } }
 
 @Composable
-private fun SubjectField(form: TaskForm, problem: Problem) = Labeled(t("common.subject"), Modifier.fillMaxWidth(), T.xs.medium) {
+private fun SubjectField(form: TaskForm, problem: Problem) = Small(t("common.subject")) {
     SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = problem.shown && form.subjectId == null)
 }
 @Composable
-private fun TitleField(form: TaskForm, problem: Problem, onSubmit: () -> Unit) = Labeled(t("common.title"), Modifier.fillMaxWidth(), T.xs.medium) {
+private fun TitleField(form: TaskForm, problem: Problem, onSubmit: () -> Unit) = Small(t("common.title")) {
     Input(form.title, form::name, t("common.title"), placeholder = t("tasks.taskTitle"), max = 140, invalid = t("errors.titleRequired").takeIf { problem.shown && form.title.isBlank() }, focus = problem.title, onSubmit = onSubmit)
 }
 @Composable
 private fun DetailFields(form: TaskForm, first: Modifier = Modifier.part()) = Column {
-    Labeled(t("importance.label"), first.fillMaxWidth(), T.xs.medium) { ImportanceSelect(form.importance) { form.importance = it } }
-    Labeled(t("tasks.executionNotes"), Modifier.part().fillMaxWidth(), T.xs.medium) { Input(form.notes, { form.notes = it }, t("tasks.executionNotes"), placeholder = t("tasks.executionNotesPlaceholder"), multiline = true, max = 2000) }
+    Small(t("importance.label"), first) { ImportanceSelect(form.importance) { form.importance = it } }
+    Small(t("tasks.executionNotes"), Modifier.part()) { Input(form.notes, { form.notes = it }, t("tasks.executionNotes"), placeholder = t("tasks.executionNotesPlaceholder"), multiline = true, max = 2000) }
 }
 @Composable
 private fun Errors(errors: List<String>, problem: Problem) { if (problem.shown && errors.isNotEmpty()) FormErrors(errors, Modifier.padding(top = 24.dp).focusTarget(problem.list)) }
@@ -214,7 +209,7 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
             Box(Modifier.part()) { LinkFields(task) }
             Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.part(), 16.dp) {
                 if (it == 0) TitleField(task, problem, submit)
-                else t(if (rec.enabled) "teacher.startDate" else "common.date").let { label -> Labeled(label, Modifier.fillMaxWidth(), T.xs.medium) { DateField(rec.startDate, { v -> form.repeats = rec.copy(startDate = v) }, label) } }
+                else t(if (rec.enabled) "teacher.startDate" else "common.date").let { label -> Small(label) { DateField(rec.startDate, { v -> form.repeats = rec.copy(startDate = v) }, label) } }
             }
             if (task.plan.isNotEmpty()) Box(Modifier.part()) { PlanEditor(task.plan, task.sections, task.subject, form.order.takeIf { rec.enabled }, { form.order = it }, { task.plan = it }) }
             DetailFields(task)
@@ -242,7 +237,7 @@ private fun EditTask(form: EditTaskForm) {
         PageHeader(t("tasks.editTask"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.padding(bottom = 16.dp), 16.dp) {
-                if (it == 0) Labeled(t("common.date"), Modifier.fillMaxWidth(), T.xs.medium) { DateField(form.date, { v -> form.date = v }, t("common.date")) } else SubjectField(task, problem)
+                if (it == 0) Small(t("common.date")) { DateField(form.date, { v -> form.date = v }, t("common.date")) } else SubjectField(task, problem)
             }
             TitleField(task, problem, submit)
             if (form.inSeries) Column(Modifier.padding(top = 24.dp).ruleBottom()) {
