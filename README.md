@@ -69,6 +69,18 @@ Library, teacher questions, repertoire and events.
   </tr>
 </table>
 
+### Widget
+
+Today's tasks on the home screen, with the metronome, the time and the ratings of the one you are practicing. The session is the same as in the app: start it in one, save it from the other. The metronome is also controlled from its notification.
+
+<img src="landing-page/shots/en/widget.webp" alt="Practice widget on the home screen" width="240">
+
+### Tablet
+
+On a tablet the menu stays at the side and the pages use the whole width, so the tablet can stand on the music rest.
+
+<img src="landing-page/shots/en/tablet.webp" alt="Today on a tablet" width="480">
+
 ## What the app does
 
 - **Daily diary and tasks.** Plan practice tasks for a specific day, group them by subject, reorder them, carry unfinished work forward, and mark completion. Tasks can be free text or linked to library material and specific sections.

@@ -69,6 +69,18 @@ Biblioteca, preguntas al maestro, repertorio y eventos.
   </tr>
 </table>
 
+### Widget
+
+Las tareas de hoy en la pantalla de inicio, con el metrónomo, el tiempo y las valoraciones de la que estás estudiando. La sesión es la misma que en la app: empiézala en un sitio y guárdala desde el otro. El metrónomo también se controla desde su notificación.
+
+<img src="landing-page/shots/en/widget.webp" alt="Widget de estudio en la pantalla de inicio" width="240">
+
+### Tableta
+
+En una tableta el menú queda a un lado y las páginas usan todo el ancho: puedes tenerla en el atril.
+
+<img src="landing-page/shots/en/tablet.webp" alt="Hoy en una tableta" width="480">
+
 ## Qué hace la aplicación
 
 - **Diario y tareas diarias.** Planifica tareas de estudio para un día concreto, agrúpalas por materia, reordénalas, traslada el trabajo pendiente y marca lo completado. Las tareas pueden ser texto libre o estar vinculadas a material de la biblioteca y a secciones específicas.

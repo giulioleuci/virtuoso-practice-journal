@@ -69,6 +69,18 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
   </tr>
 </table>
 
+### Widget
+
+Die heutigen Aufgaben auf dem Startbildschirm, mit Metronom, Zeit und Bewertungen der Aufgabe, die du gerade übst. Die Einheit ist dieselbe wie in der App: hier beginnen, dort speichern. Das Metronom lässt sich auch über seine Benachrichtigung steuern.
+
+<img src="landing-page/shots/en/widget.webp" alt="Übungs-Widget auf dem Startbildschirm" width="240">
+
+### Tablet
+
+Auf dem Tablet bleibt das Menü an der Seite, und die Seiten nutzen die ganze Breite: Es kann auf dem Notenpult stehen.
+
+<img src="landing-page/shots/en/tablet.webp" alt="Heute auf einem Tablet" width="480">
+
 ## Was die App macht
 
 - **Tagebuch und tägliche Aufgaben.** Plane Übungsaufgaben für einen bestimmten Tag, gruppiere sie nach Fach, ordne sie neu, verschiebe unerledigtes Arbeit und markiere Erledigtes. Aufgaben können freier Text sein oder mit Material aus der Bibliothek und bestimmten Abschnitten verknüpft werden.

@@ -69,6 +69,18 @@ Libreria, domande al maestro, repertorio ed eventi.
   </tr>
 </table>
 
+### Widget
+
+Le attività di oggi sulla schermata Home, con metronomo, tempo e valutazioni di quella che stai studiando. La sessione è la stessa dell'app: la inizi da una parte e la salvi dall'altra. Il metronomo si comanda anche dalla sua notifica.
+
+<img src="landing-page/shots/it/widget.webp" alt="Widget di studio sulla schermata Home" width="240">
+
+### Tablet
+
+Sul tablet il menu resta di lato e le pagine usano tutta la larghezza: puoi tenerlo sul leggio.
+
+<img src="landing-page/shots/it/tablet.webp" alt="Oggi su un tablet" width="480">
+
 ## Cosa fa l'app
 
 - **Diario e compiti quotidiani.** Pianifica compiti di studio per un giorno specifico, raggruppali per materia, riordinali, rimanda il lavoro non completato e segnalo come fatto. I compiti possono essere testo libero oppure collegati a materiale della libreria e a sezioni specifiche.

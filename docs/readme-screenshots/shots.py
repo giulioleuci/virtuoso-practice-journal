@@ -12,7 +12,7 @@ import html, json, re, subprocess, sys, tempfile, time
 from datetime import date, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).parent
 SHOTS = HERE.parents[1] / "landing-page" / "shots"
@@ -137,10 +137,15 @@ def launch():
     time.sleep(2)
 
 
-def shot(name):
+def shot(name, box=None, size=(864, 1920), corners=0):
+    """The screen, or the `box` of it with its round `corners` cut away."""
     time.sleep(1)
-    image = Image.open(BytesIO(adb("exec-out", "screencap", "-p"))).convert("RGB")
-    image.resize((864, 1920), Image.LANCZOS).save(SHOTS / language / f"{name}.webp", quality=82, method=6)
+    image = Image.open(BytesIO(adb("exec-out", "screencap", "-p"))).convert("RGB").crop(box)
+    if corners:
+        mask = Image.new("L", image.size)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, image.width - 1, image.height - 1), corners, 255)
+        image.putalpha(mask)
+    image.resize(size or image.size, Image.LANCZOS).save(SHOTS / language / f"{name}.webp", quality=82, method=6)
     print(language, name)
 
 
@@ -325,7 +330,43 @@ def merge():
     shot("merge-done")
 
 
-SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, tuner, teacher_questions, teacher_answers, repertoire, practice, merge]
+def tablet():
+    """Today on a 10 inch tablet, lying on its side."""
+    try:
+        adb("shell", "wm", "size", "1920x1200")
+        adb("shell", "wm", "density", "240")
+        launch()
+        shot("tablet", size=None)
+    finally:
+        adb("shell", "wm", "size", "reset")
+        adb("shell", "wm", "density", "reset")
+
+
+def widget():
+    """The widget in the middle of a practice, cut out of the home screen: added from Settings unless it is there already."""
+    task = f"^{t('widget.practice')}: {t('Ballade — first theme (slow, voicing)')}"
+    launch()
+    adb("shell", "input", "keyevent", "3")
+    if not find(task, 4):
+        launch()
+        tap(f"^{t('nav.more')}$")
+        tap(f"^{t('nav.settings')}$")
+        box = find(f"^{t('widget.add')}")
+        adb("shell", "input", "tap", "985", str(box[1] + 100))
+        tap("^Add to home screen$")  # the launcher speaks the language of the phone
+        adb("shell", "input", "keyevent", "3")
+    tap(task)
+    time.sleep(2)
+    adb("shell", "input", "tap", "290", "713")  # pauses the clock, as in clock()
+    time.sleep(1)
+    tap(f"^{t('session.confidenceLabel')}: 4 ")
+    tap(f"^{t('rating.relaxation')}: 3 ")
+    box = max((box for words, box in nodes() if words == "Virtuoso"), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    shot("widget", box, None, 76)
+    tap(f"{t('widget.tasks')}$")
+
+
+SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, tuner, teacher_questions, teacher_answers, repertoire, practice, merge, widget, tablet]
 
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}

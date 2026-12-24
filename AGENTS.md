@@ -33,20 +33,20 @@ Kotlin 2.5, AGP 9.5 with its built-in Kotlin, Compose with Material 3, Navigatio
 
 ## Architecture
 
-One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`: `core/` is what every feature shares, `feature/<name>/` holds one part of the app each (`today`, `practice`, `metronome`, `sessions`, `library`, `performances`, `questions`, `subjects`, `lessons`, `planning`, `progress`, `reminders`, `settings`). Both are cut into the same layers, and a feature has only the ones it needs:
+One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`: `core/` is what every feature shares, `feature/<name>/` holds one part of the app each (`today`, `practice`, `metronome`, `sessions`, `library`, `performances`, `questions`, `subjects`, `lessons`, `planning`, `progress`, `reminders`, `settings`, `widget`). Both are cut into the same layers, and a feature has only the ones it needs:
 
 | Layer | Holds | May use |
 |---|---|---|
 | `domain/` | Records (`core/domain/Entities.kt`), rules and calculations, texts and dates. Pure Kotlin, no Android | `domain` |
 | `data/` | Repositories: the only owners of tables and files (`core/data/Db.kt` is SQLite, `Journal.kt` the list of tables) | `domain`, other repositories |
-| `core/audio/` | Metronome, reference tone, tuner, recorder, player, foreground service | `domain` |
+| `core/audio/` | Metronome, reference tone, tuner, recorder, player | `domain` |
 | `state/` | State holders (`…Models`, `…Model`, `…Form`): what a screen shows, worked out from repositories, and what can be done from it. Of Compose only its runtime | `domain`, `data`, `audio` |
 | `ui/` | Theme, controls, screens: draw a state holder and pass on what is tapped | `domain`, `state`, `audio`, other `ui` |
 | root | `AppGraph.kt` (everything put together, by hand), `Provide.kt` (hands it to the screens), `Shell.kt`, `ShellModel.kt`, `Screens.kt`, `App.kt`, `MainActivity.kt` | all of them |
 
 - `ArchitectureTest` fails when a layer uses one above it, `ui` touches `data`, `core` names a feature, features need each other in circles, or something changeable stands outside a class.
 - A table has one owner. What a feature needs of another it asks of its repository, never of the table: the constructor in `AppGraph.kt` shows who needs whom. Only `Backup` sees the whole `Journal`.
-- No globals and no `object` with state: whatever a class needs is in its constructor, so a test builds an `AppGraph` in memory (`Bench` in `Fixture.kt`) and uses any part of it without a screen. `Context.graph` is only for what Android starts itself (activity, receiver).
+- No globals and no `object` with state: whatever a class needs is in its constructor, so a test builds an `AppGraph` in memory (`Bench` in `Fixture.kt`) and uses any part of it without a screen. `Context.graph` is only for what Android starts itself (activity, receivers, service).
 - No dependency injection framework, no Android `ViewModel`, no interface with one implementation. Add one only for a need that exists.
 
 ### State holders
@@ -100,7 +100,15 @@ Patterns to know:
 
 ### Audio
 
-The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `core/domain/Click.kt`, without Android and tested. A foreground service keeps it going while the app is hidden. The metronome and the reference tone exclude each other. The tuner's maths is `core/domain/Pitch.kt`; `Microphone.kt` only listens. Every opening of the tuner starts from A4 = 440 Hz: another pitch is chosen behind its button and never kept, while the presets the musician saves are in the profile (`tunerPresets`).
+The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `core/domain/Click.kt`, without Android and tested. There is one metronome, in `MetronomeDesk` (`core/state`), in one hand at a time: a page or the widget takes it with a `Player`, which says what to play and how the tempo changes. `PlaybackService` (`feature/metronome`) is the foreground service with the notification that controls it, there while a page with a metronome is open; with `metronomeControls` off, only while it plays behind other apps. The metronome and the reference tone exclude each other. The tuner's maths is `core/domain/Pitch.kt`; `Microphone.kt` only listens. Every opening of the tuner starts from A4 = 440 Hz: another pitch is chosen behind its button and never kept, while the presets the musician saves are in the profile (`tunerPresets`).
+
+### Outside the app
+
+- `Context.opening(task)` (`MainActivity.kt`) opens Today, or the practice of a task: for every notification and widget.
+- `feature/widget`: `WidgetModel` says what the widget shows and what a tap does, without Android and tested; `PracticeWidget.kt` draws it with `RemoteViews`, which know only a few views and no fonts of the app: its stars and hearts are the glyphs of the icon font as drawables (`widget_star*.xml`, `widget_heart*.xml`). A new button is an entry of `WidgetTap`.
+- A session in progress is one `SessionDraft`, kept by `Drafts`: practice mode, the log page and the widget each hold a `Draft` of it and follow the changes of the others. `gone` tells that it was saved or discarded elsewhere.
+- Without a screen nothing sends the changes of the state: `App.sendChanges` does, for the widget and the service.
+- The daily reminder lists the open tasks and can be put off for an hour (its own alarm, `LATER`, which does not outlive a restart of the phone).
 
 ### Texts
 
@@ -144,8 +152,10 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `teacher-questions.webp`, `teacher-answers.webp` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
 | `repertoire.webp`, `events.webp` | Repertoire and its Performances tab | `Performances.kt` |
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
+| `widget.webp` | The widget, cut out of the home screen, practicing "Ballade — first theme (slow, voicing)" | `PracticeWidget.kt`, `widget*.xml` |
+| `tablet.webp` | Today on a tablet (1920x1200) | `Today.kt`, `Shell.kt` |
 
-Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 864x1920 (the READMEs show each at `width="160"`).
+Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 864x1920 (the READMEs show each at `width="160"`), except the last two.
 
 **Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English; `<language>.json` beside it holds its texts in another language, by their English (a text it lacks stays English). `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
 

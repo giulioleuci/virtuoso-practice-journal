@@ -144,6 +144,8 @@
     .crop { overflow: hidden; border-radius: 12px; border: 1px solid var(--rule); }
     /* --from and --tall: the lines shown, of the 915 of a 412 wide screen. */
     .crop img { width: 100%; aspect-ratio: 412 / var(--tall); object-fit: cover; object-position: 0 calc(var(--from) / (915 - var(--tall)) * 100%); }
+    .crop .full { aspect-ratio: auto; }
+    .widget { max-width: min(100%, 400px); margin-inline: auto; filter: drop-shadow(0 12px 24px rgb(12 26 18 / .25)); }
     .index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); column-gap: clamp(32px, 7vw, 112px); }
     .index div, .details div { display: grid; grid-template-columns: 10.5rem 1fr; gap: 4px 24px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--rule); }
     dt { font-size: 1.4375rem; line-height: 1.15; }
@@ -393,6 +395,29 @@
         <div class="crop" style="--from:150;--tall:505">
             <img lang="en" src="shots/en/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="A new question about a Ballade, above one still waiting for an answer">
             <img lang="it" src="shots/it/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="Una nuova domanda su una Ballata, sopra una che aspetta ancora risposta">
+        </div>
+      </article>
+    </section>
+    <section id="around">
+      <h2><span lang="en">On every screen you have</span><span lang="it">Su ogni schermo che hai</span></h2>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Practice from the home screen</span><span lang="it">Studia dalla schermata Home</span></h3>
+          <p><span lang="en">The widget shows today’s tasks. Start one and it gives you the metronome, the time and the ratings, one section at a time. It is the same session as in the app: begin it here, save it there.</span><span lang="it">Il widget mostra le attività di oggi. Ne avvii una e trovi metronomo, tempo e valutazioni, una sezione alla volta. La sessione è la stessa dell’app: la inizi qui e la salvi là.</span></p>
+        </div>
+        <div>
+            <img class="widget" lang="en" src="shots/en/widget.webp" width="980" height="1134" loading="lazy" alt="Widget on the home screen: metronome, time practiced, confidence and relaxation of one section">
+            <img class="widget" lang="it" src="shots/it/widget.webp" width="980" height="1134" loading="lazy" alt="Widget sulla schermata Home: metronomo, tempo di studio, sicurezza e rilassamento di una sezione">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Room on the music rest</span><span lang="it">Più spazio sul leggio</span></h3>
+          <p><span lang="en">On a tablet the menu stays at the side and the pages use the whole width.</span><span lang="it">Sul tablet il menu resta di lato e le pagine usano tutta la larghezza.</span></p>
+        </div>
+        <div class="crop">
+            <img class="full" lang="en" src="shots/en/tablet.webp" width="1920" height="1200" loading="lazy" alt="Virtuoso on a tablet, with the menu at the side">
+            <img class="full" lang="it" src="shots/it/tablet.webp" width="1920" height="1200" loading="lazy" alt="Virtuoso su un tablet, con il menu di lato">
         </div>
       </article>
     </section>

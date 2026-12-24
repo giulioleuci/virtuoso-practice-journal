@@ -28,6 +28,7 @@ Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing
 - Pieces and studies may enter repertoire and performance programmes. Whoever plays no events switches performances off in Settings: they leave the screens and stay in the journal. So do lessons, with their homework and the questions for the teacher, for whoever has none. The first launch asks for both.
 - Backups export version 6 and import versions 4–6, validating owners, contexts and historical references before atomic replacement. Legacy backups have no inferred progression. Demo replacement remains an explicit user action; no startup reset.
 - Four per-section ratings (1-5): mood, focus, relaxation, confidence. Confidence and relaxation are the two asked up front in practice mode (stars for how it went, hearts for how relaxed the body was). Confidence is required for a new session; relaxation only when the progression rule sets a minimum relaxation; mood and focus are optional context only; confidence alone feeds routine weighting. No quality scale, no per-layer or per-technique scores.
+- Outside the app: the daily reminder starts the first open task or waits an hour, a notification controls the metronome, and a home screen widget practices and logs one section at a time (confidence and relaxation both required there). All of them write the same session in progress as practice mode. Recordings, notes, questions, editing and timed blocks stay in the app.
 
 ## Product Principles
 - Fewest taps to record a session; detail is opt-in.
