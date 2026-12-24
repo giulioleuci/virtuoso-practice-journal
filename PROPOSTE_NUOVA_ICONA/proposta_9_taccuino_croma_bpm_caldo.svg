@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="circle-clip">
+      <circle cx="512" cy="512" r="504"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#circle-clip)">
+    <!-- Soft parchment-sand paper filling the circular taccuino -->
+    <rect width="1024" height="1024" fill="#F3ECE1"/>
+
+    <!-- Subtle 5-line musical staff -->
+    <g stroke="#DDD1C0" stroke-width="4.5">
+      <line x1="176" y1="452" x2="960" y2="452"/>
+      <line x1="176" y1="504" x2="960" y2="504"/>
+      <line x1="176" y1="556" x2="960" y2="556"/>
+      <line x1="176" y1="608" x2="960" y2="608"/>
+      <line x1="176" y1="660" x2="960" y2="660"/>
+    </g>
+
+    <!-- Left staff opening barline -->
+    <line x1="214" y1="450" x2="214" y2="662" stroke="#C8B9A4" stroke-width="6"/>
+
+    <!-- Left Espresso leather spine -->
+    <rect x="0" y="0" width="168" height="1024" fill="#3A2D22"/>
+    <line x1="186" y1="0" x2="186" y2="1024" stroke="#DDD1C0" stroke-width="5"/>
+
+    <!-- Top Antique Gold bookmark ribbon -->
+    <polygon points="236,0 310,0 310,186 273,154 236,186" fill="#C28D35"/>
+
+    <!-- Mathematically centered BPM Progression Arc (pivot at 536, 756, radius 456) -->
+    <!-- Subtle inner track halo -->
+    <path d="M 268,387 A 456,456 0 0 1 804,387" fill="none" stroke="#E5DACB" stroke-width="34" stroke-linecap="round"/>
+    <!-- Segment 1: Neutral baseline -->
+    <path d="M 268,387 A 456,456 0 0 1 395,322" fill="none" stroke="#BFB09B" stroke-width="18" stroke-linecap="round"/>
+    <!-- Segment 2: Sage progress -->
+    <path d="M 395,322 A 456,456 0 0 1 552,300" fill="none" stroke="#37624A" stroke-width="18" stroke-linecap="round"/>
+    <!-- Segment 3: Gold progress -->
+    <path d="M 552,300 A 456,456 0 0 1 692,328" fill="none" stroke="#C28D35" stroke-width="18" stroke-linecap="round"/>
+    <!-- Segment 4: Terracotta target zone -->
+    <path d="M 692,328 A 456,456 0 0 1 804,387" fill="none" stroke="#9D4425" stroke-width="18" stroke-linecap="round"/>
+
+    <!-- Radial ticks aligned to pivot (536, 756) -->
+    <g stroke-linecap="round">
+      <line x1="282" y1="406" x2="302" y2="434" stroke="#8C7B6B" stroke-width="9"/>
+      <line x1="403" y1="346" x2="414" y2="380" stroke="#37624A" stroke-width="11"/>
+      <line x1="536" y1="322" x2="536" y2="362" stroke="#37624A" stroke-width="12"/>
+      <line x1="669" y1="346" x2="658" y2="384" stroke="#C28D35" stroke-width="14"/>
+      <circle cx="764" cy="361" r="16" fill="#9D4425"/>
+    </g>
+
+    <!-- Musical Eighth Note (Croma) in rich Terracotta with Espresso flag -->
+    <g fill="#8B442C">
+      <ellipse cx="324" cy="608" rx="48" ry="34" transform="rotate(-22 324 608)"/>
+      <rect x="356" y="424" width="18" height="176" rx="4"/>
+      <path d="M 366,424 C 420,442 446,490 430,542 C 418,578 394,600 372,614 C 392,580 402,544 398,512 C 394,482 376,462 358,452 Z" fill="#3A2D22"/>
+    </g>
+
+    <!-- Bold Terracotta Metronome Pendulum sweeping from pivot (536, 756) at +30 deg -->
+    <g transform="rotate(30 536 756)">
+      <rect x="523" y="294" width="26" height="462" rx="13" fill="#8B442C"/>
+      <!-- Gold sliding weight -->
+      <polygon points="480,414 592,414 576,498 496,498" fill="#C28D35"/>
+      <rect x="512" y="448" width="48" height="10" rx="4" fill="#3A2D22"/>
+    </g>
+
+    <!-- Pivot cap -->
+    <circle cx="536" cy="756" r="42" fill="#3A2D22"/>
+    <circle cx="536" cy="756" r="19" fill="#C28D35"/>
+
+    <!-- Warm Terracotta outer book-rim framing the whole circle -->
+    <circle cx="512" cy="512" r="494" fill="none" stroke="#8B442C" stroke-width="20"/>
+  </g>
+</svg>

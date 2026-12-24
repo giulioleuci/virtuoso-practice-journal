@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="circle-clip">
+      <circle cx="512" cy="512" r="504"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#circle-clip)">
+    <!-- Deep warm espresso cover/page filling the circle -->
+    <rect width="1024" height="1024" fill="#2E231B"/>
+
+    <!-- Subtle 5-line musical staff in warm umber -->
+    <g stroke="#47382D" stroke-width="4.5">
+      <line x1="170" y1="452" x2="930" y2="452"/>
+      <line x1="170" y1="504" x2="930" y2="504"/>
+      <line x1="170" y1="556" x2="930" y2="556"/>
+      <line x1="170" y1="608" x2="930" y2="608"/>
+      <line x1="170" y1="660" x2="930" y2="660"/>
+    </g>
+
+    <!-- Left Terracotta leather spine with subtle crease -->
+    <rect x="0" y="0" width="176" height="1024" fill="#8B442C"/>
+    <line x1="194" y1="0" x2="194" y2="1024" stroke="#47382D" stroke-width="5"/>
+
+    <!-- Top Antique Gold bookmark ribbon -->
+    <polygon points="238,0 312,0 312,188 275,156 238,188" fill="#C28D35"/>
+
+    <!-- Right-edge journal tabs (Cream + Sage) -->
+    <path d="M 914,296 H 1024 V 448 H 914 A 24,24 0 0 1 890,424 V 320 A 24,24 0 0 1 914,296 Z" fill="#F7F3EC"/>
+    <path d="M 914,474 H 1024 V 626 H 914 A 24,24 0 0 1 890,602 V 498 A 24,24 0 0 1 914,474 Z" fill="#4D8565"/>
+
+    <!-- Mathematically centered BPM Progression Arc (pivot at 528, 756, radius 456) -->
+    <!-- Segment 1: Muted umber baseline -->
+    <path d="M 260,387 A 456,456 0 0 1 387,322" fill="none" stroke="#5A483B" stroke-width="20" stroke-linecap="round"/>
+    <!-- Segment 2: Sage progress -->
+    <path d="M 387,322 A 456,456 0 0 1 544,300" fill="none" stroke="#538D6B" stroke-width="20" stroke-linecap="round"/>
+    <!-- Segment 3: Antique Gold progress -->
+    <path d="M 544,300 A 456,456 0 0 1 684,328" fill="none" stroke="#D49E42" stroke-width="20" stroke-linecap="round"/>
+    <!-- Segment 4: Warm Coral-Terracotta target zone -->
+    <path d="M 684,328 A 456,456 0 0 1 796,387" fill="none" stroke="#D46542" stroke-width="20" stroke-linecap="round"/>
+
+    <!-- Radial ticks aligned to pivot (528, 756) -->
+    <g stroke-linecap="round">
+      <line x1="274" y1="406" x2="294" y2="434" stroke="#7A6656" stroke-width="9"/>
+      <line x1="395" y1="346" x2="406" y2="380" stroke="#538D6B" stroke-width="11"/>
+      <line x1="528" y1="322" x2="528" y2="362" stroke="#538D6B" stroke-width="12"/>
+      <line x1="661" y1="346" x2="650" y2="384" stroke="#D49E42" stroke-width="14"/>
+      <circle cx="756" cy="361" r="15" fill="#D46542"/>
+    </g>
+
+    <!-- Musical Eighth Note (Croma) in Warm Cream & Coral-Terracotta -->
+    <g fill="#F7F3EC">
+      <ellipse cx="316" cy="608" rx="48" ry="34" transform="rotate(-22 316 608)"/>
+      <rect x="348" y="424" width="18" height="176" rx="4"/>
+      <path d="M 358,424 C 412,442 438,490 422,542 C 410,578 386,600 364,614 C 384,580 394,544 390,512 C 386,482 368,462 350,452 Z" fill="#D46542"/>
+    </g>
+
+    <!-- Warm Cream & Gold Metronome Pendulum sweeping from pivot (528, 756) at +30 deg -->
+    <g transform="rotate(30 528 756)">
+      <rect x="515" y="294" width="26" height="462" rx="13" fill="#F7F3EC"/>
+      <!-- Gold sliding weight -->
+      <polygon points="472,414 584,414 568,498 488,498" fill="#D49E42"/>
+      <rect x="504" y="448" width="48" height="10" rx="4" fill="#2E231B"/>
+    </g>
+
+    <!-- Pivot cap -->
+    <circle cx="528" cy="756" r="42" fill="#D46542"/>
+    <circle cx="528" cy="756" r="19" fill="#F7F3EC"/>
+
+    <!-- Subtle outer rim -->
+    <circle cx="512" cy="512" r="501" fill="none" stroke="#47382D" stroke-width="6"/>
+  </g>
+</svg>

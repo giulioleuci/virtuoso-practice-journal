@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="circle-clip">
+      <circle cx="512" cy="512" r="504"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#circle-clip)">
+    <!-- Deep Espresso bookcloth full circle -->
+    <circle cx="512" cy="512" r="504" fill="#34271E"/>
+
+    <!-- Concentric Terracotta & Antique Gold seal rings maximizing the circle -->
+    <circle cx="512" cy="512" r="466" fill="none" stroke="#8B442C" stroke-width="26"/>
+    <circle cx="512" cy="512" r="430" fill="none" stroke="#C28D35" stroke-width="7"/>
+
+    <!-- Subtle top & bottom editorial ornament dots on the ring -->
+    <circle cx="512" cy="82" r="10" fill="#C28D35"/>
+    <circle cx="512" cy="942" r="10" fill="#C28D35"/>
+
+    <!-- Antique Gold Fermata crown above the V -->
+    <path d="M 412,286 A 100,100 0 0 1 612,286" fill="none" stroke="#C28D35" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="512" cy="274" r="20" fill="#C28D35"/>
+
+    <!-- Terracotta eighth-note flag flowing from the right serif of the V -->
+    <path d="M 692,354 C 770,382 812,462 786,554 C 766,620 718,666 672,692 C 708,632 728,572 724,514 C 720,458 692,418 656,396 Z" fill="#B85332"/>
+
+    <!-- Large, high-contrast Cream editorial serif "V" spanning the seal -->
+    <path d="M 244,344 H 422 V 366 L 380,374 L 522,684 L 642,374 L 598,366 V 344 H 744 V 366 L 698,376 L 516,804 H 484 L 292,376 L 244,366 Z" fill="#F7F3EC"/>
+  </g>
+</svg>
