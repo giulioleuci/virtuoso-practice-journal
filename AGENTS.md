@@ -1,4 +1,7 @@
 # Architecture rules
+
+> **Deprecated branch.** Replaced by `react-native`, itself replaced by the Kotlin app on `main`. No new features here, and no `v*` tags: releases are shared, and a tag would offer this app to everyone.
+
 - Keep reference-tone audio in a dedicated hook with fade-in/out and cleanup; the metronome and tuning tone are mutually exclusive to keep the pitch reference clear.
 - Keep chromatic pitch conversion in domain logic and microphone lifecycle in a hook; the tuner screen only presents readings and controls so audio cleanup and note math stay independently testable.
 - Keep supplemental piano fixture scenarios in a dedicated seed module sharing a local-calendar anchor; this makes feature coverage and relative dates independently testable.
@@ -39,7 +42,7 @@ Procedure: `npm run dev`, then run `docs/readme-screenshots/shots.js` with the P
 ### Releasing a new version
 
 Releases are fully automated from a tag; never edit the version by hand or build/upload the APK manually.
-1. Work committed and pushed on `main`; `npm run ci` green.
+1. Work committed and pushed on `react`; `npm run ci` green.
 2. `npm version patch|minor|major` (bumps `package.json`, commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`; needs a clean tracked tree).
 3. `git push --follow-tags`.
 4. Release APK workflow builds and publishes `virtuoso.apk` (check with `gh run watch` / `gh release view vX.Y.Z`). Installed Android apps show the update notice on next launch; the user taps it and installs the APK over the existing app.

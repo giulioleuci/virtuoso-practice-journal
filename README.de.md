@@ -1,6 +1,6 @@
 # Virtuoso Practice Journal
 
-> **Veraltet:** Dieser Branch enthält die frühere Web-Version von Virtuoso. Die aktive Entwicklung ist auf das React-Native-Refactoring umgezogen, das jetzt in [`main`](https://github.com/giulioleuci/virtuoso-practice-journal/tree/main) liegt. Dieser Code bleibt als Referenz im Branch [`react`](https://github.com/giulioleuci/virtuoso-practice-journal/tree/react) erhalten.
+> **Veraltet:** Dieser Branch enthält die erste Version von Virtuoso, für Web und Capacitor. Sie wurde von der React-Native-Version in [`react-native`](https://github.com/giulioleuci/virtuoso-practice-journal/tree/react-native) abgelöst, die ihrerseits zugunsten der nativen Kotlin-App in [`main`](https://github.com/giulioleuci/virtuoso-practice-journal/tree/main) veraltet ist; nur diese wird noch entwickelt. Zum Umziehen hier ein Backup exportieren (Einstellungen → Datensicherung exportieren) und in der Kotlin-App importieren. Dieser Code bleibt als Referenz erhalten.
 
 Virtuoso ist ein lokales Übungstagebuch für Musikerinnen und Musiker. Es hilft, die tägliche Arbeit zu planen, festzuhalten, was in jeder Sitzung passiert ist, und Unterrichtsnotizen nahe am geübten Material zu halten.
 
