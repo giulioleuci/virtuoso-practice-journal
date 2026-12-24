@@ -18,16 +18,18 @@ internal fun text(path: String) = I18n::class.java.getResource("/$path")!!.readT
 /**
  * A language of the app, as `i18n/languages.json` describes it: to add one, add its entry there and its texts beside it. Only the code, the name and
  * the locale are needed: whatever else it leaves out, texts and quotes included, is taken from the first of the list.
+ * `from`: the language this one is a variety of (`en-GB` of `en`): its texts are only the ones that differ, and its quotes may be left out.
  * `near`: words for the days around today; `ahead` and `ago` for the others. `and` joins two things, `lastAnd` the last of many; `andBefore`: another word before what matches; `comma` parts the others.
  */
 @KeepGeneratedSerializer @Serializable(LangCode::class)
 data class Lang(
-    val code: String, val label: String, val locale: String, val weekStartsOn: Int = 1, val dates: Map<DateStyle, String> = emptyMap(),
+    val code: String, val label: String, val locale: String, val from: String? = null, val weekStartsOn: Int = 1, val dates: Map<DateStyle, String> = emptyMap(),
     val near: Map<Int, String> = emptyMap(), val ahead: String? = null, val ago: String? = null,
     val and: String? = null, val lastAnd: String? = null, val andBefore: Map<String, String> = emptyMap(), val comma: String = ", ",
 ) {
-    /** Of the country in the locale: its two letters as the symbols that fonts draw as a flag. */
-    val flag get() = Locale.forLanguageTag(locale).country.map { Character.toString(it - 'A' + 0x1F1E6) }.joinToString("")
+    /** Of the country in the locale: its two letters as the symbols that fonts draw as a flag. A region of many countries (`es-419`) has the globe. */
+    val flag get() = Locale.forLanguageTag(locale).country.let { if (it[0].isDigit()) "🌎" else it.map { c -> Character.toString(c - 'A' + 0x1F1E6) }.joinToString("") }
+    val parent get() = from?.let(::find)
     /** How the language is offered: its flag and its own name. */
     val title get() = "$flag  $label"
     companion object {
@@ -45,7 +47,7 @@ object LangCode : KSerializer<Lang> {
 
 /** Texts of one language, from `resources/i18n`: `t("key", "name" to value)`. A `count` other than 1 picks the `_plural` text when there is one. */
 class I18n private constructor(val lang: Lang) {
-    internal val texts: Map<String, String> by lazy { resource("i18n/${lang.code}.json") }
+    internal val texts: Map<String, String> by lazy { lang.parent?.let { of(it).texts }.orEmpty() + resource<Map<String, String>>("i18n/${lang.code}.json") }
 
     operator fun invoke(key: String, vararg vars: Pair<String, Any?>): String {
         val count = vars.find { it.first == "count" }?.second
@@ -74,8 +76,8 @@ class I18n private constructor(val lang: Lang) {
 enum class QuotePool { practice, library, lesson }
 private val quotes: Map<String, Map<String, List<Quote>>> by lazy { resource("quotes.json") }
 
-/** A quote of the pool, in the default language when it has none in `lang`: the same seed (the day) always gives the same one, without a seed any. */
-fun pickQuote(pool: QuotePool, lang: Lang, seed: String? = null): Quote = quotes.getValue(pool.name).let { own -> own[lang.code]?.ifEmpty { null } ?: own.getValue(Lang.default.code) }.let { all ->
+/** A quote of the pool, in the default language when it has none in `lang` or the one it is a variety of: the same seed (the day) always gives the same one, without a seed any. */
+fun pickQuote(pool: QuotePool, lang: Lang, seed: String? = null): Quote = quotes.getValue(pool.name).let { own -> own[lang.code] ?: own[lang.from] ?: own.getValue(Lang.default.code) }.let { all ->
     if (seed == null) all.random() else all[(seed.fold(0x811C9DC5.toInt()) { h, c -> (h xor c.code) * 16777619 }.toUInt() % all.size.toUInt()).toInt()]
 }
 

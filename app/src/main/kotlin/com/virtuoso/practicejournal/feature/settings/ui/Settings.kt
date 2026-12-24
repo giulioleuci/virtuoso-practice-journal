@@ -141,7 +141,7 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
         var name by remember { mutableStateOf(profile.name) }; val keep = { if (models.rename(name)) naming = false }
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
-    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
+    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(216.dp)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }

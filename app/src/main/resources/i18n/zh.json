@@ -86,6 +86,7 @@
   "onb.lang": "选择语言",
   "onb.name": "我们该怎么称呼你？",
   "onb.name.ph": "你的名字",
+  "onb.import": "已经有日志了，哪怕来自应用的旧版本？导入它的备份，即可跳过后面的步骤。",
   "onb.features": "你需要哪些功能？",
   "onb.features.sub": "关闭你用不到的功能。之后可以随时在设置中更改。",
   "onb.subjects": "你在学什么？",

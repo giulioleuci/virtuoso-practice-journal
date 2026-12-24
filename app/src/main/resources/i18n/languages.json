@@ -1,7 +1,7 @@
 [
   {
     "code": "en",
-    "label": "English",
+    "label": "English (US)",
     "locale": "en-US",
     "weekStartsOn": 0,
     "dates": {
@@ -23,6 +23,31 @@
     "ago": "{{days}} days ago",
     "and": " and ",
     "lastAnd": ", and "
+  },
+  {
+    "code": "en-GB",
+    "label": "English (UK)",
+    "locale": "en-GB",
+    "from": "en",
+    "dates": {
+      "short": "dd/MM/yyyy",
+      "medium": "d MMM yyyy",
+      "long": "EEEE, d MMMM yyyy",
+      "weekdayShort": "EEE, d MMM",
+      "weekdayMedium": "EEE, d MMM yyyy",
+      "weekdayLong": "EEEE, d MMMM",
+      "dayMonth": "dd MMM",
+      "monthYear": "MMMM yyyy"
+    },
+    "near": {
+      "-1": "yesterday",
+      "0": "today",
+      "1": "tomorrow"
+    },
+    "ahead": "in {{days}} days",
+    "ago": "{{days}} days ago",
+    "and": " and ",
+    "lastAnd": " and "
   },
   {
     "code": "it",
@@ -51,7 +76,7 @@
   },
   {
     "code": "es",
-    "label": "Español",
+    "label": "Español (España)",
     "locale": "es-ES",
     "dates": {
       "short": "dd/MM/yyyy",
@@ -76,6 +101,88 @@
     "andBefore": {
       "^h?i(?![aeo])": " e "
     }
+  },
+  {
+    "code": "es-419",
+    "label": "Español (Latinoamérica)",
+    "locale": "es-419",
+    "from": "es",
+    "weekStartsOn": 0,
+    "dates": {
+      "short": "dd/MM/yyyy",
+      "medium": "d MMM yyyy",
+      "long": "EEEE, d 'de' MMMM 'de' yyyy",
+      "weekdayShort": "EEE, d MMM",
+      "weekdayMedium": "EEE, d MMM yyyy",
+      "weekdayLong": "EEEE, d 'de' MMMM",
+      "dayMonth": "dd MMM",
+      "monthYear": "MMMM 'de' yyyy"
+    },
+    "near": {
+      "-2": "anteayer",
+      "-1": "ayer",
+      "0": "hoy",
+      "1": "mañana",
+      "2": "pasado mañana"
+    },
+    "ahead": "en {{days}} días",
+    "ago": "hace {{days}} días",
+    "and": " y ",
+    "andBefore": {
+      "^h?i(?![aeo])": " e "
+    }
+  },
+  {
+    "code": "pt-BR",
+    "label": "Português (Brasil)",
+    "locale": "pt-BR",
+    "weekStartsOn": 0,
+    "dates": {
+      "short": "dd/MM/yyyy",
+      "medium": "d 'de' MMM yyyy",
+      "long": "EEEE, d 'de' MMMM 'de' yyyy",
+      "weekdayShort": "EEE, d 'de' MMM",
+      "weekdayMedium": "EEE, d 'de' MMM yyyy",
+      "weekdayLong": "EEEE, d 'de' MMMM",
+      "dayMonth": "dd 'de' MMM",
+      "monthYear": "MMMM 'de' yyyy"
+    },
+    "near": {
+      "-2": "anteontem",
+      "-1": "ontem",
+      "0": "hoje",
+      "1": "amanhã",
+      "2": "depois de amanhã"
+    },
+    "ahead": "em {{days}} dias",
+    "ago": "há {{days}} dias",
+    "and": " e "
+  },
+  {
+    "code": "pt-PT",
+    "label": "Português (Portugal)",
+    "locale": "pt-PT",
+    "from": "pt-BR",
+    "dates": {
+      "short": "dd/MM/yyyy",
+      "medium": "d 'de' MMM yyyy",
+      "long": "EEEE, d 'de' MMMM 'de' yyyy",
+      "weekdayShort": "EEE, d 'de' MMM",
+      "weekdayMedium": "EEE, d 'de' MMM yyyy",
+      "weekdayLong": "EEEE, d 'de' MMMM",
+      "dayMonth": "dd 'de' MMM",
+      "monthYear": "MMMM 'de' yyyy"
+    },
+    "near": {
+      "-2": "anteontem",
+      "-1": "ontem",
+      "0": "hoje",
+      "1": "amanhã",
+      "2": "depois de amanhã"
+    },
+    "ahead": "daqui a {{days}} dias",
+    "ago": "há {{days}} dias",
+    "and": " e "
   },
   {
     "code": "de",

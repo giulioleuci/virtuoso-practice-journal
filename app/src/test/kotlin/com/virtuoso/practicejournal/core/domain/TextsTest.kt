@@ -4,6 +4,7 @@ import com.virtuoso.practicejournal.en
 import com.virtuoso.practicejournal.it
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
@@ -28,6 +29,16 @@ class TextsTest {
         assertEquals(listOf("12/24/2026", "in 2 days", "yesterday", "a, b, and c"), listOf(formatDate("2026-12-24", bare), relativeDay(2, bare), relativeDay(-1, bare), I18n.of(Lang.default).list(listOf("a", "b", "c"))))
         assertEquals(pickQuote(QuotePool.library, Lang.default, "a"), pickQuote(QuotePool.library, bare, "a"))
         assertEquals(Lang.default, Json.decodeFromString<Lang>("\"xx\"")); assertEquals("\"it\"", Json.encodeToString(Lang.it))
+    }
+    @Test fun `a variety of a language holds only what it says otherwise`() {
+        for (lang in Lang.all.filter { it.from != null }) {
+            val base = I18n.of(assertNotNull(lang.parent, "$lang")).texts; val own = resource<Map<String, String>>("i18n/${lang.code}.json")
+            assertEquals(emptyList(), own.filter { (key, text) -> base[key] == text }.keys.toList(), "$lang")
+        }
+        val (uk, latin, portugal) = listOf("en-GB", "es-419", "pt-PT").map { Lang.find(it)!! }
+        assertEquals(listOf("🇬🇧", "🌎", "🇵🇹"), listOf(uk, latin, portugal).map { it.flag })
+        assertEquals(listOf("Crotchet", "Agregar", "Guardar", "Hoje"), listOf(I18n.of(uk)("note.quarter"), I18n.of(latin)("common.add"), I18n.of(portugal)("common.save"), I18n.of(portugal)("common.today")))
+        assertEquals("24/12/2026", formatDate("2026-12-24", uk)); assertEquals(pickQuote(QuotePool.lesson, Lang.find("pt-BR")!!, "a"), pickQuote(QuotePool.lesson, portugal, "a"))
     }
     @Test fun `Chinese writes dates and lists its own way`() {
         val zh = Lang.find("zh")!!; assertEquals("🇨🇳  简体中文", zh.title); assertEquals("a、b和c", I18n.of(zh).list(listOf("a", "b", "c")))

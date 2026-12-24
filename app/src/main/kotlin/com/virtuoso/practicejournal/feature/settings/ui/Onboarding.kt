@@ -58,6 +58,7 @@ import com.virtuoso.practicejournal.core.ui.icon
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.paperCard
+import com.virtuoso.practicejournal.core.ui.rememberPicker
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
@@ -69,7 +70,7 @@ import kotlinx.serialization.json.add
 @Composable
 fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
     var step by rememberSaveable { mutableIntStateOf(0) }; var name by rememberSaveable { mutableStateOf("") }
-    val models = LocalSettings.current; val model = remember { models.onboarding() }
+    val models = LocalSettings.current; val model = remember { models.onboarding() }; val pick = rememberPicker(t("errors.invalidFile"), models::import)
     ExitGuard(step == 0); BackHandler(step > 0) { step-- }
     // Each new step announces itself; the name step focuses its field instead.
     val question = remember { FocusRequester() }
@@ -88,6 +89,8 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                     1 -> {
                         Heading(t("onb.name"), T.xl4.serif, Modifier.padding(bottom = 32.dp))
                         Input(name, { name = it }, t("onb.name"), placeholder = t("onb.name.ph"), style = T.lg, autoFocus = true, onSubmit = { step = 2 })
+                        // A journal that is already there brings its name, subjects and settings: nothing else is left to ask.
+                        Txt(t("onb.import"), T.sm.muted, Modifier.padding(top = 32.dp, bottom = 12.dp)); Btn(t("profile.import"), Icons.Upload, look = Look.outline, onClick = pick)
                     }
                     2 -> {
                         Heading(t("onb.features"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("onb.features.sub"), T.base.muted, Modifier.padding(bottom = 24.dp))

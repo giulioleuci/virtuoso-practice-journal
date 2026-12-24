@@ -86,6 +86,7 @@
   "onb.lang": "Wähle deine Sprache",
   "onb.name": "Wie sollen wir dich nennen?",
   "onb.name.ph": "Dein Name",
+  "onb.import": "Du hast schon ein Tagebuch, auch aus einer früheren Version der App? Importiere sein Backup und überspringe die nächsten Schritte.",
   "onb.features": "Was brauchst du?",
   "onb.features.sub": "Schalte aus, was du nicht nutzen wirst. Das kannst du später in den Einstellungen ändern.",
   "onb.subjects": "Was übst du?",

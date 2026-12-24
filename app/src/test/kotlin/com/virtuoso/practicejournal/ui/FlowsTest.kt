@@ -1,5 +1,15 @@
 package com.virtuoso.practicejournal.ui
 
+import android.app.Application
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
+import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
@@ -7,12 +17,14 @@ import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Visit
+import com.virtuoso.practicejournal.fixture
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /** What a musician does every day, tapped through on the real screens. */
 class FlowsTest : UiTest() {
@@ -21,7 +33,7 @@ class FlowsTest : UiTest() {
     @Test fun `a new user is welcomed, then sees an empty day`() {
         start(journal = null)
         assertTrue(shows("Welcome"), "English until another language is picked")
-        choose("Choose your language", "🇮🇹  Italiano"); assertTrue(shows("Benvenuto")); choose("Scegli la lingua", "🇺🇸  English"); tap("Continue"); write("What should we call you?", "Ada"); tap("Continue")
+        choose("Choose your language", "🇮🇹  Italiano"); assertTrue(shows("Benvenuto")); choose("Scegli la lingua", "🇺🇸  English (US)"); tap("Continue"); write("What should we call you?", "Ada"); tap("Continue")
         tap("Performances: concerts, exams and auditions"); tap("Continue")
         tap("Piano"); write("New theory subject…", "Counterpoint"); tap("Add theory subject"); tap("Begin")
         assertTrue(shows("Hello, Ada")); assertEquals(listOf("Counterpoint", "Piano"), journal.subjects.active().map { it.name }.sorted()); assertEquals("Ada", journal.profile.value!!.name)
@@ -90,7 +102,7 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `lessons are switched off, and the questions for the teacher with them`() {
-        val lesson = "Lessons: timetable, homework and questions for the teacher"; val piece = "Ballade No. 1"
+        val lesson = "Lessons: schedule, homework and questions for the teacher"; val piece = "Ballade No. 1"
         start(Screen.Library); assertTrue(shows("Lessons")); assertTrue(shows("Ask the teacher", false)); val item = journal.library.rows().first { it.title.startsWith(piece) }
         nav.go(Screen.Item(item.id, ItemTab.questions)); nav.go(Screen.Lessons); nav.go(Screen.Settings()); ui.waitForIdle(); val kept = journal.helpRequests.count(); assertTrue(kept > 0)
         tap(lesson); assertFalse(shows("Lessons")); assertEquals(listOf(Screen.Library, Screen.Item(item.id, ItemTab.questions), Screen.Settings()), nav.visits.map { (it as Visit).screen })
@@ -98,6 +110,18 @@ class FlowsTest : UiTest() {
         nav.go(Screen.Log()); ui.waitForIdle(); assertFalse(shows("Ask the teacher")); nav.go(Screen.Print()); ui.waitForIdle(); assertFalse(shows("Since the last lesson")); assertFalse(shows("Assignment notes"))
         nav.go(Screen.Today()); ui.waitForIdle(); assertFalse(shows("Teacher's answers")); assertEquals(kept, journal.helpRequests.count())
         nav.go(Screen.Settings()); ui.waitForIdle(); tap(lesson); assertTrue(shows("Lessons"))
+    }
+
+    @Test fun `a backup imported at the first launch ends it`() {
+        val file = Uri.parse("content://files/backup.json"); val resolver = ApplicationProvider.getApplicationContext<Application>().contentResolver
+        val picker = object : ActivityResultRegistry(), ActivityResultRegistryOwner {
+            override val activityResultRegistry get() = this
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) { dispatchResult(requestCode, file) }
+        }
+        ui.setContent { CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) { Virtuoso(graph) } }
+        tap("Continue"); shadowOf(resolver).registerInputStream(file, "{}".byteInputStream()); tap("Import backup"); assertTrue(shows("Invalid file")); assertTrue(shows("What should we call you?"))
+        shadowOf(resolver).registerInputStream(file, fixture().byteInputStream()); tap("Import backup")
+        assertFalse(shows("What should we call you?")); assertTrue(shows("Today")); assertTrue(journal.sessions.count() > 0)
     }
 
     @Test fun `whoever cannot read the language picked goes back to English`() {
