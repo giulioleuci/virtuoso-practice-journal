@@ -6,6 +6,7 @@ A local-first Android app for musicians to track practice sessions, repertoire, 
 
 ```bash
 ./gradlew installDebug                                # Build and install on an emulator or phone
+./build-apk.sh                                        # Debug APK, copied to ./virtuoso-debug.apk
 ./gradlew lintRelease testDebugUnitTest               # Lint and tests: run before every commit
 ./gradlew connectedDebugAndroidTest                   # Tests on a connected device
 ./gradlew assembleRelease                             # app/build/outputs/apk/release/app-release.apk
@@ -16,15 +17,15 @@ Needs JDK 21 or later and the Android SDK (`local.properties` or `ANDROID_HOME`)
 
 ## Branches
 
-The app was written three times; each version has its own branch, `AGENTS.md` and `CLAUDE.md`.
+The app was written three times; each version has its own branch, `AGENTS.md` and `CLAUDE.md`. All are on GitHub, and only `main` is developed.
 
-| Branch | App | Online |
+| Branch | App | Status |
 |---|---|---|
-| `kotlin` | This one, native: started from the React Native app and shares only its history | not pushed yet |
-| `react-native` | Expo and React Native, TypeScript | `origin/main` |
-| `react` | Web and Capacitor, deprecated | `origin/react` |
+| `main` | This one, native: started from the React Native app and shares only its history | current |
+| `react-native` | Expo and React Native, TypeScript | deprecated in favour of `main` |
+| `react` | Web and Capacitor | deprecated in favour of `react-native` |
 
-No code is shared, so never merge one into another: a change wanted in two of them is written twice. What must stay the same is the data: backups (`Backup.kt`) and, with `react-native`, the database files.
+No code is shared, so never merge one into another: a change wanted in two of them is written twice. What must stay the same is the data: backups (`Backup.kt`) and, with `react-native`, the database files. Users move here by exporting a backup there and importing it here, at the first launch or from Settings.
 
 ## Stack
 
@@ -101,7 +102,9 @@ The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks 
 
 ### Texts
 
-English, Italian, Spanish, German and Chinese, in `app/src/main/resources/i18n/`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
+English (US and UK), Italian, Spanish (Spain and Latin America), Portuguese (Brazil and Portugal), German and Chinese, in `app/src/main/resources/i18n/`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
+
+`en-GB`, `es-419` and `pt-PT` are varieties: `from` in `languages.json` names the language they start from (`en`, `es`, `pt-BR`), and their file holds only the texts that differ. A new or changed text goes in the full languages, and in a variety only where it says it otherwise.
 
 To add a language: its entry in `i18n/languages.json` (code, name, locale, whose country gives the flag; date patterns, words for near days and how a list is joined), its texts in `i18n/<code>.json` and, if there are any, its quotes in `quotes.json`. No code changes. What is left out comes from the first language of the list, which is also the one the app starts in and the one the button at the bottom of Settings goes back to.
 
@@ -122,7 +125,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 
 ## README screenshots
 
-`docs/readme-screenshots/*.png` are embedded in all five READMEs (`README.md`, `.it`, `.es`, `.de`, `.zh`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
+`docs/readme-screenshots/*.png` are embedded in all six READMEs (`README.md`, `.it`, `.es`, `.pt`, `.de`, `.zh`, always the same English images). Retake the affected images in the same change whenever a UI edit alters that page:
 
 | Image | Page | Regenerate when you change |
 |---|---|---|
@@ -154,7 +157,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 ### Releasing a new version
 
 Releases are fully automated from a tag; never build or upload the APK by hand.
-1. Work committed and pushed on `kotlin`, lint and tests green.
+1. Work committed and pushed on `main`, lint and tests green.
 2. Set `versionName` in `gradle.properties`, commit as `chore(release): vX.Y.Z`, then `git tag -a vX.Y.Z -m vX.Y.Z`.
 3. `git push --follow-tags`.
 4. The Release APK workflow checks that tag and version match, runs lint and tests, builds and publishes `virtuoso.apk` with generated notes (`gh run watch`, `gh release view vX.Y.Z`).

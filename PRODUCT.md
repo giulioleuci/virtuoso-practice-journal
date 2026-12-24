@@ -19,7 +19,7 @@ Local-first practice journal: plan daily tasks, log sessions per piece section, 
 Per-section practice tracking (tempo, confidence, layers, techniques) plus lesson-to-task homework flow, fully offline.
 
 ## Operating Context
-Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing). All data lives on the device; no backend. Five UI languages: en, it, es, de, zh.
+Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing). All data lives on the device; no backend. UI languages: en, it, es, pt, de, zh, with varieties for the UK, Latin America and Portugal.
 
 ## Capabilities and Constraints
 - Tempo is expressed as a note value = bpm. Note values include whole, half, quarter, eighth, sixteenth plus dotted half/quarter/eighth for compound meters.

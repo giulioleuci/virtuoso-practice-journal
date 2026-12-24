@@ -7,6 +7,7 @@ Virtuoso ist ein lokales Übungstagebuch für Musikerinnen und Musiker. Es hilft
 - [English](README.md)
 - [Italiano](README.it.md)
 - [Español](README.es.md)
+- [Português](README.pt.md)
 - [简体中文](README.zh.md)
 
 ## Screenshots
@@ -83,7 +84,7 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
 
 ## Unterstützte Sprachen
 
-Die Oberfläche ist auf Englisch, Italienisch, Spanisch, Deutsch und Chinesisch verfügbar.
+Die Oberfläche ist auf Englisch (USA und Großbritannien), Italienisch, Spanisch (Spanien und Lateinamerika), Portugiesisch (Brasilien und Portugal), Deutsch und Chinesisch verfügbar.
 
 ## Technischer Stack
 
@@ -92,6 +93,15 @@ Die Oberfläche ist auf Englisch, Italienisch, Spanisch, Deutsch und Chinesisch 
 - Navigation 3 und kotlinx.serialization
 - JUnit, Robolectric und UI-Tests von Compose
 - Material Symbols von Google für die Icons
+
+## Umstieg von der React- oder React-Native-Version
+
+Die früheren Versionen, Web/Capacitor (React) und React Native, sind veraltet. Ihr Tagebuch zieht mit einem Backup hierher um:
+
+1. In der früheren App die Einstellungen öffnen und **Datensicherung exportieren** wählen. Das vor der Installation dieser App tun: Die React-Native-App hat dieselbe ID und wird ersetzt, die React-App bleibt daneben installiert.
+2. Diese App installieren und beim ersten Start auf dem Bildschirm, der nach dem Namen fragt, auf **Backup importieren** tippen. Später steht dieselbe Schaltfläche in den Einstellungen; dort ersetzt sie das vorhandene Tagebuch.
+
+Name, Fächer, Bibliothek, Aufgaben und Sitzungen kommen vollständig mit. Audioaufnahmen sind nicht Teil eines Backups.
 
 ## Lokale Entwicklung
 
@@ -106,6 +116,9 @@ Voraussetzungen: JDK 21 oder neuer und das Android SDK (Android 8.0 oder neuer a
 
 # Tests auf dem angeschlossenen Gerät
 ./gradlew connectedDebugAndroidTest
+
+# Debug-APK, kopiert nach ./virtuoso-debug.apk
+./build-apk.sh
 
 # Release-APK (app/build/outputs/apk/release)
 ./gradlew assembleRelease
@@ -126,7 +139,6 @@ Voraussetzungen: JDK 21 oder neuer und das Android SDK (Android 8.0 oder neuer a
 
 ## Hinweise zum Projekt
 
-- **Umstieg von der früheren Web- oder Capacitor-App:** Diese App hat einen eigenen Speicher und wird daneben installiert. Dort ein Backup exportieren und hier in den Einstellungen importieren. Die React-Native-App wird direkt aktualisiert, samt ihren Daten.
 - Übungsdaten bleiben auf dem Gerät, sofern du sie nicht exportierst.
 
 ## Lizenz

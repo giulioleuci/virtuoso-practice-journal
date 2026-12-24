@@ -6,6 +6,7 @@ Virtuoso è un diario di studio locale per musicisti. Aiuta a pianificare il lav
 
 - [English](README.md)
 - [Español](README.es.md)
+- [Português](README.pt.md)
 - [Deutsch](README.de.md)
 - [简体中文](README.zh.md)
 
@@ -83,7 +84,7 @@ Libreria, domande al maestro, repertorio ed eventi.
 
 ## Lingue supportate
 
-L'interfaccia è disponibile in inglese, italiano, spagnolo, tedesco e cinese.
+L'interfaccia è disponibile in inglese (Stati Uniti e Regno Unito), italiano, spagnolo (Spagna e America Latina), portoghese (Brasile e Portogallo), tedesco e cinese.
 
 ## Stack tecnico
 
@@ -92,6 +93,15 @@ L'interfaccia è disponibile in inglese, italiano, spagnolo, tedesco e cinese.
 - Navigation 3 e kotlinx.serialization
 - JUnit, Robolectric e test dell'interfaccia di Compose
 - Material Symbols di Google per le icone
+
+## Se arrivi dalla versione React o React Native
+
+Le versioni precedenti, web/Capacitor (React) e React Native, sono deprecate. Il loro diario si trasferisce qui con un backup:
+
+1. Nell'app precedente apri le Impostazioni e scegli **Esporta backup dei dati**. Fallo prima di installare questa: l'app React Native ha lo stesso id e viene sostituita, mentre quella React resta installata accanto.
+2. Installa questa app e, al primo avvio, tocca **Importa backup** nella schermata che chiede il nome. In seguito lo stesso pulsante si trova nelle Impostazioni, dove sostituisce il diario già presente.
+
+Nome, materie, libreria, attività e sessioni arrivano tutti. Le registrazioni audio non fanno parte del backup.
 
 ## Sviluppo locale
 
@@ -106,6 +116,9 @@ Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispo
 
 # Test sul dispositivo collegato
 ./gradlew connectedDebugAndroidTest
+
+# APK di debug, copiato in ./virtuoso-debug.apk
+./build-apk.sh
 
 # APK di release (app/build/outputs/apk/release)
 ./gradlew assembleRelease
@@ -126,7 +139,6 @@ Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispo
 
 ## Note sul progetto
 
-- **Se arrivi dalla precedente app web o Capacitor:** questa ha un archivio separato e si installa accanto all'altra. Esporta lì un backup e importalo qui dalle Impostazioni. L'app React Native viene invece aggiornata sul posto, con i suoi dati.
 - I dati di studio restano sul dispositivo, a meno che non li esporti.
 
 ## Licenza

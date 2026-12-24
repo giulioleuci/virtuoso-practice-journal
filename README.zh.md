@@ -7,6 +7,7 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 - [English](README.md)
 - [Italiano](README.it.md)
 - [Español](README.es.md)
+- [Português](README.pt.md)
 - [Deutsch](README.de.md)
 
 ## 截图
@@ -83,7 +84,7 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 ## 语言支持
 
-界面提供英语、意大利语、西班牙语、德语和中文。
+界面提供英语（美国和英国）、意大利语、西班牙语（西班牙和拉丁美洲）、葡萄牙语（巴西和葡萄牙）、德语和中文。
 
 ## 技术栈
 
@@ -92,6 +93,15 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 - Navigation 3 与 kotlinx.serialization
 - JUnit、Robolectric 与 Compose UI 测试
 - 图标使用 Google 的 Material Symbols
+
+## 从 React 或 React Native 版本迁移
+
+早期版本，即网页版/Capacitor（React）和 React Native 版，均已弃用。请通过备份把其中的日志迁移到本应用：
+
+1. 在旧应用中打开设置，选择**导出数据备份**。请在安装本应用之前完成：React Native 应用与本应用的 id 相同，会被本应用取代；React 应用则与本应用并存。
+2. 安装本应用，首次启动时在询问姓名的页面点按**导入备份**。之后也可以在设置中找到同一按钮，在那里导入会替换已有的日志。
+
+姓名、科目、曲库、任务和练习记录都会一并迁移。备份不包含录音。
 
 ## 本地开发
 
@@ -106,6 +116,9 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 # 在已连接的设备上运行测试
 ./gradlew connectedDebugAndroidTest
+
+# 调试版 APK，复制到 ./virtuoso-debug.apk
+./build-apk.sh
 
 # 正式版 APK（app/build/outputs/apk/release）
 ./gradlew assembleRelease
@@ -126,7 +139,6 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 ## 项目说明
 
-- **从早期的网页版或 Capacitor 应用迁移：** 本应用使用自己的存储空间，与旧应用并存安装。请在旧应用中导出备份，再到本应用的设置中导入。React Native 应用会原地更新，并保留其数据。
 - 除非你主动导出，练习数据始终保存在设备上。
 
 ## 许可证

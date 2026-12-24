@@ -6,6 +6,7 @@ Virtuoso is a local-first practice journal for musicians. It helps plan daily wo
 
 - [Italiano](README.it.md)
 - [Español](README.es.md)
+- [Português](README.pt.md)
 - [Deutsch](README.de.md)
 - [简体中文](README.zh.md)
 
@@ -83,7 +84,7 @@ Library, teacher questions, repertoire and events.
 
 ## Language support
 
-The interface is available in English, Italian, Spanish, German, and Chinese.
+The interface is available in English (US and UK), Italian, Spanish (Spain and Latin America), Portuguese (Brazil and Portugal), German, and Chinese.
 
 ## Tech stack
 
@@ -92,6 +93,15 @@ The interface is available in English, Italian, Spanish, German, and Chinese.
 - Navigation 3 and kotlinx.serialization
 - JUnit, Robolectric and Compose UI tests
 - Google's Material Symbols for the icons
+
+## Coming from the React or React Native version
+
+The earlier versions, web/Capacitor (React) and React Native, are deprecated. Their journal moves here with a backup:
+
+1. In the earlier app, open Settings and choose **Export data backup**. Do it before installing this one: the React Native app has the same id and is replaced by it, while the React app stays installed beside it.
+2. Install this app and, at the first launch, tap **Import backup** on the screen that asks for your name. Later on, the same button is in Settings, where it replaces the journal already there.
+
+Name, subjects, library, tasks and sessions all come along. Audio recordings are not part of a backup.
 
 ## Local development
 
@@ -106,6 +116,9 @@ Requirements: JDK 21 or later and the Android SDK (8.0 or later on the device), 
 
 # Tests on the connected device
 ./gradlew connectedDebugAndroidTest
+
+# Debug APK, copied to ./virtuoso-debug.apk
+./build-apk.sh
 
 # Release APK (app/build/outputs/apk/release)
 ./gradlew assembleRelease
@@ -126,7 +139,6 @@ Requirements: JDK 21 or later and the Android SDK (8.0 or later on the device), 
 
 ## Project notes
 
-- **Coming from the earlier web or Capacitor app:** this one keeps its own storage and installs beside it. Export a backup there and import it here from Settings. The React Native app is updated in place, with its data.
 - Practice data stays on the device unless you export it.
 
 ## License
