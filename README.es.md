@@ -127,7 +127,6 @@ Requisitos: JDK 21 o posterior y el SDK de Android (Android 8.0 o posterior en e
 ## Versiones y actualizaciones de Android
 
 - La versión es `versionName` en `gradle.properties`. Una etiqueta `v*` hace que GitHub Actions pruebe y compile el APK de Android y lo publique como GitHub Release (`virtuoso.apk`).
-- La app Android comprueba la última versión al iniciar y muestra un aviso de «actualización disponible» con el enlace de descarga. La instalación es manual.
 - **Limitación de la firma:** los APK de versión se firman con la clave de depuración para instalarse sobre la app ya instalada sin desinstalar (desinstalar borra los datos locales). El repositorio necesita el secreto `DEBUG_KEYSTORE_B64` con el mismo `~/.android/debug.keystore`. La clave de depuración tiene una contraseña públicamente conocida y la comparten todas las builds de depuración del equipo: sirve para uso personal, no para una distribución más amplia ni para Play Store. Exporta una copia de seguridad antes de pasar a una clave propia, que exige reinstalar una vez.
 
 **Publicar una nueva versión** (el resto es automático):
@@ -135,7 +134,6 @@ Requisitos: JDK 21 o posterior y el SDK de Android (Android 8.0 o posterior en e
 1. Haz commit y push de tu trabajo a `main`.
 2. Cambia `versionName` en `gradle.properties`, haz commit y crea la etiqueta: `git tag -a v1.2.3 -m v1.2.3`.
 3. `git push --follow-tags`: GitHub Actions compila el APK y publica la versión.
-4. Los teléfonos con la app instalada muestran «actualización disponible» en el siguiente inicio; toca el aviso e instala el APK sobre la app existente.
 
 ## Notas del proyecto
 

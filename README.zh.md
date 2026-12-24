@@ -127,7 +127,6 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 ## 发布与 Android 更新
 
 - 版本号是 `gradle.properties` 中的 `versionName`。推送 `v*` 标签后，GitHub Actions 会测试并构建 Android APK，然后发布为 GitHub Release（`virtuoso.apk`）。
-- Android 应用在启动时检查最新版本，并显示带有下载链接的更新提示。安装需手动完成。
 - **签名限制：** 正式版 APK 使用调试密钥签名，因此可以直接覆盖安装手机上已有的应用而无需卸载（卸载会清除本地数据）。仓库需要设置密钥 `DEBUG_KEYSTORE_B64`，其内容为同一个 `~/.android/debug.keystore`。调试密钥的密码是公开的，并且由这台电脑上的所有调试版本共用：适合个人使用，不适合更大范围的分发或 Play 商店。今后若要换用专用密钥，请先导出备份，因为届时需要重新安装一次。
 
 **发布新版本**（其余步骤均自动完成）：
@@ -135,7 +134,6 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 1. 提交你的工作并推送到 `main`。
 2. 在 `gradle.properties` 中设置 `versionName`，提交并打标签：`git tag -a v1.2.3 -m v1.2.3`。
 3. `git push --follow-tags`：GitHub Actions 构建 APK 并发布新版本。
-4. 已安装应用的手机会在下次启动时显示更新提示；点击提示，将 APK 覆盖安装到现有应用上。
 
 ## 项目说明
 

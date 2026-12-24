@@ -127,7 +127,6 @@ Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispo
 ## Release e aggiornamenti Android
 
 - La versione è `versionName` in `gradle.properties`. Un tag `v*` fa provare e compilare a GitHub Actions l'APK Android e lo pubblica come GitHub Release (`virtuoso.apk`).
-- L'app Android controlla l'ultima release all'avvio e mostra un avviso "aggiornamento disponibile" con il link per scaricarla. L'installazione è manuale.
 - **Limitazione sulla firma:** gli APK di release sono firmati con la chiave debug, così si installano sopra l'app già presente senza disinstallare (disinstallare cancella i dati locali). Il repo richiede il secret `DEBUG_KEYSTORE_B64` con lo stesso `~/.android/debug.keystore`. La chiave debug ha una password nota a tutti ed è condivisa da tutte le build debug della macchina: va bene per uso personale, non per una distribuzione più ampia o per il Play Store. Esporta un backup prima di passare a una chiave dedicata, che richiede una reinstallazione.
 
 **Pubblicare una nuova versione** (il resto è automatico):
@@ -135,7 +134,6 @@ Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispo
 1. Fai commit e push del lavoro su `main`.
 2. Imposta `versionName` in `gradle.properties`, fai commit e crea il tag: `git tag -a v1.2.3 -m v1.2.3`.
 3. `git push --follow-tags`: GitHub Actions compila l'APK e pubblica la release.
-4. I telefoni con l'app installata mostrano «aggiornamento disponibile» al prossimo avvio; tocca l'avviso e installa l'APK sopra l'app esistente.
 
 ## Note sul progetto
 
