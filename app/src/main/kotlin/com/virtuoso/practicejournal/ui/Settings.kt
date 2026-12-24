@@ -46,7 +46,6 @@ import com.virtuoso.practicejournal.domain.ReminderFreq
 import com.virtuoso.practicejournal.domain.ReminderPreset
 import com.virtuoso.practicejournal.domain.practiceCsv
 import com.virtuoso.practicejournal.domain.weekStart
-import com.virtuoso.practicejournal.domain.weekStartsOn
 import com.virtuoso.practicejournal.liveLesson
 import com.virtuoso.practicejournal.mayNotify
 import com.virtuoso.practicejournal.storage
@@ -94,7 +93,7 @@ private fun ColumnScope.Preferences(profile: Profile, save: ((Profile) -> Profil
         var name by remember { mutableStateOf(profile.name.orEmpty()) }; val keep = { if (attempt { db.updateProfile { it.copy(name = name.trim()) } }) { naming = false; toast(t("toast.nameSaved")) } }
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
-    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.entries.map { it to it.label }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
+    SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.label }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(144.dp)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) save { it.copy(reminderEnabled = true) } else toast(t("profile.reminderPermissionDenied")) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else save { it.copy(reminderEnabled = on) } }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }

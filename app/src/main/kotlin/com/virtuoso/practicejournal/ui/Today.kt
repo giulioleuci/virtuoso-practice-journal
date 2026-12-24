@@ -85,7 +85,6 @@ import com.virtuoso.practicejournal.domain.shiftDay
 import com.virtuoso.practicejournal.domain.skipLevel
 import com.virtuoso.practicejournal.domain.streakOf
 import com.virtuoso.practicejournal.domain.weekKey
-import com.virtuoso.practicejournal.domain.weekStartsOn
 import com.virtuoso.practicejournal.domain.weekday
 import com.virtuoso.practicejournal.domain.weekdayName
 import com.virtuoso.practicejournal.liveLesson

@@ -59,7 +59,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                     0 -> {
                         Heading(t("onb.welcome"), T.xl4.serif, Modifier.padding(bottom = 4.dp)); Txt(t("onb.welcome.sub"), T.base.muted, Modifier.padding(bottom = 32.dp))
                         Txt(t("onb.lang").uppercase(), T.sm.medium.muted.copy(letterSpacing = 0.05.em), Modifier.padding(bottom = 12.dp))
-                        Cells(Lang.entries, 2, gap = 12.dp) { lang -> Tile(i18n.lang == lang, { firstLang = lang }, 16.dp) { Column { Txt(lang.label, T.xl2.serif); Txt(lang.name.uppercase(), T.xs.muted.spaced) } } }
+                        Cells(Lang.all, 2, gap = 12.dp) { lang -> Tile(i18n.lang == lang, { firstLang = lang }, 16.dp) { Column { Txt(lang.label, T.xl2.serif); Txt(lang.code.uppercase(), T.xs.muted.spaced) } } }
                     }
                     1 -> {
                         Heading(t("onb.name"), T.xl4.serif, Modifier.padding(bottom = 32.dp))

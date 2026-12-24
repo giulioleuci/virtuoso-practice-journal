@@ -29,5 +29,5 @@ class ScreensTest : UiTest() {
     @Test fun `on a phone`() = visitAll()
     @Test @Config(qualifiers = "w1200dp-h800dp-mdpi") fun `on a tablet`() = visitAll()
     @Test @Config(qualifiers = "w915dp-h412dp-xhdpi") fun `on a phone held sideways`() = visitAll()
-    @Test fun `in every language`() { start(); for (lang in Lang.entries) { db.updateProfile { it.copy(lang = lang) }; for (screen in listOf(Screen.Library, Screen.Progress, Screen.Settings(), Screen.Today())) { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() }; assertTrue(shows(I18n.of(lang)("nav.today")), "$lang") } }
+    @Test fun `in every language`() { start(); for (lang in Lang.all) { db.updateProfile { it.copy(lang = lang) }; for (screen in listOf(Screen.Library, Screen.Progress, Screen.Settings(), Screen.Today())) { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() }; assertTrue(shows(I18n.of(lang)("nav.today")), "$lang") } }
 }

@@ -1,0 +1,105 @@
+[
+  {
+    "code": "en",
+    "label": "English",
+    "locale": "en-US",
+    "weekStartsOn": 0,
+    "dates": {
+      "short": "MM/dd/yyyy",
+      "medium": "MMM d, yyyy",
+      "long": "EEEE, MMMM d, yyyy",
+      "weekdayShort": "EEE, MMM d",
+      "weekdayMedium": "EEE, MMM d, yyyy",
+      "weekdayLong": "EEEE, MMMM d",
+      "dayMonth": "MMM dd",
+      "monthYear": "MMMM yyyy"
+    },
+    "near": {
+      "-1": "yesterday",
+      "0": "today",
+      "1": "tomorrow"
+    },
+    "ahead": "in {{days}} days",
+    "ago": "{{days}} days ago",
+    "and": " and ",
+    "lastAnd": ", and "
+  },
+  {
+    "code": "it",
+    "label": "Italiano",
+    "locale": "it-IT",
+    "dates": {
+      "short": "dd/MM/yyyy",
+      "medium": "d MMM yyyy",
+      "long": "EEEE d MMMM yyyy",
+      "weekdayShort": "EEE d MMM",
+      "weekdayMedium": "EEE d MMM yyyy",
+      "weekdayLong": "EEEE d MMMM",
+      "dayMonth": "dd MMM",
+      "monthYear": "MMMM yyyy"
+    },
+    "near": {
+      "-2": "l’altro ieri",
+      "-1": "ieri",
+      "0": "oggi",
+      "1": "domani",
+      "2": "dopodomani"
+    },
+    "ahead": "tra {{days}} giorni",
+    "ago": "{{days}} giorni fa",
+    "and": " e "
+  },
+  {
+    "code": "es",
+    "label": "Español",
+    "locale": "es-ES",
+    "dates": {
+      "short": "dd/MM/yyyy",
+      "medium": "d MMM yyyy",
+      "long": "EEEE, d 'de' MMMM 'de' yyyy",
+      "weekdayShort": "EEE, d MMM",
+      "weekdayMedium": "EEE, d MMM yyyy",
+      "weekdayLong": "EEEE, d 'de' MMMM",
+      "dayMonth": "dd MMM",
+      "monthYear": "MMMM 'de' yyyy"
+    },
+    "near": {
+      "-2": "anteayer",
+      "-1": "ayer",
+      "0": "hoy",
+      "1": "mañana",
+      "2": "pasado mañana"
+    },
+    "ahead": "dentro de {{days}} días",
+    "ago": "hace {{days}} días",
+    "and": " y ",
+    "andBefore": {
+      "^h?i(?![aeo])": " e "
+    }
+  },
+  {
+    "code": "de",
+    "label": "Deutsch",
+    "locale": "de-DE",
+    "dates": {
+      "short": "dd.MM.yyyy",
+      "medium": "d. MMM yyyy",
+      "long": "EEEE, d. MMMM yyyy",
+      "weekdayShort": "EEE, d. MMM",
+      "weekdayMedium": "EEE, d. MMM yyyy",
+      "weekdayLong": "EEEE, d. MMMM",
+      "dayMonth": "dd. MMM",
+      "monthYear": "MMMM yyyy"
+    },
+    "near": {
+      "-2": "vorgestern",
+      "-1": "gestern",
+      "0": "heute",
+      "1": "morgen",
+      "2": "übermorgen"
+    },
+    "ahead": "in {{days}} Tagen",
+    "ago": "vor {{days}} Tagen",
+    "and": " und "
+  }
+]

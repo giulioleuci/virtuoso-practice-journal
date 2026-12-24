@@ -1,11 +1,14 @@
 package com.virtuoso.practicejournal.domain
 
+import com.virtuoso.practicejournal.en
+import com.virtuoso.practicejournal.it
+import kotlinx.serialization.json.Json
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 
 class TextsTest {
-    private val texts = Lang.entries.associateWith { I18n.of(it).texts }
+    private val texts = Lang.all.associateWith { I18n.of(it).texts }
     private val english = texts.getValue(Lang.en)
     /** Every text key in the code; a `$name` or `${…}` in it stands for anything. */
     private val used = File("src/main/kotlin").walk().filter { it.extension == "kt" }.flatMap { file ->
@@ -19,6 +22,12 @@ class TextsTest {
             assertEquals(emptySet(), (english.keys - own.keys) + (own.keys - english.keys), "$lang")
             assertEquals(emptyList(), own.filter { (key, text) -> text.isBlank() || blanks(text) != blanks(english.getValue(key)) }.keys.toList(), "$lang")
         }
+    }
+    @Test fun `what a language leaves out comes from the default one`() {
+        val bare = Lang("xx", "Xx", "fr-FR")
+        assertEquals(listOf("12/24/2026", "in 2 days", "yesterday", "a, b, and c"), listOf(formatDate("2026-12-24", bare), relativeDay(2, bare), relativeDay(-1, bare), I18n.of(Lang.default).list(listOf("a", "b", "c"))))
+        assertEquals(pickQuote(QuotePool.library, Lang.default, "a"), pickQuote(QuotePool.library, bare, "a"))
+        assertEquals(Lang.default, Json.decodeFromString<Lang>("\"xx\"")); assertEquals("\"it\"", Json.encodeToString(Lang.it))
     }
     @Test fun `the code asks for no text that is missing`() {
         val families = english.keys.map { it.substringBefore('.') }.toSet()

@@ -114,7 +114,7 @@ fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
                     if (name.length > 1) Txt("♯", T.xl4.num.copy(color = ink), Modifier.padding(top = 8.dp))
                     if (heard != null) Txt("${heard.octave}", T.xl2.num.copy(color = ink), Modifier.padding(start = 4.dp).alignByBaseline())
                 }
-                Txt("${heard?.let { "%.1f".format(Locale.forLanguageTag(i18n.lang.name), it.frequency) } ?: "—"} Hz", T.sm.num.muted, Modifier.height(24.dp))
+                Txt("${heard?.let { "%.1f".format(Locale.forLanguageTag(i18n.lang.code), it.frequency) } ?: "—"} Hz", T.sm.num.muted, Modifier.height(24.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
                 Dial(heard?.cents?.toFloat() ?: 0f, if (heard == null) C.border else if (tuned) C.success else C.primary)

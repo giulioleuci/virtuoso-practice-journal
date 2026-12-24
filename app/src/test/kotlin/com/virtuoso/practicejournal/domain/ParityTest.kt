@@ -2,6 +2,7 @@ package com.virtuoso.practicejournal.domain
 
 import com.virtuoso.practicejournal.mulberry32
 import kotlinx.serialization.json.*
+import com.virtuoso.practicejournal.it
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDateTime

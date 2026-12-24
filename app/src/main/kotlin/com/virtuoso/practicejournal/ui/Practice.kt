@@ -170,7 +170,7 @@ class PracticeBlocks(private val metronome: Metronome, private val onSection: (I
 @Composable
 fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShowAnswers: (() -> Unit)?) {
     // Live: merging sections or going whole from here changes the subtasks at once.
-    val task = live(opened.id) { tasks[opened.id] } ?: opened; val context = LocalContext.current; val today = today(); val locale = i18n.lang.name
+    val task = live(opened.id) { tasks[opened.id] } ?: opened; val context = LocalContext.current; val today = today(); val locale = i18n.lang.code
     val subject = live(task.subjectId) { subjects[task.subjectId] }; val item = live(task.itemId) { library[task.itemId] }; val collection = live(task.collectionId) { collections[task.collectionId] }; val profile = live { profile }
     val sections = live(task.plan) { segments[task.plan.sectionIds()] }; val latest = live(task, today) { lastMarks(task.id, task.itemId, task.plan.sectionIds(), today) }; val lastFocus = live(task, today) { lastSession(task.id, task.itemId, today) }?.nextFocus
     // Subtasks left out of earlier, otherwise practiced occurrences of this series or routine.

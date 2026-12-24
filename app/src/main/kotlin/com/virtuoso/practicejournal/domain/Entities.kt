@@ -27,7 +27,6 @@ val Deletable.active get() = deletedAt == null
 /** A fixed step carries its note value; a percent increase may say what it is a percentage of. */
 @Serializable data class TempoStep(val kind: StepKind, val value: Double, val noteVal: NoteVal? = null, val base: TempoIncreaseBase? = null)
 
-@Serializable enum class Lang(val label: String, val locale: String) { en("English", "en-US"), it("Italiano", "it-IT"), es("Español", "es-ES"), de("Deutsch", "de-DE") }
 @Serializable enum class SubjectType { instrument, theory, composition, other }
 @Serializable enum class LibraryKind { piece, study, technique, exercise, theory;
     val performable get() = this == piece || this == study }

@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal
 
 import com.virtuoso.practicejournal.data.shiftBackup
+import com.virtuoso.practicejournal.domain.Lang
 import java.io.File
 
 /** The README's fictitious journal with its own day moved to today, as docs/readme-screenshots/shots.py loads it. */
@@ -16,3 +17,7 @@ fun mulberry32(seed: Int): () -> Double {
         (t xor (t ushr 14)).toUInt().toDouble() / 4294967296.0
     }
 }
+
+val Lang.Companion.en get() = find("en")!!
+val Lang.Companion.it get() = find("it")!!
+val Lang.Companion.de get() = find("de")!!

@@ -36,27 +36,16 @@ fun monthGrid(key: String): List<String?> {
 fun weekKey(key: String, weekStartsOn: Int = 1): String =
     day(key).with(TemporalAdjusters.previousOrSame(DayOfWeek.of(if (weekStartsOn == 0) 7 else weekStartsOn))).toString()
 
-/** First day of the week a language expects. */
-val Lang.weekStartsOn get() = if (this == Lang.en) 0 else 1
 val Profile?.weekStart get() = this?.weekStartsOn ?: this?.lang?.weekStartsOn ?: 1
 
 /** End of the current school year (June 30). School year runs Sep 1 – Aug 31. */
 fun schoolYearEnd(from: String = today()): String = day(from).let { "${if (it.monthValue >= 9) it.year + 1 else it.year}-06-30" }
 
-/** Date styles, one pattern per language (en, it, es, de), so that a style reads the same wherever it appears. */
-enum class DateStyle(vararg val patterns: String) {
-    short("MM/dd/yyyy", "dd/MM/yyyy", "dd/MM/yyyy", "dd.MM.yyyy"),
-    medium("MMM d, yyyy", "d MMM yyyy", "d MMM yyyy", "d. MMM yyyy"),
-    long("EEEE, MMMM d, yyyy", "EEEE d MMMM yyyy", "EEEE, d 'de' MMMM 'de' yyyy", "EEEE, d. MMMM yyyy"),
-    weekdayShort("EEE, MMM d", "EEE d MMM", "EEE, d MMM", "EEE, d. MMM"),
-    weekdayMedium("EEE, MMM d, yyyy", "EEE d MMM yyyy", "EEE, d MMM yyyy", "EEE, d. MMM yyyy"),
-    weekdayLong("EEEE, MMMM d", "EEEE d MMMM", "EEEE, d 'de' MMMM", "EEEE, d. MMMM"),
-    dayMonth("MMM dd", "dd MMM", "dd MMM", "dd. MMM"),
-    monthYear("MMMM yyyy", "MMMM yyyy", "MMMM 'de' yyyy", "MMMM yyyy"),
-}
+/** Ways of writing a day; the pattern of each is the language's own, so that a style reads the same wherever it appears. */
+enum class DateStyle { short, medium, long, weekdayShort, weekdayMedium, weekdayLong, dayMonth, monthYear }
 
 fun formatDate(key: String, lang: Lang, style: DateStyle = DateStyle.short): String =
-    day(key).format(DateTimeFormatter.ofPattern(style.patterns[lang.ordinal], Locale.forLanguageTag(lang.locale)))
+    day(key).format(DateTimeFormatter.ofPattern(lang.dates[style] ?: Lang.default.dates.getValue(style), Locale.forLanguageTag(lang.locale)))
 
 /** "today", "in 2 days" within 3 days of today, the short date otherwise. */
 fun nearDate(key: String, lang: Lang): String = daysBetween(today(), key).let { if (it in -3..3) relativeDay(it, lang) else formatDate(key, lang) }
@@ -64,15 +53,4 @@ fun nearDate(key: String, lang: Lang): String = daysBetween(today(), key).let { 
 fun weekdayName(day: Int, lang: Lang, full: Boolean = false): String =
     DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(if (full) java.time.format.TextStyle.FULL else java.time.format.TextStyle.SHORT, Locale.forLanguageTag(lang.locale))
 
-private val NEAR = mapOf(
-    Lang.en to mapOf(-1 to "yesterday", 0 to "today", 1 to "tomorrow"),
-    Lang.it to mapOf(-2 to "l’altro ieri", -1 to "ieri", 0 to "oggi", 1 to "domani", 2 to "dopodomani"),
-    Lang.es to mapOf(-2 to "anteayer", -1 to "ayer", 0 to "hoy", 1 to "mañana", 2 to "pasado mañana"),
-    Lang.de to mapOf(-2 to "vorgestern", -1 to "gestern", 0 to "heute", 1 to "morgen", 2 to "übermorgen"),
-)
-fun relativeDay(days: Int, lang: Lang): String = NEAR.getValue(lang)[days] ?: when (lang) {
-    Lang.en -> if (days > 0) "in $days days" else "${-days} days ago"
-    Lang.it -> if (days > 0) "tra $days giorni" else "${-days} giorni fa"
-    Lang.es -> if (days > 0) "dentro de $days días" else "hace ${-days} días"
-    Lang.de -> if (days > 0) "in $days Tagen" else "vor ${-days} Tagen"
-}
+fun relativeDay(days: Int, lang: Lang): String = lang.near.ifEmpty { Lang.default.near }[days] ?: (if (days > 0) lang.ahead ?: Lang.default.ahead!! else lang.ago ?: Lang.default.ago!!).replace("{{days}}", "${kotlin.math.abs(days)}")

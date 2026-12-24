@@ -68,7 +68,6 @@ import com.virtuoso.practicejournal.domain.problems
 import com.virtuoso.practicejournal.domain.shiftDay
 import com.virtuoso.practicejournal.domain.tempoRule
 import com.virtuoso.practicejournal.domain.weekKey
-import com.virtuoso.practicejournal.domain.weekStartsOn
 import com.virtuoso.practicejournal.domain.weekday
 import com.virtuoso.practicejournal.domain.weekdayName
 

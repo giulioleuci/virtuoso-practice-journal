@@ -59,7 +59,7 @@ import com.virtuoso.practicejournal.domain.tempoOwner
 fun TempoSuggestions(task: Task, source: Session? = null, onStart: (TempoProgression, TempoProgressionRef) -> Unit = { _, _ -> }) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     val owner = task.tempoOwner ?: return@Column; val entries: List<Entry> = source?.marks ?: task.plan
     val sections = live(entries.sectionIds()) { segments[entries.sectionIds()] }; val itemId = if (source == null) task.itemId else source.itemId ?: task.itemId
-    val contexts = orderSubtasks(entries, if (source == null) task.scheduledOrder else null, sections, i18n.lang.name).map { resolveTempoContext(itemId, it, sections) }
+    val contexts = orderSubtasks(entries, if (source == null) task.scheduledOrder else null, sections, i18n.lang.code).map { resolveTempoContext(itemId, it, sections) }
     var reviewing by remember { mutableStateOf<String?>(null) }
     if (null in contexts) Txt(t("tempo.unavailable"), T.sm.muted)
     contexts.filterNotNull().distinctBy { it.contextKey }.forEach { context -> key(context.contextKey) { Progression(task, owner, context, source?.taskId, onStart, reviewing == context.contextKey) { reviewing = if (it) context.contextKey else null } } }

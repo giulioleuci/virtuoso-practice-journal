@@ -109,7 +109,7 @@ private fun TaskLog(task: Task, fromPractice: Boolean) {
     val sections = live(ids) { segments[ids] }; val history = live(task) { lastMarks(task.id, task.itemId, ids, task.date) }; val today = today()
     val answers = live(task.itemId) { task.itemId?.let { id -> helpRequests.rows("{itemId} = ?", id).count { !it.answer.isNullOrEmpty() } } ?: 0 }; var reading by remember { mutableStateOf(false) }
     // Every planned section keeps a row even when the library's was deleted.
-    val rows = orderSubtasks(task.plan, task.scheduledOrder, sections, i18n.lang.name, history).mapNotNull { e -> e.segmentId?.let { it to (entryLabel(e, sections) ?: "—") } }
+    val rows = orderSubtasks(task.plan, task.scheduledOrder, sections, i18n.lang.code, history).mapNotNull { e -> e.segmentId?.let { it to (entryLabel(e, sections) ?: "—") } }
     LogPage(draft, t("logPage.title"), newSessionErrors(d.notes, marks, i18n) + listOfNotNull(t("session.helpDescribe").takeIf { d.needHelp && d.helpText.isBlank() }), rows, item, task.id, { if (fromPractice) nav.go(Screen.Today(practice = task.id)) else it() }, fromPractice, save = {
         val summary = sessionSummary(marks, history, task.itemId?.let { db.sessionsOf(it) }.orEmpty()) { entryLabel(it, sections) ?: task.title }
         val id = db.logSession(task.target, SessionInput(task.date, marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { d.needHelp }, d.helpSegmentId)); Logged(id, task.title, summary)

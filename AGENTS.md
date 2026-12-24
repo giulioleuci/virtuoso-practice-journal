@@ -75,7 +75,9 @@ The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks 
 
 ### Texts
 
-English, Italian, Spanish and German, in `app/src/main/resources/i18n/*.json`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
+English, Italian, Spanish and German, in `app/src/main/resources/i18n/`, read with `t("key", "name" to value)`. `TextsTest` fails on a key that is missing in a language, asked for but absent, or unused. Write keys out as literals, or as templates like `"tuner.$status"`, for it to see them.
+
+To add a language: its entry in `i18n/languages.json` (code, name, locale; date patterns, words for near days and how a list ends), its texts in `i18n/<code>.json` and, if there are any, its quotes in `quotes.json`. No code changes. What is left out comes from the first language of the list.
 
 ### Icons and fonts
 

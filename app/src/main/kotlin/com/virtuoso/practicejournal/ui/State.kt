@@ -14,7 +14,7 @@ import com.virtuoso.practicejournal.domain.Lang
 import com.virtuoso.practicejournal.domain.today as clockDay
 
 /** The texts of the profile's language, else the device's; what shows them follows a change of language. */
-val i18n: I18n by derivedStateOf { I18n.of(db.profile?.lang ?: firstLang ?: I18n.device()) }
+val i18n: I18n by derivedStateOf { I18n.of(db.profile?.lang ?: firstLang ?: Lang.device()) }
 /** The language picked while there is no profile yet. */
 var firstLang by mutableStateOf<Lang?>(null)
 fun t(key: String, vararg vars: Pair<String, Any?>): String = i18n(key, *vars)
