@@ -173,7 +173,7 @@ The app is an Operate surface: density is moderate, lists and sections stay open
 
 ## Colors
 
-Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `ui/Theme.kt` (object `C`; the names below, in camel case).
+Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `core/ui/Theme.kt` (object `C`; the names below, in camel case).
 
 ### Primary
 - **Terracotta Ink** (`--primary`): buttons, active navigation, links, focus outlines, the text caret. Tuned for AA contrast on paper and on the tinted active-nav background (`primary/10`).
@@ -305,7 +305,7 @@ Open band between two rules, optional serif quote, muted icon, serif title, 60ch
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the tokens of `ui/Theme.kt` (`C.card`, `C.mutedForeground`, `R4.md`, `T.sm`), never literals that duplicate them.
+- **Do** use the tokens of `core/ui/Theme.kt` (`C.card`, `C.mutedForeground`, `R4.md`, `T.sm`), never literals that duplicate them.
 - **Do** set tempo, counts and durations with `.num`.
 - **Do** aim for 48px touch targets on phones and respect Android's "Remove animations".
 - **Do** place form save/cancel in the page's pinned `bar`.

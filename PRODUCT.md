@@ -25,7 +25,7 @@ Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing
 - Tempo is expressed as a note value = bpm. Note values include whole, half, quarter, eighth, sixteenth plus dotted half/quarter/eighth for compound meters.
 - Study materials have five types: piece, study, technical exercise, exercise and theory content. Manuals and collections are separate containers with mixed, ordered indexes and per-link references/pages; materials retain one identity and history across containers.
 - Segments have stable IDs, positions, optional bar ranges and either a complete tempo override or the material’s tempo. New plans resolve defaults; saved plans and historical targets/results keep their own values and figures.
-- Pieces and studies may enter repertoire and performance programmes.
+- Pieces and studies may enter repertoire and performance programmes. Whoever plays no events switches performances off in Settings: they leave the screens and stay in the journal.
 - Backups export version 6 and import versions 4–6, validating owners, contexts and historical references before atomic replacement. Legacy backups have no inferred progression. Demo replacement remains an explicit user action; no startup reset.
 - Four per-section ratings (1-5): mood, focus, relaxation, confidence. Confidence and relaxation are the two asked up front in practice mode (stars for how it went, hearts for how relaxed the body was). Confidence is required for a new session; relaxation only when the progression rule sets a minimum relaxation; mood and focus are optional context only; confidence alone feeds routine weighting. No quality scale, no per-layer or per-technique scores.
 

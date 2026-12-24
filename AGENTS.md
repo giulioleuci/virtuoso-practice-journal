@@ -20,24 +20,38 @@ Kotlin 2.5, AGP 9.5 with its built-in Kotlin, Compose with Material 3, Navigatio
 
 ## Architecture
 
-One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`:
+One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`: `core/` is what every feature shares, `feature/<name>/` holds one part of the app each (`today`, `practice`, `metronome`, `sessions`, `library`, `performances`, `questions`, `subjects`, `lessons`, `planning`, `progress`, `reminders`, `settings`). Both are cut into the same layers, and a feature has only the ones it needs:
 
-| Package | Holds | May use |
+| Layer | Holds | May use |
 |---|---|---|
-| `domain/` | Records (`Entities.kt`), rules and calculations, texts and dates. Pure Kotlin, no Android | nothing else |
-| `data/` | SQLite (`Db.kt`), use cases as extensions of `Db`, one file per subject, backups, drafts | `domain` |
-| `audio/` | Metronome, reference tone, tuner, recorder, foreground service | `domain`, and `t()` for the notification |
-| `ui/` | Theme, controls, screens | all of them |
-| root | `App.kt` (the globals `db`, `storage`, `liveLesson`), `MainActivity.kt`, `Notifications.kt` | all of them |
+| `domain/` | Records (`core/domain/Entities.kt`), rules and calculations, texts and dates. Pure Kotlin, no Android | `domain` |
+| `data/` | Repositories: the only owners of tables and files (`core/data/Db.kt` is SQLite, `Journal.kt` the list of tables) | `domain`, other repositories |
+| `core/audio/` | Metronome, reference tone, tuner, recorder, player, foreground service | `domain` |
+| `state/` | State holders (`…Models`, `…Model`, `…Form`): what a screen shows, worked out from repositories, and what can be done from it. Of Compose only its runtime | `domain`, `data`, `audio` |
+| `ui/` | Theme, controls, screens: draw a state holder and pass on what is tapped | `domain`, `state`, `audio`, other `ui` |
+| root | `AppGraph.kt` (everything put together, by hand), `Provide.kt` (hands it to the screens), `Shell.kt`, `ShellModel.kt`, `Screens.kt`, `App.kt`, `MainActivity.kt` | all of them |
 
-No dependency injection framework, no ViewModels, no repositories, no interfaces with one implementation. Add one only for a need that exists.
+- `ArchitectureTest` fails when a layer uses one above it, `ui` touches `data`, `core` names a feature, features need each other in circles, or something changeable stands outside a class.
+- A table has one owner. What a feature needs of another it asks of its repository, never of the table: the constructor in `AppGraph.kt` shows who needs whom. Only `Backup` sees the whole `Journal`.
+- No globals and no `object` with state: whatever a class needs is in its constructor, so a test builds an `AppGraph` in memory (`Bench` in `Fixture.kt`) and uses any part of it without a screen. `Context.graph` is only for what Android starts itself (activity, receiver).
+- No dependency injection framework, no Android `ViewModel`, no interface with one implementation. Add one only for a need that exists.
+
+### State holders
+
+- `val x by live { … }` is a value that follows the journal: worked out when first read, again once a table or a state it was read from changes. It must not reach itself, not even through a branch no longer taken: that overflows the stack.
+- A screen takes the `Local…` of its feature and asks it for its holder: `val models = LocalLibrary.current; val model = remember(id) { models.item(id) }`, with every value of the screen it is made from as a key. What must outlive the screen (a filter, the day looked at) is a `rememberSaveable` state the screen passes in; the rest is a `mutableStateOf` field of the holder.
+- Writes go through `Feedback`: `attempt { }`, `undoable()` or `SaveOnce` (forms that close once saved), so that a refused save is told and never crashes.
+- Texts: `t("key")` of `core/ui/State.kt` while drawing; in a holder the `Texts` it was given, also called `t`. In a callback take `LocalTexts.current` first.
+
+### Optional features
+
+`Feature` (`Entities.kt`) lists the parts that Settings can switch off; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it.
 
 ### Data
 
-- SQLite is the only copy of the data. `Db.kt` declares a table per kind of record: an `id` and the record as JSON in `data`. The fields listed there have an index; a `*field` is a list, searchable by any of its values. In a condition, `{field}` is a field of the record and `IN ?` takes a list. Inside a correlated subquery `{field}` means the inner table.
+- SQLite is the only copy of the data. `Journal.kt` declares a table per kind of record: an `id` and the record as JSON in `data`. The fields listed there have an index; a `*field` is a list, searchable by any of its values. In a condition, `{field}` is a field of the record and `IN ?` takes a list. Inside a correlated subquery `{field}` means the inner table.
 - Ids are `Int`; 0 is a record not saved yet.
 - Everything is **synchronous and on the main thread**: `db.transaction { }` commits all of its body or none, and joins one already open. Never catch an error inside a transaction and carry on: what was written before it would be kept.
-- Writes from a screen go through `attempt { }`, `rememberSave()` (forms that close once saved), `undoable()` or `ConfirmDialog`, so that a refused save is told and never crashes.
 - `tasks` and `sessions` grow for years: read them by date range, id or item, never whole. Reads block the screen. Ten years of practice (11,000 sessions) must stay fluid.
 - Changing the schema: raise `user_version` in `Db.open` and add the step for databases of the version before. New optional fields need nothing. The files are the ones of the React Native app (`files/SQLite/`), which this app updates in place: keep reading them.
 - `Backup.kt` checks a whole file (versions 4 to 6) before replacing anything. A new field that names another record needs its check there.
@@ -57,21 +71,21 @@ No dependency injection framework, no ViewModels, no repositories, no interfaces
 
 Patterns to know:
 - `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten.
-- Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Hints.kt`).
+- Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Offers.kt`).
 - Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
 
 ### Screens
 
-- `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, the scrolling page and the pinned bar. A screen's root is `Page(...)`. Going back returns to where the page was left.
-- `live(keys…) { … }` is a read of the database that follows its tables: done during composition, again when a table it used changes. `keys` must name every value of the screen the read uses.
-- In a screen `today()` is the one of `ui/State.kt`: what reads it is drawn again when the day turns with the app open. Never keep today as a chosen day.
-- State of a form is a small `@Stable` class of `mutableStateOf` fields, saved as one record.
+- `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, `Page.kt` the scrolling page and the pinned bar. A screen's root is `Page(...)`. Going back returns to where the page was left.
+- A screen draws and passes on; what it shows and what a tap does are in its state holder.
+- In a screen `today()` is the one of `core/ui/State.kt`, in a holder `calendar.today`: what reads it is drawn again when the day turns with the app open. Never keep today as a chosen day.
+- State of a form is a `@Stable` class of `mutableStateOf` fields in `state/`, saved as one record.
 - Controls come from `Controls.kt` and `Overlay.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open.
 - Every control has a name for TalkBack: text, or `label`.
 
 ### Audio
 
-The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `domain/Click.kt`, without Android and tested. A foreground service keeps it going while the app is hidden. The metronome and the reference tone exclude each other. The tuner's maths is `domain/Pitch.kt`; `Microphone.kt` only listens.
+The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks fall on exact frames; the screen follows the frame being heard. What to play is decided by `ClickTrack` in `core/domain/Click.kt`, without Android and tested. A foreground service keeps it going while the app is hidden. The metronome and the reference tone exclude each other. The tuner's maths is `core/domain/Pitch.kt`; `Microphone.kt` only listens.
 
 ### Texts
 
@@ -86,9 +100,10 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale; date 
 
 ## Testing
 
-- `domain/ParityTest`, `data/ScenarioTest` and `data/BackupTest` replay results recorded from the TypeScript app this one was ported from (`app/src/test/resources/*.gz`). A failure means behaviour changed: when that is the aim, take the case out of the comparison in the test and say why.
+- `ParityTest`, `ScenarioTest` and `BackupTest` replay results recorded from the TypeScript app this one was ported from (`app/src/test/resources/*.gz`). A failure means behaviour changed: when that is the aim, take the case out of the comparison in the test and say why.
 - `ui/ScreensTest` opens every screen on a phone, a tablet and in landscape, in all languages: add new screens to it. `ui/FlowsTest` walks the main flows. Both extend `UiTest` and start from the README journal.
-- `clock` (`Dates.kt`) and `chance` (`RoutineGenerator.kt`) are replaceable, for tests with a date or a draw.
+- `StateTest` uses state holders without a screen: the place for what a screen shows and does.
+- The clock and the draw of the routines are parameters of `AppGraph`; `Bench` lets a test change them.
 - `androidTest/DeviceTest` covers what needs a device: opening a React Native journal, sound, the foreground service.
 - Robolectric sees neither layout nor sound: look at changed screens on an emulator too.
 - Lint treats warnings as errors.
@@ -110,7 +125,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale; date 
 | `merge-hint.png`, `merge-done.png` | Practice mode on "Ballade — Intro + First theme" before and after "Together from here on" | `Hints.kt` |
 | `library-editor.png` | "Edit item" sheet on "Ballade", first section opened | `LibraryForms.kt` |
 | `teacher-questions.png`, `teacher-answers.png` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
-| `repertoire.png`, `events.png` | Repertoire and its Performances tab | `Library.kt` |
+| `repertoire.png`, `events.png` | Repertoire and its Performances tab | `Performances.kt` |
 
 Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 412x915 (the READMEs show each at `width="160"`).
 
