@@ -72,7 +72,6 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.virtuoso.practicejournal.R
-import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
@@ -106,10 +105,13 @@ import com.virtuoso.practicejournal.core.ui.raised
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
+import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
+import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
+import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
 import com.virtuoso.practicejournal.feature.reminders.arm
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
 import kotlinx.coroutines.Dispatchers
@@ -119,21 +121,12 @@ import kotlinx.coroutines.withContext
 
 private class Place(val screen: Screen, val icon: Char, val text: String, val short: String = text, val badge: Int = 0, val here: (Screen) -> Boolean)
 
-val toPlan: List<Assignment> @Composable get() = live { this.lessons.homeworkToPlan() }
-
 private var navHidden by mutableStateOf(false)
 /** What the bottom navigation covers now. */
 private val navHeight get() = @Composable { if (wide || navGone) 0.dp else if (lessonOpen != null) 116.dp else 72.dp }
 private val navGone: Boolean @Composable get() = navHidden || typing || LocalNav.current.screen.let { it is Screen.Log || it is Screen.NewTask || it is Screen.EditTask || it is Screen.BulkTasks || it is Screen.LiveLesson }
 private val typing: Boolean @Composable get() = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-/** The lesson being taken, to go back to it. One deleted since is dropped, never linked to. */
-private val lessonOpen: Screen.LiveLesson? @Composable get() {
-    val lesson = live { liveLesson.address?.let(::lessonAt)?.takeIf { (it.lesson == null || this.lessons[it.lesson] != null) && (it.recurrence == null || this.lessons.teacher(it.recurrence) != null) } }
-    LaunchedEffect(lesson) { if (lesson == null && graph.liveLesson.address != null) graph.liveLesson.clear() }
-    return lesson.takeIf { LocalNav.current.screen !is Screen.LiveLesson }
-}
-val Screen.LiveLesson.address get() = "/lessons/live?" + listOfNotNull(lesson?.let { "lesson=$it" }, recurrence?.let { "recurrence=$it" }, subject?.let { "subject=$it" }, date?.let { "date=$it" }).joinToString("&")
-private fun lessonAt(address: String) = address.substringAfter('?', "").split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }.let { Screen.LiveLesson(it["lesson"]?.toIntOrNull(), it["recurrence"]?.toIntOrNull(), it["subject"]?.toIntOrNull(), it["date"]) }
+private val lessonOpen: Screen.LiveLesson? @Composable get() = openLesson.takeIf { LocalNav.current.screen !is Screen.LiveLesson }
 
 /** Leaving the app takes a second press of the back button. */
 @Composable
@@ -145,7 +138,7 @@ fun ExitGuard(on: Boolean) {
 
 @Composable
 fun AppShell(nav: Nav = rememberNav()) = androidx.compose.runtime.CompositionLocalProvider(LocalNav provides nav) {
-    val homework = toPlan.size
+    val homework = LocalLessons.current.toPlan.size
     val today = Place(Screen.Today(), Icons.CalendarDays, t("nav.today")) { it is Screen.Today || it is Screen.Log }
     val plan = Place(Screen.Plan(), Icons.ListChecks, t("nav.plan"), t("nav.planShort")) { it is Screen.Plan || it is Screen.NewTask || it is Screen.BulkTasks || it is Screen.EditTask || it is Screen.Routine }
     val library = Place(Screen.Library, Icons.BookMarked, t("nav.library")) { it is Screen.Library || it is Screen.Item || it is Screen.Section || it is Screen.Collections || it is Screen.OneCollection || it is Screen.Repertoire || it is Screen.Event || it is Screen.Readiness }

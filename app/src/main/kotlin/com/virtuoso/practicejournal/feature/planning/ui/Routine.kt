@@ -60,6 +60,7 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.segment
@@ -128,7 +129,6 @@ import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.library.ui.moved
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.collectRoutineWarnings
 import com.virtuoso.practicejournal.feature.planning.domain.days
@@ -242,7 +242,7 @@ fun RoutineScreen(id: Int) {
     }
     if (evening) ConfirmDialog(t("routine.uniformize"), t("routine.uniformizeDesc", "day" to t("weekday.${d.days[0]}")), { evening = false }, t("common.confirm"), false, {
         d.uneven.forEach { Txt("${t("weekday.$it")}: ${d.total(it)} → ${d.total(d.days[0])}", T.sm.num) }
-    }) { d.copyDay(d.days[0], d.days) }
+    }) { d.copyDay(d.days[0], d.days); true }
 }
 private val StudyAdaptivity.words get() = "studyRoutine.adaptivity${name.replaceFirstChar(Char::uppercase)}"
 

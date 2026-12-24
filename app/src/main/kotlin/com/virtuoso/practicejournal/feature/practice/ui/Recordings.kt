@@ -197,5 +197,5 @@ fun ClipList(recordings: List<Recording>, sections: List<Pair<Int, String>>) = C
             }
         }
     }
-    deleting?.let { r -> ConfirmDialog(t("audio.delete"), t("audio.deleteDesc"), { deleting = null }) { graph.sessions.removeRecording(r) } }
+    deleting?.let { r -> ConfirmDialog(t("audio.delete"), t("audio.deleteDesc"), { deleting = null }) { attempt { graph.sessions.removeRecording(r) } } }
 }

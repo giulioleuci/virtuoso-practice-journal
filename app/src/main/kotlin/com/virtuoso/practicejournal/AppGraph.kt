@@ -6,11 +6,15 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.state.Calendar
+import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
+import com.virtuoso.practicejournal.feature.lessons.state.LessonModels
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.library.state.LibraryModels
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
+import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineSharing
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
@@ -19,10 +23,12 @@ import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.progress.data.ProgressRepository
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
+import com.virtuoso.practicejournal.feature.questions.state.QuestionModels
 import com.virtuoso.practicejournal.feature.reminders.data.Reminders
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.settings.data.Backup
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
+import com.virtuoso.practicejournal.feature.subjects.state.SubjectModels
 import kotlin.random.Random
 
 /**
@@ -34,6 +40,7 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
     val profiles = ProfileRepository(journal.profile)
     val texts = Texts(profiles)
     val calendar = Calendar(clock)
+    val feedback = Feedback(texts)
 
     val subjects = SubjectRepository(db, journal.subjects, journal.techniques, profiles, clock)
     val sessions = SessionRepository(journal.sessions, journal.recordings, clips, clock)
@@ -52,6 +59,13 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
 
     val drafts = Drafts(storage)
     val liveLesson = LiveLesson(storage)
+
+    // What the screens are given: state to draw and what can be done with it.
+    val subjectModels = SubjectModels(subjects, library, feedback, texts)
+    val questionModels = QuestionModels(questions, library, subjects, feedback, texts)
+    val libraryModels = LibraryModels(library, subjects, sessions, questions, profiles, calendar, feedback, texts)
+    val performanceModels = PerformanceModels(performances, library, sessions, subjects, questions, calendar, feedback, texts)
+    val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, calendar, feedback, texts)
 
     /** Called when the device refuses to read or keep the journal. */
     var onFailure by db::onFailure

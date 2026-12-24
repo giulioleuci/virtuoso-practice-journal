@@ -45,6 +45,7 @@ import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.mergeEntries
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.orderSubtasks
 import com.virtuoso.practicejournal.core.domain.plan
@@ -110,7 +111,6 @@ import com.virtuoso.practicejournal.feature.library.domain.filterLibrary
 import com.virtuoso.practicejournal.feature.library.domain.sortLibrary
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
 import com.virtuoso.practicejournal.feature.library.ui.layerOptions
-import com.virtuoso.practicejournal.feature.library.ui.moved
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState

@@ -42,7 +42,7 @@ abstract class UiTest {
 
     fun start(screen: Screen = Screen.Today(), journal: String? = fixture()) {
         journal?.let(graph.backup::import)
-        ui.setContent { Theme { if (live { profiles.profile?.onboarded } == true) AppShell(rememberNav(screen).also { nav = it }) else Onboarding() } }
+        ui.setContent { Provide(graph) { Theme { if (live { profiles.profile?.onboarded } == true) AppShell(rememberNav(screen).also { nav = it }) else Onboarding() } } }
     }
 
     /** The first thing on screen that carries these words, as text or as a label. */

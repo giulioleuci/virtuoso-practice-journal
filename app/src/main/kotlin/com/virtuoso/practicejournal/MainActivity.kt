@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT).let { enableEdgeToEdge(it, it) }
         super.onCreate(savedInstanceState)
-        setContent { Theme { if (live { profiles.profile?.onboarded } == true) AppShell() else Onboarding() } }
+        setContent { Provide(graph) { Theme { if (live { profiles.profile?.onboarded } == true) AppShell() else Onboarding() } } }
         if (savedInstanceState == null) lifecycleScope.launch { offerUpdate() }
     }
 

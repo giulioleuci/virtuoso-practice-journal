@@ -136,7 +136,7 @@ fun SessionScreen(id: Int) {
             else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) { results(Modifier); context(Modifier) }
         }
     }
-    if (deleting) ConfirmDialog(t("session.delete"), t("dialog.deleteSessionDesc") + if (clips.isEmpty()) "" else " ${t("audio.deleteSessionClips", "count" to clips.size)}", { deleting = false }) { if (attempt { graph.log.deleteSession(id) }) { toast(t("toast.sessionDeleted")); nav.back(Screen.History()) } }
+    if (deleting) ConfirmDialog(t("session.delete"), t("dialog.deleteSessionDesc") + if (clips.isEmpty()) "" else " ${t("audio.deleteSessionClips", "count" to clips.size)}", { deleting = false }) { attempt { graph.log.deleteSession(id) }.also { if (it) { toast(t("toast.sessionDeleted")); nav.back(Screen.History()) } } }
 }
 
 @Composable

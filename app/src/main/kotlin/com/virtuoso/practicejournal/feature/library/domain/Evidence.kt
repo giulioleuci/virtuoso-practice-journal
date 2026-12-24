@@ -6,9 +6,13 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.covers
+import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.meanConfidence
 import com.virtuoso.practicejournal.core.domain.speed
+import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.topMark
 import com.virtuoso.practicejournal.core.ui.label
 
 
@@ -51,4 +55,14 @@ fun pieceEvidence(targetBpm: Int?, segments: List<Segment>, sessions: List<Sessi
         if (segments.isEmpty()) emptyList() else sections.filter { it.lastStudied == null }.map { it.label }, sections.filter { (it.lastConfidence?.first ?: 5) <= 2 }.map { it.label },
         best.sortedByDescending { Tempo(it.bpm, it.noteVal!!).speed }, targetBpm,
     )
+}
+
+// ---------- Tempo over time ----------
+
+/** The best tempo a session reached in one note value, `bpm` counted in the one of the timeline. */
+class TempoPoint(val session: Session, val mark: SegmentMark, val bpm: Double, val confidence: Double?)
+/** The tempo reached over time, all in one note value. `section`: only its results. */
+fun tempoPoints(sessions: List<Session>, unit: NoteVal, section: Int?): List<TempoPoint> = sessions.sortedWith(compareBy({ it.date }, { it.createdAt })).flatMap { s ->
+    val marks = if (section == null) s.marks else s.marks.filter { it.covers(section) }
+    marks.filter { it.tempo != null }.groupBy { it.noteVal }.values.map { same -> topMark(same)!!.let { TempoPoint(s, it, it.tempo!!.inUnits(unit), meanConfidence(marks)) } }
 }

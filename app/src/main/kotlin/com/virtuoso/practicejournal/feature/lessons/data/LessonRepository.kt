@@ -31,7 +31,7 @@ class LessonRepository(
     fun teachers(): List<LessonRecurrence> = recurrences.active()
     fun teacher(id: Int?): LessonRecurrence? = recurrences[id]?.takeIf { it.active }
     /** Saves a teacher, new or not. */
-    fun saveTeacher(teacher: LessonRecurrence) { recurrences.put(teacher) }
+    fun saveTeacher(teacher: LessonRecurrence) { recurrences.put(if (teacher.id == 0) teacher.copy(createdAt = clock.now()) else teacher) }
     fun deleteTeacher(id: Int) = recurrences.delete(id)
     /** The earliest lesson of a subject after a day (or from today on), logged or planned. */
     fun nextLesson(subjectId: Int, after: String?): String? = nextLessonDate(teachers(), subjectId, after, lessons.rows(), clock.today())

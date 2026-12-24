@@ -8,6 +8,7 @@ import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.lessons.ui.HomeworkScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.LessonsScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.LiveLessonScreen
+import com.virtuoso.practicejournal.feature.lessons.ui.address
 import com.virtuoso.practicejournal.feature.library.ui.CollectionScreen
 import com.virtuoso.practicejournal.feature.library.ui.CollectionsScreen
 import com.virtuoso.practicejournal.feature.library.ui.ItemScreen
@@ -38,7 +39,7 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Log -> LogScreen(screen.task, screen.fromPractice)
     is Screen.OneSession -> SessionScreen(screen.id)
     is Screen.Lessons -> LessonsScreen()
-    is Screen.LiveLesson -> LiveLessonScreen(screen)
+    is Screen.LiveLesson -> LiveLessonScreen(screen.address)
     is Screen.Homework -> HomeworkScreen()
     is Screen.Progress -> ProgressScreen()
     is Screen.History -> HistoryScreen(screen)

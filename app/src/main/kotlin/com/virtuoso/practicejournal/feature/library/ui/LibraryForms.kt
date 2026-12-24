@@ -46,20 +46,16 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.TechniqueFamily
 import com.virtuoso.practicejournal.core.domain.TechniqueSpec
-import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collection as valid
 import com.virtuoso.practicejournal.core.domain.group
+import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.keyInfo
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.layerLabel
 import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.orNull
-import com.virtuoso.practicejournal.core.domain.problems
-import com.virtuoso.practicejournal.core.domain.segment
-import com.virtuoso.practicejournal.core.domain.techniqueTitle
 import com.virtuoso.practicejournal.core.domain.tempoLabel
-import com.virtuoso.practicejournal.core.domain.trimmed
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -87,21 +83,17 @@ import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
-import com.virtuoso.practicejournal.core.ui.now
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.primary
-import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.library.domain.libraryItemErrors
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.library.domain.hasBadBars
+import com.virtuoso.practicejournal.feature.library.state.ItemForm
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -113,25 +105,14 @@ fun layerOptions(subject: Subject?) = layersOf(subject).map { it to layerLabel(s
 /** The editor of a material: a new one of `kind`, or `item`. */
 @Composable
 fun ItemSheet(kind: LibraryKind, item: LibraryItem?, onClose: () -> Unit) {
-    val subjects = live { this.subjects.active() }; val profile = live { profiles.profile }
-    var draft by remember { mutableStateOf(item ?: LibraryItem(subjectId = subjects.firstOrNull()?.id ?: 0, kind = kind, title = "", createdAt = now())) }
-    var segments by remember { mutableStateOf(item?.let { graph.library.sectionsOf(it.id) }.orEmpty()) }
-    var within by remember { mutableStateOf(item?.let { graph.library.collectionsOf(it.id).map { c -> c.id } }.orEmpty()) }
-    /** The title the technique made, to tell it apart from one typed. */
-    var made by remember { mutableStateOf(item?.technique?.let { techniqueTitle(it, i18n) }) }
-    var newCollection by remember { mutableStateOf(false) }
-    val collections = live { this.library.collections() }.sortedBy { it.name.lowercase() }; val subject = subjects.find { it.id == draft.subjectId }
-    val techniques = live(draft.subjectId) { this.subjects.techniquesOf(draft.subjectId) }.map { it.id to it.name }
-    val structured = profile?.structuredTechnique == true && draft.kind.structured
-    val result = if (structured) draft else draft.copy(technique = null)
-    val errors = libraryItemErrors(result.trimmed(), segments.map { it.trimmed() }, i18n)
-    val save = rememberSave()
+    val models = LocalLibrary.current; val form = remember { models.itemForm(kind, item) }; var draft by form::draft; var newCollection by remember { mutableStateOf(false) }
+    val errors = form.errors; val techniques = form.techniques.map { it.id to it.name }
     Sheet(t(if (item != null) "library.editItem" else "library.add"), onClose, t("library.captureHint"), tall = true, footer = {
         if (errors.isNotEmpty()) Txt(errors.joinToString(" · "), T.xs.muted)
-        SaveRow(onClose, t(if (item != null) "collections.saveChanges" else "library.saveToLibrary"), errors.isEmpty()) { if (save { graph.library.saveItem(result, segments, within) }) { toast(t(if (item != null) "toast.updated" else "toast.added")); onClose() } }
+        SaveRow(onClose, t(if (item != null) "collections.saveChanges" else "library.saveToLibrary"), errors.isEmpty()) { if (form.save()) onClose() }
     }) {
         Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
-        Small(t("common.subject")) { SubjectSelect(subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
+        Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
         Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, style = T.of(18, 28, Fonts.control), autoFocus = true) }
         Details(t("library.optionalDetails"), style = T.sm.medium) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -142,10 +123,7 @@ fun ItemSheet(kind: LibraryKind, item: LibraryItem?, onClose: () -> Unit) {
                 Small(t("library.stableNotes")) { Input(draft.notes.orEmpty(), { draft = draft.copy(notes = it.orNull()) }, t("library.stableNotes"), multiline = true, max = 2000) }
             }
         }
-        if (structured) TechniqueFields(draft.technique, subject?.practiceModifiers.orEmpty()) { spec ->
-            val title = spec?.let { techniqueTitle(it, i18n) }
-            draft = draft.copy(technique = spec, title = if (title != null && (draft.title.isBlank() || draft.title == made)) title else draft.title); if (title != null) made = title
-        }
+        if (form.structured) TechniqueFields(draft.technique, form.subject?.practiceModifiers.orEmpty(), form::setTechnique)
         if (draft.kind.tempo) {
             if (draft.kind.startTempo) Small(t("library.startingTempo")) { NumberInput(draft.startBpm, { draft = draft.copy(startBpm = it) }, t("library.startingTempo")) }
             TempoField(draft.targetBpm, draft.noteVal, t("library.targetTempo")) { bpm, note -> draft = draft.copy(targetBpm = bpm, noteVal = note) }
@@ -153,12 +131,12 @@ fun ItemSheet(kind: LibraryKind, item: LibraryItem?, onClose: () -> Unit) {
         }
         MultiPicker(techniques, draft.techniqueIds.orEmpty(), { draft = draft.copy(techniqueIds = it) }, t("library.techniquesCovered"), t("library.addTechniquesHint2"), summary = true)
         Column {
-            MultiPicker(collections.map { it.id to it.name }, within, { within = it }, t("library.collections"), t("collections.empty"), t("link.assignToCollections"), summary = true)
+            MultiPicker(form.collections.map { it.id to it.name }, form.collectionIds, { form.collectionIds = it }, t("library.collections"), t("collections.empty"), t("link.assignToCollections"), summary = true)
             TextLink(t("library.newCollectionBtn"), style = T.xs.primary) { newCollection = true }
         }
-        SectionsEditor(segments, { segments = it }, draft, layerOptions(subject), techniques)
+        SectionsEditor(form, layerOptions(form.subject), techniques)
     }
-    if (newCollection) CollectionSheet(CollectionKind.collection, null, { newCollection = false }) { within = within + it }
+    if (newCollection) CollectionSheet(CollectionKind.collection, null, { newCollection = false }) { form.collectionIds += it }
 }
 
 /** A tempo: the number, and the note value it is counted in (simple ones, then dotted). */
@@ -182,26 +160,24 @@ fun NoteKey(note: NoteVal, on: Boolean, onClick: () -> Unit) = Box(Modifier.fill
 
 /** The sections of a material, in order; each opens its own bars, tempo, notes, aspects and techniques. */
 @Composable
-private fun SectionsEditor(sections: List<Segment>, onChange: (List<Segment>) -> Unit, item: LibraryItem, layers: List<Pair<String, String>>, techniques: List<Pair<Int, String>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-    var name by remember { mutableStateOf("") }; var page by remember { mutableIntStateOf(0) }
-    val set = { list: List<Segment> -> onChange(list.mapIndexed { i, s -> s.copy(position = i) }) }
-    val add = { if (name.isNotBlank()) { page = sections.size / 5; set(sections + Segment(label = name.trim(), position = 0)); name = "" } }
+private fun SectionsEditor(form: ItemForm, layers: List<Pair<String, String>>, techniques: List<Pair<Int, String>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    var name by remember { mutableStateOf("") }; var page by remember { mutableIntStateOf(0) }; val sections = form.sections; val item = form.draft
+    val add = { if (name.isNotBlank()) { page = sections.size / 5; form.addSection(name); name = "" } }
     Txt(t("segments.label"), T.xs.medium)
     Row(Modifier.fillMaxWidth().paperCard().padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Input(name, { name = it }, t("segments.label"), Modifier.weight(1f), t("segments.placeholder"), max = 140, onSubmit = add); IconBtn(Icons.Plus, t("common.add"), onClick = add) }
     if (sections.isEmpty()) return@Column
     val pages = (sections.size + 4) / 5; val at = page.coerceIn(0, pages - 1)
     Column(Modifier.ruleTop()) {
         sections.withIndex().drop(at * 5).take(5).forEach { (i, s) -> key(s.id.takeIf { it != 0 } ?: "new-$i") {
-            val update = { next: Segment -> onChange(sections.toMutableList().also { it[i] = next }) }
-            val badBars = problems { segment(s.copy(label = "x", targetBpm = null, noteVal = null)) }.any { it.startsWith("bar") } || (s.barStart == null) != (s.barEnd == null)
+            val update = { next: Segment -> form.updateSection(i, next) }; val badBars = hasBadBars(s)
             Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 12.dp)) {
                 Details(s.label.ifBlank { t("segments.labelRequired") }, style = T.sm.medium) {
                     Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Input(s.label, { update(s.copy(label = it)) }, t("segments.label"), Modifier.weight(1f), max = 140, invalid = t("segments.labelRequired").takeIf { s.label.isBlank() })
-                            IconBtn(Icons.ArrowUp, t("segments.moveUp"), enabled = i > 0) { set(sections.moved(i, i - 1)) }
-                            IconBtn(Icons.ArrowDown, t("segments.moveDown"), enabled = i < sections.lastIndex) { set(sections.moved(i, i + 1)) }
-                            IconBtn(Icons.Close, "${t("common.delete")}: ${s.label}") { set(sections - s) }
+                            IconBtn(Icons.ArrowUp, t("segments.moveUp"), enabled = i > 0) { form.moveSection(i, i - 1) }
+                            IconBtn(Icons.ArrowDown, t("segments.moveDown"), enabled = i < sections.lastIndex) { form.moveSection(i, i + 1) }
+                            IconBtn(Icons.Close, "${t("common.delete")}: ${s.label}") { form.removeSection(s) }
                         }
                         if (s.label.isBlank()) Txt(t("segments.labelRequired"), T.xs.destructive)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -225,7 +201,6 @@ private fun SectionsEditor(sections: List<Segment>, onChange: (List<Segment>) ->
     }
     Pager(at, pages) { page = it }
 }
-fun <X> List<X>.moved(from: Int, to: Int): List<X> = toMutableList().apply { add(to, removeAt(from)) }
 
 /** Scale, arpeggio or cadence in a key. A chosen family always carries a complete technique: what is shown is what is saved. */
 @Composable
@@ -269,12 +244,9 @@ private fun CircleOfFifths(value: Pitch, minor: Boolean, onChange: (Pitch) -> Un
 
 @Composable
 fun CollectionSheet(kind: CollectionKind, collection: Collection?, onClose: () -> Unit, onSaved: (Int) -> Unit = {}) {
-    var draft by remember { mutableStateOf(collection ?: Collection(kind = kind, name = "")) }
-    val subjects = live { this.subjects.active() }; val save = rememberSave(); val author = t(if (draft.kind == CollectionKind.manual) "library.labelAuthor" else "library.labelComposer")
+    val models = LocalLibrary.current; val form = remember { models.collectionForm(kind, collection) }; var draft by form::draft; val author = t(if (draft.kind == CollectionKind.manual) "library.labelAuthor" else "library.labelComposer")
     Sheet(t(if (collection != null) "collections.editCollection" else "collections.newByKind.${draft.kind}"), onClose, t("collections.groupHintByKind.${draft.kind}"), tall = true, footer = {
-        SaveRow(onClose, t(if (collection != null) "collections.saveChanges" else "collections.createCollection"), problems { valid(draft.trimmed()) }.isEmpty()) {
-            if (save { onSaved(graph.library.saveCollection(draft)) }) { toast(t(if (collection != null) "toast.collectionUpdated" else "toast.collectionCreated")); onClose() }
-        }
+        SaveRow(onClose, t(if (collection != null) "collections.saveChanges" else "collections.createCollection"), form.valid) { form.save()?.let { onSaved(it); onClose() } }
     }) {
         Small(t("collections.kind")) { Select(draft.kind, CollectionKind.entries.map { it to t("collections.kind.$it") }, { draft = draft.copy(kind = it) }, t("collections.kind")) }
         Small(t("common.name")) { Input(draft.name, { draft = draft.copy(name = it) }, t("common.name"), placeholder = t("collections.namePlaceholder.${draft.kind}"), max = 120, style = T.of(18, 28, Fonts.control), autoFocus = true) }
@@ -284,7 +256,7 @@ fun CollectionSheet(kind: CollectionKind, collection: Collection?, onClose: () -
         }
         Small(t("collections.edition")) { Input(draft.edition.orEmpty(), { draft = draft.copy(edition = it.orNull()) }, t("collections.edition"), max = 120) }
         Small(t("collections.labelColor")) { ColorPicker(listOf(ColorKey.terracotta, ColorKey.sage, ColorKey.gold, ColorKey.blue, ColorKey.plum), draft.color, none = true) { draft = draft.copy(color = it) } }
-        Small(t("collections.labelDefaultSubject")) { SubjectSelect(subjects, draft.defaultSubjectId, { draft = draft.copy(defaultSubjectId = it) }, t("collections.labelDefaultSubject"), none = t("common.none")) }
+        Small(t("collections.labelDefaultSubject")) { SubjectSelect(form.subjects, draft.defaultSubjectId, { draft = draft.copy(defaultSubjectId = it) }, t("collections.labelDefaultSubject"), none = t("common.none")) }
         Small(t("collections.labelNotesOptional")) { Input(draft.notes.orEmpty(), { draft = draft.copy(notes = it.orNull()) }, t("collections.labelNotesOptional"), placeholder = t("collections.notesPlaceholder"), multiline = true, max = 2000) }
     }
 }

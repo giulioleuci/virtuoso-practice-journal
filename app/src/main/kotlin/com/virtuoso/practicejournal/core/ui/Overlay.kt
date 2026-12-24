@@ -69,46 +69,40 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
-import com.virtuoso.practicejournal.core.domain.Refused
+import com.virtuoso.practicejournal.core.domain.key
+import com.virtuoso.practicejournal.core.domain.text
+import com.virtuoso.practicejournal.core.state.SaveOnce
+import com.virtuoso.practicejournal.graph
 import kotlinx.coroutines.delay
 
 // ---------- Short messages ----------
 
-/** A short message above the navigation, with an optional action. The last three show, over the topmost overlay. */
-class Toast(val text: String, val ms: Long?, val action: String?, val onAction: () -> Unit)
-private val toasts = mutableStateListOf<Toast>()
 private val hosts = mutableStateListOf<Any>()
-/** `ms` null keeps it until it is dismissed. */
-fun toast(text: String, ms: Long? = 4000, action: String? = null, onAction: () -> Unit = {}) {
-    toasts.removeAll { it.text == text }
-    toasts += Toast(text, ms, action, onAction)
-    if (toasts.size > 3) toasts.removeAt(0)
-}
-fun clearToasts() = toasts.clear()
+fun toast(text: String, ms: Long? = 4000, action: String? = null, onAction: () -> Unit = {}) = graph.feedback.toast(text, ms, action, onAction)
+fun clearToasts() = graph.feedback.clear()
 
+/** The messages, over the topmost overlay. */
 @Composable
 fun BoxScope.Toaster() {
     val self = remember { Any() }
     DisposableEffect(self) { hosts += self; onDispose { hosts -= self } }
     if (hosts.lastOrNull() !== self) return
+    val feedback = graph.feedback
     Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp, 0.dp, 16.dp, 88.dp), Arrangement.spacedBy(8.dp)) {
-        toasts.toList().forEach { toast -> key(toast) {
-            LaunchedEffect(toast) { toast.ms?.let { delay(it); toasts -= toast } }
+        feedback.toasts.toList().forEach { toast -> key(toast) {
+            LaunchedEffect(toast) { toast.ms?.let { delay(it); feedback.dismiss(toast) } }
             Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().raised().clip(R4.lg).background(C.background).border(1.dp, C.border, R4.lg).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Txt(toast.text, T.control.medium, Modifier.weight(1f).clickable { toasts -= toast })
-                if (toast.action != null) Btn(toast.action, size = Size.sm) { toast.onAction(); toasts -= toast }
+                Txt(toast.text, T.control.medium, Modifier.weight(1f).clickable { feedback.dismiss(toast) })
+                if (toast.action != null) Btn(toast.action, size = Size.sm) { toast.onAction(); feedback.dismiss(toast) }
             }
         } }
     }
 }
 
-/** Runs a write; one that fails leaves everything as it was, says so and answers false. */
-fun attempt(message: String? = null, write: () -> Unit): Boolean = try { write(); true } catch (e: Exception) { android.util.Log.w("Virtuoso", e); toast(message ?: t((e as? Refused)?.message ?: "errors.couldNotSave")); false }
-/** Deletes at once and offers to take it back. */
-fun <R> undoable(message: String, remove: () -> R, restore: (R) -> Unit) { attempt { val removed = remove(); toast(message, 6000, t("common.undo")) { attempt { restore(removed) } } } }
-/** The write of a form that leaves the screen once saved: after a success it does nothing more, so a second tap cannot save twice. */
+fun attempt(message: String? = null, write: () -> Unit): Boolean = graph.feedback.attempt(message, write = write)
+fun <R> undoable(message: String, remove: () -> R, restore: (R) -> Unit) { graph.feedback.undoable(message, remove, restore) }
 @Composable
-fun rememberSave(): (write: () -> Unit) -> Boolean = remember { var done = false; { write -> !done && attempt(write = write).also { done = it } } }
+fun rememberSave(): SaveOnce = remember { SaveOnce(graph.feedback) }
 
 /** Asks before `action`, in the platform's own dialog. */
 fun Context.ask(message: String, action: () -> Unit) { AlertDialog.Builder(this).setTitle("Virtuoso").setMessage(message).setNegativeButton(t("common.cancel"), null).setPositiveButton("OK") { _, _ -> action() }.show() }
@@ -152,11 +146,11 @@ fun DialogButtons(cancel: String, onCancel: () -> Unit, action: String, enabled:
     if (wide) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) { Btn(cancel, look = Look.outline, enabled = cancelEnabled, onClick = onCancel); Btn(action, look = look, enabled = enabled, onClick = onAction) }
     else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Btn(action, null, Modifier.fillMaxWidth(), look, enabled = enabled, onClick = onAction); Btn(cancel, null, Modifier.fillMaxWidth(), Look.outline, enabled = cancelEnabled, onClick = onCancel) }
 
-/** Asks before an action, a delete unless told otherwise; one that fails says so and stays open to try again. */
+/** Asks before an action, a delete unless told otherwise. `onConfirm` answers whether it was done: if not, the dialog stays open to try again. */
 @Composable
-fun ConfirmDialog(title: String, description: String, onClose: () -> Unit, confirm: String = t("common.delete"), destructive: Boolean = true, content: @Composable ColumnScope.() -> Unit = {}, onConfirm: () -> Unit) {
-    val save = rememberSave()
-    CenterDialog(title, onClose, description, alert = true, footer = { DialogButtons(t("common.cancel"), onClose, confirm, look = if (destructive) Look.destructive else Look.primary) { if (save(onConfirm)) onClose() } }, content = content)
+fun ConfirmDialog(title: String, description: String, onClose: () -> Unit, confirm: String = t("common.delete"), destructive: Boolean = true, content: @Composable ColumnScope.() -> Unit = {}, onConfirm: () -> Boolean) {
+    var done by remember { mutableStateOf(false) } // a second tap does nothing more
+    CenterDialog(title, onClose, description, alert = true, footer = { DialogButtons(t("common.cancel"), onClose, confirm, look = if (destructive) Look.destructive else Look.primary) { if (!done && onConfirm()) { done = true; onClose() } } }, content = content)
 }
 
 /** An editor or a list over the page: a drawer from the bottom edge on phones, a dialog on wide screens. */

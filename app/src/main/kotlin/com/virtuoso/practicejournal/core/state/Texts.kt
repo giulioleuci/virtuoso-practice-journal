@@ -12,5 +12,7 @@ import com.virtuoso.practicejournal.core.domain.Lang
 class Texts(profiles: ProfileRepository) {
     /** The language picked while there is no profile yet. */
     var picked by mutableStateOf<Lang?>(null)
+    operator fun invoke(key: String, vararg vars: Pair<String, Any?>): String = current(key, *vars)
+    val lang: Lang get() = current.lang
     val current: I18n by derivedStateOf { I18n.of(profiles.profile?.lang ?: picked ?: Lang.device()) }
 }

@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.Page
-import com.virtuoso.practicejournal.address
 import com.virtuoso.practicejournal.core.audio.Metronome
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
@@ -131,6 +130,8 @@ import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
+import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
+import com.virtuoso.practicejournal.feature.lessons.ui.address
 import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.SkipRun
@@ -146,7 +147,6 @@ import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.domain.diaryTaskGroups
 import com.virtuoso.practicejournal.floating
 import com.virtuoso.practicejournal.graph
-import com.virtuoso.practicejournal.toPlan
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -192,7 +192,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
 
         val main = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(24.dp)) {
             if (isToday && sessionCount == 1 && profile?.reminderEnabled == false) Btn(t("diary.setupReminder"), look = Look.outline) { nav.go(Screen.Settings("preferences")) }
-            val homework = toPlan.size
+            val homework = LocalLessons.current.toPlan.size
             if (homework > 0) Row(Modifier.fillMaxWidth().clip(R4.lg).background(C.warningSubtle).press { nav.go(Screen.Homework) }.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Ic(Icons.ClipboardList, color = C.warning); Txt(t("diary.homework", "count" to homework), T.sm.num.medium.warning, Modifier.weight(1f)); Ic(Icons.ArrowRight, color = C.warning)
             }
@@ -265,8 +265,8 @@ fun TodayScreen(first: String?, startPractice: Int?) {
     live(practicing) { this.tasks[practicing] }?.let { task -> PracticeMode(task, { practicing = null }, { practicing = null; nav.go(Screen.Log(task.id, fromPractice = true)) }, if (task.itemId in answered) { { answersFor = task } } else null) }
     if (tuning) TunerSheet { tuning = false }
     answersFor?.let { task -> AnswersSheet(task.itemId!!, task.title) { answersFor = null } }
-    if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { bulk(picked, "diary.bulkRemoved") { graph.tasks.removeTasks(it) } }
-    reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { reopening = null }, t("dialog.reopen")) { if (attempt { graph.log.reopenTask(task.id) }) toast(t("toast.taskReopened")) } }
+    if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { bulk(picked, "diary.bulkRemoved") { graph.tasks.removeTasks(it) }; true }
+    reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { reopening = null }, t("dialog.reopen")) { attempt { graph.log.reopenTask(task.id) }.also { if (it) toast(t("toast.taskReopened")) } } }
 }
 
 /** One task. Phones: one rail left of the text holds start, done and log (done tasks: done, edit, log); wide screens keep the buttons on the right. */

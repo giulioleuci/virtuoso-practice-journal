@@ -265,7 +265,7 @@ private fun LogPage(draft: Draft, title: String, errors: List<String>, sections:
         }
         if (draft.failed || d.hasContent) Txt(t(if (draft.failed) "draft.storageFailed" else "draft.kept"), if (draft.failed) T.xs.destructive else T.xs.muted, Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
-    if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { graph.clips.discard(d.clips.map { it.uid }); draft.clear(); taskId?.let(graph.drafts::dropOldMarks); nav.back() }
+    if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { attempt { graph.clips.discard(d.clips.map { it.uid }); draft.clear(); taskId?.let(graph.drafts::dropOldMarks); nav.back() } }
     saved?.let { done -> if (done.summary.isNotEmpty() && graph.profiles.profile?.hideSessionSummary != true) SummarySheet(done.summary, { saved = null; nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { attempt { graph.profiles.update { it.copy(hideSessionSummary = true) } }; nav.back() } }
 }
 /** Duration, notes and a question for the teacher, each in a row that opens its editor. */

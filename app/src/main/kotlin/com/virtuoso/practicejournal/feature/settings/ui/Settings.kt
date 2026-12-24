@@ -181,7 +181,7 @@ private fun ColumnScope.Data() {
         }
     }
     Box(Modifier.fillMaxWidth().ruleTop().padding(vertical = 12.dp)) { AudioNotice() }
-    if (importing) ConfirmDialog(t("profile.import"), t("profile.importWarning"), { importing = false }, t("profile.import"), false) { pick() }
+    if (importing) ConfirmDialog(t("profile.import"), t("profile.importWarning"), { importing = false }, t("profile.import"), false) { pick(); true }
 }
 
 @Composable

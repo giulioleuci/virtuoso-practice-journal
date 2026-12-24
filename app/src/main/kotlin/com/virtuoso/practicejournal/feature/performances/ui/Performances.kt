@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,18 +35,13 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
-import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.Row
-import com.virtuoso.practicejournal.core.domain.active
-import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
-import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
-import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.meanConfidence
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.target
@@ -82,7 +78,6 @@ import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -92,45 +87,41 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.core.ui.undoable
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
 import com.virtuoso.practicejournal.feature.library.ui.study
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
 import kotlin.math.max
 import kotlin.math.min
 
 // ---------- Repertoire and performances ----------
+
+val LocalPerformances = staticCompositionLocalOf<PerformanceModels> { error("No performances") }
 
 /** How much of a piece has been rated and when it was last studied. */
 fun coverage(e: PieceEvidence) = "${if (e.total > 0) t("evidence.rated", "rated" to e.rated, "total" to e.total) else t("evidence.whole")} · ${e.lastStudied?.let { t("evidence.lastStudied", "date" to formatDate(it, i18n.lang, DateStyle.dayMonth)) } ?: t("evidence.never")}"
 
 @Composable
 fun RepertoireScreen(performances: Boolean) = Page {
-    val nav = LocalNav.current; val names = alphabetical(i18n.lang.locale); val lang = i18n.lang; val today = today()
-    var events by rememberSaveable { mutableStateOf(performances) }; var search by remember(events) { mutableStateOf("") }
-    var composer by remember { mutableStateOf<String?>(null) }; var kind by remember { mutableStateOf<PerformanceKind?>(null) }; var upcoming by remember { mutableStateOf<Boolean?>(null) }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; var events by rememberSaveable { mutableStateOf(performances) }; val shows = remember { models.events() }
     var creating by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<PerformanceEvent?>(null) }; var deleting by remember { mutableStateOf<PerformanceEvent?>(null) }
     BackLink(t("item.back")) { nav.up(Screen.Library) }
     PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { creating = true } }
     Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { events = it }, Modifier.label(t("repertoire.title")))
     if (!events) {
-        val all = live { this.library.repertoire() }
-        val found = all.filter { (composer == null || it.composer == composer) && matchesSearch(search, it.title, it.composer, it.catalog) }.sortedWith(compareBy(names) { it.title })
-        FilterPanel(search, { search = it }, t("library.searchTitleComposer"), listOfNotNull(composer?.let { ActiveFilter("${t("collection.author")}: $it") { composer = null } }), { search = ""; composer = null }, found.size) {
-            FilterSelect(t("collection.author"), composer, listOf(null to t("collection.allAuthors")) + all.mapNotNull { it.composer }.distinct().sortedWith(names).map { it to it }) { composer = it }
+        val model = remember { models.repertoire() }; val found = model.found
+        FilterPanel(model.search, { model.search = it }, t("library.searchTitleComposer"), listOfNotNull(model.composer?.let { ActiveFilter("${t("collection.author")}: $it") { model.composer = null } }), model::clearFilters, found.size) {
+            FilterSelect(t("collection.author"), model.composer, listOf(null to t("collection.allAuthors")) + model.composers.map { it to it }) { model.composer = it }
         }
-        if (all.isEmpty()) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
+        if (model.isEmpty) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
         else Column(Modifier.ruleTop()) {
             found.forEach { item -> key(item.id) {
-                val evidence = live(item) { this.library.evidenceOf(item) }
+                val evidence by remember(item) { models.evidence(item) }
                 Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) { Heading(item.title, T.of(20, 25, Fonts.serif)); item.composer?.let { Txt(it, T.sm.muted.italic) } }
-                        MenuButton("${t("common.more")}: ${item.title}") { close -> MenuItem(t("repertoire.remove"), Icons.Trash, danger = true) { close(); undoable(t("repertoire.removed"), { graph.library.setInRepertoire(item.id, false) }) { graph.library.setInRepertoire(item.id, true) } } }
+                        MenuButton("${t("common.more")}: ${item.title}") { close -> MenuItem(t("repertoire.remove"), Icons.Trash, danger = true) { close(); model.remove(item) } }
                     }
                     Btn(t("library.practiceThis"), Icons.ListPlus, look = Look.outline, size = Size.sm) { nav.study(item) }
                     Txt(coverage(evidence) + if (evidence.toDo.isEmpty()) "" else " · ${t("evidence.programmeToDo", "count" to evidence.toDo.size)}", T.xs.num.muted)
@@ -138,19 +129,18 @@ fun RepertoireScreen(performances: Boolean) = Page {
             } }
         }
     } else {
-        val all = live { this.performances.active() }
-        val found = all.filter { (kind == null || it.kind == kind) && (upcoming == null || (it.date >= today) == upcoming) && matchesSearch(search, it.name, it.venue) }.sortedBy { it.date }
+        val found = shows.found
         FilterPanel(
-            search, { search = it }, t("filters.searchEvents"),
-            listOfNotNull(kind?.let { ActiveFilter(t("performances.kind.$it")) { kind = null } }, upcoming?.let { ActiveFilter(t(if (it) "filters.upcoming" else "performances.past")) { upcoming = null } }), { search = ""; kind = null; upcoming = null }, found.size,
+            shows.search, { shows.search = it }, t("filters.searchEvents"),
+            listOfNotNull(shows.kind?.let { ActiveFilter(t("performances.kind.$it")) { shows.kind = null } }, shows.upcoming?.let { ActiveFilter(t(if (it) "filters.upcoming" else "performances.past")) { shows.upcoming = null } }), shows::clearFilters, found.size,
         ) {
-            FilterSelect(t("link.filterByKind"), kind, listOf(null to t("common.all")) + all.map { it.kind }.distinct().map { it to t("performances.kind.$it") }) { kind = it }
-            FilterSelect(t("analytics.pdfPeriod"), upcoming, listOf(null to t("common.all"), true to t("filters.upcoming"), false to t("performances.past"))) { upcoming = it }
+            FilterSelect(t("link.filterByKind"), shows.kind, listOf(null to t("common.all")) + shows.kinds.map { it to t("performances.kind.$it") }) { shows.kind = it }
+            FilterSelect(t("analytics.pdfPeriod"), shows.upcoming, listOf(null to t("common.all"), true to t("filters.upcoming"), false to t("performances.past"))) { shows.upcoming = it }
         }
-        if (all.isEmpty()) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { creating = true }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
+        if (shows.isEmpty) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { creating = true }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
         else Column(Modifier.ruleTop()) {
             found.forEach { event -> key(event.id) {
-                val pieces = live(event.id) { this.performances.programme(event.id).map { this.library.evidenceOf(it) } }; val left = daysBetween(today, event.date)
+                val pieces by remember(event.id) { models.evidence(event) }; val left = shows.daysLeft(event)
                 val words = @Composable { modifier: Modifier ->
                     Column(modifier) {
                         Heading(event.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.Event(event.id)) })
@@ -169,15 +159,14 @@ fun RepertoireScreen(performances: Boolean) = Page {
     }
     if (creating) EventSheet(null) { creating = false }
     editing?.let { EventSheet(it) { editing = null } }
-    deleting?.let { event -> ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = null }) { graph.performances.remove(event.id); toast(t("toast.deleted")) } }
+    deleting?.let { event -> ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = null }) { shows.remove(event) } }
 }
 
 /** One concert, exam or audition: how ready each piece of the programme is. */
 @Composable
 fun EventScreen(id: Int) = Page {
     val nav = LocalNav.current; var editing by remember { mutableStateOf(false) }; var deleting by remember { mutableStateOf(false) }
-    val event = live(id) { this.performances[id] } ?: return@Page EmptyState(t("event.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
-    val rows = live(id) { this.performances.programme(id).map { it to this.library.evidenceOf(it) } }.sortedByDescending { (_, e) -> e.toDo.size + e.lowConfidence.size }
+    val models = LocalPerformances.current; val model = remember(id) { models.event(id) }; val rows = model.programme; val event = model.event ?: return@Page EmptyState(t("event.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
     BackLink(t("event.back")) { nav.up(Screen.Repertoire(true)) }
     PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline) { editing = true }; IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
     SectionHeader(t("event.programme")); Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
@@ -197,16 +186,15 @@ fun EventScreen(id: Int) = Page {
         }
     }
     if (editing) EventSheet(event) { editing = false }
-    if (deleting) ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = false }) { graph.performances.remove(id); toast(t("toast.deleted")); nav.up(Screen.Repertoire(true)) }
+    if (deleting) ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = false }) { model.remove().also { if (it) nav.up(Screen.Repertoire(true)) } }
 }
 
 /** What the log holds for one piece of a programme: coverage, latest ratings and tempi with their dates, sessions and questions. */
 @Composable
 fun ReadinessScreen(event: Int, id: Int) = Page {
-    val nav = LocalNav.current; val lang = i18n.lang
-    val item = live(event, id) { this.library[id]?.takeIf { it.deletedAt == null && this.performances[event] != null && id in this.performances.programmeIds(event) } }
-        ?: return@Page EmptyState(t("readiness.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
-    val e = live(item) { this.library.evidenceOf(item) }; val sessions = live(id) { this.sessions.ofItem(id) }; val questions = live(id) { this.questions.of(id) }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; val model = remember(event, id) { models.readiness(event, id) }; val sessions = model.sessions; val questions = model.questions
+    val item = model.item; val e = model.evidence
+    if (item == null || e == null) return@Page EmptyState(t("readiness.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
     PageHeader(t("readiness.title", "title" to item.title)); Txt(coverage(e), T.sm.num.muted, Modifier.padding(bottom = 32.dp))

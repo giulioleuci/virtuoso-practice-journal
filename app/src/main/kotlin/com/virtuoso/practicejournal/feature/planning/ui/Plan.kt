@@ -192,10 +192,10 @@ fun DeleteTask(task: Task, onClose: () -> Unit) {
     val root = task.seriesRootId; var all by remember { mutableStateOf(false) }
     ConfirmDialog(t("dialog.deleteTask"), t(if (root != null) "tasks.partOfSeries" else "tasks.cannotBeUndone"), onClose, content = {
         if (root != null) Choices(t("tasks.partOfSeries"), all, listOf(Choice(false, t("tasks.justThisOne")), Choice(true, t("tasks.entireSeries"))), { all = it }, 2, style = T.xs.center)
-    }) {
+    }) { attempt {
         val kept = if (all) graph.tasks.removeSeries(root!!).soft else graph.tasks.removeTasks(listOf(task.id)).soft
         toast(if (all) (if (kept > 0) t("toast.seriesRemoved", "count" to kept) else t("toast.seriesDeleted")) else t(if (kept > 0) "toast.taskArchived" else "toast.taskDeleted"))
-    }
+    } }
 }
 
 /** Month grid with the chosen day's tasks listed underneath. */
@@ -258,7 +258,7 @@ private fun Routines() {
             }
         }
     }
-    deleting?.let { r -> ConfirmDialog(t("dialog.deleteRoutine"), t("dialog.deleteRoutineDesc"), { deleting = null }) { graph.routines.removeRoutine(r.id); toast(t("toast.routineDeleted")) } }
+    deleting?.let { r -> ConfirmDialog(t("dialog.deleteRoutine"), t("dialog.deleteRoutineDesc"), { deleting = null }) { attempt { graph.routines.removeRoutine(r.id); toast(t("toast.routineDeleted")) } } }
 }
 /** Brings in a routine from a file or a template, asking for the subject when there are several. */
 @Composable
