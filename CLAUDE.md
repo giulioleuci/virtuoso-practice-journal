@@ -8,7 +8,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 You have access to the `codebase-memory-mcp` tool, which maintains a compiled Knowledge Graph of this entire ecosystem (powered by tree-sitter and SQLite). **You MUST use this MCP to navigate, query, trace, and review the code** rather than reading raw text files or relying on simple text searches. This prevents context-window bloat, hallucinations, and missed dependencies. Name of project: `home-giulio-Desktop-virtuoso-practice-journal-kotlin`. Run `index_repository` again after large changes; if it answers `degraded`, run it once more.
 
+## Kotlin language server
+
+`.claude/settings.json` enables the `kotlin-lsp` plugin, which needs JetBrains' [kotlin-lsp](https://github.com/Kotlin/kotlin-lsp/releases) on the PATH: unpack the standalone archive and link its `bin/intellij-server` as `~/.local/bin/kotlin-lsp`. It imports the Gradle project by itself.
+
+- **It starts with the first question and answers while it is still importing, with whatever it has:** a reference list may then hold the declaration alone. Ask once, wait a minute, ask again, and only then trust it.
+- The graph finds and explains code; the `LSP` tool answers exactly about one symbol: `findReferences` before renaming or deleting it, `hover` for an inferred type, `incomingCalls` for its callers.
+- Its diagnostics appear after an edit. Fix them, except for the ones this code goes against on purpose:
+  - `EnumEntryName`: lowercase entries are the values written in the journal and in backups; renaming one breaks both.
+  - `ConstPropertyName`: the names of `Icons`.
+  - `DestructuringDeclaration`, `CustomComponentDestructuringMigration`, `DestructingShortFormNameMismatch`, `CollectionConcatenationToBuildCollection`, `ConvertLongToDuration`: style only.
+  - `ReplaceJavaStaticMethodWithKotlinAnalog`: `Math.round` gives 0 for NaN, where `roundToLong` throws.
+  - `SimplifiableCallChain`: right only when the lambda calls no composable, as `joinToString` is not inline.
+- It is an alpha: Gradle, lint and the tests have the last word.
+
 ## Skills
 
 - `ponytail` (level ultra) for every change of code, `ponytail-audit` after larger ones; fix what it finds at once.
-- From Google's [android/skills](https://github.com/android/skills), installed in `~/.claude/skills`: `jetpack-compose-performance`, `adaptive`, `navigation-3`, `testing-setup`, `r8-analyzer`, `android-intent-security`. Where they ask for layers this project leaves out (ViewModels, Hilt, Room), `AGENTS.md` wins.
+- From Google's [android/skills](https://github.com/android/skills), installed in `.claude/skills` (not in git): `jetpack-compose-performance`, `adaptive`, `navigation-3`, `testing-setup`, `r8-analyzer`, `android-intent-security`. Where they ask for layers this project leaves out (ViewModels, Hilt, Room), `AGENTS.md` wins.

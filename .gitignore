@@ -22,6 +22,10 @@ __pycache__/
 .superpowers/
 .impeccable/
 
+# Claude Code: only the shared settings are kept
+/.claude/*
+!/.claude/settings.json
+
 # Personal exports
 BU.json
 bu.json

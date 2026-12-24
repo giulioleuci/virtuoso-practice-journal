@@ -14,6 +14,18 @@ A local-first Android app for musicians to track practice sessions, repertoire, 
 
 Needs JDK 21 or later and the Android SDK (`local.properties` or `ANDROID_HOME`). The debug build is another app (`….rn.debug`): it installs beside the real journal and never touches it. Device tests uninstall what they tested, so never run them on a build without that suffix.
 
+## Branches
+
+The app was written three times; each version has its own branch, `AGENTS.md` and `CLAUDE.md`.
+
+| Branch | App | Online |
+|---|---|---|
+| `kotlin` | This one, native: started from the React Native app and shares only its history | not pushed yet |
+| `react-native` | Expo and React Native, TypeScript | `origin/main` |
+| `react` | Web and Capacitor, deprecated | `origin/react` |
+
+No code is shared, so never merge one into another: a change wanted in two of them is written twice. What must stay the same is the data: backups (`Backup.kt`) and, with `react-native`, the database files.
+
 ## Stack
 
 Kotlin 2.5, AGP 9.5 with its built-in Kotlin, Compose with Material 3, Navigation 3, `androidx.sqlite` with the bundled SQLite, kotlinx.serialization, coroutines. Versions are in `gradle/libs.versions.toml`. minSdk 26, targetSdk 36 (the newest Robolectric runs), compileSdk 37.2.
@@ -142,10 +154,12 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 ### Releasing a new version
 
 Releases are fully automated from a tag; never build or upload the APK by hand.
-1. Work committed and pushed on `main`, lint and tests green.
+1. Work committed and pushed on `kotlin`, lint and tests green.
 2. Set `versionName` in `gradle.properties`, commit as `chore(release): vX.Y.Z`, then `git tag -a vX.Y.Z -m vX.Y.Z`.
 3. `git push --follow-tags`.
 4. The Release APK workflow checks that tag and version match, runs lint and tests, builds and publishes `virtuoso.apk` with generated notes (`gh run watch`, `gh release view vX.Y.Z`).
+
+A `v*` tag releases the app of the branch it is on, and all three share the releases page and its `releases/latest`: a tag here offers this app to everyone who has an earlier one.
 
 ### Signing limitation (important)
 
