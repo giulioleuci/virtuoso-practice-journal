@@ -7,7 +7,6 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceItem
 import com.virtuoso.practicejournal.core.domain.active
-import com.virtuoso.practicejournal.core.ui.now
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import kotlinx.serialization.json.put

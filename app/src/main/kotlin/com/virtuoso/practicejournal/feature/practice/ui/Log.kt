@@ -1,6 +1,5 @@
 package com.virtuoso.practicejournal.feature.practice.ui
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,14 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.Session
@@ -69,6 +64,7 @@ import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.ProgressBar
@@ -83,7 +79,6 @@ import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.ask
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.focusTarget
@@ -95,11 +90,11 @@ import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
+import com.virtuoso.practicejournal.core.ui.rememberAsk
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.success
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
@@ -180,9 +175,9 @@ private fun FreeLog(form: FreeLogForm) = LogPage(form, t("logPage.free"), { it()
 /** What both ways of logging show: the recordings, the details of the whole session and the one way to finish, saving. `back` wraps the way back to where the page came from; `fields` gets what takes the focus of the first answer missing. */
 @Composable
 private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fromPractice: Boolean = false, head: @Composable ColumnScope.() -> Unit = {}, fields: @Composable ColumnScope.(FocusRequester) -> Unit) {
-    val nav = LocalNav.current; val context = LocalContext.current; val draft = form.draft; val d = draft.value; val problem = remember { FocusRequester() }; val list = remember { FocusRequester() }
-    var discarding by remember { mutableStateOf(false) }; val recorder = rememberRecorder(draft::addClip); val warning = t("draft.leaveWarning")
-    val leave: () -> Unit = { if (draft.failed) context.ask(warning) { nav.back() } else nav.back() }
+    val nav = LocalNav.current; val draft = form.draft; val d = draft.value; val problem = remember { FocusRequester() }; val list = remember { FocusRequester() }
+    var discarding by remember { mutableStateOf(false) }; val recorder = rememberRecorder(draft::addClip); val warning = t("draft.leaveWarning"); val ask = rememberAsk()
+    val leave: () -> Unit = { if (draft.failed) ask(warning) { nav.back() } else nav.back() }
     // The first answer missing comes into view, so the musician sees which section; other problems show in their list.
     LaunchedEffect(form.attempts) { if (form.attempts > 0) try { problem.requestFocus() } catch (_: IllegalStateException) { list.requestFocus() } }
     BackHandler { leave() }

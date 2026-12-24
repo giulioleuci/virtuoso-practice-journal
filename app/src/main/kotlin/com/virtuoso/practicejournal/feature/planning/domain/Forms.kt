@@ -18,9 +18,6 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.schoolYearEnd
 import com.virtuoso.practicejournal.core.domain.sectionIds
-import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.today
 
 
 

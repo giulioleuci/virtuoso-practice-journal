@@ -14,9 +14,6 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
 import com.virtuoso.practicejournal.core.domain.text
-import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.size
-import com.virtuoso.practicejournal.core.ui.t
 import kotlin.math.max
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi

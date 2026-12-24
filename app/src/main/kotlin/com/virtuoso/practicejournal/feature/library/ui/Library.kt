@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -33,7 +31,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.LibraryItem
@@ -76,6 +73,7 @@ import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.NumberInput
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.R4

@@ -7,8 +7,6 @@ import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
-import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.graph
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test

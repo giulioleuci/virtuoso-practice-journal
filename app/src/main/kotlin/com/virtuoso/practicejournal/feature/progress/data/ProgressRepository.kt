@@ -8,8 +8,6 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.ui.i18n
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository

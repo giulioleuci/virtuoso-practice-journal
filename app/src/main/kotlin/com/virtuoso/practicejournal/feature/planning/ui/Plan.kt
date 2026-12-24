@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,11 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
@@ -75,6 +72,7 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.MenuRule
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.PlanTab
@@ -253,7 +251,7 @@ private fun RoutineImporter(model: RoutinesModel) {
         Btn(t("routine.import"), modifier = Modifier.expandable(menu) { menu = !menu }, look = Look.outline) { menu = true }
         if (menu) Popover({ menu = false }, Align.end, pad = 4.dp) {
             MenuItem(t("routine.fromFile")) { menu = false; pick() }; MenuRule()
-            RoutineTemplate.entries.forEach { MenuItem(t("template.$it")) { menu = false; start(it.file(i18n)) } }
+            val words = i18n; RoutineTemplate.entries.forEach { MenuItem(t("template.$it")) { menu = false; start(it.file(words)) } }
         }
     }
     if (model.importing != null) Sheet(t("routine.importSubject"), model::cancelImport, footer = { Btn(t("routine.import"), null, Modifier.fillMaxWidth()) { open(model.confirmImport()) } }) {

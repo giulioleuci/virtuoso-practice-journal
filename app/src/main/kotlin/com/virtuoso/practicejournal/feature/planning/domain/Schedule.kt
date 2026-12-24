@@ -12,12 +12,6 @@ import com.virtuoso.practicejournal.core.domain.schoolYearEnd
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.syncPlan
 import com.virtuoso.practicejournal.core.domain.weekday
-import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.size
-import com.virtuoso.practicejournal.core.ui.today
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 
 private const val MAX_GENERATED = 200
 private const val HORIZON_DAYS = 365

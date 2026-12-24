@@ -18,8 +18,6 @@ import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
 import com.virtuoso.practicejournal.core.domain.sectionIds
-import com.virtuoso.practicejournal.core.ui.ask
-import com.virtuoso.practicejournal.core.ui.now
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.data.TempoRepository

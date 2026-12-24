@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -68,8 +67,8 @@ private fun Progression(task: Task, owner: TempoOwner, context: TempoContext, so
     if (rule?.enabled != true) return@Column Txt(t("tempo.disabled"), T.sm.muted)
     val evaluation = view.evaluation; val suggestion = evaluation?.suggestion; val offered = suggestion != null && !view.released; val state = view.state
     val preview = model.preview; val message = model.message; val told = remember { FocusRequester() }
-    fun level(click: ClickLevel?) = t("click.${(click ?: ClickLevel.all).key}")
-    fun Tempo.with(click: ClickLevel?) = if (preview?.currentClick != null || preview?.proposedClick != null) "$label · ${level(click)}" else label
+    @Composable fun level(click: ClickLevel?) = t("click.${(click ?: ClickLevel.all).key}")
+    @Composable fun Tempo.with(click: ClickLevel?) = if (preview?.currentClick != null || preview?.proposedClick != null) "$label · ${level(click)}" else label
 
     Heading((model.title ?: task.title) + model.section?.let { " · $it" }.orEmpty(), T.sm.medium)
     if (context.layers.isNotEmpty()) Txt(context.layers.joinToString(), T.sm.muted)

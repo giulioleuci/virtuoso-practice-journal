@@ -10,18 +10,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
@@ -73,6 +70,7 @@ import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
@@ -202,6 +200,7 @@ private fun DetailFields(form: TaskForm, first: Modifier = Modifier.part()) = Co
 }
 @Composable
 private fun Errors(errors: List<String>, problem: Problem) { if (problem.shown && errors.isNotEmpty()) FormErrors(errors, Modifier.padding(top = 24.dp).focusTarget(problem.list)) }
+@Composable
 private fun ruleSummary(tempo: TempoProgressionRule?, skip: SkipSettings) = listOfNotNull(t("tempo.title").takeIf { tempo?.enabled == true }, t("skip.title").takeIf { skip.isSet }).joinToString(" · ").ifEmpty { t("schedule.defaults") }
 
 @Composable

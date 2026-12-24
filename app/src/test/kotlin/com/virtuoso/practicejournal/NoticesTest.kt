@@ -1,19 +1,14 @@
 package com.virtuoso.practicejournal
 
 import android.app.AlarmManager
-import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
-import com.virtuoso.practicejournal.core.data.ClipStore
-import com.virtuoso.practicejournal.core.data.Journal
-import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.lessons.ui.inDays
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPeriod
 import com.virtuoso.practicejournal.feature.progress.ui.html
@@ -24,9 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -34,11 +27,10 @@ import org.robolectric.annotation.Config
 
 /** What reaches the musician outside the app: reminders and the printed summary. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [36])
+@Config(sdk = [36])
 class NoticesTest {
-    @get:Rule val folder = TemporaryFolder()
-    private val context = ApplicationProvider.getApplicationContext<Application>()
-    @Before fun open() { graph = AppGraph(Journal(folder.root.resolve("journal.db").path), ClipStore(folder.root.resolve("clips")), Storage(":memory:")); graph.backup.import(fixture()); shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS) }
+    private val context = ApplicationProvider.getApplicationContext<App>(); private val graph get() = context.graph
+    @Before fun open() { graph.backup.import(fixture()); shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS) }
 
     // Thursday 24 December 2026.
     private val evening = LocalDateTime.of(2026, 12, 24, 19, 0)

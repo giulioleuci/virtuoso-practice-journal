@@ -23,8 +23,6 @@ import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
-import com.virtuoso.practicejournal.core.ui.size
-import com.virtuoso.practicejournal.core.ui.today
 
 
 

@@ -4,8 +4,6 @@ import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.ui.Screen
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.today
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull

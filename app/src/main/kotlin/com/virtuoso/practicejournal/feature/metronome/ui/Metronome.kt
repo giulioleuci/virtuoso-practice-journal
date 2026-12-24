@@ -55,10 +55,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.audio.Metronome
+import com.virtuoso.practicejournal.core.audio.PlayingBehind
 import com.virtuoso.practicejournal.core.audio.ReferenceTone
-import com.virtuoso.practicejournal.core.audio.keepPlaying
 import com.virtuoso.practicejournal.core.domain.ACCENT_PATTERNS
 import com.virtuoso.practicejournal.core.domain.BEAT_CHOICES
 import com.virtuoso.practicejournal.core.domain.BPM_MIN
@@ -81,7 +80,6 @@ import com.virtuoso.practicejournal.core.domain.beatSeconds
 import com.virtuoso.practicejournal.core.domain.beatSubdivisions
 import com.virtuoso.practicejournal.core.domain.clampBpm
 import com.virtuoso.practicejournal.core.domain.group
-import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.meterLabel
@@ -103,6 +101,8 @@ import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
+import com.virtuoso.practicejournal.core.ui.LocalFeedback
+import com.virtuoso.practicejournal.core.ui.LocalTexts
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
@@ -110,6 +110,7 @@ import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.MenuLabel
 import com.virtuoso.practicejournal.core.ui.MenuRow
 import com.virtuoso.practicejournal.core.ui.MenuRule
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
@@ -140,11 +141,8 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.metronome.domain.exportPresets
 import com.virtuoso.practicejournal.feature.metronome.state.MetronomeModels
-import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -162,14 +160,14 @@ val LocalMetronome = staticCompositionLocalOf<MetronomeModels> { error("No metro
 @Composable
 fun rememberMetronome(): Metronome {
     val metronome = remember { Metronome() }
-    val context = LocalContext.current
-    LifecycleStartEffect(Unit) { context.keepPlaying(false); onStopOrDispose { if (metronome.on) context.keepPlaying(true) } }
-    DisposableEffect(Unit) { onDispose { metronome.stop(); context.keepPlaying(false) } }
+    val context = LocalContext.current; val title = t("practice.metronome"); val behind = remember { PlayingBehind(context) }
+    LifecycleStartEffect(title) { behind.stop(); onStopOrDispose { if (metronome.on) behind.start(title) } }
+    DisposableEffect(Unit) { onDispose { metronome.stop(); behind.stop() } }
     return metronome
 }
 @Composable
 fun rememberReferenceTone(): ReferenceTone {
-    val tone = remember { ReferenceTone { toast(t("practice.referenceError")) } }
+    val feedback = LocalFeedback.current; val t = LocalTexts.current; val tone = remember { ReferenceTone { feedback.toast(t("practice.referenceError")) } }
     LifecycleStartEffect(Unit) { onStopOrDispose { tone.stop() } }
     return tone
 }
@@ -313,7 +311,7 @@ private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Input(name, { name = it }, t("presets.name"), Modifier.weight(1f), max = 60, onSubmit = add); Btn(t("presets.save"), onClick = add) }
         Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
             Btn(t("presets.import"), null, Modifier.weight(1f), Look.outline, onClick = pick)
-            Btn(t("presets.export"), null, Modifier.weight(1f), Look.outline, enabled = presets.isNotEmpty()) { context.share("metronome-presets.json", exportPresets(presets)) }
+            Btn(t("presets.export"), null, Modifier.weight(1f), Look.outline, enabled = presets.isNotEmpty()) { models.export(context::share) }
         }
     }) {
         if (presets.isEmpty()) Txt(t("presets.empty"), T.sm.muted)
@@ -388,6 +386,7 @@ fun ReferenceButton(reference: ReferenceTone, modifier: Modifier = Modifier, ena
 fun RhythmsScreen() = Page(narrow = true) {
     var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }; var search by rememberSaveable { mutableStateOf("") }; val context = LocalContext.current
     val big = T.of(30, 48); val put = { next: String -> text = TextFieldValue(next, TextRange(next.length)) }
+    val feedback = LocalFeedback.current; val copied = t("rhythms.copied")
     PageHeader(t("rhythms.title"), true)
     Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         BasicTextField(text, { text = it }, Modifier.fillMaxWidth().label(t("rhythms.text")), textStyle = big.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), decorationBox = { inner ->
@@ -395,7 +394,7 @@ fun RhythmsScreen() = Page(narrow = true) {
         })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val some = text.text.isNotEmpty()
-            Btn(t("rhythms.copy"), Icons.Copy, enabled = some) { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text.text)); toast(t("rhythms.copied")) }
+            Btn(t("rhythms.copy"), Icons.Copy, enabled = some) { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text.text)); feedback.toast(copied) }
             Btn(t("rhythms.backspace"), Icons.Backspace, look = Look.outline, enabled = some) { put(text.text.dropLast(1)) }
             Btn(t("rhythms.clear"), Icons.Trash, look = Look.outline, enabled = some) { put("") }
         }

@@ -11,8 +11,6 @@ import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.sectionIds
-import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.t
 
 
 

@@ -2,7 +2,6 @@ package com.virtuoso.practicejournal.feature.lessons.domain
 
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
-import com.virtuoso.practicejournal.core.ui.t
 
 
 

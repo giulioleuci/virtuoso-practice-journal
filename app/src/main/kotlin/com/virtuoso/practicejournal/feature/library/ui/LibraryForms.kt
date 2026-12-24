@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Collection
@@ -100,6 +98,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Work aspects of a subject, to pick from. */
+@Composable
 fun layerOptions(subject: Subject?) = layersOf(subject).map { it to layerLabel(subject, it, i18n) }
 
 /** The editor of a material: a new one of `kind`, or `item`. */
@@ -221,6 +220,7 @@ private fun TechniqueFields(value: TechniqueSpec?, modifiers: List<String>, onCh
     if (modifiers.isNotEmpty()) MultiPicker(modifiers.map { it to it }, value.modifiers.orEmpty(), { onChange(value.copy(modifiers = it.ifEmpty { null })) }, t("technique.modifiers"))
     Btn(t("technique.clear"), look = Look.ghost) { onChange(null) }
 }
+@Composable
 private fun signature(count: Int) = if (count == 0) "0" else t(if (count > 0) "technique.sharps" else "technique.flats", "count" to abs(count))
 
 /** Twelve keys on a ring; the middle names the signature of the chosen one. */

@@ -23,17 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +48,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.coroutineScope
-import com.virtuoso.practicejournal.ActionBar
 import com.virtuoso.practicejournal.core.domain.BPM_MIN
 import com.virtuoso.practicejournal.core.domain.ClickLevel
 import com.virtuoso.practicejournal.core.domain.DateStyle
@@ -83,6 +77,7 @@ import com.virtuoso.practicejournal.core.domain.tap
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.ui.ActionBar
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.CenterDialog
@@ -111,7 +106,6 @@ import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.ask
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
@@ -119,11 +113,11 @@ import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
-import com.virtuoso.practicejournal.core.ui.now
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.paperRaised
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
+import com.virtuoso.practicejournal.core.ui.rememberAsk
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
@@ -179,12 +173,12 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
         onStopOrDispose { ticking.cancel(); model.blocks.endAt?.let { context.noticeBlockEnd(it, blockEnd, blockNext) } }
     }
     DisposableEffect(Unit) { onDispose { context.noticeBlockEnd(null) } }
-    val warning = t("draft.leaveWarning"); val leave = { if (model.leave()) onClose() else context.ask(warning, onClose) }; val finish = { model.finish(); onFinish() }
+    val warning = t("draft.leaveWarning"); val ask = rememberAsk(); val leave = { if (model.leave()) onClose() else ask(warning, onClose) }; val finish = { model.finish(); onFinish() }
 
-    val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
+    val title = t("practice.practiceMode"); val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
     Overlay(leave, solid = true) {
-        Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding().verticalScroll(rememberScrollState()).widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = t("practice.practiceMode") }
+        Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding().verticalScroll(rememberScrollState()).widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = title }
             .padding(if (roomy) 36.dp else 12.dp, if (roomy) 12.dp else 8.dp, if (roomy) 36.dp else 12.dp, if (low) 16.dp else if (roomy) 112.dp else 96.dp), Arrangement.spacedBy(if (roomy) 12.dp else 6.dp)) {
             if (draft.failed) Txt(t("draft.storageFailed"), T.xs.destructive)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {

@@ -1,6 +1,5 @@
 package com.virtuoso.practicejournal.feature.planning.ui
 
-import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +38,6 @@ import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.planning.state.OffersModel
 import com.virtuoso.practicejournal.feature.planning.state.TogetherOffer
-import java.util.Locale
 
 /** The offers for a task on a piece, read live so they follow the plan they change. `onPlan` and `onMethods` pass an accepted one on to the form around them. */
 @Composable

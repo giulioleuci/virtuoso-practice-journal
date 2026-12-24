@@ -1,6 +1,5 @@
 package com.virtuoso.practicejournal.feature.planning.state
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue

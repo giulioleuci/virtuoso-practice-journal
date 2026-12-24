@@ -12,9 +12,6 @@ import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.text
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.size
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.lessons.domain.nextLessonDate
 import com.virtuoso.practicejournal.feature.lessons.domain.openHomework
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository

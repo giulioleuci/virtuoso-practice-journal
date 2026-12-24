@@ -26,8 +26,6 @@ import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoRule
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.domain.TempoAccepted
 import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest

@@ -40,9 +40,6 @@ import com.virtuoso.practicejournal.core.domain.tempoShortfall
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekStart
 import com.virtuoso.practicejournal.core.domain.withHintedMethods
-import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.PoolItem

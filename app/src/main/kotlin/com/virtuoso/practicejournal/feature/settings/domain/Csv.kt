@@ -4,7 +4,6 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.snapshotLabel
-import java.util.Locale
 
 private val FORMULA = Regex("^[=+\\-@\\t\\r]")
 /** One CSV field: text is guarded against spreadsheet formulas, lists become JSON, missing values stay empty. */

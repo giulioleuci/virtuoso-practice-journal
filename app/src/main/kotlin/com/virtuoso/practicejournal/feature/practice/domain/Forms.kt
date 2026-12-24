@@ -8,7 +8,6 @@ import com.virtuoso.practicejournal.core.domain.missingRatings
 import com.virtuoso.practicejournal.core.domain.newSession
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.session
-import com.virtuoso.practicejournal.core.ui.t
 
 
 

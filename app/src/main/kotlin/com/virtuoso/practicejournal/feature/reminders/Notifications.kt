@@ -16,14 +16,10 @@ import com.virtuoso.practicejournal.R
 import com.virtuoso.practicejournal.core.ui.Notice
 import com.virtuoso.practicejournal.feature.reminders.data.ALERTS
 import com.virtuoso.practicejournal.feature.reminders.data.MAX_ALERTS
-import com.virtuoso.practicejournal.feature.reminders.data.Notice
 import com.virtuoso.practicejournal.feature.reminders.data.REMINDER
+import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 import com.virtuoso.practicejournal.graph
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeParseException
 
 private const val CHANNEL = "practice"
 private const val BLOCK_END = 3000
@@ -51,7 +47,7 @@ val Context.mayNotify get() = Build.VERSION.SDK_INT < 33 || checkSelfPermission(
 class NoticeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Not exported, so only the system and this app reach it: any other action just plans again.
-        val id = intent.getIntExtra("id", 0); val profile = graph.profiles.profile
+        val graph = context.graph; val id = intent.getIntExtra("id", 0); val profile = graph.profiles.profile
         if (id != 0 && context.mayNotify) {
             val manager = context.getSystemService(NotificationManager::class.java); manager.createNotificationChannel(NotificationChannel(CHANNEL, "Practice", NotificationManager.IMPORTANCE_DEFAULT))
             val (title, body) = if (id == REMINDER && profile != null) graph.reminders.reminderText(profile) else intent.getStringExtra("title") to intent.getStringExtra("body")

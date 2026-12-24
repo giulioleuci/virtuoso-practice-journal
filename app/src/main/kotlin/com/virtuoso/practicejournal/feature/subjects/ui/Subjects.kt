@@ -21,7 +21,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.SubjectType
@@ -42,6 +41,7 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Notice
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Screen
@@ -64,7 +64,7 @@ import com.virtuoso.practicejournal.core.ui.tint
 import com.virtuoso.practicejournal.feature.library.ui.ColorPicker
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.RowButton
-import com.virtuoso.practicejournal.feature.reminders.data.Notice
+import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 import com.virtuoso.practicejournal.feature.subjects.state.SubjectModel
 import com.virtuoso.practicejournal.feature.subjects.state.SubjectModels
 

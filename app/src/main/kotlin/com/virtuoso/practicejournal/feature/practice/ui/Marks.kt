@@ -29,6 +29,7 @@ import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Labeled
+import com.virtuoso.practicejournal.core.ui.LocalFeedback
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
@@ -47,7 +48,6 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
 import com.virtuoso.practicejournal.feature.planning.ui.AssistedChoice
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
@@ -85,11 +85,12 @@ private fun Repetitions(m: SegmentMark, options: MarkOptions, patch: (SegmentMar
 @Composable
 private fun ApplyRatings(mark: SegmentMark, marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit) {
     if (marks.size < 2 || missingRatings(mark).isNotEmpty()) return
+    val feedback = LocalFeedback.current; val applied = t("rating.applied"); val undo = t("common.undo")
     val replaced = marks.count { m -> RatingKey.entries.any { it.of(m) != null && it.of(m) != it.of(mark) } }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Btn(t("rating.applyToOthers"), look = Look.outline, size = Size.sm) {
             onChange(marks.map { if (it === mark) it else it.copy(mood = mark.mood, focus = mark.focus, relaxation = mark.relaxation, confidence = mark.confidence) })
-            toast(t("rating.applied"), action = t("common.undo")) { onChange(marks) }
+            feedback.toast(applied, action = undo) { onChange(marks) }
         }
         if (replaced > 0) Txt(t("rating.applyReplaces", "count" to replaced), T.xs.muted)
     }

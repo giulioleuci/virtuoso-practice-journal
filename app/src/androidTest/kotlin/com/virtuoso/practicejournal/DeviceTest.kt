@@ -12,7 +12,6 @@ import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Journal
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.ClickSettings
-import com.virtuoso.practicejournal.core.ui.today
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,17 +28,18 @@ class DeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val folder = context.cacheDir.resolve("test")
-    private val own by lazy { graph }
+    private val app = context.applicationContext as App
+    private val own by lazy { app.graph }
 
     private lateinit var journal: Journal
 
     @Before fun open() {
         own; folder.deleteRecursively(); folder.mkdirs()
         val file = folder.resolve("virtuoso.db").apply { writeBytes(DeviceTest::class.java.getResourceAsStream("/react-native.db.gz")!!.let(::GZIPInputStream).readBytes()) }
-        instrumentation.runOnMainSync { journal = Journal(file.path); graph = AppGraph(journal, ClipStore(folder.resolve("clips")), Storage(folder.resolve("storage").path)) }
+        instrumentation.runOnMainSync { journal = Journal(file.path); app.graph = AppGraph(journal, ClipStore(folder.resolve("clips")), Storage(folder.resolve("storage").path)) }
         if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
     }
-    @After fun close() { instrumentation.runOnMainSync { graph = own }; folder.deleteRecursively() }
+    @After fun close() { instrumentation.runOnMainSync { app.graph = own }; folder.deleteRecursively() }
 
     @Suppress("DEPRECATION") // Still answers for the app's own services.
     private fun playing() = context.getSystemService(ActivityManager::class.java).getRunningServices(10).any { it.foreground && it.service.className.endsWith("PlaybackService") }
@@ -53,7 +53,7 @@ class DeviceTest {
             ui.onAllNodes((hasText(texts("diary.logSession")) or hasContentDescription(texts("diary.logSession"))) and hasClickAction()).onFirst().performClick(); ui.waitForIdle()
         }
         assertTrue(sessions > 5); assertEquals(sessions, journal.sessions.count())
-        journal.sessions.add(journal.sessions[journal.sessions.ids().first()]!!.copy(id = 0, date = today())); assertEquals(sessions + 1, journal.sessions.count())
+        journal.sessions.add(journal.sessions[journal.sessions.ids().first()]!!.copy(id = 0, date = app.graph.clock.today())); assertEquals(sessions + 1, journal.sessions.count())
     }
 
     @Test fun theMetronomeKeepsTimeAndPlaysOnBehindOtherApps() {

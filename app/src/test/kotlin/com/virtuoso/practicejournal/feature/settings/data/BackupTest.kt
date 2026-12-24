@@ -10,9 +10,9 @@ import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.marksFromPlan
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
+import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import com.virtuoso.practicejournal.fixture
 import com.virtuoso.practicejournal.graph
 import java.util.zip.GZIPInputStream

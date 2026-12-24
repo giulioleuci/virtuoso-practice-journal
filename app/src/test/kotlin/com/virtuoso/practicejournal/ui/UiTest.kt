@@ -7,14 +7,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.*
-import com.virtuoso.practicejournal.AppShell
 import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.Screen
-import com.virtuoso.practicejournal.core.ui.Theme
-import com.virtuoso.practicejournal.core.ui.clearToasts
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.rememberNav
-import com.virtuoso.practicejournal.feature.settings.ui.Onboarding
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -32,17 +27,20 @@ abstract class UiTest {
     lateinit var nav: Nav
     lateinit var app: Bench
     val journal get() = app.journal
+    val graph get() = app.graph
+    fun today() = graph.clock.today()
+    fun now() = graph.clock.now()
 
     @Before fun open() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
-        app = Bench(folder.root.resolve("journal.db").path, folder.root.resolve("clips"), folder.root.resolve("storage").path); graph = app.graph
-        clearToasts(); ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(1000, 0) }
+        app = Bench(folder.root.resolve("journal.db").path, folder.root.resolve("clips"), folder.root.resolve("storage").path)
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(1000, 0) }
     }
 
     fun start(screen: Screen = Screen.Today(), journal: String? = fixture()) {
         journal?.let(graph.backup::import)
-        ui.setContent { Provide(graph) { Theme { if (live { profiles.profile?.onboarded } == true) AppShell(rememberNav(screen).also { nav = it }) else Onboarding() } } }
+        ui.setContent { Virtuoso(graph) { rememberNav(screen).also { nav = it } } }
     }
 
     /** The first thing on screen that carries these words, as text or as a label. */

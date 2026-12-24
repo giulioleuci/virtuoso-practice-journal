@@ -139,6 +139,7 @@ fun EditSection(label: String, summary: String, hint: String? = null, modifier: 
 // ---------- Days ----------
 
 /** The month of `key`, as a title. */
+@Composable
 fun monthTitle(key: String) = formatDate(key, i18n.lang, DateStyle.monthYear).replaceFirstChar(Char::uppercase)
 
 /** One month with the days that get an activity marked. */
@@ -182,6 +183,7 @@ fun WeekdayPicker(days: Collection<Int>, label: String, onToggle: (Int, Boolean)
 // ---------- Repeating ----------
 
 /** "every 2d · until 30/06/2026" for a series; weekday series leave their days to the caller. */
+@Composable
 fun recurrenceSummary(rec: TaskRecurrence): String = listOfNotNull(
     if (rec.kind == RecurrenceKind.weekdays) null else t("recurrence.summaryEvery", "count" to (rec.everyXDays ?: 1)),
     rec.endDate?.let { t("recurrence.summaryUntil", "date" to formatDate(it, i18n.lang)) } ?: rec.occurrences?.let { t("recurrence.summaryOccurrences", "count" to it) },
@@ -199,7 +201,7 @@ private val RecurrenceState.pattern get() = when {
 fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (RecurrenceState) -> Unit) {
     val rec = state.build(nextLesson, today()); val weekly = state.kind == RecurrenceKind.weekdays
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
-        WEEK.filter { it in state.days }.joinToString { weekdayName(it, i18n.lang) }.takeIf { weekly }, recurrenceSummary(rec),
+        WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
     val hint = if (!state.enabled) null else if (weekly && state.days.isEmpty()) "errors.pickOneDay" else if (state.endMode == EndMode.date && state.endDate.isEmpty()) "errors.setEndDate" else if (state.endMode == EndMode.nextLesson && nextLesson == null) "errors.noUpcomingLesson" else null
     EditSection(t("recurrence.repeat"), summary, hint?.let { t(it) }, description = t("recurrence.scheduleDesc")) {
@@ -235,7 +237,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (Re
 /** "From when does this edit apply", for a routine or a series. `day`: the day being edited. */
 @Composable
 fun ScopeSection(scope: ApplyScope, day: String, modifier: Modifier = Modifier, onChange: (ApplyScope) -> Unit) {
-    fun show(date: String) = formatDate(date, i18n.lang, DateStyle.medium)
+    @Composable fun show(date: String) = formatDate(date, i18n.lang, DateStyle.medium)
     val range = scope.range(day)
     val reach = if (range.to == null) t("scope.rangeFrom", "from" to show(range.from)) else if (range.to == range.from) t("scope.rangeOnly", "day" to show(range.from)) else t("scope.rangeBetween", "from" to show(range.from), "to" to show(range.to))
     EditSection(t("scope.label"), "${t("scope.${scope.mode}")} · $reach", scope.problem?.let { t("scope.$it") }, modifier, description = t("scope.day", "day" to show(day))) {

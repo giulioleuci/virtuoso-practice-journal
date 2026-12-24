@@ -27,7 +27,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,13 +44,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.audio.Metronome
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.QuotePool
 import com.virtuoso.practicejournal.core.domain.Row
-import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
@@ -64,7 +64,6 @@ import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.planTempoLabel
 import com.virtuoso.practicejournal.core.domain.sessionLabel
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.domain.skips
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
@@ -88,6 +87,7 @@ import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.ProgressBar
@@ -102,14 +102,13 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
+import com.virtuoso.practicejournal.core.ui.floating
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -124,59 +123,48 @@ import com.virtuoso.practicejournal.core.ui.soft
 import com.virtuoso.practicejournal.core.ui.success
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.tint
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
-import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.address
+import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
 import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.SkipRun
 import com.virtuoso.practicejournal.feature.planning.domain.TaskProgress
+import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.skipLevel
 import com.virtuoso.practicejournal.feature.planning.ui.MethodsHint
 import com.virtuoso.practicejournal.feature.planning.ui.struck
 import com.virtuoso.practicejournal.feature.practice.ui.PracticeMode
-import com.virtuoso.practicejournal.feature.progress.domain.streakOf
 import com.virtuoso.practicejournal.feature.questions.ui.AnswersSheet
 import com.virtuoso.practicejournal.feature.questions.ui.LessonLinks
+import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
-import com.virtuoso.practicejournal.feature.today.domain.diaryTaskGroups
-import com.virtuoso.practicejournal.floating
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.today.state.DayView
+import com.virtuoso.practicejournal.feature.today.state.TodayModels
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.add
+
+val LocalToday = staticCompositionLocalOf<TodayModels> { error("No models of the day") }
 
 @Composable
 fun TodayScreen(first: String?, startPractice: Int?) {
-    val nav = LocalNav.current; val context = LocalContext.current; val lang = i18n.lang; val today = today(); val profile = live { profiles.profile }
-    // A day chosen stays; today is not one, so that it follows the clock.
-    var chosen by rememberSaveable { mutableStateOf(first) }; val date = chosen ?: today; val isToday = date == today; val pickDay = { day: String -> chosen = day.takeIf { it != today } }
-    var practicing by rememberSaveable { mutableStateOf(startPractice) }; var tuning by remember { mutableStateOf(false) }; var answersFor by remember { mutableStateOf<Task?>(null) }; var reopening by remember { mutableStateOf<Task?>(null) }
-    var completed by remember { mutableStateOf<Task?>(null) }; var selecting by rememberSaveable { mutableStateOf(false) }; var pickedIds by remember { mutableStateOf(emptySet<Int>()) }; var deleting by remember { mutableStateOf(false) }
-    var subject by rememberSaveable { mutableStateOf<Int?>(null) }; var order by rememberSaveable { mutableStateOf(DiaryOrder.routine) }
-
-    val tasks = live(date) { this.tasks.on(date) }; val logged = live(tasks) { this.sessions.byTask(tasks) }
-    val subjects = live { this.subjects.all() }.associateBy { it.id }; val routines = live { this.routines.active() }; val sessionCount = live { this.sessions.count() }
-    val answered = live { this.questions.answered() }
-    val shown = if (subject == null) tasks else tasks.filter { it.subjectId == subject }; val done = tasks.count { it.done }
-    val picked = shown.filter { it.id in pickedIds }; val pickedOpen = picked.filter { !it.done }
-    val bulk = { items: List<Task>, message: String, write: (List<Int>) -> Unit -> if (attempt(t("diary.batchError")) { write(items.map { it.id }) }) { toast(t(message, "count" to items.size)); pickedIds = emptySet() } }
-    val setDone = { task: Task, on: Boolean -> attempt(t("rate.failed")) { graph.tasks.setDone(listOf(task.id), on) }.also { if (it && !on) toast(t("toast.taskReopened")) } }
-
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalToday.current; val day = rememberSerializable { mutableStateOf(DayView(first)) }.let { view -> remember { models.day(view) } }
+    val profile = day.profile; val isToday = day.isToday; val tasks = day.all; val done = day.done; val shown = day.shown; val picked = day.picked; val pickedOpen = day.pickedOpen; val selecting = day.view.selecting; val sessionCount = day.sessionCount
+    var practicing by rememberSaveable { mutableStateOf(startPractice) }; var tuning by remember { mutableStateOf(false) }; var answersFor by remember { mutableStateOf<Task?>(null) }; var deleting by remember { mutableStateOf(false) }
     Page(over = { place ->
-        completed?.let { task -> key(task.id) { CompletionBar(task, place, { completed = null }, { completed = null; setDone(task, false) }) { completed = null; nav.go(Screen.Log(task.id)) } } }
+        day.completed?.let { task -> key(task.id) { CompletionBar(task, place, { day.completed = null }, day::undoCompletion) { day.completed = null; nav.go(Screen.Log(task.id)) } } }
         if (selecting) FlowRow(place.padding(horizontal = 8.dp).widthIn(max = 760.dp).fillMaxWidth().floating().label(t("diary.selectionBar")).padding(14.dp, 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Txt(t("diary.selectedCount", "count" to picked.size), T.sm.num.semibold)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Btn(t("common.all"), look = Look.ghost, size = Size.sm) { pickedIds = shown.map { it.id }.toSet() }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { pickedIds = emptySet() } }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Btn(t("common.all"), look = Look.ghost, size = Size.sm) { day.pickAll(true) }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { day.pickAll(false) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Btn(t("diary.bulkComplete"), Icons.Check, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { bulk(pickedOpen, "toast.tasksBulkDone") { graph.tasks.setDone(it, true) } }
-                Btn(t("diary.bulkTomorrow"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { bulk(pickedOpen, "diary.bulkMoved") { graph.tasks.moveTasks(it, shiftDay(today, 1)) } }
-                Btn(t("diary.bulkArchive"), Icons.EyeOff, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { bulk(picked, "toast.ignored") { graph.tasks.setSkipped(it, true) } }
+                Btn(t("diary.bulkComplete"), Icons.Check, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { day.completePicked() }
+                Btn(t("diary.bulkTomorrow"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { day.movePicked() }
+                Btn(t("diary.bulkArchive"), Icons.EyeOff, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { day.ignorePicked() }
                 Btn({ deleting = true }, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { Ic(Icons.Trash, color = C.destructive); Txt(t("common.delete"), LocalTextStyle.current.destructive) }
             }
         }
@@ -186,10 +174,8 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             IconBtn(Icons.Metronome, t("practice.metronome"), look = Look.outline) { nav.go(Screen.Metronome) }
             IconBtn(Icons.AudioLines, t("tuner.title"), look = Look.outline) { tuning = true }
         }
-        val lessons = live(today) { lessonsOn(this.lessons.teachers(), today) }
-        if (lessons.isNotEmpty()) Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) { lessons.forEach { (rec, slot) -> LessonBanner(rec, slot.startTime, subjects[rec.subjectId]?.takeIf { it.active }?.name) } }
-        WeekStrip(date, Modifier.padding(bottom = 24.dp)) { pickDay(it) }
-
+        if (day.lessonsToday.isNotEmpty()) Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) { day.lessonsToday.forEach { (rec, time, subject) -> LessonBanner(rec, time, subject) } }
+        WeekStrip(day.date, Modifier.padding(bottom = 24.dp), day::pickDay)
         val main = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(24.dp)) {
             if (isToday && sessionCount == 1 && profile?.reminderEnabled == false) Btn(t("diary.setupReminder"), look = Look.outline) { nav.go(Screen.Settings("preferences")) }
             val homework = LocalLessons.current.toPlan.size
@@ -204,69 +190,66 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                 val lead = @Composable {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (tasks.isNotEmpty()) Txt(t("diary.doneSummary", "done" to done, "total" to tasks.size), T.of(13, 19.5).num.muted, Modifier.weight(1f)) else Box(Modifier.weight(1f))
-                        if (!isToday) Btn(t("diary.backToToday"), look = Look.ghost, size = Size.sm) { pickDay(today) }
-                        if (tasks.isNotEmpty()) Btn(t(if (selecting) "diary.selectDone" else "common.select"), if (selecting) Icons.Check else Icons.CheckSquare, Modifier.semantics { selected = selecting }, Look.ghost, Size.sm) { selecting = !selecting; pickedIds = emptySet() }
+                        if (!isToday) Btn(t("diary.backToToday"), look = Look.ghost, size = Size.sm) { day.pickDay(day.today) }
+                        if (tasks.isNotEmpty()) Btn(t(if (selecting) "diary.selectDone" else "common.select"), if (selecting) Icons.Check else Icons.CheckSquare, Modifier.semantics { selected = selecting }, Look.ghost, Size.sm) { day.select(!selecting) }
                     }
                 }
-                val present = subjects.values.filter { s -> s.active && tasks.any { it.subjectId == s.id } }
+                val subject = day.view.subjectId; val filter = { id: Int? -> day.view = day.view.copy(subjectId = id) }
                 if (tasks.isEmpty()) { if (!isToday) Box(Modifier.padding(bottom = 8.dp)) { lead() } } else FilterPanel(
-                    lead = lead, active = listOfNotNull(subject?.let { ActiveFilter("${t("common.subject")}: ${subjects[it]?.name ?: it}") { subject = null } }), onReset = { subject = null }, results = shown.size,
-                    sorting = { FilterSelect(t("diary.sortTasks"), order, listOf(DiaryOrder.routine to t("diary.sortRoutine"), DiaryOrder.title to t("diary.sortTitle"), DiaryOrder.created to t("diary.sortCreated"))) { order = it } },
-                    filters = if (present.size < 2) null else { { FilterSelect(t("common.subject"), subject, listOf(null to "${t("diary.allSubjects")} (${tasks.size})") + present.map { s -> s.id to "${s.name} (${tasks.count { it.subjectId == s.id }})" }) { subject = it } } },
+                    lead = lead, active = listOfNotNull(subject?.let { ActiveFilter("${t("common.subject")}: ${day.subjectName(it)}") { filter(null) } }), onReset = { filter(null) }, results = shown.size,
+                    sorting = { FilterSelect(t("diary.sortTasks"), day.view.order, listOf(DiaryOrder.routine to t("diary.sortRoutine"), DiaryOrder.title to t("diary.sortTitle"), DiaryOrder.created to t("diary.sortCreated"))) { day.view = day.view.copy(order = it) } },
+                    filters = if (day.present.size < 2) null else { { FilterSelect(t("common.subject"), subject, listOf(null to "${t("diary.allSubjects")} (${tasks.size})") + day.present.map { (s, count) -> s.id to "${s.name} ($count)" }, onChange = filter) } },
                 )
                 if (tasks.isNotEmpty()) ProgressBar(done.toFloat() / tasks.size, Modifier.padding(bottom = 12.dp).label(t("diary.doneSummary", "done" to done, "total" to tasks.size)), C.success, 6.dp)
-                if (tasks.isEmpty() && sessionCount == 0) EmptyState(t("diary.firstTitle"), t("diary.firstHint"), action = t("diary.logSession"), actionIcon = Icons.BookPlus, onAction = { nav.go(Screen.Log()) }, secondary = t("diary.beginTask"), onSecondary = { nav.go(Screen.NewTask(date)) })
-                else if (tasks.isEmpty()) EmptyState(hint = t("diary.empty"), quote = if (profile?.hideHeroQuote == true) remember(lang) { pickQuote(QuotePool.practice, lang) } else null, action = t("diary.beginTask"), onAction = { nav.go(Screen.NewTask(date)) })
+                if (tasks.isEmpty() && sessionCount == 0) EmptyState(t("diary.firstTitle"), t("diary.firstHint"), action = t("diary.logSession"), actionIcon = Icons.BookPlus, onAction = { nav.go(Screen.Log()) }, secondary = t("diary.beginTask"), onSecondary = { nav.go(Screen.NewTask(day.date)) })
+                else if (tasks.isEmpty()) EmptyState(hint = t("diary.empty"), quote = if (profile?.hideHeroQuote == true) remember(lang) { pickQuote(QuotePool.practice, lang) } else null, action = t("diary.beginTask"), onAction = { nav.go(Screen.NewTask(day.date)) })
                 else if (shown.isEmpty()) Txt(t("common.noResults"), T.sm.muted.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
                 else {
-                    val skips = live(date) { this.tasks.skipAlerts(date) }; val hints = live(date) { this.tasks.methodHints(date) }; val progress = live(date) { this.tasks.dayProgress(date) }; val names = routines.associate { it.id to it.name }
-                    val groups = diaryTaskGroups(shown, routines, order, lang.locale)
-                    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { groups.forEach { (subjectId, items) ->
+                    val groups = day.groups
+                    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { groups.forEach { (of, items) ->
                         Column {
                             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                                Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Dot(subjects[subjectId].tint); Heading(subjects[subjectId]?.name ?: t("diary.otherSubject"), T.xl.serif.semibold) }
+                                Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Dot(of.tint); Heading(of?.name ?: t("diary.otherSubject"), T.xl.serif.semibold) }
                                 if (groups.size > 1) Txt(t("diary.groupProgress", "done" to items.count { it.done }, "total" to items.size), T.xs.num.muted)
                             }
                             Ruled(items) { task -> key(task.id) {
-                                val last = logged[task.id]?.lastOrNull()
-                                TaskRow(task, selecting, task.id in pickedIds, { on -> pickedIds = if (on) pickedIds + task.id else pickedIds - task.id }, { practicing = task.id }, {
-                                    if (!task.done) { if (setDone(task, true)) completed = task } else if (logged[task.id].orEmpty().any { it.date == task.date }) reopening = task else setDone(task, false)
-                                }, last?.takeIf { task.done }?.let { { nav.go(Screen.OneSession(it.id)) } }, buildList {
-                                    task.studyRoutineId?.let { names[it] }?.orNull()?.let { add { Txt("${t("diary.routine")}: $it", T.xs.muted) } }
-                                    progress[task.id]?.takeIf { it.attained != null || it.confidence != null || it.relaxation != null }?.let { add { Standing(it) } }
-                                    skips[task.id]?.takeIf { !task.done }?.let { add { SkipBadge(it, it.levels ?: profile?.skipLevels) } }
-                                    hints[task.id]?.ifEmpty { null }?.let { add { MethodsHint(task, it) } }
-                                    if (task.itemId in answered) add { TextLink(t("teacherAnswers.openLabel"), Icons.MessageSquareQuote, style = T.xs.medium.primary) { answersFor = task } }
+                                val last = day.lastSession(task).takeIf { task.done }
+                                TaskRow(task, selecting, task in picked, { day.pick(task, it) }, { practicing = task.id }, { day.toggle(task) }, last?.let { { nav.go(Screen.OneSession(it.id)) } }, buildList {
+                                    day.routineOf(task)?.let { add { Txt("${t("diary.routine")}: $it", T.xs.muted) } }
+                                    day.progressOf(task)?.let { add { Standing(it) } }
+                                    day.skipOf(task)?.let { add { SkipBadge(it, it.levels ?: profile?.skipLevels) } }
+                                    day.hintsFor(task)?.let { add { MethodsHint(task, it) } }
+                                    if (day.hasAnswers(task)) add { TextLink(t("teacherAnswers.openLabel"), Icons.MessageSquareQuote, style = T.xs.medium.primary) { answersFor = task } }
                                 })
                             } }
                         }
                     } }
                 }
             }
-            // Sessions logged without a task have no row of their own: listed so that a free session never vanishes from its day.
-            val free = live(date) { this.sessions.freeOn(date) }
+            val free = day.free
             if (free.isNotEmpty()) Column { SectionHeader(t("diary.freeSessions")); Ruled(free) { s ->
                 Row(Modifier.fillMaxWidth().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 44.dp).padding(vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(s.snapshot?.taskTitle ?: t("logPage.free"), T.sm.medium, Modifier.weight(1f, false)); Txt(sessionLabel(s.marks), T.xs.num.primary, Modifier.padding(start = 12.dp)) }
             } }
-            if (isToday) Missed(today, profile?.carryoverDays ?: 2, subjects)
+            if (isToday) Missed()
         } }
         val aside = @Composable { modifier: Modifier -> Column(modifier, Arrangement.spacedBy(if (LocalWindow.current.width >= 900.dp) 32.dp else 24.dp)) {
-            val run = live { streakOf(this.sessions.practiceDays(), clock.today()) }
+            val run = day.streak
             if (run.streak > 0) Column {
                 Heading(t("diary.continuity"), T.sm.medium.muted, Modifier.padding(bottom = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Txt(t("common.daysShort", "count" to run.streak), T.xl.num.semibold, Modifier.alignByBaseline()); if (run.best > run.streak) Txt("· ${t("diary.bestStreak", "count" to run.best)}", T.xs.muted, Modifier.alignByBaseline()) }
                 Row(Modifier.heightIn(min = 44.dp).press { nav.go(Screen.Progress) }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Txt(t("nav.progress"), T.of(13, 19.5).medium.primary); Ic(Icons.ArrowRight, 14.dp, C.primary) }
             }
-            if (profile?.hideHeroQuote != true) { val quote = remember(lang, today) { pickQuote(QuotePool.practice, lang, today) }; Column(Modifier.fillMaxWidth().ruleTop().padding(top = 20.dp)) { Txt("«${quote.text}»", T.of(20, 27.5, Fonts.serif, C.foreground.alpha(0.8f)).italic); Txt(quote.author, T.xs.muted, Modifier.padding(top = 6.dp)) } }
+            if (profile?.hideHeroQuote != true) { val quote = remember(lang, day.today) { pickQuote(QuotePool.practice, lang, day.today) }; Column(Modifier.fillMaxWidth().ruleTop().padding(top = 20.dp)) { Txt("«${quote.text}»", T.of(20, 27.5, Fonts.serif, C.foreground.alpha(0.8f)).italic); Txt(quote.author, T.xs.muted, Modifier.padding(top = 6.dp)) } }
         } }
         if (LocalWindow.current.width >= 1151.dp) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { main(Modifier.weight(1f)); aside(Modifier.width(300.dp)) } else { main(Modifier); aside(Modifier.padding(top = 32.dp)) }
     }
 
-    live(practicing) { this.tasks[practicing] }?.let { task -> PracticeMode(task, { practicing = null }, { practicing = null; nav.go(Screen.Log(task.id, fromPractice = true)) }, if (task.itemId in answered) { { answersFor = task } } else null) }
+    val practiced by remember(practicing) { day.task(practicing) }
+    practiced?.let { task -> PracticeMode(task, { practicing = null }, { practicing = null; nav.go(Screen.Log(task.id, fromPractice = true)) }, if (day.hasAnswers(task)) { { answersFor = task } } else null) }
     if (tuning) TunerSheet { tuning = false }
     answersFor?.let { task -> AnswersSheet(task.itemId!!, task.title) { answersFor = null } }
-    if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { bulk(picked, "diary.bulkRemoved") { graph.tasks.removeTasks(it) }; true }
-    reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { reopening = null }, t("dialog.reopen")) { attempt { graph.log.reopenTask(task.id) }.also { if (it) toast(t("toast.taskReopened")) } } }
+    if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { day.removePicked() }
+    day.reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { day.reopening = null }, t("dialog.reopen")) { day.reopen(task) } }
 }
 
 /** One task. Phones: one rail left of the text holds start, done and log (done tasks: done, edit, log); wide screens keep the buttons on the right. */
@@ -307,34 +290,32 @@ private fun LessonBanner(rec: LessonRecurrence, time: String, subject: String?) 
     Heading(rec.teacher.orNull()?.let { t("diary.lessonTodayWith", "teacher" to it) } ?: t("diary.lessonToday"), T.sm.semibold.copy(color = C.info))
     Txt(listOfNotNull(subject, time).joinToString(" · "), T.sm.copy(color = C.info), Modifier.padding(top = 4.dp))
     // Resumes only this slot's lesson; any other lesson in progress is reached through the shell.
-    Btn({ nav.go(lesson) }, Modifier.padding(top = 12.dp)) { Txt(t(if (graph.liveLesson.address == lesson.address) "lessonLive.resume" else "lessonLive.title")); Ic(Icons.ArrowRight, 14.dp) }
+    Btn({ nav.go(lesson) }, Modifier.padding(top = 12.dp)) { Txt(t(if (openLesson?.address == lesson.address) "lessonLive.resume" else "lessonLive.title")); Ic(Icons.ArrowRight, 14.dp) }
     LessonLinks(rec.subjectId)
 }
 
 /** The last days' tasks left behind, to move to today or set aside, and the ones set aside. */
 @Composable
-private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
-    val lang = i18n.lang; val from = shiftDay(today, -days); val missed = live(from, today) { this.tasks.missedTasks(from, today, false) }.sortedByDescending { it.date }; val ignored = live(from, today) { this.tasks.missedTasks(from, today, true) }
-    var ids by remember { mutableStateOf(emptySet<Int>()) }; val picked = missed.filter { it.id in ids }
+private fun Missed() {
+    val models = LocalToday.current; val model = remember { models.missed() }; val lang = i18n.lang; val today = today(); val missed = model.missed; val picked = model.picked; val ignored = model.ignored
     if (missed.isNotEmpty()) Column {
-        SectionHeader(t("diary.unfinished")) { Txt(t("diary.fromLastDays", "count" to days), T.xs.num.muted) }
+        SectionHeader(t("diary.unfinished")) { Txt(t("diary.fromLastDays", "count" to model.days), T.xs.num.muted) }
         if (missed.size > 1) Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().ruleTop().ruleBottom().padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
-            CheckBox(picked.size == missed.size, { ids = if (picked.size == missed.size) emptySet() else missed.map { it.id }.toSet() }, text = t("diary.selectAll", "count" to missed.size), partial = picked.isNotEmpty() && picked.size < missed.size)
+            CheckBox(picked.size == missed.size, { model.pickAll(picked.size < missed.size) }, text = t("diary.selectAll", "count" to missed.size), partial = picked.isNotEmpty() && picked.size < missed.size)
             if (picked.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val run = { message: String, write: () -> Unit -> if (attempt(t("diary.batchError")) { write() }) { ids = emptySet(); toast(t(message)) } }
-                Btn(t("diary.moveSelected", "count" to picked.size), Icons.ArrowRightCircle, size = Size.sm) { run("toast.movedToToday") { graph.tasks.carryOver(picked.map { it.id }, today) } }
-                Btn(t("diary.archiveSelected"), Icons.EyeOff, look = Look.outline, size = Size.sm) { run("toast.ignored") { graph.tasks.setSkipped(picked.map { it.id }, true) } }
+                Btn(t("diary.moveSelected", "count" to picked.size), Icons.ArrowRightCircle, size = Size.sm) { model.movePicked() }
+                Btn(t("diary.archiveSelected"), Icons.EyeOff, look = Look.outline, size = Size.sm) { model.ignorePicked() }
             }
         }
         Paged(missed, 4) { page -> Ruled(page) { task -> key(task.id) {
             Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                CheckBox(task.id in ids, { ids = if (it) ids + task.id else ids - task.id }, label = t("diary.selectTask", "title" to task.title))
+                CheckBox(task in picked, { model.pick(task, it) }, label = t("diary.selectTask", "title" to task.title))
                 Column(Modifier.weight(1f)) {
                     Txt(task.title, T.sm.medium)
-                    FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) { SubjectDot(subjects[task.subjectId]); Txt(nearDate(task.date, lang, today), T.xs.num.muted); planTempoLabel(task.plan)?.let { Txt(it, T.xs.num.muted) } }
+                    FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) { SubjectDot(model.subjectOf(task)); Txt(nearDate(task.date, lang, today), T.xs.num.muted); planTempoLabel(task.plan)?.let { Txt(it, T.xs.num.muted) } }
                 }
-                Btn(t("common.today"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, label = t("diary.moveToToday")) { if (attempt { graph.tasks.carryOver(task.id, today) }) toast(t("toast.movedToToday")) }
-                IconBtn(Icons.EyeOff, t("common.ignore")) { if (attempt { graph.tasks.setSkipped(listOf(task.id), true) }) toast(t("toast.ignored")) }
+                Btn(t("common.today"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, label = t("diary.moveToToday")) { model.move(task) }
+                IconBtn(Icons.EyeOff, t("common.ignore")) { model.ignore(task) }
             }
         } } }
     }
@@ -344,7 +325,7 @@ private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
         if (open) Paged(ignored, 5) { page -> Ruled(page, Modifier.padding(top = 12.dp)) { task ->
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Txt(task.title, T.sm.medium); Txt(listOfNotNull(nearDate(task.date, lang, today), planTempoLabel(task.plan)).joinToString(" · "), T.xs.num.muted) }
-                Btn(t("diary.unignore"), Icons.RotateCcw, size = Size.sm) { if (attempt { graph.tasks.setSkipped(listOf(task.id), false) }) toast(t("toast.restored")) }
+                Btn(t("diary.unignore"), Icons.RotateCcw, size = Size.sm) { model.restore(task) }
             }
         } }
     }
@@ -353,7 +334,7 @@ private fun Missed(today: String, days: Int, subjects: Map<Int, Subject>) {
 /** The week of the chosen date, full width; a dot marks the days that have tasks. */
 @Composable
 private fun WeekStrip(date: String, modifier: Modifier, onSelect: (String) -> Unit) {
-    val lang = i18n.lang; val start = weekKey(date, lang.weekStartsOn); val busy = live(start) { this.tasks.between(start, shiftDay(start, 7)).map { it.date }.toSet() }
+    val lang = i18n.lang; val start = weekKey(date, lang.weekStartsOn); val models = LocalToday.current; val busy by remember(start) { models.busyDays(start) }
     @Composable fun arrow(icon: Char, label: String, days: Int) = Box(Modifier.size(32.dp, 48.dp).clip(R4.lg).press(label) { onSelect(shiftDay(date, days)) }, Alignment.Center) { Ic(icon, color = C.mutedForeground) }
     Row(modifier.fillMaxWidth().label(t("week.label")), verticalAlignment = Alignment.CenterVertically) {
         arrow(Icons.ChevronLeft, t("week.prev"), -7)
@@ -403,7 +384,8 @@ private fun CompletionBar(task: Task, modifier: Modifier, onClose: () -> Unit, o
     LaunchedEffect(asking) { while (!asking && left > 0) { delay(100); left -= 100 }; if (left <= 0) onClose() }
     val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
     LaunchedEffect(Unit) { if (reader) undo.requestFocus() }
-    val ask = { if (question.isNotBlank() && attempt { graph.questions.ask(task.itemId!!, question.trim()) }) { question = ""; asking = false; left += 3000; toast(t("rate.asked")) } }
+    val questions = LocalQuestions.current; val asked = t("rate.asked")
+    val ask = { if (question.isNotBlank() && questions.ask(task.itemId!!, question.trim(), null, asked)) { question = ""; asking = false; left += 3000 } }
     Column(modifier.padding(horizontal = 8.dp).widthIn(max = if (wide) 560.dp else Dp.Infinity).fillMaxWidth().floating().label(t("rate.region"))) {
         ProgressBar(left.toFloat() / maxOf(total, left), Modifier.clearAndSetSemantics { }, C.success, 2.dp)
         Column(Modifier.padding(12.dp), Arrangement.spacedBy(4.dp)) {

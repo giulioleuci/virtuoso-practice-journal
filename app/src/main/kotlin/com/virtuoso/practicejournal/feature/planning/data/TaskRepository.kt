@@ -37,10 +37,6 @@ import com.virtuoso.practicejournal.core.domain.syncPlan
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoRule
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.size
-import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_RUN_DAYS

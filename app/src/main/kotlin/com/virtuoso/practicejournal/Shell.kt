@@ -3,7 +3,6 @@ package com.virtuoso.practicejournal
 import android.Manifest
 import android.provider.Settings
 import android.util.Log
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
@@ -14,28 +13,20 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -50,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +48,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -78,42 +67,45 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.C
+import com.virtuoso.practicejournal.core.ui.ExitGuard
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.LocalBarHeight
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.MenuRow
 import com.virtuoso.practicejournal.core.ui.Nav
+import com.virtuoso.practicejournal.core.ui.Notice
 import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
+import com.virtuoso.practicejournal.core.ui.Theme
 import com.virtuoso.practicejournal.core.ui.Toaster
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
+import com.virtuoso.practicejournal.core.ui.navGone
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
-import com.virtuoso.practicejournal.core.ui.raised
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
 import com.virtuoso.practicejournal.feature.reminders.arm
+import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
+import com.virtuoso.practicejournal.feature.settings.ui.Onboarding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -121,23 +113,14 @@ import kotlinx.coroutines.withContext
 
 private class Place(val screen: Screen, val icon: Char, val text: String, val short: String = text, val badge: Int = 0, val here: (Screen) -> Boolean)
 
-private var navHidden by mutableStateOf(false)
-/** What the bottom navigation covers now. */
-private val navHeight get() = @Composable { if (wide || navGone) 0.dp else if (lessonOpen != null) 116.dp else 72.dp }
-private val navGone: Boolean @Composable get() = navHidden || typing || LocalNav.current.screen.let { it is Screen.Log || it is Screen.NewTask || it is Screen.EditTask || it is Screen.BulkTasks || it is Screen.LiveLesson }
-private val typing: Boolean @Composable get() = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 private val lessonOpen: Screen.LiveLesson? @Composable get() = openLesson.takeIf { LocalNav.current.screen !is Screen.LiveLesson }
 
-/** Leaving the app takes a second press of the back button. */
+/** The whole app over `graph`. `nav`: made anew when the first launch ends. */
 @Composable
-fun ExitGuard(on: Boolean) {
-    var exiting by remember { mutableStateOf(false) }
-    BackHandler(on && !exiting) { toast(t("toast.pressBackAgainToExit"), 2000); exiting = true }
-    LaunchedEffect(exiting) { if (exiting) { delay(2000); exiting = false } }
-}
+fun Virtuoso(graph: AppGraph, nav: @Composable () -> Nav = { rememberNav() }) = Provide(graph) { Theme { if (graph.shell.isOnboarded) AppShell(graph.shell, nav()) else Onboarding() } }
 
 @Composable
-fun AppShell(nav: Nav = rememberNav()) = androidx.compose.runtime.CompositionLocalProvider(LocalNav provides nav) {
+private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(LocalNav provides nav) { CompositionLocalProvider(LocalBarHeight provides if (lessonOpen != null) 116.dp else 72.dp) {
     val homework = LocalLessons.current.toPlan.size
     val today = Place(Screen.Today(), Icons.CalendarDays, t("nav.today")) { it is Screen.Today || it is Screen.Log }
     val plan = Place(Screen.Plan(), Icons.ListChecks, t("nav.plan"), t("nav.planShort")) { it is Screen.Plan || it is Screen.NewTask || it is Screen.BulkTasks || it is Screen.EditTask || it is Screen.Routine }
@@ -149,13 +132,13 @@ fun AppShell(nav: Nav = rememberNav()) = androidx.compose.runtime.CompositionLoc
         Place(Screen.Settings(), Icons.Settings, t("nav.settings")) { it is Screen.Settings },
     )
     ExitGuard(nav.visits.size == 1)
-    LaunchedEffect(nav.visits.last()) { navHidden = false }
-    LaunchedEffect(Unit) { while (true) { delay(60_000); graph.calendar.follow() } }
-    LifecycleResumeEffect(Unit) { graph.calendar.follow(); try { graph.routines.extendSchedule() } catch (e: Exception) { android.util.Log.w("Virtuoso", e) }; onPauseOrDispose { } }
-    Notices()
+    LaunchedEffect(nav.visits.last()) { nav.barHidden = false }
+    LaunchedEffect(Unit) { while (true) { delay(60_000); shell.follow() } }
+    LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }
+    Notices(shell.notices)
 
     Row(Modifier.fillMaxSize().background(C.background)) {
-        if (wide) Sidebar(listOf(today, plan, library, lessons, progress), more)
+        if (wide) Sidebar(shell.name, listOf(today, plan, library, lessons, progress), more)
         Box(Modifier.weight(1f)) {
             NavDisplay(
                 nav.visits, onBack = { nav.back() }, entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
@@ -165,24 +148,24 @@ fun AppShell(nav: Nav = rememberNav()) = androidx.compose.runtime.CompositionLoc
             Toaster()
         }
     }
-}
+} }
 
 /** Keeps the phone's reminders and alerts in step with the journal; asks to show them once there is one to show. */
 @Composable
-private fun Notices() {
-    val context = LocalContext.current; val notices = live { reminders.notices() }
+private fun Notices(notices: List<Notice>) {
+    val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(notices) { withContext(Dispatchers.Default) { context.arm(notices) } }
     LaunchedEffect(notices.isEmpty()) { if (notices.isNotEmpty() && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }
 
 @Composable
-private fun Sidebar(main: List<Place>, more: List<Place>) {
+private fun Sidebar(name: String, main: List<Place>, more: List<Place>) {
     val nav = LocalNav.current; val roomy = LocalWindow.current.width >= 1151.dp
     val words = if (roomy) T.sm.medium else T.of(13, 19.5).medium
     val link = @Composable { place: Place ->
         val on = place.here(nav.screen)
-        Row(Modifier.fillMaxWidth().clip(R4.lg).background(if (on) C.primary.alpha(0.1f) else androidx.compose.ui.graphics.Color.Transparent).press { nav.go(place.screen) }.semantics { selected = on }.heightIn(min = 46.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(R4.lg).background(if (on) C.primary.alpha(0.1f) else Color.Transparent).press { nav.go(place.screen) }.semantics { selected = on }.heightIn(min = 46.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             ProvideTextStyle(if (on) words.primary else words.muted) {
                 Ic(place.icon, 20.dp); Txt(place.text, modifier = Modifier.weight(1f))
                 if (place.badge > 0) Box(Modifier.background(C.primary, R4.sm).widthIn(min = 20.dp).padding(6.dp, 1.dp).label(t("diary.homework", "count" to place.badge)), Alignment.Center) { Txt("${place.badge}", T.xs.num.semibold.copy(color = C.onPrimary)) }
@@ -204,7 +187,6 @@ private fun Sidebar(main: List<Place>, more: List<Place>) {
         }
         Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(6.dp)) {
             more.forEach { link(it) }
-            val name = live { profiles.profile?.name }.orEmpty()
             Row(Modifier.padding(10.dp, 28.dp, 10.dp, 0.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).background(C.primary.alpha(0.1f), R4.full), Alignment.Center) { Txt(name.take(1).uppercase(), T.xs.semibold.primary) }; Txt(name, T.of(13, 19.5).semibold, lines = 1)
             }
@@ -219,6 +201,7 @@ private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
     val nav = LocalNav.current; val gone = navGone
     val slide by animateDpAsState(if (gone) 200.dp else 0.dp, tween(300))
     if (gone && slide == 200.dp) return
+    val main = t("nav.main")
     val spot = @Composable { place: Place, on: Boolean, press: () -> Unit ->
         Box(Modifier.fillMaxSize().press(onClick = press).semantics { selected = on }, Alignment.Center) {
             if (on) Box(Modifier.align(Alignment.TopCenter).size(34.dp, 3.dp).background(C.primary, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)))
@@ -230,7 +213,7 @@ private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
             }
         }
     }
-    Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, slide.roundToPx()) }.fillMaxWidth().background(C.card).ruleTop().navigationBarsPadding().padding(horizontal = 8.dp).semantics { isTraversalGroup = true; contentDescription = t("nav.main") }) {
+    Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, slide.roundToPx()) }.fillMaxWidth().background(C.card).ruleTop().navigationBarsPadding().padding(horizontal = 8.dp).semantics { isTraversalGroup = true; contentDescription = main }) {
         lessonOpen?.let { BackToLesson(it, Modifier.padding(horizontal = 12.dp)) }
         Row(Modifier.height(72.dp)) {
             places.forEach { place -> Box(Modifier.weight(1f)) { spot(place, place.here(nav.screen)) { nav.go(place.screen) } } }
@@ -240,41 +223,10 @@ private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
                 if (open) Popover({ open = false }, Align.end, up = true, width = 208.dp, pad = 4.dp, title = t("nav.more")) {
                     more.forEach { place ->
                         val on = place.here(nav.screen)
-                        MenuRow({ open = false; nav.go(place.screen) }, Modifier.clip(R4.md).background(if (on) C.primary.alpha(0.1f) else androidx.compose.ui.graphics.Color.Transparent).semantics { selected = on }) { ProvideTextStyle(if (on) T.sm.primary else T.sm) { Ic(place.icon); Txt(place.text) } }
+                        MenuRow({ open = false; nav.go(place.screen) }, Modifier.clip(R4.md).background(if (on) C.primary.alpha(0.1f) else Color.Transparent).semantics { selected = on }) { ProvideTextStyle(if (on) T.sm.primary else T.sm) { Ic(place.icon); Txt(place.text) } }
                     }
                 }
             }
         }
     }
 }
-
-/** A screen's content in its column, scrolled as one, and the bar with its main actions pinned over it (`over`: another strip, given its place). `narrow`: for screens read as a text or filled as a form. */
-@Composable
-fun Page(narrow: Boolean = false, bar: (@Composable RowScope.() -> Unit)? = null, over: (@Composable (Modifier) -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
-    val scroll = rememberScrollState(); val window = LocalWindow.current; val density = LocalDensity.current
-    LaunchedEffect(scroll) {
-        var last = scroll.value; val step = with(density) { 6.dp.roundToPx() }; val top = with(density) { 80.dp.roundToPx() }
-        snapshotFlow { scroll.value }.collect { y -> if (y < top || y - last < -step) navHidden = false else if (y - last > step) navHidden = true; last = y }
-    }
-    val side = if (window.width >= 1151.dp) 36.dp else if (wide) 28.dp else 14.dp
-    // What gets the focus scrolls to above the pinned bar, not behind it.
-    val covered = with(density) { if (bar == null && over == null) 0f else (88.dp + if (typing) 0.dp else navHeight()).toPx() }; val usual = LocalBringIntoViewSpec.current
-    val clear = remember(covered) { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = usual.calculateScrollDistance(offset, size, containerSize - covered) } }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides clear) { Box(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(scroll), Alignment.TopCenter) { CompositionLocalProvider(LocalBringIntoViewSpec provides usual) {
-        Column(
-            Modifier.widthIn(max = (if (narrow) 768.dp else 1200.dp) + side * 2).fillMaxWidth().padding(side, if (wide) 28.dp else 16.dp).then(if (typing) Modifier.padding(bottom = 80.dp) else Modifier.navigationBarsPadding().padding(bottom = if (wide) (if (bar == null) 36.dp else 84.dp) else (if (lessonOpen != null) 140.dp else 96.dp) + if (bar == null) 0.dp else 56.dp)),
-            content = content,
-        )
-    } } }
-    val place = Modifier.align(Alignment.BottomCenter).then(if (typing) Modifier.imePadding().padding(bottom = 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 12.dp + navHeight()))
-    over?.invoke(place); if (bar != null) ActionBar(place, bar)
-}
-/** A strip of paper lying over the page. */
-@Composable
-fun Modifier.floating() = raised().clip(R4.lg).background(C.card).border(1.dp, C.mutedForeground.alpha(0.4f), R4.lg)
-/** The save and cancel bar that stays on screen. */
-@Composable
-fun ActionBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.padding(horizontal = if (wide) 32.dp else 8.dp).fillMaxWidth().floating().padding(if (wide) 12.dp else 8.dp),
-    Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically, content,
-)

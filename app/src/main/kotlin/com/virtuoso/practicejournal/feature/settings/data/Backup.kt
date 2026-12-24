@@ -40,14 +40,11 @@ import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.domain.trimmed
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.size
-import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
 import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.scheduleWindowEnd
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import kotlin.math.max
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -62,7 +59,6 @@ import kotlinx.serialization.json.long
 
 const val BACKUP_VERSION = 6
 private val SUPPORTED_VERSIONS = 4..BACKUP_VERSION
-enum class Sample { piano, guitar }
 /** Clips named by a restored backup, and how many of them are on this device. */
 data class ImportSummary(val recordings: Int, val available: Int)
 

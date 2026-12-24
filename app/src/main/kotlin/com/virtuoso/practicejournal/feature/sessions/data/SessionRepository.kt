@@ -18,7 +18,6 @@ import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.topMark
-import com.virtuoso.practicejournal.core.ui.now
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 

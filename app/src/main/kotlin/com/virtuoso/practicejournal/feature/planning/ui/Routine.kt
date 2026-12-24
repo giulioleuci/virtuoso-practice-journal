@@ -18,7 +18,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.Page
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SectionRepetitions
@@ -88,6 +86,7 @@ import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.NumberInput
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.PlanTab
@@ -103,7 +102,6 @@ import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.ask
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
@@ -112,6 +110,7 @@ import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
+import com.virtuoso.practicejournal.core.ui.rememberAsk
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
@@ -130,7 +129,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.splitting
 import com.virtuoso.practicejournal.feature.planning.domain.with
 import com.virtuoso.practicejournal.feature.planning.state.PoolPicker
 import com.virtuoso.practicejournal.feature.planning.state.RoutineForm
-import java.util.UUID
 
 private const val MAX_PER_DAY = 10
 
@@ -144,13 +142,14 @@ fun RoutineScreen(id: Int) {
         if (!d.valid) tried += 1 else if (d.save()) back()
     }
     LaunchedEffect(tried) { if (tried > 0) rows[if (d.noGroups.isNotEmpty()) 0 else if (d.noMaterials.isNotEmpty()) 1 else if (d.noDays.isNotEmpty() || d.isNew) 2 else 3].requestFocus() }
+    val ask = rememberAsk(); val warning = t("routine.subjectChangeWarning")
     Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { back() }; Btn(t(if (d.isNew) "routine.create" else "routine.save"), Icons.Check, onClick = submit) }) {
         PageHeader(t(if (d.isNew) "routine.newTitle" else "routine.editTitle"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
                 if (it == 0) Labeled(t("studyRoutine.name"), Modifier.fillMaxWidth(), T.xs.medium) { Input(d.name, { d.name = it }, t("studyRoutine.name"), placeholder = d.suggestedName, max = 80, onSubmit = submit) }
                 else Labeled(t("common.subject"), Modifier.fillMaxWidth(), T.xs.medium) {
-                    SubjectSelect(d.subjects, d.subjectId, { picked -> if (d.groups.any { it.pool.isNotEmpty() }) context.ask(t("routine.subjectChangeWarning")) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
+                    SubjectSelect(d.subjects, d.subjectId, { picked -> if (d.groups.any { it.pool.isNotEmpty() }) ask(warning) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
                 }
             }
             fun List<String>.hint() = joinToString(" · ").orNull()
@@ -272,7 +271,7 @@ private fun Pool(d: RoutineForm, picker: PoolPicker) = Column(verticalArrangemen
             val entry = StudyPoolEntry(PoolType.collection, c.id); CheckBox(entry in group, { d.pick(listOf(entry), it) }, text = c.name, style = T.sm.medium); Txt(t("filters.collectionSelectionHint"), T.xs.muted)
         }
     }
-    fun name(kind: String) = when (kind) { PoolPicker.ALL -> t("routine.kindAll"); PoolPicker.REPERTOIRE -> t("repertoire.title"); PoolPicker.COLLECTIONS -> t("studyRoutine.collections"); else -> t("library.kind.$kind") }
+    @Composable fun name(kind: String) = when (kind) { PoolPicker.ALL -> t("routine.kindAll"); PoolPicker.REPERTOIRE -> t("repertoire.title"); PoolPicker.COLLECTIONS -> t("studyRoutine.collections"); else -> t("library.kind.$kind") }
     FilterPanel(picker.search, { picker.search = it }, t("bulk.searchPlaceholder"), if (kind == PoolPicker.ALL) emptyList() else listOf(ActiveFilter(name(kind)) { picker.kind = PoolPicker.ALL }), picker::clearFilters, shown.size) {
         FilterSelect(t("routine.kindFilter"), kind, picker.kinds.map { it to name(it) }) { picker.kind = it }
     }

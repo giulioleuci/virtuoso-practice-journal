@@ -219,24 +219,24 @@ private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Mod
 /** The platform's calendar; the value is `YYYY-MM-DD`, empty when cleared. */
 @Composable
 fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, min: String? = null, max: String? = null, enabled: Boolean = true, invalid: Boolean = false) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val clear = t("rating.clear")
     fun day(text: String?) = text?.takeIf(::isDay)?.let(LocalDate::parse)
     fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     FieldButton(day(value)?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")).orEmpty(), Icons.CalendarDays, label, modifier, enabled, invalid, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
         val from = day(value) ?: LocalDate.now()
         DatePickerDialog(context, { _, y, m, d -> onChange("${LocalDate.of(y, m + 1, d)}") }, from.year, from.monthValue - 1, from.dayOfMonth).apply {
             day(min)?.let { datePicker.minDate = millis(it) }; day(max)?.let { datePicker.maxDate = millis(it) }
-            setButton(DialogInterface.BUTTON_NEUTRAL, t("rating.clear")) { _, _ -> onChange("") }
+            setButton(DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange("") }
         }.show()
     }
 }
 /** The platform's clock; the value is `HH:MM`, empty when cleared. */
 @Composable
 fun TimeField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val clear = t("rating.clear")
     FieldButton(value, Icons.Clock, label, modifier, enabled, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
         TimePickerDialog(context, { _, h, m -> onChange("%02d:%02d".format(java.util.Locale.ROOT, h, m)) }, value.take(2).toIntOrNull() ?: 12, value.drop(3).toIntOrNull() ?: 0, true)
-            .apply { setButton(DialogInterface.BUTTON_NEUTRAL, t("rating.clear")) { _, _ -> onChange("") } }.show()
+            .apply { setButton(DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange("") } }.show()
     }
 }
 

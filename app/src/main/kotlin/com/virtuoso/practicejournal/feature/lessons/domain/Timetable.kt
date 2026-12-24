@@ -8,10 +8,6 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.weekday
-import com.virtuoso.practicejournal.core.ui.today
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 
 // ---------- Lessons ----------
 

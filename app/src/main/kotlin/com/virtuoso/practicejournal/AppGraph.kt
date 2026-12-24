@@ -25,13 +25,16 @@ import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.practice.state.PracticeModels
 import com.virtuoso.practicejournal.feature.progress.data.ProgressRepository
+import com.virtuoso.practicejournal.feature.progress.state.ProgressModels
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.questions.state.QuestionModels
 import com.virtuoso.practicejournal.feature.reminders.data.Reminders
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.settings.data.Backup
+import com.virtuoso.practicejournal.feature.settings.state.SettingsModels
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import com.virtuoso.practicejournal.feature.subjects.state.SubjectModels
+import com.virtuoso.practicejournal.feature.today.state.TodayModels
 import kotlin.random.Random
 
 /**
@@ -73,6 +76,10 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, clock, calendar, feedback, texts)
     val metronomeModels = MetronomeModels(profiles, feedback, texts)
-    /** Called when the device refuses to read or keep the journal. */
-    var onFailure by db::onFailure
+    val todayModels = TodayModels(tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, texts)
+    val progressModels = ProgressModels(progress, sessions, tasks, library, subjects, lessons, profiles, calendar, feedback, texts)
+    val settingsModels = SettingsModels(profiles, subjects, sessions, backup, drafts, liveLesson, calendar, feedback, texts)
+    val shell = ShellModel(profiles, routines, reminders, calendar, feedback, texts)
+
+    init { db.onFailure = { feedback.toast(texts("errors.couldNotSave")) } }
 }

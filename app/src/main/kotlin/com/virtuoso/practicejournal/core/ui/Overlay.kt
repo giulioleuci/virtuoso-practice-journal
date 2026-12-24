@@ -1,7 +1,6 @@
 package com.virtuoso.practicejournal.core.ui
 
 import android.app.AlertDialog
-import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -38,16 +37,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,23 +71,19 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.text
-import com.virtuoso.practicejournal.core.state.SaveOnce
-import com.virtuoso.practicejournal.graph
 import kotlinx.coroutines.delay
 
 // ---------- Short messages ----------
 
-private val hosts = mutableStateListOf<Any>()
-fun toast(text: String, ms: Long? = 4000, action: String? = null, onAction: () -> Unit = {}) = graph.feedback.toast(text, ms, action, onAction)
-fun clearToasts() = graph.feedback.clear()
+/** Everything that would show the messages now, the topmost last: only that one does. */
+val LocalToasters = staticCompositionLocalOf<MutableList<Any>> { error("No toasters") }
 
 /** The messages, over the topmost overlay. */
 @Composable
 fun BoxScope.Toaster() {
-    val self = remember { Any() }
+    val self = remember { Any() }; val hosts = LocalToasters.current; val feedback = LocalFeedback.current
     DisposableEffect(self) { hosts += self; onDispose { hosts -= self } }
     if (hosts.lastOrNull() !== self) return
-    val feedback = graph.feedback
     Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp, 0.dp, 16.dp, 88.dp), Arrangement.spacedBy(8.dp)) {
         feedback.toasts.toList().forEach { toast -> key(toast) {
             LaunchedEffect(toast) { toast.ms?.let { delay(it); feedback.dismiss(toast) } }
@@ -99,13 +95,12 @@ fun BoxScope.Toaster() {
     }
 }
 
-fun attempt(message: String? = null, write: () -> Unit): Boolean = graph.feedback.attempt(message, write = write)
-fun <R> undoable(message: String, remove: () -> R, restore: (R) -> Unit) { graph.feedback.undoable(message, remove, restore) }
+/** Asks before an action, in the platform's own dialog. */
 @Composable
-fun rememberSave(): SaveOnce = remember { SaveOnce(graph.feedback) }
-
-/** Asks before `action`, in the platform's own dialog. */
-fun Context.ask(message: String, action: () -> Unit) { AlertDialog.Builder(this).setTitle("Virtuoso").setMessage(message).setNegativeButton(t("common.cancel"), null).setPositiveButton("OK") { _, _ -> action() }.show() }
+fun rememberAsk(): (message: String, action: () -> Unit) -> Unit {
+    val context = LocalContext.current; val cancel = t("common.cancel")
+    return { message, action -> AlertDialog.Builder(context).setTitle("Virtuoso").setMessage(message).setNegativeButton(cancel, null).setPositiveButton("OK") { _, _ -> action() }.show() }
+}
 
 // ---------- Panels over the page ----------
 

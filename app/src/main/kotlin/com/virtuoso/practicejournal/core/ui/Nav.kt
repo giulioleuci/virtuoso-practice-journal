@@ -1,7 +1,10 @@
 package com.virtuoso.practicejournal.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -53,6 +56,8 @@ private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id)
 
 class Nav(val visits: MutableList<NavKey>) {
     val screen get() = (visits.last() as Visit).screen
+    /** The bar at the bottom steps aside while a page is read downwards. */
+    var barHidden by mutableStateOf(false)
     fun go(to: Screen, replace: Boolean = false) {
         if (to == screen) return
         val key = (visits.last() as Visit).key + 1

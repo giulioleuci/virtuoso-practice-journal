@@ -1,17 +1,13 @@
 package com.virtuoso.practicejournal.feature.metronome.ui
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
-import android.media.MediaPlayer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,20 +21,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -49,7 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -80,13 +69,11 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.success
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
-import java.io.IOException
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Asks for the microphone when needed, then tells whether it may be used. */
@@ -103,7 +90,7 @@ private enum class Hearing { idle, starting, listening, denied, failed }
 /** A chromatic tuner over the whole screen; it listens from the moment it opens. */
 @Composable
 fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
-    var status by remember { mutableStateOf(Hearing.idle) }; var reading by remember { mutableStateOf<TunerReading?>(null) }; var listener by remember { mutableStateOf<PitchListener?>(null) }
+    val title = t("tuner.title"); var status by remember { mutableStateOf(Hearing.idle) }; var reading by remember { mutableStateOf<TunerReading?>(null) }; var listener by remember { mutableStateOf<PitchListener?>(null) }
     val stop = { listener?.close(); listener = null; reading = null; status = Hearing.idle }
     val microphone = rememberMicrophone { granted ->
         if (!granted) status = Hearing.denied else { listener?.close(); status = Hearing.listening; listener = PitchListener({ reading = it }) { stop(); status = Hearing.failed } }
@@ -114,7 +101,7 @@ fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
     LifecycleStartEffect(Unit) { onStopOrDispose { stop() } }
     KeepAwake(status == Hearing.listening || reference.playing)
     val roomy = wide; val active = status == Hearing.listening; val heard = reading; val tuned = heard != null && abs(heard.cents) <= 5; val ink = if (tuned) C.success else C.foreground
-    Column(Modifier.fillMaxSize().safeDrawingPadding().semantics { paneTitle = t("tuner.title") }, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().semantics { paneTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = 768.dp).fillMaxWidth().padding(if (roomy) 32.dp else 20.dp, if (roomy) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) { Heading(t("tuner.title"), T.xl2.serif, Modifier.weight(1f)); IconBtn(Icons.Close, t("common.close"), onClick = onClose) }
         Column(Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (roomy) 40.dp else 24.dp, if (roomy) 24.dp else 8.dp), Arrangement.spacedBy(if (roomy) 24.dp else 12.dp, Alignment.CenterVertically)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

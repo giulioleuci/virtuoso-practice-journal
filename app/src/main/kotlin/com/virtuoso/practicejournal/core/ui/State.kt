@@ -1,19 +1,24 @@
 package com.virtuoso.practicejournal.core.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.structuralEqualityPolicy
-import com.virtuoso.practicejournal.AppGraph
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.virtuoso.practicejournal.core.domain.I18n
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.core.state.Calendar
+import com.virtuoso.practicejournal.core.state.Feedback
+import com.virtuoso.practicejournal.core.state.Texts
 
-val i18n: I18n get() = graph.texts.current
-fun t(key: String, vararg vars: Pair<String, Any?>): String = i18n(key, *vars)
-/** Today, for what a screen shows. */
-fun today(): String = graph.calendar.today
-fun now(): Long = graph.clock.now()
+val LocalTexts = staticCompositionLocalOf<Texts> { error("No texts") }
+val LocalCalendar = staticCompositionLocalOf<Calendar> { error("No calendar") }
+val LocalFeedback = staticCompositionLocalOf<Feedback> { error("No feedback") }
 
-/** A read kept current: done at once, and again when a table it used changes. `keys`: every value of the screen that `read` uses. */
+/** The texts of the moment: what shows them is drawn again when the language changes. */
+val i18n: I18n @Composable @ReadOnlyComposable get() = LocalTexts.current.current
+/** A text. Where nothing is drawn, as in the answer to a tap, take `LocalTexts.current` first, or leave the words to the model. */
 @Composable
-fun <R> live(vararg keys: Any?, read: AppGraph.() -> R): R = remember(*keys) { derivedStateOf(structuralEqualityPolicy()) { graph.read() } }.value
+@ReadOnlyComposable
+fun t(key: String, vararg vars: Pair<String, Any?>): String = i18n(key, *vars)
+/** Today, for what a screen shows: drawn again when the day turns with the app open. */
+@Composable
+@ReadOnlyComposable
+fun today(): String = LocalCalendar.current.today

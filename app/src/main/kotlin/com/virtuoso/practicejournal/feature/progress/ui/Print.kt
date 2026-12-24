@@ -20,7 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,22 +31,22 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
-import com.virtuoso.practicejournal.Page
-import com.virtuoso.practicejournal.R
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.text
+import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.FilterDates
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.LocalFeedback
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Notice
+import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
@@ -53,11 +54,9 @@ import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -68,13 +67,11 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.planning.ui.SettingRow
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
 import com.virtuoso.practicejournal.feature.progress.domain.Summary
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPreset
-import com.virtuoso.practicejournal.feature.progress.domain.summaryPeriod
-import com.virtuoso.practicejournal.feature.reminders.data.Notice
+import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 
 private fun change(delta: Int, i18n: I18n) = i18n("print.bpmDelta", "value" to if (delta > 0) "+$delta" else "$delta")
 
@@ -93,21 +90,21 @@ fun Summary.html(i18n: I18n): String {
         "<p class=\"small muted\">${e(made)}</p></body></html>"
 }
 /** Hands a page to the system's print dialog, "Save as PDF" included. */
-private fun Context.print(name: String, html: String) {
+private fun Context.print(name: String, html: String, feedback: Feedback) {
     val page = WebView(this)
-    page.webViewClient = object : WebViewClient() { override fun onPageFinished(view: WebView, url: String) { attempt { getSystemService(PrintManager::class.java).print(name, view.createPrintDocumentAdapter(name), null) } } }
+    page.webViewClient = object : WebViewClient() { override fun onPageFinished(view: WebView, url: String) { feedback.attempt { getSystemService(PrintManager::class.java).print(name, view.createPrintDocumentAdapter(name), null) } } }
     page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
 
 @Composable
 fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
-    val nav = LocalNav.current; val context = LocalContext.current; val today = today(); var preset by rememberSaveable { mutableStateOf(SummaryPreset.week) }; var from by rememberSaveable { mutableStateOf(shiftDay(today, -6)) }; var to by rememberSaveable { mutableStateOf(today) }; var sinceLesson by rememberSaveable { mutableStateOf(true) }
-    if (subjectId != null && live(subjectId) { this.subjects[subjectId]?.deletedAt != null || this.subjects[subjectId] == null }) return@Page Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Heading(t("print.title"), T.xl3.serif); Notice(t("subjects.notFound")) { TextLink(t("library.allSubjects"), style = T.sm.primary) { nav.go(Screen.Print(), replace = true) } } }
-    val s = live(preset, from, to, sinceLesson, subjectId, today, i18n) { this.progress.summary(summaryPeriod(preset, from to to, today, if (sinceLesson) this.lessons.all().filter { subjectId == null || it.subjectId == subjectId } else emptyList()), subjectId, i18n) }
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { context.print(s.title, s.html(i18n)) } }
-    Tabs(preset, SummaryPreset.entries.map { it to t("print.range.$it") }, { preset = it }, Modifier.label(t("print.period")))
-    if (preset == SummaryPreset.custom) Box(Modifier.padding(bottom = 12.dp)) { FilterDates(from, to) { a, b -> if (a.isNotEmpty()) from = a; if (b.isNotEmpty()) to = b } }
-    Box(Modifier.padding(bottom = 20.dp).ruleBottom()) { SettingRow(t("print.sinceLesson")) { Toggle(sinceLesson, { sinceLesson = it }, t("print.sinceLesson")) } }
+    val nav = LocalNav.current; val context = LocalContext.current; val models = LocalProgress.current; val kept = rememberSerializable { mutableStateOf(models.newReport()) }; val model = remember(subjectId) { models.report(subjectId, kept) }; val view = model.view
+    if (model.isMissing) return@Page Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Heading(t("print.title"), T.xl3.serif); Notice(t("subjects.notFound")) { TextLink(t("library.allSubjects"), style = T.sm.primary) { nav.go(Screen.Print(), replace = true) } } }
+    val s = model.summary; val i18n = i18n; val feedback = LocalFeedback.current
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { context.print(s.title, s.html(i18n), feedback) } }
+    Tabs(view.preset, SummaryPreset.entries.map { it to t("print.range.$it") }, { model.view = view.copy(preset = it) }, Modifier.label(t("print.period")))
+    if (view.preset == SummaryPreset.custom) Box(Modifier.padding(bottom = 12.dp)) { FilterDates(view.from, view.to) { a, b -> model.view = view.copy(from = a.ifEmpty { view.from }, to = b.ifEmpty { view.to }) } }
+    Box(Modifier.padding(bottom = 20.dp).ruleBottom()) { SettingRow(t("print.sinceLesson")) { Toggle(view.sinceLesson, { model.view = view.copy(sinceLesson = it) }, t("print.sinceLesson")) } }
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).ruleBottom().padding(bottom = 12.dp)) { Heading(s.title, T.of(30, 37.5).serif); Txt(s.period, T.sm.num.muted, Modifier.padding(top = 6.dp)); s.who?.let { Txt(it, T.sm.muted) } }
     Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).ruleTop().ruleBottom().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
         val figure = @Composable { name: String, value: String, modifier: Modifier -> Column(modifier.padding(vertical = 12.dp)) { Txt(name, T.xs.medium.muted); Txt(value, T.xl2.num) } }

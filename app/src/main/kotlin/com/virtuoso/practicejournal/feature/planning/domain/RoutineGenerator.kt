@@ -26,7 +26,6 @@ import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.random.Random
 
 
 /** Pure study-routine task generation: pool keys, adaptive weighting, sampling, day loop. The repository resolves pool entries and practice stats first. */

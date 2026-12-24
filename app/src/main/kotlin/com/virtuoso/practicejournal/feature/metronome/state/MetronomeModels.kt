@@ -7,6 +7,7 @@ import com.virtuoso.practicejournal.core.domain.MetronomePreset
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
+import com.virtuoso.practicejournal.feature.metronome.domain.exportPresets
 import com.virtuoso.practicejournal.feature.metronome.domain.parsePresets
 import java.util.UUID
 
@@ -20,6 +21,8 @@ class MetronomeModels(private val profiles: ProfileRepository, private val feedb
     fun add(preset: MetronomePreset, name: String) { if (name.isNotBlank()) feedback.attempt { store(presets + preset.copy(id = newId(), name = name.trim())) } }
     /** Brings in the presets of a file. */
     fun import(text: String) { val read = parsePresets(text); feedback.attempt(done = t("presets.imported", "count" to read.size)) { store(presets + read) } }
+    /** Hands the name and the content of their file to `share`. */
+    fun export(share: (String, String) -> Unit) { feedback.attempt { share("metronome-presets.json", exportPresets(presets)) } }
     fun rename(preset: MetronomePreset, name: String) { if (name.isNotBlank()) feedback.attempt { store(presets.map { if (it.id == preset.id) it.copy(name = name.trim()) else it }) } }
     fun duplicate(preset: MetronomePreset) = feedback.attempt { store(presets.flatMap { if (it.id == preset.id) listOf(it, it.copy(id = newId(), name = "${it.name} 2".take(60))) else listOf(it) }) }
     fun delete(preset: MetronomePreset) { val before = presets; feedback.undoable(t("presets.deleted"), { store(before.filter { it.id != preset.id }) }) { store(before) } }

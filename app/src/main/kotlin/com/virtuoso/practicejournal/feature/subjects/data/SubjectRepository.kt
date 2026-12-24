@@ -14,7 +14,6 @@ import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
-import com.virtuoso.practicejournal.core.ui.now
 import kotlinx.serialization.json.add
 
 /** What is studied: the subjects and the techniques of each. */

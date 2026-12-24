@@ -26,10 +26,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.FileProvider
-import com.virtuoso.practicejournal.exports
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.launch
+
+/** Files on their way to another app: only for the one they were shared with to read, so emptied at every start. */
+val Context.exports get() = cacheDir.resolve("exports")
 
 /** Hands the file `name`, once written, to another app (files, mail, a cloud drive). */
 fun Context.share(name: String, type: String, write: (File) -> Unit) {
@@ -37,7 +39,7 @@ fun Context.share(name: String, type: String, write: (File) -> Unit) {
     val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     startActivity(Intent.createChooser(send.apply { clipData = ClipData.newRawUri(name, uri) }, name))
 }
-fun Context.share(name: String, text: String) = attempt { share(name, if (name.endsWith(".csv")) "text/csv" else "application/json") { it.writeText(text) } }
+fun Context.share(name: String, text: String) = share(name, if (name.endsWith(".csv")) "text/csv" else "application/json") { it.writeText(text) }
 /** Shares a PDF of A4 pages: `title` and `lines`, then `picture` over the whole width, cut where a page ends. */
 suspend fun Context.sharePicture(name: String, title: String, lines: List<String>, picture: GraphicsLayer, slice: GraphicsLayer, density: Density) {
     val pdf = PdfDocument(); val w = 595; val h = 842; val edge = 34f; val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF39301F.toInt() }
@@ -58,10 +60,10 @@ suspend fun Context.sharePicture(name: String, title: String, lines: List<String
 /** Asks for a file and passes on its text; what `onText` throws is told as `invalid`. */
 @Composable
 fun rememberPicker(invalid: String, onText: (String) -> Unit): () -> Unit {
-    val context = LocalContext.current; val read by rememberUpdatedState(onText)
+    val context = LocalContext.current; val feedback = LocalFeedback.current; val read by rememberUpdatedState(onText)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) attempt(invalid) { try { read(context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }) } catch (e: OutOfMemoryError) { throw IOException(e) } }
+        if (uri != null) feedback.attempt(invalid) { try { read(context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }) } catch (e: OutOfMemoryError) { throw IOException(e) } }
     }
     // Android's file providers often report .json as a generic type; the text itself is checked by the caller.
-    return { attempt { launcher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) } }
+    return { feedback.attempt { launcher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) } }
 }

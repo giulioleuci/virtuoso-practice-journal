@@ -8,12 +8,11 @@ import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.ReminderPreset
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.weekday
-import com.virtuoso.practicejournal.core.ui.now
-import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.progress.domain.streakOf
 import com.virtuoso.practicejournal.feature.reminders.domain.ALERT_AHEAD_DAYS
 import com.virtuoso.practicejournal.feature.reminders.domain.ALERT_LOOKBACK_DAYS
+import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 import com.virtuoso.practicejournal.feature.reminders.domain.planAlerts
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import java.time.Instant
@@ -21,9 +20,6 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
-
-/** A notification planned for later. The reminder has no words here: it finds them when it is shown. */
-data class Notice(val id: Int, val at: LocalDateTime, val title: String = "", val body: String = "")
 
 internal const val REMINDER = 1000
 internal const val ALERTS = 2000
