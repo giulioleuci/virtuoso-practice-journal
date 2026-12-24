@@ -50,6 +50,7 @@ import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.QuotePool
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.Subject
+import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
@@ -91,7 +92,6 @@ import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
-import com.virtuoso.practicejournal.core.ui.TaskPrefill
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.TimeField
 import com.virtuoso.practicejournal.core.ui.Txt

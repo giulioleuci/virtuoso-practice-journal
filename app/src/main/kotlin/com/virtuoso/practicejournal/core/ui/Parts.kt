@@ -68,6 +68,7 @@ import com.virtuoso.practicejournal.core.domain.Quote
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Subject
+import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.decimal
@@ -184,7 +185,6 @@ fun SubjectDot(subject: Subject?, modifier: Modifier = Modifier, size: Dp = 10.d
 fun SubjectSelect(subjects: List<Subject>, value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, none: String? = null, placeholder: String = "", enabled: Boolean = true, invalid: Boolean = false) =
     Select(value, listOfNotNull(none?.let { null to it }) + subjects.map { it.id to it.name }, onChange, label, modifier, placeholder, enabled, invalid)
 
-val WEEK = listOf(1, 2, 3, 4, 5, 6, 0)
 fun weekdayInitial(day: Int, lang: Lang): String = DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.forLanguageTag(lang.locale)).uppercase()
 /** Seven weekday initials, Monday first: the chosen days are inked, the rest faint. */
 @Composable

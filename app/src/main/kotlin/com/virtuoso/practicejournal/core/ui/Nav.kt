@@ -6,11 +6,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import kotlinx.serialization.Serializable
-
-/** What a new task starts from. `assignment`: the homework it is planned for. */
-@Serializable
-data class TaskPrefill(val subject: Int? = null, val item: Int? = null, val sections: List<Int> = emptyList(), val collection: Int? = null, val title: String? = null, val assignment: Int? = null)
 
 enum class ItemTab { overview, segments, sessions, analysis, questions }
 enum class PlanTab { tasks, series, routines, calendar }

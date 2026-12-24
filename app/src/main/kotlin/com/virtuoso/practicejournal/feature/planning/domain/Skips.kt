@@ -1,6 +1,8 @@
 package com.virtuoso.practicejournal.feature.planning.domain
 
+import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.planCovered
@@ -83,3 +85,6 @@ fun worstSkip(alerts: List<SkipAlert?>): SkipAlert? = alerts.filterNotNull().max
 
 /** 0 = no badge; 1..3 = reached that many thresholds. */
 fun skipLevel(count: Int, levels: List<Int>?) = (levels ?: DEFAULT_SKIP_LEVELS).count { count >= it }
+
+/** What the profile says of skipped tasks, else the usual. */
+fun skipDefaults(p: Profile?) = SkipChoice(p?.skipLevels ?: DEFAULT_SKIP_LEVELS, p?.skipWindow ?: DEFAULT_SKIP_WINDOW, p?.skipRunDays ?: DEFAULT_SKIP_RUN_DAYS)

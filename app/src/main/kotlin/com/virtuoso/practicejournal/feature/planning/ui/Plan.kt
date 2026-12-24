@@ -18,7 +18,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,14 +38,13 @@ import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.monthGrid
-import com.virtuoso.practicejournal.core.domain.monthStart
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.planTempoLabel
@@ -87,16 +88,13 @@ import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.WEEK
 import com.virtuoso.practicejournal.core.ui.WeekdayDots
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.attempt
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -104,60 +102,53 @@ import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.rememberPicker
-import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.core.ui.undoable
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.planning.domain.MAX_BULK_TASKS
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
 import com.virtuoso.practicejournal.feature.planning.domain.PlanStatus
 import com.virtuoso.practicejournal.feature.planning.domain.RepeatPreset
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineTemplate
-import com.virtuoso.practicejournal.feature.planning.domain.When
-import com.virtuoso.practicejournal.feature.planning.domain.bulkTasks
 import com.virtuoso.practicejournal.feature.planning.domain.days
-import com.virtuoso.practicejournal.feature.planning.domain.filterPlan
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
-import com.virtuoso.practicejournal.feature.planning.domain.presetDates
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
+import com.virtuoso.practicejournal.feature.planning.state.RoutinesModel
+import com.virtuoso.practicejournal.feature.planning.state.TaskListModel
+
+val LocalPlanning = staticCompositionLocalOf<PlanningModels> { error("No planning") }
 
 @Composable
 fun PlanScreen(first: PlanTab) = Page {
-    val nav = LocalNav.current; var tab by rememberSaveable { mutableStateOf(first) }
+    val nav = LocalNav.current; val models = LocalPlanning.current; val routines = remember { models.routines() }; var tab by rememberSaveable { mutableStateOf(first) }
     PageHeader(t("nav.plan")) {
-        if (tab == PlanTab.routines) RoutineImporter() else Btn(t("plan.fromLibrary"), look = Look.outline) { nav.go(Screen.BulkTasks()) }
+        if (tab == PlanTab.routines) RoutineImporter(routines) else Btn(t("plan.fromLibrary"), look = Look.outline) { nav.go(Screen.BulkTasks()) }
         if (tab == PlanTab.routines) Btn(t("plan.newRoutine"), Icons.Plus) { nav.go(Screen.Routine()) } else Btn(t("tasks.newTask"), Icons.Plus) { nav.go(Screen.NewTask()) }
     }
     Tabs(tab, PlanTab.entries.map { it to t("plan.tab.$it") }, { tab = it }, Modifier.label(t("nav.plan")))
-    when (tab) { PlanTab.calendar -> Calendar(); PlanTab.routines -> Routines(); else -> key(tab) { TaskList(tab == PlanTab.series) } }
+    when (tab) { PlanTab.calendar -> Calendar(); PlanTab.routines -> Routines(routines); else -> key(tab) { TaskList(tab == PlanTab.series) } }
 }
 
 @Composable
 private fun TaskList(series: Boolean) {
-    val nav = LocalNav.current; val lang = i18n.lang; val subjects = live { this.subjects.active() }
-    var upcoming by rememberSaveable { mutableStateOf(true) }; var status by rememberSaveable { mutableStateOf(PlanStatus.active) }; var subject by rememberSaveable { mutableStateOf<Int?>(null) }; var query by rememberSaveable { mutableStateOf("") }
-    var deleting by remember { mutableStateOf<Task?>(null) }
-    val tasks = live(series, upcoming) { this.tasks.plannedTasks(series, if (upcoming && !series) today() else null) }
-    val found = filterPlan(tasks, PlanFilter(series, upcoming, status, subject, query), today())
-    FilterPanel(query, { query = it }, t("tasks.searchByTitle"), listOfNotNull(
-        if (upcoming) ActiveFilter(t("plan.fromToday")) { upcoming = false } else null,
-        subject?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: "—"}") { subject = null } },
-        if (status != PlanStatus.all) ActiveFilter(t(status.words)) { status = PlanStatus.all } else null,
-    ), { query = ""; subject = null; status = PlanStatus.all; upcoming = false }, found.size) {
-        FilterSelect(t("common.subject"), subject, listOf(null to t("library.allSubjects")) + subjects.map { it.id to it.name }) { subject = it }
-        FilterSelect(t("plan.period"), upcoming, listOf(true to t("plan.fromToday"), false to t("common.all"))) { upcoming = it }
-        FilterSelect(t("plan.status"), status, PlanStatus.entries.map { it to t(it.words) }) { status = it }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPlanning.current; val view = rememberSerializable { mutableStateOf(PlanFilter(series, status = PlanStatus.active)) }
+    val model = remember { models.list(view) }; val filter = model.filter; val subjects = model.subjects; val found = model.found
+    FilterPanel(filter.query, { model.filter = filter.copy(query = it) }, t("tasks.searchByTitle"), listOfNotNull(
+        if (filter.upcomingOnly) ActiveFilter(t("plan.fromToday")) { model.filter = filter.copy(upcomingOnly = false) } else null,
+        filter.subjectId?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: "—"}") { model.filter = filter.copy(subjectId = null) } },
+        if (filter.status != PlanStatus.all) ActiveFilter(t(filter.status.words)) { model.filter = filter.copy(status = PlanStatus.all) } else null,
+    ), model::clearFilters, found.size) {
+        FilterSelect(t("common.subject"), filter.subjectId, listOf(null to t("library.allSubjects")) + subjects.map { it.id to it.name }) { model.filter = filter.copy(subjectId = it) }
+        FilterSelect(t("plan.period"), filter.upcomingOnly, listOf(true to t("plan.fromToday"), false to t("common.all"))) { model.filter = filter.copy(upcomingOnly = it) }
+        FilterSelect(t("plan.status"), filter.status, PlanStatus.entries.map { it to t(it.words) }) { model.filter = filter.copy(status = it) }
     }
     if (found.isEmpty()) return EmptyState(t("plan.noMatch"), t("plan.noMatchHint"), Icons.SearchX)
-    Paged(found, 8, upcoming, status, subject, query) { page ->
+    Paged(found, 8, filter) { page ->
         Ruled(page, Modifier.ruleTop()) { task ->
             Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -173,42 +164,34 @@ private fun TaskList(series: Boolean) {
                     }
                 }
                 IconBtn(Icons.Pencil, t("plan.editTask", "title" to task.title)) { nav.go(Screen.EditTask(task.id)) }
-                IconBtn(Icons.Trash, t("plan.deleteTask", "title" to task.title)) {
-                    // A series asks "one or all"; a studied task is only archived, and the dialog says so. Anything else goes at once, with undo.
-                    if (task.seriesRootId != null || graph.sessions.ofTask(task.id).size > 0) deleting = task
-                    else undoable(t("toast.taskDeleted"), { graph.tasks.removeTasks(listOf(task.id)) }) { graph.tasks.restore(task) }
-                }
+                IconBtn(Icons.Trash, t("plan.deleteTask", "title" to task.title)) { model.delete(task) }
             }
         }
     }
-    deleting?.let { task -> DeleteTask(task) { deleting = null } }
+    model.deleting?.let { task -> DeleteTask(task, model) { model.deleting = null } }
 }
 private val PlanStatus.words get() = when (this) { PlanStatus.all -> "common.all"; PlanStatus.active -> "plan.statusOpen"; PlanStatus.done -> "common.done" }
 fun TextStyle.struck(on: Boolean) = if (on) muted.copy(textDecoration = TextDecoration.LineThrough) else this
 
 /** Asks before deleting a task of a series, or one already studied. */
 @Composable
-fun DeleteTask(task: Task, onClose: () -> Unit) {
+private fun DeleteTask(task: Task, model: TaskListModel, onClose: () -> Unit) {
     val root = task.seriesRootId; var all by remember { mutableStateOf(false) }
     ConfirmDialog(t("dialog.deleteTask"), t(if (root != null) "tasks.partOfSeries" else "tasks.cannotBeUndone"), onClose, content = {
         if (root != null) Choices(t("tasks.partOfSeries"), all, listOf(Choice(false, t("tasks.justThisOne")), Choice(true, t("tasks.entireSeries"))), { all = it }, 2, style = T.xs.center)
-    }) { attempt {
-        val kept = if (all) graph.tasks.removeSeries(root!!).soft else graph.tasks.removeTasks(listOf(task.id)).soft
-        toast(if (all) (if (kept > 0) t("toast.seriesRemoved", "count" to kept) else t("toast.seriesDeleted")) else t(if (kept > 0) "toast.taskArchived" else "toast.taskDeleted"))
-    } }
+    }) { model.confirmDelete(task, all) }
 }
 
 /** Month grid with the chosen day's tasks listed underneath. */
 @Composable
 private fun Calendar() {
-    val nav = LocalNav.current; val lang = i18n.lang; val today = today(); val subjects = live { this.subjects.active() }.associateBy { it.id }
-    var chosen by rememberSaveable { mutableStateOf(today) }; val month = monthStart(chosen)
-    val byDay = live(month) { this.tasks.between(month, monthStart(month, 1)) }.groupBy { it.date }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPlanning.current; val today = today(); val saved = rememberSaveable { mutableStateOf(today) }; val model = remember { models.month(saved) }
+    var chosen by model::chosen; val month = model.month; val subjects = model.subjects; val byDay = model.byDay
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Heading(monthTitle(month), T.of(28, 35, Fonts.serif).semibold, Modifier.weight(1f).padding(end = 8.dp))
-        IconBtn(Icons.ChevronLeft, t("calendar.prevMonth"), look = Look.outline) { chosen = monthStart(month, -1) }
+        IconBtn(Icons.ChevronLeft, t("calendar.prevMonth"), look = Look.outline) { model.turn(-1) }
         Btn(t("common.today"), look = Look.outline, size = Size.sm) { chosen = today }
-        IconBtn(Icons.ChevronRight, t("calendar.nextMonth"), look = Look.outline) { chosen = monthStart(month, 1) }
+        IconBtn(Icons.ChevronRight, t("calendar.nextMonth"), look = Look.outline) { model.turn(1) }
     }
     val line = Modifier.border(0.5.dp, C.border)
     Cells(WEEK, 7) { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.xs.medium.muted, Modifier.fillMaxWidth().background(C.card).then(line).padding(8.dp, 6.dp), 1) }
@@ -237,12 +220,12 @@ private fun Calendar() {
 }
 
 @Composable
-private fun Routines() {
-    val nav = LocalNav.current; val context = LocalContext.current; val routines = live { this.routines.active() }; val subjects = live { this.subjects.all() }.associateBy { it.id }
+private fun Routines(model: RoutinesModel) {
+    val nav = LocalNav.current; val context = LocalContext.current; val routines = model.all; val subjects = model.subjects
     var deleting by remember { mutableStateOf<StudyRoutine?>(null) }
     if (routines.isEmpty()) return EmptyState(t("plan.noRoutines"), t("plan.noRoutinesHint"), action = t("plan.createRoutine"), onAction = { nav.go(Screen.Routine()) })
     Ruled(routines, Modifier.ruleTop()) { r ->
-        val name = r.name ?: subjects[r.subjectId]?.name ?: "—"
+        val name = model.nameOf(r)
         Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 16.dp else 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Heading(name, T.of(16, 22, Fonts.serif).medium)
@@ -250,65 +233,50 @@ private fun Routines() {
                     SubjectDot(subjects[r.subjectId]); Txt("${r.groups.size} ${t("studyRoutine.groupsLabel", "count" to r.groups.size)}", T.xs.num.muted); WeekdayDots(r.matrix.days)
                 }
             }
-            IconBtn(Icons.RefreshCw, "${t("studyRoutine.regenerate")}: $name", look = Look.outline) { if (attempt { graph.routines.regenerate(r.id, today()) }) toast(t("toast.routineRegenerated")) }
+            IconBtn(Icons.RefreshCw, "${t("studyRoutine.regenerate")}: $name", look = Look.outline) { model.regenerate(r.id) }
             IconBtn(Icons.Pencil, "${t("common.edit")} $name") { nav.go(Screen.Routine(r.id)) }
             MenuButton(t("routine.more", "name" to name)) { close ->
-                MenuItem(t("routine.export")) { close(); attempt { val (file, text) = graph.sharing.exportRoutine(r.id); context.share(file, text) } }
+                MenuItem(t("routine.export")) { close(); model.export(r.id, context::share) }
                 MenuItem(t("common.delete"), danger = true) { close(); deleting = r }
             }
         }
     }
-    deleting?.let { r -> ConfirmDialog(t("dialog.deleteRoutine"), t("dialog.deleteRoutineDesc"), { deleting = null }) { attempt { graph.routines.removeRoutine(r.id); toast(t("toast.routineDeleted")) } } }
+    deleting?.let { r -> ConfirmDialog(t("dialog.deleteRoutine"), t("dialog.deleteRoutineDesc"), { deleting = null }) { model.remove(r.id) } }
 }
 /** Brings in a routine from a file or a template, asking for the subject when there are several. */
 @Composable
-private fun RoutineImporter() {
-    val nav = LocalNav.current; val subjects = live { this.subjects.active() }; var waiting by remember { mutableStateOf<RoutineFile?>(null) }
-    val run = { file: RoutineFile, subject: Int -> attempt { graph.sharing.importRoutine(file, subject, today()).let { done -> toast(t("routine.imported", "created" to done.created, "skipped" to done.skipped)); nav.go(Screen.Routine(done.routineId)) } } }
-    val start: (RoutineFile) -> Unit = { file -> if (subjects.isEmpty()) toast(t("errors.pickSubject")) else if (subjects.size == 1) run(file, subjects[0].id) else waiting = file }
+private fun RoutineImporter(model: RoutinesModel) {
+    val nav = LocalNav.current; val open = { id: Int? -> if (id != null) nav.go(Screen.Routine(id)) }; val start = { file: RoutineFile -> open(model.import(file)) }
     val pick = rememberPicker(t("routine.importInvalid")) { start(parseRoutineFile(it)) }
-    var open by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     Box {
-        Btn(t("routine.import"), modifier = Modifier.expandable(open) { open = !open }, look = Look.outline) { open = true }
-        if (open) Popover({ open = false }, Align.end, pad = 4.dp) {
-            MenuItem(t("routine.fromFile")) { open = false; pick() }; MenuRule()
-            RoutineTemplate.entries.forEach { MenuItem(t("template.$it")) { open = false; start(it.file(i18n)) } }
+        Btn(t("routine.import"), modifier = Modifier.expandable(menu) { menu = !menu }, look = Look.outline) { menu = true }
+        if (menu) Popover({ menu = false }, Align.end, pad = 4.dp) {
+            MenuItem(t("routine.fromFile")) { menu = false; pick() }; MenuRule()
+            RoutineTemplate.entries.forEach { MenuItem(t("template.$it")) { menu = false; start(it.file(i18n)) } }
         }
     }
-    waiting?.let { file ->
-        var subject by remember(file) { mutableIntStateOf((subjects.find { it.name.trim().equals(file.routine.subjectName.trim(), ignoreCase = true) } ?: subjects[0]).id) }
-        Sheet(t("routine.importSubject"), { waiting = null }, footer = { Btn(t("routine.import"), null, Modifier.fillMaxWidth()) { waiting = null; run(file, subject) } }) { SubjectSelect(subjects, subject, { subject = it!! }, t("common.subject")) }
+    if (model.importing != null) Sheet(t("routine.importSubject"), model::cancelImport, footer = { Btn(t("routine.import"), null, Modifier.fillMaxWidth()) { open(model.confirmImport()) } }) {
+        SubjectSelect(model.choices, model.importSubject, { model.importSubject = it!! }, t("common.subject"))
     }
 }
 
 /** Many library materials put on the plan at once: whole kinds, whole collections or single sections. */
 @Composable
 fun BulkScreen(first: Int?) {
-    val nav = LocalNav.current; val subjects = live { this.subjects.active() }; var picked by remember { mutableStateOf(first) }; val subject = picked ?: subjects.firstOrNull()?.id
-    var repertoire by remember { mutableStateOf(false) }; var query by remember { mutableStateOf("") }
-    /** In picking order: a custom series studies its sections that way. */
-    var chosen by remember { mutableStateOf(emptyList<Int>()) }; var parts by remember { mutableStateOf(emptyList<Int>()) }
-    var at by remember { mutableStateOf(When.today) }; var custom by remember { mutableStateOf(today()) }; var repeat by remember { mutableStateOf(RepeatPreset.none) }; var order by remember { mutableStateOf(SubtaskOrder.library) }
-    val items = live(subject) { this.library.ofSubject(subject) }.filter { (!repertoire || it.inRepertoire == true) && matchesSearch(query, it.title, it.composer) }
-    val sections = live { this.library.sections() }.groupBy { it.itemId }; val links = live { this.library.links() }.groupBy({ it.collectionId }, { it.itemId }); val collections = live { this.library.collections() }
-    val selected = items.filter { it.id in chosen }; val date = at.day(custom, today()); val dates = presetDates(date, repeat); val save = rememberSave()
-    val set = { ids: List<Int>, on: Boolean -> chosen = if (on) (chosen + ids).distinct() else chosen - ids.toSet() }
+    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.bulk(first) }; val items = form.items
     Page(bar = {
         Btn(t("common.cancel"), look = Look.ghost) { nav.back() }
-        // The count is tasks, not materials: every material lands on every chosen day.
-        Btn(t("bulk.addN", "count" to selected.size * dates.size), Icons.Check, enabled = selected.isNotEmpty()) {
-            if (dates.isEmpty()) toast(t("bulk.noDates")) else if (dates.size * selected.size > MAX_BULK_TASKS) toast(t("bulk.tooMany"))
-            else if (save { graph.tasks.createTasks(bulkTasks(selected, sections.values.flatten(), parts, date, repeat.from(date), order)) }) { toast(t("bulk.done", "count" to dates.size * selected.size)); nav.go(Screen.Today(dates[0])) }
-        }
+        Btn(t("bulk.addN", "count" to form.count), Icons.Check, enabled = form.hasSelection) { form.save()?.let { nav.go(Screen.Today(it)) } }
     }) {
         PageHeader(t("bulk.title")) { Btn(t("bulk.back"), Icons.ChevronLeft, look = Look.outline) { nav.up(Screen.NewTask()) } }
         FormCard(1200.dp) {
-            Labeled(t("common.subject"), Modifier.fillMaxWidth(if (wide) 0.5f else 1f), T.xs.medium) { SubjectSelect(subjects, subject, { picked = it; chosen = emptyList(); parts = emptyList() }, t("common.subject")) }
+            Labeled(t("common.subject"), Modifier.fillMaxWidth(if (wide) 0.5f else 1f), T.xs.medium) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject")) }
             Box(Modifier.height(16.dp))
-            FilterPanel(query, { query = it }, t("bulk.searchPlaceholder"), if (repertoire) listOf(ActiveFilter(t("repertoire.title")) { repertoire = false }) else emptyList(), { query = ""; repertoire = false }, items.size) { CheckBox(repertoire, { repertoire = it }, text = t("repertoire.title")) }
+            FilterPanel(form.search, { form.search = it }, t("bulk.searchPlaceholder"), if (form.repertoireOnly) listOf(ActiveFilter(t("repertoire.title")) { form.repertoireOnly = false }) else emptyList(), form::clearFilters, items.size) { CheckBox(form.repertoireOnly, { form.repertoireOnly = it }, text = t("repertoire.title")) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn(t("bulk.selectAll"), Icons.Check, look = Look.outline, size = Size.sm) { set(items.map { it.id }, true) }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { set(items.map { it.id }, false) }
-                collections.forEach { c -> val within = links[c.id].orEmpty().toSet().let { ids -> items.map { it.id }.filter { it in ids } }; if (within.isNotEmpty()) Btn("+ ${c.name}", Icons.FolderOpen, look = Look.outline, size = Size.sm) { set(within, true) } }
+                Btn(t("bulk.selectAll"), Icons.Check, look = Look.outline, size = Size.sm) { form.pickAll(true) }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { form.pickAll(false) }
+                form.collections.forEach { (c, within) -> Btn("+ ${c.name}", Icons.FolderOpen, look = Look.outline, size = Size.sm) { form.pick(within, true) } }
             }
             if (items.isEmpty()) Box(Modifier.padding(top = 24.dp)) { EmptyState(t("bulk.emptyTitle"), t("bulk.emptyHint")) }
             LibraryKind.entries.forEach { kind ->
@@ -316,15 +284,15 @@ fun BulkScreen(first: Int?) {
                 Column(Modifier.part()) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                         Heading(t("library.kind.$kind"), T.xl2.serif.semibold, Modifier.weight(1f))
-                        Btn(t("common.all"), look = Look.ghost, size = Size.sm) { set(ofKind.map { it.id }, true) }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { set(ofKind.map { it.id }, false) }
+                        Btn(t("common.all"), look = Look.ghost, size = Size.sm) { form.pick(ofKind.map { it.id }, true) }; Btn(t("common.none"), look = Look.ghost, size = Size.sm) { form.pick(ofKind.map { it.id }, false) }
                     }
                     Ruled(ofKind) { item -> key(item.id) {
-                        val own = sections[item.id].orEmpty()
+                        val own = form.sections[item.id].orEmpty()
                         Column(Modifier.padding(vertical = 12.dp)) {
-                            CheckBox(item.id in chosen, { set(listOf(item.id), it) }, Modifier.fillMaxWidth(), label = item.title) { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) { Txt(item.title, T.base.medium); item.composer?.let { Txt(it, T.xs.muted) } } }
+                            CheckBox(item.id in form.chosen, { form.pick(listOf(item.id), it) }, Modifier.fillMaxWidth(), label = item.title) { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) { Txt(item.title, T.base.medium); item.composer?.let { Txt(it, T.xs.muted) } } }
                             if (own.isNotEmpty()) Details(t("bulk.sections", "count" to own.size), Modifier.padding(start = 32.dp), style = T.xs.muted) {
                                 FlowRow(Modifier.label(t("bulk.sectionsOf", "title" to item.title)), Arrangement.spacedBy(16.dp), Arrangement.spacedBy(4.dp)) {
-                                    own.forEach { s -> CheckBox(s.id in parts, { on -> parts = if (on) parts + s.id else parts - s.id; if (on) set(listOf(item.id), true) }, text = s.label, style = T.of(13, 19.5)) }
+                                    own.forEach { s -> CheckBox(s.id in form.parts, { form.pickSection(s, it) }, text = s.label, style = T.of(13, 19.5)) }
                                 }
                             }
                         }
@@ -332,8 +300,8 @@ fun BulkScreen(first: Int?) {
                 }
             }
             FlowRow(Modifier.part().fillMaxWidth(), Arrangement.spacedBy(28.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
-                WhenFields(at, custom, repeat, { at = it }, { custom = it }, { repeat = it })
-                if (repeat != RepeatPreset.none) { OrderSelect(order) { order = it }; Txt(t("quick.repeatHelp") + if (order == SubtaskOrder.custom) " ${t("bulk.customSubtaskOrderHint")}" else "", T.xs.muted) }
+                WhenFields(form.at, form.customDay, form.repeat, { form.at = it }, { form.customDay = it }, { form.repeat = it })
+                if (form.repeat != RepeatPreset.none) { OrderSelect(form.order) { form.order = it }; Txt(t("quick.repeatHelp") + if (form.order == SubtaskOrder.custom) " ${t("bulk.customSubtaskOrderHint")}" else "", T.xs.muted) }
             }
         }
     }

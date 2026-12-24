@@ -2,11 +2,11 @@ package com.virtuoso.practicejournal.ui
 
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
-import com.virtuoso.practicejournal.core.ui.TaskPrefill
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.graph
 import kotlin.test.assertEquals

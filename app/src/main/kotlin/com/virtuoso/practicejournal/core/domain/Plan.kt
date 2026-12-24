@@ -2,6 +2,7 @@ package com.virtuoso.practicejournal.core.domain
 
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 /** Every section a subtask covers: its own and the ones studied together with it. */
 val EntryRef.members: List<Int> get() = segmentId?.let { listOf(it) + with.orEmpty() }.orEmpty()
@@ -262,3 +263,16 @@ fun loggedSections(session: Session, label: (SnapshotSegment) -> String): List<P
 
 /** Planned sections `marks` leave out; null when none, or when nothing was planned (a free session). */
 fun notStudiedIds(planned: List<Int>, marks: List<SegmentMark>): List<Int>? = planned.filter { id -> marks.none { it.segmentId == id } }.ifEmpty { null }
+
+// ---------- Editing a plan ----------
+
+/** The tempo, aspects, techniques and methods of `from` on every section; each keeps its own repetitions. */
+fun List<SegmentEntry>.allLike(from: SegmentEntry) = map { from.copy(segmentId = it.segmentId, with = it.with, repetitions = it.repetitions) }
+fun List<SegmentEntry>.replacing(e: SegmentEntry) = map { if (it.key == e.key) e else it }
+/** `b` studied together with `a`, in the place of `a`. */
+fun List<SegmentEntry>.joining(a: SegmentEntry, b: SegmentEntry) = mapNotNull { if (it.key == a.key) mergeEntries(a, b) else if (it.key == b.key) null else it }
+fun List<SegmentEntry>.splitting(e: SegmentEntry) = flatMap { if (it.key == e.key) splitEntry(e) else listOf(it) }
+
+/** What a new task starts from. `assignment`: the homework it is planned for. */
+@Serializable
+data class TaskPrefill(val subject: Int? = null, val item: Int? = null, val sections: List<Int> = emptyList(), val collection: Int? = null, val title: String? = null, val assignment: Int? = null)

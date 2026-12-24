@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.NoteVal
-import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.SkipSettings
@@ -47,6 +46,8 @@ import com.virtuoso.practicejournal.core.domain.TempoDecrease
 import com.virtuoso.practicejournal.core.domain.TempoIncreaseBase
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.TempoStep
+import com.virtuoso.practicejournal.core.domain.WEEK
+import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.formatDate
@@ -82,14 +83,12 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Typing
-import com.virtuoso.practicejournal.core.ui.WEEK
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
@@ -104,9 +103,6 @@ import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
-import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
-import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_RUN_DAYS
-import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_WINDOW
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.RepeatPreset
@@ -192,7 +188,6 @@ fun recurrenceSummary(rec: TaskRecurrence): String = listOfNotNull(
 ).joinToString(" · ")
 
 private enum class Pattern(val key: String) { none("recurrence.none"), daily("quick.repeat.daily"), weekdays("quick.repeat.weekdays"), days("recurrence.specificDays"), interval("recurrence.interval") }
-val WORKDAYS = listOf(1, 2, 3, 4, 5)
 private val RecurrenceState.pattern get() = when {
     !enabled -> Pattern.none
     kind == RecurrenceKind.interval -> if (everyX == 1) Pattern.daily else Pattern.interval
@@ -267,13 +262,12 @@ fun WhenFields(at: When, custom: String, repeat: RepeatPreset, onWhen: (When) ->
 // ---------- Rules of a series or a routine ----------
 
 /** What the settings say about skipped tasks, defaults included. */
-fun skipDefaults(p: Profile?) = SkipChoice(p?.skipLevels ?: DEFAULT_SKIP_LEVELS, p?.skipWindow ?: DEFAULT_SKIP_WINDOW, p?.skipRunDays ?: DEFAULT_SKIP_RUN_DAYS)
 val SkipSettings.isSet get() = skipLevels != null || skipWindow != null || skipRunDays != null
 
 /** The skipped-task notice: three thresholds in a row, and the look-back of the soft "sometimes skipped" one. `inherit`: nothing set means "as in the settings". */
 @Composable
 fun SkipFields(value: SkipSettings, inherit: Boolean = true, onChange: (SkipChoice) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-    val base = live { skipDefaults(profiles.profile) }
+    val base = LocalPlanning.current.skipDefaults
     val shown = SkipChoice(value.skipLevels ?: base.skipLevels, value.skipWindow ?: base.skipWindow, value.skipRunDays ?: base.skipRunDays)
     val on = !inherit || value.isSet
     if (inherit) ToggleRow(on, { onChange(if (it) base else SkipChoice()) }) { Txt(t("skip.title"), T.sm.medium); Txt(t("skip.hintSeries"), T.xs.muted) }

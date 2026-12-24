@@ -39,34 +39,30 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.Page
-import com.virtuoso.practicejournal.core.domain.Collection
-import com.virtuoso.practicejournal.core.domain.LibraryItem
-import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.SectionRepetitions
-import com.virtuoso.practicejournal.core.domain.Segment
-import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
-import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
-import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.WEEK
+import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collection as valid
 import com.virtuoso.practicejournal.core.domain.day
+import com.virtuoso.practicejournal.core.domain.group
+import com.virtuoso.practicejournal.core.domain.joining
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.matchesSearch
-import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.replacing
 import com.virtuoso.practicejournal.core.domain.segment
-import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.splitting
 import com.virtuoso.practicejournal.core.domain.tempo
-import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.domain.weekdayName
 import com.virtuoso.practicejournal.core.ui.ActiveFilter
@@ -106,7 +102,6 @@ import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.WEEK
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.ask
 import com.virtuoso.practicejournal.core.ui.center
@@ -114,117 +109,48 @@ import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.size
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
-import com.virtuoso.practicejournal.feature.planning.domain.collectRoutineWarnings
+import com.virtuoso.practicejournal.feature.planning.domain.contains
 import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.planning.domain.joining
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
-import com.virtuoso.practicejournal.feature.planning.domain.ref
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.planning.domain.replacing
+import com.virtuoso.practicejournal.feature.planning.domain.splitting
+import com.virtuoso.practicejournal.feature.planning.domain.with
+import com.virtuoso.practicejournal.feature.planning.state.PoolPicker
+import com.virtuoso.practicejournal.feature.planning.state.RoutineForm
 import java.util.UUID
 
 private const val MAX_PER_DAY = 10
 
-/** A routine as its editor holds it: the draft, what it implies and the ways to change it. */
-@Stable
-private class RoutineDraft(val initial: StudyRoutine?) {
-    var name by mutableStateOf(initial?.name.orEmpty())
-    var subjectId by mutableStateOf(initial?.subjectId ?: graph.subjects.active().firstOrNull()?.id); private set
-    var groups by mutableStateOf(initial?.groups ?: listOf(newGroup(t("routine.groupDaily"))))
-    var matrix by mutableStateOf(initial?.matrix.orEmpty())
-    var weeks by mutableIntStateOf(initial?.weeksAhead ?: 4)
-    private var ownCap by mutableStateOf(initial?.repetitionCap)
-    var order by mutableStateOf(initial?.subtaskOrder ?: SubtaskOrder.library)
-    var adaptivity by mutableStateOf(initial?.draws ?: StudyAdaptivity.uniform)
-    var apart by mutableStateOf(initial?.avoidBackToBack ?: true)
-    var start by mutableStateOf(initial?.startDate ?: today())
-    var tempo by mutableStateOf(initial?.tempoRule); var tempoValid by mutableStateOf(true)
-    var skip by mutableStateOf(SkipChoice(initial?.skipLevels, initial?.skipWindow, initial?.skipRunDays))
-    /** From when the edit redraws the days already generated; a new routine has none. */
-    var scope by mutableStateOf(ApplyScope())
-    private var fillingId by mutableStateOf<String?>(null)
-    /** The group that gets the materials picked. */
-    val filling get() = groups.find { it.id == fillingId } ?: groups.firstOrNull()
-
-    fun newGroup(name: String) = StudyGroup(UUID.randomUUID().toString(), name)
-    fun fill(id: String?) { fillingId = id }
-    fun patch(group: StudyGroup) { groups = groups.map { if (it.id == group.id) group else it } }
-    fun move(from: Int, to: Int) { fillingId = filling?.id; groups = groups.moved(from, to) }
-    fun remove(id: String) { groups = groups.filter { it.id != id }; matrix = matrix.mapValues { it.value - id } }
-    fun changeSubject(id: Int) { subjectId = id; groups = groups.map { it.copy(pool = emptyList()) } }
-    /** Picks or drops entries of the group being filled. A section dropped from a joined entry splits it and keeps its other sections. */
-    fun pick(entries: List<StudyPoolEntry>, on: Boolean) = filling?.let { g ->
-        patch(g.copy(pool = if (on) g.pool + entries.filter { !g.has(it) } else g.pool.flatMap { x ->
-            if (entries.none { x.holds(it) }) listOf(x) else if (x.with == null) emptyList() else (x.ref.members - entries.filter { it.type == PoolType.segment }.map { it.id }.toSet()).map { StudyPoolEntry(PoolType.segment, it) }
-        }))
-    }
-
-    // Amounts per day.
-    fun count(day: Int, group: String) = matrix["$day"]?.get(group) ?: 0
-    fun total(day: Int) = groups.sumOf { count(day, it.id) }
-    fun set(day: Int, group: String, n: Int) { matrix = matrix + ("$day" to matrix["$day"].orEmpty() + (group to n)) }
-    private fun row(day: Int) = groups.associate { it.id to count(day, it.id) }
-    fun copyDay(from: Int, to: List<Int>) { val row = row(from); matrix = matrix + to.map { "$it" to row } }
-    val days get() = WEEK.filter { total(it) > 0 }
-    val uneven get() = days.filter { row(it) != row(days[0]) }
-    /** The one amount of a routine with a single group and equal days. */
-    val perDay get() = groups.singleOrNull()?.takeIf { days.isNotEmpty() && uneven.isEmpty() }?.let { count(days[0], it.id) }
-    fun toggle(day: Int, on: Boolean) { val n = if (on) perDay ?: 1 else 0; matrix = matrix + ("$day" to groups.associate { it.id to n }) }
-    fun setPerDay(n: Int) { val id = groups.single().id; matrix = matrix + days.map { "$it" to mapOf(id to n) } }
-    var cap: Int get() = ownCap ?: days.size.coerceIn(1, 20); set(n) { ownCap = n }
-    val warnings get() = collectRoutineWarnings(groups, matrix, cap).distinctBy { it.groupName }
-
-    fun nameOf(g: StudyGroup) = g.name.ifBlank { t("routine.groupFallback") }
-    // What is missing, by row.
-    val noGroups get() = listOfNotNull(t("studyRoutine.errorNoGroups").takeIf { groups.isEmpty() }, t("routine.errorGroupName").takeIf { groups.any { it.name.isBlank() } })
-    val noMaterials get() = groups.withIndex().filter { it.value.pool.isEmpty() }.map { (i, g) -> t("routine.errorGroupEmpty", "group" to g.name.ifBlank { t("routine.groupName", "n" to i + 1) }) }
-    val noDays get() = listOfNotNull(t("studyRoutine.errorNoDays").takeIf { days.isEmpty() })
-    val valid get() = subjectId != null && noGroups.isEmpty() && noMaterials.isEmpty() && noDays.isEmpty() && (initial == null || scope.problem == null) && tempoValid
-
-    fun save(fallback: String) {
-        val change = { r: StudyRoutine -> r.copy(
-            name = name.trim().ifEmpty { fallback }, subjectId = subjectId!!, groups = groups, matrix = days.associate { "$it" to row(it) }, weeksAhead = weeks, repetitionCap = cap, subtaskOrder = order, adaptivity = adaptivity, avoidBackToBack = apart,
-            startDate = start, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays,
-        ) }
-        if (initial != null) graph.routines.updateRoutine(initial.id, scope.range(today()), change) else graph.routines.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))
-    }
-}
-/** A section drawn within a joined entry counts as held. */
-private fun StudyPoolEntry.holds(e: StudyPoolEntry) = poolKey == e.poolKey || type == PoolType.segment && e.type == PoolType.segment && e.with == null && e.id in ref.members
-private fun StudyGroup.has(e: StudyPoolEntry) = pool.any { it.holds(e) }
-
 @Composable
 fun RoutineScreen(id: Int) {
-    val nav = LocalNav.current; val initial = remember { graph.routines.active(id) }; val back = { nav.up(Screen.Plan(PlanTab.routines)) }
-    if (id != 0 && initial == null) return Page { PageHeader(t("routine.editTitle")); EmptyState(t("tasks.noTasks"), action = t("nav.plan"), actionIcon = Icons.ChevronLeft, onAction = back) }
-    val d = remember { RoutineDraft(initial) }; val save = rememberSave(); val context = LocalContext.current; val subjects = live { this.subjects.active() }; val lang = i18n.lang
+    val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id) }; val back = { nav.up(Screen.Plan(PlanTab.routines)) }
+    if (d.missing) return Page { PageHeader(t("routine.editTitle")); EmptyState(t("tasks.noTasks"), action = t("nav.plan"), actionIcon = Icons.ChevronLeft, onAction = back) }
+    val context = LocalContext.current; val lang = i18n.lang
     var tried by remember { mutableIntStateOf(0) }; val rows = remember { List(4) { FocusRequester() } }; var evening by remember { mutableStateOf(false) }
-    val suggested = t("routine.suggestedName", "subject" to subjects.find { it.id == d.subjectId }?.name.orEmpty())
     val submit: () -> Unit = {
-        if (!d.valid) tried += 1 else if (save { d.save(suggested) }) { toast(t(if (initial != null) "toast.routineUpdated" else "toast.routineCreated")); back() }
+        if (!d.valid) tried += 1 else if (d.save()) back()
     }
-    LaunchedEffect(tried) { if (tried > 0) rows[if (d.noGroups.isNotEmpty()) 0 else if (d.noMaterials.isNotEmpty()) 1 else if (d.noDays.isNotEmpty() || initial == null) 2 else 3].requestFocus() }
-    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { back() }; Btn(t(if (initial != null) "routine.save" else "routine.create"), Icons.Check, onClick = submit) }) {
-        PageHeader(t(if (initial != null) "routine.editTitle" else "routine.newTitle"))
+    LaunchedEffect(tried) { if (tried > 0) rows[if (d.noGroups.isNotEmpty()) 0 else if (d.noMaterials.isNotEmpty()) 1 else if (d.noDays.isNotEmpty() || d.isNew) 2 else 3].requestFocus() }
+    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { back() }; Btn(t(if (d.isNew) "routine.create" else "routine.save"), Icons.Check, onClick = submit) }) {
+        PageHeader(t(if (d.isNew) "routine.newTitle" else "routine.editTitle"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
-                if (it == 0) Labeled(t("studyRoutine.name"), Modifier.fillMaxWidth(), T.xs.medium) { Input(d.name, { d.name = it }, t("studyRoutine.name"), placeholder = suggested, max = 80, onSubmit = submit) }
+                if (it == 0) Labeled(t("studyRoutine.name"), Modifier.fillMaxWidth(), T.xs.medium) { Input(d.name, { d.name = it }, t("studyRoutine.name"), placeholder = d.suggestedName, max = 80, onSubmit = submit) }
                 else Labeled(t("common.subject"), Modifier.fillMaxWidth(), T.xs.medium) {
-                    SubjectSelect(subjects, d.subjectId, { picked -> if (d.groups.any { it.pool.isNotEmpty() }) context.ask(t("routine.subjectChangeWarning")) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
+                    SubjectSelect(d.subjects, d.subjectId, { picked -> if (d.groups.any { it.pool.isNotEmpty() }) context.ask(t("routine.subjectChangeWarning")) { d.changeSubject(picked!!) } else d.changeSubject(picked!!) }, t("common.subject"))
                 }
             }
             fun List<String>.hint() = joinToString(" · ").orNull()
@@ -234,21 +160,21 @@ fun RoutineScreen(id: Int) {
                 val amounts = if (d.days.isEmpty()) "—" else "${d.days.joinToString { weekdayName(it, lang) }} · ${if (d.uneven.isEmpty()) t("routine.perDayFixed", "n" to d.total(d.days[0])) else t("routine.irregularWeek")}"
                 EditSection(t("routine.when"), amounts, d.noDays.hint() ?: t("routine.warningsTitle").takeIf { d.warnings.isNotEmpty() }, Modifier.focusRequester(rows[2])) { WhenEditor(d) { evening = true } }
                 EditSection(t("schedule.advanced"), listOfNotNull(t("routine.optionsSummary", "weeks" to d.weeks, "cap" to d.cap), t(d.adaptivity.words), t("tempo.title").takeIf { d.tempo?.enabled == true }).joinToString(" · "), title = t("routine.options")) { OptionsEditor(d) }
-                if (initial != null) ScopeSection(d.scope, today(), Modifier.focusRequester(rows[3])) { d.scope = it }
+                if (!d.isNew) ScopeSection(d.scope, today(), Modifier.focusRequester(rows[3])) { d.scope = it }
             }
-            Txt(t("routine.previewMax", "n" to d.days.sumOf(d::total) * d.weeks, "weeks" to d.weeks), T.sm.num, Modifier.padding(top = 16.dp)); Txt(t("routine.previewNote"), T.xs.muted, Modifier.padding(top = 4.dp))
+            Txt(t("routine.previewMax", "n" to d.most, "weeks" to d.weeks), T.sm.num, Modifier.padding(top = 16.dp)); Txt(t("routine.previewNote"), T.xs.muted, Modifier.padding(top = 4.dp))
             if (tried > 0 && !d.valid) Txt(t("routine.errorsTitle"), T.sm.warning, Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
     if (evening) ConfirmDialog(t("routine.uniformize"), t("routine.uniformizeDesc", "day" to t("weekday.${d.days[0]}")), { evening = false }, t("common.confirm"), false, {
         d.uneven.forEach { Txt("${t("weekday.$it")}: ${d.total(it)} → ${d.total(d.days[0])}", T.sm.num) }
-    }) { d.copyDay(d.days[0], d.days); true }
+    }) { d.even(); true }
 }
 private val StudyAdaptivity.words get() = "studyRoutine.adaptivity${name.replaceFirstChar(Char::uppercase)}"
 
 /** The groups, in the order "today" presents them. */
 @Composable
-private fun GroupsEditor(d: RoutineDraft) {
+private fun GroupsEditor(d: RoutineForm) {
     Txt(t("routine.orderHint"), T.xs.muted)
     if (d.groups.isEmpty()) Txt(t("routine.groupsHint"), T.xs.muted)
     Ruled(d.groups.withIndex().toList(), Modifier.ruleTop().ruleBottom()) { (i, g) -> key(g.id) {
@@ -264,12 +190,12 @@ private fun GroupsEditor(d: RoutineDraft) {
             }
         }
     } }
-    Btn(t("routine.addGroup"), Icons.Plus, look = Look.outline) { d.groups += d.newGroup("") }
+    Btn(t("routine.addGroup"), Icons.Plus, look = Look.outline) { d.addGroup() }
 }
 
 /** The study days, how many of each group per day, and the days that result. */
 @Composable
-private fun WhenEditor(d: RoutineDraft, onEven: () -> Unit) {
+private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
     val lang = i18n.lang; var at by rememberSaveable { mutableIntStateOf(1) }; val only = d.groups.singleOrNull()
     @Composable fun stepper(g: StudyGroup, label: String, value: Int, least: Int, set: (Int) -> Unit) = Stepper(value, least..MAX_PER_DAY, label, t("routine.lessOne", "group" to g.name), t("routine.moreOne", "group" to g.name), set)
     WeekdayPicker(d.days, t("routine.studyDays"), d::toggle)
@@ -303,12 +229,12 @@ private fun WhenEditor(d: RoutineDraft, onEven: () -> Unit) {
     if (d.warnings.isNotEmpty()) Column(Modifier.label(t("routine.warningsTitle")), Arrangement.spacedBy(4.dp)) {
         d.warnings.forEach { w -> Txt(w.day?.let { t("routine.warnDayExceedsPool", "day" to t("weekday.$it"), "group" to w.groupName) } ?: t("routine.warnCapTooLow", "group" to w.groupName), T.xs.warning) }
     }
-    if (d.days.isNotEmpty() && d.start.isNotEmpty()) MonthPreview((0 until d.weeks * 7).map { shiftDay(d.start, it) }.filter { weekday(it) in d.days }.toSet(), d.start)
+    if (d.days.isNotEmpty() && d.start.isNotEmpty()) MonthPreview(d.studyDays, d.start)
 }
 
 /** When and how long the routine generates, how it picks, the tempo rule and the skipped-task notice. */
 @Composable
-private fun OptionsEditor(d: RoutineDraft) {
+private fun OptionsEditor(d: RoutineForm) {
     @Composable fun number(label: String, value: Int, range: IntRange, set: (Int) -> Unit) = SettingRow(label) { NumberInput(value, { it?.let { n -> set(n.coerceIn(range)) } }, label, Modifier.width(160.dp), max = 2, style = T.control.num) }
     Column(Modifier.ruleBottom()) {
         SettingRow(t("studyRoutine.startDate")) { DateField(d.start, { if (it.isNotEmpty()) d.start = it }, t("studyRoutine.startDate"), Modifier.width(160.dp)) }
@@ -327,57 +253,46 @@ private enum class PoolTab(val key: String) { pick("routine.tabPick"), order("ro
 
 /** Which materials feed each group, in what order, and how often each is repeated. */
 @Composable
-private fun MaterialsEditor(d: RoutineDraft) {
+private fun MaterialsEditor(d: RoutineForm) {
     val group = d.filling ?: return Txt(t("routine.groupsHint"), T.xs.muted)
-    val library = live(d.subjectId) { this.library.ofSubject(d.subjectId) }; val sections = live { this.library.sections() }; val collections = live { this.library.collections() }
     var tab by rememberSaveable { mutableStateOf(PoolTab.pick) }
     if (d.groups.size > 1) Choices(t("routine.assignTo"), group.id, d.groups.map { Choice(it.id, "${d.nameOf(it)}  ${it.pool.size}") }, { d.fill(it) }, 2)
     Tabs(tab, PoolTab.entries.map { it to t(it.key) }, { tab = it }, boxed = true)
     key(group.id) {
-        when (tab) { PoolTab.pick -> PoolPicker(d, group, library, sections.groupBy { it.itemId }, collections); PoolTab.order -> PoolOrder(d, group, library, sections, collections); PoolTab.reps -> PoolRepetitions(d, group, library, sections, collections) }
+        when (tab) { PoolTab.pick -> Pool(d, remember { d.picker(group.id) }); PoolTab.order -> PoolOrder(d, group); PoolTab.reps -> PoolRepetitions(d, group) }
     }
 }
 
-private class PoolRow(val entry: StudyPoolEntry, val title: String, val composer: String?, val kind: String, val item: Int?)
 @Composable
-private fun PoolPicker(d: RoutineDraft, group: StudyGroup, library: List<LibraryItem>, sections: Map<Int, List<Segment>>, collections: List<Collection>) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    var search by remember { mutableStateOf("") }; var kind by remember { mutableStateOf("all") }; var within by remember { mutableStateOf<Int?>(null) }; var open by remember { mutableStateOf<Int?>(null) }
-    /** The rows picked when "selected only" was switched on, so that unticking one does not make it vanish under the finger. */
-    var pinned by remember { mutableStateOf<Set<String>?>(null) }; var chosenSections by remember { mutableStateOf(false) }
-    val links = live { this.library.links() }.groupBy({ it.collectionId }, { it.itemId }); val byId = library.associateBy { it.id }
-    val source = if (within == null) library else links[within].orEmpty().mapNotNull { byId[it] }
-    fun matches(i: LibraryItem) = matchesSearch(search, i.title, i.composer, i.catalog, *sections[i.id].orEmpty().map { it.label }.toTypedArray())
-    val rows = source.filter { matches(it) && (kind == "all" || if (kind == "repertoire") it.inRepertoire == true else it.kind.name == kind) }.map { PoolRow(StudyPoolEntry(PoolType.item, it.id), it.title, it.composer, t("library.kind.${it.kind}"), it.id) } +
-        collections.filter { c -> within == null && (kind == "all" || kind == "collection") && (matchesSearch(search, c.name, c.composer) || links[c.id].orEmpty().any { id -> byId[id]?.let(::matches) == true }) }.map { PoolRow(StudyPoolEntry(PoolType.collection, it.id), it.name, it.composer, t("studyRoutine.collections"), null) }
-    val shown = pinned?.let { kept -> rows.filter { it.entry.poolKey in kept } } ?: rows
-    collections.find { it.id == within }?.let { c ->
+private fun Pool(d: RoutineForm, picker: PoolPicker) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val group = picker.group; val kind = picker.kind; val shown = picker.shown; var open by remember { mutableStateOf<Int?>(null) }; var chosenSections by remember { mutableStateOf(false) }
+    picker.collection?.let { c ->
         Column(Modifier.ruleBottom().padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
-            Btn(t("filters.backToCollections"), look = Look.ghost) { within = null; kind = "collection"; open = null }
-            val entry = StudyPoolEntry(PoolType.collection, c.id); CheckBox(group.has(entry), { d.pick(listOf(entry), it) }, text = c.name, style = T.sm.medium); Txt(t("filters.collectionSelectionHint"), T.xs.muted)
+            Btn(t("filters.backToCollections"), look = Look.ghost) { picker.leave(); open = null }
+            val entry = StudyPoolEntry(PoolType.collection, c.id); CheckBox(entry in group, { d.pick(listOf(entry), it) }, text = c.name, style = T.sm.medium); Txt(t("filters.collectionSelectionHint"), T.xs.muted)
         }
     }
-    val kinds = listOf("all" to t("routine.kindAll"), "repertoire" to t("repertoire.title")) + LibraryKind.entries.filter { k -> source.any { it.kind == k } }.map { it.name to t("library.kind.$it") } + listOfNotNull(("collection" to t("studyRoutine.collections")).takeIf { within == null && collections.isNotEmpty() })
-    FilterPanel(search, { search = it }, t("bulk.searchPlaceholder"), if (kind == "all") emptyList() else listOf(ActiveFilter(kinds.find { it.first == kind }?.second ?: kind) { kind = "all" }), { search = ""; kind = "all" }, shown.size) {
-        FilterSelect(t("routine.kindFilter"), kind, kinds) { kind = it }
+    fun name(kind: String) = when (kind) { PoolPicker.ALL -> t("routine.kindAll"); PoolPicker.REPERTOIRE -> t("repertoire.title"); PoolPicker.COLLECTIONS -> t("studyRoutine.collections"); else -> t("library.kind.$kind") }
+    FilterPanel(picker.search, { picker.search = it }, t("bulk.searchPlaceholder"), if (kind == PoolPicker.ALL) emptyList() else listOf(ActiveFilter(name(kind)) { picker.kind = PoolPicker.ALL }), picker::clearFilters, shown.size) {
+        FilterSelect(t("routine.kindFilter"), kind, picker.kinds.map { it to name(it) }) { picker.kind = it }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SwitchBtn(t("routine.onlySelected"), pinned != null, Look.outline) { on -> pinned = if (on) rows.filter { r -> group.has(r.entry) || sections[r.item].orEmpty().any { group.has(StudyPoolEntry(PoolType.segment, it.id)) } }.map { it.entry.poolKey }.toSet() else null }
-        Btn(t("routine.selectVisible", "n" to shown.size), Icons.CheckSquare, look = Look.outline, enabled = shown.isNotEmpty()) { d.pick(shown.map { it.entry }, true) }
-        Btn(t("routine.clearVisible"), look = Look.outline, enabled = shown.isNotEmpty()) { d.pick(shown.map { it.entry }, false) }
+        SwitchBtn(t("routine.onlySelected"), picker.selectedOnly, Look.outline, onChange = picker::showSelected)
+        Btn(t("routine.selectVisible", "n" to shown.size), Icons.CheckSquare, look = Look.outline, enabled = shown.isNotEmpty()) { picker.pickShown(true) }
+        Btn(t("routine.clearVisible"), look = Look.outline, enabled = shown.isNotEmpty()) { picker.pickShown(false) }
     }
-    if (shown.isEmpty()) return@Column if (source.isEmpty() && collections.isEmpty()) EmptyState(t("routine.noMaterials"), t("routine.noMaterialsHint")) else Txt(if (pinned != null) t("routine.noneSelected", "group" to group.name) else t("common.noResults"), T.sm.muted.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
-    Paged(shown, 8, search, kind, within, pinned) { page ->
+    if (shown.isEmpty()) return@Column if (picker.isEmpty) EmptyState(t("routine.noMaterials"), t("routine.noMaterialsHint")) else Txt(if (picker.selectedOnly) t("routine.noneSelected", "group" to group.name) else t("common.noResults"), T.sm.muted.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
+    Paged(shown, 8, picker.search, kind, picker.collection, picker.selectedOnly) { page ->
         Ruled(page, Modifier.ruleTop().ruleBottom()) { r -> key(r.entry.poolKey) {
-            val own = sections[r.item].orEmpty().map { it to StudyPoolEntry(PoolType.segment, it.id) }; val on = own.count { group.has(it.second) }; val expanded = r.item != null && open == r.item
-            val others = d.groups.filter { it.id != group.id && it.has(r.entry) }.joinToString { d.nameOf(it) }
+            val own = picker.sections(r); val on = own.count { it.second in group }; val expanded = r.item != null && open == r.item.id; val others = picker.others(r)
             Column(Modifier.padding(vertical = 10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CheckBox(group.has(r.entry), { d.pick(listOf(r.entry), it) }, Modifier.weight(1f), label = r.title) {
-                        Column { Txt(r.title, T.sm.medium); Txt(listOfNotNull(r.composer, r.kind.takeIf { kind == "all" }, t("routine.alsoIn", "groups" to others).takeIf { others.isNotEmpty() }).joinToString(" · "), T.xs.muted) }
+                    CheckBox(r.entry in group, { d.pick(listOf(r.entry), it) }, Modifier.weight(1f), label = r.title) {
+                        Column { Txt(r.title, T.sm.medium); Txt(listOfNotNull(r.composer, t(if (r.item == null) "studyRoutine.collections" else "library.kind.${r.item.kind}").takeIf { kind == PoolPicker.ALL }, t("routine.alsoIn", "groups" to others).takeIf { others.isNotEmpty() }).joinToString(" · "), T.xs.muted) }
                     }
-                    if (r.item == null) Btn({ within = r.entry.id; kind = "all"; search = ""; open = null }, look = Look.outline, size = Size.sm, label = t("filters.collectionContents", "name" to r.title)) { Ic(Icons.ChevronDown); Txt(t("collection.items")) }
+                    if (r.item == null) Btn({ picker.enter(r.entry.id); open = null }, look = Look.outline, size = Size.sm, label = t("filters.collectionContents", "name" to r.title)) { Ic(Icons.ChevronDown); Txt(t("collection.items")) }
                     if (own.isNotEmpty()) t("routine.sectionsCount", "on" to on, "n" to own.size).let { words ->
-                        val toggle = { open = if (expanded) null else r.item }
+                        val toggle = { open = if (expanded) null else r.item?.id }
                         Btn(toggle, Modifier.expandable(expanded, toggle), Look.outline, Size.sm, label = "${r.title}: $words") { Txt(words, LocalTextStyle.current.num); Ic(if (expanded) Icons.ChevronUp else Icons.ChevronDown) }
                     }
                 }
@@ -386,7 +301,7 @@ private fun PoolPicker(d: RoutineDraft, group: StudyGroup, library: List<Library
                         Btn(t("common.selectAll"), look = Look.ghost, size = Size.sm) { d.pick(own.map { it.second }, true) }; Btn(t("common.removeAll"), look = Look.ghost, size = Size.sm) { d.pick(own.map { it.second }, false) }
                         SwitchBtn(t("routine.onlySelected"), chosenSections, Look.ghost, Size.sm) { chosenSections = it }
                     }
-                    Paged(if (chosenSections) own.filter { group.has(it.second) } else own, 5, chosenSections) { some -> Ruled(some, Modifier.ruleTop().ruleBottom()) { (s, entry) -> CheckBox(group.has(entry), { d.pick(listOf(entry), it) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), s.label) } }
+                    Paged(if (chosenSections) own.filter { it.second in group } else own, 5, chosenSections) { some -> Ruled(some, Modifier.ruleTop().ruleBottom()) { (s, entry) -> CheckBox(entry in group, { d.pick(listOf(entry), it) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), s.label) } }
                 }
             }
         } }
@@ -396,37 +311,23 @@ private fun PoolPicker(d: RoutineDraft, group: StudyGroup, library: List<Library
 @Composable
 private fun SwitchBtn(text: String, on: Boolean, off: Look, size: Size = Size.normal, onChange: (Boolean) -> Unit) = Btn(text, Icons.Check, Modifier.semantics { selected = on }, if (on) Look.secondary else off, size) { onChange(!on) }
 
-/** Names of pool entries. */
-private class PoolNames(val library: List<LibraryItem>, val sections: List<Segment>, val collections: List<Collection>) {
-    fun head(e: StudyPoolEntry) = if (e.type == PoolType.segment) sections.find { it.id == e.id } else null
-    fun item(e: StudyPoolEntry) = (if (e.type == PoolType.item) e.id else head(e)?.itemId)?.let { id -> library.find { it.id == id } }
-    fun sections(e: StudyPoolEntry) = e.ref.members.joinToString(" + ") { id -> sections.find { it.id == id }?.label ?: "—" }
-    /** Null when what it points at is gone. */
-    fun name(e: StudyPoolEntry): String? = when (e.type) { PoolType.collection -> collections.find { it.id == e.id }?.name; PoolType.item -> item(e)?.title; PoolType.segment -> item(e)?.let { "${it.title} — ${sections(e)}" } }
-}
 /** The order the group's sections are studied in, and which of them are studied together. */
 @Composable
-private fun PoolOrder(d: RoutineDraft, group: StudyGroup, library: List<LibraryItem>, sections: List<Segment>, collections: List<Collection>) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val names = PoolNames(library, sections, collections); val custom = d.order == SubtaskOrder.custom
-    // Outside a custom order the list follows the score, so neighbours here are neighbours in the piece.
-    val pool = if (custom) group.pool else group.pool.sortedWith(compareBy({ names.head(it)?.itemId ?: 0 }, { names.head(it)?.position ?: 0 }))
-    fun near(a: StudyPoolEntry?, b: StudyPoolEntry) = a != null && names.head(a) != null && names.head(a)?.itemId == names.head(b)?.itemId
-    fun edit(change: (List<StudyPoolEntry>) -> List<StudyPoolEntry>) = d.patch(group.copy(pool = change(group.pool)))
+private fun PoolOrder(d: RoutineForm, group: StudyGroup) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val names = d.names; val custom = d.order == SubtaskOrder.custom; val pool = d.studied(group)
     // The link joins a section with the one before it, also across a page break.
     val link = @Composable { i: Int, e: StudyPoolEntry ->
         val before = pool.getOrNull(i - 1)
-        if (near(before, e)) IconBtn(Icons.Link, t("tasks.joinNextLabel", "a" to names.name(before!!), "b" to names.name(e)), tint = C.mutedForeground) {
-            edit { all -> all.mapNotNull { if (it.poolKey == before.poolKey) StudyPoolEntry(PoolType.segment, before.id, (before.ref.members + e.ref.members).drop(1)) else if (it.poolKey == e.poolKey) null else it } }
-        }
+        if (before != null && names.near(before, e)) IconBtn(Icons.Link, t("tasks.joinNextLabel", "a" to names.name(before), "b" to names.name(e)), tint = C.mutedForeground) { d.patch(group.joining(before, e)) }
     }
-    val unlink = @Composable { e: StudyPoolEntry -> if (!e.with.isNullOrEmpty()) IconBtn(Icons.Unlink, t("tasks.splitGroupLabel", "label" to names.name(e)), tint = C.mutedForeground) { edit { all -> all.flatMap { if (it.poolKey == e.poolKey) e.ref.members.map { id -> StudyPoolEntry(PoolType.segment, id) } else listOf(it) } } } }
+    val unlink = @Composable { e: StudyPoolEntry -> if (!e.with.isNullOrEmpty()) IconBtn(Icons.Unlink, t("tasks.splitGroupLabel", "label" to names.name(e)), tint = C.mutedForeground) { d.patch(group.splitting(e)) } }
     val words = { e: StudyPoolEntry -> if (e.type == PoolType.segment) names.sections(e) else names.name(e) ?: "—" }
     OrderSelect(d.order) { d.order = it }
-    if (!(custom && pool.size > 1) && pool.indices.none { near(pool.getOrNull(it - 1), pool[it]) || !pool[it].with.isNullOrEmpty() }) return@Column Txt(t("routine.orderEmpty"), T.xs.muted)
+    if (!(custom && pool.size > 1) && pool.indices.none { names.near(pool.getOrNull(it - 1), pool[it]) || !pool[it].with.isNullOrEmpty() }) return@Column Txt(t("routine.orderEmpty"), T.xs.muted)
     if (!custom) Txt(t("tasks.joinHint"), T.xs.muted)
     Paged(pool.withIndex().toList(), 12) { page ->
         // Sections stand under the name of their piece.
-        val runs = page.fold(mutableListOf<MutableList<IndexedValue<StudyPoolEntry>>>()) { runs, e -> if (runs.isNotEmpty() && near(runs.last().last().value, e.value)) runs.last() += e else runs += mutableListOf(e); runs }
+        val runs = page.fold(mutableListOf<MutableList<IndexedValue<StudyPoolEntry>>>()) { runs, e -> if (runs.isNotEmpty() && names.near(runs.last().last().value, e.value)) runs.last() += e else runs += mutableListOf(e); runs }
         Column(if (custom) Modifier.fillMaxWidth().border(1.dp, C.border, R4.md).padding(horizontal = 12.dp) else Modifier.fillMaxWidth()) {
             runs.forEach { run ->
                 if (run[0].value.type == PoolType.segment) Txt(names.item(run[0].value)?.title ?: "—", T.xs.medium.muted, Modifier.padding(top = 8.dp, bottom = 4.dp))
@@ -434,7 +335,7 @@ private fun PoolOrder(d: RoutineDraft, group: StudyGroup, library: List<LibraryI
                     Row(Modifier.fillMaxWidth().ruleBottom(), verticalAlignment = Alignment.CenterVertically) {
                         Txt(words(e), T.sm, Modifier.weight(1f).padding(vertical = 8.dp)); unlink(e)
                         // The link keeps its column, so a row without one leaves the place empty.
-                        Box(Modifier.size(44.dp)) { link(i, e) }; if (pool.size > 1) MoveButtons(words(e), i, pool.size) { to -> edit { it.moved(i, to) } }
+                        Box(Modifier.size(44.dp)) { link(i, e) }; if (pool.size > 1) MoveButtons(words(e), i, pool.size) { to -> d.patch(group.copy(pool = pool.moved(i, to))) }
                     }
                 } } else FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     run.forEach { (i, e) -> key(e.poolKey) { Row(verticalAlignment = Alignment.CenterVertically) {
@@ -448,16 +349,15 @@ private fun PoolOrder(d: RoutineDraft, group: StudyGroup, library: List<LibraryI
 }
 /** Methods and repetitions planned on every task a material draws. */
 @Composable
-private fun PoolRepetitions(d: RoutineDraft, group: StudyGroup, library: List<LibraryItem>, sections: List<Segment>, collections: List<Collection>) {
-    val names = PoolNames(library, sections, collections); val methods = live(d.subjectId) { this.subjects[d.subjectId]?.practiceModifiers }.orEmpty()
+private fun PoolRepetitions(d: RoutineForm, group: StudyGroup) {
+    val names = d.names; val methods = d.subject?.practiceModifiers.orEmpty()
     if (group.pool.isEmpty()) return Txt(t("routine.noneSelected", "group" to group.name), T.xs.muted)
     Ruled(group.pool, Modifier.ruleTop().ruleBottom()) { e -> key(e.poolKey) {
         val name = names.name(e) ?: return@Ruled
-        val patch = { next: StudyPoolEntry -> d.patch(group.copy(pool = group.pool.map { if (it.poolKey == e.poolKey) next else it })) }
-        val own = if (e.type == PoolType.item) sections.filter { it.itemId == e.id } else listOfNotNull(names.head(e))
+        val patch = { next: StudyPoolEntry -> d.patch(group.replacing(next)) }
         Details(name + e.methods?.let { "\n${it.joinToString()}" }.orEmpty(), style = T.sm, minHeight = 48.dp) {
             Box(Modifier.padding(bottom = 12.dp)) { MethodsPicker(methods, e.methods) { patch(e.copy(methods = it)) } }
-            own.ifEmpty { listOf(null) }.forEach { s ->
+            d.planned(e).forEach { s ->
                 if (e.type == PoolType.item && s != null) Txt(s.label, T.sm.medium, Modifier.padding(vertical = 8.dp))
                 RepetitionsEditor(e.repetitions?.find { it.segmentId == s?.id }?.repetitions.orEmpty(), methods, s?.noteVal ?: names.item(e)?.noteVal) { rows ->
                     patch(e.copy(repetitions = e.repetitions.orEmpty().filter { it.segmentId != s?.id } + if (rows.isEmpty()) emptyList() else listOf(SectionRepetitions(s?.id, rows))))

@@ -19,6 +19,7 @@ import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineSharing
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
+import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.progress.data.ProgressRepository
@@ -66,6 +67,7 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
     val libraryModels = LibraryModels(library, subjects, sessions, questions, profiles, calendar, feedback, texts)
     val performanceModels = PerformanceModels(performances, library, sessions, subjects, questions, calendar, feedback, texts)
     val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, calendar, feedback, texts)
+    val planningModels = PlanningModels(tasks, routines, sharing, tempo, library, subjects, sessions, lessons, profiles, calendar, feedback, texts)
 
     /** Called when the device refuses to read or keep the journal. */
     var onFailure by db::onFailure

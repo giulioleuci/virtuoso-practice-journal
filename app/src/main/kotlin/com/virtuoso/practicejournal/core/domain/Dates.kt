@@ -55,3 +55,6 @@ fun weekdayName(day: Int, lang: Lang, full: Boolean = false): String =
     DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(if (full) java.time.format.TextStyle.FULL else java.time.format.TextStyle.SHORT, Locale.forLanguageTag(lang.locale))
 
 fun relativeDay(days: Int, lang: Lang): String = lang.near.ifEmpty { Lang.default.near }[days] ?: (if (days > 0) lang.ahead ?: Lang.default.ahead!! else lang.ago ?: Lang.default.ago!!).replace("{{days}}", "${kotlin.math.abs(days)}")
+
+val WEEK = listOf(1, 2, 3, 4, 5, 6, 0)
+val WORKDAYS = listOf(1, 2, 3, 4, 5)

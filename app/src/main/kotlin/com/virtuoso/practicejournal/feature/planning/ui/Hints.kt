@@ -17,25 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.core.domain.Lang
-import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.MethodHint
-import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
-import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.Task
-import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.entryLabel
-import com.virtuoso.practicejournal.core.domain.key
-import com.virtuoso.practicejournal.core.domain.mergeCandidate
-import com.virtuoso.practicejournal.core.domain.mergeKey
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
-import com.virtuoso.practicejournal.core.domain.progression
-import com.virtuoso.practicejournal.core.domain.sectionIds
-import com.virtuoso.practicejournal.core.domain.segment
-import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.domain.wholePieceReady
+import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Ic
@@ -47,45 +35,34 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tone
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
-import com.virtuoso.practicejournal.core.ui.attempt
-import com.virtuoso.practicejournal.core.ui.i18n
-import com.virtuoso.practicejournal.core.ui.live
 import com.virtuoso.practicejournal.core.ui.medium
-import com.virtuoso.practicejournal.core.ui.rememberSave
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.toast
-import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.feature.planning.domain.poolKey
-import com.virtuoso.practicejournal.graph
+import com.virtuoso.practicejournal.feature.planning.state.OffersModel
+import com.virtuoso.practicejournal.feature.planning.state.TogetherOffer
 import java.util.Locale
 
 /** The offers for a task on a piece, read live so they follow the plan they change. `onPlan` and `onMethods` pass an accepted one on to the form around them. */
 @Composable
 fun PieceHints(taskId: Int, modifier: Modifier = Modifier, onMethods: (List<MethodHint>) -> Unit = {}, onPlan: (List<SegmentEntry>) -> Unit = {}) {
-    val task = live(taskId) { this.tasks[taskId] } ?: return; val item = live(task.itemId) { this.library[task.itemId] } ?: return
-    if (!item.kind.tempo) return
-    val hints = live(task.date) { this.tasks.methodHints(task.date) }[task.id]
-    Column(modifier, Arrangement.spacedBy(8.dp)) {
-        if (hints != null) MethodsHint(task, hints, onMethods)
-        if (!task.done) TogetherHint(task, item, onPlan)
+    val models = LocalPlanning.current; val model = remember(taskId) { models.offers(taskId) }; val task = model.task ?: return; val methods = model.methods; val together = model.together
+    if (methods != null || together != null) Column(modifier, Arrangement.spacedBy(8.dp)) {
+        if (methods != null) MethodsHint(task, methods, onMethods)
+        if (together != null) TogetherHint(model, together, onPlan)
     }
 }
 
-/** The last time this series or routine was studied, methods were added on the fly: offers them as the default from now on (a routine: in its pool,
- *  from tomorrow on). Gone once the plan holds them or a later run skips them. */
+/** Offers the methods added on the fly the last time as the default from now on. Gone once the plan holds them or a later run skips them. */
 @Composable
 fun MethodsHint(task: Task, hints: List<MethodHint>, onApplied: (List<MethodHint>) -> Unit = {}) {
     var hidden by remember { mutableStateOf(false) }
     if (task.done || hidden || hints.isEmpty()) return
-    val sections = live(task.itemId) { task.itemId?.let { this.library.sectionsOf(it) }.orEmpty() }; val save = rememberSave(); val routine = task.studyRoutineId
+    val models = LocalPlanning.current; val sections by remember(task.itemId) { models.sectionsOf(task.itemId) }
     Row(Modifier.fillMaxWidth().clip(R4.md).background(C.primary.alpha(0.05f)).border(1.dp, C.primary.alpha(0.3f), R4.md).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
         Ic(Icons.Layers, 14.dp, C.primary, modifier = Modifier.padding(top = 2.dp))
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             Txt(t("methods.hintAdded"), T.xs.medium)
             hints.forEach { hint -> Txt(listOfNotNull(if (task.plan.size > 1) entryLabel(hint, sections) else null, hint.methods.joinToString()).joinToString(": "), T.xs) }
-            HintButtons(t("methods.hintApply"), { hidden = true }) {
-                if (save { graph.routines.applyMethods(task, hints) }) { onApplied(hints); toast(t(if (routine != null) "methods.hintAppliedRoutine" else "methods.hintApplied")) }
-            }
+            HintButtons(t("methods.hintApply"), { hidden = true }) { if (models.applyMethods(task, hints)) { hidden = true; onApplied(hints) } }
         }
     }
 }
@@ -100,32 +77,10 @@ private fun Offer(text: String, title: String?, apply: String, onIgnore: () -> U
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { title?.let { Txt(it, T.sm.medium) }; Txt(text, T.sm); HintButtons(apply, onIgnore, onApply) }
     }
 
-/** Once every section of the piece holds its target tempo at the confidence threshold, offers to practice the whole piece from this task on. Else,
- *  once two or more subtasks next to each other in the score do, offers the longest such run as one (a routine: in its pool, from the next day on).
- *  An offer turned down is remembered on the piece. */
+/** The whole piece, or a run of neighbouring sections, offered as one from now on. */
 @Composable
-private fun TogetherHint(task: Task, item: LibraryItem, onPlan: (List<SegmentEntry>) -> Unit) {
-    val sections = live(item.id) { this.library.sectionsOf(item.id) }; val latest = live(item.id) { this.sessions.lastMarks(null, item.id, this.library.sectionsOf(item.id).map { it.id }, "9999-12-31") }
-    val routine = task.studyRoutineId?.let { id -> live(id) { this.routines.active(id) } ?: return }
-    val least = task.plan.firstNotNullOfOrNull { it.progression }?.minConfidence ?: 4
-    if (item.wholeHintDismissed != true && wholePieceReady(sections, item.goal, latest, least)) {
-        if (task.plan.sectionIds().isNotEmpty()) Offer(t("wholeHint.text", "stars" to least), null, t("wholeHint.apply"), { attempt { graph.library.dismissWholeHint(item.id) } }) {
-            if (attempt { graph.tasks.studyWhole(task.id)?.let(onPlan) }) toast(t("wholeHint.applied"))
-        }
-        return
-    }
-    // A routine draws each section on its own: its pairs come from the pool groups holding this task's subtasks.
-    val plans = if (routine == null) listOf(task.plan) else task.plan.map { "segment:${it.key}" }.toSet().let { mine ->
-        routine.groups.filter { g -> g.pool.any { it.poolKey in mine } }.map { g -> g.pool.filter { it.type == PoolType.segment }.map { SegmentEntry(it.id, it.with, methods = it.methods) } }
-    }
-    val run = plans.firstNotNullOfOrNull { mergeCandidate(it, sections, latest, least, item.mergeHintsDismissed.orEmpty()) } ?: return
-    val labels = run.map { entryLabel(it, sections).orEmpty() }; val names = "names" to sentence(labels, i18n.lang)
-    Offer(t("mergeHint.text", "stars" to least), labels.joinToString(" + "), t("mergeHint.apply"), { attempt { graph.library.dismissMergeHint(item.id, mergeKey(run)) } }) {
-        if (routine != null) {
-            val parts = run.map { StudyPoolEntry(PoolType.segment, it.segmentId!!, it.with, methods = it.methods) }
-            if (attempt { graph.routines.mergeRoutineSections(routine.id, parts, shiftDay(maxOf(today(), task.date), 1)) }) toast(t("mergeHint.appliedNext", names))
-        } else if (attempt { graph.tasks.mergeSubtasks(task.id, run.map { it.key })?.let(onPlan) }) toast(t("mergeHint.applied", names))
-    }
+private fun TogetherHint(model: OffersModel, offer: TogetherOffer, onPlan: (List<SegmentEntry>) -> Unit) {
+    val accept = { model.accept(offer)?.let(onPlan); Unit }; val ignore = { model.dismiss(offer); Unit }
+    if (offer.run == null) Offer(t("wholeHint.text", "stars" to offer.least), null, t("wholeHint.apply"), ignore, accept)
+    else Offer(t("mergeHint.text", "stars" to offer.least), offer.labels.joinToString(" + "), t("mergeHint.apply"), ignore, accept)
 }
-/** "a, b and c" in the given language. */
-fun sentence(words: List<String>, lang: Lang): String = ListFormatter.getInstance(Locale.forLanguageTag(lang.locale)).format(words)
