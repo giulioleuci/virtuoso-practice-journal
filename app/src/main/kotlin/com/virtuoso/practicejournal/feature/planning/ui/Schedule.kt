@@ -199,8 +199,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (Re
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
         WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
-    val hint = if (!state.enabled) null else if (weekly && state.days.isEmpty()) "errors.pickOneDay" else if (state.endMode == EndMode.date && (state.endDate.isEmpty() || state.endDate < state.startDate)) "errors.setEndDate" else if (state.endMode == EndMode.nextLesson && nextLesson == null) "errors.noUpcomingLesson" else null
-    EditSection(t("recurrence.repeat"), summary, hint?.let { t(it) }, description = t("recurrence.scheduleDesc")) {
+    EditSection(t("recurrence.repeat"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = t("recurrence.scheduleDesc")) {
         Txt(t("recurrence.pattern"), T.xs.medium.muted)
         Choices(t("recurrence.pattern"), state.pattern, Pattern.entries.map { Choice(it, t(it.key)) }, { picked ->
             onChange(when (picked) {
@@ -259,7 +258,7 @@ fun WhenFields(at: When, custom: String, repeat: RepeatPreset, onWhen: (When) ->
 
 // ---------- Rules of a series or a routine ----------
 
-/** What the settings say about skipped tasks, defaults included. */
+/** Whether it has thresholds of its own, in place of the ones of the settings. */
 val SkipSettings.isSet get() = skipLevels != null || skipWindow != null || skipRunDays != null
 
 /** The skipped-task notice: three thresholds in a row, and the look-back of the soft "sometimes skipped" one. `inherit`: nothing set means "as in the settings". */

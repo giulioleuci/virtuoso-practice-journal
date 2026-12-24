@@ -48,7 +48,6 @@ import com.virtuoso.practicejournal.core.domain.session
 import com.virtuoso.practicejournal.core.domain.sessionLabel
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoLabel
-import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
@@ -189,7 +188,7 @@ private fun Analysis(model: ItemModel, item: LibraryItem) {
     val charts = listOfNotNull<@Composable () -> Unit>(
         if (item.kind.tempo && model.hasTempo) ({ title(t("analysis.bpmTrend")); TempoTimeline(model.sessions, item.targetBpm, item.noteVal) }) else null,
         if (confidence.isNotEmpty()) ({ t("analysis.confidenceTrend").let { title(it); DatedChart(it, confidence, domain = 1.0..5.0, color = C.key.getValue(ColorKey.plum)) } }) else null,
-        if (weeks.size > 1) ({ t("analysis.sessionsPerWeek").let { name -> title(name); DatedChart(name, weeks.map { it.weekKey to it.count.toDouble() }, bars = true, color = C.sage) } }) else null,
+        if (weeks.size > 1) ({ t("analysis.sessionsPerWeek").let { name -> title(name); DatedChart(name, weeks.map { (week, count) -> week to count.toDouble() }, bars = true, color = C.sage) } }) else null,
     )
     Cells(charts, if (LocalWindow.current.width >= 900.dp) 2 else 1, gap = 32.dp, rowGap = 24.dp) { chart -> Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) { chart() } }
 }

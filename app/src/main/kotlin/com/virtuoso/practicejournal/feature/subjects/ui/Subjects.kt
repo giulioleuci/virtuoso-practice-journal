@@ -124,14 +124,14 @@ private fun SubjectDetail(subject: Subject, model: SubjectModel) {
         EditSection(t("common.name"), subject.name, title = t("subjects.editSubjectName")) { NameEdit(t("subjects.editSubjectName"), subject.name, taken = model::taken) { model.rename(it) } }
         val labels = layers.map { layerLabel(subject, it, i18n) }
         EditSection("${t("subjects.layers")} · ${layers.size}", labels.joinToString().ifEmpty { t("subjects.layersHint") }, title = t("subjects.layers")) {
-            Txt(t("subjects.layersHelp"), T.sm.muted); Names(layers.zip(labels), t("subjects.addLayer"), onRename = model::renameLayer, onRemove = { model.removeLayer(it) }, onAdd = model::addLayer)
+            Txt(t("subjects.layersHelp"), T.sm.muted); Names(layers.zip(labels), t("subjects.addLayer"), onRename = model::renameLayer, onRemove = model::removeLayer, onAdd = model::addLayer)
         }
         EditSection("${t("subjects.techniques")} · ${techniques.size}", techniques.joinToString { it.name }.ifEmpty { t("subjects.techniquesHint") }, title = t("subjects.techniques")) {
             if (techniques.isEmpty()) Txt(t("subjects.techniquesHint"), T.sm.muted)
-            Names(techniques.map { it.id to it.name }, t("subjects.addTechnique"), onRename = model::renameTechnique, onRemove = { model.removeTechnique(it) }, onAdd = model::addTechnique)
+            Names(techniques.map { it.id to it.name }, t("subjects.addTechnique"), onRename = model::renameTechnique, onRemove = model::removeTechnique, onAdd = model::addTechnique)
         }
         EditSection("${t("reps.modifiers")} · ${methods.size}", methods.joinToString().ifEmpty { t("reps.modifierHint") }, title = t("reps.modifiers")) {
-            Txt(t("reps.modifierHint"), T.sm.muted); Names(methods.map { it to it }, t("reps.addModifier"), 120, onRename = model::renameMethod, onRemove = { model.removeMethod(it) }, onAdd = model::addMethod)
+            Txt(t("reps.modifierHint"), T.sm.muted); Names(methods.map { it to it }, t("reps.addModifier"), 120, onRename = model::renameMethod, onRemove = model::removeMethod, onAdd = model::addMethod)
         }
         val key = subject.color ?: subject.type.color
         EditSection(t("subjects.appearance"), subject.customColor ?: t("subjects.color.$key"), dot = subject.tint) {

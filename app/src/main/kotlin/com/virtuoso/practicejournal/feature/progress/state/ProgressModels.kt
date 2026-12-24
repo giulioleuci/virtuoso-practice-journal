@@ -74,7 +74,7 @@ class AnalysisModel(
     val stats by live { practiceStats(drawn, activity.from, activity.to) }
     /** The days of the week, from the one the musician starts with. */
     val weekdays by live { val first = profiles.profile.weekStart; List(7) { (first + it) % 7 } }
-    fun share(byItem: Boolean) = live { shareBy(drawn.filter { it.date in activity.from..activity.to }) { s -> (if (byItem) s.snapshot?.itemTitle else s.snapshot?.subjectName).orNull()?.let { it to it } } }
+    fun share(byItem: Boolean) = live { shareBy(drawn.filter { it.date in activity.from..activity.to }, t.lang.locale) { s -> (if (byItem) s.snapshot?.itemTitle else s.snapshot?.subjectName).orNull()?.let { it to it } } }
 
     // What the trends are about.
     var subjectId by mutableStateOf<Int?>(null); private set
@@ -90,7 +90,7 @@ class AnalysisModel(
     fun clearChoice() { pickSubject(null); span(WEEKS) }
     val subjects by live { subjectRepository.active() }
     private val allItems by live { library.active() }
-    val items by live { allItems.filter { subjectId == null || it.subjectId == subjectId }.sortedWith(compareBy(alphabetical()) { it.title }) }
+    val items by live { allItems.filter { subjectId == null || it.subjectId == subjectId }.sortedWith(compareBy(alphabetical(t.lang.locale)) { it.title }) }
     val sections by live { itemId?.let { library.sectionsOf(it) }.orEmpty() }
     val subjectName by live { subjectId?.let { subjectRepository[it]?.name ?: "$it" } }
     val itemTitle by live { itemId?.let { library[it]?.title ?: "$it" } }
@@ -133,7 +133,7 @@ class HistoryModel(view: MutableState<HistoryView>, private val sessions: Sessio
     private val to by live { this.view.period.to.orNull() }
     private val bySubject by live { subjectRepository.all().associateBy { it.id } }
     fun subject(id: Int?) = bySubject[id]
-    val subjects by live { bySubject.values.filter { it.deletedAt == null } }
+    val subjects by live { bySubject.values.filter { it.active } }
 
     /** By day and unfiltered, a page is known from the days alone: only its sessions are read, not the whole history. */
     private val byDay by live { this.view.run { by == HistoryGrouping.day && subjectId == null && kind == null } }
@@ -167,7 +167,7 @@ data class ReportView(val preset: SummaryPreset = SummaryPreset.week, val from: 
 class ReportModel(private val subjectId: Int?, view: MutableState<ReportView>, private val progress: ProgressRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val t: Texts) {
     var view by view
     /** The subject is gone. */
-    val isMissing by live { subjectId != null && subjects[subjectId]?.takeIf { it.deletedAt == null } == null }
+    val isMissing by live { subjectId != null && subjects[subjectId]?.active != true }
     val summary by live {
         val held = if (this.view.sinceLesson && profiles.shows(Feature.lessons)) lessons.all().filter { subjectId == null || it.subjectId == subjectId } else emptyList()
         this.view.run { progress.summary(summaryPeriod(preset, from to to, calendar.today, held), subjectId, t.current) }

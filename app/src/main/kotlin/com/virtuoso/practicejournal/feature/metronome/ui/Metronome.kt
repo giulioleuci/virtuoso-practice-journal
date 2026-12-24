@@ -218,8 +218,7 @@ fun Pendulum(metronome: Metronome, bpm: Int, beatsPerBar: Int, meter: Meter?, su
 // ---------- What shapes the click ----------
 
 private fun clickChoices(beatsPerBar: Int, now: ClickLevel) = ClickLevel.entries.filter { it != ClickLevel.oneThree || beatsPerBar == 4 || now == it }
-@Composable
-private fun dropouts() = listOf<Dropout?>(null) + DropoutStrength.entries.map { Dropout.Random(it) } + DROPOUT_BARS.map { (on, off) -> Dropout.Bars(on, off) }
+private val DROPOUTS = listOf<Dropout?>(null) + DropoutStrength.entries.map { Dropout.Random(it) } + DROPOUT_BARS.map { (on, off) -> Dropout.Bars(on, off) }
 @Composable
 private fun dropoutName(d: Dropout?) = when (d) { null -> t("dropout.off"); is Dropout.Random -> t("dropout.${d.strength}"); is Dropout.Bars -> t("dropout.bars", "on" to d.on, "off" to d.off) }
 private val SECOND_VOICES = listOf(null, 2, 3, 4, 5, 7)
@@ -233,19 +232,19 @@ fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: 
     val setup = "$title: ${listOfNotNull("${c.beatsPerBar}", meterLabel(c.meter, i18n, true), note?.glyph, t("click.${c.click.key}")).joinToString(" · ")}"
     if (note != null) IconBtn(Icons.SlidersHorizontal, setup, look = Look.outline) { open = true } else Btn(setup, Icons.SlidersHorizontal, Modifier.fillMaxWidth(), Look.outline) { open = true }
     if (open) Sheet(title, { open = false }, footer = { Btn(t("common.close"), null, Modifier.fillMaxWidth()) { open = false } }) {
-        val group = @Composable { label: String, body: @Composable () -> Unit -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Txt(label, T.xs.medium.muted); body() } }
+        val group = @Composable { label: String, body: @Composable (String) -> Unit -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Txt(label, T.xs.medium.muted); body(label) } }
         val words = T.of(14, 17.5).medium.center
-        t("practice.beatsPerBar").let { label -> group(label) { Choices(label, c.beatsPerBar, BEAT_CHOICES.map { Choice(it, "$it") }, { onChange(c.copy(beatsPerBar = it, accents = null)) }, 5, enabled = !c.meter.irregular) } }
-        t("practice.meter").let { label -> group(label) { Choices(label, c.meter, Meter.entries.map { Choice(it, meterLabel(it, i18n, true), meterLabel(it, i18n)) }, { onChange(c.copy(meter = it, accents = null)) }, 3) } }
-        if (note != null) t("practice.noteLabel").let { label -> group(label) { Choices(label, note, (NoteVal.simple + NoteVal.compound).map { Choice(it, it.glyph, t("note.${it.key}")) }, onNote, 4, style = T.of(16, 16).center) } }
-        t("practice.clickLevel").let { label -> group(label) { Choices(label, c.click, clickChoices(c.beatsPerBar, c.click).map { Choice(it, t("click.${it.key}")) }, { onChange(c.copy(click = it)) }, 2, style = words) } }
+        group(t("practice.beatsPerBar")) { label -> Choices(label, c.beatsPerBar, BEAT_CHOICES.map { Choice(it, "$it") }, { onChange(c.copy(beatsPerBar = it, accents = null)) }, 5, enabled = !c.meter.irregular) }
+        group(t("practice.meter")) { label -> Choices(label, c.meter, Meter.entries.map { Choice(it, meterLabel(it, i18n, true), meterLabel(it, i18n)) }, { onChange(c.copy(meter = it, accents = null)) }, 3) }
+        if (note != null) group(t("practice.noteLabel")) { label -> Choices(label, note, (NoteVal.simple + NoteVal.compound).map { Choice(it, it.glyph, t("note.${it.key}")) }, onNote, 4, style = T.of(16, 16).center) }
+        group(t("practice.clickLevel")) { label -> Choices(label, c.click, clickChoices(c.beatsPerBar, c.click).map { Choice(it, t("click.${it.key}")) }, { onChange(c.copy(click = it)) }, 2, style = words) }
         ToggleRow(clicks, onClicks) { Txt(t("practice.subdivisionClicks"), T.sm) }
         ToggleRow(flash, onFlash) { Txt(t("practice.subdivisionPulse"), T.sm) }
         Details(t("practice.moreClickOptions"), Modifier.ruleTop(), style = T.sm.medium.muted) {
             Column(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(16.dp)) {
                 group(t("metronome.patterns")) { Cells(ACCENT_PATTERNS.toList(), 3, gap = 6.dp) { (name, accents) -> Btn({ onChange(c.copy(beatsPerBar = accents.size, accents = accents)) }, Modifier.fillMaxWidth(), Look.outline, Size.sm) { Txt(t("pattern.$name"), T.sm.center) } } }
-                t("metronome.secondVoice").let { label -> group(label) { Choices(label, c.polyBeats, SECOND_VOICES.map { Choice(it, voiceName(it)) }, { onChange(c.copy(polyBeats = it)) }, 3, style = words) } }
-                t("dropout.title").let { label -> group(label) { Choices(label, c.dropout, dropouts().map { Choice(it, dropoutName(it)) }, { onChange(c.copy(dropout = it)) }, 2, style = words) } }
+                group(t("metronome.secondVoice")) { label -> Choices(label, c.polyBeats, SECOND_VOICES.map { Choice(it, voiceName(it)) }, { onChange(c.copy(polyBeats = it)) }, 3, style = words) }
+                group(t("dropout.title")) { label -> Choices(label, c.dropout, DROPOUTS.map { Choice(it, dropoutName(it)) }, { onChange(c.copy(dropout = it)) }, 2, style = words) }
             }
         }
     }

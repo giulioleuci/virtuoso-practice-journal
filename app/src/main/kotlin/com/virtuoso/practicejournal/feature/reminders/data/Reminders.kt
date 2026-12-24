@@ -6,6 +6,8 @@ import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.ReminderPreset
+import com.virtuoso.practicejournal.core.domain.WEEK
+import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
@@ -19,7 +21,6 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeParseException
 
 internal const val REMINDER = 1000
 /** The reminder put off for an hour; planning the others again leaves it alone. */
@@ -43,8 +44,8 @@ class Reminders(private val profiles: ProfileRepository, private val tasks: Task
     /** The next reminder and the alerts on tasks, as the journal stands: planned again whenever it changes, so a practiced day takes back its alert. */
     fun notices(at: LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.now()), ZoneId.systemDefault())): List<Notice> {
         val profile = profiles.profile?.takeIf { it.onboarded } ?: return emptyList(); val day = at.toLocalDate()
-        val days = when (profile.reminderFreq) { ReminderFreq.daily -> (0..6).toList(); ReminderFreq.weekdays -> (1..5).toList(); ReminderFreq.custom -> profile.reminderDays.ifEmpty { (0..6).toList() } }
-        val time = try { LocalTime.parse(profile.reminderTime) } catch (_: DateTimeParseException) { null }
+        val days = when (profile.reminderFreq) { ReminderFreq.daily -> WEEK; ReminderFreq.weekdays -> WORKDAYS; ReminderFreq.custom -> profile.reminderDays.ifEmpty { WEEK } }
+        val time = runCatching { LocalTime.parse(profile.reminderTime) }.getOrNull()
         val reminder = if (time == null || profile.reminderEnabled == false) null else (0L..7L).map { day.plusDays(it).atTime(time) }.first { it > at && weekday("${it.toLocalDate()}") in days }
         val from = shiftDay("$day", -ALERT_LOOKBACK_DAYS)
         val alerts = if (profile.recurringAlertEnabled != true && profile.missedAlertEnabled != true) emptyList()

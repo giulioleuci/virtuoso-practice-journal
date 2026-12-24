@@ -48,10 +48,10 @@ import com.virtuoso.practicejournal.core.domain.Quote
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.dayOfWeek
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.weekdayName
-import java.time.DayOfWeek
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -163,7 +163,7 @@ fun SubjectDot(subject: Subject?, modifier: Modifier = Modifier, size: Dp = 10.d
 fun SubjectSelect(subjects: List<Subject>, value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, none: String? = null, placeholder: String = "", invalid: Boolean = false) =
     Select(value, listOfNotNull(none?.let { null to it }) + subjects.map { it.id to it.name }, onChange, label, modifier, placeholder, invalid = invalid)
 
-fun weekdayInitial(day: Int, lang: Lang): String = DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.forLanguageTag(lang.locale)).uppercase()
+fun weekdayInitial(day: Int, lang: Lang): String = dayOfWeek(day).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.forLanguageTag(lang.locale)).uppercase()
 /** Seven weekday initials, Monday first: the chosen days are inked, the rest faint. */
 @Composable
 fun WeekdayDots(days: kotlin.collections.Collection<Int>) {

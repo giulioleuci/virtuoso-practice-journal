@@ -9,8 +9,8 @@ import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.Recording
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.Session
-import com.virtuoso.practicejournal.core.domain.SnapshotSegment
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.carryMarksToPlan
 import com.virtuoso.practicejournal.core.domain.entryFor
 import com.virtuoso.practicejournal.core.domain.fasterThanPlan
@@ -19,6 +19,7 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.loggedSections
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.members
+import com.virtuoso.practicejournal.core.domain.named
 import com.virtuoso.practicejournal.core.domain.notStudiedIds
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plan
@@ -44,12 +45,11 @@ class SessionModel(
 ) {
     val session by live { sessions[id] }
     /** Its task, while there is one. */
-    val task by live { tasks[session?.taskId]?.takeIf { it.deletedAt == null } }
+    val task by live { tasks[session?.taskId]?.takeIf { it.active } }
     val item by live { library[session?.itemId] }
     val options by live { markOptions(subjects[session?.subjectId], item, subjects, t.current) }
     /** Id and name of every section planned or studied, as they were. */
-    val sections by live { session?.let { s -> loggedSections(s) { it.name } }.orEmpty() }
-    private val SnapshotSegment.name get() = listOfNotNull(label, barStart?.let { t("segments.bars", "start" to it, "end" to barEnd!!) }).joinToString(" · ")
+    val sections by live { session?.let { s -> loggedSections(s) { it.named(t.current) } }.orEmpty() }
 
     val recordings by live { sessions.recordings(id) }
     /** The recordings of the other sessions on the piece. */

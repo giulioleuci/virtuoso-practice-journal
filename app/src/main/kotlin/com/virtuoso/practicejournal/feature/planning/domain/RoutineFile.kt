@@ -35,7 +35,7 @@ fun parseRoutineFile(text: String): RoutineFile = json.decodeFromString<RoutineF
     val r = file.routine
     requireValid(problems {
         r.name?.let { text(it, 80, "name") }; max(r.subjectName, 80, "subjectName"); range(r.groups.size, 1..50, "groups"); range(r.weeksAhead, 1..52, "weeksAhead"); range(r.repetitionCap, 1..50, "repetitionCap")
-        check(r.matrix.all { (day, counts) -> day in listOf("0", "1", "2", "3", "4", "5", "6") && counts.values.all { it in 0..20 } }, "matrix")
+        check(r.matrix.all { (day, counts) -> day.singleOrNull() in '0'..'6' && counts.values.all { it in 0..20 } }, "matrix")
         each("groups", r.groups) { g ->
             text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap"); range(g.pool.size, 0..200, "pool")
             each("pool", g.pool) { e ->

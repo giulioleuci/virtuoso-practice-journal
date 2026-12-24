@@ -40,6 +40,7 @@ import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.meanConfidence
+import com.virtuoso.practicejournal.core.domain.named
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.restartFrom
 import com.virtuoso.practicejournal.core.domain.task
@@ -152,7 +153,7 @@ private fun LastSession(last: Session, itemId: Int?, onRestart: () -> Unit) = Co
     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 4.dp).ruleTop(C.border.alpha(0.4f)).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
         rows.forEach { (s, m) ->
             Row(Modifier.fillMaxWidth().press(t("session.segmentHistory"), itemId != null) { nav.go(Screen.Section(itemId!!, m.segmentId!!)) }.heightIn(min = 44.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Txt(listOfNotNull(s.label, s.barStart?.let { t("segments.bars", "start" to it, "end" to s.barEnd!!) }).joinToString(" · "), T.xs, Modifier.weight(1f), 1); Txt(listOfNotNull(m.bpm?.let { tempoLabel(m.noteVal, it) }, m.confidence?.let { confidenceLabel(it.toDouble()) }).joinToString(" "), T.xs.num.muted)
+                Txt(s.named(i18n), T.xs, Modifier.weight(1f), 1); Txt(listOfNotNull(m.bpm?.let { tempoLabel(m.noteVal, it) }, m.confidence?.let { confidenceLabel(it.toDouble()) }).joinToString(" "), T.xs.num.muted)
             }
         }
     }

@@ -12,6 +12,7 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.blankMarks
 import com.virtuoso.practicejournal.core.domain.layerLabel
 import com.virtuoso.practicejournal.core.domain.layersOf
@@ -54,7 +55,7 @@ class PracticeModels(
     fun recentRuns(itemId: Int?, entry: EntryRef) = live { recentRuns(sessions.studying(itemId, entry.members), entry) }
 
     /** Null when there is no such task. The log is written after playing: its page stops the clock and the metronome of the task. */
-    fun logTask(id: Int, stop: Boolean = true) = tasks[id]?.takeIf { it.deletedAt == null }?.let { task ->
+    fun logTask(id: Int, stop: Boolean = true) = tasks[id]?.takeIf { it.active }?.let { task ->
         val draft = Draft(task.draftScope, drafts, clips) { SessionDraft(drafts.oldMarks(id) ?: marksFromPlan(task.plan)) }
         if (stop) { settle(task, draft, stop = true); desk.silence(draft.scope) }
         TaskLogForm(task, draft, drafts, log, tasks, routines, sessions, library, subjects, questions, profiles, calendar, feedback, t)

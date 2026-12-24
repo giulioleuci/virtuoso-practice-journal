@@ -21,6 +21,7 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
+import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.marks
@@ -100,7 +101,7 @@ fun SessionScreen(id: Int) {
                 Heading(t("sessionPage.context").uppercase(), T.xs.medium.muted.spaced, Modifier.padding(bottom = 8.dp))
                 (snapshot?.itemTitle ?: item?.title)?.let { title ->
                     val by = (snapshot?.itemComposer ?: item?.composer)?.let { " · $it" }.orEmpty()
-                    if (item != null && item.deletedAt == null) TextLink(title + by) { nav.go(Screen.Item(item.id)) } else Txt(title + by, T.sm.muted)
+                    if (item?.active == true) TextLink(title + by) { nav.go(Screen.Item(item.id)) } else Txt(title + by, T.sm.muted)
                 }
                 if (sections.isNotEmpty()) Txt("${t(if (sections.size > 1) "session.segmentTitle_plural" else "session.segmentTitle")}: ${sections.joinToString { it.second }}", T.sm.muted.italic, Modifier.padding(top = 8.dp))
                 snapshot?.collectionName?.let { Txt("${t("session.collectionLabel")}: $it", T.sm.muted.italic) }; snapshot?.let { Txt(it.subjectName, T.xs.muted, Modifier.padding(top = 12.dp)) }

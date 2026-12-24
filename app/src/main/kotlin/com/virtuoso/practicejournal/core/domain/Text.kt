@@ -4,7 +4,7 @@ import java.text.Collator
 import java.util.Locale
 
 /** Alphabetical order as people of `locale` expect it. */
-fun alphabetical(locale: String = Locale.getDefault().toLanguageTag()): Comparator<String> = Collator.getInstance(Locale.forLanguageTag(locale)).let { c -> Comparator { a, b -> c.compare(a, b) } }
+fun alphabetical(locale: String): Comparator<in String> = Collator.getInstance(Locale.forLanguageTag(locale))
 
 private val CHUNKS = Regex("\\d+|\\D+")
 

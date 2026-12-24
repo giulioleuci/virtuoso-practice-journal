@@ -60,7 +60,7 @@ class OffersModel(taskId: Int, private val tasks: TaskRepository, private val ro
     val together by live { task?.takeIf { !it.done }?.let { task -> item?.let { offer(task, it) } } }
     private fun offer(task: Task, item: LibraryItem): TogetherOffer? {
         val routine = task.studyRoutineId?.let { routines.active(it) ?: return null }
-        val sections = library.sectionsOf(item.id); val latest = sessions.lastMarks(null, item.id, sections.map { it.id }, "9999-12-31")
+        val sections = library.sectionsOf(item.id); val latest = sessions.lastMarks(null, item.id, sections.map { it.id })
         val least = task.plan.firstNotNullOfOrNull { it.progression }?.minConfidence ?: 4
         if (item.wholeHintDismissed != true && wholePieceReady(sections, item.goal, latest, least)) return TogetherOffer(least, null, emptyList()).takeIf { task.plan.sectionIds().isNotEmpty() }
         // A routine draws each section on its own: its pairs come from the pool groups holding this task's subtasks.

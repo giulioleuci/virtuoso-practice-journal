@@ -136,7 +136,7 @@ val openLesson: Screen.LiveLesson? @Composable get() {
 }
 
 private enum class LessonsTab(val title: String) { upcoming("lessons.upcoming"), recorded("lessons.recent"), teachers("lessons.teachers") }
-private val muted @Composable get() = C.mutedForeground
+private val muted = C.mutedForeground
 
 @Composable
 fun LessonsScreen() = Page {

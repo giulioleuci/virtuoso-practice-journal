@@ -30,6 +30,9 @@ fun entryLabel(e: EntryRef, sections: List<Segment>): String? {
 fun snapshotLabel(e: EntryRef, segments: List<SnapshotSegment>?): String? =
     e.members.mapNotNull { id -> segments?.find { it.id == id.toString() }?.label?.ifEmpty { null } }.joinToString(" + ").ifEmpty { null }
 
+/** A section as it was when studied: "First theme · Bars 1–16". */
+fun SnapshotSegment.named(t: I18n) = listOfNotNull(label, barStart?.let { t("segments.bars", "start" to it, "end" to barEnd) }).joinToString(" · ")
+
 /** Order of a task's subtasks: its own choice, else the order of the piece. */
 val Task.scheduledOrder get() = subtaskOrder ?: SubtaskOrder.library
 
@@ -48,9 +51,8 @@ fun <E : EntryRef> orderSubtasks(entries: List<E>, order: SubtaskOrder?, section
 fun <T> partResults(e: EntryRef, results: List<T>, ref: (T) -> EntryRef): List<T> {
     val own = e.members
     val inside = results.filter { r -> ref(r).members.let { m -> m.isNotEmpty() && (own.isEmpty() || own.containsAll(m)) } }
-    return own.ifEmpty { inside.flatMap { ref(it).members } }.mapNotNull { id -> inside.lastOrNull { ref(it).covers(id) } }.distinctIdentity()
+    return own.ifEmpty { inside.flatMap { ref(it).members } }.mapNotNull { id -> inside.lastOrNull { ref(it).covers(id) } }.distinct()
 }
-private fun <T> List<T>.distinctIdentity(): List<T> { val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<T, Boolean>()); return filter(seen::add) }
 
 /** One result for `e` from its sections' results: the slowest tempo reached and the lowest confidence. */
 fun inheritMark(e: EntryRef, parts: List<SegmentMark>): SegmentMark =

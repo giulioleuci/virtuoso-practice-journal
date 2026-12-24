@@ -157,8 +157,8 @@ class ParityTest {
         "tuner" -> any(nearestNote(a.at(0))?.let { obj("noteIndex" to it.noteIndex, "octave" to it.octave, "cents" to it.cents, "frequency" to it.frequency) })
         "blocks" -> any(generateSequence(nextPhase(BlockPhase(false, 0, 0), a.at(0), a.at(1), a.at(2))) { nextPhase(it, a.at(0), a.at(1), a.at(2)) }.take(20).map { list(it.isBreak, it.index, it.round) }.toList())
         "practiceStats" -> practiceStats(a.at(0), a.at(1), a.at(2)).let { s -> obj("activeDays" to s.activeDays, "perDay" to s.sessionsPerActiveDay, "best" to s.bestDay, "weekdays" to s.weekdays, "minutes" to s.minutes?.let { listOf(it.total, it.perDay, it.perActiveDay, it.bestDay.second) }) }
-        "shareBy" -> any(shareBy(a.at(0), a.at(1)) { s -> s.itemId?.let { "$it" to listOf("Ballade", "étude", "Zeta", "azione")[it - 1] } }.map { obj("key" to it.key, "label" to it.label, "sessions" to it.sessions) })
-        "weekly" -> any(weeklySessionCounts(a.at(0), a.at(1), a.at(2)).map { obj("weekKey" to it.weekKey, "count" to it.count) })
+        "shareBy" -> any(shareBy(a.at(0), "en", a.at(1)) { s -> s.itemId?.let { "$it" to listOf("Ballade", "étude", "Zeta", "azione")[it - 1] } }.map { obj("key" to it.key, "label" to it.label, "sessions" to it.sessions) })
+        "weekly" -> any(weeklySessionCounts(a.at(0), a.at(1), a.at(2)).map { (week, count) -> obj("weekKey" to week, "count" to count) })
         "activity" -> sessionActivity(a.at(0), a.at(1), null, a.at(2)).let { x -> fun days(d: List<DayCount>) = d.map { obj("key" to it.key, "count" to it.count) }
             obj("daily" to days(x.daily), "recent" to days(x.recent), "weeks" to x.weeks.map { w -> w.map { it?.key.orEmpty() } }, "thisWeek" to x.thisWeek, "total" to x.total, "from" to x.from, "to" to x.to) }
         "streak" -> streakOf(a.at<List<String>>(0), today).let { obj("streak" to it.streak, "best" to it.best) }

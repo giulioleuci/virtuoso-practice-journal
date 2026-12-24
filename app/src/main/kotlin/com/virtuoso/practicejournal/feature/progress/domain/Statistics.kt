@@ -58,18 +58,16 @@ private fun shareOf(key: String, label: String, sessions: List<Session>): Share 
 }
 
 /** Sessions ranked by group; groups past `top` fold into one `other` row (empty label: the caller names it). Sessions without a group are skipped. */
-fun shareBy(sessions: List<Session>, top: Int = 8, group: (Session) -> Pair<String, String>?): List<Share> {
-    val names = alphabetical()
+fun shareBy(sessions: List<Session>, locale: String, top: Int = 8, group: (Session) -> Pair<String, String>?): List<Share> {
+    val names = alphabetical(locale)
     val ranked = sessions.groupBy { group(it)?.first }.mapNotNull { (key, all) -> key?.let { Triple(it, group(all.last())!!.second, all) } }.sortedWith(compareByDescending<Triple<String, String, List<Session>>> { it.third.size }.thenBy(names) { it.second })
     val rest = ranked.drop(top).flatMap { it.third }
     return ranked.take(top).map { (key, label, all) -> shareOf(key, label, all) } + if (rest.isEmpty()) emptyList() else listOf(shareOf("other", "", rest))
 }
 
-data class WeeklyCount(val weekKey: String, val count: Int)
-
-/** Sessions per week, oldest first; with `limit` only the most recent weeks. */
-fun weeklySessionCounts(days: List<String>, limit: Int? = null, weekStartsOn: Int = 1): List<WeeklyCount> =
-    days.groupingBy { weekKey(it, weekStartsOn) }.eachCount().toSortedMap().map { WeeklyCount(it.key, it.value) }.let { if (limit != null) it.takeLast(limit) else it }
+/** Sessions per week (the day it starts on, how many), oldest first; with `limit` only the most recent weeks. */
+fun weeklySessionCounts(days: List<String>, limit: Int? = null, weekStartsOn: Int = 1): List<Pair<String, Int>> =
+    days.groupingBy { weekKey(it, weekStartsOn) }.eachCount().toSortedMap().toList().takeLast(limit ?: Int.MAX_VALUE)
 
 /** Sessions of one day; -1 for a day still to come. */
 data class DayCount(val key: String, val count: Int)

@@ -33,9 +33,12 @@ fun monthGrid(key: String): List<String?> {
     return cells + List((7 - cells.size % 7) % 7) { null }
 }
 
+/** `day`: 0 = Sunday to 6 = Saturday, as the journal counts them. */
+fun dayOfWeek(day: Int): DayOfWeek = DayOfWeek.SUNDAY + day.toLong()
+
 /** The day the week holding `key` starts on. `weekStartsOn` is 0 = Sunday, 1 = Monday. */
 fun weekKey(key: String, weekStartsOn: Int = 1): String =
-    day(key).with(TemporalAdjusters.previousOrSame(DayOfWeek.of(if (weekStartsOn == 0) 7 else weekStartsOn))).toString()
+    day(key).with(TemporalAdjusters.previousOrSame(dayOfWeek(weekStartsOn))).toString()
 
 val Profile?.weekStart get() = this?.weekStartsOn ?: this?.lang?.weekStartsOn ?: 1
 
@@ -53,7 +56,7 @@ fun nearDate(key: String, lang: Lang, today: String): String = daysBetween(today
 
 /** Short by default: "Mon". Where the language has no short form (Portugal: "segunda") it is cut to three letters, as calendars there do. */
 fun weekdayName(day: Int, lang: Lang, full: Boolean = false): String =
-    DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(if (full) java.time.format.TextStyle.FULL else java.time.format.TextStyle.SHORT, Locale.forLanguageTag(lang.locale)).let { if (full || it.length <= 4) it else it.take(3) }
+    dayOfWeek(day).getDisplayName(if (full) java.time.format.TextStyle.FULL else java.time.format.TextStyle.SHORT, Locale.forLanguageTag(lang.locale)).let { if (full || it.length <= 4) it else it.take(3) }
 
 fun relativeDay(days: Int, lang: Lang): String = lang.near.ifEmpty { Lang.default.near }[days] ?: (if (days > 0) lang.ahead ?: Lang.default.ahead!! else lang.ago ?: Lang.default.ago!!).replace("{{days}}", "${kotlin.math.abs(days)}")
 

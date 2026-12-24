@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.SubjectType
@@ -61,6 +60,7 @@ import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.rememberPicker
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.serif
+import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.settings.state.OnboardingModel
@@ -83,7 +83,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                 when (step) {
                     0 -> {
                         Heading(t("onb.welcome"), T.xl4.serif, Modifier.padding(bottom = 4.dp)); Txt(t("onb.welcome.sub"), T.base.muted, Modifier.padding(bottom = 32.dp))
-                        Txt(t("onb.lang").uppercase(), T.sm.medium.muted.copy(letterSpacing = 0.05.em), Modifier.padding(bottom = 12.dp))
+                        Txt(t("onb.lang").uppercase(), T.sm.medium.muted.spaced, Modifier.padding(bottom = 12.dp))
                         Select(model.language, Lang.all.map { it to it.title }, model::speak, t("onb.lang"), style = T.base)
                     }
                     1 -> {
