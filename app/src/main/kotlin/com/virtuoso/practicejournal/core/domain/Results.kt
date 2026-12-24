@@ -1,7 +1,5 @@
 package com.virtuoso.practicejournal.core.domain
 
-
-
 // ---------- Results of a session ----------
 
 /** Mark with the highest tempo, carrying its note value. */

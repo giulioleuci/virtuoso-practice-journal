@@ -27,4 +27,5 @@ fun nameTaken(names: List<Pair<Int, String>>, name: String, ownId: Int? = null) 
 /** What an optional field holds: nothing rather than blanks. */
 fun String?.orNull() = if (isNullOrBlank()) null else this
 
+fun <X> List<X>.with(i: Int, value: X): List<X> = toMutableList().also { it[i] = value }
 fun <X> List<X>.moved(from: Int, to: Int): List<X> = toMutableList().apply { add(to, removeAt(from)) }

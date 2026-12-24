@@ -16,7 +16,6 @@ import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
-import com.virtuoso.practicejournal.core.domain.schoolYearEnd
 import com.virtuoso.practicejournal.core.domain.sectionIds
 
 
@@ -33,13 +32,13 @@ data class RecurrenceState(
     val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int>, val everyX: Int = 2, val startDate: String,
     val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10,
 ) {
-    fun build(nextLessonDate: String?, today: String): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
+    fun build(nextLessonDate: String?): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
         kind, days.sorted().takeIf { kind == RecurrenceKind.weekdays }, everyX.takeIf { kind == RecurrenceKind.interval }, startDate,
-        when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> schoolYearEnd(today); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
+        when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> startDate.ifEmpty { null }?.let(::openEnd); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
     )
     fun errors(nextLessonDate: String?, t: I18n): List<String> = if (!enabled) emptyList() else listOfNotNull(
         "errors.pickOneDay".takeIf { kind == RecurrenceKind.weekdays && days.isEmpty() }, "errors.intervalRange".takeIf { kind == RecurrenceKind.interval && everyX !in 1..60 },
-        "errors.setEndDate".takeIf { endMode == EndMode.date && endDate.isEmpty() }, "errors.noUpcomingLesson".takeIf { endMode == EndMode.nextLesson && nextLessonDate == null },
+        "errors.setEndDate".takeIf { endMode == EndMode.date && (endDate.isEmpty() || endDate < startDate) }, "errors.noUpcomingLesson".takeIf { endMode == EndMode.nextLesson && nextLessonDate == null },
         "errors.occurrencesRange".takeIf { endMode == EndMode.count && occurrences !in 1..200 },
     ).map { t(it) }
 }

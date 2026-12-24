@@ -98,7 +98,7 @@ fun splitEntry(e: SegmentEntry) = e.members.map { e.copy(segmentId = it, with = 
 /** Marks a session would leave for a plan (a plan with no sections gives one whole-task mark), prefilled with the plan targets. */
 fun marksFromPlan(plan: List<SegmentEntry>): List<SegmentMark> = plan.distinctBy { it.key }.ifEmpty { listOf(SegmentEntry()) }.map { e ->
     SegmentMark(e.segmentId, e.with, e.bpm, e.noteVal, e.click, e.minutes, e.layers, e.techniques, e.methods,
-        e.repetitions?.let { rows -> if (rows.isEmpty()) rows else rows.map { it.copy(targetCount = it.count, count = 0) } }, e.progression, targetBpm = e.bpm, targetNoteVal = e.noteVal)
+        e.repetitions?.map { it.copy(targetCount = it.count, count = 0) }, e.progression, targetBpm = e.bpm, targetNoteVal = e.noteVal)
 }
 
 /** A saved draft's marks against the task's plan now: kept while each still names one of its subtasks (some may be left out),

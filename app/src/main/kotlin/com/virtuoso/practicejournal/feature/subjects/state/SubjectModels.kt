@@ -9,6 +9,7 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.nameTaken
+import com.virtuoso.practicejournal.core.domain.with
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
@@ -29,7 +30,6 @@ class SubjectModels(private val subjects: SubjectRepository, private val library
 }
 
 private val HEX = Regex("#[0-9a-f]{6}")
-private fun <E> List<E>.with(i: Int, value: E) = toMutableList().also { it[i] = value }
 
 /** One subject with its aspects, techniques, study methods and look. What writes answers whether it was saved. */
 @Stable

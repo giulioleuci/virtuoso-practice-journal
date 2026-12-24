@@ -18,9 +18,7 @@ private fun LessonScheduleSlot.fallsOn(startDate: String, date: String): Boolean
 
 private fun upcomingForSlot(slot: LessonScheduleSlot, rec: LessonRecurrence, count: Int, from: String): List<String> {
     val first = generateSequence(maxOf(rec.startDate, from)) { shiftDay(it, 1) }.first { weekday(it) == slot.dayOfWeek }
-    val step = if (slot.frequency == LessonFrequency.monthly) 28 else 7
-    return generateSequence(first) { shiftDay(it, step) }.take(400).takeWhile { rec.endDate == null || it <= rec.endDate }
-        .filter { slot.frequency != LessonFrequency.biweekly || slot.fallsOn(rec.startDate, it) }.take(count).toList()
+    return generateSequence(first) { shiftDay(it, 7) }.take(400).takeWhile { rec.endDate == null || it <= rec.endDate }.filter { slot.fallsOn(rec.startDate, it) }.take(count).toList()
 }
 
 /** Next `count` lesson dates across all schedule slots, `from` included. */
@@ -38,7 +36,7 @@ fun nextLessonDate(recurrences: List<LessonRecurrence>, subjectId: Int, after: S
     val from = after?.let { shiftDay(it, 1) } ?: today
     val limit = shiftDay(after ?: today, 365)
     val planned = recurrences.filter { it.subjectId == subjectId && it.active }.flatMap { r -> upcomingLessonDates(r, 8, from).takeWhile { it <= limit } }
-    return (lessons.filter { it.subjectId == subjectId && (after == null || it.date > after) }.map { it.date } + planned).minOrNull()
+    return (lessons.filter { it.subjectId == subjectId && it.date >= from }.map { it.date } + planned).minOrNull()
 }
 
 data class PlannedLesson(val rec: LessonRecurrence, val date: String) { val slot get() = slotForDate(rec, date) }

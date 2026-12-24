@@ -11,7 +11,6 @@ import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.core.ui.Screen
-import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.reminders.data.Reminders
 import com.virtuoso.practicejournal.feature.settings.data.isNewer

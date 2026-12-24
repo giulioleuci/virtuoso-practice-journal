@@ -85,9 +85,8 @@ fun Summary.html(i18n: I18n): String {
         homework?.let { "<h2>${e(i18n("print.assignments"))}</h2>${list(it.map(::e), i18n("print.noAssignments"))}" }.orEmpty() + (if (notes.isEmpty()) "" else "<h2>${e(i18n("print.notes"))}</h2>${list(notes.map { (day, text) -> "<span class=\"muted\">$day —</span> ${e(text)}" }, "")}") +
         "<p class=\"small muted\">${e(made)}</p></body></html>"
 }
-/** Hands a page to the system's print dialog, "Save as PDF" included. */
-private fun Context.print(name: String, html: String, feedback: Feedback) {
-    val page = WebView(this)
+/** Hands a page to the system's print dialog, "Save as PDF" included. The caller holds the page: nothing else does while it loads. */
+private fun Context.print(name: String, html: String, feedback: Feedback) = WebView(this).also { page ->
     page.webViewClient = object : WebViewClient() { override fun onPageFinished(view: WebView, url: String) { feedback.attempt { getSystemService(PrintManager::class.java).print(name, view.createPrintDocumentAdapter(name), null) } } }
     page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
@@ -96,8 +95,8 @@ private fun Context.print(name: String, html: String, feedback: Feedback) {
 fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
     val nav = LocalNav.current; val context = LocalContext.current; val models = LocalProgress.current; val kept = rememberSerializable { mutableStateOf(models.newReport()) }; val model = remember(subjectId) { models.report(subjectId, kept) }; val view = model.view
     if (model.isMissing) return@Page Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Heading(t("print.title"), T.xl3.serif); Notice(t("subjects.notFound")) { TextLink(t("library.allSubjects"), style = T.sm.primary) { nav.go(Screen.Print(), replace = true) } } }
-    val s = model.summary; val i18n = i18n; val feedback = LocalFeedback.current
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { context.print(s.title, s.html(i18n), feedback) } }
+    val s = model.summary; val printing = remember { mutableListOf<WebView>() }; val i18n = i18n; val feedback = LocalFeedback.current
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { printing += context.print(s.title, s.html(i18n), feedback) } }
     Tabs(view.preset, SummaryPreset.entries.map { it to t("print.range.$it") }, { model.view = view.copy(preset = it) }, Modifier.label(t("print.period")))
     if (view.preset == SummaryPreset.custom) Box(Modifier.padding(bottom = 12.dp)) { FilterDates(view.from, view.to) { a, b -> model.view = view.copy(from = a.ifEmpty { view.from }, to = b.ifEmpty { view.to }) } }
     if (s.homework != null) Box(Modifier.padding(bottom = 20.dp).ruleBottom()) { SettingRow(t("print.sinceLesson")) { Toggle(view.sinceLesson, { model.view = view.copy(sinceLesson = it) }, t("print.sinceLesson")) } }

@@ -14,7 +14,6 @@ import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.isNewestOfMaterial
 import com.virtuoso.practicejournal.core.domain.latestMarks
 import com.virtuoso.practicejournal.core.domain.marks
-import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.topMark
@@ -44,7 +43,8 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     fun count(from: String? = null, to: String? = null): Int = sessions.count("{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
     /** The days practiced, oldest first, read from the index alone. */
     fun practiceDays(from: String? = null, to: String? = null): List<String> = sessions.texts("date", "{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
-    fun isStudied(itemId: Int): Boolean = sessions.count("{itemId} = ?", itemId) > 0
+    /** `segmentIds`: every section the material ever had, which a session on several materials names in its place. */
+    fun isStudied(itemId: Int, segmentIds: List<Int>): Boolean = sessions.count("{itemId} = ? OR $OF_SECTIONS", itemId, segmentIds) > 0
     /** Whether nothing newer was logged on the material of a session. */
     fun isLatest(session: Session) = isNewestOfMaterial(session, if (session.itemId != null) sessions.rows("{itemId} = ?", session.itemId) else ofTask(session.taskId ?: -1))
     /** Every saved session that studied one of `segmentIds` (alone or in a group), or the whole `itemId`. */
@@ -76,9 +76,6 @@ class SessionRepository(private val sessions: Table<Session>, private val record
         val best = all.groupBy { 7 - daysBetween(it.date, today) / 7 }.mapValues { (_, week) -> week.mapNotNull { topMark(it.marks)?.tempo?.inUnits(NoteVal.quarter) }.maxOrNull() }
         (0..7).runningFold(0.0) { last, week -> best[week] ?: last }.drop(1)
     }.filterValues { it.last() > 0 }
-    /** The ones of these sections, of a material, that some session or recording names. */
-    fun naming(itemId: Int, segmentIds: Set<Int>): Set<Int> = recordings.ints("segmentId", "{segmentId} IN ?", segmentIds) +
-        sessions.rows("id IN (SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?) OR {itemId} = ?", segmentIds, itemId).flatMap { s -> s.marks.sectionIds() + s.notStudied.orEmpty() + s.snapshot?.segments.orEmpty().map { it.id.toInt() } }
 
     /** Audio is already on the device: its metadata is saved with the session. */
     internal fun add(session: Session, drafts: List<AudioDraft>): Int = sessions.add(session).also { id -> recordings.addAll(drafts.map { it.of(id, session.date) }) }

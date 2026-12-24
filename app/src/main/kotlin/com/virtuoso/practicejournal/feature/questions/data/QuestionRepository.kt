@@ -30,6 +30,5 @@ class QuestionRepository(private val questions: Table<HelpRequest>, private val 
     fun resolve(ids: List<Int>) { questions.updateAll(ids) { it.copy(resolved = true) } }
     fun delete(id: Int) = questions.delete(id)
 
-    override fun naming(itemId: Int, segmentIds: Set<Int>) = of(itemId).mapNotNull { it.segmentId }.toSet()
     override fun forget(itemId: Int, segmentIds: Set<Int>) = questions.take("{itemId} = ?", itemId)
 }

@@ -16,6 +16,7 @@ import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.text
+import com.virtuoso.practicejournal.core.domain.with
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
@@ -94,7 +95,7 @@ class TeacherForm(teacher: LessonRecurrence?, private val lessons: LessonReposit
     val slots by live { draft.schedules.ifEmpty { listOf(NEW_SLOT) } }
     val errors by live { lessonRuleErrors(subjectId, draft.teacher, draft.startDate, slots, t.current) }
     fun addSlot() { draft = draft.copy(schedules = slots + NEW_SLOT) }
-    fun updateSlot(i: Int, slot: LessonScheduleSlot) { draft = draft.copy(schedules = slots.toMutableList().also { it[i] = slot }) }
+    fun updateSlot(i: Int, slot: LessonScheduleSlot) { draft = draft.copy(schedules = slots.with(i, slot)) }
     fun removeSlot(i: Int) { draft = draft.copy(schedules = slots.filterIndexed { at, _ -> at != i }) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { lessons.saveTeacher(draft.copy(subjectId = subjectId!!, teacher = draft.teacher.trim(), schedules = slots)) }

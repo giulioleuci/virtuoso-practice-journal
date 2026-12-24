@@ -207,6 +207,8 @@ class ParityTest {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
             val cases = GZIPInputStream(javaClass.getResourceAsStream("/parity.jsonl.gz")!!).bufferedReader().readLines().map { json.parseToJsonElement(it).jsonObject }
+                // The TypeScript app announced a monthly lesson every week, on days its own timetable had none: see StateTest.
+                .filterNot { it["f"]!!.jsonPrimitive.content in listOf("lessonDates", "nextLesson", "agenda") && "monthly" in "${it["a"]}" }
             val wrong = cases.mapNotNull { case ->
                 val f = case["f"]!!.jsonPrimitive.content
                 val got = runCatching { run(f, case["a"]!!.jsonArray) }.getOrElse { JsonPrimitive("$it at ${it.stackTrace.firstOrNull { s -> "domain" in s.className }}") }

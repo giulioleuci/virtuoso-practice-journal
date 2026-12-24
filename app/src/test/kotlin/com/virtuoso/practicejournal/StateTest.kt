@@ -3,7 +3,11 @@ package com.virtuoso.practicejournal
 import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.LessonFrequency
+import com.virtuoso.practicejournal.core.domain.LessonRecurrence
+import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.NoteVal
@@ -15,8 +19,13 @@ import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.meanStanding
+import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
+import com.virtuoso.practicejournal.feature.lessons.domain.lessonAgenda
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
+import com.virtuoso.practicejournal.feature.planning.domain.EndMode
+import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
+import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
@@ -92,6 +101,16 @@ class StateTest {
         val file = graph.backup.export(); assertEquals(models.pitches, Bench().apply { graph.backup.import(file) }.graph.metronomeModels.pitches)
         assertTrue(runCatching { Bench().graph.backup.import(file.replace("\"hz\":438", "\"hz\":4380")) }.isFailure)
         models.deletePitch(models.pitches.single()); assertTrue(models.pitches.isEmpty()); graph.feedback.toasts.last().onAction(); assertEquals(1, models.pitches.size)
+    }
+    @Test fun `every coming lesson has its hour, also of a teacher seen once a month`() {
+        for (frequency in LessonFrequency.entries) for (day in 0..6) {
+            val teacher = LessonRecurrence(subjectId = 1, teacher = "A", startDate = "2026-10-01", schedules = listOf(LessonScheduleSlot(day, "17:00", "18:00", frequency)), color = ColorKey.terracotta, createdAt = 0)
+            for (from in 0..30) { val (next, later) = lessonAgenda(listOf(teacher), shiftDay("2026-10-14", from)); assertEquals(3, (next + later).size); assertTrue((next + later).all { it.slot != null }) }
+        }
+    }
+    @Test fun `a series without an end begins in any month`() {
+        for (month in 1..12) { val start = "2026-%02d-15".format(month); assertTrue(expandTaskRecurrence(RecurrenceState(true, days = (0..6).toList(), startDate = start).build(null)!!).isNotEmpty(), start) }
+        assertEquals(1, RecurrenceState(true, days = listOf(1), startDate = "2026-05-02", endMode = EndMode.date, endDate = "2026-05-01").errors(null, graph.texts.current).size)
     }
     @Test fun `a list is searched by words and by composer together`() {
         val list = graph.performanceModels.repertoire().list; assertEquals(listOf("Bach", "Beethoven", "Chopin", "Czerny"), list.composers); assertEquals(6, list.found.size)

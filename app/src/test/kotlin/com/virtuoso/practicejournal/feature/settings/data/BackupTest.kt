@@ -1,16 +1,34 @@
 package com.virtuoso.practicejournal.feature.settings.data
 
 import com.virtuoso.practicejournal.Bench
+import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.Profile
+import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.StepKind
+import com.virtuoso.practicejournal.core.domain.StudyGroup
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.TaskRecurrence
+import com.virtuoso.practicejournal.core.domain.Tempo
+import com.virtuoso.practicejournal.core.domain.TempoContext
+import com.virtuoso.practicejournal.core.domain.TempoOwner
+import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
+import com.virtuoso.practicejournal.core.domain.TempoStep
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.marksFromPlan
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
+import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import com.virtuoso.practicejournal.fixture
@@ -37,8 +55,8 @@ class BackupTest {
         val db = db()
         db.graph.backup.import(base.fileText())
         val accepted = recorded.getValue("cases").jsonArray.map { it.jsonArray }.filter { !it[3].jsonPrimitive.boolean }.mapNotNull { (path, value, absent) ->
-            // A missing field takes its default, a row planned twice is read once, and the only profile needs no id.
-            if (absent.jsonPrimitive.boolean || value == JsonObject(emptyMap()) || "$path" in listOf("""["tasks",0,"plan"]""", """["profile",0,"id"]""")) return@mapNotNull null
+            // A missing field takes its default, a row planned twice is read once, the only profile needs no id, and a pool lets go of a section that is not there.
+            if (absent.jsonPrimitive.boolean || value == JsonObject(emptyMap()) || "$path" in listOf("""["tasks",0,"plan"]""", """["profile",0,"id"]""", """["studyRoutines",0,"groups",0,"pool",1,"id"]""")) return@mapNotNull null
             try { db.graph.backup.import(edited(base, path.jsonArray.map { it.jsonPrimitive }, value).fileText()); "$path = ${"$value".take(20)}" } catch (_: Exception) { null }
         }
         assertEquals(listOf("""["recordings",0,"id"] = 0"""), accepted) // written by early versions
@@ -68,6 +86,48 @@ class BackupTest {
         db.graph.log.logSession(SessionTarget(subjectId = 1, linkType = TaskLinkType.free, title = "Both", plan = plan), SessionInput("2026-10-18", marksFromPlan(plan).map { it.copy(confidence = 4) }))
         val copy = db().apply { graph.backup.import(db.graph.backup.export()) }
         assertEquals(db.graph.backup.export().substringAfter("data"), copy.graph.backup.export().substringAfter("data"))
+    }
+
+    /** A backup the app cannot read back is lost data: whatever can be done in the app must come back from the file. */
+    private fun restores(use: Bench.(subject: Int, piece: (String) -> Int) -> Unit) {
+        val db = db().apply { graph.subjects.initialize(Profile(name = "A", lang = Lang.default, onboarded = true), emptyList()) }
+        val subject = db.graph.subjects.createSubject("Piano", SubjectType.instrument)
+        db.use(subject) { title -> db.graph.library.saveItem(LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = title, createdAt = 0), listOf(Segment(label = "A", position = 0), Segment(label = "B", position = 1))) }
+        db().graph.backup.import(db.graph.backup.export())
+    }
+    private fun Bench.routine(subject: Int, combine: Boolean, vararg pool: StudyPoolEntry) =
+        graph.routines.createRoutine(StudyRoutine(subjectId = subject, groups = listOf(StudyGroup("g", "Both", pool.toList(), combine = combine)), matrix = (0..6).associate { "$it" to mapOf("g" to pool.size) }, weeksAhead = 1, repetitionCap = 9, startDate = today))
+
+    @Test fun `long homework planned as a task survives a backup`() = restores { subject, _ ->
+        val lesson = graph.lessons.ensureLesson(subject, null, today)
+        graph.lessons.planHomework(graph.lessons.let { it.addAssignment(lesson, "Slowly, hands apart. ".repeat(10)); it.assignments().single() }, subject, listOf(today))
+    }
+    @Test fun `a material deleted from under a task on several pieces survives a backup`() = restores { subject, piece ->
+        val a = piece("One"); val b = piece("Two")
+        routine(subject, true, StudyPoolEntry(PoolType.item, a), StudyPoolEntry(PoolType.item, b))
+        graph.library.removeItem(a)
+    }
+    @Test fun `a studied material of a task on several pieces is only hidden`() = restores { subject, piece ->
+        val a = piece("One"); val sections = graph.library.sectionIds(a) + graph.library.sectionIds(piece("Two")); val plan = sections.map { SegmentEntry(it) }
+        graph.log.logSession(SessionTarget(subjectId = subject, linkType = TaskLinkType.free, title = "Both", plan = plan), SessionInput(today, marksFromPlan(plan).map { it.copy(confidence = 4) }))
+        graph.library.removeItem(a)
+        assertEquals("A", graph.library.section(sections[0])?.label)
+    }
+    @Test fun `a section deleted from under a routine survives a backup`() = restores { subject, piece ->
+        val a = piece("One"); val ids = graph.library.sectionIds(a)
+        graph.routines.createRoutine(StudyRoutine(subjectId = subject, groups = listOf(StudyGroup("g", "G", listOf(StudyPoolEntry(PoolType.segment, ids[1])))), matrix = emptyMap(), weeksAhead = 1, repetitionCap = 9, startDate = today))
+        graph.library.saveItem(graph.library[a]!!, graph.library.sectionsOf(a).take(1))
+    }
+    @Test fun `a material moved to another subject survives a backup`() = restores { subject, piece ->
+        val a = piece("One"); routine(subject, false, StudyPoolEntry(PoolType.item, a))
+        graph.library.saveItem(graph.library[a]!!.copy(subjectId = graph.subjects.createSubject("Organ", SubjectType.instrument)))
+    }
+    @Test fun `a section deleted out of a group whose tempo progresses survives a backup`() = restores { subject, piece ->
+        val a = piece("One"); val ids = graph.library.sectionIds(a); val rule = TempoProgressionRule(true, successes = 2, minConfidence = 4, increase = TempoStep(StepKind.fixed, 4.0, NoteVal.quarter))
+        val task = graph.tasks.createTask(Task(date = today, subjectId = subject, linkType = TaskLinkType.item, itemId = a, title = "One", plan = listOf(SegmentEntry(ids[0], listOf(ids[1]))), tempoRule = rule, recurrence = TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = today)))
+        graph.tempo.acceptTempo(graph.tempo.previewTempo(TempoChangeRequest(TempoOwner(OwnerKind.recurrence, task), TempoContext(a, ids[0], listOf(ids[1])), Tempo(60, NoteVal.quarter)))!!)
+        assertTrue(graph.tasks[task]!!.plan[0].progression != null)
+        graph.library.saveItem(graph.library[a]!!, graph.library.sectionsOf(a).take(1))
     }
 
     @Test fun `the example journals load on today`() {

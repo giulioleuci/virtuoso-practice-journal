@@ -131,7 +131,7 @@ class NewTaskForm(date: String, val task: TaskForm, private val assignment: Int?
 
     private val once = SaveOnce(feedback)
     fun save(): Boolean {
-        val recurrence = repeats.build(nextLesson, calendar.today)
+        val recurrence = repeats.build(nextLesson)
         val made = Task(
             date = repeats.startDate, subjectId = task.subjectId!!, linkType = task.linkType, itemId = task.itemId, collectionId = task.collectionId, title = task.title.trim(), plan = task.plan, importance = task.importance, executionNotes = task.notes.trim().orNull(),
         ).let { if (recurrence == null) it else it.copy(recurrence = recurrence, subtaskOrder = order, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) }

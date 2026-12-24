@@ -8,6 +8,7 @@ import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonNote
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.LessonSnapshot
+import com.virtuoso.practicejournal.core.domain.TASK_TITLE
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.active
@@ -78,7 +79,7 @@ class LessonRepository(
     /** Creates a task, for a homework when there is one. */
     fun createTask(task: Task, assignmentId: Int?) = db.transaction { val id = tasks.createTask(task); assignmentId?.let { linkTask(it, id) } }
     /** Creates a task for the homework on each of `dates`. */
-    fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction { dates.forEach { linkTask(a.id, tasks.createTask(Task(date = it, subjectId = subjectId, linkType = TaskLinkType.free, title = a.text, createdAt = clock.now()))) } }
+    fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction { dates.forEach { linkTask(a.id, tasks.createTask(Task(date = it, subjectId = subjectId, linkType = TaskLinkType.free, title = a.text.take(TASK_TITLE), createdAt = clock.now()))) } }
 
     /** Homework no task was planned for yet. A deleted task no longer counts. */
     fun homeworkToPlan(): List<Assignment> = assignments.rows().filter { it.ignored != true }.let { all -> val planned = tasks.active(all.flatMap { it.taskIds }).map { it.id }.toSet(); all.filter { a -> a.taskIds.none { it in planned } } }

@@ -60,6 +60,7 @@ import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.domain.weekdayName
+import com.virtuoso.practicejournal.core.domain.with
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -194,11 +195,11 @@ private val RecurrenceState.pattern get() = when {
 /** The "repeat" row of a new task: presets, weekdays, end and a preview of the days. */
 @Composable
 fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (RecurrenceState) -> Unit) {
-    val rec = state.build(nextLesson, today()); val weekly = state.kind == RecurrenceKind.weekdays
+    val rec = state.build(nextLesson); val weekly = state.kind == RecurrenceKind.weekdays
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
         WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
-    val hint = if (!state.enabled) null else if (weekly && state.days.isEmpty()) "errors.pickOneDay" else if (state.endMode == EndMode.date && state.endDate.isEmpty()) "errors.setEndDate" else if (state.endMode == EndMode.nextLesson && nextLesson == null) "errors.noUpcomingLesson" else null
+    val hint = if (!state.enabled) null else if (weekly && state.days.isEmpty()) "errors.pickOneDay" else if (state.endMode == EndMode.date && (state.endDate.isEmpty() || state.endDate < state.startDate)) "errors.setEndDate" else if (state.endMode == EndMode.nextLesson && nextLesson == null) "errors.noUpcomingLesson" else null
     EditSection(t("recurrence.repeat"), summary, hint?.let { t(it) }, description = t("recurrence.scheduleDesc")) {
         Txt(t("recurrence.pattern"), T.xs.medium.muted)
         Choices(t("recurrence.pattern"), state.pattern, Pattern.entries.map { Choice(it, t(it.key)) }, { picked ->
@@ -221,7 +222,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (Re
             Choice(EndMode.nextLesson, t("recurrence.untilNextLesson") + (nextLesson?.let { " (${formatDate(it, i18n.lang)})" } ?: " ${t("recurrence.untilNextLessonNone")}"), enabled = nextLesson != null).takeIf { LocalLessons.current.shown },
             Choice(EndMode.date, t("recurrence.onADate")), Choice(EndMode.count, t("recurrence.afterNOccurrences")),
         ), { onChange(state.copy(endMode = it)) }, 2)
-        if (state.endMode == EndMode.date) Labeled(t("recurrence.onADate")) { DateField(state.endDate, { onChange(state.copy(endDate = it)) }, t("recurrence.onADate")) }
+        if (state.endMode == EndMode.date) Labeled(t("recurrence.onADate")) { DateField(state.endDate, { onChange(state.copy(endDate = it)) }, t("recurrence.onADate"), min = state.startDate.ifEmpty { null }) }
         if (state.endMode == EndMode.count) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Txt(t("recurrence.afterNOccurrences"), T.sm.medium); Stepper(state.occurrences, 1..200, t("recurrence.afterNOccurrences")) { onChange(state.copy(occurrences = it)) }
         }
@@ -271,7 +272,7 @@ fun SkipFields(value: SkipSettings, inherit: Boolean = true, onChange: (SkipChoi
     else Column { Txt(t("skip.title"), T.sm.medium); Txt(t("skip.hint"), T.xs.muted) }
     if (!on) return@Column
     Cells(shown.skipLevels!!.withIndex().toList(), 3, gap = 12.dp) { (i, n) ->
-        Labeled(t("skip.level", "n" to i + 1), style = T.sm) { NumberInput(n, { typed -> if (typed != null && typed >= 1) onChange(shown.copy(skipLevels = shown.skipLevels.toMutableList().also { it[i] = typed })) }, t("skip.level", "n" to i + 1), max = 3) }
+        Labeled(t("skip.level", "n" to i + 1), style = T.sm) { NumberInput(n, { typed -> if (typed != null && typed >= 1) onChange(shown.copy(skipLevels = shown.skipLevels.with(i, typed))) }, t("skip.level", "n" to i + 1), max = 3) }
     }
     Labeled(t("skip.runDays"), style = T.sm) { NumberInput(shown.skipRunDays, { if (it in 1..365) onChange(shown.copy(skipRunDays = it)) }, t("skip.runDays"), Modifier.width(112.dp), max = 3); Txt(t("skip.runDaysHint"), T.xs.muted) }
     Labeled(t("skip.window"), style = T.sm) { NumberInput(shown.skipWindow, { if (it in 0..99) onChange(shown.copy(skipWindow = it)) }, t("skip.window"), Modifier.width(112.dp), max = 2); Txt(t("skip.windowHint"), T.xs.muted) }

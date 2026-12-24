@@ -41,13 +41,15 @@ fun windowedRecurrenceDates(rec: TaskRecurrence, after: String?, today: String):
 
 // ---------- Choices of the task forms ----------
 
+/** Runs until the end of the school year. Jul/Aug start dates fall after June 30: the end stays open (capped by the generator). */
+internal fun openEnd(startDate: String) = schoolYearEnd(startDate).takeIf { it >= startDate }
+
 /** Shared "how often" choices for quick add, bulk add and the full editor. */
 enum class RepeatPreset(private val rule: TaskRecurrence? = null) {
     none, daily(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = "")), weekdays(TaskRecurrence(RecurrenceKind.weekdays, listOf(1, 2, 3, 4, 5), startDate = "")),
     mwf(TaskRecurrence(RecurrenceKind.weekdays, listOf(1, 3, 5), startDate = "")), every2(TaskRecurrence(RecurrenceKind.interval, everyXDays = 2, startDate = ""));
 
-    /** Runs until the end of the school year. Jul/Aug start dates fall after June 30: the end stays open (capped by the generator). */
-    fun from(startDate: String): TaskRecurrence? = rule?.copy(startDate = startDate, endDate = schoolYearEnd(startDate).takeIf { it >= startDate })
+    fun from(startDate: String): TaskRecurrence? = rule?.copy(startDate = startDate, endDate = openEnd(startDate))
 }
 enum class When { today, tomorrow, custom;
     /** `day`: today. */

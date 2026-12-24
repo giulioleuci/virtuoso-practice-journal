@@ -17,6 +17,7 @@ import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.techniqueTitle
 import com.virtuoso.practicejournal.core.domain.trimmed
+import com.virtuoso.practicejournal.core.domain.with
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
@@ -52,7 +53,7 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
     fun addSection(name: String) = place(sections + Segment(label = name.trim(), position = 0))
     fun moveSection(from: Int, to: Int) = place(sections.moved(from, to))
     fun removeSection(section: Segment) = place(sections - section)
-    fun updateSection(i: Int, section: Segment) { sections = sections.toMutableList().also { it[i] = section } }
+    fun updateSection(i: Int, section: Segment) { sections = sections.with(i, section) }
     private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i) } }
 
     private val once = SaveOnce(feedback)

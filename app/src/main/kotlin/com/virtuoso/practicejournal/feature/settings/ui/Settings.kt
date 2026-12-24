@@ -32,6 +32,7 @@ import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.ReminderPreset
+import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.orNull
@@ -147,10 +148,10 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }
     if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${t("onb.freq.${profile.reminderFreq}")}", title = t("profile.reminderEnabled")) {
-        val freq = profile.reminderFreq; val tone = profile.reminderPreset ?: ReminderPreset.gentle; val workdays = listOf(1, 2, 3, 4, 5); val days = profile.reminderDays
+        val freq = profile.reminderFreq; val tone = profile.reminderPreset ?: ReminderPreset.gentle; val days = profile.reminderDays
         time("profile.reminder", profile.reminderTime) { copy(reminderTime = it) }
-        Choices(t("profile.reminder"), freq, ReminderFreq.entries.map { Choice(it, t("onb.freq.$it")) }, { f -> save { it.copy(reminderFreq = f, reminderDays = when (f) { ReminderFreq.custom -> days.ifEmpty { workdays }; ReminderFreq.weekdays -> workdays; ReminderFreq.daily -> (0..6).toList() }) } }, columns)
-        if (freq == ReminderFreq.custom) WeekdayPicker(days, t("onb.freq.custom")) { day, on -> save { it.copy(reminderDays = (if (on) days + day else days - day).sorted()) } }
+        Choices(t("profile.reminder"), freq, ReminderFreq.entries.map { Choice(it, t("onb.freq.$it")) }, { f -> save { it.copy(reminderFreq = f, reminderDays = when (f) { ReminderFreq.custom -> days.ifEmpty { WORKDAYS }; ReminderFreq.weekdays -> WORKDAYS; ReminderFreq.daily -> (0..6).toList() }) } }, columns)
+        if (freq == ReminderFreq.custom) DaysPicker(days, t("onb.freq.custom")) { next -> save { it.copy(reminderDays = next) } }
         Column(Modifier.ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
             Txt(t("profile.reminderMessages"), T.sm.medium); Choices(t("profile.reminderMessages"), tone, ReminderPreset.entries.map { Choice(it, t("profile.reminderPresets.$it.label")) }, { p -> save { it.copy(reminderPreset = p) } }, columns)
             if (tone == ReminderPreset.custom) {
@@ -164,12 +165,15 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
     val series = profile.recurringAlertEnabled == true; val missed = profile.missedAlertEnabled == true
     EditSection(t("alerts.title"), listOfNotNull(t("alerts.recurringEnabled").takeIf { series }, t("alerts.missedEnabled").takeIf { missed }).joinToString(" · ").ifEmpty { "—" }) {
         val days = profile.recurringAlertDays.orEmpty().ifEmpty { (0..6).toList() }; switch("alerts.recurringEnabled", series) { copy(recurringAlertEnabled = it) }
-        // The last day stays on: an empty list would mean every day.
-        if (series) WeekdayPicker(days, t("alerts.recurringEnabled")) { day, on -> (if (on) days + day else days - day).sorted().let { next -> if (next.isNotEmpty()) save { it.copy(recurringAlertDays = next) } } }
+        if (series) DaysPicker(days, t("alerts.recurringEnabled")) { next -> save { it.copy(recurringAlertDays = next) } }
         switch("alerts.missedEnabled", missed) { copy(missedAlertEnabled = it) }; if (missed) number("alerts.missedAfter", profile.missedAlertAfter ?: DEFAULT_MISSED_AFTER, 1..30) { copy(missedAlertAfter = it) }
         if (series || missed) time("alerts.time", profile.alertTime ?: DEFAULT_ALERT_TIME) { copy(alertTime = it) }
     }
 }
+
+/** The last day stays on: an empty list would mean every day. */
+@Composable
+private fun DaysPicker(days: List<Int>, label: String, onChange: (List<Int>) -> Unit) = WeekdayPicker(days, label) { day, on -> (if (on) days + day else days - day).sorted().let { if (it.isNotEmpty()) onChange(it) } }
 
 @Composable
 private fun Data() {

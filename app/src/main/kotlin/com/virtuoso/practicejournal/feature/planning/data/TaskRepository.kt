@@ -85,7 +85,7 @@ class TaskRepository(
 
     /** Earlier occurrences by series, dated from `from` up to `date`, newest first: one read by date, however old the series are. */
     private fun earlierOccurrences(from: String, date: String) = tasks.active("{date} >= ? AND {date} < ?", from, date, order = "{date} DESC, id DESC").filter { it.repeats != null }.groupBy { it.repeats }
-    private fun openTasksOn(date: String) = tasks.active("{date} = ?", date).filter { !it.done && it.repeats != null }
+    private fun openTasksOn(date: String) = on(date).filter { !it.done && it.repeats != null }
 
     /** The plan page: every series (dated at its start, however old) and the tasks from `from` on, or all of them. */
     fun plannedTasks(seriesOnly: Boolean, from: String?): List<Task> =
@@ -95,7 +95,7 @@ class TaskRepository(
     fun missedTasks(from: String, to: String, skipped: Boolean): List<Task> = tasks.active("{date} >= ? AND {date} < ?", from, to, order = "{date}, id").filter { !it.done && (it.skipped == true) == skipped }
 
     /** Where each task of `date` stands. */
-    fun dayProgress(date: String): Map<Int, Standing> = tasks.active("{date} = ?", date).associate { task ->
+    fun dayProgress(date: String): Map<Int, Standing> = on(date).associate { task ->
         task.id to taskProgress(task, sessions.newestFor(task), library[task.itemId]?.takeIf { it.active }, library.sectionsOf(task.itemId))
     }
 
@@ -278,15 +278,15 @@ class TaskRepository(
 
     // ---------- Asked by the library ----------
 
-    override fun studied(itemId: Int) = sessions.studied(tasks.ids("{itemId} = ?", itemId)).isNotEmpty()
-    override fun naming(itemId: Int, segmentIds: Set<Int>) = tasks.rows("{itemId} = ?", itemId).flatMap { it.plan.sectionIds() }.toSet()
+    override fun studied(itemId: Int) = sessions.studied(tasks.ids("{itemId} = ?", itemId)).isNotEmpty() ||
+        library.sectionIds(itemId).toSet().let { own -> tasks.rows("{itemId} IS NULL AND {plan} LIKE '%segmentId%'").any { t -> t.plan.sectionIds().any { it in own } } }
     /** Open tasks from today on drop the sections, and a plan left empty studies the whole item. */
     override fun sectionsRemoved(item: LibraryItem, segmentIds: Set<Int>) {
         val open = tasks.active("{itemId} = ?", item.id).filter { t -> !t.done && t.date >= clock.today() && t.plan.sectionIds().any { it in segmentIds } }
         tasks.putAll(unstudied(open).map { t -> t.copy(plan = t.plan.mapNotNull { e ->
-            // A group loses only the removed sections.
+            // A group loses only the removed sections; what is left is another subtask, with a tempo progression of its own.
             val left = e.members.filter { it !in segmentIds }
-            if (e.segmentId == null) e else if (left.isEmpty()) null else e.copy(segmentId = left[0], with = left.drop(1).ifEmpty { null })
+            if (left == e.members) e else if (left.isEmpty()) null else e.copy(segmentId = left[0], with = left.drop(1).ifEmpty { null }, progression = null)
         }.ifEmpty { syncPlan(emptyList(), emptyList(), item) }) })
     }
     override fun forget(itemId: Int, segmentIds: Set<Int>): () -> Unit {

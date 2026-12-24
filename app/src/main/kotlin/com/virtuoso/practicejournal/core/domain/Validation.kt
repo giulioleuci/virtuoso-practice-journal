@@ -1,7 +1,5 @@
 package com.virtuoso.practicejournal.core.domain
 
-
-
 /** Collects what is wrong with a value, as `path: message` lines (empty = valid). Types and enum values are already right: decoding checks them. */
 class Problems {
     val found = mutableListOf<String>()
@@ -89,8 +87,10 @@ fun Problems.preset(p: MetronomePreset) {
     check(p.id.length in 1..64, "id"); text(p.name, 60, "name"); range(p.bpm, BPM, "bpm"); range(p.beatsPerBar, 1..12, "beatsPerBar"); click(p.accents, p.dropout, p.polyBeats)
 }
 
+/** Longer than what can be typed: titles are also made of the names of a material and its sections, or of a homework. */
+const val TASK_TITLE = 1000
 fun Problems.task(task: Task) {
-    text(task.title, 140, "title"); check(isDay(task.date), "date"); positive(task.subjectId, "subjectId"); positive(task.itemId, "itemId"); positive(task.collectionId, "collectionId")
+    text(task.title, TASK_TITLE, "title"); check(isDay(task.date), "date"); positive(task.subjectId, "subjectId"); positive(task.itemId, "itemId"); positive(task.collectionId, "collectionId")
     plan(task.plan); max(task.executionNotes, 2000, "executionNotes")
     val sections = task.plan.any { it.segmentId != null }
     check(!(task.collectionId != null && (task.itemId != null || sections)) && !(sections && task.itemId == null && task.linkType != TaskLinkType.free), "linkType", "Invalid link: collection excludes item; segments require an item")
@@ -109,8 +109,7 @@ fun Problems.group(g: StudyGroup) {
 }
 
 fun Problems.libraryItem(i: LibraryItem) {
-    positive(i.subjectId, "subjectId"); if (i.subjectId == 0) check(false, "subjectId")
-    text(i.title, 140, "title"); max(i.composer, 120, "composer"); max(i.catalog, 60, "catalog"); max(i.notes, 2000, "notes"); range(i.startBpm, BPM, "startBpm"); range(i.targetBpm, BPM, "targetBpm")
+    positive(i.subjectId, "subjectId"); text(i.title, 140, "title"); max(i.composer, 120, "composer"); max(i.catalog, 60, "catalog"); max(i.notes, 2000, "notes"); range(i.startBpm, BPM, "startBpm"); range(i.targetBpm, BPM, "targetBpm")
     positive(i.techniqueIds, "techniqueIds"); check((i.targetBpm == null) == (i.noteVal == null), "targetBpm", "BPM and note value must be set together")
     i.technique?.let { check(it.type in it.family.types, "technique.type", "Unknown type for this family"); check(it.modifiers.orEmpty().let { m -> m.size <= 20 && m.all { name -> name.length <= 60 } }, "technique.modifiers") }
 }

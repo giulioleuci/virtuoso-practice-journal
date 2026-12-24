@@ -122,6 +122,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     val techniques = journal.techniques.parsed()
     val library = journal.library.parsed { it.trimmed() }
     val segments = journal.segments.parsed { it.trimmed() }
+    private val sections = segments.associateBy { it.id }
     val collections = journal.collections.parsed { it.trimmed() }
     val links = journal.collectionItems.parsed()
     // Earlier versions could plan the same row twice, in tasks combining several pieces.
@@ -129,7 +130,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     val sessions = journal.sessions.parsed { it.withMarks(it.marks) }
     val recordings = journal.recordings.parsed()
     val questions = journal.helpRequests.parsed()
-    val routines = journal.studyRoutines.parsed()
+    // Until 0.4.0 a section deleted from under a routine stayed in its pool, drawing nothing.
+    val routines = journal.studyRoutines.parsed { r -> r.copy(groups = r.groups.map { g -> g.copy(pool = g.pool.filter { e -> e.type != PoolType.segment || e.ref.members.all { it in sections } }) }) }
     val progressions = journal.tempoProgressions.parsed()
     val events = journal.performances.parsed()
     val programme = journal.performanceItems.parsed()
@@ -153,16 +155,17 @@ private class Rows(private val file: BackupFile, journal: Journal) {
 
     // Every id one record holds must name a record it can belong with.
     private fun refer(valid: Boolean, name: String) = require(valid) { "Invalid backup reference: $name" }
-    private val subjectIds = subjects.map { it.id }.toSet(); private val items = library.associateBy { it.id }; private val sections = segments.associateBy { it.id }
-    private val collectionIds = collections.map { it.id }.toSet(); private val techniqueSubjects = techniques.associate { it.id to it.subjectId }
+    private val subjectIds = subjects.map { it.id }.toSet(); private val items = library.associateBy { it.id }
+    private val collectionIds = collections.map { it.id }.toSet(); private val techniqueIds = techniques.map { it.id }.toSet()
     private fun itemOf(segmentId: Int?) = sections[segmentId]?.itemId
-    private fun checkTechniques(ids: List<Int>?, subjectId: Int?) = ids?.forEach { refer(it in techniqueSubjects && techniqueSubjects[it] == subjectId, "technique $it") }
+    // Not that it is of the same subject: a material can move to another one, and what was planned and logged stays.
+    private fun checkTechniques(ids: List<Int>?) = ids?.forEach { refer(it in techniqueIds, "technique $it") }
     private fun <T> unique(rows: List<T>, name: String, key: (T) -> Any) = refer(rows.distinctBy(key).size == rows.size, "duplicate $name")
 
     private fun checkLibrary() {
         techniques.forEach { refer(it.subjectId in subjectIds, "technique subject") }
-        for (item in library) { refer(item.subjectId in subjectIds, "material subject"); refer(item.inRepertoire != true || item.kind.performable, "repertoire material"); checkTechniques(item.techniqueIds, item.subjectId) }
-        for (s in segments) { refer(s.itemId in items, "segment material"); checkTechniques(s.techniqueIds, items[s.itemId]?.subjectId) }
+        for (item in library) { refer(item.subjectId in subjectIds, "material subject"); refer(item.inRepertoire != true || item.kind.performable, "repertoire material"); checkTechniques(item.techniqueIds) }
+        for (s in segments) { refer(s.itemId in items, "segment material"); checkTechniques(s.techniqueIds) }
         collections.forEach { refer(it.defaultSubjectId == null || it.defaultSubjectId in subjectIds, "collection subject") }
         links.forEach { refer(it.itemId in items && it.collectionId in collectionIds, "membership") }; unique(links, "membership") { it.collectionId to it.itemId }
         val eventIds = events.map { it.id }.toSet()
@@ -175,8 +178,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
         refer(collectionId == null || collectionId in collectionIds && itemId == null && entries.all { it.segmentId == null }, "collection target")
         refer(when (linkType) { null -> true; TaskLinkType.item -> itemId != null; TaskLinkType.collection -> collectionId != null; TaskLinkType.free -> itemId == null && collectionId == null }, "$linkType target")
         for (entry in entries) {
-            for (id in entry.members) refer(id in sections && if (itemId == null) items[itemOf(id)]?.subjectId == subjectId else itemOf(id) == itemId, "segment $id")
-            refer(entry.members.map(::itemOf).distinct().size <= 1, "grouped sections of one item"); checkTechniques(entry.techniques, subjectId)
+            for (id in entry.members) refer(id in sections && (itemId == null || itemOf(id) == itemId), "segment $id")
+            refer(entry.members.map(::itemOf).distinct().size <= 1, "grouped sections of one item"); checkTechniques(entry.techniques)
         }
     }
     private fun checkPractice() {
@@ -195,8 +198,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
         refer(routine.subjectId in subjectIds, "routine subject")
         for (entry in routine.groups.flatMap { it.pool }) {
             refer(when (entry.type) {
-                PoolType.item -> items[entry.id]?.subjectId == routine.subjectId
-                PoolType.segment -> entry.ref.members.all { itemOf(it) == itemOf(entry.id) } && items[itemOf(entry.id)]?.subjectId == routine.subjectId
+                PoolType.item -> entry.id in items
+                PoolType.segment -> entry.ref.members.all { itemOf(it) == itemOf(entry.id) }
                 PoolType.collection -> entry.id in collectionIds
             }, "routine ${entry.type}")
             for (r in entry.repetitions.orEmpty()) refer(if (entry.type == PoolType.segment) r.segmentId == entry.id else r.segmentId == null || entry.type == PoolType.item && itemOf(r.segmentId) == entry.id, "routine repetition section")
@@ -208,7 +211,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
         for (p in progressions) {
             val revision = if (p.owner.kind == OwnerKind.routine) routineById[p.owner.id]?.let { it.tempoRuleRevision ?: 0 } else roots[p.owner.id]?.let { it.tempoRuleRevision ?: 0 }
             refer(revision != null && p.ruleRevision <= revision, "progression owner/revision"); refer(p.context.itemId in items, "progression material")
-            refer(p.context.members.all { itemOf(it) == p.context.itemId }, "progression section"); checkTechniques(p.context.techniques, items[p.context.itemId]?.subjectId)
+            refer(p.context.members.all { itemOf(it) == p.context.itemId }, "progression section"); checkTechniques(p.context.techniques)
             refer(p.contextKey == p.context.contextKey, "progression context key")
         }
         unique(progressions, "progression context") { it.owner to it.contextKey }

@@ -67,24 +67,21 @@ class LibraryRepository(
             demand(kept.distinct().size == kept.size && kept.all { it in byId }, "library.error.segment")
             val id = library.put(item.copy(createdAt = previous?.createdAt ?: at))
             if (sections != null) {
-                removeSections(item.copy(id = id), existing.filter { it.id !in kept }, at)
+                removeSections(item.copy(id = id), existing.filter { it.active && it.id !in kept }.map { it.id }, at)
                 this.segments.putAll(sections.map { it.copy(itemId = id, createdAt = byId[it.id]?.createdAt ?: at, deletedAt = null) })
             }
             if (collectionIds != null) setItemCollections(id, collectionIds)
             id
         }
     }
-    /** Deletes sections, softly while anything names them. */
-    private fun removeSections(item: LibraryItem, removed: List<Segment>, at: Long) {
-        if (removed.isEmpty()) return
-        val gone = removed.map { it.id }.toSet(); val referenced = sessions.naming(item.id, gone) + users().flatMap { it.naming(item.id, gone) }
-        val (named, free) = gone.partition { it in referenced }
-        segments.updateAll(named) { it.copy(deletedAt = it.deletedAt ?: at) }
-        segments.deleteAll(free)
-        users().forEach { it.sectionsRemoved(item, gone) }
+    /** Always softly: plans, pools, tempo ladders and history may name them. */
+    private fun removeSections(item: LibraryItem, gone: List<Int>, at: Long) {
+        if (gone.isEmpty()) return
+        segments.updateAll(gone) { it.copy(deletedAt = at) }
+        users().forEach { it.sectionsRemoved(item, gone.toSet()) }
     }
 
-    fun isStudied(itemId: Int): Boolean = sessions.isStudied(itemId) || users().any { it.studied(itemId) }
+    fun isStudied(itemId: Int): Boolean = sessions.isStudied(itemId, sectionIds(itemId)) || users().any { it.studied(itemId) }
     /** Deletes a material: softly once studied, else with every row that points at it. Returns what puts it all back; null when it was already gone. */
     fun removeItem(id: Int): (() -> Unit)? = db.transaction {
         val item = library[id] ?: return@transaction null

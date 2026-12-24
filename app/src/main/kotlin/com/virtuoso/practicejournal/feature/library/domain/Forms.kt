@@ -20,4 +20,4 @@ fun libraryItemErrors(item: LibraryItem, segments: List<Segment>, t: I18n): List
 } + listOfNotNull("segments.invalid".takeIf { segments.any { s -> problems { segment(s) }.isNotEmpty() } })).distinct().map { t(it) }
 
 /** Whether the bars of a section make no sense: one without the other, or in the wrong order. */
-fun hasBadBars(s: Segment) = problems { segment(s.copy(label = "x", targetBpm = null, noteVal = null)) }.any { it.startsWith("bar") } || (s.barStart == null) != (s.barEnd == null)
+fun hasBadBars(s: Segment) = problems { segment(s.copy(label = "x", targetBpm = null, noteVal = null)) }.any { it.startsWith("bar") }

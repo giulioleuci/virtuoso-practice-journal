@@ -16,7 +16,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
 
 /** Spells `{field}` as the indexes do, or SQLite skips them, and lets `IN ?` take a list. */
-private fun sql(text: String) = text.replace(Regex("\\{([\\w.]+)\\}"), "(data ->> '\\$.$1')").replace("IN ?", "IN (SELECT value FROM json_each(?))")
+private val FIELD = Regex("\\{([\\w.]+)\\}")
+private fun sql(text: String) = text.replace(FIELD, "(data ->> '\\$.$1')").replace("IN ?", "IN (SELECT value FROM json_each(?))")
 
 private fun SQLiteStatement.bind(args: Array<out Any?>) = args.forEachIndexed { i, arg ->
     when (arg) { null -> bindNull(i + 1); is Int -> bindLong(i + 1, arg.toLong()); is kotlin.collections.Collection<*> -> bindText(i + 1, arg.joinToString(",", "[", "]") { if (it is String) json.encodeToString(it) else "$it" }); else -> bindText(i + 1, "$arg") }
