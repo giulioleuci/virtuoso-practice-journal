@@ -137,16 +137,17 @@ class HistoryModel(view: MutableState<HistoryView>, private val sessions: Sessio
     /** By day and unfiltered, a page is known from the days alone: only its sessions are read, not the whole history. */
     private val byDay by live { this.view.run { by == HistoryGrouping.day && subjectId == null && kind == null } }
     private val days by live { sessions.practiceDays(from, to).let { if (this.view.newestFirst) it.asReversed() else it } }
+    private val dayPage by live { minOf(asked, pages(days.size) - 1) }
     private val items by live { library.active().associateBy { it.id } }
     private val found by live {
-        if (byDay) days.drop(page * PAGE).take(PAGE).sorted().let { if (it.isEmpty()) emptyList() else sessions.between(it.first(), it.last()) }
+        if (byDay) days.drop(dayPage * PAGE).take(PAGE).sorted().let { if (it.isEmpty()) emptyList() else sessions.between(it.first(), it.last()) }
         else sessions.between(from, to).filter { (this.view.subjectId == null || it.subjectId == this.view.subjectId) && (this.view.kind == null || items[it.itemId]?.kind == this.view.kind) }
     }
     private val sections by live { library.sections().associateBy { it.id } }
     private val collections by live { library.allCollections().associateBy { it.id } }
     private val all by live { groupSessions(found, this.view.by, this.view.newestFirst, items, sections, collections, t.current) }
-    val pageCount: Int by live { pages(if (byDay) days.size else all.size) }
-    val page: Int by live { minOf(asked, pageCount - 1) }
+    val pageCount by live { pages(if (byDay) days.size else all.size) }
+    val page by live { if (byDay) dayPage else minOf(asked, pageCount - 1) }
     fun turnTo(page: Int) { asked = page }
     /** The ones on the page. */
     val groups by live { if (byDay) all else all.drop(page * PAGE).take(PAGE) }
