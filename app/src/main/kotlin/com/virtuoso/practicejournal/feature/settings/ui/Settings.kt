@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.BuildConfig
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
@@ -111,6 +112,10 @@ fun SettingsScreen(section: String?) = Page {
             switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }; switch("profile.groupByPhase", profile.groupByPhase) { copy(groupByPhase = it) }; switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }
             switch("practice.subdivisionPulse", profile.metronomeSubdivisionPulse == true) { copy(metronomeSubdivisionPulse = it) }; switch("practice.subdivisionClicks", profile.metronomeSubdivisionClicks == true) { copy(metronomeSubdivisionClicks = it) }
             switch("profile.showSummary", profile.hideSessionSummary != true) { copy(hideSessionSummary = !it) }; switch("profile.structuredTechnique", profile.structuredTechnique == true) { copy(structuredTechnique = it) }
+        }
+        part("features", t("features.title"), false) {
+            Txt(t("features.hint"), T.xs.muted, Modifier.padding(vertical = 12.dp))
+            Feature.entries.forEach { feature -> switch("features.$feature", profile.shows(feature)) { show(feature, it) } }
         }
         part("data", t("profile.data"), false) { Data() }
         var samples by remember { mutableStateOf(false) }; var wiping by remember { mutableStateOf(false) }; var about by remember { mutableStateOf(false) }

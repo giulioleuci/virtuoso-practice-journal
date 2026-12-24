@@ -4,6 +4,7 @@ import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.Visit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -75,6 +76,12 @@ class FlowsTest : UiTest() {
         tap("Hide hero quote"); assertEquals(true, journal.profile.value!!.hideHeroQuote); tap("Name"); write("Name", "Clara"); tap("Save"); assertEquals("Clara", journal.profile.value!!.name)
         tap("Delete all data"); write("Type DELETE to confirm.", "delete"); assertNotNull(journal.profile.value); write("Type DELETE to confirm.", "DELETE"); tap("Confirm")
         assertNull(journal.profile.value); assertEquals(0, journal.sessions.count()); assertTrue(shows("Welcome")); assertFalse(shows("Settings"))
+    }
+
+    @Test fun `performances are switched off, and nothing leads to them`() {
+        start(Screen.Library); assertTrue(shows("Events")); val event = graph.performances.active().first(); nav.go(Screen.Event(event.id)); ui.waitForIdle(); assertTrue(shows(event.name))
+        nav.go(Screen.Settings()); ui.waitForIdle(); tap("Performances: concerts, exams and auditions"); assertEquals(listOf(Screen.Library, Screen.Settings()), nav.visits.map { (it as Visit).screen })
+        nav.back(); ui.waitForIdle(); assertFalse(shows("Events")); tap("Repertoire"); assertFalse(shows("Performances")); assertNotNull(graph.performances[event.id])
     }
 
     @Test fun `Today follows the day when it turns with the app open`() {

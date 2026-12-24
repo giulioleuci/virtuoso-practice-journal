@@ -70,7 +70,7 @@ class AppGraph(journal: Journal, val clips: ClipStore, storage: Storage, val clo
     val subjectModels = SubjectModels(subjects, library, feedback, texts)
     val questionModels = QuestionModels(questions, library, subjects, feedback, texts)
     val libraryModels = LibraryModels(library, subjects, sessions, questions, profiles, calendar, feedback, texts)
-    val performanceModels = PerformanceModels(performances, library, sessions, subjects, questions, calendar, feedback, texts)
+    val performanceModels = PerformanceModels(performances, library, sessions, subjects, questions, profiles, calendar, feedback, texts)
     val lessonModels = LessonModels(lessons, subjects, questions, tasks, liveLesson, calendar, feedback, texts)
     val planningModels = PlanningModels(tasks, routines, sharing, tempo, library, subjects, sessions, lessons, profiles, calendar, feedback, texts)
 

@@ -1446,5 +1446,8 @@
   "rating.missingRelaxation": "Rate the relaxation of {{count}} section",
   "rating.missingRelaxation_plural": "Rate the relaxation of {{count}} sections",
   "update.available": "Version {{version}} is available",
-  "update.download": "Download"
+  "update.download": "Download",
+  "features.title": "Parts of the app",
+  "features.hint": "Switch off what you do not use: it leaves the screens, and its data stays.",
+  "features.performances": "Performances: concerts, exams and auditions"
 }

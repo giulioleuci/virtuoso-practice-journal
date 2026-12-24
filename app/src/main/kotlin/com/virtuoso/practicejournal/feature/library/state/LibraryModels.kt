@@ -9,6 +9,7 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionItem
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Segment
@@ -46,6 +47,7 @@ class LibraryModels(
     private val library: LibraryRepository, private val subjects: SubjectRepository, private val sessions: SessionRepository, private val questions: QuestionRepository,
     private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
+    val showsPerformances by live { profiles.shows(Feature.performances) }
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<LibraryView>) = LibraryListModel(view, library, subjects, sessions, questions, calendar, feedback, t)
     fun item(id: Int) = ItemModel(id, library, subjects, sessions, questions, profiles)

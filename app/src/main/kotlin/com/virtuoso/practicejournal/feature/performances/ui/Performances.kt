@@ -92,11 +92,11 @@ fun coverage(e: PieceEvidence) = "${if (e.total > 0) t("evidence.rated", "rated"
 
 @Composable
 fun RepertoireScreen(performances: Boolean) = Page {
-    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; var events by rememberSaveable { mutableStateOf(performances) }; val shows = remember { models.events() }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; var asked by rememberSaveable { mutableStateOf(performances) }; val events = asked && models.showsEvents; val shows = remember { models.events() }
     var creating by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<PerformanceEvent?>(null) }; var deleting by remember { mutableStateOf<PerformanceEvent?>(null) }
     BackLink(t("item.back")) { nav.up(Screen.Library) }
     PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { creating = true } }
-    Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { events = it }, Modifier.label(t("repertoire.title")))
+    if (models.showsEvents) Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { asked = it }, Modifier.label(t("repertoire.title")))
     if (!events) {
         val model = remember { models.repertoire() }; val found = model.found
         FilterPanel(model.search, { model.search = it }, t("library.searchTitleComposer"), listOfNotNull(model.composer?.let { ActiveFilter("${t("collection.author")}: $it") { model.composer = null } }), model::clearFilters, found.size) {

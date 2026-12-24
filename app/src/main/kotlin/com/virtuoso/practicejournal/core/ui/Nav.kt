@@ -9,6 +9,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import kotlinx.serialization.Serializable
 
@@ -54,6 +55,8 @@ sealed interface Screen {
 /** The screen, whichever of its tabs is open. */
 private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id); is Screen.Collections -> Screen.Collections(); is Screen.Repertoire -> Screen.Repertoire(); is Screen.Plan -> Screen.Plan(); is Screen.History -> Screen.History(); else -> this }
 
+/** The feature a screen belongs to, for those that can be switched off. */
+private val Screen.feature get() = when (this) { is Screen.Event, is Screen.Readiness -> Feature.performances; else -> null }
 class Nav(val visits: MutableList<NavKey>) {
     val screen get() = (visits.last() as Visit).screen
     /** The bar at the bottom steps aside while a page is read downwards. */
@@ -65,6 +68,11 @@ class Nav(val visits: MutableList<NavKey>) {
     }
     /** To a screen above this one: back when it is where the visit came from. */
     fun up(to: Screen) { if ((visits.getOrNull(visits.size - 2) as Visit?)?.screen?.place == to.place) back() else go(to) }
+    /** Forgets the visits to what has been switched off. */
+    fun forget(hidden: List<Feature>) {
+        visits.removeAll { (it as Visit).screen.feature in hidden }
+        if (visits.isEmpty()) visits += Visit(Screen.Today())
+    }
     /** To the previous screen, or to `fallback` when there is none. */
     fun back(fallback: Screen = Screen.Today()) { if (visits.size > 1) visits.removeAt(visits.lastIndex) else go(fallback, replace = true) }
 }

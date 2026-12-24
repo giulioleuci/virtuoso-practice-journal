@@ -4,6 +4,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
@@ -26,8 +28,10 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 @Stable
 class PerformanceModels(
     private val performances: PerformanceRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val subjects: SubjectRepository, private val questions: QuestionRepository,
-    private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
+    /** Whether the events are part of the app, or only the repertoire is. */
+    val showsEvents by live { profiles.shows(Feature.performances) }
     fun repertoire() = RepertoireModel(library, feedback, t)
     fun events() = EventsModel(performances, calendar, feedback, t)
     fun event(id: Int) = EventModel(id, performances, library, feedback, t)

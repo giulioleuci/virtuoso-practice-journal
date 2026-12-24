@@ -132,6 +132,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
         Place(Screen.Settings(), Icons.Settings, t("nav.settings")) { it is Screen.Settings },
     )
     ExitGuard(nav.visits.size == 1)
+    LaunchedEffect(shell.hiddenFeatures) { nav.forget(shell.hiddenFeatures) }
     LaunchedEffect(nav.visits.last()) { nav.barHidden = false }
     LaunchedEffect(Unit) { while (true) { delay(60_000); shell.follow() } }
     LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }

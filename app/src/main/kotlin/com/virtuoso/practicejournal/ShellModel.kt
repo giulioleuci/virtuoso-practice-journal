@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 class ShellModel(private val profiles: ProfileRepository, private val routines: RoutineRepository, private val reminders: Reminders, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
     val isOnboarded by live { profiles.profile?.onboarded == true }
     val name by live { profiles.profile?.name.orEmpty() }
+    val hiddenFeatures by live { profiles.profile?.hiddenFeatures.orEmpty() }
     /** What the phone should remind of. */
     val notices by live { reminders.notices() }
     fun follow() = calendar.follow()

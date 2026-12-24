@@ -1446,5 +1446,8 @@
   "rating.missingRelaxation": "Bewerte die Entspannung von {{count}} Abschnitt",
   "rating.missingRelaxation_plural": "Bewerte die Entspannung von {{count}} Abschnitten",
   "update.available": "Version {{version}} ist verfügbar",
-  "update.download": "Herunterladen"
+  "update.download": "Herunterladen",
+  "features.title": "Teile der App",
+  "features.hint": "Schalte aus, was du nicht nutzt: Es verschwindet aus den Ansichten, die Daten bleiben erhalten.",
+  "features.performances": "Auftritte: Konzerte, Prüfungen und Vorspiele"
 }

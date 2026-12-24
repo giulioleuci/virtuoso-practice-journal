@@ -128,13 +128,13 @@ fun LibraryScreen() = Page {
     var asking by remember { mutableStateOf<LibraryItem?>(null) }
     PageHeader(t("nav.library")) { Btn(t("library.add"), Icons.Plus) { creating = true } }
     val tabs = @Composable { Tabs(view.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { model.view = view.copy(kind = it) }, Modifier.label(t("library.materials")), bare = wide) }
-    val tiles = listOf(Triple(Icons.FolderOpen, "library.collections", Screen.Collections()), Triple(Icons.BookmarkCheck, "repertoire.tab", Screen.Repertoire()), Triple(Icons.Flag, "library.events", Screen.Repertoire(performances = true)))
+    val tiles = listOfNotNull(Triple(Icons.FolderOpen, "library.collections", Screen.Collections()), Triple(Icons.BookmarkCheck, "repertoire.tab", Screen.Repertoire()), Triple(Icons.Flag, "library.events", Screen.Repertoire(performances = true)).takeIf { models.showsPerformances })
     if (wide) FlowRow(Modifier.fillMaxWidth().padding(bottom = 20.dp).ruleBottom(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
         tabs()
         Row { tiles.forEach { (icon, name, screen) -> TextLink(t(name), icon, Modifier.padding(horizontal = 12.dp), T.of(13, 16.25, Fonts.control).medium.muted) { nav.go(screen) } } }
     } else {
         tabs()
-        Cells(tiles, 3, Modifier.ruleBottom().padding(bottom = 12.dp), 4.dp) { (icon, name, screen) ->
+        Cells(tiles, tiles.size, Modifier.ruleBottom().padding(bottom = 12.dp), 4.dp) { (icon, name, screen) ->
             Column(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(R4.md).press { nav.go(screen) }.padding(4.dp, 8.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { Ic(icon, color = C.mutedForeground); Txt(t(name), T.of(12, 15, Fonts.control).medium.muted.center) }
         }
         Box(Modifier.height(20.dp))

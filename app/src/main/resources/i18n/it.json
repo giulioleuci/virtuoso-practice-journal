@@ -1446,5 +1446,8 @@
   "rating.missingRelaxation": "Indica la rilassatezza di {{count}} sezione",
   "rating.missingRelaxation_plural": "Indica la rilassatezza di {{count}} sezioni",
   "update.available": "È disponibile la versione {{version}}",
-  "update.download": "Scarica"
+  "update.download": "Scarica",
+  "features.title": "Parti dell'app",
+  "features.hint": "Disattiva ciò che non usi: sparisce dalle schermate e i suoi dati restano.",
+  "features.performances": "Esibizioni: concerti, esami e audizioni"
 }
