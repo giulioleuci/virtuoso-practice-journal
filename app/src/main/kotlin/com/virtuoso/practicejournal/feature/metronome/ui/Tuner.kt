@@ -119,10 +119,10 @@ fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
         Column(Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (roomy) 40.dp else 24.dp, if (roomy) 24.dp else 8.dp), Arrangement.spacedBy(if (roomy) 24.dp else 12.dp, Alignment.CenterVertically)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Txt(t("tuner.chromatic"), T.sm.muted)
-                val name = heard?.let { t("pitch.${CHROMATIC[it.noteIndex].key}") } ?: "—"; val letters = name.trimEnd('#', '♯')
+                val name = heard?.let { t("pitch.${CHROMATIC[it.noteIndex].key}").replace('#', '♯') } ?: "—"
                 Row(Modifier.padding(top = if (roomy) 16.dp else 4.dp).height(if (roomy) 112.dp else 104.dp).clearAndSetSemantics { contentDescription = name + (heard?.octave ?: "") }) {
-                    Txt(letters, T.of(96, 96).num.medium.copy(color = ink), Modifier.alignByBaseline())
-                    if (name != letters) Txt("♯", T.xl4.num.copy(color = ink), Modifier.padding(top = 8.dp))
+                    Txt(name.removeSuffix("♯"), T.of(96, 96).num.medium.copy(color = ink), Modifier.alignByBaseline())
+                    if (name.endsWith('♯')) Txt("♯", T.of(76, 104).num.medium.copy(color = ink)) // off the baseline: it stands as tall as the letters and never moves them
                     if (heard != null) Txt("${heard.octave}", T.xl2.num.copy(color = ink), Modifier.padding(start = 4.dp).alignByBaseline())
                 }
                 Txt("${heard?.let { "%.1f".format(Locale.forLanguageTag(i18n.lang.code), it.frequency) } ?: "—"} Hz", T.sm.num.muted, Modifier.height(24.dp))
