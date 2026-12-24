@@ -67,6 +67,7 @@ import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.DateField
+import com.virtuoso.practicejournal.core.ui.Dot
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
@@ -119,7 +120,7 @@ fun RowButton(label: String, summary: String? = null, hint: String? = null, modi
     Row(modifier.fillMaxWidth().ruleTop().press(onClick = onClick).heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(label, if (summary != null) T.xs.medium.muted else if (danger) T.sm.medium.destructive else T.sm.medium)
-            summary?.let { Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { if (dot != null) Box(Modifier.size(12.dp).background(dot, R4.full)); Txt(it, T.sm.medium) } }
+            summary?.let { Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { if (dot != null) Dot(dot, size = 12.dp); Txt(it, T.sm.medium) } }
             hint?.let { Txt(it, T.xs.warning, Modifier.padding(top = 4.dp)) }
         }
         Box(Modifier.size(44.dp).clip(R4.md).background(C.background).border(1.dp, if (danger) C.destructive.alpha(0.4f) else C.input, R4.md), Alignment.Center) { Ic(icon, color = if (danger) C.destructive else C.foreground) }

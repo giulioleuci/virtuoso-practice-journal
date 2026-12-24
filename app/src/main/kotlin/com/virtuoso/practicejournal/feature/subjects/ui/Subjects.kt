@@ -31,6 +31,7 @@ import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.COLOR_KEYS
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
+import com.virtuoso.practicejournal.core.ui.Dot
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
@@ -83,7 +84,7 @@ fun StudySetupScreen(id: Int?) = Page {
         var adding by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Heading(t(if (group.any { it.type != type }) "reps.otherSubjects" else "onb.subjects.of.$type"), T.xl2.serif.semibold); Txt("${group.size}", T.sm.num.muted) }
         Column(Modifier.ruleBottom()) { group.forEach { s -> Row(Modifier.fillMaxWidth().ruleTop().press { nav.go(Screen.StudySetup(s.id)) }.heightIn(min = 72.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(12.dp).background(s.tint, R4.full))
+            Dot(s.tint, size = 12.dp)
             Column(Modifier.weight(1f)) { Txt(s.name, T.of(20, 27.5).serif); Txt("${t("subjects.layers")}: ${layersOf(s).size} · ${t("subjects.techniques")}: ${models.techniques[s.id] ?: 0} · ${t("reps.modifiers")}: ${s.practiceModifiers?.size ?: 0}", T.xs.muted, Modifier.padding(top = 2.dp)) }
             Ic(Icons.ChevronRight, color = C.mutedForeground)
         } } }

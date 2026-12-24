@@ -68,8 +68,12 @@ private fun MarkRows(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> 
             if (mark != null) content(mark, section?.second) { next -> onChange(marks.map { if (it.segmentId == mark.segmentId) next else it }) }
         }
     } }
+/** The tempo reached, under the one aimed at. */
 @Composable
-private fun TargetLine(m: SegmentMark) { m.targetBpm?.let { Txt(targetText(it, m.targetNoteVal), T.xs.num.muted) } }
+private fun ReachedTempo(m: SegmentMark, patch: (SegmentMark) -> Unit) {
+    m.targetBpm?.let { Txt(targetText(it, m.targetNoteVal), T.xs.num.muted) }
+    TempoField(m.bpm, m.noteVal, t("session.bpmReached")) { bpm, note -> patch(m.copy(bpm = bpm, noteVal = note)) }
+}
 @Composable
 private fun targetText(bpm: Int, note: NoteVal?) = t("diary.targetBpm", "note" to (note ?: NoteVal.quarter).glyph, "bpm" to bpm)
 @Composable
@@ -103,7 +107,7 @@ fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, se
         val titled = @Composable { words: String -> listOfNotNull(name, words).joinToString(" · ") }
         RatingFields(m, patch, showErrors = showErrors, compact = true, part = RatingPart.main, focus = problem.takeIf { m.segmentId == unrated?.segmentId && unrated != null })
         if (options.tempo) EditSection(t("session.bpmReached"), m.bpm?.let { listOfNotNull(tempoLabel(m.noteVal, it), m.targetBpm?.let { target -> targetText(target, m.targetNoteVal) }).joinToString(" · ") } ?: t("session.addTempo"), title = titled(t("session.bpmReached"))) {
-            TargetLine(m); TempoField(m.bpm, m.noteVal, t("session.bpmReached")) { bpm, note -> patch(m.copy(bpm = bpm, noteVal = note)) }
+            ReachedTempo(m, patch)
         }
         MethodBoxes(options.methods, m, patch); AssistedChoice(m, showErrors, focus = problem.takeIf { m.segmentId == unanswered?.segmentId && unanswered != null }, onChange = patch)
         val more = listOf(RatingKey.mood, RatingKey.focus, RatingKey.relaxation).mapNotNull { key -> key.of(m)?.let { "${t("rating.$key")} $it" } } + listOfNotNull(
@@ -120,7 +124,7 @@ fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, se
 fun EditMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, seed: (Int) -> SegmentMark) = MarkRows(marks, onChange, sections, seed, 20.dp) { m, _, patch ->
     RatingFields(m, patch, required = false) {
         if (options.tempo) Details(t(if (m.bpm == null && m.targetBpm == null) "session.addTempo" else "session.bpmReached"), Modifier.ruleTop(), m.bpm != null || m.targetBpm != null, T.sm.medium) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { TargetLine(m); TempoField(m.bpm, m.noteVal, t("session.bpmReached")) { bpm, note -> patch(m.copy(bpm = bpm, noteVal = note)) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ReachedTempo(m, patch) }
         }
     }
     ApplyRatings(m, marks, onChange); Repetitions(m, options, patch); MethodBoxes(options.methods, m, patch); AssistedChoice(m, onChange = patch)

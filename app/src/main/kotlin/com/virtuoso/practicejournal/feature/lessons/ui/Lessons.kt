@@ -63,6 +63,7 @@ import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
+import com.virtuoso.practicejournal.core.ui.CountBadge
 import com.virtuoso.practicejournal.core.ui.DateField
 import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.EmptyState
@@ -143,7 +144,7 @@ fun LessonsScreen() = Page {
     val nav = LocalNav.current; val models = LocalLessons.current; var tab by rememberSaveable { mutableStateOf(LessonsTab.upcoming) }; val pending = models.toPlan.size; val asked = models.openQuestions; val teachers = models.teachers; val lang = i18n.lang
     var recap by remember { mutableStateOf<RecapOf?>(null) }; var editing by remember { mutableStateOf<TeacherOf?>(null) }; val add = { editing = TeacherOf(null) }
     PageHeader(t("nav.lessons")) {
-        Btn({ recap = RecapOf(null) }, look = Look.outline) { Ic(Icons.MessageCircleQuestion); Txt(t("lessons.recap")); if (asked > 0) Txt("$asked", T.xs.num.copy(color = C.onPrimary), Modifier.background(C.primary, R4.full).padding(6.dp, 2.dp)) }
+        Btn({ recap = RecapOf(null) }, look = Look.outline) { Ic(Icons.MessageCircleQuestion); Txt(t("lessons.recap")); CountBadge(asked) }
         Btn(t("lessons.addRecurrence"), Icons.Plus, look = Look.outline, onClick = add)
     }
     if (pending > 0) Row(Modifier.padding(bottom = 20.dp).fillMaxWidth().ruleTop(C.primary.alpha(0.3f)).ruleBottom(C.primary.alpha(0.3f)).press { nav.go(Screen.Homework) }.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {

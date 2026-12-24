@@ -75,7 +75,7 @@ class RoutineRepository(
     fun active(id: Int?): StudyRoutine? = routines[id]?.takeIf { it.active }
 
     /** Tops every live series and routine up to the rolling window. */
-    fun extendSchedule(today: String = clock.today()) { planned.extendAllSeries(today); extendRoutines(today) }
+    fun extendSchedule() { val today = clock.today(); planned.extendAllSeries(today); extendRoutines(today) }
 
     /** The pool entries that can still be drawn, with what their tasks plan. */
     private fun resolvePool(entries: List<StudyPoolEntry>): Map<String, PoolItem> {

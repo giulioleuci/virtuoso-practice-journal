@@ -28,6 +28,7 @@ import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
+import com.virtuoso.practicejournal.core.ui.CountBadge
 import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Heading
@@ -123,7 +124,7 @@ fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangemen
                     val editing = answering == q.id
                     Answer(q, editing, t("recap.saveAnswer"), { answering = null })
                     Row(Modifier.fillMaxWidth().ruleTop(C.border.alpha(0.5f)).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!editing) RowAction(t(if (q.answer != null) "recap.editAnswer" else "recap.recordAnswer"), Icons.MessageSquareQuote, true, Modifier.weight(1f)) { answering = q.id }
+                        if (!editing) AnswerAction(q) { answering = q.id }
                         RowAction(t("common.delete"), Icons.Close, false, Modifier.weight(1f)) { deleting = q.id }
                     }
                 }
@@ -143,6 +144,8 @@ private fun RowScope.Asked(q: HelpRequest, section: String?, lines: Int = Int.MA
 fun RowAction(text: String, icon: Char, main: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(modifier.heightIn(min = 44.dp).press(onClick = onClick), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
     Ic(icon, 14.dp, if (main) C.primary else C.mutedForeground); Txt(text, T.of(12, 16, Fonts.control).copy(color = if (main) C.primary else C.mutedForeground))
 }
+@Composable
+private fun RowScope.AnswerAction(q: HelpRequest, onClick: () -> Unit) = RowAction(t(if (q.answer != null) "recap.editAnswer" else "recap.recordAnswer"), Icons.MessageSquareQuote, true, Modifier.weight(1f), onClick)
 
 @Composable
 fun QuestionsSheet(itemId: Int, title: String, section: Int? = null, onClose: () -> Unit) = Sheet(t("recap.title"), onClose, title, tall = true) { ItemQuestions(itemId, section) }
@@ -190,7 +193,7 @@ fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
                                     }
                                     Answer(q, editing == q.id, t("teacherAnswers.answer"), { editing = null })
                                     if (editing != q.id) Row(Modifier.fillMaxWidth().ruleTop(C.border.alpha(0.5f))) {
-                                        RowAction(t(if (q.answer != null) "recap.editAnswer" else "recap.recordAnswer"), Icons.MessageSquareQuote, true, Modifier.weight(1f)) { editing = q.id }
+                                        AnswerAction(q) { editing = q.id }
                                         if (!q.resolved) RowAction(t("recap.resolve"), Icons.CheckCircle, false, Modifier.weight(1f)) { models.resolve(q) }
                                     }
                                 }
@@ -209,7 +212,7 @@ fun LessonLinks(subjectId: Int) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         val link = @Composable { icon: Char, words: String, count: Int, onClick: () -> Unit ->
             Row(Modifier.press(onClick = onClick).heightIn(min = 44.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                Ic(icon, color = C.primary); Txt(words, T.of(13, 19.5).medium.primary); if (count > 0) Txt("$count", T.xs.num.copy(color = C.onPrimary), Modifier.background(C.primary, R4.full).padding(6.dp, 2.dp))
+                Ic(icon, color = C.primary); Txt(words, T.of(13, 19.5).medium.primary); CountBadge(count)
             }
         }
         link(Icons.MessageCircleQuestion, t("lessons.questionsShort"), asked) { open = true }

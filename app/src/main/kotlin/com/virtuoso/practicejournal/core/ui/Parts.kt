@@ -97,6 +97,10 @@ fun TextLink(text: String, icon: Char? = null, modifier: Modifier = Modifier, st
 @Composable
 fun BackLink(text: String, onClick: () -> Unit) = TextLink(text, Icons.ChevronLeft, Modifier.padding(bottom = 4.dp), onClick = onClick)
 
+/** How many wait, beside a name; nothing when none do. */
+@Composable
+fun CountBadge(count: Int) { if (count > 0) Txt("$count", T.xs.num.copy(color = C.onPrimary), Modifier.background(C.primary, R4.full).padding(6.dp, 2.dp)) }
+
 /** Nothing here yet, and what to do about it. */
 @Composable
 fun EmptyState(title: String? = null, hint: String? = null, icon: Char? = null, action: String? = null, actionIcon: Char = Icons.Plus, onAction: () -> Unit = {}, secondary: String? = null, onSecondary: () -> Unit = {}, quote: Quote? = null) =
