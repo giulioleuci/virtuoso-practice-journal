@@ -209,11 +209,11 @@ fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = 
 fun TempoBar(s: Standing, modifier: Modifier = Modifier, height: Dp = 4.dp, grown: Float = 1f) {
     s.attained?.let { ProgressBar(it.toFloat() * grown, modifier.label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (s.beyond) C.info else if (s.complete) C.success else C.primary, height) }
 }
-/** How far some material has come: share of the target tempo, confidence and relaxation. Nothing without results. */
+/** How far some material has come: share of the target tempo, confidence and relaxation. Nothing without results. Stars and hearts keep their place also when absent, so that every bar is as long. */
 @Composable
 fun StandingRow(s: Standing) { if (s.attained != null || s.confidence != null || s.relaxation != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Box(Modifier.weight(1f)) { TempoBar(s, Modifier.widthIn(max = 96.dp)) }
-    RatingMeters(s.confidence, s.relaxation)
+    Box(Modifier.weight(1f)) { TempoBar(s) }
+    Row(Modifier.width(132.dp), Arrangement.SpaceBetween) { RatingMeters(s.confidence, null); RatingMeters(null, s.relaxation) }
 } }
 
 /**
