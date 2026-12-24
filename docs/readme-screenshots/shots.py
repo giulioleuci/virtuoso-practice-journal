@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).parent
 SHOTS = HERE.parents[1] / "landing-page" / "shots"
-APP = "com.virtuoso.practicejournal.rn.debug"
+APP = "io.virtuoso.debug"
 LANGUAGES = ["en", "it"]
 language = "en"  # of what is on screen: the app starts in English and takes the journal's when it is imported
 

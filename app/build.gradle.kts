@@ -11,8 +11,7 @@ android {
     namespace = "com.virtuoso.practicejournal"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        // The React Native app's id, database files and signing key: this build updates it in place, data included.
-        applicationId = "com.virtuoso.practicejournal.rn"
+        applicationId = "io.virtuoso"
         minSdk = 26
         targetSdk = 36
         versionCode = (providers.environmentVariable("BUILD_NUMBER").orNull ?: commits.get()).toInt()
@@ -20,14 +19,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
-        // The machine's debug key, as every release so far: Android refuses an update signed with another one.
-        getByName("debug") { storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore") }
+        // The author's key, outside the repository: without it a release build fails, it is never signed with another.
+        create("release") {
+            storeFile = file(System.getProperty("user.home") + "/.chiavi/virtuoso.jks")
+            storePassword = providers.gradleProperty("virtuosoKeyPassword").orNull
+            keyAlias = "virtuoso"
+            keyPassword = storePassword
+        }
     }
     buildTypes {
         // Beside the installed app, never over it: device tests uninstall what they tested, and its data with it.
         debug { applicationIdSuffix = ".debug" }
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

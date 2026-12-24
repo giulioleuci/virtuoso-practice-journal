@@ -108,9 +108,9 @@ Die Oberfläche ist auf Englisch (USA und Großbritannien), Italienisch, Spanisc
 
 ## Umstieg von der React- oder React-Native-Version
 
-Die früheren Versionen, Web/Capacitor (React) und React Native, sind veraltet. Ihr Tagebuch zieht mit einem Backup hierher um:
+Die früheren Versionen, Web/Capacitor (React) und React Native, sind veraltet. Dasselbe gilt für die Releases dieser App bis v0.4.0. Das Tagebuch zieht mit einem Backup hierher um:
 
-1. In der früheren App die Einstellungen öffnen und **Datensicherung exportieren** wählen. Das vor der Installation dieser App tun: Die React-Native-App hat dieselbe ID und wird ersetzt, die React-App bleibt daneben installiert.
+1. In der früheren App die Einstellungen öffnen und **Datensicherung exportieren** wählen. Diese App wird daneben installiert: die alte deinstallieren, sobald das Tagebuch hier ist.
 2. Diese App installieren und beim ersten Start auf dem Bildschirm, der nach dem Namen fragt, auf **Backup importieren** tippen. Später steht dieselbe Schaltfläche in den Einstellungen; dort ersetzt sie das vorhandene Tagebuch.
 
 Name, Fächer, Bibliothek, Aufgaben und Sitzungen kommen vollständig mit. Audioaufnahmen sind nicht Teil eines Backups.
@@ -139,7 +139,7 @@ Voraussetzungen: JDK 21 oder neuer und das Android SDK (Android 8.0 oder neuer a
 ## Releases und Android-Updates
 
 - Die Version ist `versionName` in `gradle.properties`. Ein Tag `v*` lässt GitHub Actions die Android-APK testen, bauen und als GitHub Release (`virtuoso.apk`) veröffentlichen.
-- **Einschränkung bei der Signatur:** Release-APKs sind mit dem Debug-Schlüssel signiert, damit sie sich ohne Deinstallation über die vorhandene App installieren lassen (Deinstallieren löscht die lokalen Daten). Das Repo braucht das Secret `DEBUG_KEYSTORE_B64` mit demselben `~/.android/debug.keystore`. Der Debug-Schlüssel hat ein allgemein bekanntes Passwort und wird von allen Debug-Builds des Rechners geteilt: für den persönlichen Gebrauch in Ordnung, nicht für breitere Verteilung oder den Play Store. Vor dem Wechsel zu einem eigenen Schlüssel ein Backup exportieren; dafür ist einmal Neuinstallieren nötig.
+- **Signatur:** Release-APKs sind mit dem Schlüssel des Autors signiert, der außerhalb des Repositorys in `~/.chiavi/virtuoso.jks` liegt; das Passwort steht in der Gradle-Eigenschaft `virtuosoKeyPassword` (`~/.gradle/gradle.properties`). Der Release-Workflow braucht die Secrets `RELEASE_KEYSTORE_B64` und `RELEASE_KEY_PASSWORD`. Geht der Schlüssel verloren, müssen alle neu installieren.
 
 **Neue Version veröffentlichen** (alles andere läuft automatisch):
 

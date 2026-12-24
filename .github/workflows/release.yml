@@ -18,14 +18,16 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Debug keystore (same key as local installs, or updates are refused)
+      - name: Release keystore
         env:
-          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
-          test -n "$KEYSTORE_B64" || { echo "missing secret DEBUG_KEYSTORE_B64"; exit 1; }
-          mkdir -p ~/.android
-          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          test -n "$KEYSTORE_B64" || { echo "missing secret RELEASE_KEYSTORE_B64"; exit 1; }
+          mkdir -p ~/.chiavi
+          echo "$KEYSTORE_B64" | base64 -d > ~/.chiavi/virtuoso.jks
       - run: ./gradlew lintRelease testDebugUnitTest assembleRelease
+        env:
+          ORG_GRADLE_PROJECT_virtuosoKeyPassword: ${{ secrets.RELEASE_KEY_PASSWORD }}
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

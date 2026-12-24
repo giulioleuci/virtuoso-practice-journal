@@ -108,9 +108,9 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 
 ## 从 React 或 React Native 版本迁移
 
-早期版本，即网页版/Capacitor（React）和 React Native 版，均已弃用。请通过备份把其中的日志迁移到本应用：
+早期版本，即网页版/Capacitor（React）和 React Native 版，均已弃用。本应用 v0.4.0 及更早的发布版本也一样。请通过备份把日志迁移到本应用：
 
-1. 在旧应用中打开设置，选择**导出数据备份**。请在安装本应用之前完成：React Native 应用与本应用的 id 相同，会被本应用取代；React 应用则与本应用并存。
+1. 在旧应用中打开设置，选择**导出数据备份**。本应用与旧应用并存安装：日志迁移完成后再卸载旧应用。
 2. 安装本应用，首次启动时在询问姓名的页面点按**导入备份**。之后也可以在设置中找到同一按钮，在那里导入会替换已有的日志。
 
 姓名、科目、曲库、任务和练习记录都会一并迁移。备份不包含录音。
@@ -139,7 +139,7 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
 ## 发布与 Android 更新
 
 - 版本号是 `gradle.properties` 中的 `versionName`。推送 `v*` 标签后，GitHub Actions 会测试并构建 Android APK，然后发布为 GitHub Release（`virtuoso.apk`）。
-- **签名限制：** 正式版 APK 使用调试密钥签名，因此可以直接覆盖安装手机上已有的应用而无需卸载（卸载会清除本地数据）。仓库需要设置密钥 `DEBUG_KEYSTORE_B64`，其内容为同一个 `~/.android/debug.keystore`。调试密钥的密码是公开的，并且由这台电脑上的所有调试版本共用：适合个人使用，不适合更大范围的分发或 Play 商店。今后若要换用专用密钥，请先导出备份，因为届时需要重新安装一次。
+- **签名：** 正式版 APK 使用作者自己的密钥签名，密钥保存在仓库之外的 `~/.chiavi/virtuoso.jks`，密码写在 Gradle 属性 `virtuosoKeyPassword` (`~/.gradle/gradle.properties`) 中。发布工作流需要密钥 `RELEASE_KEYSTORE_B64` 和 `RELEASE_KEY_PASSWORD`。一旦丢失该密钥，所有用户都必须重新安装。
 
 **发布新版本**（其余步骤均自动完成）：
 

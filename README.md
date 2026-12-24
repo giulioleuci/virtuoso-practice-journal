@@ -108,9 +108,9 @@ The interface is available in English (US and UK), Italian, Spanish (Spain and L
 
 ## Coming from the React or React Native version
 
-The earlier versions, web/Capacitor (React) and React Native, are deprecated. Their journal moves here with a backup:
+The earlier versions, web/Capacitor (React) and React Native, are deprecated. The same goes for releases up to v0.4.0 of this app. Their journal moves here with a backup:
 
-1. In the earlier app, open Settings and choose **Export data backup**. Do it before installing this one: the React Native app has the same id and is replaced by it, while the React app stays installed beside it.
+1. In the earlier app, open Settings and choose **Export data backup**. This app installs beside it: uninstall the old one once your journal is here.
 2. Install this app and, at the first launch, tap **Import backup** on the screen that asks for your name. Later on, the same button is in Settings, where it replaces the journal already there.
 
 Name, subjects, library, tasks and sessions all come along. Audio recordings are not part of a backup.
@@ -139,7 +139,7 @@ Requirements: JDK 21 or later and the Android SDK (8.0 or later on the device), 
 ## Releases and Android updates
 
 - The version is `versionName` in `gradle.properties`. A `v*` tag makes GitHub Actions test and build the Android APK and publish it as a GitHub Release (`virtuoso.apk`).
-- **Signing limitation:** release APKs are signed with the debug key so they install over the app already on the phone without uninstalling (uninstalling erases local data). The repo needs the secret `DEBUG_KEYSTORE_B64` with that same `~/.android/debug.keystore`. The debug key has a publicly known password and is shared by all debug builds on the machine: fine for personal use, not for wider distribution or Play Store. Export a backup before ever switching to a dedicated key, which requires one reinstall.
+- **Signing:** release APKs are signed with the author's key, kept outside the repository in `~/.chiavi/virtuoso.jks`, with its password in the Gradle property `virtuosoKeyPassword` (`~/.gradle/gradle.properties`). The release workflow needs the secrets `RELEASE_KEYSTORE_B64` and `RELEASE_KEY_PASSWORD`. Losing the key means a new installation for everyone.
 
 **Releasing a new version** (everything else is automatic):
 

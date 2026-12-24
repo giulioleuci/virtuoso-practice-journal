@@ -15,6 +15,7 @@
 build/
 local.properties
 *.apk
+*.jks
 __pycache__/
 
 # Tooling output

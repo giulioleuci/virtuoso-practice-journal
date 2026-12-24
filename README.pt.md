@@ -108,9 +108,9 @@ A interface está disponível em inglês (Estados Unidos e Reino Unido), italian
 
 ## Para quem vem da versão React ou React Native
 
-As versões anteriores, web/Capacitor (React) e React Native, estão obsoletas. O diário delas é trazido para cá com um backup:
+As versões anteriores, web/Capacitor (React) e React Native, estão obsoletas. O mesmo vale para as versões deste app até a v0.4.0. O diário é trazido para cá com um backup:
 
-1. No app anterior, abra os ajustes e escolha exportar o backup dos dados (**Export data backup** em inglês). Faça isso antes de instalar este: o app React Native tem o mesmo id e é substituído, enquanto o app React continua instalado ao lado.
+1. No app anterior, abra os ajustes e escolha exportar o backup dos dados (**Export data backup** em inglês). Este app é instalado ao lado: desinstale o antigo quando o diário já estiver aqui.
 2. Instale este app e, na primeira abertura, toque em **Importar backup** na tela que pergunta seu nome. Depois disso, o mesmo botão fica em Configurações, onde substitui o diário já existente.
 
 Nome, matérias, biblioteca, tarefas e sessões vêm por inteiro. As gravações de áudio não fazem parte do backup.
@@ -139,7 +139,7 @@ Requisitos: JDK 21 ou mais recente e o Android SDK (Android 8.0 ou mais recente 
 ## Versões e atualizações no Android
 
 - A versão é `versionName` em `gradle.properties`. Uma tag `v*` faz o GitHub Actions testar e compilar o APK Android e publicá-lo como GitHub Release (`virtuoso.apk`).
-- **Limitação da assinatura:** os APKs de versão são assinados com a chave de depuração, para que se instalem sobre o app já presente sem desinstalar (desinstalar apaga os dados locais). O repositório precisa do secret `DEBUG_KEYSTORE_B64` com esse mesmo `~/.android/debug.keystore`. A chave de depuração tem uma senha conhecida por todos e é compartilhada por todas as compilações de depuração da máquina: serve para uso pessoal, não para uma distribuição mais ampla nem para a Play Store. Exporte um backup antes de mudar para uma chave própria, o que exige reinstalar uma vez.
+- **Assinatura:** os APKs de versão são assinados com a chave do autor, guardada fora do repositório em `~/.chiavi/virtuoso.jks`, com a senha na propriedade do Gradle `virtuosoKeyPassword` (`~/.gradle/gradle.properties`). O workflow de publicação precisa dos secrets `RELEASE_KEYSTORE_B64` e `RELEASE_KEY_PASSWORD`. Perder a chave obriga todos a instalar de novo.
 
 **Publicar uma nova versão** (todo o resto é automático):
 

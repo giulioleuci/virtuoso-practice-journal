@@ -13,7 +13,7 @@ A local-first Android app for musicians to track practice sessions, repertoire, 
 ./gradlew testDebugUnitTest --tests "*BackupTest"     # One test class
 ```
 
-Needs JDK 21 or later and the Android SDK (`local.properties` or `ANDROID_HOME`). The debug build is another app (`….rn.debug`): it installs beside the real journal and never touches it. Device tests uninstall what they tested, so never run them on a build without that suffix.
+Needs JDK 21 or later and the Android SDK (`local.properties` or `ANDROID_HOME`). The debug build is another app (`io.virtuoso.debug`): it installs beside the real journal and never touches it. Device tests uninstall what they tested, so never run them on a build without that suffix.
 
 ## Branches
 
@@ -66,7 +66,7 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 - Ids are `Int`; 0 is a record not saved yet.
 - Everything is **synchronous and on the main thread**: `db.transaction { }` commits all of its body or none, and joins one already open. Never catch an error inside a transaction and carry on: what was written before it would be kept.
 - `tasks` and `sessions` grow for years: read them by date range, id or item, never whole. Reads block the screen. Ten years of practice (11,000 sessions) must stay fluid.
-- Changing the schema: raise `user_version` in `Db.open` and add the step for databases of the version before. New optional fields need nothing. The files are the ones of the React Native app (`files/SQLite/`), which this app updates in place: keep reading them.
+- Changing the schema: raise `user_version` in `Db.open` and add the step for databases of the version before. New optional fields need nothing. The files are where the React Native app had them (`files/SQLite/`): keep reading them.
 - `Backup.kt` checks a whole file (versions 4 to 6) before replacing anything. A new field that names another record needs its check there.
 
 | Table | Purpose |
@@ -163,13 +163,13 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 ## Landing page
 
-`landing-page/` is a self-contained folder: a push to `main` that touches it publishes it at https://giulioleuci.github.io/virtuoso-practice-journal/ (`.github/workflows/pages.yml`). It says that the APK on GitHub is a debug version and that the final one needs a new installation: change that text when the definitive key is in use.
+`landing-page/` is a self-contained folder: a push to `main` that touches it publishes it at https://giulioleuci.github.io/virtuoso-practice-journal/ (`.github/workflows/pages.yml`). It tells whoever has 0.4.0 or earlier that this is a new installation.
 
 ## Releases and APK updates
 
 - **Version:** `versionName` in `gradle.properties` is the single source (SemVer). `versionCode` is the commit count (`BUILD_NUMBER` overrides it), in local builds too: a build from fewer commits cannot be installed over a newer one.
 - **In-app check:** `Updates.kt` reads `releases/latest` at launch; when it is newer, a notice offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual.
-- **Package id:** `com.virtuoso.practicejournal.rn`, from the React Native app, so that this one updates it with its data. The Capacitor app of the earlier releases has another id: the two install side by side and data moves by backup export and import. The first release from this code reaches Capacitor users through the same notice, so its notes must tell them to export a backup first.
+- **Package id:** `io.virtuoso`. Releases up to v0.4.0 and the earlier apps have other ids: the new one installs beside them and data moves by backup export and import (audio recordings stay behind). The notes of the first release with this id must tell users to export a backup first.
 
 ### Releasing a new version
 
@@ -181,8 +181,9 @@ Releases are fully automated from a tag; never build or upload the APK by hand.
 
 A `v*` tag releases the app of the branch it is on, and all three share the releases page and its `releases/latest`: a tag here offers this app to everyone who has an earlier one.
 
-### Signing limitation (important)
+### Signing
 
-- Release APKs are signed with the **debug key** (`~/.android/debug.keystore`, password `android`), on purpose, so they install over the builds already on the phone. Android refuses an update signed with a different key, and uninstalling erases the local data.
-- CI needs that same file as repo secret `DEBUG_KEYSTORE_B64` (`base64 -w0 ~/.android/debug.keystore | gh secret set DEBUG_KEYSTORE_B64`); the workflow fails without it. Never commit the keystore.
-- That key has a publicly known password and is shared by every debug build on the machine: acceptable only for personal distribution. Before any wider distribution or Play Store, switch to a dedicated keystore (strong passwords in secrets, offline backup) and have users reinstall once after exporting a backup.
+- Release APKs are signed with the author's key: `~/.chiavi/virtuoso.jks`, alias `virtuoso`, password in the Gradle property `virtuosoKeyPassword` (`~/.gradle/gradle.properties`). Never commit either one.
+- CI needs them as repo secrets `RELEASE_KEYSTORE_B64` (`base64 -w0 ~/.chiavi/virtuoso.jks | gh secret set RELEASE_KEYSTORE_B64`) and `RELEASE_KEY_PASSWORD`.
+- Android refuses an update signed with a different key: losing this one means a new installation for everyone. Keep offline copies.
+- Debug builds use the machine's debug key.

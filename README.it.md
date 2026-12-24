@@ -108,9 +108,9 @@ L'interfaccia è disponibile in inglese (Stati Uniti e Regno Unito), italiano, s
 
 ## Se arrivi dalla versione React o React Native
 
-Le versioni precedenti, web/Capacitor (React) e React Native, sono deprecate. Il loro diario si trasferisce qui con un backup:
+Le versioni precedenti, web/Capacitor (React) e React Native, sono deprecate. Lo stesso vale per le release di questa app fino alla v0.4.0. Il diario si trasferisce qui con un backup:
 
-1. Nell'app precedente apri le Impostazioni e scegli **Esporta backup dei dati**. Fallo prima di installare questa: l'app React Native ha lo stesso id e viene sostituita, mentre quella React resta installata accanto.
+1. Nell'app precedente apri le Impostazioni e scegli **Esporta backup dei dati**. Questa app si installa accanto: disinstalla la vecchia quando il diario è arrivato.
 2. Installa questa app e, al primo avvio, tocca **Importa backup** nella schermata che chiede il nome. In seguito lo stesso pulsante si trova nelle Impostazioni, dove sostituisce il diario già presente.
 
 Nome, materie, libreria, attività e sessioni arrivano tutti. Le registrazioni audio non fanno parte del backup.
@@ -139,7 +139,7 @@ Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispo
 ## Release e aggiornamenti Android
 
 - La versione è `versionName` in `gradle.properties`. Un tag `v*` fa provare e compilare a GitHub Actions l'APK Android e lo pubblica come GitHub Release (`virtuoso.apk`).
-- **Limitazione sulla firma:** gli APK di release sono firmati con la chiave debug, così si installano sopra l'app già presente senza disinstallare (disinstallare cancella i dati locali). Il repo richiede il secret `DEBUG_KEYSTORE_B64` con lo stesso `~/.android/debug.keystore`. La chiave debug ha una password nota a tutti ed è condivisa da tutte le build debug della macchina: va bene per uso personale, non per una distribuzione più ampia o per il Play Store. Esporta un backup prima di passare a una chiave dedicata, che richiede una reinstallazione.
+- **Firma:** gli APK di release sono firmati con la chiave dell'autore, tenuta fuori dal repository in `~/.chiavi/virtuoso.jks`, con la password nella proprietà Gradle `virtuosoKeyPassword` (`~/.gradle/gradle.properties`). Il workflow di release richiede i secret `RELEASE_KEYSTORE_B64` e `RELEASE_KEY_PASSWORD`. Perdere la chiave significa una nuova installazione per tutti.
 
 **Pubblicare una nuova versione** (il resto è automatico):
 
