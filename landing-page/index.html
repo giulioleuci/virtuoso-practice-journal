@@ -20,6 +20,15 @@
       document.querySelector('[name=description]').content = 'Virtuoso organizza lo studio, tiene il metronomo e segna tempo e sicurezza sezione per sezione. Gratuito, open source, per Android.';
     }
   </script>
+  <script>
+    // The old web app was published here: delete the data it saved. Only its own names,
+    // because the whole origin shares this storage.
+    try {
+      indexedDB.deleteDatabase('virtuoso');
+      indexedDB.deleteDatabase('virtuoso-audio');
+      for (const key of Object.keys(localStorage)) if (/^(virtuoso-|read:)/.test(key)) localStorage.removeItem(key);
+    } catch { /* storage blocked: the old app could not have saved anything */ }
+  </script>
   <style>
     @font-face { font-family: "Cormorant Garamond"; src: url(fonts/CormorantGaramond-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
     @font-face { font-family: "Atkinson Hyperlegible Next"; src: url(fonts/AtkinsonHyperlegibleNext-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }

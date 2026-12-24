@@ -1,5 +1,5 @@
 // Removes the service worker of the old web app, which was published at this address
-// and keeps showing it from its cache. The journal it saved (IndexedDB) is not touched.
+// and keeps showing it from its cache. The data it saved is deleted by index.html.
 // Keep this file: a browser may come back after months.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil((async () => {
