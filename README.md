@@ -7,6 +7,7 @@ Virtuoso is a local-first practice journal for musicians. It helps plan daily wo
 - [Italiano](README.it.md)
 - [Español](README.es.md)
 - [Deutsch](README.de.md)
+- [简体中文](README.zh.md)
 
 ## Screenshots
 
@@ -82,7 +83,7 @@ Library, teacher questions, repertoire and events.
 
 ## Language support
 
-The interface is available in English, Italian, Spanish, and German.
+The interface is available in English, Italian, Spanish, German, and Chinese.
 
 ## Tech stack
 

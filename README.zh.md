@@ -1,0 +1,136 @@
+# Virtuoso Practice Journal
+
+Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助你规划每天的练习，记录每次练习的情况，并让课程笔记与正在学习的内容放在一起。
+
+## 其他语言版本
+
+- [English](README.md)
+- [Italiano](README.it.md)
+- [Español](README.es.md)
+- [Deutsch](README.de.md)
+
+## 截图
+
+手机布局，使用英文示例数据。
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/today.png" alt="今日日志" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/library.png" alt="曲库" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/routine.png" alt="练习方案编辑器" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/practice.png" alt="练习模式" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/metronome.png" alt="独立节拍器" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>今日日志</sub></td>
+    <td align="center"><sub>曲库</sub></td>
+    <td align="center"><sub>练习方案编辑器</sub></td>
+    <td align="center"><sub>练习模式</sub></td>
+    <td align="center"><sub>独立节拍器</sub></td>
+  </tr>
+</table>
+
+学习方法与子任务合并。
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/methods-hint.png" alt="今日日志提示将上次的学习方法设为默认" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/methods-practice.png" alt="练习模式中的学习方法，以及“使用/未用方法”的选择" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/recent-sessions.png" alt="某个段落最近三次练习" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-hint.png" alt="提示将已达标的段落合在一起练习" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/merge-done.png" alt="多个段落作为一个子任务练习" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>上次使用的方法</sub></td>
+    <td align="center"><sub>练习中的方法</sub></td>
+    <td align="center"><sub>段落的最近练习</sub></td>
+    <td align="center"><sub>合并提示</sub></td>
+    <td align="center"><sub>段落已合并</sub></td>
+  </tr>
+</table>
+
+曲库、给老师的问题、保留曲目与演出活动。
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme-screenshots/library-editor.png" alt="曲库内容编辑器及其段落" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-questions.png" alt="某首曲目的“问老师”面板" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/teacher-answers.png" alt="某首曲目已记录的老师回答" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/repertoire.png" alt="保留曲目列表" width="160"></td>
+    <td align="center"><img src="docs/readme-screenshots/events.png" alt="演出活动列表" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>曲库内容编辑器</sub></td>
+    <td align="center"><sub>给老师的问题</sub></td>
+    <td align="center"><sub>老师的回答</sub></td>
+    <td align="center"><sub>保留曲目</sub></td>
+    <td align="center"><sub>演出活动</sub></td>
+  </tr>
+</table>
+
+## 应用功能
+
+- **每日日志与任务。** 为某一天安排练习任务，按科目分组、调整顺序、把未完成的任务顺延，并标记完成。任务可以是自由文本，也可以关联到曲库内容及其具体段落。
+- **练习模式。** 使用内置节拍器进行计时练习，记录 BPM、音符时值、评分、笔记和每个段落的结果。没有任务也可以记录练习。
+- **学习方法。** 练习时勾选你使用的辅助方法（分手练习、节奏变化、重音……），在任务、练习方案和重复任务中提前规划，并记录每个结果是否借助了这些方法。准备情况只统计未用方法取得的结果。临时添加的方法会在下次提示设为默认；点击上次速度标签，可查看该段落最近三次练习。
+- **曲库。** 把曲目、练习曲、技巧、基本练习和乐理内容集中在一处。每项内容都可以设置段落、目标速度、标签、技巧、收藏和保留曲目状态。
+- **合集与保留曲目。** 将学习内容整理成合集，并把可演出的内容标记为保留曲目。
+- **课程。** 安排定期课程，记录课程笔记，在上课时使用实时记录页面，准备给老师的问题汇总，并把老师布置的作业变成练习任务。
+- **工具。** 包含调音器、独立节拍器页面、练习历史、分析，以及可打印的每周总结。
+- **备份与迁移。** 导出和导入 JSON 备份。应用还支持导出 CSV，以及本项目所用的本地文件流程。
+- **默认本地优先。** 数据保存在设备上（SQLite）。本仓库中没有账号，也没有服务器端数据库。
+- **Android。** 适用于手机和平板的原生应用。
+
+## 语言支持
+
+界面提供英语、意大利语、西班牙语、德语和中文。
+
+## 技术栈
+
+- Kotlin 与 Jetpack Compose
+- 使用 SQLite（`androidx.sqlite`）存储数据，界面随数据变化而更新
+- Navigation 3 与 kotlinx.serialization
+- JUnit、Robolectric 与 Compose UI 测试
+- 图标使用 Google 的 Material Symbols
+
+## 本地开发
+
+环境要求：JDK 21 或更高版本以及 Android SDK（设备需为 Android 8.0 或更高版本），并连接一台模拟器或手机。
+
+```bash
+# 构建并安装调试版应用，与正式版并存
+./gradlew installDebug
+
+# Lint 与测试
+./gradlew lintRelease testDebugUnitTest
+
+# 在已连接的设备上运行测试
+./gradlew connectedDebugAndroidTest
+
+# 正式版 APK（app/build/outputs/apk/release）
+./gradlew assembleRelease
+```
+
+## 发布与 Android 更新
+
+- 版本号是 `gradle.properties` 中的 `versionName`。推送 `v*` 标签后，GitHub Actions 会测试并构建 Android APK，然后发布为 GitHub Release（`virtuoso.apk`）。
+- Android 应用在启动时检查最新版本，并显示带有下载链接的更新提示。安装需手动完成。
+- **签名限制：** 正式版 APK 使用调试密钥签名，因此可以直接覆盖安装手机上已有的应用而无需卸载（卸载会清除本地数据）。仓库需要设置密钥 `DEBUG_KEYSTORE_B64`，其内容为同一个 `~/.android/debug.keystore`。调试密钥的密码是公开的，并且由这台电脑上的所有调试版本共用：适合个人使用，不适合更大范围的分发或 Play 商店。今后若要换用专用密钥，请先导出备份，因为届时需要重新安装一次。
+
+**发布新版本**（其余步骤均自动完成）：
+
+1. 提交你的工作并推送到 `main`。
+2. 在 `gradle.properties` 中设置 `versionName`，提交并打标签：`git tag -a v1.2.3 -m v1.2.3`。
+3. `git push --follow-tags`：GitHub Actions 构建 APK 并发布新版本。
+4. 已安装应用的手机会在下次启动时显示更新提示；点击提示，将 APK 覆盖安装到现有应用上。
+
+## 项目说明
+
+- **从早期的网页版或 Capacitor 应用迁移：** 本应用使用自己的存储空间，与旧应用并存安装。请在旧应用中导出备份，再到本应用的设置中导入。React Native 应用会原地更新，并保留其数据。
+- 除非你主动导出，练习数据始终保存在设备上。
+
+## 许可证
+
+Copyright (C) 2026 Giulio Leuci
+
+本项目采用 GNU 通用公共许可证第 3 版（GNU General Public License v3.0）授权。全文见 [LICENSE](LICENSE)。

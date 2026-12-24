@@ -7,6 +7,7 @@ Virtuoso ist ein lokales Übungstagebuch für Musikerinnen und Musiker. Es hilft
 - [English](README.md)
 - [Italiano](README.it.md)
 - [Español](README.es.md)
+- [简体中文](README.zh.md)
 
 ## Screenshots
 
@@ -82,7 +83,7 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
 
 ## Unterstützte Sprachen
 
-Die Oberfläche ist auf Englisch, Italienisch, Spanisch und Deutsch verfügbar.
+Die Oberfläche ist auf Englisch, Italienisch, Spanisch, Deutsch und Chinesisch verfügbar.
 
 ## Technischer Stack
 

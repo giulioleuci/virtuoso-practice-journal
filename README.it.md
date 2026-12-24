@@ -7,6 +7,7 @@ Virtuoso è un diario di studio locale per musicisti. Aiuta a pianificare il lav
 - [English](README.md)
 - [Español](README.es.md)
 - [Deutsch](README.de.md)
+- [简体中文](README.zh.md)
 
 ## Schermate
 
@@ -82,7 +83,7 @@ Libreria, domande al maestro, repertorio ed eventi.
 
 ## Lingue supportate
 
-L'interfaccia è disponibile in inglese, italiano, spagnolo e tedesco.
+L'interfaccia è disponibile in inglese, italiano, spagnolo, tedesco e cinese.
 
 ## Stack tecnico
 
