@@ -78,6 +78,7 @@ class StateTest {
         assertTrue(piece(mark(1, 100), mark(2, 130)).complete); assertFalse(piece(mark(1, 100), mark(2, 120, stars = 4)).complete)
         val uneven = piece(mark(1, 150), mark(2, 110)); assertTrue(uneven.attained!! > 1); assertFalse(uneven.complete, "a mean past the target hides a section below it")
         assertFalse(piece(mark(1, 100)).complete, "a section never studied"); assertFalse(piece(mark(1, 100, with = listOf(2))).complete, "a group below the target of its second section"); assertTrue(piece(mark(1, 120, with = listOf(2))).complete)
+        assertTrue(piece(mark(1, 101), mark(2, 120, stars = 1)).beyond, "past the target, confidence does not count"); assertFalse(piece(mark(1, 100), mark(2, 120)).beyond); assertFalse(piece().beyond)
         val done = Standing(1.0, 5.0, null, true); assertTrue(meanStanding(listOf(done, done)).complete); assertFalse(meanStanding(listOf(done, Standing(null, null, null))).complete); assertFalse(meanStanding(emptyList()).complete)
         val task = Task(subjectId = 1, title = "", date = "", itemId = 1, createdAt = 0); val item = LibraryItem(id = 1, subjectId = 1, title = "", kind = LibraryKind.piece, createdAt = 0, targetBpm = 100, noteVal = NoteVal.quarter)
         fun today(vararg marks: SegmentMark) = taskProgress(task, listOf(Session(id = 1, itemId = 1, date = "2026-01-01", marks = marks.toList(), createdAt = 0)), item, parts).complete

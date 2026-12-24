@@ -29,6 +29,8 @@ fun tempoAttainment(marks: List<SegmentMark>, goal: (SegmentMark) -> Tempo? = { 
 data class Standing(val attained: Double?, val confidence: Double?, val relaxation: Double?, /** No part is left below its target. */ val everywhere: Boolean = false) {
     /** Nothing left to do: a mean at its target is not enough, nor is the tempo without full confidence. */
     val complete get() = everywhere && confidence == 5.0
+    /** Faster than the target, whatever the confidence. */
+    val beyond get() = attained != null && attained > 1
 }
 /** The standing of the newest results of each part, as `latest` finds them, against the section's goal tempo, else `goal`, else the target saved with the result. `missing`: whether these tempos leave a part out. */
 fun standingOf(segments: List<Segment>, goal: Tempo?, missing: (List<SegmentMark>) -> Boolean, latest: ((SegmentMark) -> Boolean) -> List<SegmentMark>): Standing {

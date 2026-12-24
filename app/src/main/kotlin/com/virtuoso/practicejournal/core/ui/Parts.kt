@@ -204,10 +204,10 @@ fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = 
     fun one(v: Double) = "%.1f".format(Locale.ROOT, v)
     confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to one(it))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to one(it)), hearts = true) }
 }
-/** Share of the target tempo reached, `grown` while it is being drawn. Green only when the standing is complete: a full bar in terracotta still has something to settle. */
+/** Share of the target tempo reached, `grown` while it is being drawn. Blue past the target, whatever the confidence; green when the standing is complete: a full bar in terracotta still has something to settle. */
 @Composable
 fun TempoBar(s: Standing, modifier: Modifier = Modifier, height: Dp = 4.dp, grown: Float = 1f) {
-    s.attained?.let { ProgressBar(it.toFloat() * grown, modifier.label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (s.complete) C.success else C.primary, height) }
+    s.attained?.let { ProgressBar(it.toFloat() * grown, modifier.label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (s.beyond) C.info else if (s.complete) C.success else C.primary, height) }
 }
 /** How far some material has come: share of the target tempo, confidence and relaxation. Nothing without results. */
 @Composable
