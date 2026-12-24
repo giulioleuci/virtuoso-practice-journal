@@ -3,8 +3,12 @@ package com.virtuoso.practicejournal
 import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Standing
+import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
+import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
+import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,6 +53,13 @@ class StateTest {
         graph.settingsModels.change { it.show(Feature.lessons, false) }; lessons.forgetMissing()
         assertNull(lessons.open); assertTrue(lessons.toPlan.isEmpty()); assertTrue(day().lessonsToday.isEmpty()); assertFalse(graph.questionModels.shown); assertTrue(log.errors.size < missing.size, "a question no longer on screen is not asked for")
         graph.settingsModels.change { it.show(Feature.lessons, true) }; assertEquals(at, lessons.open); assertTrue(lessons.toPlan.isNotEmpty())
+    }
+    @Test fun `a piece stands where the latest clean results of its sections leave it, and what is missing weighs nothing`() {
+        val piece = graph.library.active().first { it.title.startsWith("Ballade No. 1") }; val evidence = graph.library.evidenceOf(piece)
+        assertTrue(evidence.sections.any { it.lastAssisted != null }); assertEquals(evidence.sections.mapNotNull { it.lastConfidence?.first }.average(), evidence.standing.confidence)
+        assertTrue(assertNotNull(evidence.standing.attained) > 0); assertEquals(Standing(null, null, null), pieceEvidence(null, emptyList(), emptyList()).standing)
+        assertEquals(Standing(0.5, 3.0, null), meanStanding(listOf(Standing(0.5, 2.0, null), Standing(null, 4.0, null), Standing(null, null, null))))
+        val share = graph.progressModels.analysis(mutableStateOf(Period())).share(true).value; assertTrue(share.isNotEmpty()); assertTrue(share.all { it.confidence == null || it.confidence in 1.0..5.0 }); assertTrue(share.any { it.relaxation != null })
     }
     @Test fun `a feature switched off leaves the screens and keeps its data`() {
         val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.libraryModels.showsPerformances)

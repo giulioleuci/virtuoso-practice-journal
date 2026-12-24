@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.feature.performances.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,14 +23,16 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
+import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Row
 import com.virtuoso.practicejournal.core.domain.collection
-import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.meanConfidence
+import com.virtuoso.practicejournal.core.domain.meanRating
+import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
@@ -55,9 +58,12 @@ import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
+import com.virtuoso.practicejournal.core.ui.RatingMeters
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Size
+import com.virtuoso.practicejournal.core.ui.StandingRow
+import com.virtuoso.practicejournal.core.ui.StarMeter
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.TextLink
@@ -114,6 +120,7 @@ fun RepertoireScreen(performances: Boolean) = Page {
                     }
                     Btn(t("library.practiceThis"), Icons.ListPlus, look = Look.outline, size = Size.sm) { nav.study(item) }
                     Txt(coverage(evidence) + if (evidence.toDo.isEmpty()) "" else " · ${t("evidence.programmeToDo", "count" to evidence.toDo.size)}", T.xs.num.muted)
+                    StandingRow(evidence.standing)
                 }
             } }
         }
@@ -135,6 +142,7 @@ fun RepertoireScreen(performances: Boolean) = Page {
                         Heading(event.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.Event(event.id)) })
                         Txt(listOfNotNull(t("performances.kind.${event.kind}"), formatDate(event.date, lang, DateStyle.medium), event.venue, t("performances.pieces", "count" to pieces.size)).joinToString(" · "), T.xs.muted, Modifier.padding(top = 2.dp))
                         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Txt(if (left >= 0) t("performances.daysLeft", "days" to left) else t("performances.past"), T.xs.num.muted); Txt(t("evidence.programmeToDo", "count" to pieces.sumOf { it.toDo.size }), T.xs.num) }
+                        Box(Modifier.padding(top = 8.dp)) { StandingRow(meanStanding(pieces.map { it.standing })) }
                     }
                 }
                 val actions = @Composable {
@@ -165,6 +173,7 @@ fun EventScreen(id: Int) = Page {
             val words = @Composable { modifier: Modifier -> Column(modifier.press { nav.go(Screen.Readiness(id, item.id)) }) { Txt(item.title, T.of(20, 25, Fonts.serif).semibold); item.composer?.let { Txt(it, T.xs.muted.italic) } } }
             val state = @Composable { modifier: Modifier ->
                 Column(modifier, Arrangement.spacedBy(4.dp)) {
+                    StandingRow(e.standing)
                     Txt(coverage(e), T.sm.num)
                     if (e.toDo.isNotEmpty()) Txt(t("evidence.toDo", "list" to e.toDo.joinToString()), T.sm.muted)
                     if (e.lowConfidence.isNotEmpty()) Txt(t("evidence.lowConfidence", "list" to e.lowConfidence.map { it.ifEmpty { t("evidence.whole") } }.joinToString()), T.sm.medium.destructive)
@@ -186,7 +195,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
     if (item == null || e == null) return@Page EmptyState(t("readiness.notFound"), action = t("event.back"), actionIcon = Icons.ChevronLeft, onAction = { nav.up(Screen.Repertoire(true)) })
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
-    PageHeader(t("readiness.title", "title" to item.title)); Txt(coverage(e), T.sm.num.muted, Modifier.padding(bottom = 32.dp))
+    PageHeader(t("readiness.title", "title" to item.title)); StandingRow(e.standing); Txt(coverage(e), T.sm.num.muted, Modifier.padding(top = 8.dp, bottom = 32.dp))
     val none = @Composable { words: String -> Txt(words, T.sm.muted, Modifier.fillMaxWidth().ruleTop().padding(vertical = 16.dp)) }
     Column(verticalArrangement = Arrangement.spacedBy(40.dp)) {
         Column { SectionHeader(t("drilldown.timeline")); TempoTimeline(sessions, item.targetBpm, item.noteVal) }
@@ -195,7 +204,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
             if (e.total == 0) none(t("drilldown.noSegments")) else Column(Modifier.ruleTop()) {
                 e.sections.forEach { s ->
                     LinkRow({ nav.go(Screen.Section(id, s.segmentId!!)) }) {
-                        Txt(s.label, T.sm.medium)
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(s.label, T.sm.medium, Modifier.weight(1f)); s.lastConfidence?.let { StarMeter(it.first.toDouble()) } }
                         Txt(listOfNotNull(
                             s.lastConfidence?.let { (value, date) -> t("drilldown.lastRated", "value" to value, "date" to short(date)) } ?: t(if (s.lastStudied != null) "evidence.noRating" else "evidence.never"),
                             s.lastTempo?.let { t("evidence.lastTempo", "tempo" to tempoLabel(it.noteVal, it.bpm), "date" to short(it.date)) },
@@ -216,7 +225,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
                 sessions.take(20).forEach { s ->
                     LinkRow({ nav.go(Screen.OneSession(s.id)) }) {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(formatDate(s.date, lang, DateStyle.medium), T.sm.num); topMark(s.marks)?.tempo?.let { Txt(it.label, T.xs.num) } }
-                        Txt(meanConfidence(s.marks)?.let(::confidenceLabel) ?: t("drilldown.noConfidence"), T.xs.muted); s.notes?.let { Txt(it, T.xs.muted, lines = 2) }
+                        meanConfidence(s.marks).let { if (it == null) Txt(t("drilldown.noConfidence"), T.xs.muted) else RatingMeters(it, meanRating(s.marks, RatingKey.relaxation), Modifier.padding(vertical = 4.dp)) }; s.notes?.let { Txt(it, T.xs.muted, lines = 2) }
                     }
                 }
             }

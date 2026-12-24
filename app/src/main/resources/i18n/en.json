@@ -833,7 +833,7 @@
   "collection.notFound": "Collection not found.",
   "event.back": "All events",
   "event.programme": "Program readiness",
-  "event.programmeHint": "For each piece: rated sections, last study and sections still to tackle. No score.",
+  "event.programmeHint": "For each piece: tempo reached, confidence and relaxation, rated sections, last study and sections still to tackle.",
   "event.editProgramme": "Edit program",
   "event.emptyProgramme": "No pieces or studies in the program",
   "event.emptyProgrammeHint": "Edit the event to add some.",

@@ -96,7 +96,7 @@ import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Size
-import com.virtuoso.practicejournal.core.ui.StarMeter
+import com.virtuoso.practicejournal.core.ui.StandingRow
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
@@ -132,7 +132,6 @@ import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
 import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.SkipRun
-import com.virtuoso.practicejournal.feature.planning.domain.TaskProgress
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.skipLevel
 import com.virtuoso.practicejournal.feature.planning.ui.MethodsHint
@@ -144,8 +143,6 @@ import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import com.virtuoso.practicejournal.feature.today.state.TodayModels
-import java.util.Locale
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.add
 
@@ -216,7 +213,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                                 val last = day.lastSession(task).takeIf { task.done }
                                 TaskRow(task, selecting, task in picked, { day.pick(task, it) }, { practicing = task.id }, { day.toggle(task) }, last?.let { { nav.go(Screen.OneSession(it.id)) } }, buildList {
                                     day.routineOf(task)?.let { add { Txt("${t("diary.routine")}: $it", T.xs.muted) } }
-                                    day.progressOf(task)?.let { add { Standing(it) } }
+                                    day.progressOf(task)?.let { add { StandingRow(it) } }
                                     day.skipOf(task)?.let { add { SkipBadge(it, it.levels ?: profile?.skipLevels) } }
                                     day.hintsFor(task)?.let { add { MethodsHint(task, it) } }
                                     if (day.hasAnswers(task)) add { TextLink(t("teacherAnswers.openLabel"), Icons.MessageSquareQuote, style = T.xs.medium.primary) { answersFor = task } }
@@ -274,16 +271,6 @@ private fun TaskRow(task: Task, selecting: Boolean, picked: Boolean, onPick: (Bo
         if (wide) Row(Modifier.height(24.dp).wrapContentHeight(unbounded = true), Arrangement.spacedBy(4.dp)) { start(); tools() }
     }
 }
-/** How far the task's material has come: share of the target tempo, confidence and relaxation. */
-@Composable
-private fun Standing(p: TaskProgress) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Box(Modifier.weight(1f)) { p.attained?.let { ProgressBar(it.coerceAtMost(1.0).toFloat(), Modifier.widthIn(max = 96.dp).label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (it > 1) C.info else if (it == 1.0) C.success else C.primary) } }
-    fun one(v: Double) = "%.1f".format(Locale.ROOT, v)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        p.confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to one(it))) }; p.relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to one(it)), hearts = true) }
-    }
-}
-
 @Composable
 private fun LessonBanner(rec: LessonRecurrence, time: String, subject: String?) = Column(Modifier.fillMaxWidth().soft().clip(R4.lg).background(C.infoSubtle).padding(if (wide) 24.dp else 16.dp)) {
     val nav = LocalNav.current; val lesson = Screen.LiveLesson(recurrence = rec.id, date = today())

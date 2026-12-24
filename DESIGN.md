@@ -294,6 +294,8 @@ Underline tabs share the width on phones and wrap between words; when large text
 ### Charts and print
 Charts have a readable date/value table behind a 44px disclosure; tables are drawn only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.
 
+Where material stands is drawn alike on Today, in the repertoire, at the events and in the analysis: a bar for the share of the target tempo (blue past it), stars for confidence, hearts for relaxation (`StandingRow`, `RatingMeters`). The value is written beside them or in their accessible name.
+
 Weekly print reports use fixed columns, wrap long titles and preserve material identity. Plain black ink on white paper, 11pt body, repeated table headings, 14mm margins, and natural page flow serve A4 and Letter.
 
 ### Metronome (practice mode)

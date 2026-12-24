@@ -43,7 +43,7 @@ class LibraryRepository(
     fun ofKind(kind: LibraryKind): List<LibraryItem> = library.active("{kind} = ?", kind)
     fun ofSubject(subjectId: Int?): List<LibraryItem> = if (subjectId == null) emptyList() else library.active("{subjectId} = ?", subjectId)
     fun repertoire(): List<LibraryItem> = library.active("{inRepertoire} = 1").filter { it.kind.performable }
-    fun evidenceOf(item: LibraryItem): PieceEvidence = pieceEvidence(item.targetBpm, sectionsOf(item.id), sessions.ofItem(item.id))
+    fun evidenceOf(item: LibraryItem): PieceEvidence = pieceEvidence(item.targetBpm, sectionsOf(item.id), sessions.ofItem(item.id), item.goal)
 
     internal fun demandItems(ids: List<Int>, performable: Boolean = false) = library[ids].let { found ->
         demand(found.size == ids.distinct().size && found.all { it.active }, "library.error.missing")

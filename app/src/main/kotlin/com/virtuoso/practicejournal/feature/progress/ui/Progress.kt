@@ -83,8 +83,10 @@ import com.virtuoso.practicejournal.core.ui.Pager
 import com.virtuoso.practicejournal.core.ui.PlotChart
 import com.virtuoso.practicejournal.core.ui.ProgressBar
 import com.virtuoso.practicejournal.core.ui.R4
+import com.virtuoso.practicejournal.core.ui.RatingMeters
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.StarMeter
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
@@ -191,6 +193,7 @@ private fun Activity(model: AnalysisModel) = Column(Modifier.fillMaxWidth().rule
         Ruled(share) { row -> Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { Txt(if (row.key == "other") t("stats.other") else row.label, T.sm, Modifier.weight(1f), 1); Txt("${row.sessions} · ${(row.sessions / whole * 100).roundToInt()}%", T.sm.num.muted) }
             ProgressBar(row.sessions / whole, color = C.primary.alpha(0.7f), height = 6.dp)
+            RatingMeters(row.confidence, row.relaxation, Modifier.align(Alignment.End))
         } }
     }
 }
@@ -216,19 +219,19 @@ private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp),
         IconBtn(Icons.ChevronLeft, t("progress.previousPeriod"), enabled = model.hasEarlier, onClick = model::earlier)
         Txt("${formatDate(model.start, lang, DateStyle.medium)} – ${formatDate(model.end, lang, DateStyle.medium)}", T.sm.num.muted); IconBtn(Icons.ChevronRight, t("progress.nextPeriod"), enabled = model.hasLater, onClick = model::later)
     }
-    val chart = @Composable { title: String, domain: ClosedFloatingPointRange<Double>?, unit: String, bars: Boolean, read: (ProgressWeek) -> Double? ->
+    val chart = @Composable { title: String, domain: ClosedFloatingPointRange<Double>?, unit: String, bars: Boolean, mark: @Composable (Double) -> Unit, read: (ProgressWeek) -> Double? ->
         val values = rows.map(read); val latest = values.lastOrNull { it != null }
         Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(title.uppercase(), caps, Modifier.weight(1f, false).alignByBaseline()); Txt(latest?.let { decimal(Math.round(it * 10) / 10.0) + unit } ?: "—", T.lg.num, Modifier.alignByBaseline()) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt(title.uppercase(), caps, Modifier.weight(1f)); latest?.let { mark(it) }; Txt(latest?.let { decimal(Math.round(it * 10) / 10.0) + unit } ?: "—", T.lg.num) }
             if (latest == null) Txt(t("progress.noData"), T.xs.muted.italic.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
             else PlotChart(values.mapIndexed { i, it -> i to it }, rows.lastIndex, { rows.getOrNull(it)?.weekKey?.drop(5).orEmpty() }, Modifier.height(160.dp), bars, domain, dashed = true, label = title)
             ChartData(rows.mapIndexed { i, week -> DataPoint(formatDate(week.weekKey, lang, DateStyle.medium), values[i]) }, title, if (unit.isEmpty()) title else "$title ($unit)")
         }
     }
-    listOf(RatingKey.confidence, RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> chart(t("progress.$key"), 1.0..5.0, "", false) { it.ratings[key] } }
+    listOf(RatingKey.confidence, RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> chart(t("progress.$key"), 1.0..5.0, "", false, { StarMeter(it, hearts = key == RatingKey.relaxation) }) { it.ratings[key] } }
     Txt(t("progress.contextHint"), T.xs.muted.italic)
-    chart(t("progress.consistency"), 0.0..7.0, "", true) { it.activeDays.toDouble() }; chart(t("progress.goals"), 0.0..100.0, "%", false) { it.goalRate?.toDouble() }
-    if (model.itemId != null) chart("${t("progress.bpm")} · ${t("note.quarter")}", null, "", false) { it.bpm } else Txt(t("progress.bpmHint"), T.xs.muted.italic.center, Modifier.fillMaxWidth())
+    chart(t("progress.consistency"), 0.0..7.0, "", true, {}) { it.activeDays.toDouble() }; chart(t("progress.goals"), 0.0..100.0, "%", false, { ProgressBar(it.toFloat() / 100, Modifier.width(96.dp), if (it >= 100) C.success else C.primary) }) { it.goalRate?.toDouble() }
+    if (model.itemId != null) chart("${t("progress.bpm")} · ${t("note.quarter")}", null, "", false, {}) { it.bpm } else Txt(t("progress.bpmHint"), T.xs.muted.italic.center, Modifier.fillMaxWidth())
 }
 
 // ---------- History ----------

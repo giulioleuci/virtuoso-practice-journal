@@ -833,7 +833,7 @@
   "collection.notFound": "Sammlung nicht gefunden.",
   "event.back": "Alle Auftritte",
   "event.programme": "Vorbereitung des Programms",
-  "event.programmeHint": "Für jedes Stück: bewertete Abschnitte, letzte Übung und offene Abschnitte. Keine Punktzahl.",
+  "event.programmeHint": "Für jedes Stück: erreichtes Tempo, Sicherheit und Entspannung, bewertete Abschnitte, letzte Übung und offene Abschnitte.",
   "event.editProgramme": "Programm bearbeiten",
   "event.emptyProgramme": "Keine Stücke oder Etüden im Programm",
   "event.emptyProgrammeHint": "Bearbeite den Auftritt, um Stücke hinzuzufügen.",

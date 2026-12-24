@@ -12,6 +12,7 @@ import com.virtuoso.practicejournal.core.domain.SectionRepetitions
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SkipSettings
+import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
@@ -44,7 +45,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_WINDOW
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
-import com.virtuoso.practicejournal.feature.planning.domain.TaskProgress
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.planning.domain.taskSkipAlert
@@ -95,7 +95,7 @@ class TaskRepository(
     fun missedTasks(from: String, to: String, skipped: Boolean): List<Task> = tasks.active("{date} >= ? AND {date} < ?", from, to, order = "{date}, id").filter { !it.done && (it.skipped == true) == skipped }
 
     /** Where each task of `date` stands. */
-    fun dayProgress(date: String): Map<Int, TaskProgress> = tasks.active("{date} = ?", date).associate { task ->
+    fun dayProgress(date: String): Map<Int, Standing> = tasks.active("{date} = ?", date).associate { task ->
         task.id to taskProgress(task, sessions.newestFor(task), library[task.itemId]?.takeIf { it.active }, library.sectionsOf(task.itemId))
     }
 

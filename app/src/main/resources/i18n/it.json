@@ -833,7 +833,7 @@
   "collection.notFound": "Raccolta non trovata.",
   "event.back": "Tutti gli eventi",
   "event.programme": "Preparazione del programma",
-  "event.programmeHint": "Per ogni brano: sezioni valutate, ultimo studio e sezioni da affrontare. Nessun punteggio.",
+  "event.programmeHint": "Per ogni brano: tempo raggiunto, confidenza e rilassatezza, sezioni valutate, ultimo studio e sezioni da affrontare.",
   "event.editProgramme": "Modifica programma",
   "event.emptyProgramme": "Nessun brano o studio in programma",
   "event.emptyProgrammeHint": "Modifica l’evento per aggiungerne.",

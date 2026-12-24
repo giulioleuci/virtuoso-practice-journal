@@ -72,6 +72,7 @@ import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.PlotChart
 import com.virtuoso.practicejournal.core.ui.ProgressBar
 import com.virtuoso.practicejournal.core.ui.R4
+import com.virtuoso.practicejournal.core.ui.RatingMeters
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
@@ -281,7 +282,7 @@ fun TempoTimeline(sessions: List<Session>, targetBpm: Int?, targetNote: NoteVal?
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(medium, T.sm.medium); Txt(now.mark.tempo!!.label, T.sm.num.medium) }
             val delta = now.bpm - points[0].bpm
             Txt(listOfNotNull("${unit.glyph} = ${decimal(now.bpm)}", t("drilldown.sinceStart", "delta" to "${if (delta >= 0) "+" else ""}${decimal(delta)}"), target?.let { t("drilldown.ofTarget", "pct" to (now.bpm / it * 100).roundToInt()) }).joinToString(" · "), T.xs.num.muted)
-            now.confidence?.let { Txt(confidenceLabel(it), T.xs.num) }
+            RatingMeters(now.confidence, null)
             now.session.notes?.let { Txt(it, T.xs.muted) } ?: Txt(t("drilldown.noNotes"), T.xs.muted.italic)
         }
     }

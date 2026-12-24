@@ -196,7 +196,7 @@
   "segment.notFound": "Secção não encontrada.",
   "collection.search": "Procurar título ou autor",
   "collection.manage": "Gerir",
-  "event.programmeHint": "Para cada peça: secções avaliadas, último estudo e secções ainda por trabalhar. Sem pontuação.",
+  "event.programmeHint": "Para cada peça: andamento alcançado, confiança e relaxamento, secções avaliadas, último estudo e secções ainda por trabalhar.",
   "event.deleteTitle": "Eliminar o evento?",
   "tasks.copyFirstToAll": "Copiar a primeira secção para todas",
   "practice.prevSection": "Secção anterior",

@@ -24,8 +24,6 @@ import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
 
-
-
 // ---------- Statistics ----------
 
 data class PracticeStats(
@@ -49,14 +47,19 @@ fun practiceStats(sessions: List<Session>, from: String, to: String): PracticeSt
     )
 }
 
-data class Share(val key: String, val label: String, val sessions: Int)
+/** `confidence` and `relaxation` are means over the sessions that have them. */
+data class Share(val key: String, val label: String, val sessions: Int, val confidence: Double?, val relaxation: Double?)
+private fun shareOf(key: String, label: String, sessions: List<Session>): Share {
+    fun mean(rating: RatingKey) = sessions.mapNotNull { meanRating(it.marks, rating) }.meanOrNull()
+    return Share(key, label, sessions.size, mean(RatingKey.confidence), mean(RatingKey.relaxation))
+}
 
 /** Sessions ranked by group; groups past `top` fold into one `other` row (empty label: the caller names it). Sessions without a group are skipped. */
 fun shareBy(sessions: List<Session>, top: Int = 8, group: (Session) -> Pair<String, String>?): List<Share> {
     val names = alphabetical()
-    val ranked = sessions.mapNotNull(group).groupBy { it.first }.map { (key, all) -> Share(key, all.last().second, all.size) }.sortedWith(compareByDescending<Share> { it.sessions }.thenBy(names) { it.label })
-    val rest = ranked.drop(top).sumOf { it.sessions }
-    return if (rest > 0) ranked.take(top) + Share("other", "", rest) else ranked
+    val ranked = sessions.groupBy { group(it)?.first }.mapNotNull { (key, all) -> key?.let { Triple(it, group(all.last())!!.second, all) } }.sortedWith(compareByDescending<Triple<String, String, List<Session>>> { it.third.size }.thenBy(names) { it.second })
+    val rest = ranked.drop(top).flatMap { it.third }
+    return ranked.take(top).map { (key, label, all) -> shareOf(key, label, all) } + if (rest.isEmpty()) emptyList() else listOf(shareOf("other", "", rest))
 }
 
 data class WeeklyCount(val weekKey: String, val count: Int)

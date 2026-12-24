@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +62,7 @@ import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Quote
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
@@ -81,6 +81,7 @@ import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 // ---------- Titles, links and notices ----------
 
@@ -187,13 +188,26 @@ fun WeekdayDots(days: kotlin.collections.Collection<Int>) {
     }
 }
 
-/** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation. */
+/** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation. Without `label` the words beside it say the value. */
 @Composable
-fun StarMeter(value: Double, label: String, modifier: Modifier = Modifier, hearts: Boolean = false) = Box(modifier.label(label)) {
+fun StarMeter(value: Double, label: String? = null, modifier: Modifier = Modifier, hearts: Boolean = false) = Box(modifier.label(label)) {
     val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { Ic(if (hearts) Icons.Heart else Icons.Star, 12.dp, color, filled = true) } } }
     row(C.border, Modifier)
     row(if (hearts) C.sage else C.primary, Modifier.drawWithContent { clipRect(right = size.width * (value / 5).coerceIn(0.0, 1.0).toFloat()) { this@drawWithContent.drawContent() } })
 }
+
+/** Mean confidence in stars and relaxation in hearts, the ones there are. */
+@Composable
+fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(8.dp)) {
+    fun one(v: Double) = "%.1f".format(Locale.ROOT, v)
+    confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to one(it))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to one(it)), hearts = true) }
+}
+/** How far some material has come: share of the target tempo, confidence and relaxation. Nothing without results. */
+@Composable
+fun StandingRow(s: Standing) { if (s != Standing(null, null, null)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Box(Modifier.weight(1f)) { s.attained?.let { ProgressBar(it.coerceAtMost(1.0).toFloat(), Modifier.widthIn(max = 96.dp).label(t("diary.tempoReached", "pct" to (it * 100).roundToInt())), if (it > 1) C.info else if (it == 1.0) C.success else C.primary) } }
+    RatingMeters(s.confidence, s.relaxation)
+} }
 
 /**
  * One 1-5 rating. The meaning of the chosen symbol (or the scale, before any choice) is spelled out, so state never relies on colour; a visible button clears it.

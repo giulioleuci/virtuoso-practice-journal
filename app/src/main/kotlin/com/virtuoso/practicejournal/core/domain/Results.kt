@@ -25,6 +25,11 @@ fun tempoAttainment(marks: List<SegmentMark>, goal: (SegmentMark) -> Tempo? = { 
     if (reached == null || target == null || target.speed <= 0) null else reached.speed.toDouble() / target.speed
 }.meanOrNull()
 
+/** Where some material stands: mean tempo reached against its goals (1 = there) and mean ratings, each absent without results. */
+data class Standing(val attained: Double?, val confidence: Double?, val relaxation: Double?)
+/** Of several materials together: each weighs the same, and what one lacks is left out. */
+fun meanStanding(all: List<Standing>) = Standing(all.mapNotNull { it.attained }.meanOrNull(), all.mapNotNull { it.confidence }.meanOrNull(), all.mapNotNull { it.relaxation }.meanOrNull())
+
 data class SummaryRow(
     val key: String, val label: String, val tempo: Tempo, val previous: Tempo?,
     /** Share of the target tempo reached, rounded; absent without a target. */

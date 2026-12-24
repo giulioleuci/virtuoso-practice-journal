@@ -833,7 +833,7 @@
   "collection.notFound": "Coleção não encontrada.",
   "event.back": "Todos os eventos",
   "event.programme": "Preparação do programa",
-  "event.programmeHint": "Para cada peça: seções avaliadas, último estudo e seções ainda por trabalhar. Sem pontuação.",
+  "event.programmeHint": "Para cada peça: andamento alcançado, confiança e relaxamento, seções avaliadas, último estudo e seções ainda por trabalhar.",
   "event.editProgramme": "Editar programa",
   "event.emptyProgramme": "Nenhuma peça ou estudo no programa",
   "event.emptyProgrammeHint": "Edite o evento para adicionar alguns.",

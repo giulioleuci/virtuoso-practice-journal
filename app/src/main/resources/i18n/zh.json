@@ -833,7 +833,7 @@
   "collection.notFound": "未找到合集。",
   "event.back": "所有活动",
   "event.programme": "曲目单准备情况",
-  "event.programmeHint": "每首曲目：已评分的段落、上次学习时间和尚待攻克的段落。不打总分。",
+  "event.programmeHint": "每首曲目：已达速度、把握度与放松度、已评分的段落、上次学习时间和尚待攻克的段落。",
   "event.editProgramme": "编辑曲目单",
   "event.emptyProgramme": "曲目单中没有曲目或练习曲",
   "event.emptyProgrammeHint": "编辑活动以添加。",
