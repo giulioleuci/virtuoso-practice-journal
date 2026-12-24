@@ -33,10 +33,10 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".audio.PlaybackService"
+            android:name=".core.audio.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
-        <receiver android:name=".NoticeReceiver" android:exported="false">
+        <receiver android:name=".feature.reminders.NoticeReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

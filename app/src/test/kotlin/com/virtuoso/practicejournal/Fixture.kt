@@ -1,7 +1,7 @@
 package com.virtuoso.practicejournal
 
+import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.data.shiftBackup
-import com.virtuoso.practicejournal.domain.Lang
 import java.io.File
 
 /** The README's fictitious journal with its own day moved to today, as docs/readme-screenshots/shots.py loads it. */

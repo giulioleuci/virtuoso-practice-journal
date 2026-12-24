@@ -3,11 +3,11 @@ package com.virtuoso.practicejournal
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
+import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.toast
 import com.virtuoso.practicejournal.data.Db
 import com.virtuoso.practicejournal.data.LiveLesson
 import com.virtuoso.practicejournal.data.Storage
-import com.virtuoso.practicejournal.ui.t
-import com.virtuoso.practicejournal.ui.toast
 
 private val journal = mutableStateOf<Db?>(null)
 /** The one journal of this device; tests put their own in place, and what was read from the last one is read again. */

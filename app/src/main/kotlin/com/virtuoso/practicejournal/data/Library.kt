@@ -1,7 +1,40 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
-import com.virtuoso.practicejournal.domain.Collection
+import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.CollectionItem
+import com.virtuoso.practicejournal.core.domain.HelpRequest
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.PerformanceEvent
+import com.virtuoso.practicejournal.core.domain.PerformanceItem
+import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.Profile
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
+import com.virtuoso.practicejournal.core.domain.Subject
+import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.Technique
+import com.virtuoso.practicejournal.core.domain.TempoProgression
+import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.collection
+import com.virtuoso.practicejournal.core.domain.collectionLink
+import com.virtuoso.practicejournal.core.domain.layersOf
+import com.virtuoso.practicejournal.core.domain.libraryItem
+import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.members
+import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.problems
+import com.virtuoso.practicejournal.core.domain.requireValid
+import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.core.domain.segment
+import com.virtuoso.practicejournal.core.domain.syncPlan
+import com.virtuoso.practicejournal.core.domain.today
+import com.virtuoso.practicejournal.core.domain.trimmed
+import com.virtuoso.practicejournal.core.ui.size
+import com.virtuoso.practicejournal.core.ui.t
 
 /** A rule of the library broken by a save; the message is an i18n key. */
 class LibraryException(key: String) : IllegalStateException(key)

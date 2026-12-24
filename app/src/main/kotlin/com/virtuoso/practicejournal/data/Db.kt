@@ -5,8 +5,27 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.virtuoso.practicejournal.domain.*
-import com.virtuoso.practicejournal.domain.Collection
+import com.virtuoso.practicejournal.core.domain.Assignment
+import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.CollectionItem
+import com.virtuoso.practicejournal.core.domain.HelpRequest
+import com.virtuoso.practicejournal.core.domain.Lesson
+import com.virtuoso.practicejournal.core.domain.LessonRecurrence
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.PerformanceEvent
+import com.virtuoso.practicejournal.core.domain.PerformanceItem
+import com.virtuoso.practicejournal.core.domain.Profile
+import com.virtuoso.practicejournal.core.domain.Recording
+import com.virtuoso.practicejournal.core.domain.Row
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
+import com.virtuoso.practicejournal.core.domain.Subject
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.Technique
+import com.virtuoso.practicejournal.core.domain.TempoProgression
+import com.virtuoso.practicejournal.core.ui.T
+import java.io.File
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -14,7 +33,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
-import java.io.File
 
 @OptIn(ExperimentalSerializationApi::class)
 val json = Json { ignoreUnknownKeys = true; explicitNulls = false }

@@ -1,0 +1,63 @@
+package com.virtuoso.practicejournal
+
+import android.provider.Settings
+import androidx.compose.runtime.Composable
+import com.virtuoso.practicejournal.core.domain.task
+import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.feature.lessons.ui.HomeworkScreen
+import com.virtuoso.practicejournal.feature.lessons.ui.LessonsScreen
+import com.virtuoso.practicejournal.feature.lessons.ui.LiveLessonScreen
+import com.virtuoso.practicejournal.feature.library.ui.CollectionScreen
+import com.virtuoso.practicejournal.feature.library.ui.CollectionsScreen
+import com.virtuoso.practicejournal.feature.library.ui.ItemScreen
+import com.virtuoso.practicejournal.feature.library.ui.LibraryScreen
+import com.virtuoso.practicejournal.feature.library.ui.SectionScreen
+import com.virtuoso.practicejournal.feature.metronome.ui.MetronomeScreen
+import com.virtuoso.practicejournal.feature.metronome.ui.RhythmsScreen
+import com.virtuoso.practicejournal.feature.performances.ui.EventScreen
+import com.virtuoso.practicejournal.feature.performances.ui.ReadinessScreen
+import com.virtuoso.practicejournal.feature.performances.ui.RepertoireScreen
+import com.virtuoso.practicejournal.feature.planning.ui.BulkScreen
+import com.virtuoso.practicejournal.feature.planning.ui.EditTaskScreen
+import com.virtuoso.practicejournal.feature.planning.ui.NewTaskScreen
+import com.virtuoso.practicejournal.feature.planning.ui.PlanScreen
+import com.virtuoso.practicejournal.feature.planning.ui.RoutineScreen
+import com.virtuoso.practicejournal.feature.practice.ui.LogScreen
+import com.virtuoso.practicejournal.feature.practice.ui.SessionScreen
+import com.virtuoso.practicejournal.feature.progress.ui.HistoryScreen
+import com.virtuoso.practicejournal.feature.progress.ui.PrintScreen
+import com.virtuoso.practicejournal.feature.progress.ui.ProgressScreen
+import com.virtuoso.practicejournal.feature.settings.ui.SettingsScreen
+import com.virtuoso.practicejournal.feature.subjects.ui.StudySetupScreen
+import com.virtuoso.practicejournal.feature.today.ui.TodayScreen
+
+@Composable
+fun Show(screen: Screen) = when (screen) {
+    is Screen.Today -> TodayScreen(screen.date, screen.practice)
+    is Screen.Log -> LogScreen(screen.task, screen.fromPractice)
+    is Screen.OneSession -> SessionScreen(screen.id)
+    is Screen.Lessons -> LessonsScreen()
+    is Screen.LiveLesson -> LiveLessonScreen(screen)
+    is Screen.Homework -> HomeworkScreen()
+    is Screen.Progress -> ProgressScreen()
+    is Screen.History -> HistoryScreen(screen)
+    is Screen.Print -> PrintScreen(screen.subject)
+    is Screen.Settings -> SettingsScreen(screen.section)
+    is Screen.StudySetup -> StudySetupScreen(screen.subject)
+    is Screen.Plan -> PlanScreen(screen.tab)
+    is Screen.NewTask -> NewTaskScreen(screen.date ?: today(), screen.prefill)
+    is Screen.BulkTasks -> BulkScreen(screen.subject)
+    is Screen.EditTask -> EditTaskScreen(screen.id)
+    is Screen.Routine -> RoutineScreen(screen.id)
+    Screen.Library -> LibraryScreen()
+    is Screen.Item -> ItemScreen(screen.id, screen.tab)
+    is Screen.Section -> SectionScreen(screen.item, screen.id)
+    is Screen.Collections -> CollectionsScreen(screen.kind)
+    is Screen.OneCollection -> CollectionScreen(screen.id)
+    is Screen.Repertoire -> RepertoireScreen(screen.performances)
+    is Screen.Event -> EventScreen(screen.id)
+    is Screen.Readiness -> ReadinessScreen(screen.event, screen.item)
+    Screen.Metronome -> MetronomeScreen()
+    Screen.Rhythms -> RhythmsScreen()
+}

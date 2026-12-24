@@ -1,6 +1,16 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.Assignment
+import com.virtuoso.practicejournal.core.domain.Lesson
+import com.virtuoso.practicejournal.core.domain.LessonNote
+import com.virtuoso.practicejournal.core.domain.LessonRecurrence
+import com.virtuoso.practicejournal.core.domain.LessonSnapshot
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.text
+import com.virtuoso.practicejournal.core.ui.size
 import java.util.UUID
 
 fun Db.lessonAt(subjectId: Int, recurrenceId: Int?, date: String) = lessons.rows("{date} = ? AND {subjectId} = ? AND {recurrenceId} IS ?", date, subjectId, recurrenceId).firstOrNull()

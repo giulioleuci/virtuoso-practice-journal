@@ -1,6 +1,43 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.BPM_MAX
+import com.virtuoso.practicejournal.core.domain.BPM_MIN
+import com.virtuoso.practicejournal.core.domain.ClickLevel
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.Tempo
+import com.virtuoso.practicejournal.core.domain.TempoContext
+import com.virtuoso.practicejournal.core.domain.TempoOwner
+import com.virtuoso.practicejournal.core.domain.TempoProgression
+import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
+import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
+import com.virtuoso.practicejournal.core.domain.dayOf
+import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.members
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.problems
+import com.virtuoso.practicejournal.core.domain.requireValid
+import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.tempoRule
+import com.virtuoso.practicejournal.feature.planning.domain.TempoEvaluation
+import com.virtuoso.practicejournal.feature.planning.domain.TempoObservation
+import com.virtuoso.practicejournal.feature.planning.domain.TempoPlanExclusion
+import com.virtuoso.practicejournal.feature.planning.domain.TempoPlanUpdate
+import com.virtuoso.practicejournal.feature.planning.domain.capAtTarget
+import com.virtuoso.practicejournal.feature.planning.domain.contextKey
+import com.virtuoso.practicejournal.feature.planning.domain.evaluateInitialProgression
+import com.virtuoso.practicejournal.feature.planning.domain.evaluateTempoProgression
+import com.virtuoso.practicejournal.feature.planning.domain.inheritTempoProgressions
+import com.virtuoso.practicejournal.feature.planning.domain.initialTempo
+import com.virtuoso.practicejournal.feature.planning.domain.planTempoUpdates
+import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
+import com.virtuoso.practicejournal.feature.planning.domain.targetEvidence
+import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 
 /** Everything a routine's or series' tempo progressions depend on. */
 data class TempoOwnerData(

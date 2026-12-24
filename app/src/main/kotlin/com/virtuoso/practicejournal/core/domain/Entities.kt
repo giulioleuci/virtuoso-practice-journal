@@ -1,0 +1,408 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
+package com.virtuoso.practicejournal.core.domain
+
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/** Everything stored: the JSON of these classes is the record in the database and in backups. Days are local `YYYY-MM-DD` keys, instants epoch milliseconds, an id of 0 is not saved yet. */
+interface Row<T> { val id: Int; fun withId(id: Int): T }
+
+/** A record deleted softly: history keeps pointing at it. */
+interface Deletable { val deletedAt: Long? }
+val Deletable.active get() = deletedAt == null
+
+@Serializable data class Tempo(val bpm: Int, val noteVal: NoteVal)
+@Serializable data class TempoProgressionRef(val id: Int, val cycle: Int, val minConfidence: Int, val minRelaxation: Int? = null)
+@Serializable enum class StepKind { fixed, percent }
+@Serializable enum class TempoIncreaseBase { gap, target, reached }
+/** A fixed step carries its note value; a percent increase may say what it is a percentage of. */
+@Serializable data class TempoStep(val kind: StepKind, val value: Double, val noteVal: NoteVal? = null, val base: TempoIncreaseBase? = null)
+
+/**
+ * What sets one kind of subject apart. Screens and rules read these and never ask which kind it is: to add one, add its entry and its texts
+ * (`onb.subjects.*.<name>`, `preset.*`, `library.mastery.*`). `color`: the one it has until another is chosen. `presets`: names offered for it at first
+ * launch; a kind without any is not offered for new subjects. `aspects`: work aspects it starts with, by the key of their text; a task plans them and
+ * a session shows them open. `tempo`: whether its sessions reach a tempo, when no material says so.
+ */
+@Serializable enum class SubjectType(val color: ColorKey, val presets: List<String> = emptyList(), val aspects: List<String> = emptyList(), val tempo: Boolean = true) {
+    instrument(ColorKey.terracotta, listOf("piano", "guitar", "flute", "ensemble", "violin", "singing")),
+    theory(ColorKey.blue, listOf("harmony", "earTraining", "solfeggio", "history"), listOf("conceptual", "analytical", "aural", "compositional", "reading"), tempo = false),
+    composition(ColorKey.gold), other(ColorKey.sage);
+
+    /** The kind whose list it is shown in. */
+    val group get() = if (this in offered) this else offered.last()
+    companion object { val offered = entries.filter { it.presets.isNotEmpty() } }
+}
+/** Kinds of material, told apart as [SubjectType] is. `startTempo`: it has a tempo to start from; `structured`: it can be described as a scale, an arpeggio or a cadence. */
+@Serializable enum class LibraryKind(val performable: Boolean = false, val tempo: Boolean = true, val startTempo: Boolean = false, val structured: Boolean = false) {
+    piece(performable = true), study(performable = true), technique(startTempo = true, structured = true), exercise(structured = true), theory(tempo = false)
+}
+@Serializable enum class CollectionKind { manual, collection }
+@Serializable enum class ColorKey { terracotta, sage, gold, blue, plum, coral, amber, teal, indigo, slate }
+@Serializable enum class ReminderFreq { daily, weekdays, custom }
+
+interface SkipSettings {
+    /** Skipped occurrences in a row that raise the notice to level 1, 2 and 3; absent = 1, 3, 5. */
+    val skipLevels: List<Int>?
+    /** Days looked back for the soft "sometimes skipped" notice; absent = 7, 0 = off. */
+    val skipWindow: Int?
+    /** Days back a run of skips still counts (the loud notice). */
+    val skipRunDays: Int?
+}
+data class SkipChoice(override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null) : SkipSettings
+
+/** `fragment` is empty for the whole section, otherwise a musician-entered label, e.g. bars 12–14, left hand. */
+@Serializable
+data class PracticeRepetition(
+    val id: String, val fragment: String, val count: Int, val bpm: Int? = null, val noteVal: NoteVal? = null,
+    @EncodeDefault val modifiers: List<String> = emptyList(), val targetCount: Int? = null,
+)
+
+/** The sections a subtask covers: its own and the ones studied together with it. No section at all is the whole task. */
+interface EntryRef { val segmentId: Int?; val with: List<Int>? }
+@Serializable data class SectionRef(override val segmentId: Int? = null, override val with: List<Int>? = null) : EntryRef
+
+interface Entry : EntryRef {
+    val bpm: Int?; val noteVal: NoteVal?; val click: ClickLevel?
+    val layers: List<String>; val techniques: List<Int>; val methods: List<String>?
+    val repetitions: List<PracticeRepetition>?; val progression: TempoProgressionRef?
+}
+val Entry.tempo get() = bpm?.let { b -> noteVal?.let { Tempo(b, it) } }
+
+/** What is planned on one section. */
+@Serializable
+data class SegmentEntry(
+    override val segmentId: Int? = null, override val with: List<Int>? = null,
+    override val bpm: Int? = null, override val noteVal: NoteVal? = null,
+    /** Planned click level; absent means every beat. */
+    override val click: ClickLevel? = null,
+    /** Minutes this subtask lasts in a timed block (practice mode moves on when they are up). */
+    val minutes: Int? = null,
+    @EncodeDefault override val layers: List<String> = emptyList(), @EncodeDefault override val techniques: List<Int> = emptyList(),
+    /** Study methods (names from `Subject.practiceModifiers`): they change how the section is played and are dropped in performance. */
+    override val methods: List<String>? = null,
+    override val repetitions: List<PracticeRepetition>? = null, override val progression: TempoProgressionRef? = null,
+) : Entry
+
+/** Result of practicing one section: reached tempo, four 1-5 ratings and the planned target at that time. */
+@Serializable
+data class SegmentMark(
+    override val segmentId: Int? = null, override val with: List<Int>? = null,
+    override val bpm: Int? = null, override val noteVal: NoteVal? = null,
+    /** Level actually played. */
+    override val click: ClickLevel? = null,
+    val minutes: Int? = null,
+    @EncodeDefault override val layers: List<String> = emptyList(), @EncodeDefault override val techniques: List<Int> = emptyList(),
+    override val methods: List<String>? = null,
+    override val repetitions: List<PracticeRepetition>? = null, override val progression: TempoProgressionRef? = null,
+    /** The tempo and confidence were reached with `methods`. Absent or false: a clean result, even with `methods` listed. */
+    val assisted: Boolean? = null,
+    val confidence: Int? = null, val mood: Int? = null, val focus: Int? = null, val relaxation: Int? = null,
+    val notes: String? = null, val targetBpm: Int? = null, val targetNoteVal: NoteVal? = null,
+    val beatsPerBar: Int? = null, val meter: Meter? = null,
+    /** Loudness per beat of the bar; absent or a different length = strong downbeat, weak beats. */
+    val accents: List<BeatAccent>? = null,
+    val dropout: Dropout? = null,
+    /** A second voice sounding every N beats (2-12). */
+    val polyBeats: Int? = null,
+    /** Section's own metronome choices; absent = the profile default. */
+    val subdivisionPulse: Boolean? = null, val subdivisionClicks: Boolean? = null,
+) : Entry {
+    val target get() = targetBpm?.let { b -> targetNoteVal?.let { Tempo(b, it) } }
+    /** A result reached without study methods: the only kind that counts toward readiness and tempo progression. */
+    val isClean get() = assisted != true
+}
+
+/** The four per-section ratings in display order; each is an integer 1-5. */
+enum class RatingKey(val of: (SegmentMark) -> Int?, val set: SegmentMark.(Int?) -> SegmentMark) {
+    mood({ it.mood }, { copy(mood = it) }), focus({ it.focus }, { copy(focus = it) }),
+    relaxation({ it.relaxation }, { copy(relaxation = it) }), confidence({ it.confidence }, { copy(confidence = it) }),
+}
+
+@Serializable
+data class Subject(
+    override val id: Int = 0, val name: String, val type: SubjectType, val layers: List<String>? = null, val practiceModifiers: List<String>? = null,
+    val color: ColorKey? = null, val customColor: String? = null, val createdAt: Long, override val deletedAt: Long? = null,
+) : Row<Subject>, Deletable { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable
+data class Technique(override val id: Int = 0, val subjectId: Int, val name: String, val createdAt: Long, override val deletedAt: Long? = null) : Row<Technique>, Deletable {
+    override fun withId(id: Int) = copy(id = id)
+}
+
+@Serializable
+data class LibraryItem(
+    override val id: Int = 0, val subjectId: Int, val kind: LibraryKind, val title: String, val composer: String? = null, val catalog: String? = null,
+    val notes: String? = null, val startBpm: Int? = null, val targetBpm: Int? = null, val noteVal: NoteVal? = null, val techniqueIds: List<Int>? = null,
+    val technique: TechniqueSpec? = null, val tags: List<String>? = null, val isFavorite: Boolean? = null,
+    /** Explicit "to keep" flag: the material is permanently part of the repertoire. */
+    val inRepertoire: Boolean? = null, val repertoireAddedAt: Long? = null,
+    /** The musician declined the "study the whole piece" suggestion; it is not offered again. */
+    val wholeHintDismissed: Boolean? = null,
+    /** Pairs of subtasks (`entryKey|entryKey`) the musician chose not to merge. */
+    val mergeHintsDismissed: List<String>? = null,
+    val createdAt: Long, override val deletedAt: Long? = null,
+) : Row<LibraryItem>, Deletable {
+    override fun withId(id: Int) = copy(id = id)
+    /** The target tempo stored on the material, when complete. */
+    val goal get() = targetBpm?.let { b -> noteVal?.let { Tempo(b, it) } }
+}
+
+@Serializable
+data class Segment(
+    override val id: Int = 0, val itemId: Int = 0, val label: String, val position: Int, val barStart: Int? = null, val barEnd: Int? = null,
+    val notes: String? = null, val targetBpm: Int? = null, val noteVal: NoteVal? = null, @EncodeDefault val layers: List<String> = emptyList(),
+    val techniqueIds: List<Int>? = null, val createdAt: Long = 0, override val deletedAt: Long? = null,
+) : Row<Segment>, Deletable {
+    override fun withId(id: Int) = copy(id = id)
+    val goal get() = targetBpm?.let { b -> noteVal?.let { Tempo(b, it) } }
+}
+
+@Serializable enum class RecurrenceKind { weekdays, interval }
+@Serializable
+data class TaskRecurrence(
+    val kind: RecurrenceKind, val days: List<Int>? = null, val everyXDays: Int? = null, val startDate: String, val endDate: String? = null, val occurrences: Int? = null,
+)
+
+/** Practice order in a day, most urgent first; a task without one counts as "medium". */
+@Serializable enum class TaskImportance { preparation, warmup, technique, high, medium, low }
+@Serializable enum class TaskLinkType { free, item, collection }
+@Serializable enum class SubtaskOrder { library, furthest, alphabetical, custom }
+
+/** What a whole series repeats on one section. */
+@Serializable
+data class SectionRepetitions(override val segmentId: Int? = null, val repetitions: List<PracticeRepetition>? = null, val methods: List<String>? = null) : EntryRef { override val with: List<Int>? get() = null }
+
+@Serializable
+data class Task(
+    override val id: Int = 0, val date: String, val subjectId: Int, val linkType: TaskLinkType? = null, val itemId: Int? = null, val collectionId: Int? = null,
+    val title: String, val importance: TaskImportance? = null,
+    /** Per-section targets; one entry without `segmentId` when the task has no sections. */
+    @EncodeDefault val plan: List<SegmentEntry> = emptyList(),
+    val subtaskOrder: SubtaskOrder? = null, @EncodeDefault val done: Boolean = false,
+    /** Edited by hand after a routine generated it; regeneration keeps it. */
+    val customized: Boolean? = null,
+    val skipped: Boolean? = null, val executionNotes: String? = null, val recurrenceTaskId: Int? = null, val recurrence: TaskRecurrence? = null,
+    val seriesRepetitions: List<SectionRepetitions>? = null,
+    /** Recurrence root only: last date written to the DB. */
+    val materializedUntil: String? = null,
+    val studyRoutineId: Int? = null, val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
+    override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null,
+    val createdAt: Long = 0, override val deletedAt: Long? = null,
+) : Row<Task>, Deletable, SkipSettings {
+    override fun withId(id: Int) = copy(id = id)
+    /** The task holding the series this one belongs to, itself included; null for a one-off. */
+    val seriesRootId get() = recurrenceTaskId ?: if (recurrence != null) id else null
+}
+
+@Serializable data class TempoDecrease(val failures: Int, val step: TempoStep)
+@Serializable
+data class TempoProgressionRule(
+    val enabled: Boolean,
+    /** Offer to wean off the metronome once the target tempo holds; absent = keep the click. */
+    val releaseClick: Boolean? = null,
+    val successes: Int, val window: Int? = null, val minConfidence: Int,
+    /** Also needs this much relaxation (1-5); absent = relaxation does not count. */
+    val minRelaxation: Int? = null,
+    val increase: TempoStep, val decrease: TempoDecrease? = null,
+)
+@Serializable enum class OwnerKind { routine, recurrence }
+@Serializable data class TempoOwner(val kind: OwnerKind, val id: Int)
+@Serializable
+data class TempoContext(
+    val itemId: Int, override val segmentId: Int? = null, override val with: List<Int>? = null,
+    @EncodeDefault val layers: List<String> = emptyList(), @EncodeDefault val techniques: List<Int> = emptyList(),
+) : EntryRef
+@Serializable
+data class TempoProgression(
+    override val id: Int = 0, val owner: TempoOwner, val context: TempoContext, val contextKey: String, val tempo: Tempo, val click: ClickLevel? = null,
+    val cycle: Int, val startedAt: Long, val ruleRevision: Int,
+) : Row<TempoProgression> { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable data class SnapshotSegment(val id: String, val label: String, val barStart: Int? = null, val barEnd: Int? = null)
+/** Immutable copy of the context a session was logged in. */
+@Serializable
+data class SessionSnapshot(
+    val taskTitle: String, val subjectName: String, val itemTitle: String? = null, val itemComposer: String? = null, val segments: List<SnapshotSegment>? = null,
+    val collectionName: String? = null, val techniqueNames: List<String>? = null,
+)
+
+@Serializable
+data class Session(
+    override val id: Int = 0,
+    /** Set only when the session was opened from a planned task. */
+    val taskId: Int? = null,
+    /** Absent only on legacy sessions whose task no longer exists. */
+    val subjectId: Int? = null,
+    val linkType: TaskLinkType? = null, val itemId: Int? = null, val collectionId: Int? = null, val date: String, val notes: String? = null,
+    /** Time actually spent practicing, from the practice clock or edited by hand. */
+    val durationMs: Long? = null,
+    val improved: String? = null, val nextFocus: String? = null,
+    /** One entry per studied section, or a single whole-scope entry. */
+    @EncodeDefault val marks: List<SegmentMark> = emptyList(),
+    /** Sections of the task's plan declared not studied in this session. */
+    val notStudied: List<Int>? = null,
+    val snapshot: SessionSnapshot? = null, val tempoProgressionIds: List<Int>? = null, val tempoSegmentIds: List<Int>? = null, val createdAt: Long,
+) : Row<Session> {
+    override fun withId(id: Int) = copy(id = id)
+    /** `marks` with the ids the database finds the session by. */
+    fun withMarks(marks: List<SegmentMark>) = copy(
+        marks = marks, tempoProgressionIds = marks.mapNotNull { it.progression?.id }.distinct().sorted(), tempoSegmentIds = marks.flatMap { it.members }.distinct().sorted(),
+    )
+}
+
+/** Metadata of a device-local audio clip; the audio itself lives outside every backup and is found by `uid`. */
+@Serializable
+data class Recording(
+    override val id: Int = 0, val uid: String, val sessionId: Int, val segmentId: Int? = null, val date: String, val title: String? = null, val mimeType: String,
+    /** Clip length for the player; never study time. */
+    val durationMs: Double, val createdAt: Long,
+) : Row<Recording> { override fun withId(id: Int) = copy(id = id) }
+
+/** A clip whose audio is already stored on the device while its metadata waits for the session save. */
+@Serializable data class AudioDraft(val uid: String, val mimeType: String, val durationMs: Double, val segmentId: Int? = null, val title: String? = null)
+
+@Serializable
+data class HelpRequest(
+    override val id: Int = 0, val sessionId: Int? = null, val taskId: Int? = null, val itemId: Int? = null, val segmentId: Int? = null, val question: String,
+    val answer: String? = null, val answeredAt: Long? = null, @EncodeDefault val resolved: Boolean = false, val createdAt: Long,
+) : Row<HelpRequest> { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable enum class LessonFrequency { weekly, biweekly, monthly }
+@Serializable data class LessonScheduleSlot(val dayOfWeek: Int, val startTime: String, val endTime: String, val frequency: LessonFrequency)
+@Serializable
+data class LessonRecurrence(
+    override val id: Int = 0, val subjectId: Int, val teacher: String, @EncodeDefault val schedules: List<LessonScheduleSlot> = emptyList(), val startDate: String,
+    val endDate: String? = null, val color: ColorKey, val createdAt: Long, override val deletedAt: Long? = null,
+) : Row<LessonRecurrence>, Deletable { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable data class LessonSnapshot(val subjectName: String, val teacher: String? = null, val frequency: LessonFrequency? = null)
+@Serializable data class LessonNote(val id: String, val text: String)
+/** Rows written before notes became a list hold one string: it reads as the note "legacy", so writes keep it. */
+object LessonNotes : JsonTransformingSerializer<List<LessonNote>>(ListSerializer(LessonNote.serializer())) {
+    override fun transformDeserialize(element: JsonElement) = if (element !is JsonPrimitive) element else buildJsonArray {
+        if (element.isString && element.content.isNotBlank()) add(buildJsonObject { put("id", "legacy"); put("text", element.content.trim()) })
+    }
+}
+@Serializable
+data class Lesson(
+    override val id: Int = 0, val recurrenceId: Int? = null, val subjectId: Int, val date: String, @Serializable(LessonNotes::class) val notes: List<LessonNote> = emptyList(),
+    val piecesPlayed: List<Int>? = null, val piecesPlayedTitles: List<String>? = null, val snapshot: LessonSnapshot? = null, val createdAt: Long,
+) : Row<Lesson> { override fun withId(id: Int) = copy(id = id) }
+
+/** Homework of a lesson. `taskIds`: tasks planned from it; open while empty and not ignored. */
+@Serializable
+data class Assignment(
+    override val id: Int = 0, val lessonId: Int, val text: String, @EncodeDefault val taskIds: List<Int> = emptyList(), val ignored: Boolean? = null, val createdAt: Long,
+) : Row<Assignment> { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable
+data class Collection(
+    override val id: Int = 0, val kind: CollectionKind, val name: String, val composer: String? = null, val catalog: String? = null, val edition: String? = null,
+    val notes: String? = null, val color: ColorKey? = null, val defaultSubjectId: Int? = null, val createdAt: Long = 0, val updatedAt: Long = 0, override val deletedAt: Long? = null,
+) : Row<Collection>, Deletable { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable
+data class CollectionItem(
+    override val id: Int = 0, val collectionId: Int, val itemId: Int, val position: Int, val reference: String? = null, val pageStart: Int? = null, val pageEnd: Int? = null,
+    val createdAt: Long,
+) : Row<CollectionItem> { override fun withId(id: Int) = copy(id = id) }
+
+/** Concerts, exams and auditions a repertoire item can be prepared for. */
+@Serializable enum class PerformanceKind { concert, exam, audition }
+@Serializable
+data class PerformanceEvent(
+    override val id: Int = 0, val name: String, val kind: PerformanceKind, val date: String, val subjectId: Int? = null, val venue: String? = null, val notes: String? = null,
+    val createdAt: Long = 0, override val deletedAt: Long? = null,
+) : Row<PerformanceEvent>, Deletable { override fun withId(id: Int) = copy(id = id) }
+/** Join between a performance event and a library item in its programme. */
+@Serializable
+data class PerformanceItem(override val id: Int = 0, val eventId: Int, val itemId: Int, val createdAt: Long) : Row<PerformanceItem> { override fun withId(id: Int) = copy(id = id) }
+
+@Serializable enum class PoolType { item, segment, collection }
+/** `with`: other sections drawn together with section `id` as one subtask. `methods`: planned on every section this entry draws. */
+@Serializable
+data class StudyPoolEntry(val type: PoolType, val id: Int, val with: List<Int>? = null, val repetitions: List<SectionRepetitions>? = null, val methods: List<String>? = null)
+@Serializable
+data class StudyGroup(
+    val id: String, val name: String, @EncodeDefault val pool: List<StudyPoolEntry> = emptyList(),
+    /** Optional per-group weekly repetition cap, overriding the routine cap. */
+    val repetitionCap: Int? = null,
+    /** Fold everything the group draws on a day into one task whose sections span several library items. */
+    val combine: Boolean? = null,
+    val importance: TaskImportance? = null,
+)
+/** How strongly the draw favours entries that need more practice. */
+@Serializable enum class StudyAdaptivity { uniform, balanced, aggressive, obsessive }
+
+/** Weekday (0 = Sunday) to group id to how many entries it draws. */
+typealias Matrix = Map<String, Map<String, Int>>
+
+@Serializable
+data class StudyRoutine(
+    override val id: Int = 0, val name: String? = null, val parentTaskId: Int? = null, val subjectId: Int, @EncodeDefault val groups: List<StudyGroup> = emptyList(),
+    @EncodeDefault val matrix: Matrix = emptyMap(), val weeksAhead: Int, val repetitionCap: Int, val subtaskOrder: SubtaskOrder? = null,
+    /** Legacy flag, superseded by `adaptivity`. */
+    val useSpacedRepetition: Boolean? = null,
+    val adaptivity: StudyAdaptivity? = null,
+    /** Avoid drawing the same entry two days in a row. */
+    val avoidBackToBack: Boolean? = null,
+    val startDate: String,
+    /** Last date (inclusive) whose tasks are written to the DB. */
+    val materializedUntil: String? = null,
+    val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
+    override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null,
+    val createdAt: Long = 0, override val deletedAt: Long? = null,
+) : Row<StudyRoutine>, Deletable, SkipSettings {
+    override fun withId(id: Int) = copy(id = id)
+    /** The draw's adaptivity, accepting the legacy flag. */
+    val draws get() = adaptivity ?: if (useSpacedRepetition == true) StudyAdaptivity.balanced else StudyAdaptivity.uniform
+}
+
+/** The free metronome's whole setup (tempo aside), remembered between visits and saved in presets. */
+@Serializable
+data class MetronomeConfig(
+    val beatsPerBar: Int = 4, val meter: Meter = Meter.simple, val click: ClickLevel = ClickLevel.all, val accents: List<BeatAccent>? = null, val dropout: Dropout? = null,
+    val polyBeats: Int? = null,
+)
+/** A saved metronome setup with its tempo, kept in the profile so backups carry it. */
+@Serializable
+data class MetronomePreset(
+    val id: String, val name: String, val bpm: Int, val beatsPerBar: Int, val meter: Meter, val click: ClickLevel, val accents: List<BeatAccent>? = null,
+    val dropout: Dropout? = null, val polyBeats: Int? = null,
+) { val config get() = MetronomeConfig(beatsPerBar, meter, click, accents, dropout, polyBeats) }
+
+@Serializable enum class ReminderPreset { gentle, motivational, playful, minimal, custom }
+
+@Serializable
+data class Profile(
+    @EncodeDefault val id: String = "me", val name: String, val lang: Lang, @EncodeDefault val reminderTime: String = "18:00", @EncodeDefault val reminderFreq: ReminderFreq = ReminderFreq.daily, @EncodeDefault val reminderDays: List<Int> = emptyList(),
+    val reminderEnabled: Boolean? = null, val reminderPreset: ReminderPreset? = null, val reminderCustomTitle: String? = null, val reminderCustomBody: String? = null,
+    val reminderIncludeContext: Boolean? = null,
+    /** Task alerts: "HH:MM" for both kinds, default 09:00. */
+    val alertTime: String? = null,
+    val recurringAlertEnabled: Boolean? = null,
+    /** Weekdays 0..6 (0 = Sun) for recurring-task alerts; empty or missing = every day. */
+    val recurringAlertDays: List<Int>? = null,
+    /** Alert after `missedAlertAfter` planned practice days in a row without practice. */
+    val missedAlertEnabled: Boolean? = null, val missedAlertAfter: Int? = null,
+    @EncodeDefault val lateRecoveryDays: Int = 3, val carryoverDays: Int? = null, @EncodeDefault val graceDay: Boolean = true, @EncodeDefault val groupByPhase: Boolean = false, val hideHeroQuote: Boolean? = null,
+    /** Metronome defaults; a section practiced with its own choice keeps it. */
+    val metronomeSubdivisionPulse: Boolean? = null, val metronomeSubdivisionClicks: Boolean? = null,
+    /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */
+    val metronomeCountIn: Int? = null,
+    val metronomePresets: List<MetronomePreset>? = null, val hideSessionSummary: Boolean? = null,
+    /** Offer structured scale, arpeggio and cadence fields when adding technique or exercise material. */
+    val structuredTechnique: Boolean? = null,
+    val weekStartsOn: Int? = null, @EncodeDefault val onboarded: Boolean = false, val introSeen: Boolean? = null,
+    override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null, val createdAt: Long = 0,
+) : SkipSettings

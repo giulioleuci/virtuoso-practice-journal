@@ -5,10 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.virtuoso.practicejournal.domain.*
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
+import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Subject
+import com.virtuoso.practicejournal.core.domain.SubjectType
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
@@ -16,6 +16,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class DbTest {
     @get:Rule val folder = TemporaryFolder()
@@ -68,7 +71,7 @@ class DbTest {
         val db = open(folder.root.resolve("b.db")); var reads = 0
         val names by derivedStateOf { reads++; db.subjects.rows().map { it.name } }
         assertEquals(emptyList(), names)
-        db.collections.add(com.virtuoso.practicejournal.domain.Collection(name = "C", kind = CollectionKind.manual)); Snapshot.sendApplyNotifications()
+        db.collections.add(com.virtuoso.practicejournal.core.domain.Collection(name = "C", kind = CollectionKind.manual)); Snapshot.sendApplyNotifications()
         assertEquals(emptyList(), names); assertEquals(1, reads)
         db.subjects.add(piano)
         assertEquals(listOf("Piano"), names); assertEquals(2, reads)

@@ -7,7 +7,16 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.*
+import com.virtuoso.practicejournal.AppShell
+import com.virtuoso.practicejournal.core.domain.clock
+import com.virtuoso.practicejournal.core.ui.Nav
+import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.Theme
+import com.virtuoso.practicejournal.core.ui.clearToasts
+import com.virtuoso.practicejournal.core.ui.live
+import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.data.*
+import com.virtuoso.practicejournal.feature.settings.ui.Onboarding
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -31,7 +40,7 @@ abstract class UiTest {
         db = Db(folder.root.resolve("journal.db").path, folder.root.resolve("clips")); storage = Storage(folder.root.resolve("storage").path); liveLesson = LiveLesson(storage)
         clearToasts(); ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(1000, 0) }
     }
-    @After fun close() { com.virtuoso.practicejournal.domain.clock = System::currentTimeMillis }
+    @After fun close() { com.virtuoso.practicejournal.core.domain.clock = System::currentTimeMillis }
 
     fun start(screen: Screen = Screen.Today(), journal: String? = fixture()) {
         journal?.let(db::importBackup)

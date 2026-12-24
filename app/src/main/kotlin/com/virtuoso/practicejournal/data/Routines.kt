@@ -1,6 +1,50 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.EntryRef
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.MethodHint
+import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.SectionRef
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
+import com.virtuoso.practicejournal.core.domain.SubtaskOrder
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.TempoOwner
+import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.group
+import com.virtuoso.practicejournal.core.domain.key
+import com.virtuoso.practicejournal.core.domain.label
+import com.virtuoso.practicejournal.core.domain.meanConfidence
+import com.virtuoso.practicejournal.core.domain.members
+import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.problems
+import com.virtuoso.practicejournal.core.domain.requireValid
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.skips
+import com.virtuoso.practicejournal.core.domain.syncPlan
+import com.virtuoso.practicejournal.core.domain.tempoRule
+import com.virtuoso.practicejournal.core.domain.tempoShortfall
+import com.virtuoso.practicejournal.core.domain.today
+import com.virtuoso.practicejournal.core.domain.weekKey
+import com.virtuoso.practicejournal.core.domain.weekStart
+import com.virtuoso.practicejournal.core.ui.label
+import com.virtuoso.practicejournal.feature.planning.domain.DateRange
+import com.virtuoso.practicejournal.feature.planning.domain.PoolItem
+import com.virtuoso.practicejournal.feature.planning.domain.PoolStat
+import com.virtuoso.practicejournal.feature.planning.domain.RoutineRun
+import com.virtuoso.practicejournal.feature.planning.domain.decayedAverage
+import com.virtuoso.practicejournal.feature.planning.domain.generateRoutineTasks
+import com.virtuoso.practicejournal.feature.planning.domain.poolKey
+import com.virtuoso.practicejournal.feature.planning.domain.ref
+import com.virtuoso.practicejournal.feature.planning.domain.routineWindowEnd
+import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
 
 /** The pool entries that can still be drawn, with what their tasks plan. */
 private fun Db.resolvePool(entries: List<StudyPoolEntry>): Map<String, PoolItem> {

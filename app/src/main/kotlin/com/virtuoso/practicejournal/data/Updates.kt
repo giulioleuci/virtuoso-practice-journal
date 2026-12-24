@@ -1,10 +1,10 @@
 package com.virtuoso.practicejournal.data
 
+import java.net.HttpURLConnection
+import java.net.URI
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.net.HttpURLConnection
-import java.net.URI
 
 /** True when version `a` is newer than `b` (numeric parts only, optional leading "v"). */
 fun isNewer(a: String, b: String): Boolean {

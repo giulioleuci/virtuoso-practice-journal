@@ -7,18 +7,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.virtuoso.practicejournal.audio.Metronome
+import com.virtuoso.practicejournal.core.audio.Metronome
+import com.virtuoso.practicejournal.core.domain.ClickSettings
+import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.data.*
-import com.virtuoso.practicejournal.domain.ClickSettings
-import com.virtuoso.practicejournal.domain.today
+import java.util.zip.GZIPInputStream
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.zip.GZIPInputStream
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** What only a phone can show: the React Native app's journal opened in place, real sound and the service that keeps it going. Works on a copy: the journal on the phone is not touched. */
 @RunWith(AndroidJUnit4::class)
@@ -43,7 +43,7 @@ class DeviceTest {
     private fun tap(label: String) { ui.onAllNodes((hasText(label) or hasContentDescription(label)) and hasClickAction()).onFirst().performScrollTo().performClick() }
 
     @Test fun opensTheJournalOfTheReactNativeApp() {
-        val sessions = db.sessions.count(); val texts = com.virtuoso.practicejournal.domain.I18n.of(db.profile!!.lang)
+        val sessions = db.sessions.count(); val texts = com.virtuoso.practicejournal.core.domain.I18n.of(db.profile!!.lang)
         ActivityScenario.launch(MainActivity::class.java).use {
             ui.onAllNodes(hasText(db.profile!!.name!!, substring = true)).onFirst().assertExists()
             ui.onAllNodes((hasText(texts("diary.logSession")) or hasContentDescription(texts("diary.logSession"))) and hasClickAction()).onFirst().performClick(); ui.waitForIdle()
@@ -59,7 +59,7 @@ class DeviceTest {
         val beats = (metronome.pulse - from) * 0.5; val seconds = (System.nanoTime() - at) / 1e9
         instrumentation.runOnMainSync { metronome.stop() }; assertTrue(kotlin.math.abs(beats - seconds) < 0.8, "$beats s of beats in $seconds s")
 
-        val texts = com.virtuoso.practicejournal.domain.I18n.of(db.profile!!.lang)
+        val texts = com.virtuoso.practicejournal.core.domain.I18n.of(db.profile!!.lang)
         ActivityScenario.launch(MainActivity::class.java).use { app ->
             tap(texts("practice.metronome")); ui.waitForIdle(); tap(texts("practice.start"))
             app.moveToState(Lifecycle.State.CREATED); until("the service starts") { playing() }

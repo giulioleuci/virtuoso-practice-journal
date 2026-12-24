@@ -1,6 +1,15 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.marksFromPlan
+import com.virtuoso.practicejournal.core.domain.today
+import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
 import com.virtuoso.practicejournal.fixture
 import java.io.File
 import java.util.zip.GZIPInputStream

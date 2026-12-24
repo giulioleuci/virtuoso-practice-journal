@@ -1,15 +1,16 @@
 package com.virtuoso.practicejournal.ui
 
-import com.virtuoso.practicejournal.audio.Metronome
-import com.virtuoso.practicejournal.domain.clock
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import com.virtuoso.practicejournal.core.audio.Metronome
+import com.virtuoso.practicejournal.core.domain.clock
+import com.virtuoso.practicejournal.feature.practice.ui.PracticeBlocks
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])

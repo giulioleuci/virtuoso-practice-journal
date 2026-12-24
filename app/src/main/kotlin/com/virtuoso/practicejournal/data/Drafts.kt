@@ -4,9 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.virtuoso.practicejournal.domain.AudioDraft
-import com.virtuoso.practicejournal.domain.SegmentMark
-import com.virtuoso.practicejournal.domain.Task
+import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Task
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable

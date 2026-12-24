@@ -1,6 +1,35 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.SectionRepetitions
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.SubtaskOrder
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TempoOwner
+import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.entryFor
+import com.virtuoso.practicejournal.core.domain.group
+import com.virtuoso.practicejournal.core.domain.key
+import com.virtuoso.practicejournal.core.domain.mergeEntries
+import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.planCovered
+import com.virtuoso.practicejournal.core.domain.problems
+import com.virtuoso.practicejournal.core.domain.requireValid
+import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.core.domain.syncPlan
+import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.tempoRule
+import com.virtuoso.practicejournal.core.domain.today
+import com.virtuoso.practicejournal.core.ui.size
+import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.feature.planning.domain.DateRange
+import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
+import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import com.virtuoso.practicejournal.feature.planning.domain.windowedRecurrenceDates
 
 /** `tasks` without the ones a session was already logged for. */
 private fun Db.unstudied(tasks: List<Task>): List<Task> = studied(tasks).let { ids -> tasks.filter { it.id !in ids } }

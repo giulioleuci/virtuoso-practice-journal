@@ -1,6 +1,43 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.MethodHint
+import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.Recording
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.SkipSettings
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TempoOwner
+import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.addedMethods
+import com.virtuoso.practicejournal.core.domain.daysBetween
+import com.virtuoso.practicejournal.core.domain.inUnits
+import com.virtuoso.practicejournal.core.domain.isNewestOfMaterial
+import com.virtuoso.practicejournal.core.domain.latestMarks
+import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.task
+import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.today
+import com.virtuoso.practicejournal.core.domain.topMark
+import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
+import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
+import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_RUN_DAYS
+import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_WINDOW
+import com.virtuoso.practicejournal.feature.planning.domain.SessionsByTask
+import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
+import com.virtuoso.practicejournal.feature.planning.domain.TaskProgress
+import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
+import com.virtuoso.practicejournal.feature.planning.domain.taskSkipAlert
+import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
+import com.virtuoso.practicejournal.feature.progress.domain.ProgressWeek
+import com.virtuoso.practicejournal.feature.progress.domain.weeklyProgress
 
 /** How far back a method hint looks for the last studied occurrence. */
 private const val HINT_DAYS = 90

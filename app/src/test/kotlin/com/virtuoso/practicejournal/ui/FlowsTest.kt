@@ -1,13 +1,18 @@
 package com.virtuoso.practicejournal.ui
 
+import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.clock
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.today
+import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.db
-import com.virtuoso.practicejournal.domain.*
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
 
 /** What a musician does every day, tapped through on the real screens. */
 class FlowsTest : UiTest() {

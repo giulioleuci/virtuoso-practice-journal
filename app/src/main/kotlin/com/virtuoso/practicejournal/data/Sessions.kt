@@ -1,6 +1,25 @@
 package com.virtuoso.practicejournal.data
 
-import com.virtuoso.practicejournal.domain.*
+import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.Entry
+import com.virtuoso.practicejournal.core.domain.HelpRequest
+import com.virtuoso.practicejournal.core.domain.Recording
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.SessionSnapshot
+import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.SnapshotSegment
+import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.newSession
+import com.virtuoso.practicejournal.core.domain.notStudiedIds
+import com.virtuoso.practicejournal.core.domain.now
+import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.planCovered
+import com.virtuoso.practicejournal.core.domain.problems
+import com.virtuoso.practicejournal.core.domain.progression
+import com.virtuoso.practicejournal.core.domain.requireValid
+import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.feature.planning.domain.ref
 
 /** Names of everything a session is about, kept with it so history survives renames and deletions. */
 fun Db.sessionSnapshot(target: SessionTarget, entries: List<Entry> = target.plan): SessionSnapshot = SessionSnapshot(

@@ -5,11 +5,24 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.virtuoso.practicejournal.core.domain.I18n
+import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.core.domain.Profile
+import com.virtuoso.practicejournal.core.domain.ReminderFreq
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.today
 import com.virtuoso.practicejournal.data.*
-import com.virtuoso.practicejournal.domain.*
-import com.virtuoso.practicejournal.ui.html
-import com.virtuoso.practicejournal.ui.inDays
-import com.virtuoso.practicejournal.ui.summary
+import com.virtuoso.practicejournal.feature.lessons.ui.inDays
+import com.virtuoso.practicejournal.feature.progress.domain.SummaryPeriod
+import com.virtuoso.practicejournal.feature.progress.ui.html
+import com.virtuoso.practicejournal.feature.progress.ui.summary
+import com.virtuoso.practicejournal.feature.reminders.NoticeReceiver
+import com.virtuoso.practicejournal.feature.reminders.arm
+import com.virtuoso.practicejournal.feature.reminders.notices
+import java.time.LocalDateTime
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -18,10 +31,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.LocalDateTime
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** What reaches the musician outside the app: reminders and the printed summary. */
 @RunWith(RobolectricTestRunner::class)

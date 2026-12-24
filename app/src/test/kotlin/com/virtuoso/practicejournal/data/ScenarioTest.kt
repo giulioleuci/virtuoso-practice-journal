@@ -1,15 +1,28 @@
 package com.virtuoso.practicejournal.data
 
+import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.MethodHint
+import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.clock
+import com.virtuoso.practicejournal.core.domain.difference
+import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.feature.planning.domain.DateRange
+import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
+import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
+import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
+import com.virtuoso.practicejournal.feature.planning.domain.chance
+import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
 import com.virtuoso.practicejournal.mulberry32
-import com.virtuoso.practicejournal.domain.*
-import com.virtuoso.practicejournal.domain.Collection
-import kotlinx.serialization.json.*
-import org.junit.After
-import org.junit.Test
 import java.io.File
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.*
+import org.junit.After
+import org.junit.Test
 
 /** Weeks of use recorded from the TypeScript app this one replaces: every operation must leave the same rows behind and every read must find the same. */
 class ScenarioTest {
