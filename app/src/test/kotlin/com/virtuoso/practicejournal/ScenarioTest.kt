@@ -12,7 +12,6 @@ import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
-import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.TempoAccepted
 import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest
 import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
@@ -44,14 +43,8 @@ class ScenarioTest {
     private inline fun <reified T> T.patched(patch: JsonObject): T = JsonObject(js().jsonObject + patch).to()
     private fun entries(list: JsonElement?): JsonElement = JsonArray(list!!.jsonArray.map { JsonObject(mapOf("layers" to JsonArray(emptyList()), "techniques" to JsonArray(emptyList())) + it.jsonObject) })
 
-    private fun alert(a: SkipAlert): JsonObject = buildJsonObject {
-        put("count", a.count); put("partial", a.partial); a.recent?.let { putJsonObject("recent") { put("count", it.count); put("partial", it.partial) } }; put("days", a.days); a.levels?.let { put("levels", it.js()) }
-        if (a.subtasks.isNotEmpty()) { put("subtasks", JsonObject(a.subtasks.entries.associate { "${it.key}" to alert(it.value) })); if (a.unplanned) put("unplanned", true) }
-    }
-
     private fun run(op: String, a: JsonElement): JsonElement = when (op) {
         "reads" -> a[0].to<String>().let { d -> buildJsonObject {
-            put("skip", JsonObject(graph.tasks.skipAlerts(d).entries.associate { "${it.key}" to alert(it.value) }))
             put("hints", JsonObject(graph.tasks.methodHints(d).entries.associate { (id, hints) -> "$id" to JsonArray(hints.map { h -> buildJsonObject { put("segmentId", h.segmentId); put("with", h.with.js()); put("methods", h.methods.js()) } }) }))
             put("progress", JsonObject(graph.tasks.dayProgress(d).entries.associate { (id, p) -> "$id" to buildJsonObject { put("attained", p.attained); put("confidence", p.confidence); put("relaxation", p.relaxation) } }))
             put("days", graph.sessions.practiceDays(shiftDay(d, -20), d).js())
@@ -139,11 +132,11 @@ class ScenarioTest {
             // There a programme took only pieces and studies; here it takes every kind of material.
             if (op == "saveEvent" && step["result"] == JsonPrimitive("error") && graph.library[step["args"]!!.jsonObject["items"]!!.to<List<Int>>()].any { !it.kind.performable }) return@forEachIndexed
             val result = try { run(op, step.getValue("args")) } catch (e: Exception) { if (step["result"] == JsonPrimitive("error")) JsonPrimitive("error") else throw AssertionError("step $n $op ${step["args"].toString().take(1000)}", e) }
-            // There the task of a group lost count of its skips when the material drawn changed; here it counts them all.
-            fun compared(r: JsonElement?) = if (op != "reads") r else JsonObject(r!!.jsonObject + ("skip" to JsonObject(r["skip"]!!.jsonObject.filterKeys { id -> journal.tasks[id.toInt()]!!.let { graph.routines[it.studyRoutineId]?.occurrence(it) { item -> graph.library.sectionIds(item).isNotEmpty() } }?.joined != true })))
+            // The notices of skipped tasks have rules of their own here: see SkipsTest.
+            fun compared(r: JsonElement?) = if (op != "reads") r else JsonObject(r!!.jsonObject - "skip")
             if (op !in silent) difference(compared(step["result"]), compared(result))?.let { throw AssertionError("step $n $op result$it\n${step["args"].toString().take(1000)}") }
-            // The TypeScript app did not know what a task was drawn from, and counted a piece written with its sections as never drawn: forgotten, its tasks count as they did there.
-            journal.tasks.updateAll(journal.tasks.rows().filter { it.drawn != null }.map { it.id }) { it.copy(drawn = null) }
+            // The TypeScript app did not know what a task was drawn from, nor by which groups, and counted a piece written with its sections as never drawn: forgotten, its tasks count as they did there.
+            journal.tasks.updateAll(journal.tasks.rows().filter { it.drawn != null || it.groups != null }.map { it.id }) { it.copy(drawn = null, groups = null) }
             val after = dump(); val expected = step.getValue("changes").jsonObject
             for ((table, rows) in after) for (id in rows.keys + before.getValue(table).keys) {
                 val now = rows[id]; val then = before.getValue(table)[id]; val want = expected[table]?.jsonObject?.get(id)

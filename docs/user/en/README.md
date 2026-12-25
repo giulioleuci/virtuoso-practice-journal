@@ -134,28 +134,41 @@ Each earlier day of the task falls into one of three cases:
 - Skipped in part: you studied some of its sections and left out others.
 - Skipped whole: you studied none of it. Ignoring the task under **Unfinished** does not change this.
 
-In a series, the same task is the one with the same title. In a routine, the single task of a group is the same task every day, whatever was picked for it, and so is the task of several groups with the same **Merge into** name. If you merge groups that used to have a task each, their old tasks count as one per day: when you did one and not the other, that day was skipped in part. With **Section**, every section has its own count.
+What counts as a section here is each name you see at the top of practice mode: a section, several sections joined together, or a piece without sections. When a **Group** puts a piece without sections beside the sections of other pieces, the task is done only once you have studied that piece too.
+
+In a series, the same task is the one with the same title. In a routine it depends on the group: with **Piece** it is the same piece, with **Section** the same section, and with **Group** it is the task of that group, whatever was picked for it. A group keeps its count when you rename it or join it to others with **Merge into**. After a merge, the tasks the groups had on the same day count as one: if you did one and not the other, that day was skipped in part.
 
 To get the count, the app goes back from yesterday and counts the days skipped, whole or in part, until it finds a day on which the task was done. Days on which the task was not planned do not matter. Skips older than 60 days are not counted.
 
-The dots beside the notice show how serious it is, from one to three. With the usual thresholds, 1, 3 and 5 skips in a row give level 1, 2 and 3. If some of those days were skipped only in part, the level comes down in proportion to what you left out: the app takes the average share of the task that was skipped, multiplies the level by it and rounds to the nearest whole number. It never goes below level 1, so the notice does not disappear.
+The symbol tells how the task was skipped:
 
-Take a task that you left unfinished six times in a row, which would be level 3:
-
-| What you left out each time | Level |
+| Symbol | Meaning |
 |---|---|
-| All of it | 3 |
-| Three sections out of four | 2 |
-| One section out of two | 2 |
-| One section out of four | 1 |
+| Crossed circle | Skipped whole every time |
+| Circle filled by half | Skipped in part every time |
+| Circle filled by three quarters | Whole on some days, in part on others |
 
-The words differ too: **Skipped the last 6 times**, **Partly skipped the last 6 times**, or **Skipped the last 6 times, 2 partly**.
+The dots tell how many times in a row: one dot from the first skip, two from the third, three from the fifth. How much of the task you left out does not matter.
 
-In practice mode every section shows its own notice, with its own count. A section you always leave out reaches level 3 there, even if the whole task stays at level 2 because you study the rest. The count of a section ends on the day you study it.
+The color tells whether it concerns today:
 
-A line in grey italics, such as **Sometimes skipped**, recalls skips of the last 7 days that came before a day on which you did the task. **Some parts skipped last time** means that what you left out is not in today's task.
+| Color | Meaning | Examples |
+|---|---|---|
+| Amber | What you skipped is planned today | **Skipped last time**, **Partly skipped 6 times in a row**, **Skipped 4 times in a row, 3 entirely** |
+| Blue | You skipped something that is not planned today | **Recently skipped something not planned today** |
+| Gray | You have made up for it | **Skipped 3 times in a row, then resumed**, **Skipped 2 times in the last 7 days** |
 
-In Settings, **Skipped-task notice** changes the three thresholds, how many days a skip keeps counting (**Count skips (days)**) and how far back the grey line looks (**Look back (days)**, 0 to switch it off). A series or a routine can have numbers of its own.
+A task shows one notice at a time, the first of these that applies:
+
+1. You did not complete it the last time. The notice is amber and counts the times in a row. If only some of what you skipped is planned today, it ends with **and something not planned today**. If none of it is, the notice is the blue one.
+2. You completed it the last time, but a section skipped earlier is still waiting. This happens when the sections change from day to day. The notice is amber, **Recently skipped something planned today**, or blue if that section is not planned today. The dots are those of the section that has waited longest.
+3. You completed it and nothing is waiting. The notice is gray. It says **then resumed** when the skips came in a row, and gives their number in the last 7 days when you completed the task between one skip and another.
+
+A section stops waiting when you study it, also in another task or in a session without a task, or 7 days after you last skipped it. The gray and blue notices disappear after 7 days too.
+
+In practice mode each section has its own symbol and dots, without words. Amber means that you skipped it the last time it was planned, gray that you have studied it since. A section without a symbol was not skipped recently. For example, if you always leave out the coda and study the rest, after six days Today shows **Partly skipped 6 times in a row**, and in practice mode only the coda has a crossed circle with three dots.
+
+In Settings, **Skipped-task notice** changes how many skips light each dot, how many days a skip keeps counting (**Count skips (days)**) and for how many days the gray and blue notices stay (**Look back (days)**, 0 to switch them off). A series or a routine can have numbers of its own.
 
 ### Days off
 
@@ -466,7 +479,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Theme**, language and name.
 - **Late recovery (days)**: how far back you can log an unplanned session.
 - **Carry over uncompleted (days)**: how many past days **Unfinished** covers.
-- **Skipped-task notice**: after how many skips each level appears. See [skipped tasks](#skipped-tasks).
+- **Skipped-task notice**: after how many skips each dot lights up. See [skipped tasks](#skipped-tasks).
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
 - **Grace day for streak**: whether **Continuity** survives a single missed day.
 - **Count-in**: bars the metronome counts before the first beat.

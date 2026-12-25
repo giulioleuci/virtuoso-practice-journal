@@ -146,7 +146,6 @@ import com.virtuoso.practicejournal.feature.practice.state.PracticeModels
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
 import com.virtuoso.practicejournal.feature.reminders.noticeBlockEnd
-import com.virtuoso.practicejournal.feature.today.ui.SkipBadge
 import com.virtuoso.practicejournal.feature.today.ui.SkipMark
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -200,8 +199,8 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
             }
             PieceHints(task.id, onMethods = model::adopt) { model.go(0) }
             model.lastFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.xs.muted, lines = 2) }
-            if (marks.size > 1 || name != null) SectionPager(marks, at, sections, model::go) { m, here -> if (!(roomy && here) && marks.size > 1) model.skipOf(m)?.let { SkipMark(it, model.skipLevels, entryLabel(m, sections).orEmpty()) } }
-            if (roomy || marks.size == 1) model.skipOf(mark)?.let { SkipBadge(it, model.skipLevels, name.orEmpty()) }
+            if (marks.size > 1 || name != null) SectionPager(marks, at, sections, model::go) { m -> model.skipOf(m)?.let { SkipMark(it) } }
+            else model.skipOf(mark)?.let { SkipMark(it) }
             key(mark.key) { MethodLine(model.methods, task.plan.entryFor(mark)?.methods.orEmpty(), mark, model::change) }
 
             val player = @Composable { modifier: Modifier ->
@@ -301,14 +300,14 @@ private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onAnswers: (
 
 /** The sections by name, the rated ones struck through, between the arrows that turn to the one before and after. */
 @Composable
-private fun SectionPager(marks: List<SegmentMark>, at: Int, sections: List<Segment>, onGo: (Int) -> Unit, badge: @Composable (SegmentMark, Boolean) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun SectionPager(marks: List<SegmentMark>, at: Int, sections: List<Segment>, onGo: (Int) -> Unit, badge: @Composable (SegmentMark) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
     val scroll = rememberScrollState(); val places = remember { mutableStateMapOf<Int, Int>() }; val margin = with(LocalDensity.current) { 96.dp.roundToPx() }
     LaunchedEffect(at) { scroll.animateScrollTo(maxOf(0, (places[at] ?: 0) - margin)) }
     if (marks.size > 1) IconBtn(Icons.ChevronLeft, t("practice.prevSection"), enabled = at > 0) { onGo(at - 1) }
     Row(Modifier.weight(1f).horizontalScroll(scroll).padding(horizontal = 4.dp).label(t("practice.segmentsLabel")), Arrangement.spacedBy(16.dp)) {
         marks.forEachIndexed { i, m ->
             Row(Modifier.onPlaced { places[i] = it.positionInParent().x.roundToInt() }.press(role = Role.Tab) { onGo(i) }.semantics { selected = i == at }.heightIn(min = 44.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                Txt(entryLabel(m, sections).orEmpty(), (if (i == at) T.xs.semibold.primary else T.xs.muted).struck(m.confidence != null), lines = 1); badge(m, i == at)
+                Txt(entryLabel(m, sections).orEmpty(), (if (i == at) T.xs.semibold.primary else T.xs.muted).struck(m.confidence != null), lines = 1); badge(m)
             }
         }
     }

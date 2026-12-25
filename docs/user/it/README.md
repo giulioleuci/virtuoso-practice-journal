@@ -134,28 +134,41 @@ Ogni giorno precedente dell'attività rientra in uno di questi tre casi:
 - Saltata in parte: hai studiato alcune sezioni e ne hai lasciate fuori altre.
 - Saltata per intero: non ne hai studiato nulla. Ignorarla in **Non completati** non cambia le cose.
 
-In una serie, la stessa attività è quella con lo stesso titolo. In una routine l'attività unica di un gruppo è la stessa ogni giorno, qualunque cosa sia stata scelta, e lo stesso vale per l'attività di più gruppi con lo stesso nome in **Unisci in**. Se unisci gruppi che prima avevano un'attività ciascuno, le vecchie attività contano come una sola al giorno: se ne hai fatta una e non l'altra, quel giorno è saltato in parte. Con **Sezione** ogni sezione ha il suo conteggio.
+Per sezione qui si intende ogni nome che vedi in alto in modalità pratica: una sezione, più sezioni unite, oppure un brano senza sezioni. Quando un **Gruppo** mette un brano senza sezioni accanto alle sezioni di altri brani, l'attività è fatta solo se hai studiato anche quel brano.
+
+In una serie, la stessa attività è quella con lo stesso titolo. In una routine dipende dal gruppo: con **Brano** è lo stesso brano, con **Sezione** la stessa sezione, con **Gruppo** è l'attività di quel gruppo, qualunque cosa sia stata scelta. Un gruppo conserva il conteggio se lo rinomini o se lo unisci ad altri con **Unisci in**. Dopo un'unione, le attività che i gruppi avevano nello stesso giorno contano come una sola: se ne hai fatta una e non l'altra, quel giorno è saltato in parte.
 
 Per il conteggio l'app parte da ieri, va indietro e somma i giorni saltati, per intero o in parte, finché ne trova uno in cui l'attività è stata fatta. I giorni in cui l'attività non era prevista non contano. I salti di oltre 60 giorni fa non vengono contati.
 
-I puntini accanto all'avviso indicano la gravità, da uno a tre. Con le soglie normali, 1, 3 e 5 salti di fila danno il livello 1, 2 e 3. Se in alcuni di quei giorni hai saltato solo una parte, il livello scende in proporzione a ciò che hai lasciato fuori: l'app calcola la quota media di attività saltata, la moltiplica per il livello e arrotonda all'intero più vicino. Non scende mai sotto il livello 1, quindi l'avviso non sparisce.
+Il simbolo dice come è stata saltata l'attività:
 
-Prendi un'attività lasciata incompleta sei volte di fila, cioè abbastanza per il livello 3:
-
-| Che cosa hai lasciato fuori ogni volta | Livello |
+| Simbolo | Significato |
 |---|---|
-| Tutto | 3 |
-| Tre sezioni su quattro | 2 |
-| Una sezione su due | 2 |
-| Una sezione su quattro | 1 |
+| Cerchio barrato | Saltata sempre per intero |
+| Cerchio pieno a metà | Saltata sempre in parte |
+| Cerchio pieno per tre quarti | In alcuni giorni per intero, in altri in parte |
 
-Cambiano anche le parole: **Saltato le ultime 6 volte**, **Saltato in parte le ultime 6 volte** oppure **Saltato le ultime 6 volte, 2 in parte**.
+I puntini dicono quante volte di fila: uno dal primo salto, due dal terzo, tre dal quinto. Quanta parte dell'attività hai lasciato fuori non cambia nulla.
 
-In modalità pratica ogni sezione mostra il suo avviso, con il suo conteggio. Una sezione che lasci sempre fuori lì arriva al livello 3, anche se l'attività intera resta al livello 2 perché studi il resto. Il conteggio di una sezione finisce il giorno in cui la studi.
+Il colore dice se la cosa riguarda oggi:
 
-Una riga grigia in corsivo, come **A volte saltato**, ricorda i salti degli ultimi 7 giorni che vengono prima di un giorno in cui hai fatto l'attività. **Alcune parti saltate la volta scorsa** significa che ciò che hai lasciato fuori non c'è nell'attività di oggi.
+| Colore | Significato | Esempi |
+|---|---|---|
+| Ambra | Ciò che hai saltato è previsto oggi | **Saltata la volta scorsa**, **Saltata in parte 6 volte di fila**, **Saltata 4 volte di fila, di cui 3 per intero** |
+| Blu | Hai saltato qualcosa che oggi non è previsto | **Saltato di recente qualcosa non previsto oggi** |
+| Grigio | Hai già recuperato | **Saltata 3 volte di fila, poi ripresa**, **Saltata 2 volte negli ultimi 7 giorni** |
 
-Nelle Impostazioni, **Avviso attività saltate** cambia le tre soglie, per quanti giorni un salto continua a contare (**Salti contati (giorni)**) e fin dove guarda la riga grigia (**Guarda indietro (giorni)**, 0 per disattivarla). Una serie o una routine può avere numeri propri.
+Un'attività mostra un solo avviso, il primo di questi che la riguarda:
+
+1. La volta scorsa non l'hai completata. L'avviso è ambra e conta le volte di fila. Se solo una parte di ciò che hai saltato è prevista oggi, finisce con **e altro non previsto oggi**. Se oggi non ne è previsto nulla, l'avviso è quello blu.
+2. La volta scorsa l'hai completata, ma una sezione saltata prima aspetta ancora. Succede quando le sezioni cambiano da un giorno all'altro. L'avviso è ambra, **Saltato di recente qualcosa previsto oggi**, oppure blu se quella sezione oggi non è prevista. I puntini sono quelli della sezione che aspetta da più volte.
+3. L'hai completata e non aspetta nulla. L'avviso è grigio. Dice **poi ripresa** quando i salti erano di fila, e ne dà il numero negli ultimi 7 giorni quando tra un salto e l'altro l'avevi completata.
+
+Una sezione smette di aspettare quando la studi, anche in un'altra attività o in una sessione senza attività, oppure 7 giorni dopo l'ultima volta che l'hai saltata. Anche gli avvisi grigi e blu spariscono dopo 7 giorni.
+
+In modalità pratica ogni sezione ha il suo simbolo e i suoi puntini, senza parole. Ambra significa che l'hai saltata l'ultima volta che era prevista, grigio che da allora l'hai studiata. Una sezione senza simbolo non è stata saltata di recente. Per esempio, se lasci sempre fuori la coda e studi il resto, dopo sei giorni in Oggi leggi **Saltata in parte 6 volte di fila**, e in modalità pratica solo la coda ha il cerchio barrato con tre puntini.
+
+Nelle Impostazioni, **Avviso attività saltate** cambia quanti salti accendono ogni puntino, per quanti giorni un salto continua a contare (**Salti contati (giorni)**) e per quanti giorni restano gli avvisi grigi e blu (**Guarda indietro (giorni)**, 0 per disattivarli). Una serie o una routine può avere numeri propri.
 
 ### Giorni liberi
 
@@ -466,7 +479,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 - **Tema**, lingua e nome.
 - **Recupero tardivo (giorni)**: fino a quanti giorni prima puoi registrare una sessione non pianificata.
 - **Riporta non completati (giorni)**: quanti giorni passati copre **Non completati**.
-- **Avviso attività saltate**: dopo quanti salti compare ogni livello. Vedi [attività saltate](#attività-saltate).
+- **Avviso attività saltate**: dopo quanti salti si accende ogni puntino. Vedi [attività saltate](#attività-saltate).
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
 - **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.
 - **Conteggio iniziale**: le battute che il metronomo conta prima di iniziare.

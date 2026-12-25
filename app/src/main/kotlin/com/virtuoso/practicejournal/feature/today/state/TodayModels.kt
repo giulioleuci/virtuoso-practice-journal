@@ -84,8 +84,8 @@ class DayModel(
     fun lastSession(task: Task) = logged[task.id]?.lastOrNull()
     private val progress by live { tasks.dayProgress(date) }
     fun progressOf(task: Task) = progress[task.id]?.takeIf { it.attained != null || it.confidence != null || it.relaxation != null }
-    private val skips by live { tasks.skipAlerts(date) }
-    fun skipOf(task: Task) = skips[task.id]?.takeIf { !task.done }
+    private val skips by live { tasks.skips(date) }
+    fun skipOf(task: Task) = skips[task.id]?.notice
     private val hints by live { tasks.methodHints(date) }
     fun hintsFor(task: Task) = hints[task.id]?.ifEmpty { null }
     private val answered by live { if (profiles.shows(Feature.lessons)) questions.answered() else emptySet() }

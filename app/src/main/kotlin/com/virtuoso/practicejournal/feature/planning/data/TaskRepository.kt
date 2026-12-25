@@ -11,6 +11,7 @@ import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.SectionRepetitions
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.EntryRef
 import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
@@ -40,16 +41,18 @@ import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
-import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_RUN_DAYS
-import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_WINDOW
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.Occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
-import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
+import com.virtuoso.practicejournal.feature.planning.domain.TaskSkips
+import com.virtuoso.practicejournal.feature.planning.domain.lastStudied
+import com.virtuoso.practicejournal.feature.planning.domain.parts
+import com.virtuoso.practicejournal.feature.planning.domain.skipDay
+import com.virtuoso.practicejournal.feature.planning.domain.skipDefaults
+import com.virtuoso.practicejournal.feature.planning.domain.wholeParts
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
-import com.virtuoso.practicejournal.feature.planning.domain.taskSkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.domain.windowedRecurrenceDates
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
@@ -86,10 +89,12 @@ class TaskRepository(
     /** Earlier occurrences by series, dated from `from` up to `date`, newest first: one read by date, however old the series are. */
     private fun earlierOccurrences(from: String, date: String, repeats: (Task) -> Pair<TempoOwner, Occurrence>?) = tasks.active("{date} >= ? AND {date} < ?", from, date, order = "{date} DESC, id DESC").filter { it.tempoOwner != null }.groupBy(repeats)
     private fun openTasksOn(date: String) = on(date).filter { !it.done && it.tempoOwner != null }
-    /** The series or routine a task repeats in, with what it is there; null for a one-off. Each routine and piece is read once. */
-    private fun repeats(): (Task) -> Pair<TempoOwner, Occurrence>? {
-        val read = mutableMapOf<Int, StudyRoutine?>(); val divided = mutableMapOf<Int, Boolean>()
-        return { task -> task.tempoOwner?.let { owner -> owner to (task.studyRoutineId?.let { id -> read.getOrPut(id) { routines[id] } }?.occurrence(task) { divided.getOrPut(it) { library.sectionIds(it).isNotEmpty() } } ?: Occurrence(task.title)) } }
+    /** The sections of a piece, each read once. */
+    private fun sectionsOf(): (Int) -> List<Int> { val read = mutableMapOf<Int, List<Int>>(); return { id -> read.getOrPut(id) { library.sectionIds(id) } } }
+    /** The series or routine a task repeats in, with what it is there; null for a one-off. Each routine is read once. */
+    private fun repeats(sectionsOf: (Int) -> List<Int> = sectionsOf()): (Task) -> Pair<TempoOwner, Occurrence>? {
+        val read = mutableMapOf<Int, StudyRoutine?>()
+        return { task -> task.tempoOwner?.let { owner -> owner to (task.studyRoutineId?.let { id -> read.getOrPut(id) { routines[id] } }?.occurrence(task) { sectionsOf(it).isNotEmpty() } ?: Occurrence(task.title)) } }
     }
 
     /** The plan page: every series (dated at its start, however old) and the tasks from `from` on, or all of them. */
@@ -104,25 +109,25 @@ class TaskRepository(
         task.id to taskProgress(task, sessions.newestFor(task), library[task.itemId]?.takeIf { it.active }, library.sectionsOf(task.itemId))
     }
 
-    /** Per task of `date`: earlier occurrences of the same in its series or routine that went unexecuted: the run right before today, and those within the look-back window. */
-    fun skipAlerts(date: String): Map<Int, SkipAlert> {
-        class Row(val task: Task, val since: String?, val runSince: String, val days: Int, val levels: List<Int>?) { val from = minOf(since ?: runSince, runSince) }
-        val settings = profiles.profile
+    /** Per open task of `date` in a series or routine: what its earlier days left out. */
+    fun skips(date: String): Map<Int, TaskSkips> {
+        class Row(val task: Task, val since: String?, val runSince: String, val days: Int, val levels: List<Int>) { val from = minOf(since ?: runSince, runSince) }
+        val settings = profiles.profile; val usual = skipDefaults(settings)
         val open = openTasksOn(date).map { task ->
             val own: SkipSettings? = if (task.studyRoutineId != null) routines[task.studyRoutineId] else tasks[task.seriesRootId]
-            val days = own?.skipWindow ?: settings?.skipWindow ?: DEFAULT_SKIP_WINDOW
-            Row(task, if (days > 0) shiftDay(date, -days) else null, shiftDay(date, -(own?.skipRunDays ?: settings?.skipRunDays ?: DEFAULT_SKIP_RUN_DAYS)), days, own?.skipLevels)
+            val days = own?.skipWindow ?: usual.skipWindow!!
+            Row(task, if (days > 0) shiftDay(date, -days) else null, shiftDay(date, -(own?.skipRunDays ?: usual.skipRunDays!!)), days, own?.skipLevels ?: usual.skipLevels!!)
         }.ifEmpty { return emptyMap() }
-        // Older occurrences never change the notice (streaks and counts stop at runSince/since).
-        val repeats = repeats(); val bySeries = earlierOccurrences(open.minOf { it.from }, date, repeats)
-        // Groups merged since then had a task each: together they count as one a day.
-        val earlier = open.associateWith { row -> val key = repeats(row.task); bySeries[key].orEmpty().filter { it.date >= row.from }.let { all -> if (key?.second?.joined == true) all.groupBy { it.date }.values.toList() else all.map(::listOf) } }
-        val byTask = sessions.byTask(earlier.values.flatten().flatten())
-        return earlier.mapNotNull { (row, occurrences) -> taskSkipAlert(row.task, occurrences, byTask, row.since, row.runSince, row.days, row.levels) { settings?.isOff(it) == true }?.let {
-            // A group draws something else every day: what was skipped is the group.
-            row.task.id to if (repeats(row.task)?.second?.joined == true) it.copy(unplanned = false) else it
-        } }.toMap()
+        // Older days never change a notice.
+        val from = open.minOf { it.from }; val sectionsOf = sectionsOf(); val repeats = repeats(sectionsOf); val bySeries = earlierOccurrences(from, date, repeats)
+        val byTask = sessions.byTask(open.flatMap { bySeries[repeats(it.task)].orEmpty() }.distinct()); val studied = lastStudied(sessions.between(from, date), sectionsOf)
+        return open.associate { row ->
+            val past = bySeries[repeats(row.task)].orEmpty().filter { it.date >= row.from }.groupBy { it.date }.values.map { skipDay(it, byTask, sectionsOf) }
+            row.task.id to TaskSkips(row.task.parts(sectionsOf), past, studied, row.since, row.runSince, row.days, row.levels) { settings?.isOff(it) == true }
+        }
     }
+    /** The parts of `task` a subtask is about. */
+    fun partsOf(task: Task, entry: EntryRef): Set<Int> = entry.members.toSet().ifEmpty { task.wholeParts(library::sectionIds) }
 
     /** Per open task of `date` in a series or routine: the methods its last studied occurrence added on the fly that its plan still lacks, per subtask. */
     fun methodHints(date: String): Map<Int, List<MethodHint>> {

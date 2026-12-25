@@ -106,14 +106,16 @@ fun StudyRoutine.apart(task: Task): Set<Int> {
 
 /** What a task is from one day to the next, whatever was drawn for it. `joined`: the one task of a group, or of the groups merged into a name. */
 data class Occurrence(val title: String, val sections: Set<Int> = emptySet(), val joined: Boolean = false)
-/** `divided`: whether a piece has sections. One without may be a task beside that of its group, so it stands for itself. */
-fun StudyRoutine.occurrence(task: Task, divided: (Int) -> Boolean): Occurrence {
+fun StudyRoutine.occurrence(task: Task, divided: (Int) -> Boolean): Occurrence =
+    joinedBy(task, divided).firstOrNull()?.let { Occurrence(it.taskTitle.lowercase(), joined = true) } ?: Occurrence(task.itemId?.toString() ?: task.title, apart(task))
+/** The groups `task` is the one task of: the ones it names or, for a task older than that, the ones its title tells. `divided`: whether a piece has sections. One without may be a task beside that of its group, so it stands for itself. */
+fun StudyRoutine.joinedBy(task: Task, divided: (Int) -> Boolean): List<StudyGroup> {
+    if (task.groups != null) return groups.filter { it.combine == true && it.id in task.groups }
     val (joining, others) = groups.partition { it.combine == true }; val own = task.plan.sectionIds().ifEmpty { listOf(null) }
     fun List<StudyGroup>.give() = own.all { id -> any { it.gives(task, id) } }
     // On a day that draws from one piece only, the task of the group is called like the piece.
-    val title = if (task.linkType == TaskLinkType.free) task.title.takeIf { joining.any { it.taskTitle.equals(task.title, true) } }
-        else if (task.itemId == null || joining.isEmpty() || others.give() || own == listOf(null) && !divided(task.itemId)) null else joining.groupBy { it.taskTitle.lowercase() }.values.find { it.give() }?.first()?.taskTitle
-    return if (title != null) Occurrence(title.lowercase(), joined = true) else Occurrence(task.title, apart(task))
+    return if (task.linkType == TaskLinkType.free) joining.filter { it.taskTitle.equals(task.title, true) }
+        else if (task.itemId == null || joining.isEmpty() || others.give() || own == listOf(null) && !divided(task.itemId)) emptyList() else joining.groupBy { it.taskTitle.lowercase() }.values.find { it.give() }.orEmpty()
 }
 
 /** The pool of a group with the repetitions and methods its entries plan; whole pieces give way to their sections when the day asks for more than the pool holds. */
@@ -161,9 +163,9 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
         val drawn = weightedSample(from, min(count, from.size), from.associate { it.key to adaptiveWeight(run.stats[it.key], routine.draws, date) }, run.rng)
         return if (routine.subtaskOrder == SubtaskOrder.custom) from.filter { it in drawn } else drawn
     }
-    fun add(item: PoolItem, date: String, importance: TaskImportance?, from: List<PoolItem> = listOf(item)) {
+    fun add(item: PoolItem, date: String, importance: TaskImportance?, by: List<StudyGroup>, from: List<PoolItem> = listOf(item)) {
         val task = Task(date = date, subjectId = routine.subjectId, linkType = item.linkType, itemId = item.itemId, collectionId = item.collectionId, title = item.title, plan = item.plan,
-            studyRoutineId = routine.id, createdAt = run.createdAt, importance = importance, subtaskOrder = routine.subtaskOrder)
+            studyRoutineId = routine.id, createdAt = run.createdAt, importance = importance, subtaskOrder = routine.subtaskOrder, groups = by.map { it.id }.distinct().takeIf { by.isNotEmpty() && by.all { g -> g.combine == true } })
         val keys = from.map { it.key }; tasks += if (taskPoolKeys(task).toSet() == keys.toSet()) task else task.copy(drawn = keys)
     }
 
@@ -187,15 +189,16 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
 
         // Sections sharing a parent item become a single task, unless their group wants one for each.
         val (sections, whole) = single.partition { (item, group) -> item.type == PoolType.segment && item.itemId != null && group.perSection != true }
-        for ((item, group) in whole) add(item.copy(title = item.parentTitle ?: item.title), date, group.importance)
+        // A collection, and a piece without sections, never are the task of their group: they stand for themselves.
+        for ((item, group) in whole) add(item.copy(title = item.parentTitle ?: item.title), date, group.importance, if (item.sections.isEmpty() && item.type != PoolType.segment) emptyList() else listOf(group))
         for (parts in combined) {
             val title = parts[0].second.taskTitle; val items = parts.map { it.first }
-            add(PoolItem("group:$title", PoolType.item, title, linkType = TaskLinkType.free, plan = combinedPlan(items)), date, parts.mapNotNull { it.second.importance }.minOrNull(), items)
+            add(PoolItem("group:$title", PoolType.item, title, linkType = TaskLinkType.free, plan = combinedPlan(items)), date, parts.mapNotNull { it.second.importance }.minOrNull(), parts.map { it.second }, items)
         }
         for ((itemId, parts) in sections.groupBy { it.first.itemId }) {
             val first = parts[0].first
             // Sections drawn by several groups: the most urgent importance wins.
-            add(PoolItem("item:$itemId", PoolType.item, first.parentTitle ?: first.title, itemId = itemId, linkType = TaskLinkType.item, plan = parts.flatMap { it.first.plan }), date, parts.mapNotNull { it.second.importance }.minOrNull(), parts.map { it.first })
+            add(PoolItem("item:$itemId", PoolType.item, first.parentTitle ?: first.title, itemId = itemId, linkType = TaskLinkType.item, plan = parts.flatMap { it.first.plan }), date, parts.mapNotNull { it.second.importance }.minOrNull(), parts.map { it.second }, parts.map { it.first })
         }
     }
     val pool = groupItems.values.flatten().flatMap { listOf(it) + it.sections }

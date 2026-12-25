@@ -52,7 +52,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.TempoSuggestion
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOffer
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
-import com.virtuoso.practicejournal.feature.planning.domain.worstSkip
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import kotlinx.coroutines.coroutineScope
@@ -119,10 +118,9 @@ class PracticeModel(
     val lastFocus by live { sessions.last(task.id, task.itemId, calendar.today)?.nextFocus }
     /** The past sessions on the piece with something written about them, newest first. */
     val noted by live { task.itemId?.let { sessions.ofItem(it) }.orEmpty().filter { s -> !s.notes.isNullOrEmpty() || s.marks.any { !it.notes.isNullOrEmpty() } } }
-    // Subtasks left out of earlier, otherwise practiced occurrences of this series or routine.
-    private val skips by live { tasks.skipAlerts(task.date)[task.id] }
-    val skipLevels by live { skips?.levels ?: profiles.profile?.skipLevels }
-    fun skipOf(mark: SegmentMark) = worstSkip(mark.members.map { skips?.subtasks?.get(it) })
+    private val skips by live { tasks.skips(task.date)[task.id] }
+    /** What earlier days of this series or routine left out of a subtask. */
+    fun skipOf(mark: SegmentMark) = skips?.of(tasks.partsOf(task, mark))
 
     var order by mutableStateOf(task.scheduledOrder); private set
     private fun arrange(saved: List<SegmentMark>) = arrangeMarks(task.plan, saved, order, sections, t.lang.code, latest)

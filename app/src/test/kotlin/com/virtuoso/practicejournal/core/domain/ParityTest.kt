@@ -13,7 +13,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.PlanStatus
 import com.virtuoso.practicejournal.feature.planning.domain.PoolItem
 import com.virtuoso.practicejournal.feature.planning.domain.PoolStat
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineRun
-import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.TempoEvaluation
 import com.virtuoso.practicejournal.feature.planning.domain.TempoObservation
 import com.virtuoso.practicejournal.feature.planning.domain.TempoSuggestion
@@ -31,7 +30,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.inheritTempoProgress
 import com.virtuoso.practicejournal.feature.planning.domain.planTempoUpdates
 import com.virtuoso.practicejournal.feature.planning.domain.targetEvidence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
-import com.virtuoso.practicejournal.feature.planning.domain.taskSkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOffer
 import com.virtuoso.practicejournal.feature.planning.domain.windowedRecurrenceDates
 import com.virtuoso.practicejournal.feature.progress.domain.DayCount
@@ -90,8 +88,6 @@ class ParityTest {
     private fun poolItem(e: JsonElement): PoolItem = e.jsonObject.let { o ->
         PoolItem(o["key"]!!.to(), o["type"]!!.to(), o["title"]!!.to(), o["parentTitle"]?.to(), o["itemId"]?.to(), o["collectionId"]?.to(), o["linkType"]!!.to(), o["plan"]?.to() ?: emptyList(), o["sections"]?.jsonArray.orEmpty().map(::poolItem))
     }
-    private fun alert(a: SkipAlert): JsonElement = obj("count" to a.count, "partial" to a.partial, "recent" to a.recent?.let { obj("count" to it.count, "partial" to it.partial) }, "days" to a.days, "levels" to a.levels,
-        "subtasks" to a.subtasks.ifEmpty { null }?.let { all -> JsonObject(all.entries.associate { "${it.key}" to alert(it.value) }) }, "unplanned" to a.unplanned.takeIf { a.subtasks.isNotEmpty() })
     private fun row(r: ReportRow) = mapOf("key" to r.key, "title" to r.title, "count" to r.count, "top" to r.top, "delta" to r.delta)
     private fun dated(t: DatedTempo?) = t?.let { obj("bpm" to it.bpm, "noteVal" to it.noteVal?.js(), "date" to it.date) }
 
@@ -170,7 +166,6 @@ class ParityTest {
             obj("key" to g.key, "label" to g.label, "sub" to g.sub, "sessions" to g.sessions.map { it.id }, "subjectIds" to g.subjectIds) })
         "pieceReport" -> any(pieceReport(a.at(0), a.at(1), a.at(2), a.at(3), "?").map { p -> obj(*row(p.piece).toList().toTypedArray(), "composer" to p.composer, "fragments" to p.fragments.map { obj(*row(it).toList().toTypedArray()) }) })
         "csv" -> any(practiceCsv(a.at(0)))
-        "skip" -> any(taskSkipAlert(a.at(0), a.at<List<Task>>(1).map(::listOf), a.at<Map<Int, List<Session>>>(2), a.at(3), a.at(4), 7, if (a[3] is JsonNull) listOf(2, 4, 6) else null) { false }?.let(::alert))
         "diaryGroups" -> any(diaryTaskGroups(a.at(0), a.at(1), DiaryOrder.valueOf(a.at(2)), "it").map { (subject, tasks) -> listOf(subject) + tasks.map { it.id } })
         "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["seriesOnly"]!!.to(), f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today) }.map { it.id }.js()
         "alerts" -> any(planAlerts(a.at(0), a.at(1), a.at<List<String>>(2).toSet(), LocalDateTime.of(2026, 10, 14, 10, 30)).map { list(it.at.toLocalDate().toString(), it.at.hour, it.recurring, it.count) })
@@ -178,8 +173,8 @@ class ParityTest {
         "generate" -> a.at<StudyRoutine>(0).let { r -> generateRoutineTasks(r, a[1].jsonObject.mapValues { g -> g.value.jsonArray.map(::poolItem) }, RoutineRun(a.at(3), 77, stats = a[2].jsonObject.mapValues { (_, s) -> s.jsonObject.let { PoolStat(it["confidence"]?.to(), it["tempoShortfall"]?.to(), it["lastPracticed"]?.to()) } },
             lastUsed = mapOf("segment:1" to shiftDay(today, -1)), seedCounters = mapOf("segment:3" to 1), weekStartsOn = a.at(4), rng = mulberry32(a.at(5)),
             progressions = TempoContext(1, 1).let { listOf(TempoProgression(5, TempoOwner(OwnerKind.routine, 1), it, it.contextKey, Tempo(60, NoteVal.quarter), null, 2, 1, 1)) })) }
-            // The TypeScript app did not know what a task was drawn from.
-            .map { it.copy(drawn = null) }.js()
+            // The TypeScript app did not know what a task was drawn from, nor by which groups.
+            .map { it.copy(drawn = null, groups = null) }.js()
         "warnings" -> any(collectRoutineWarnings(a.at(0), a.at(1), a.at(2)).map { list(it.day, it.groupName) })
         "mulberry" -> mulberry32(a.at(0)).let { r -> List(10) { r() } }.js()
         "decayed" -> decayedAverage(a.at<List<Double>>(0)).js()
@@ -209,6 +204,8 @@ class ParityTest {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
             val cases = GZIPInputStream(javaClass.getResourceAsStream("/parity.jsonl.gz")!!).bufferedReader().readLines().map { json.parseToJsonElement(it).jsonObject }
+                // Notices of skipped tasks have rules of their own here: see SkipsTest.
+                .filterNot { it["f"]!!.jsonPrimitive.content == "skip" }
                 // The TypeScript app announced a monthly lesson every week, on days its own timetable had none: see StateTest.
                 .filterNot { it["f"]!!.jsonPrimitive.content in listOf("lessonDates", "nextLesson", "agenda") && "monthly" in "${it["a"]}" }
             val wrong = cases.mapNotNull { case ->

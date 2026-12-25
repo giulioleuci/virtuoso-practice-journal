@@ -17,6 +17,7 @@ import com.virtuoso.practicejournal.core.domain.Refused
 import com.virtuoso.practicejournal.core.domain.SectionRef
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
 import com.virtuoso.practicejournal.core.domain.StudyGroup
@@ -27,7 +28,10 @@ import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskImportance
 import com.virtuoso.practicejournal.core.domain.key
+import com.virtuoso.practicejournal.core.domain.planCovered
+import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.feature.planning.domain.SkipShape
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
 import com.virtuoso.practicejournal.feature.planning.state.PoolPicker
@@ -165,11 +169,11 @@ class RoutinesTest {
 
     @Test fun `the task of a group counts every day it was skipped, whatever was drawn`() {
         fun parts(title: String) = graph.library.sectionIds(piece(title, "A", "B", "C", "D")).map { part(it) }
-        val day = shiftDay(DAY, 4); fun skips(id: Int) = tasks(id).filter { it.date == day }.map { graph.tasks.skipAlerts(day)[it.id]!! }
+        val day = shiftDay(DAY, 4); fun skips(id: Int) = tasks(id).filter { it.date == day }.map { graph.tasks.skips(day)[it.id]!!.notice!! }
         val group = routine(StudyGroup("g", "Mixed", parts("One") + parts("Two"), combine = true)); val before = tasks(group).filter { it.date < day }
         // On some days one piece alone is drawn, and the task is called like it.
         assertEquals(setOf("Mixed", "One", "Two"), (before + tasks(group)).map { it.title }.toSet())
-        assertEquals(listOf(4), skips(group).map { it.count }); assertFalse(skips(group).single().unplanned)
+        assertEquals(listOf(4), skips(group).map { it.count })
         bench.journal.tasks.update(before.first { it.title != "Mixed" }.id) { it.copy(done = true) }
         assertEquals(before.count { it.date > before.first { t -> t.title != "Mixed" }.date }, skips(group).single().count)
 
@@ -182,10 +186,29 @@ class RoutinesTest {
         bench.on(shiftDay(DAY, 3)); graph.routines.updateRoutine(apart) { r -> r.copy(groups = r.groups.map { it.copy(mergeInto = "Both") }) }
         assertEquals(listOf("Both"), tasks(apart).filter { it.date == day }.map { it.title }); assertEquals(listOf(4), skips(apart).map { it.count })
     }
+    @Test fun `groups keep their count when renamed or merged, also with tasks that do not name them yet`() {
+        fun parts(title: String) = graph.library.sectionIds(piece(title, "A")).map { part(it) }
+        val day = shiftDay(DAY, 4); fun counts(id: Int) = graph.tasks.skips(day).let { all -> tasks(id).filter { it.date == day }.map { it.title to all[it.id]!!.notice?.count } }
+        for (old in listOf(false, true)) {
+            bench.on(DAY); val id = routine(StudyGroup("a", "Scales", parts("S1$old") + parts("S2$old"), combine = true), StudyGroup("b", "Arpeggios", parts("R1$old") + parts("R2$old"), combine = true))
+            if (old) bench.journal.tasks.updateAll(tasks(id).map { it.id }) { it.copy(groups = null) }
+            assertEquals(listOf("Scales" to 4, "Arpeggios" to 4), counts(id)); bench.on(shiftDay(DAY, 3))
+            graph.routines.updateRoutine(id) { r -> r.copy(groups = r.groups.map { if (it.id == "a") it.copy(name = "Scale work") else it }) }; assertEquals(listOf("Scale work" to 4, "Arpeggios" to 4), counts(id))
+            graph.routines.updateRoutine(id) { r -> r.copy(groups = r.groups.map { it.copy(mergeInto = "Technique") }) }; assertEquals(listOf("Technique" to 4), counts(id))
+        }
+    }
+    @Test fun `a piece without sections is a part of the task of its group`() {
+        val bare = piece("Bare"); val id = routine(StudyGroup("g", "Mixed", graph.library.sectionIds(piece("One", "A")).map { part(it) } + whole(bare), combine = true)); val day = shiftDay(DAY, 1)
+        val (first, second) = tasks(id).let { all -> all.first { it.date == DAY } to all.first { it.date == day } }
+        fun log(vararg marks: SegmentMark) = bench.journal.sessions.add(Session(taskId = first.id, date = DAY, subjectId = subject, marks = marks.toList(), createdAt = 0))
+        val section = first.plan.sectionIds().single(); log(SegmentMark(section)); val sessions = bench.journal.sessions.rows("{taskId} = ?", first.id); assertFalse(planCovered(first.plan, sessions))
+        graph.tasks.skips(day)[second.id]!!.let { s -> assertEquals(SkipShape.partial, s.notice!!.shape); assertEquals(null, s.of(setOf(section))); assertEquals(SkipShape.whole, s.of(graph.tasks.partsOf(second, SegmentMark()))!!.shape) }
+        log(SegmentMark()); assertTrue(planCovered(first.plan, bench.journal.sessions.rows("{taskId} = ?", first.id))); assertEquals(null, graph.tasks.skips(day)[second.id]!!.notice)
+    }
     @Test fun `each section with a task of its own counts its own skips`() {
         val a = piece("One", "A", "B", "C"); val day = shiftDay(DAY, 4)
-        val id = routine(StudyGroup("g", "G", graph.library.sectionIds(a).map { part(it) }, perSection = true)); val skips = graph.tasks.skipAlerts(day)
-        for (task in tasks(id).filter { it.date == day }) assertEquals(tasks(id).count { it.date < day && sections(it) == sections(task) }, skips[task.id]?.count ?: 0, "${sections(task)}")
+        val id = routine(StudyGroup("g", "G", graph.library.sectionIds(a).map { part(it) }, perSection = true)); val skips = graph.tasks.skips(day)
+        for (task in tasks(id).filter { it.date == day }) assertEquals(tasks(id).count { it.date < day && sections(it) == sections(task) }, skips[task.id]?.notice?.count ?: 0, "${sections(task)}")
         assertEquals(2, tasks(id).count { it.date == day })
     }
 

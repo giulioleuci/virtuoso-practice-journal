@@ -3,6 +3,9 @@ package com.virtuoso.practicejournal.feature.today.ui
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -132,8 +135,9 @@ import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.address
 import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
 import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
-import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
-import com.virtuoso.practicejournal.feature.planning.domain.SkipRun
+import com.virtuoso.practicejournal.feature.planning.domain.SkipNotice
+import com.virtuoso.practicejournal.feature.planning.domain.SkipShape
+import com.virtuoso.practicejournal.feature.planning.domain.SkipStand
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.ui.MethodsHint
 import com.virtuoso.practicejournal.feature.planning.ui.struck
@@ -215,7 +219,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                                     day.progressOf(task)?.let { StandingRow(it) }
                                     val skip = day.skipOf(task); val answers = day.hasAnswers(task)
                                     if (skip != null || answers) FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically, maxItemsInEachRow = if (wide) 2 else 1) {
-                                        skip?.let { SkipBadge(it, it.levels ?: profile?.skipLevels) }
+                                        skip?.let { SkipBadge(it) }
                                         if (answers) TextLink(t("teacherAnswers.openLabel"), Icons.MessageSquareQuote, style = T.xs.medium.primary) { answersFor = task }
                                     }
                                     day.hintsFor(task)?.let { MethodsHint(task, it) }
@@ -344,32 +348,27 @@ private fun WeekStrip(date: String, modifier: Modifier, onSelect: (String) -> Un
     }
 }
 
-private val skipTones @Composable get() = listOf(C.mutedForeground, C.info, C.warning, C.destructive)
-private val SkipRun.kind get() = if (partial == 0) "Full" else if (partial == count) "Partial" else "Mixed"
-/**
- * A note on today's card: earlier occurrences went unexecuted, whole or in part. A run right before today gets the loud badge (icon = kind, pips = severity);
- * skips further back, or of parts no longer planned, a quiet line in italics, so that a past slip never reads like a current one. `section`: the name of the subtask it is about.
- */
+/** Symbol, dots and colour of a notice each say one thing: what was skipped (all, a part, or both over the days), how many times in a row, and whether it is planned today, is not, or was made up for. */
 @Composable
-fun SkipBadge(alert: SkipAlert, levels: List<Int>?, section: String? = null) {
-    val level = if (alert.unplanned) 0 else alert.level(levels); val recent = alert.recent
-    if (level > 0) Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        val kind = if (section != null) "Full" else SkipRun(alert.count, alert.partial).kind; val ink = skipTones[level]
-        Ic(when (kind) { "Full" -> Icons.CircleSlash; "Partial" -> Icons.CircleDashed; else -> Icons.CircleDotDashed }, 14.dp, ink)
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(3) { Box(Modifier.size(6.dp).background(if (it < level) ink else ink.alpha(0.25f), R4.full)) } }
-        Txt(if (section != null) t("diary.skipSection", "count" to alert.count, "label" to section) else t("diary.skip$kind", "count" to alert.count, "partial" to alert.partial), T.xs.num.medium.copy(color = ink))
-    } else {
-        val words = if (alert.unplanned) (if (alert.count > 0) t("diary.skipOff", "count" to alert.count) else recent?.let { t("diary.skipOffRecent", "count" to it.count) })
-        else recent?.let { if (section != null) t("diary.skipSectionRecent", "count" to it.count, "label" to section) else t("diary.skipRecent${it.kind}", "count" to it.count, "partial" to it.partial) }
-        if (words != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(if (alert.unplanned) Icons.CalendarOff else Icons.History, 12.dp, C.mutedForeground); Txt(words, T.xs.muted.italic) }
+private fun SkipSign(notice: SkipNotice, ink: Color) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Canvas(Modifier.size(12.dp)) {
+        val line = 1.5.dp.toPx(); val r = (size.minDimension - line) / 2; drawCircle(ink, r, style = Stroke(line))
+        if (notice.shape == SkipShape.whole) (r * 0.7f).let { drawLine(ink, center - Offset(it, it), center + Offset(it, it), line) } else drawArc(ink, -90f, if (notice.shape == SkipShape.partial) 180f else 270f, true)
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(3) { Box(Modifier.size(6.dp).background(if (it < notice.level) ink else ink.alpha(0.25f), R4.full)) } }
 }
-/** The same for a subtask's tab: only the icon, coloured by level or grey. */
+private val SkipNotice.ink @Composable get() = when (stand) { SkipStand.open, SkipStand.due -> C.warning; SkipStand.elsewhere -> C.info; else -> C.mutedForeground }
 @Composable
-fun SkipMark(alert: SkipAlert, levels: List<Int>?, section: String) {
-    val level = alert.level(levels); val count = if (level > 0) alert.count else alert.recent?.count ?: return
-    Ic(if (level > 0) Icons.CircleSlash else Icons.History, 12.dp, skipTones[level], modifier = Modifier.label(t(if (level > 0) "diary.skipSection" else "diary.skipSectionRecent", "count" to count, "label" to section)))
+private fun SkipNotice.words() = when (stand) {
+    SkipStand.due -> t("diary.skipDue"); SkipStand.elsewhere -> t("diary.skipElsewhere")
+    else -> t("diary.skip.$stand.$shape", "count" to count, "whole" to whole, "days" to days).let { if (also) t("diary.skipAlso", "notice" to it) else it }
 }
+/** The notice on the card of a task: what its earlier days left out. */
+@Composable
+fun SkipBadge(notice: SkipNotice) = Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { SkipSign(notice, notice.ink); Txt(notice.words(), T.xs.num.medium.copy(color = notice.ink)) }
+/** The same for a subtask in practice, without words: a screen reader says them. */
+@Composable
+fun SkipMark(notice: SkipNotice) = Box(Modifier.label(notice.words())) { SkipSign(notice, notice.ink) }
 
 /** Shown for a few seconds after a one-tap completion. The task is only marked done: results are logged on their page, never invented here. */
 @Composable

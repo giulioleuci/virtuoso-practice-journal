@@ -57,6 +57,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.reaching
 import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.routineEnd
+import com.virtuoso.practicejournal.feature.planning.domain.joinedBy
 import com.virtuoso.practicejournal.feature.planning.domain.routineWindowEnd
 import com.virtuoso.practicejournal.feature.planning.domain.studied
 import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
@@ -224,6 +225,9 @@ class RoutineRepository(
         val current = routines[id] ?: return@transaction
         val next = change(current)
         requireValid(problems { each("groups", next.groups) { group(it) }; skips(next) })
+        // Tasks written before they named their groups are known by the title these had: name them while it still says so.
+        val named = tasks.active("{studyRoutineId} = ?", id).filter { it.groups == null }.associate { it.id to current.joinedBy(it) { piece -> library.sectionIds(piece).isNotEmpty() } }.filterValues { it.isNotEmpty() }
+        tasks.updateAll(named.keys.toList()) { it.copy(groups = named.getValue(it.id).map { g -> g.id }) }
         tempo.configureTempo(TempoOwner(OwnerKind.routine, id), next.tempoRule)
         routines.update(id) { next.copy(tempoRuleRevision = it.tempoRuleRevision) }
         regenerate(id, range?.from ?: clock.today(), range?.to, includeToday = range != null)

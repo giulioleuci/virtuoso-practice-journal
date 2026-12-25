@@ -185,9 +185,9 @@ fun planFromHistory(plan: List<SegmentEntry>, latest: Map<String, SegmentMark>) 
 /** Planned sections that none of `sessions` has a result for. */
 fun remainingSegmentIds(plan: List<SegmentEntry>, sessions: List<Session>): List<Int> = sessions.flatMap { it.marks.sectionIds() }.toSet().let { studied -> plan.sectionIds().filter { it !in studied } }
 
-/** A task is done once its sessions cover every planned section; a task without sections needs one studied entry. */
+/** A task is done once its sessions cover every planned section, and the piece without sections a group may put beside them; a task without sections needs one studied entry. */
 fun planCovered(plan: List<SegmentEntry>, sessions: List<Session>) =
-    if (plan.sectionIds().isNotEmpty()) remainingSegmentIds(plan, sessions).isEmpty() else sessions.any { it.marks.isNotEmpty() }
+    if (plan.sectionIds().isNotEmpty()) remainingSegmentIds(plan, sessions).isEmpty() && (plan.all { it.segmentId != null } || sessions.any { s -> s.marks.any { it.segmentId == null } }) else sessions.any { it.marks.isNotEmpty() }
 
 /** `methods` plus the modifiers of `repetitions` that are among the subject's `options`: a method used in a repetition is used on the section. */
 fun withRepetitionMethods(methods: List<String>?, repetitions: List<PracticeRepetition>, options: List<String> = emptyList()): List<String>? =

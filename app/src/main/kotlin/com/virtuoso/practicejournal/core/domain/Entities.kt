@@ -50,7 +50,7 @@ val Deletable.active get() = deletedAt == null
 interface SkipSettings {
     /** Skipped occurrences in a row that raise the notice to level 1, 2 and 3; absent = 1, 3, 5. */
     val skipLevels: List<Int>?
-    /** Days looked back for the soft "sometimes skipped" notice; absent = 7, 0 = off. */
+    /** Days looked back for skips made up for, or not planned today; absent = 7, 0 = off. */
     val skipWindow: Int?
     /** Days back a run of skips still counts (the loud notice). */
     val skipRunDays: Int?
@@ -195,6 +195,8 @@ data class Task(
     val studyRoutineId: Int? = null,
     /** What its routine drew it from, by the keys of the pool; only where the plan alone would say something else. */
     val drawn: List<String>? = null,
+    /** The groups of its routine it is the one task of, by id: they stay the same when renamed or merged. */
+    val groups: List<String>? = null,
     val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
     override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null,
     val createdAt: Long = 0, override val deletedAt: Long? = null,
