@@ -4,6 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Branches
+
+Work only on `main`, the Kotlin app. `react` and `react-native` are deprecated and exist only for history: no commits, tags or ports there.
+
 ## Store builds
 
 Whatever is built for Play or F-Droid takes `-PStore` (`BuildConfig.STORE`): a store forbids or duplicates an app that offers its own update. A new way out of the app to an APK or an update goes behind the same flag. Details in `AGENTS.md`, under "Releases and APK updates".

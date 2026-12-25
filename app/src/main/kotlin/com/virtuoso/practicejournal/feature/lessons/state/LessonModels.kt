@@ -8,7 +8,6 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.Feature
-import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonFrequency
 import com.virtuoso.practicejournal.core.domain.LessonNote
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
@@ -21,6 +20,7 @@ import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
@@ -56,15 +56,16 @@ class LessonModels(
 
     fun homeworkOf(teacher: LessonRecurrence) = live { lessons.homeworkOf(teacher) }
     fun questionsFor(teacher: LessonRecurrence) = live { questions.on(teacher.subjectId).filter { !it.resolved } }
-    /** The homework given in each of these lessons. */
-    fun givenIn(held: List<Lesson>) = live {
-        val given = lessons.assignmentsOf(held.map { it.id }); val planned = tasks.active(given.flatMap { it.taskIds })
-        given.map { a -> Given(a, planned.filter { it.id in a.taskIds }) }.groupBy { it.assignment.lessonId }
+    /** The homework given in a lesson. */
+    fun givenIn(lessonId: Int) = live {
+        val given = lessons.assignmentsOf(listOf(lessonId)); val planned = tasks.active(given.flatMap { it.taskIds })
+        given.map { a -> Given(a, planned.filter { it.id in a.taskIds }) }
     }
     /** The tasks of a subject still to do from today on. */
     fun openTasks(subjectId: Int?) = live { tasks.from(calendar.today).filter { it.subjectId == subjectId && !it.done && it.skipped != true } }
 
-    fun teacherForm(teacher: LessonRecurrence?) = TeacherForm(teacher, lessons, subjectRepository, calendar, feedback, t)
+    /** Of a new teacher with 0; null when they are gone. */
+    fun teacherForm(id: Int) = teachers.find { it.id == id }.let { teacher -> if (id != 0 && teacher == null) null else TeacherForm(teacher, lessons, subjectRepository, calendar, feedback, t) }
     fun take(at: LessonAddress) = LiveLessonModel(at, lessons, subjectRepository, taking, calendar, feedback, t)
 
     /** The lesson being taken, to go back to it; null as well for one deleted since. */
@@ -97,6 +98,7 @@ class TeacherForm(teacher: LessonRecurrence?, private val lessons: LessonReposit
     fun addSlot() { draft = draft.copy(schedules = slots + NEW_SLOT) }
     fun updateSlot(i: Int, slot: LessonScheduleSlot) { draft = draft.copy(schedules = slots.with(i, slot)) }
     fun removeSlot(i: Int) { draft = draft.copy(schedules = slots.filterIndexed { at, _ -> at != i }) }
+    val changed by changes { listOf(subjectId, draft) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { lessons.saveTeacher(draft.copy(subjectId = subjectId!!, teacher = draft.teacher.trim(), schedules = slots)) }
     private companion object { val NEW_SLOT = LessonScheduleSlot(1, "17:00", "18:00", LessonFrequency.weekly) }

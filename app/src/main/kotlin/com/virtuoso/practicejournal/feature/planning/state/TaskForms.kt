@@ -30,6 +30,7 @@ import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
@@ -64,6 +65,7 @@ class TaskForm(task: Task?, from: TaskPrefill, private val library: LibraryRepos
     /** Once a title is typed, picking material or sections no longer rewrites it. */
     private var named = task != null
     init { link(true) }
+    val changed by changes { listOf(subjectId, linkType, itemId, collectionId, sectionIds, plan, title, importance, notes) }
 
     val subjects by live { subjectRepository.active() }
     val subject by live { subjectRepository[subjectId] }
@@ -129,6 +131,8 @@ class NewTaskForm(date: String, val task: TaskForm, private val assignment: Int?
     val errors by live { task.errors(repeats.startDate) + repeats.errors(nextLesson, t.current) }
     val valid by live { errors.isEmpty() && (!repeats.enabled || tempoValid) }
 
+    private val own by changes { listOf(repeats, order, tempo, skip) }
+    val changed get() = own || task.changed
     private val once = SaveOnce(feedback)
     fun save(): Boolean {
         val recurrence = repeats.build(nextLesson)
@@ -172,6 +176,8 @@ class EditTaskForm(private val opened: Task, val task: TaskForm, private val tas
     val errors by live { task.errors(date) + listOfNotNull(scope.problem?.takeIf { repeatable }?.let { t("scope.$it") }) }
     val valid by live { errors.isEmpty() && tempoValid }
 
+    private val own by changes { listOf(date, order, tempo, ownSkip, scope) }
+    val changed get() = own || task.changed
     private val once = SaveOnce(feedback)
     fun save(): Boolean {
         val propagate = repeatable && scope.mode != ApplyMode.only; val range = scope.range(current.date)

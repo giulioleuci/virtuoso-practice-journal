@@ -51,7 +51,8 @@ class LibraryModels(
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<LibraryView>) = LibraryListModel(view, library, subjects, sessions, questions, calendar, feedback, t)
     fun item(id: Int) = ItemModel(id, library, subjects, sessions, questions, profiles)
-    fun itemForm(kind: LibraryKind, item: LibraryItem?) = ItemForm(kind, item, library, subjects, profiles, feedback, t)
+    /** Of a new material of `kind`, with 0; null when it is gone. */
+    fun itemForm(id: Int, kind: LibraryKind): ItemForm? { val item = library[id]?.takeIf { it.deletedAt == null }; return if (id != 0 && item == null) null else ItemForm(kind, item, library, subjects, profiles, feedback, t) }
     fun collections(kind: MutableState<CollectionKind>) = CollectionsModel(kind, library, feedback, t)
     fun collection(id: Int) = CollectionModel(id, library, subjects, feedback, t)
     fun collectionForm(kind: CollectionKind, collection: Collection?) = CollectionForm(kind, collection, library, subjects, feedback, t)
@@ -75,8 +76,6 @@ class LibraryListModel(
 ) {
     var view by view
     var filter by mutableStateOf(LibraryFilter())
-    /** Studied already: deleting it asks first. */
-    var deleting by mutableStateOf<LibraryItem?>(null)
 
     private val names by live { alphabetical(t.lang.locale) }
     private val items by live { library.ofKind(this.view.kind) }
@@ -106,8 +105,7 @@ class LibraryListModel(
     fun clearFilters() { filter = LibraryFilter(); view = view.copy(search = "") }
     fun toggleFavorite(item: LibraryItem) { feedback.attempt { library.setFavorite(item.id, item.isFavorite != true) } }
     fun toggleRepertoire(item: LibraryItem) { val kept = item.inRepertoire == true; feedback.attempt(done = t(if (kept) "repertoire.removed" else "repertoire.added")) { library.setInRepertoire(item.id, !kept) } }
-    fun delete(item: LibraryItem) { if (library.isStudied(item.id)) deleting = item else feedback.undoable(t("toast.deleted"), { library.removeItem(item.id) }) { it?.invoke() } }
-    fun archive(item: LibraryItem) = feedback.attempt(done = t("toast.archivedKeptInHistory")) { library.removeItem(item.id) }
+    fun delete(item: LibraryItem) { feedback.undoable(t(if (library.isStudied(item.id)) "toast.archivedKeptInHistory" else "toast.deleted"), { library.removeItem(item.id) }) { it?.invoke() } }
 }
 
 /** One material with its sections and everything done on it. */

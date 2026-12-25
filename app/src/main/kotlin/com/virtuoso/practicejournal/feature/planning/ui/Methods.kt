@@ -47,7 +47,6 @@ import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
-import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Ruled
@@ -77,16 +76,13 @@ private fun <X> List<X>.toggled(x: X) = if (x in this) this - x else this + x
 fun MethodsPicker(options: List<String>, methods: List<String>?, onChange: (List<String>?) -> Unit) =
     MultiPicker(withChosen(options, methods.orEmpty()).map { it to it }, methods.orEmpty(), { onChange(it.ifEmpty { null }) }, t("methods.title"), t("methods.noneDefined"))
 
-/** Rows of boxes, `size` to a page. */
 @Composable
-private fun BoxPages(names: List<String>, chosen: List<String>, size: Int, onToggle: (String) -> Unit) = Paged(names, size) { page ->
-    Ruled(page) { name -> CheckBox(name in chosen, { onToggle(name) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), name) }
-}
+private fun Boxes(names: List<String>, chosen: List<String>, onToggle: (String) -> Unit) = Ruled(names) { name -> CheckBox(name in chosen, { onToggle(name) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), name) }
 /** The methods used on a section, in the session log. */
 @Composable
 fun MethodBoxes(options: List<String>, mark: SegmentMark, onChange: (SegmentMark) -> Unit) {
     val methods = mark.methods.orEmpty(); val all = withChosen(options, methods)
-    if (all.isNotEmpty()) Fold(t("methods.title"), methods.size) { BoxPages(all, methods, 5) { onChange(mark.using(methods.toggled(it))) } }
+    if (all.isNotEmpty()) Fold(t("methods.title"), methods.size) { Boxes(all, methods) { onChange(mark.using(methods.toggled(it))) } }
 }
 @Composable
 private fun Pill(on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, tall: Boolean = false, content: @Composable RowScope.() -> Unit) = Row(
@@ -162,7 +158,7 @@ fun RepetitionsEditor(rows: List<PracticeRepetition>, modifiers: List<String>, n
                         // A name chosen in another casing keeps its own spelling.
                         val names = withChosen(modifiers.map { name -> row.modifiers.find { it.equals(name, ignoreCase = true) } ?: name }, row.modifiers)
                         if (modifiers.isEmpty() && names.isEmpty()) Txt(t("reps.configure"), T.sm.muted, Modifier.padding(top = 4.dp))
-                        else BoxPages(names, row.modifiers, 4) { patch(row.copy(modifiers = row.modifiers.toggled(it))) }
+                        else Boxes(names, row.modifiers) { patch(row.copy(modifiers = row.modifiers.toggled(it))) }
                     }
                     Btn({ onChange(rows.filter { it.id != row.id }) }, look = Look.ghost) { Ic(Icons.Trash, color = C.destructive); Txt(t("common.remove"), LocalTextStyle.current.destructive) }
                 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -71,14 +72,17 @@ import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.FilterDates
 import com.virtuoso.practicejournal.core.ui.FilterPanel
 import com.virtuoso.practicejournal.core.ui.FilterSelect
+import com.virtuoso.practicejournal.core.ui.FirstOf
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.LazyPage
+import com.virtuoso.practicejournal.core.ui.Light
 import com.virtuoso.practicejournal.core.ui.LocalNav
+import com.virtuoso.practicejournal.core.ui.LocalPalette
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
-import com.virtuoso.practicejournal.core.ui.Pager
 import com.virtuoso.practicejournal.core.ui.ProgressBar
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.RatingMeters
@@ -89,6 +93,7 @@ import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.TempoBar
+import com.virtuoso.practicejournal.core.ui.Theme
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
@@ -100,6 +105,7 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
+import com.virtuoso.practicejournal.core.ui.rows
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.serif
@@ -148,7 +154,8 @@ fun ProgressScreen() {
         PageHeader(t("nav.progress")) { Btn(t("analytics.exportPdfShort"), if (exporting) Icons.Spinner else Icons.FileDown, look = Look.outline, enabled = !exporting, label = t("analytics.exportPdf")) { exporting = true } }
         ProgressTabs(false)
         FilterPanel(active = dates(model.period, pick), onReset = { pick(Period()) }) { FilterDates(model.period.from, model.period.to) { a, b -> pick(Period(a, b)) } }
-        Column(Modifier.drawWithContent { if (exporting) picture.record { drawRect(C.background); this@drawWithContent.drawContent() }; drawContent() }) { Activity(model); Trends(model) }
+        // The file is on light paper, whatever the theme.
+        CompositionLocalProvider(LocalPalette provides if (exporting) Light else C) { Theme { Column(Modifier.drawWithContent { if (exporting) picture.record { drawRect(Light.background); this@drawWithContent.drawContent() }; drawContent() }) { Activity(model); Trends(model) } } }
     }
 }
 
@@ -196,10 +203,10 @@ private fun Activity(model: AnalysisModel) = Column(Modifier.fillMaxWidth().rule
     }
 }
 @Composable
-private fun Spark(counts: List<Int>) = Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+private fun Spark(counts: List<Int>) { val ink = C.primary; Canvas(Modifier.fillMaxWidth().height(40.dp)) {
     val top = maxOf(1, counts.max()); val step = size.width / maxOf(1, counts.size - 1); val points = counts.mapIndexed { i, n -> Offset(i * step, size.height * (1 - 0.9f * n / top) - 2.dp.toPx() * n / top) }
-    drawPoints(points, PointMode.Polygon, C.primary, 1.5.dp.toPx(), StrokeCap.Round); points.zip(counts).forEach { (at, n) -> if (n > 0) drawCircle(C.primary, 1.8.dp.toPx(), at) }
-}
+    drawPoints(points, PointMode.Polygon, ink, 1.5.dp.toPx(), StrokeCap.Round); points.zip(counts).forEach { (at, n) -> if (n > 0) drawCircle(ink, 1.8.dp.toPx(), at) }
+} }
 
 @Composable
 private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) {
@@ -234,9 +241,12 @@ private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp),
 
 /** Every session logged, gathered by day, task, material or section. */
 @Composable
-fun HistoryScreen(first: Screen.History) = Page {
+fun HistoryScreen(first: Screen.History) {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalProgress.current; val kept = rememberSerializable { mutableStateOf(HistoryView(Period(first.from.orEmpty(), first.to.orEmpty()))) }
-    val model = remember { models.history(kept) }; val view = model.view; val by = view.by; val show = { next: HistoryView -> model.view = next }; val pick = { next: Period -> show(view.copy(period = next)) }
+    val model = rememberSaveable { mutableStateOf(1) }.let { parts -> remember { models.history(kept, parts) } }; val view = model.view; val by = view.by; val show = { next: HistoryView -> model.view = next }; val pick = { next: Period -> show(view.copy(period = next)) }
+    val groups = model.groups; val hasMore = model.hasMore
+    LazyPage(view) {
+    item {
     PageHeader(t("nav.progress")) { Btn(t("diary.logSession"), Icons.BookPlus) { nav.go(Screen.Log()) } }; ProgressTabs(true)
     Tabs(by, listOf(HistoryGrouping.day to "history.groupDay", HistoryGrouping.task to "history.groupTask", HistoryGrouping.item to "history.groupItem", HistoryGrouping.segment to "history.groupSegment").map { it.first to t(it.second) }, { show(view.copy(by = it)) }, Modifier.fillMaxWidth(), boxed = true)
     Column(Modifier.padding(top = 16.dp)) {
@@ -248,9 +258,10 @@ fun HistoryScreen(first: Screen.History) = Page {
             FilterDates(view.period.from, view.period.to) { a, b -> pick(Period(a, b)) }
         }
     }
-    if (model.groups.isEmpty()) EmptyState(t("history.noSessionsMatch"), icon = Icons.SearchX)
-    else Ruled(model.groups, Modifier.ruleTop().ruleBottom()) { g -> key(g.key) { Column {
-        var open by rememberSaveable { mutableStateOf(false) }; var all by remember { mutableStateOf(false) }
+        if (groups.isEmpty()) EmptyState(t("history.noSessionsMatch"), icon = Icons.SearchX)
+    }
+    rows(groups, "group", { it.key }) { g ->
+        var open by rememberSaveable { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().unfold(open) { open = !open }.heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) { Txt(model.titleOf(g.sessions[0]).takeIf { by == HistoryGrouping.task } ?: g.label, T.of(20, 27.5).serif); g.subjectIds.forEach { id -> SubjectDot(model.subject(id)) } }
@@ -259,13 +270,14 @@ fun HistoryScreen(first: Screen.History) = Page {
             Txt(t("history.sessions", "count" to g.sessions.size), T.xs.num.muted); Ic(if (open) Icons.ChevronUp else Icons.ChevronDown)
         }
         if (open) Column(Modifier.padding(bottom = 8.dp)) {
-            g.sessions.take(if (all) g.sessions.size else 6).forEach { s -> Row(Modifier.fillMaxWidth().ruleTop().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 48.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            FirstOf(g.sessions, 6) { some -> some.forEach { s -> Row(Modifier.fillMaxWidth().ruleTop().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 48.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 SubjectDot(model.subject(s.subjectId))
                 Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Txt(if (by == HistoryGrouping.day) model.titleOf(s) ?: s.snapshot?.taskTitle.orEmpty() else formatDate(s.date, lang), T.sm); sessionLabel(s.marks).orNull()?.let { Txt(it, T.xs.num.muted) } }
                 Ic(Icons.ChevronRight, color = C.mutedForeground)
-            } }
-            if (g.sessions.size > 6 && !all) Row(Modifier.fillMaxWidth().ruleTop().press { all = true }.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) { Txt(t("history.more", "count" to g.sessions.size - 6), T.xs.medium.primary) }
+            } } }
         }
-    } } }
-    Pager(model.page, model.pageCount, model::turnTo)
+    }
+    // Drawn only when the end of the list comes into sight.
+    if (hasMore) item("more") { LaunchedEffect(groups.size) { model.more() }; Box(Modifier.height(1.dp)) }
+    }
 }

@@ -97,9 +97,9 @@ fun coverage(e: PieceEvidence) = "${if (e.total > 0) t("evidence.rated", "rated"
 @Composable
 fun RepertoireScreen(performances: Boolean) = Page {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; var asked by rememberSaveable { mutableStateOf(performances) }; val events = asked && models.showsEvents; val shows = remember { models.events() }
-    var creating by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<PerformanceEvent?>(null) }; var deleting by remember { mutableStateOf<PerformanceEvent?>(null) }
+    var deleting by remember { mutableStateOf<PerformanceEvent?>(null) }
     BackLink(t("item.back")) { nav.up(Screen.Library) }
-    PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { creating = true } }
+    PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { nav.go(Screen.EditEvent()) } }
     if (models.showsEvents) Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { asked = it }, Modifier.label(t("repertoire.title")))
     if (!events) {
         val model = remember { models.repertoire() }; val found = model.list.found
@@ -128,7 +128,7 @@ fun RepertoireScreen(performances: Boolean) = Page {
             FilterSelect(t("link.filterByKind"), shows.kind, listOf(null to t("common.all")) + shows.kinds.map { it to t("performances.kind.$it") }) { shows.kind = it }
             FilterSelect(t("analytics.pdfPeriod"), shows.upcoming, listOf(null to t("common.all"), true to t("filters.upcoming"), false to t("performances.past"))) { shows.upcoming = it }
         }
-        if (shows.isEmpty) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { creating = true }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
+        if (shows.isEmpty) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { nav.go(Screen.EditEvent()) }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
         else Column(Modifier.ruleTop()) {
             found.forEach { event -> key(event.id) {
                 val pieces by remember(event.id) { models.evidence(event) }; val left = shows.daysLeft(event)
@@ -141,25 +141,23 @@ fun RepertoireScreen(performances: Boolean) = Page {
                     }
                 }) {
                     Btn(t("event.preparation"), look = Look.outline, size = Size.sm) { nav.go(Screen.Event(event.id)) }
-                    MenuButton("${t("common.more")}: ${event.name}") { close -> MenuItem(t("common.edit"), Icons.Pencil) { close(); editing = event }; MenuItem(t("common.delete"), Icons.Trash, danger = true) { close(); deleting = event } }
+                    MenuButton("${t("common.more")}: ${event.name}") { close -> MenuItem(t("common.edit"), Icons.Pencil) { close(); nav.go(Screen.EditEvent(event.id)) }; MenuItem(t("common.delete"), Icons.Trash, danger = true) { close(); deleting = event } }
                 }
             } }
         }
     }
-    if (creating) EventSheet(null) { creating = false }
-    editing?.let { EventSheet(it) { editing = null } }
     deleting?.let { event -> ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = null }) { shows.remove(event) } }
 }
 
 /** One concert, exam or audition: how ready each piece of the programme is. */
 @Composable
 fun EventScreen(id: Int) = Page {
-    val nav = LocalNav.current; var editing by remember { mutableStateOf(false) }; var deleting by remember { mutableStateOf(false) }
+    val nav = LocalNav.current; val edit = { nav.go(Screen.EditEvent(id)) }; var deleting by remember { mutableStateOf(false) }
     val models = LocalPerformances.current; val model = remember(id) { models.event(id) }; val rows = model.programme; val event = model.event ?: return@Page Missing(t("event.notFound"), t("event.back"), Screen.Repertoire(true))
     BackLink(t("event.back")) { nav.up(Screen.Repertoire(true)) }
-    PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline) { editing = true }; IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
+    PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline, onClick = edit); IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
     SectionHeader(t("event.programme")); Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
-    if (rows.isEmpty()) EmptyState(t("event.emptyProgramme"), t("event.emptyProgrammeHint"), action = t("event.editProgramme"), actionIcon = Icons.Pencil, onAction = { editing = true })
+    if (rows.isEmpty()) EmptyState(t("event.emptyProgramme"), t("event.emptyProgrammeHint"), action = t("event.editProgramme"), actionIcon = Icons.Pencil, onAction = edit)
     else Column(Modifier.ruleTop()) {
         rows.forEach { (item, e) ->
             val words = @Composable { modifier: Modifier -> Column(modifier.press { nav.go(Screen.Readiness(id, item.id)) }) { Txt(item.title, T.of(20, 25, Fonts.serif).semibold); item.composer?.let { Txt(it, T.xs.muted.italic) } } }
@@ -175,7 +173,6 @@ fun EventScreen(id: Int) = Page {
             else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { words(Modifier); state(Modifier) }
         }
     }
-    if (editing) EventSheet(event) { editing = false }
     if (deleting) ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = false }) { model.remove().also { if (it) nav.up(Screen.Repertoire(true)) } }
 }
 

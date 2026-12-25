@@ -39,7 +39,6 @@ import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.Chip
-import com.virtuoso.practicejournal.core.ui.ExitGuard
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
@@ -71,7 +70,7 @@ import kotlinx.serialization.json.add
 fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
     var step by rememberSaveable { mutableIntStateOf(0) }; var name by rememberSaveable { mutableStateOf("") }
     val models = LocalSettings.current; val model = remember { models.onboarding() }; val pick = rememberPicker(t("errors.invalidFile"), models::import)
-    ExitGuard(step == 0); BackHandler(step > 0) { step-- }
+    BackHandler(step > 0) { step-- }
     // Each new step announces itself; the name step focuses its field instead.
     val question = remember { FocusRequester() }
     LaunchedEffect(step) { if (step >= 2) question.requestFocus() }
@@ -85,6 +84,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                         Heading(t("onb.welcome"), T.xl4.serif, Modifier.padding(bottom = 4.dp)); Txt(t("onb.welcome.sub"), T.base.muted, Modifier.padding(bottom = 32.dp))
                         Txt(t("onb.lang").uppercase(), T.sm.medium.muted.spaced, Modifier.padding(bottom = 12.dp))
                         Select(model.language, Lang.all.map { it to it.title }, model::speak, t("onb.lang"), style = T.base)
+                        Txt(t("onb.theme").uppercase(), T.sm.medium.muted.spaced, Modifier.padding(top = 24.dp, bottom = 12.dp)); ThemeChoice(model.theme, model::paint)
                     }
                     1 -> {
                         Heading(t("onb.name"), T.xl4.serif, Modifier.padding(bottom = 32.dp))

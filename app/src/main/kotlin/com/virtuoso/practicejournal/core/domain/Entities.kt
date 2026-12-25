@@ -386,6 +386,9 @@ data class MetronomePreset(
 /** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. */
 @Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons }
 
+/** The paper the app is drawn on. */
+@Serializable enum class ThemeMode { light, dark }
+
 @Serializable
 data class Profile(
     @EncodeDefault val id: String = "me", val name: String, val lang: Lang, @EncodeDefault val reminderTime: String = "18:00", @EncodeDefault val reminderFreq: ReminderFreq = ReminderFreq.daily, @EncodeDefault val reminderDays: List<Int> = emptyList(),
@@ -412,6 +415,8 @@ data class Profile(
     override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null, val createdAt: Long = 0,
     /** Absent = all on. */
     val hiddenFeatures: List<Feature>? = null,
+    /** Absent = light, whatever the phone uses. */
+    val theme: ThemeMode? = null,
 ) : SkipSettings {
     fun shows(feature: Feature) = feature !in hiddenFeatures.orEmpty()
     fun show(feature: Feature, on: Boolean) = copy(hiddenFeatures = (hiddenFeatures.orEmpty() - feature + listOfNotNull(feature.takeIf { !on })).ifEmpty { null })

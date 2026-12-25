@@ -15,14 +15,17 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Standing
+import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.Tempo
+import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonAgenda
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
+import com.virtuoso.practicejournal.feature.library.state.LibraryView
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
@@ -62,10 +65,21 @@ class StateTest {
         form.save({}, {}); form.save({}, {}); assertTrue(form.done); assertEquals(before + 1, graph.sessions.count()); assertTrue(graph.tasks[task.id]!!.done)
         assertNull(graph.practiceModels.logTask(task.id)!!.marks.first().confidence, "and goes with the save")
     }
-    @Test fun `the history turns its pages and starts over when filtered`() {
-        val history = graph.progressModels.history(mutableStateOf(HistoryView())); assertEquals(graph.sessions.count(), history.count); assertTrue(history.pageCount > 1)
-        val first = history.groups.first(); history.turnTo(1); assertTrue(history.groups.first().key < first.key); assertEquals(1, history.page)
-        history.view = history.view.copy(subjectId = first.subjectIds.first()); assertEquals(0, history.page); assertTrue(history.groups.flatMap { it.sessions }.all { it.subjectId == first.subjectIds.first() })
+    @Test fun `the history grows towards its end and starts over when filtered`() {
+        val history = graph.progressModels.history(mutableStateOf(HistoryView()), mutableStateOf(1)); assertEquals(graph.sessions.count(), history.count); assertTrue(history.hasMore)
+        val first = history.groups; history.more(); assertEquals(first, history.groups.take(first.size)); assertTrue(history.groups[first.size].key < first.last().key); assertNotNull(history.titleOf(history.groups.flatMap { it.sessions }.last { it.taskId != null }))
+        while (history.hasMore) history.more(); assertEquals(history.count, history.groups.sumOf { it.sessions.size })
+        val subject = first.first().subjectIds.first(); history.view = history.view.copy(subjectId = subject); assertTrue(history.groups.size <= first.size); assertTrue(history.groups.flatMap { it.sessions }.all { it.subjectId == subject })
+    }
+    @Test fun `a studied piece is archived at once and can be taken back`() {
+        val list = graph.libraryModels.list(mutableStateOf(LibraryView())); val piece = list.rows.map { it.item }.first { graph.library.isStudied(it.id) }
+        list.delete(piece); assertTrue(list.rows.none { it.item.id == piece.id }); graph.feedback.toasts.last().onAction(); assertTrue(list.rows.any { it.item.id == piece.id })
+    }
+    @Test fun `the theme is light until another is picked, at the first launch or later`() {
+        val fresh = Bench().graph; assertFalse(fresh.appearance.dark); val first = fresh.settingsModels.onboarding(); first.paint(ThemeMode.dark); assertTrue(fresh.appearance.dark)
+        first.toggle("Piano", SubjectType.instrument); first.finish("Ada"); assertEquals(ThemeMode.dark, fresh.profiles.profile!!.theme); assertTrue(fresh.appearance.dark); assertTrue(fresh.widget.view.dark)
+        fresh.settingsModels.change { it.copy(theme = ThemeMode.light) }; assertFalse(fresh.appearance.dark)
+        val importing = Bench().graph; importing.settingsModels.onboarding().paint(ThemeMode.dark); importing.backup.import(fixture()); assertFalse(importing.appearance.dark, "an old backup is light")
     }
     @Test fun `without lessons nothing waits for one, and the one being taken is still there after`() {
         val lessons = graph.lessonModels; val at = LessonAddress(recurrence = lessons.teachers.first().id, date = day().today); graph.liveLesson.address = at; assertEquals(at, lessons.open)

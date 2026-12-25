@@ -5,17 +5,20 @@ import androidx.compose.runtime.Composable
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.feature.lessons.ui.EditTeacherScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.HomeworkScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.LessonsScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.LiveLessonScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.address
 import com.virtuoso.practicejournal.feature.library.ui.CollectionScreen
 import com.virtuoso.practicejournal.feature.library.ui.CollectionsScreen
+import com.virtuoso.practicejournal.feature.library.ui.EditItemScreen
 import com.virtuoso.practicejournal.feature.library.ui.ItemScreen
 import com.virtuoso.practicejournal.feature.library.ui.LibraryScreen
 import com.virtuoso.practicejournal.feature.library.ui.SectionScreen
 import com.virtuoso.practicejournal.feature.metronome.ui.MetronomeScreen
 import com.virtuoso.practicejournal.feature.metronome.ui.RhythmsScreen
+import com.virtuoso.practicejournal.feature.performances.ui.EditEventScreen
 import com.virtuoso.practicejournal.feature.performances.ui.EventScreen
 import com.virtuoso.practicejournal.feature.performances.ui.ReadinessScreen
 import com.virtuoso.practicejournal.feature.performances.ui.RepertoireScreen
@@ -29,6 +32,7 @@ import com.virtuoso.practicejournal.feature.practice.ui.SessionScreen
 import com.virtuoso.practicejournal.feature.progress.ui.HistoryScreen
 import com.virtuoso.practicejournal.feature.progress.ui.PrintScreen
 import com.virtuoso.practicejournal.feature.progress.ui.ProgressScreen
+import com.virtuoso.practicejournal.feature.questions.ui.QuestionsScreen
 import com.virtuoso.practicejournal.feature.settings.ui.SettingsScreen
 import com.virtuoso.practicejournal.feature.subjects.ui.StudySetupScreen
 import com.virtuoso.practicejournal.feature.today.ui.TodayScreen
@@ -41,6 +45,8 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Lessons -> LessonsScreen()
     is Screen.LiveLesson -> LiveLessonScreen(screen.address)
     is Screen.Homework -> HomeworkScreen()
+    is Screen.EditTeacher -> EditTeacherScreen(screen.id)
+    is Screen.Questions -> QuestionsScreen(screen.subject)
     is Screen.Progress -> ProgressScreen()
     is Screen.History -> HistoryScreen(screen)
     is Screen.Print -> PrintScreen(screen.subject)
@@ -53,11 +59,13 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Routine -> RoutineScreen(screen.id)
     Screen.Library -> LibraryScreen()
     is Screen.Item -> ItemScreen(screen.id, screen.tab)
+    is Screen.EditItem -> EditItemScreen(screen.id, screen.kind)
     is Screen.Section -> SectionScreen(screen.item, screen.id)
     is Screen.Collections -> CollectionsScreen(screen.kind)
     is Screen.OneCollection -> CollectionScreen(screen.id)
     is Screen.Repertoire -> RepertoireScreen(screen.performances)
     is Screen.Event -> EventScreen(screen.id)
+    is Screen.EditEvent -> EditEventScreen(screen.id)
     is Screen.Readiness -> ReadinessScreen(screen.event, screen.item)
     Screen.Metronome -> MetronomeScreen()
     Screen.Rhythms -> RhythmsScreen()

@@ -16,6 +16,7 @@ import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.state.ComposerSearch
@@ -36,7 +37,8 @@ class PerformanceModels(
     fun events() = EventsModel(performances, calendar, feedback, t)
     fun event(id: Int) = EventModel(id, performances, library, feedback, t)
     fun readiness(eventId: Int, itemId: Int) = ReadinessModel(eventId, itemId, performances, library, sessions, questions)
-    fun form(event: PerformanceEvent?) = EventForm(event, performances, library, subjects, calendar, feedback, t)
+    /** Of a new event with 0; null when it is gone. */
+    fun form(id: Int) = performances[id].let { event -> if (id != 0 && event == null) null else EventForm(event, performances, library, subjects, calendar, feedback, t) }
     fun evidence(item: LibraryItem) = live { library.evidenceOf(item) }
     /** How ready each piece of an event is. */
     fun evidence(event: PerformanceEvent) = live { performances.programme(event.id).map(library::evidenceOf) }
@@ -94,6 +96,7 @@ class EventForm(event: PerformanceEvent?, private val performances: PerformanceR
     val pieces by live { library.active().filter { it.kind.performable && matchesSearch(search, it.title, it.composer) }.sortedBy { it.title.lowercase() } }
     val valid get() = draft.name.isNotBlank() && draft.date.isNotEmpty()
     fun include(piece: LibraryItem, on: Boolean) { programme = if (on) programme + piece.id else programme - piece.id }
+    val changed by changes { listOf(draft, programme) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { performances.save(draft.copy(name = draft.name.trim()), programme) }
 }

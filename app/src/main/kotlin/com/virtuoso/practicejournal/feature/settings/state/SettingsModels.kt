@@ -10,7 +10,9 @@ import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.orNull
+import com.virtuoso.practicejournal.core.state.Appearance
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
@@ -28,7 +30,7 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 @Stable
 class SettingsModels(
     private val profiles: ProfileRepository, private val subjects: SubjectRepository, private val sessions: SessionRepository, private val backup: Backup, private val drafts: Drafts, private val liveLesson: LiveLesson,
-    private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val appearance: Appearance, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** Null until the onboarding ends. */
     val profile by live { profiles.profile }
@@ -47,14 +49,16 @@ class SettingsModels(
     /** Without a profile the app starts over from its first screen. */
     fun wipe() { if (feedback.attempt { backup.wipe() }) { drafts.clear(); liveLesson.clear(); feedback.clear() } }
 
-    fun onboarding() = OnboardingModel(subjects, feedback, t)
+    fun onboarding() = OnboardingModel(subjects, appearance, feedback, t)
 }
 
 /** First launch: language, name, parts of the app, what is studied. */
 @Stable
-class OnboardingModel(private val subjects: SubjectRepository, feedback: Feedback, private val t: Texts) {
+class OnboardingModel(private val subjects: SubjectRepository, private val appearance: Appearance, feedback: Feedback, private val t: Texts) {
     val language get() = t.lang
     fun speak(lang: Lang) { t.picked = lang }
+    val theme get() = appearance.mode
+    fun paint(theme: ThemeMode) { appearance.picked = theme }
     /** The parts of the app to do without: none until switched off. */
     var hidden by mutableStateOf(emptyList<Feature>()); private set
     fun show(feature: Feature, on: Boolean) { hidden = if (on) hidden - feature else hidden + feature }
@@ -70,6 +74,6 @@ class OnboardingModel(private val subjects: SubjectRepository, feedback: Feedbac
     }
     private val once = SaveOnce(feedback)
     fun finish(name: String) = once {
-        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
+        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }, theme = appearance.picked), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
     }
 }

@@ -40,6 +40,7 @@ private fun smooth(p: List<Offset>) = Path().apply {
 @Composable
 fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> String, modifier: Modifier, bars: Boolean = false, domain: ClosedFloatingPointRange<Double>? = null, refY: Double? = null, refX: Int? = null, color: Color = C.primary, label: String) {
     val measurer = rememberTextMeasurer(32); val small = T.of(10, 12).muted
+    val colors = C
     Canvas(modifier.fillMaxWidth().label(label)) {
         val values = points.mapNotNull { it.second } + listOfNotNull(refY, 0.0.takeIf { bars })
         val fitted = ticks(domain?.start ?: values.minOrNull() ?: 0.0, domain?.endInclusive ?: values.maxOrNull() ?: 1.0)
@@ -52,7 +53,7 @@ fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> Stri
         fun px(x: Int) = left + if (bars) (x + 0.5f) * slot else if (xMax == 0) w / 2 else x * w / xMax
         fun py(y: Double) = (top + h - (y - lo) / (hi - lo).coerceAtLeast(1e-9) * h).toFloat()
         marks.forEach { (v, words) ->
-            drawLine(C.border, Offset(left, py(v)), Offset(left + w, py(v)), 1.dp.toPx())
+            drawLine(colors.border, Offset(left, py(v)), Offset(left + w, py(v)), 1.dp.toPx())
             drawText(words, topLeft = Offset(left - gap - words.size.width, py(v) - words.size.height / 2))
         }
         // The last one is pushed back inside by up to half its width, towards the one before.
@@ -60,15 +61,15 @@ fun PlotChart(points: List<Pair<Int, Double?>>, xMax: Int, xLabel: (Int) -> Stri
         spread(xMax, ceil((most * 1.5f + gap) / if (bars) slot else w / maxOf(1, xMax)).toInt()).forEach { x ->
             name(x).let { drawText(it, topLeft = Offset((px(x) - it.size.width / 2f).coerceIn(0f, size.width - it.size.width), size.height - it.size.height)) }
         }
-        refY?.let { drawLine(C.mutedForeground, Offset(left, py(it)), Offset(left + w, py(it)), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(FloatArray(2) { 4.dp.toPx() })) }
-        refX?.let { drawLine(C.primary, Offset(px(it), top), Offset(px(it), top + h), 1.5.dp.toPx()) }
+        refY?.let { drawLine(colors.mutedForeground, Offset(left, py(it)), Offset(left + w, py(it)), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(FloatArray(2) { 4.dp.toPx() })) }
+        refX?.let { drawLine(colors.primary, Offset(px(it), top), Offset(px(it), top + h), 1.5.dp.toPx()) }
         val plotted = points.mapNotNull { (x, y) -> y?.let { Offset(px(x), py(it)) } }
         if (bars) plotted.forEach { p ->
             val round = CornerRadius(minOf(3.dp.toPx(), top + h - p.y))
             drawPath(Path().apply { addRoundRect(RoundRect(p.x - slot * 0.4f, p.y, p.x + slot * 0.4f, top + h, round, round)) }, color.alpha(0.7f))
         } else {
             drawPath(smooth(plotted), color, style = Stroke(2.dp.toPx()))
-            plotted.forEach { drawCircle(C.background, 2.dp.toPx(), it); drawCircle(color, 2.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
+            plotted.forEach { drawCircle(colors.background, 2.dp.toPx(), it); drawCircle(color, 2.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
         }
     }
 }

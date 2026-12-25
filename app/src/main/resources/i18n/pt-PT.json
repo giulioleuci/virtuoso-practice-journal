@@ -93,7 +93,6 @@
   "errors.invalidFile": "Ficheiro inválido",
   "errors.couldNotSave": "Não foi possível guardar",
   "errors.noUpcomingLesson": "Nenhuma próxima aula encontrada para esta disciplina",
-  "toast.pressBackAgainToExit": "Prima novamente retroceder para sair",
   "toast.deleted": "Eliminado",
   "toast.lessonDeleted": "Aula eliminada",
   "toast.answerSaved": "Resposta guardada",
@@ -102,8 +101,6 @@
   "toast.nameSaved": "Nome guardado",
   "toast.subjectDeleted": "Disciplina eliminada",
   "dialog.markNotDoneDesc": "A tarefa será reaberta e todas as sessões registadas para ela serão eliminadas. Esta ação não pode ser anulada.",
-  "dialog.deleteItem": "Eliminar este item?",
-  "dialog.deleteItemDesc": "O item e todas as suas secções serão removidos. Esta ação não pode ser anulada.",
   "dialog.deleteTask": "Eliminar esta tarefa?",
   "dialog.removeTeacherDesc": "As aulas registadas são mantidas.",
   "dialog.deleteLesson": "Eliminar esta aula?",
@@ -288,6 +285,7 @@
   "diary.logSession": "Registar sessão",
   "routine.warningsTitle": "Verifique antes de guardar",
   "routine.subjectChangeWarning": "Mudar a disciplina esvazia os materiais de todos os grupos. Continuar?",
+  "routine.changeSubject": "Mudar disciplina",
   "lessonLive.title": "Registar aula",
   "lessonLive.homework": "Trabalhos de casa",
   "lessonLive.emptyEdit": "Escreva algo ou elimine o registo",
@@ -354,5 +352,8 @@
   "reminder.later": "Daqui a uma hora",
   "widget.add": "Adicionar o widget ao ecrã principal",
   "widget.addHint": "Veja as tarefas de hoje, estude e registe a sessão sem abrir a app.",
-  "widget.openApp": "Abrir a app"
+  "widget.openApp": "Abrir a app",
+  "form.discardDesc": "O que mudou aqui não foi guardado.",
+  "form.keep": "Continuar a editar",
+  "common.search": "Pesquisar"
 }

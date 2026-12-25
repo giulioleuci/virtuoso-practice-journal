@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -124,6 +125,7 @@ import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.paperRaised
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.rememberPicker
+import com.virtuoso.practicejournal.core.ui.rememberTouch
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
@@ -198,20 +200,21 @@ fun Pendulum(metronome: Metronome, bpm: Int, beatsPerBar: Int, meter: Meter?, su
     if (still) return Box(modifier)
     val pulse = metronome.pulse; val beat = maxOf(0, pulse - 1); val running = pulse > 0; val parts = beatSubdivisions(meter, beat); val accent = running && beat % barBeats(meter, beatsPerBar) == 0
     val length = (beatSeconds(meter, beat, bpm) * 1000).toInt(); val time = sinceBeat(pulse, length)
+    val colors = C
     Canvas(modifier) {
         val unit = size.minDimension / 48; val now = if (running) time() else 0f
         fun ring(color: Color, width: Float = 1.5f, scale: Float = 1f) = drawCircle(color, 20 * unit * scale, style = Stroke(width * unit * scale))
         fun around(share: Float) = (share * 2 * PI).let { center - Offset(cos(it).toFloat(), sin(it).toFloat()) * (20 * unit) }
-        ring(C.border)
-        repeat(parts) { drawCircle(if (it == 0) C.primary else C.mutedForeground.alpha(0.6f), (if (it == 0) 3.5f else 2f) * unit, around(it / parts.toFloat())) }
+        ring(colors.border)
+        repeat(parts) { drawCircle(if (it == 0) colors.primary else colors.mutedForeground.alpha(0.6f), (if (it == 0) 3.5f else 2f) * unit, around(it / parts.toFloat())) }
         if (running) {
             val left = 1 - now / (if (accent) 350 else 300)
-            if (left > 0) if (accent) ring(C.primary.alpha(left), 2.5f, 1 + 0.06f * left) else ring(C.mutedForeground.alpha(0.55f * left))
+            if (left > 0) if (accent) ring(colors.primary.alpha(left), 2.5f, 1 + 0.06f * left) else ring(colors.mutedForeground.alpha(0.55f * left))
             // Fainter than the beat: a flash of the ring as the hand reaches each tick.
-            if (subdivisionPulse) for (k in 1 until parts) { val since = now - k * length / parts.toFloat(); if (since in 0f..250f) ring(C.mutedForeground.alpha(0.3f * (1 - since / 250))) }
+            if (subdivisionPulse) for (k in 1 until parts) { val since = now - k * length / parts.toFloat(); if (since in 0f..250f) ring(colors.mutedForeground.alpha(0.3f * (1 - since / 250))) }
         }
-        rotate(360 * now / length) { drawLine(C.primary, center, center - Offset(17 * unit, 0f), 2.5f * unit, StrokeCap.Round) }
-        drawCircle(if (accent) C.primary else C.background, 3 * unit); drawCircle(C.primary, 3 * unit, style = Stroke(1.5f * unit))
+        rotate(360 * now / length) { drawLine(colors.primary, center, center - Offset(17 * unit, 0f), 2.5f * unit, StrokeCap.Round) }
+        drawCircle(if (accent) colors.primary else colors.background, 3 * unit); drawCircle(colors.primary, 3 * unit, style = Stroke(1.5f * unit))
     }
 }
 
@@ -291,13 +294,14 @@ private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> 
 
 /** A tap that sets the tempo once there are two. */
 @Composable
-fun rememberTap(onTempo: (Int) -> Unit): () -> Unit { val taps = remember { mutableListOf<Long>() }; return { val (kept, bpm) = tap(taps.toList(), SystemClock.uptimeMillis()); taps.clear(); taps += kept; bpm?.let(onTempo) } }
+fun rememberTap(onTempo: (Int) -> Unit): () -> Unit { val taps = remember { mutableListOf<Long>() }; val touch = rememberTouch(); return { touch(HapticFeedbackType.VirtualKey); val (kept, bpm) = tap(taps.toList(), SystemClock.uptimeMillis()); taps.clear(); taps += kept; bpm?.let(onTempo) } }
 /** The buttons that move the tempo: `middle` stands between the slower and the faster ones. */
 @Composable
 fun TempoSteps(bpm: Int, onChange: (Int) -> Unit, middle: @Composable (Modifier) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    val touch = rememberTouch()
     listOf(-5, -1, 0, 1, 5).forEach { d ->
         if (d == 0) middle(Modifier.weight(1f))
-        else Btn({ onChange(clampBpm(bpm + d)) }, Modifier.weight(1f), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", LocalTextStyle.current.num) }
+        else Btn({ touch(HapticFeedbackType.VirtualKey); onChange(clampBpm(bpm + d)) }, Modifier.weight(1f), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", LocalTextStyle.current.num) }
     }
 }
 

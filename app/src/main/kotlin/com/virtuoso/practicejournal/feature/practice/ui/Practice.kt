@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
@@ -76,12 +79,12 @@ import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.ui.ActionBar
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
-import com.virtuoso.practicejournal.core.ui.CenterDialog
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.LocalListening
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
@@ -91,10 +94,8 @@ import com.virtuoso.practicejournal.core.ui.MenuLabel
 import com.virtuoso.practicejournal.core.ui.MenuRow
 import com.virtuoso.practicejournal.core.ui.MenuRule
 import com.virtuoso.practicejournal.core.ui.Overlay
-import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.RatingFields
-import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
@@ -113,7 +114,9 @@ import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.paperRaised
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
-import com.virtuoso.practicejournal.core.ui.rememberAsk
+import com.virtuoso.practicejournal.core.ui.rememberLeave
+import com.virtuoso.practicejournal.core.ui.rememberTouch
+import com.virtuoso.practicejournal.core.ui.rows
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
@@ -169,11 +172,11 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
         onStopOrDispose { ticking.cancel(); model.blocks.endAt?.let { context.noticeBlockEnd(it, blockEnd, blockNext) } }
     }
     DisposableEffect(Unit) { onDispose { context.noticeBlockEnd(null) } }
-    val warning = t("draft.leaveWarning"); val ask = rememberAsk(); val leave = { if (model.leave()) onClose() else ask(warning, onClose) }; val finish = { model.finish(); onFinish() }
+    val lose = rememberLeave(true, t("draft.leaveWarning")); val leave = { if (model.leave()) onClose() else lose(onClose) }; val finish = { model.finish(); onFinish() }
 
     val title = t("practice.practiceMode"); val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
-    Overlay(leave, solid = true) {
+    CompositionLocalProvider(LocalListening provides recorder.on) { Overlay(leave, solid = true) {
         Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding().verticalScroll(rememberScrollState()).widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = title }
             .padding(if (roomy) 36.dp else 12.dp, if (roomy) 12.dp else 8.dp, if (roomy) 36.dp else 12.dp, if (low) 16.dp else if (roomy) 112.dp else 96.dp), Arrangement.spacedBy(if (roomy) 12.dp else 6.dp)) {
             if (draft.failed) Txt(t("draft.storageFailed"), T.xs.destructive)
@@ -260,8 +263,8 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
 
         if (runs) RecentRuns(mark, task.itemId, name) { runs = false }
         if (asking && item != null) QuestionsSheet(item.id, item.title, mark.segmentId) { asking = false }
-        if (reading) CenterDialog(t("practice.notesHistory"), { reading = false }) { NotesHistory(model.noted) }
-    }
+        if (reading) Sheet(t("practice.notesHistory"), { reading = false }, scrolls = false) { NotesHistory(model.noted) }
+    } }
 }
 @Composable
 private fun RowScope.FinishButton(recording: Boolean, onFinish: () -> Unit) = Btn(t("practice.finishLog"), null, if (wide) Modifier else Modifier.weight(1f), enabled = !recording, onClick = onFinish)
@@ -313,8 +316,9 @@ private fun SectionPager(marks: List<SegmentMark>, at: Int, sections: List<Segme
 }
 @Composable
 private fun TempoRow(bpm: Int, note: NoteVal, count: Int, hinted: Boolean, onChange: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    val touch = rememberTouch()
     val steps = @Composable { by: List<Int> -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { by.forEach { d ->
-        Btn({ onChange(clampBpm(bpm + d)) }, Modifier.width(44.dp), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", T.xs.num) }
+        Btn({ touch(HapticFeedbackType.VirtualKey); onChange(clampBpm(bpm + d)) }, Modifier.width(44.dp), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", T.xs.num) }
     } } }
     steps(listOf(-5, -1))
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -351,8 +355,8 @@ private fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: ()
 }
 /** The notes of past sessions and of their sections, newest first. */
 @Composable
-private fun NotesHistory(sessions: List<Session>) = Paged(sessions, 5) { page ->
-    Ruled(page) { s ->
+private fun NotesHistory(sessions: List<Session>) = LazyColumn {
+    rows(sessions, "notes", { it.id }) { s ->
         Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
             Txt(formatDate(s.date, i18n.lang, DateStyle.weekdayShort), T.sm.num.medium); s.notes?.let { Txt(it, T.sm) }
             s.marks.filter { !it.notes.isNullOrEmpty() }.forEach { m -> Txt(listOfNotNull(snapshotLabel(m, s.snapshot?.segments), m.notes).joinToString(": "), T.xs.muted) }

@@ -6,7 +6,17 @@
     <color name="primary">#884730</color>
     <color name="on_primary">#FAF6F0</color>
     <color name="wrong">#B82E2E</color>
-    <!-- Android's own dialogs follow the app: always light, tinted with Colors.primary. -->
+    <color name="star">#845F1F</color>
+    <color name="heart">#37624A</color>
+    <color name="paper_dark">#1E1915</color>
+    <color name="ink_dark">#E9E3D8</color>
+    <color name="ink_soft_dark">#BAAFA0</color>
+    <color name="primary_dark">#D88A6E</color>
+    <color name="on_primary_dark">#24160F</color>
+    <color name="wrong_dark">#EA837B</color>
+    <color name="star_dark">#D4A954</color>
+    <color name="heart_dark">#76B288</color>
+    <!-- Light, whatever the phone uses; MainActivity.kt changes what shows of it in the dark theme. No values-night: it would follow the phone. -->
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#884730</item>
         <item name="android:windowBackground">@color/paper</item>
@@ -15,6 +25,26 @@
         <item name="windowSplashScreenBackground">@color/paper</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+    <style name="AppTheme.Splash.Dark">
+        <item name="windowSplashScreenBackground">@color/paper_dark</item>
+    </style>
+    <!-- Android's calendar and clock in the dark theme. -->
+    <style name="Picker.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/primary_dark</item>
+        <item name="android:colorBackground">#2F2823</item>
+        <item name="android:colorBackgroundFloating">#2F2823</item>
+        <item name="android:textColorPrimary">@color/ink_dark</item>
+        <item name="android:textColorSecondary">@color/ink_soft_dark</item>
+        <item name="android:datePickerStyle">@style/Picker.Dark.Date</item>
+        <item name="android:timePickerStyle">@style/Picker.Dark.Time</item>
+    </style>
+    <style name="Picker.Dark.Date" parent="@android:style/Widget.Material.DatePicker">
+        <item name="android:headerBackground">#37302A</item>
+    </style>
+    <style name="Picker.Dark.Time" parent="@android:style/Widget.Material.TimePicker">
+        <item name="android:headerBackground">#37302A</item>
+        <item name="android:numbersBackgroundColor">#37302A</item>
     </style>
     <style name="Widget">
         <item name="android:layout_width">wrap_content</item>

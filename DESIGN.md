@@ -33,6 +33,25 @@ colors:
   key-teal: "hsl(178 45% 38%)"
   key-indigo: "hsl(235 40% 50%)"
   key-slate: "hsl(215 20% 45%)"
+  dark-background: "#1E1915"
+  dark-foreground: "#E9E3D8"
+  dark-card: "#26211C"
+  dark-popover: "#2F2823"
+  dark-primary: "#D88A6E"
+  dark-on-primary: "#24160F"
+  dark-secondary: "#37302A"
+  dark-muted: "#312B26"
+  dark-muted-foreground: "#BAAFA0"
+  dark-accent: "#3A332C"
+  dark-border: "#473F38"
+  dark-input: "#7F6F62"
+  dark-destructive: "#EA837B"
+  dark-success: "#83B993"
+  dark-success-subtle: "#213126"
+  dark-warning: "#DAAE62"
+  dark-warning-subtle: "#372C1B"
+  dark-info: "#8BB1D0"
+  dark-info-subtle: "#212C36"
 typography:
   display:
     fontFamily: "Cormorant Garamond, Georgia, serif"
@@ -173,7 +192,7 @@ The app is an Operate surface: density is moderate, lists and sections stay open
 
 ## Colors
 
-Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `core/ui/Theme.kt` (object `C`; the names below, in camel case).
+Warm, low-chroma paper neutrals with one earthy action color and muted state hues; all tokens are in `core/ui/Theme.kt` (`Light` and `Dark`, read as `C`; the names below, in camel case).
 
 ### Primary
 - **Terracotta Ink** (`--primary`): buttons, active navigation, links, focus outlines, the text caret. Tuned for AA contrast on paper and on the tinted active-nav background (`primary/10`).
@@ -192,6 +211,9 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 
 ### Key colors
 - **Terracotta, Sage, Gold, Blue, Plum, Coral, Amber, Teal, Indigo, Slate** (`--key-*`): user-assigned color tabs for subjects and lesson recurrences. Data colors, not decoration.
+
+### Dark
+The same notebook at night: warm browns for paper, cream for ink, a lighter terracotta with dark text on it. Light is the default and dark is picked in the app, never taken from the phone. Surfaces grow lighter as they rise (background, card, popover); shadows and the scrim (60%) are black. Key colors have their own dark values, and a colour typed by hand is blended towards the ink until it reaches 3:1 on the page. Text keeps 4.5:1 on every surface in both themes (`PaletteTest`). PDFs and prints stay on light paper.
 
 ### Named Rules
 **The One Voice Rule.** Terracotta is the only action color. Success, warning and info hues mark state and never style a button.
@@ -261,7 +283,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`R4.full`;
 
 ### Switches, selects and menus
 - Switches retain a quiet 24px track inside a 44px square hit area.
-- Select options and touch menu items are at least 44px tall; long lists scroll within available space.
+- Select options and touch menu items are at least 44px tall; more than 12 open in a sheet with a search.
 - Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area.
 - Named controls expose pressed, checked or expanded state where applicable.
 
@@ -271,7 +293,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`R4.full`;
 
 ### Navigation
 - **Sidebar (≥700px):** serif wordmark, 46px nav rows, inactive muted ink, active terracotta text on `primary/10`; pending homework count as a terracotta badge.
-- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging. The nav cannot be reached while hidden on scroll or keyboard.
+- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging. The nav cannot be reached while hidden on scroll or keyboard. Each destination keeps its own pages and place while another is open; tapping the active one returns to its first page, and Back from there leads to Today.
 - **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. Floating bars and the page's bottom padding clear it.
 
 Changing filters keeps focus in place. Settings section links wrap on phones.
@@ -286,7 +308,7 @@ One filled terracotta button per screen region: Today's Log session, a form's sa
 Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 10px radius, raised shadow. App-wide pattern for forms.
 
 ### Sheets and dialogs
-Use the existing responsive sheet for editors: bottom drawer on phones, dialog on larger screens. Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Failed saves retain edits and explain retry. Every overlay has 10px corners, a dark scrim and a 44px close button.
+A sheet is for a short task over the page: filters, a choice, a few fields. It is Android's own bottom sheet on phones, with a handle and dragged down to close, and a dialog on larger screens. What has more fields (a piece, an event, a teacher, a routine) is a page with the floating action bar. Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Whatever way it is closed, unsaved edits are asked about first. Failed saves retain edits and explain retry. Every overlay has 10px corners, a dark scrim and a 44px close button.
 
 ### Tabs
 Underline tabs share the width on phones and wrap between words; when large text or a very narrow window leaves too little room, they continue on a second row, so none is hidden.
@@ -300,7 +322,7 @@ No word is cut for want of room. A control beside words moves below them when th
 ### Charts and print
 Dates under a chart are as many as fit without touching, both ends included. Bars stand on zero; ratings run from 1 to 5. Charts have a readable date/value table behind a 44px disclosure; tables are drawn only when requested. Color encodes secondary information, with numeric counts and named day links in the table. Missing data stays distinct from zero.
 
-Where material stands is drawn alike on Today, in the repertoire, at the events and in the analysis: a bar for the share of the target tempo, stars for confidence, hearts for relaxation (`StandingRow`, made of `TempoBar` and `RatingMeters`: never drawn by hand). The bar takes the whole row up to the place of stars and hearts, kept also when they are absent, so all bars are as long. It is info slate blue when the tempo is past the target, whatever the confidence (`Standing.beyond`); up to the target it is success sage only when every part is there and confidence is exactly 5 (`Standing.complete`), otherwise terracotta, also when full. The value is written beside them or in their accessible name.
+Where material stands is drawn alike on Today, in the repertoire, at the events and in the analysis: a bar for the share of the target tempo, stars for confidence, hearts for relaxation (`StandingRow`, made of `TempoBar` and `RatingMeters`: never drawn by hand). The bar takes the whole row up to the place of stars and hearts, kept also when they are absent, so all bars are as long. It always has a row of its own under the names: from 700px a task's title and its routine share the first row, on phones they are stacked. It is info slate blue when the tempo is past the target, whatever the confidence (`Standing.beyond`); up to the target it is success sage only when every part is there and confidence is exactly 5 (`Standing.complete`), otherwise terracotta, also when full. The value is written beside them or in their accessible name.
 
 Weekly print reports use fixed columns, wrap long titles and preserve material identity. Plain black ink on white paper, 11pt body, repeated table headings, 14mm margins, and natural page flow serve A4 and Letter.
 

@@ -2,7 +2,6 @@ package com.virtuoso.practicejournal
 
 import android.Manifest
 import android.provider.Settings
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
@@ -62,14 +61,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.NavEntry
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.virtuoso.practicejournal.R
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.C
-import com.virtuoso.practicejournal.core.ui.ExitGuard
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
@@ -83,12 +80,14 @@ import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.T
+import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Theme
 import com.virtuoso.practicejournal.core.ui.Toaster
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.alpha
+import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
@@ -112,7 +111,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class Place(val screen: Screen, val icon: Char, val text: String, val short: String = text, val badge: Int = 0, val here: (Screen) -> Boolean)
+private class Place(val tab: Tab, val icon: Char, val text: String, val short: String = text, val badge: Int = 0)
 
 private val lessonOpen: Screen.LiveLesson? @Composable get() = openLesson.takeIf { LocalNav.current.screen !is Screen.LiveLesson }
 
@@ -123,33 +122,26 @@ fun Virtuoso(graph: AppGraph, nav: @Composable () -> Nav = { rememberNav() }) = 
 @Composable
 private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(LocalNav provides nav) { CompositionLocalProvider(LocalBarHeight provides if (lessonOpen != null) 116.dp else 72.dp) {
     val teaching = LocalLessons.current
-    val today = Place(Screen.Today(), Icons.CalendarDays, t("nav.today")) { it is Screen.Today || it is Screen.Log }
-    val plan = Place(Screen.Plan(), Icons.ListChecks, t("nav.plan"), t("nav.planShort")) { it is Screen.Plan || it is Screen.NewTask || it is Screen.BulkTasks || it is Screen.EditTask || it is Screen.Routine }
-    val library = Place(Screen.Library, Icons.BookMarked, t("nav.library")) { it is Screen.Library || it is Screen.Item || it is Screen.Section || it is Screen.Collections || it is Screen.OneCollection || it is Screen.Repertoire || it is Screen.Event || it is Screen.Readiness }
-    val lessons = Place(Screen.Lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size) { it is Screen.Lessons || it is Screen.LiveLesson || it is Screen.Homework }.takeIf { teaching.shown }
-    val progress = Place(Screen.Progress, Icons.BarChart, t("nav.progress")) { it is Screen.Progress || it is Screen.History || it is Screen.OneSession }
-    val more = listOf(
-        Place(Screen.StudySetup(), Icons.Shapes, t("nav.studySetup")) { it is Screen.StudySetup }, Place(Screen.Print(), Icons.Printer, t("nav.weeklySummary")) { it is Screen.Print },
-        Place(Screen.Settings(), Icons.Settings, t("nav.settings")) { it is Screen.Settings },
-    )
-    ExitGuard(nav.visits.size == 1)
+    val today = Place(Tab.today, Icons.CalendarDays, t("nav.today")); val plan = Place(Tab.plan, Icons.ListChecks, t("nav.plan"), t("nav.planShort")); val library = Place(Tab.library, Icons.BookMarked, t("nav.library"))
+    val lessons = Place(Tab.lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size).takeIf { teaching.shown }; val progress = Place(Tab.progress, Icons.BarChart, t("nav.progress"))
+    val more = listOf(Place(Tab.studySetup, Icons.Shapes, t("nav.studySetup")), Place(Tab.print, Icons.Printer, t("nav.weeklySummary")), Place(Tab.settings, Icons.Settings, t("nav.settings")))
     LaunchedEffect(shell.hiddenFeatures) { nav.forget(shell.hiddenFeatures) }
     LaunchedEffect(nav.visits.last()) { nav.barHidden = false }
     LaunchedEffect(Unit) { while (true) { delay(60_000); shell.follow() } }
-    LaunchedEffect(shell.asked) { shell.asked?.let { nav.open(it); shell.asked = null } }
+    LaunchedEffect(shell.asked) { shell.asked?.let { nav.leave { nav.open(it) }; shell.asked = null } }
     LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }
     Notices(shell.notices)
+    val context = LocalContext.current; val words = i18n; LaunchedEffect(words) { context.offerShortcuts(words) }
 
     Row(Modifier.fillMaxSize().background(C.background)) {
         if (wide) Sidebar(shell.name, listOfNotNull(today, plan, library, lessons, progress), more)
         Box(Modifier.weight(1f)) {
             NavDisplay(
-                nav.visits, onBack = { nav.back() }, entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                transitionSpec = { turn(1) }, popTransitionSpec = { turn(-1) }, predictivePopTransitionSpec = { turn(-1) },
-            ) { visit -> NavEntry(visit, (visit as Visit).key) {
-                val leaving = visit != nav.visits.last()
-                CompositionLocalProvider(LocalLeaving provides leaving) { Box(if (leaving) Modifier.deaf() else Modifier) { Show(visit.screen) } }
-            } }
+                nav.entries { visit -> NavEntry(visit, (visit as Visit).key) {
+                    val leaving = visit != nav.visits.last()
+                    CompositionLocalProvider(LocalLeaving provides leaving) { Box(if (leaving) Modifier.deaf() else Modifier) { Show(visit.screen) } }
+                } }, onBack = { nav.back() }, transitionSpec = { turn(1) }, popTransitionSpec = { turn(-1) }, predictivePopTransitionSpec = { turn(-1) },
+            )
             if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOf(progress) + more)
             Toaster()
         }
@@ -175,22 +167,22 @@ private fun Sidebar(name: String, main: List<Place>, more: List<Place>) {
     val nav = LocalNav.current; val roomy = LocalWindow.current.width >= 1151.dp
     val words = if (roomy) T.sm.medium else T.of(13, 19.5).medium
     val link = @Composable { place: Place ->
-        val on = place.here(nav.screen)
-        Row(Modifier.fillMaxWidth().clip(R4.lg).background(if (on) C.primary.alpha(0.1f) else Color.Transparent).press { nav.go(place.screen) }.semantics { selected = on }.heightIn(min = 46.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        val on = place.tab == nav.tab
+        Row(Modifier.fillMaxWidth().clip(R4.lg).background(if (on) C.primary.alpha(0.1f) else Color.Transparent).press { nav.show(place.tab) }.semantics { selected = on }.heightIn(min = 46.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             ProvideTextStyle(if (on) words.primary else words.muted) {
                 Ic(place.icon, 20.dp); Txt(place.text, modifier = Modifier.weight(1f))
                 if (place.badge > 0) Box(Modifier.background(C.primary, R4.sm).widthIn(min = 20.dp).padding(6.dp, 1.dp).label(t("diary.homework", "count" to place.badge)), Alignment.Center) { Txt("${place.badge}", T.xs.num.semibold.copy(color = C.onPrimary)) }
             }
         }
     }
-    val lineEnd = Modifier.drawBehind { drawLine(C.border, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx()) }
+    val line = C.border; val lineEnd = Modifier.drawBehind { drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx()) }
     Column(
         Modifier.width(if (LocalWindow.current.width >= 1600.dp) 250.dp else if (roomy) 208.dp else 195.dp).fillMaxHeight().then(lineEnd).verticalScroll(rememberScrollState()).heightIn(min = LocalWindow.current.height)
             .systemBarsPadding().padding(if (roomy) 20.dp else 12.dp, 28.dp, if (roomy) 20.dp else 12.dp, 20.dp).semantics { isTraversalGroup = true },
         Arrangement.SpaceBetween,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.padding(start = 10.dp, bottom = 30.dp).heightIn(min = 44.dp).press { nav.go(Screen.Today()) }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 10.dp, bottom = 30.dp).heightIn(min = 44.dp).press { nav.show(Tab.today) }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.logo), null, Modifier.size(32.dp).clip(R4.lg)); Txt("Virtuoso", T.of(if (roomy) 32 else 28, if (roomy) 48 else 42, Fonts.serif).semibold.copy(letterSpacing = (-0.025).em))
             }
             main.forEach { link(it) }
@@ -205,7 +197,7 @@ private fun Sidebar(name: String, main: List<Place>, more: List<Place>) {
     }
 }
 @Composable
-private fun BackToLesson(lesson: Screen, modifier: Modifier) { val nav = LocalNav.current; TextLink(t("lessonLive.backToLesson"), Icons.NotebookPen, modifier.fillMaxWidth()) { nav.go(lesson) } }
+private fun BackToLesson(lesson: Screen, modifier: Modifier) { val nav = LocalNav.current; TextLink(t("lessonLive.backToLesson"), Icons.NotebookPen, modifier.fillMaxWidth()) { nav.leave { nav.go(lesson) } } }
 
 @Composable
 private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
@@ -227,14 +219,14 @@ private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
     Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, slide.roundToPx()) }.fillMaxWidth().background(C.card).ruleTop().navigationBarsPadding().padding(horizontal = 8.dp).semantics { isTraversalGroup = true; contentDescription = main }) {
         lessonOpen?.let { BackToLesson(it, Modifier.padding(horizontal = 12.dp)) }
         Row(Modifier.height(72.dp)) {
-            places.forEach { place -> Box(Modifier.weight(1f)) { spot(place, place.here(nav.screen)) { nav.go(place.screen) } } }
+            places.forEach { place -> Box(Modifier.weight(1f)) { spot(place, place.tab == nav.tab) { nav.show(place.tab) } } }
             var open by remember { mutableStateOf(false) }
             Box(Modifier.weight(1f)) {
-                spot(Place(nav.screen, Icons.MoreHorizontal, t("nav.more")) { false }, more.any { it.here(nav.screen) }) { open = true }
+                spot(Place(nav.tab, Icons.MoreHorizontal, t("nav.more")), more.any { it.tab == nav.tab }) { open = true }
                 if (open) Popover({ open = false }, Align.end, up = true, width = 208.dp, pad = 4.dp, title = t("nav.more")) {
                     more.forEach { place ->
-                        val on = place.here(nav.screen)
-                        MenuRow({ open = false; nav.go(place.screen) }, Modifier.clip(R4.md).background(if (on) C.primary.alpha(0.1f) else Color.Transparent).semantics { selected = on }) { ProvideTextStyle(if (on) T.sm.primary else T.sm) { Ic(place.icon); Txt(place.text) } }
+                        val on = place.tab == nav.tab
+                        MenuRow({ open = false; nav.show(place.tab) }, Modifier.clip(R4.md).background(if (on) C.primary.alpha(0.1f) else Color.Transparent).semantics { selected = on }) { ProvideTextStyle(if (on) T.sm.primary else T.sm) { Ic(place.icon); Txt(place.text) } }
                     }
                 }
             }

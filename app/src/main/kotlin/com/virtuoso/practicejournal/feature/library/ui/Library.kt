@@ -50,7 +50,6 @@ import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.CheckBox
-import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.Dot
 import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.Entry
@@ -64,6 +63,7 @@ import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Labeled
+import com.virtuoso.practicejournal.core.ui.LazyPage
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
@@ -73,7 +73,6 @@ import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
-import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.SaveRow
 import com.virtuoso.practicejournal.core.ui.Screen
@@ -94,6 +93,7 @@ import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.press
+import com.virtuoso.practicejournal.core.ui.rows
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
@@ -120,13 +120,16 @@ fun Nav.study(item: LibraryItem, vararg sections: Int) = go(Screen.NewTask(prefi
 fun Facts(vararg facts: String?) = FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { facts.forEach { if (it != null) Txt(it, T.xs.num.muted) } }
 
 @Composable
-fun LibraryScreen() = Page {
+fun LibraryScreen() {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalLibrary.current; val saved = rememberSerializable { mutableStateOf(LibraryView()) }
     val model = remember { models.list(saved) }; val view = model.view; val filter = model.filter; val rows = model.rows
     /** The editor: null closed, an unsaved item for a new one. */
-    var editing by remember { mutableStateOf<LibraryItem?>(null) }; var creating by remember { mutableStateOf(false) }
+    val add = { nav.go(Screen.EditItem(kind = view.kind)) }
     var asking by remember { mutableStateOf<LibraryItem?>(null) }
-    PageHeader(t("nav.library")) { Btn(t("library.add"), Icons.Plus) { creating = true } }
+    val groups = if (view.grouped) model.groups else emptyList(); val best = if (wide) model.best else emptyMap()
+    LazyPage(view, filter) {
+    item {
+    PageHeader(t("nav.library")) { Btn(t("library.add"), Icons.Plus, onClick = add) }
     val tabs = @Composable { Tabs(view.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { model.view = view.copy(kind = it) }, Modifier.label(t("library.materials")), bare = wide) }
     val tiles = listOfNotNull(Triple(Icons.FolderOpen, "library.collections", Screen.Collections()), Triple(Icons.BookmarkCheck, "repertoire.tab", Screen.Repertoire()), Triple(Icons.Flag, "library.events", Screen.Repertoire(performances = true)).takeIf { models.showsPerformances })
     if (wide) FlowRow(Modifier.fillMaxWidth().padding(bottom = 20.dp).ruleBottom(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
@@ -161,32 +164,27 @@ fun LibraryScreen() = Page {
         FilterSelect(t("filters.technique"), filter.techniqueId, listOf(null to t("common.all")) + model.techniques.map { it.id to it.name }) { model.filter = filter.copy(techniqueId = it) }
         CheckBox(filter.favoritesOnly, { model.filter = filter.copy(favoritesOnly = it) }, text = t("filters.favoritesOnly")); CheckBox(filter.repertoireOnly, { model.filter = filter.copy(repertoireOnly = it) }, text = t("repertoire.title"))
     }
-    val list = @Composable { shown: List<LibraryRow> ->
-        Paged(shown, 5, view, filter) { page ->
-            Column(Modifier.ruleTop()) {
-                page.forEach { row -> key(row.item.id) { ItemRow(row, model, { editing = row.item }) { asking = row.item } } }
-            }
-        }
     }
-    if (model.isEmpty) EmptyState(hint = t("library.empty"), quote = remember(lang) { pickQuote(QuotePool.library, lang) }, action = t("library.addToLibrary"), onAction = { creating = true })
-    else if (rows.isEmpty()) EmptyState(t("library.noItemsMatch"), icon = Icons.SearchX)
+    // The same material may stand in several collections.
+    fun list(shown: List<LibraryRow>, of: Int? = null) = rows(shown, "item", { "$of/${it.item.id}" }) { row -> ItemRow(row, best[row.item.id], model, { nav.go(Screen.EditItem(row.item.id, row.item.kind)) }) { asking = row.item } }
+    if (model.isEmpty) item { EmptyState(hint = t("library.empty"), quote = remember(lang) { pickQuote(QuotePool.library, lang) }, action = t("library.addToLibrary"), onAction = add) }
+    else if (rows.isEmpty()) item { EmptyState(t("library.noItemsMatch"), icon = Icons.SearchX) }
     else if (!view.grouped) list(rows)
-    else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-        model.groups.forEach { (c, inside) -> key(c?.id) { Column {
+    else groups.forEachIndexed { i, (c, inside) ->
+        item("group ${c?.id}", "group") { Column(Modifier.padding(top = if (i == 0) 0.dp else 32.dp)) {
             if (c == null) SectionHeader(t("library.uncollected")) else SectionHeader(c.name) { TextLink(t("library.collections"), Icons.FolderOpen) { nav.go(Screen.OneCollection(c.id)) } }
-            if (inside.isEmpty()) Txt(t("library.emptyCollection"), T.xs.muted.italic, Modifier.fillMaxWidth().ruleTop().padding(vertical = 16.dp)) else list(inside)
-        } } }
+            if (inside.isEmpty()) Txt(t("library.emptyCollection"), T.xs.muted.italic, Modifier.fillMaxWidth().ruleTop().padding(vertical = 16.dp))
+        } }
+        list(inside, c?.id)
+    }
     }
 
-    if (creating) ItemSheet(view.kind, null) { creating = false }
-    editing?.let { ItemSheet(it.kind, it) { editing = null } }
     asking?.let { QuestionsSheet(it.id, it.title) { asking = null } }
-    model.deleting?.let { item -> ConfirmDialog(t("dialog.deleteItem"), t("dialog.deleteItemDesc"), { model.deleting = null }) { model.archive(item) } }
 }
 
 /** A material in the library's list; on wide screens with its best tempo week by week. */
 @Composable
-private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit, onAsk: () -> Unit) {
+private fun ItemRow(row: LibraryRow, best: List<Double>?, model: LibraryListModel, onEdit: () -> Unit, onAsk: () -> Unit) {
     val nav = LocalNav.current; val item = row.item
     Entry({
         Column {
@@ -200,7 +198,7 @@ private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit
             }
         }
     }) {
-        if (wide) model.best[item.id]?.takeIf { item.kind.tempo }?.let { Sparkline(it) }
+        if (wide) best?.takeIf { item.kind.tempo }?.let { Sparkline(it) }
         Row(if (wide) Modifier else Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             Btn(t("library.plan"), Icons.ListPlus, look = Look.outline, size = Size.sm, label = "${t("library.practiceThis")}: ${item.title}") { nav.study(item) }
             if (!wide) Box(Modifier.weight(1f))
@@ -222,9 +220,10 @@ private fun ItemRow(row: LibraryRow, model: LibraryListModel, onEdit: () -> Unit
 @Composable
 private fun Sparkline(best: List<Double>) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
     val top = best.max(); val low = best.filter { it > 0 }.min()
+    val colors = C
     Canvas(Modifier.size(80.dp, 20.dp)) {
         fun at(i: Int) = Offset(i * size.width / (best.size - 1), if (best[i] == 0.0) size.height else size.height - 1.dp.toPx() - ((best[i] - low) / (top - low).coerceAtLeast(1.0) * (size.height - 2.dp.toPx())).toFloat())
-        for (i in 1..best.lastIndex) drawLine(C.primary, at(i - 1), at(i), 1.5.dp.toPx(), StrokeCap.Round)
+        for (i in 1..best.lastIndex) drawLine(colors.primary, at(i - 1), at(i), 1.5.dp.toPx(), StrokeCap.Round)
     }
     Txt("${NoteVal.quarter.glyph} = ${decimal(top)}", T.xs.num.muted)
 }
@@ -238,37 +237,37 @@ fun ComposerFilter(list: ComposerSearch<*>, hint: String) =
     }
 
 @Composable
-fun CollectionsScreen(first: CollectionKind?) = Page {
+fun CollectionsScreen(first: CollectionKind?) {
     val nav = LocalNav.current; val models = LocalLibrary.current; val saved = rememberSaveable { mutableStateOf(first ?: CollectionKind.collection) }; val model = remember { models.collections(saved) }
     val kind = model.kind; val found = model.list.found
     var creating by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<Collection?>(null) }
+    LazyPage(kind, model.list.search, model.list.composer) {
+    item {
     BackLink(t("nav.library")) { nav.up(Screen.Library) }
     PageHeader(t("collections.title")) { Btn(t("collections.newByKind.$kind"), Icons.Plus) { creating = true } }
     Tabs(kind, listOf(CollectionKind.manual, CollectionKind.collection).map { it to t("collections.kind.$it") }, { model.kind = it }, Modifier.label(t("collections.title")))
     ComposerFilter(model.list, t("library.searchTitleComposer"))
-    if (model.list.isEmpty) EmptyState(hint = t("collections.emptyByKind.$kind"), icon = Icons.FolderOpen, action = t("collections.newByKind.$kind"), onAction = { creating = true })
-    else if (found.isEmpty()) EmptyState(t("common.noResults"))
-    else Paged(found, 5, kind, model.list.search, model.list.composer) { page ->
-        Column(Modifier.ruleTop()) {
-            page.forEach { c ->
-                Entry({
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                        Dot(c.color?.let(C.key::getValue) ?: C.muted, size = 12.dp)
-                        Column(Modifier.weight(1f)) {
-                            Heading(c.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.OneCollection(c.id)) })
-                            FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                                if (c.composer != null || c.catalog != null) Txt(listOfNotNull(c.composer, c.catalog, c.edition).joinToString(" · "), T.xs.num.muted.italic)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookMarked, 12.dp, C.mutedForeground); Txt(t("collections.materialCount", "count" to (model.sizes[c.id] ?: 0)), T.xs.num.muted) }
-                            }
-                        }
+    }
+    if (model.list.isEmpty) item { EmptyState(hint = t("collections.emptyByKind.$kind"), icon = Icons.FolderOpen, action = t("collections.newByKind.$kind"), onAction = { creating = true }) }
+    else if (found.isEmpty()) item { EmptyState(t("common.noResults")) }
+    else rows(found, "collection", { it.id }) { c ->
+        Entry({
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Dot(c.color?.let(C.key::getValue) ?: C.muted, size = 12.dp)
+                Column(Modifier.weight(1f)) {
+                    Heading(c.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.OneCollection(c.id)) })
+                    FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        if (c.composer != null || c.catalog != null) Txt(listOfNotNull(c.composer, c.catalog, c.edition).joinToString(" · "), T.xs.num.muted.italic)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookMarked, 12.dp, C.mutedForeground); Txt(t("collections.materialCount", "count" to (model.sizes[c.id] ?: 0)), T.xs.num.muted) }
                     }
-                }) {
-                    Btn(t("collection.manage"), Icons.FolderOpen, look = Look.outline, size = Size.sm) { nav.go(Screen.OneCollection(c.id)) }
-                    IconBtn(Icons.Pencil, "${t("common.edit")} ${c.name}") { editing = c }
-                    IconBtn(Icons.Trash, "${t("common.delete")} ${c.name}") { model.remove(c) }
                 }
             }
+        }) {
+            Btn(t("collection.manage"), Icons.FolderOpen, look = Look.outline, size = Size.sm) { nav.go(Screen.OneCollection(c.id)) }
+            IconBtn(Icons.Pencil, "${t("common.edit")} ${c.name}") { editing = c }
+            IconBtn(Icons.Trash, "${t("common.delete")} ${c.name}") { model.remove(c) }
         }
+    }
     }
     if (creating) CollectionSheet(kind, null, { creating = false })
     editing?.let { CollectionSheet(it.kind, it, { editing = null }) }
@@ -276,18 +275,20 @@ fun CollectionsScreen(first: CollectionKind?) = Page {
 
 /** One collection: its materials in order, and the rest of the library to add from. */
 @Composable
-fun CollectionScreen(id: Int) = Page {
+fun CollectionScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.collection(id) }
-    val collection = model.collection ?: return@Page Missing(t("collection.notFound"), t("collection.all"), Screen.Collections())
+    val collection = model.collection ?: return Page { Missing(t("collection.notFound"), t("collection.all"), Screen.Collections()) }
     val subjects = model.subjects; val inside = model.inside; val found = model.rest.found; var editing by remember { mutableStateOf(false) }
+    LazyPage(model.rest.search, model.rest.composer) {
+    item {
     BackLink(t("collection.all")) { nav.up(Screen.Collections(collection.kind)) }
     PageHeader(collection.name) { Btn(t("collections.editCollection"), Icons.Pencil, look = Look.outline) { editing = true } }
     SectionHeader(t("collection.items")) { if (inside.isNotEmpty()) Btn(t("collection.study"), Icons.ListPlus) { nav.go(Screen.NewTask(prefill = TaskPrefill(collection.defaultSubjectId ?: inside[0].item.subjectId, collection = id))) } }
     if (inside.isEmpty()) Txt(t("collection.emptyItems"), T.sm.muted, Modifier.fillMaxWidth().ruleTop().padding(vertical = 24.dp))
-    else Column(Modifier.ruleTop()) {
-        inside.forEachIndexed { i, placed -> key(placed.link.id) {
-            val (link, item) = placed
-            Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
+    }
+    rows(inside, "placed", { "in ${it.link.id}" }) { placed ->
+            val (link, item) = placed; val i = inside.indexOf(placed)
+            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SubjectDot(subjects[item.subjectId], Modifier.padding(top = 6.dp))
                     Column(Modifier.weight(1f)) {
@@ -313,22 +314,18 @@ fun CollectionScreen(id: Int) = Page {
                     }
                 }
             }
-        } }
     }
-    Box(Modifier.height(40.dp))
-    SectionHeader(t("collection.addFromLibrary"))
-    ComposerFilter(model.rest, t("collection.search"))
-    if (found.isEmpty()) EmptyState(t("collection.noCandidates"), t("collection.noCandidatesHint"))
-    else Paged(found, 5, model.rest.search, model.rest.composer) { page ->
-        Column(Modifier.ruleTop()) {
-            page.forEach { item ->
-                Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    SubjectDot(subjects[item.subjectId])
-                    Column(Modifier.weight(1f)) { Txt(item.title, T.sm.medium); item.composer?.let { Txt(it, T.xs.muted.italic) }; Txt(t("library.kind.${item.kind}"), T.xs.muted) }
-                    IconBtn(Icons.Plus, t("collection.addNamed", "title" to item.title), look = Look.outline) { model.add(item) }
-                }
-            }
+    item {
+        Box(Modifier.height(40.dp)); SectionHeader(t("collection.addFromLibrary")); ComposerFilter(model.rest, t("collection.search"))
+        if (found.isEmpty()) EmptyState(t("collection.noCandidates"), t("collection.noCandidatesHint"))
+    }
+    rows(found, "candidate", { it.id }) { item ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            SubjectDot(subjects[item.subjectId])
+            Column(Modifier.weight(1f)) { Txt(item.title, T.sm.medium); item.composer?.let { Txt(it, T.xs.muted.italic) }; Txt(t("library.kind.${item.kind}"), T.xs.muted) }
+            IconBtn(Icons.Plus, t("collection.addNamed", "title" to item.title), look = Look.outline) { model.add(item) }
         }
+    }
     }
     if (editing) CollectionSheet(collection.kind, collection, { editing = false })
 }

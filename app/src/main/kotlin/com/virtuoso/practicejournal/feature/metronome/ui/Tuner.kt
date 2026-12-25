@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.LocalListening
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Overlay
 import com.virtuoso.practicejournal.core.ui.RadioRow
@@ -99,7 +101,7 @@ fun rememberMicrophone(onAnswer: (Boolean) -> Unit): () -> Unit {
 private enum class Hearing { idle, starting, listening, denied, failed }
 /** A chromatic tuner over the whole screen; it listens from the moment it opens. */
 @Composable
-fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
+fun TunerSheet(onClose: () -> Unit) = CompositionLocalProvider(LocalListening provides true) { Overlay(onClose, solid = true) {
     val title = t("tuner.title"); var status by remember { mutableStateOf(Hearing.idle) }; var frequency by remember { mutableStateOf<Double?>(null) }; var pitching by remember { mutableStateOf(false) }; var listener by remember { mutableStateOf<PitchListener?>(null) }
     val stop = { listener?.close(); listener = null; frequency = null; status = Hearing.idle }
     val microphone = rememberMicrophone { granted ->
@@ -148,7 +150,7 @@ fun TunerSheet(onClose: () -> Unit) = Overlay(onClose, solid = true) {
             }
         }
     }
-}
+} }
 @Composable
 private fun pitchName(hz: Int) = "${t("pitch.A")}4 = $hz Hz"
 /** Moves the A the tuner works from: to one of history, to one saved, or anywhere with the slider. */
@@ -175,12 +177,13 @@ private fun PitchSheet(hz: Int, onChange: (Int) -> Unit, onClose: () -> Unit) {
 @Composable
 private fun Dial(cents: Float, ink: Color) {
     val needle by animateFloatAsState(cents * 1.2f, spring(stiffness = Spring.StiffnessMediumLow))
+    val colors = C
     Canvas(Modifier.fillMaxWidth().aspectRatio(400 / 150f).label(t("tuner.meter"))) {
         val unit = size.width / 400; fun at(x: Float, y: Float) = Offset(x * unit, y * unit)
-        drawPath(Path().apply { moveTo(35 * unit, 110 * unit); quadraticTo(200 * unit, -40 * unit, 365 * unit, 110 * unit) }, C.border, style = Stroke(2 * unit))
+        drawPath(Path().apply { moveTo(35 * unit, 110 * unit); quadraticTo(200 * unit, -40 * unit, 365 * unit, 110 * unit) }, colors.border, style = Stroke(2 * unit))
         repeat(21) { i ->
             val angle = Math.toRadians(-60.0 + i * 6); val inner = if (i % 5 == 0) 146 else 158; fun spot(r: Int) = at(200 + (sin(angle) * r).toFloat(), 190 - (cos(angle) * r).toFloat())
-            drawLine(if (i == 10) C.success else C.mutedForeground, spot(170), spot(inner), (if (i == 10) 3f else 1.5f) * unit)
+            drawLine(if (i == 10) colors.success else colors.mutedForeground, spot(170), spot(inner), (if (i == 10) 3f else 1.5f) * unit)
         }
         rotate(needle, at(200f, 190f)) {
             drawLine(ink, at(200f, 142f), at(200f, 38f), 3 * unit, StrokeCap.Round)

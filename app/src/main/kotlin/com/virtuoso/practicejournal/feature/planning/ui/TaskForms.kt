@@ -84,6 +84,7 @@ import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.part
+import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
@@ -200,9 +201,9 @@ private fun ruleSummary(tempo: TempoProgressionRule?, skip: SkipSettings) = list
 
 @Composable
 fun NewTaskScreen(date: String, prefill: TaskPrefill) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill) }; val task = form.task; val rec = form.repeats; val problem = rememberProblem(task)
+    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill) }; val task = form.task; val rec = form.repeats; val problem = rememberProblem(task); val back = { nav.back() }; val leave = rememberPageLeave(form.changed, onBack = back)
     val submit: () -> Unit = { if (!form.valid) problem.attempts += 1 else if (form.save()) nav.back() }
-    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { nav.back() }; Btn(t("tasks.addTask"), onClick = submit) }) {
+    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("tasks.addTask"), onClick = submit) }) {
         PageHeader(t("tasks.newTask"))
         FormCard {
             Box(Modifier.fillMaxWidth(if (wide) 0.5f else 1f)) { SubjectField(task, problem) }
@@ -229,11 +230,11 @@ fun EditTaskScreen(id: Int) {
 }
 @Composable
 private fun EditTask(form: EditTaskForm) {
-    val nav = LocalNav.current; val task = form.task; val current = form.current; val problem = rememberProblem(task)
+    val nav = LocalNav.current; val task = form.task; val current = form.current; val problem = rememberProblem(task); val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(form.changed, onBack = back)
     val submit: () -> Unit = { if (!form.valid) problem.attempts += 1 else if (form.save()) nav.back(Screen.Plan()) }
     val hints = @Composable { PieceHints(current.id, Modifier.padding(top = 24.dp), task::adoptMethods, task::adopt) }
     val plan = @Composable { PlanEditor(task.plan, task.sections, task.subject, form.order ?: current.scheduledOrder, if (form.inSeries) { { form.order = it } } else null, form::changePlan, form::reorderPlan) }
-    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { nav.back(Screen.Plan()) }; Btn(t("common.save"), onClick = submit) }) {
+    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), onClick = submit) }) {
         PageHeader(t("tasks.editTask"))
         FormCard {
             Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.padding(bottom = 16.dp), 16.dp) {

@@ -6,6 +6,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
+import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
@@ -27,18 +28,21 @@ class ScreensTest : UiTest() {
             Screen.Library, Screen.Section(item.id, section.id), Screen.Collections(), Screen.OneCollection(d.collections.active().first().id), Screen.Repertoire(), Screen.Repertoire(true), Screen.Event(event.id),
             Screen.Readiness(event.id, d.performanceItems.rows("{eventId} = ?", event.id).first().itemId), Screen.Lessons, Screen.LiveLesson(lesson = d.lessons.active().first().id), Screen.LiveLesson(recurrence = recurrence.id, date = today()), Screen.Homework,
             Screen.Metronome, Screen.Rhythms, Screen.Progress, Screen.History(), Screen.Log(), Screen.Log(task.id), Screen.OneSession(d.sessions.ids().last()), Screen.Print(), Screen.Settings(), Screen.Settings("preferences"), Screen.StudySetup(), Screen.StudySetup(item.subjectId), Screen.Today(practice = task.id), Screen.Today(shiftDay(today(), 1)),
+            Screen.EditItem(), Screen.EditItem(item.id, item.kind), Screen.EditEvent(), Screen.EditEvent(event.id), Screen.EditTeacher(), Screen.EditTeacher(recurrence.id), Screen.Questions(), Screen.Questions(item.subjectId),
             // Things that no longer exist.
+            Screen.EditItem(9999), Screen.EditEvent(9999), Screen.EditTeacher(9999),
             Screen.Item(9999), Screen.EditTask(9999), Screen.Routine(9999), Screen.OneCollection(9999), Screen.Event(9999), Screen.Log(9999), Screen.OneSession(9999), Screen.StudySetup(9999), Screen.Section(item.id, 9999), Screen.LiveLesson(lesson = 9999), Screen.Readiness(9999, 9999),
         )
     }
-    private fun visitAll() {
-        start(); val key = Regex("""[a-z]+[A-Za-z]*(\.[A-Za-z]+)+""")
+    private fun visitAll(theme: ThemeMode? = null) {
+        start(); graph.profiles.update { it.copy(theme = theme) }; val key = Regex("""[a-z]+[A-Za-z]*(\.[A-Za-z]+)+""")
         for (screen in screens()) {
             try { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() } catch (e: Throwable) { throw AssertionError("$screen", e) }
             val shown = texts(); assertTrue(shown.count { it.isNotBlank() } > 1, "$screen shows only $shown"); assertEquals(emptyList(), shown.filter { key.matches(it) || "{" in it }, "$screen")
         }
     }
     @Test fun `on a phone`() = visitAll()
+    @Test fun `in the dark`() = visitAll(ThemeMode.dark)
     @Test @Config(qualifiers = "w1200dp-h800dp-mdpi") fun `on a tablet`() = visitAll()
     @Test @Config(qualifiers = "w915dp-h412dp-xhdpi") fun `on a phone held sideways`() = visitAll()
     /** At a text size and a width that musicians do set, in every language: no word is divided for want of room, no text is squeezed out of sight. */

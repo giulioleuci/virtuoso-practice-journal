@@ -1,6 +1,8 @@
 package com.virtuoso.practicejournal.ui
 
 import android.app.Application
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -25,6 +27,7 @@ abstract class UiTest {
     @get:Rule val ui = createComposeRule()
     @get:Rule val folder = TemporaryFolder()
     lateinit var nav: Nav
+    private lateinit var buttons: OnBackPressedDispatcher
     lateinit var app: Bench
     val journal get() = app.journal
     val graph get() = app.graph
@@ -40,8 +43,13 @@ abstract class UiTest {
 
     fun start(screen: Screen = Screen.Today(), journal: String? = fixture()) {
         journal?.let(graph.backup::import)
-        ui.setContent { Virtuoso(graph) { rememberNav(screen).also { nav = it } } }
+        ui.setContent { buttons = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher; Virtuoso(graph) { rememberNav(screen).also { nav = it } } }
     }
+    /** The phone's back button. */
+    fun back() { ui.runOnIdle { buttons.onBackPressed() }; ui.waitForIdle() }
+    /** Whether Back still leads somewhere in the app. */
+    fun stays() = buttons.hasEnabledCallbacks()
+    fun go(screen: Screen) { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() }
 
     /** The first thing on screen that carries these words, as text or as a label. */
     fun find(words: String, exact: Boolean = true) = ui.onAllNodes(hasText(words, !exact) or hasContentDescription(words, !exact)).onFirst()

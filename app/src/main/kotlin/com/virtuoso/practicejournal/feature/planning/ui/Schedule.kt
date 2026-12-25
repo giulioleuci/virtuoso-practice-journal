@@ -61,12 +61,12 @@ import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.domain.weekdayName
 import com.virtuoso.practicejournal.core.domain.with
-import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.DateField
+import com.virtuoso.practicejournal.core.ui.DoneBtn
 import com.virtuoso.practicejournal.core.ui.Dot
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
@@ -130,7 +130,7 @@ fun RowButton(label: String, summary: String? = null, hint: String? = null, modi
 fun EditSection(label: String, summary: String, hint: String? = null, modifier: Modifier = Modifier, title: String = label, description: String? = null, dot: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     var open by remember { mutableStateOf(false) }
     RowButton(label, summary, hint, modifier, dot = dot) { open = true }
-    if (open) Sheet(title, { open = false }, description, { Btn(t("schedule.done"), null, Modifier.fillMaxWidth()) { open = false } }, content = content)
+    if (open) Sheet(title, { open = false }, description, { DoneBtn { open = false } }, content = content)
 }
 
 // ---------- Days ----------

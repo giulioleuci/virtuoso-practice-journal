@@ -3,6 +3,7 @@ package com.virtuoso.practicejournal.feature.progress.state
 import android.util.Log
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.progress.data.ProgressRepository
+import com.virtuoso.practicejournal.feature.progress.domain.HistoryGroup
 import com.virtuoso.practicejournal.feature.progress.domain.HistoryGrouping
 import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPreset
@@ -46,7 +48,8 @@ class ProgressModels(
     private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     fun analysis(period: MutableState<Period>) = AnalysisModel(period, progress, sessions, library, subjects, profiles, calendar, feedback, t)
-    fun history(view: MutableState<HistoryView>) = HistoryModel(view, sessions, tasks, library, subjects, t)
+    /** `parts`: how many times [HistoryModel.more] has been asked for, and one. */
+    fun history(view: MutableState<HistoryView>, parts: MutableState<Int>) = HistoryModel(view, parts, sessions, tasks, library, subjects, t)
     fun newReport() = ReportView(from = shiftDay(calendar.today, -6), to = calendar.today)
     /** Of one subject, or of all. */
     fun report(subjectId: Int?, view: MutableState<ReportView>) = ReportModel(subjectId, view, progress, subjects, lessons, profiles, calendar, t)
@@ -117,45 +120,48 @@ class AnalysisModel(
     companion object { const val WEEKS = 12 }
 }
 
-private const val PAGE = 15
-private fun pages(count: Int) = maxOf(1, (count + PAGE - 1) / PAGE)
+/** How many groups are read at a time. */
+private const val PART = 15
 /** How the history is looked at. */
 @Serializable
 data class HistoryView(val period: Period = Period(), val by: HistoryGrouping = HistoryGrouping.day, val newestFirst: Boolean = true, val subjectId: Int? = null, val kind: LibraryKind? = null)
 
-/** Every session logged, gathered by day, task, material or section, a page at a time. */
+/** Every session logged, gathered by day, task, material or section, some more each time the end of the list comes near. */
 @Stable
-class HistoryModel(view: MutableState<HistoryView>, private val sessions: SessionRepository, private val tasks: TaskRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val t: Texts) {
+class HistoryModel(view: MutableState<HistoryView>, parts: MutableState<Int>, private val sessions: SessionRepository, private val tasks: TaskRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val t: Texts) {
     private var kept by view
-    private var asked by mutableIntStateOf(0)
-    var view get() = kept; set(value) { kept = value; asked = 0 }
+    private var parts by parts
+    var view get() = kept; set(value) { kept = value; parts = 1 }
     private val from by live { this.view.period.from.orNull() }
     private val to by live { this.view.period.to.orNull() }
     private val bySubject by live { subjectRepository.all().associateBy { it.id } }
     fun subject(id: Int?) = bySubject[id]
     val subjects by live { bySubject.values.filter { it.active } }
 
-    /** By day and unfiltered, a page is known from the days alone: only its sessions are read, not the whole history. */
+    /** By day and unfiltered, a part is known from the days alone: only its sessions are read, not the whole history. */
     private val byDay by live { this.view.run { by == HistoryGrouping.day && subjectId == null && kind == null } }
     private val days by live { sessions.practiceDays(from, to).let { if (this.view.newestFirst) it.asReversed() else it } }
-    private val dayPage by live { minOf(asked, pages(days.size) - 1) }
     private val items by live { library.active().associateBy { it.id } }
-    private val found by live {
-        if (byDay) days.drop(dayPage * PAGE).take(PAGE).sorted().let { if (it.isEmpty()) emptyList() else sessions.between(it.first(), it.last()) }
-        else sessions.between(from, to).filter { (this.view.subjectId == null || it.subjectId == this.view.subjectId) && (this.view.kind == null || items[it.itemId]?.kind == this.view.kind) }
-    }
+    private val found by live { sessions.between(from, to).filter { (this.view.subjectId == null || it.subjectId == this.view.subjectId) && (this.view.kind == null || items[it.itemId]?.kind == this.view.kind) } }
     private val sections by live { library.sections().associateBy { it.id } }
     private val collections by live { library.allCollections().associateBy { it.id } }
-    private val all by live { groupSessions(found, this.view.by, this.view.newestFirst, items, sections, collections, t.current) }
-    val pageCount by live { pages(if (byDay) days.size else all.size) }
-    val page by live { if (byDay) dayPage else minOf(asked, pageCount - 1) }
-    fun turnTo(page: Int) { asked = page }
-    /** The ones on the page. */
-    val groups by live { if (byDay) all else all.drop(page * PAGE).take(PAGE) }
+    private fun grouped(found: List<Session>) = groupSessions(found, this.view.by, this.view.newestFirst, items, sections, collections, t.current)
+    private val all by live { grouped(found) }
+
+    private class Part(val groups: List<HistoryGroup>, val titles: Map<Int, String>)
+    private val read = mutableMapOf<Int, State<Part>>()
+    private fun part(n: Int): Part = read.getOrPut(n) { live {
+        val groups = if (byDay) days.drop(n * PART).take(PART).sorted().let { if (it.isEmpty()) emptyList() else grouped(sessions.between(it.first(), it.last())) } else all.drop(n * PART).take(PART)
+        Part(groups, tasks[groups.flatMap { g -> g.sessions.mapNotNull { it.taskId } }].associate { it.id to it.title })
+    } }.value
+    private val shown by live { (0..<this.parts).map(::part) }
+    val hasMore by live { this.parts * PART < if (byDay) days.size else all.size }
+    fun more() { if (hasMore) parts += 1 }
+    /** As many as were asked for. */
+    val groups by live { shown.flatMap { it.groups } }
     val count by live { if (byDay) sessions.count(from, to) else found.size }
-    private val titles by live { tasks[groups.flatMap { g -> g.sessions.mapNotNull { it.taskId } }].associate { it.id to it.title } }
     /** A renamed task shows its current title. */
-    fun titleOf(session: Session) = titles[session.taskId]
+    fun titleOf(session: Session) = shown.firstNotNullOfOrNull { it.titles[session.taskId] }
 }
 
 /** What a report covers. */

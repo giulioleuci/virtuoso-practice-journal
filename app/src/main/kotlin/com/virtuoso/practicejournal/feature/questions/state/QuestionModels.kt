@@ -1,8 +1,8 @@
 package com.virtuoso.practicejournal.feature.questions.state
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Feature
@@ -30,7 +30,7 @@ class QuestionModels(private val questions: QuestionRepository, private val libr
     fun answers(itemId: Int) = live { questions.of(itemId).filter { !it.answer.isNullOrEmpty() }.sortedByDescending { it.answeredAt ?: 0 } }
     /** How many questions on a subject wait for an answer. */
     fun waiting(subjectId: Int) = live { questions.on(subjectId).count { !it.resolved } }
-    fun recap(subjectId: Int?) = RecapModel(subjectId, questions, library, subjects, feedback, t)
+    fun recap(subjectId: Int?, answered: MutableState<Boolean>) = RecapModel(subjectId, answered, questions, library, subjects, feedback, t)
 
     // What writes answers whether it was saved.
     fun ask(itemId: Int, question: String, sectionId: Int?, done: String = t("help.questionSaved")) = feedback.attempt(done = done) { questions.ask(itemId, question, sectionId) }
@@ -44,9 +44,9 @@ class AskedOn(val item: LibraryItem?, val questions: List<HelpRequest>)
 
 /** All the questions, or those of one subject: the open ones to ask at the lesson, and the answered ones. */
 @Stable
-class RecapModel(subjectId: Int?, private val questions: QuestionRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val feedback: Feedback, private val t: Texts) {
-    var answered by mutableStateOf(false)
-    private val shown by live { (if (subjectId == null) questions.all() else questions.on(subjectId)).filter { it.resolved == answered }.sortedByDescending { it.createdAt } }
+class RecapModel(subjectId: Int?, answered: MutableState<Boolean>, private val questions: QuestionRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val feedback: Feedback, private val t: Texts) {
+    var answered by answered
+    private val shown by live { (if (subjectId == null) questions.all() else questions.on(subjectId)).filter { it.resolved == this.answered }.sortedByDescending { it.createdAt } }
     /** By subject and material; the ones on no material come under no subject. */
     val groups by live {
         val items = library.active().associateBy { it.id }; val all = subjects.all().associateBy { it.id }

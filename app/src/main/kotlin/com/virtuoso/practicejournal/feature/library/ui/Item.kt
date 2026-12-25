@@ -102,16 +102,16 @@ import kotlin.math.roundToInt
 /** One material: overview, sections, sessions, analysis and questions. */
 @Composable
 fun ItemScreen(id: Int, first: ItemTab) = Page {
-    val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var picked by rememberSaveable { mutableStateOf(first) }; var editing by remember { mutableStateOf(false) }
-    val item = model.item ?: return@Page Missing(t("item.notFound"), t("item.back"), Screen.Library)
-    Row(Modifier.fillMaxWidth().ruleBottom().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { TextLink(t("item.back"), Icons.ChevronLeft) { nav.up(Screen.Library) }; Btn(t("common.edit"), Icons.Pencil, look = Look.outline) { editing = true } }
+    val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var picked by rememberSaveable { mutableStateOf(first) }
+    val item = model.item ?: return@Page Missing(t("item.notFound"), t("item.back"), Screen.Library); val edit = { nav.go(Screen.EditItem(id, item.kind)) }
+    Row(Modifier.fillMaxWidth().ruleBottom().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { TextLink(t("item.back"), Icons.ChevronLeft) { nav.up(Screen.Library) }; Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = edit) }
     Box(Modifier.height(20.dp)); PageHeader(item.title)
     val tabs = if (LocalQuestions.current.shown) ItemTab.entries else ItemTab.entries - ItemTab.questions; val tab = picked.takeIf { it in tabs } ?: ItemTab.overview
     val counts = mapOf(ItemTab.segments to model.sections.size, ItemTab.sessions to model.sessions.size, ItemTab.questions to model.openQuestions)
     Tabs(tab, tabs.map { it to t("item.tab.$it") }, { picked = it }, Modifier.label(item.title)) { of -> counts[of]?.takeIf { it > 0 }?.let { { Txt("$it", T.xs.num) } } }
     when (tab) {
         ItemTab.overview -> Overview(model, item) { picked = it }
-        ItemTab.segments -> Sections(model, item) { editing = true }
+        ItemTab.segments -> Sections(model, item, edit)
         ItemTab.sessions -> {
             SectionHeader(t("item.pathTitle")) { Study(item) }
             if (model.sessions.isEmpty()) EmptyState(t("item.noSessions"), t("item.noSessionsHint"), action = t("library.practiceThis"), actionIcon = Icons.ListPlus, onAction = { nav.study(item) }) else SessionRows(model.sessions)
@@ -119,7 +119,6 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
         ItemTab.analysis -> Analysis(model, item)
         ItemTab.questions -> ItemQuestions(id)
     }
-    if (editing) ItemSheet(item.kind, item) { editing = false }
 }
 @Composable
 private fun Study(item: LibraryItem) { val nav = LocalNav.current; Btn(t("library.practiceThis"), Icons.ListPlus) { nav.study(item) } }

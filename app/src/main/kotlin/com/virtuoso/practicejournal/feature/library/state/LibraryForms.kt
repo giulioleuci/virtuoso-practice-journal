@@ -21,6 +21,7 @@ import com.virtuoso.practicejournal.core.domain.with
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.libraryItemErrors
@@ -50,12 +51,15 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
         draft = draft.copy(technique = spec, title = if (title != null && (draft.title.isBlank() || draft.title == made)) title else draft.title); if (title != null) made = title
     }
 
-    fun addSection(name: String) = place(sections + Segment(label = name.trim(), position = 0))
+    /** The name of a section not added yet. */
+    var sectionName by mutableStateOf("")
+    fun addSection() { if (sectionName.isNotBlank()) place(sections + Segment(label = sectionName.trim(), position = 0)); sectionName = "" }
     fun moveSection(from: Int, to: Int) = place(sections.moved(from, to))
     fun removeSection(section: Segment) = place(sections - section)
     fun updateSection(i: Int, section: Segment) { sections = sections.with(i, section) }
     private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i) } }
 
+    val changed by changes { listOf(draft, sections, collectionIds, sectionName) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { library.saveItem(result, sections, collectionIds) }
 }
@@ -67,6 +71,7 @@ class CollectionForm(kind: CollectionKind, collection: Collection?, private val 
     val isNew = collection == null
     var draft by mutableStateOf(collection ?: Collection(kind = kind, name = ""))
     val valid by live { problems { collection(draft.trimmed()) }.isEmpty() }
+    val changed by changes { listOf(draft) }
     private val once = SaveOnce(feedback)
     /** Returns the id it was saved with; null when it was not. */
     fun save(): Int? { var id: Int? = null; once(t(if (isNew) "toast.collectionCreated" else "toast.collectionUpdated")) { id = library.saveCollection(draft) }; return id }

@@ -10,20 +10,26 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.Virtuoso
+import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.fixture
 import kotlin.test.assertEquals
@@ -33,6 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** What a musician does every day, tapped through on the real screens. */
 class FlowsTest : UiTest() {
@@ -95,11 +102,42 @@ class FlowsTest : UiTest() {
         tap("Mark complete"); assertTrue(journal.tasks[open.id]!!.done)
     }
 
+    @Test fun `a changed form asks before it is left, an untouched one closes at once`() {
+        start(); go(Screen.NewTask()); back(); assertTrue(nav.screen is Screen.Today)
+        go(Screen.NewTask()); tap("Free task"); write("Title", "Sight-reading"); back(); assertTrue(shows("Discard changes?"))
+        tap("Keep editing"); assertTrue(nav.screen is Screen.NewTask); assertTrue(shows("Sight-reading")); tap("Cancel"); tap("Discard"); assertTrue(nav.screen is Screen.Today)
+        go(Screen.Collections(CollectionKind.collection)); tap("New collection"); tap("Cancel"); assertFalse(shows("Discard changes?")); assertFalse(shows("Create collection"))
+        tap("New collection"); write("Name", "Encores"); tap("Close"); tap("Keep editing"); assertTrue(shows("Encores"))
+        ui.onAllNodesWithText("New collection").onLast().performTouchInput { swipeDown(endY = 2000f) }; ui.waitForIdle(); tap("Keep editing"); assertTrue(shows("Encores"), "dragged away"); tap("Cancel"); tap("Discard"); assertFalse(shows("Encores"))
+        tap("New collection"); ui.onAllNodesWithText("New collection").onLast().performTouchInput { swipeDown(endY = 2000f) }; ui.waitForIdle(); assertFalse(shows("Create collection"))
+    }
+    @Test fun `each tab keeps its pages, and Back ends on Today`() {
+        start(); val piece = journal.library.rows().first { it.title.startsWith("Ballade No. 1") }; go(Screen.Item(piece.id)); assertEquals(Tab.today, nav.tab)
+        ui.runOnIdle { nav.show(Tab.library) }; ui.waitForIdle(); write("Title or composer…", "ballade"); go(Screen.Item(piece.id)); ui.runOnIdle { nav.show(Tab.today) }; ui.waitForIdle(); assertEquals(Screen.Item(piece.id), nav.screen)
+        ui.runOnIdle { nav.show(Tab.today) }; ui.waitForIdle(); assertTrue(nav.screen is Screen.Today)
+        ui.runOnIdle { nav.show(Tab.library) }; ui.waitForIdle(); assertEquals(Screen.Item(piece.id), nav.screen); back(); assertEquals(Screen.Library, nav.screen); assertTrue(shows("ballade"), "the search is forgotten")
+        back(); assertEquals(Tab.today, nav.tab); assertFalse(stays())
+        go(Screen.Item(piece.id)); ui.runOnIdle { nav.show(Tab.library); nav.open(Screen.Today(today())) }; ui.waitForIdle(); assertEquals(listOf(Screen.Today(today())), nav.visits.map { (it as Visit).screen })
+    }
+    @Test @Config(qualifiers = "w1200dp-h800dp-mdpi") fun `the sidebar asks too`() {
+        start(Screen.NewTask()); tap("Free task"); write("Title", "Sight-reading"); tap("Library"); assertTrue(nav.screen is Screen.NewTask); tap("Discard"); assertTrue(nav.screen is Screen.Library)
+    }
+
     @Test fun `a piece is added to the library and found there`() {
         start(Screen.Library)
         tap("Add to library"); choose("Subject", "Piano"); write("Title", "Clair de lune"); tap("Save to library")
         val item = journal.library.active("{title} = ?", "Clair de lune").single(); assertEquals(LibraryKind.piece, item.kind)
         write("Title or composer…", "clair"); assertTrue(shows("Clair de lune")); assertFalse(shows("Ballade No. 1", false))
+    }
+
+    @Test fun `questions are answered on their page, and Back returns to it from a piece`() {
+        start(Screen.Lessons); tap("Recap"); assertTrue(nav.screen is Screen.Questions); val open = graph.questionModels.waiting(journal.library.rows().first { it.title.startsWith("Ballade No. 1") }.subjectId).value; assertTrue(open > 0)
+        tap("Ballade No. 1", false); tap("Open in library"); assertTrue(nav.screen is Screen.Item); back(); assertTrue(nav.screen is Screen.Questions); assertTrue(shows("Open in library"))
+    }
+
+    @Test fun `a long list of choices is searched`() {
+        graph.backup.import(fixture()); val subject = journal.subjects.ids().first(); repeat(20) { journal.library.add(LibraryItem(subjectId = subject, title = "Study $it", kind = LibraryKind.piece, composer = "Composer $it", createdAt = 0)) }
+        start(Screen.Library, null); tap("Filters"); tap("Author"); write("Search", "composer 17"); assertFalse(shows("Composer 3")); tap("Composer 17"); tap("Done"); assertTrue(shows("Study 17")); assertFalse(shows("Study 3"))
     }
 
     @Test fun `a lesson is written and its homework becomes a task`() {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
@@ -65,14 +67,15 @@ import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Labeled
+import com.virtuoso.practicejournal.core.ui.LazyPage
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.MenuRule
+import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
-import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.Ruled
@@ -98,7 +101,9 @@ import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
+import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.rememberPicker
+import com.virtuoso.practicejournal.core.ui.rows
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
@@ -120,53 +125,62 @@ import com.virtuoso.practicejournal.feature.planning.state.TaskListModel
 val LocalPlanning = staticCompositionLocalOf<PlanningModels> { error("No planning") }
 
 @Composable
-fun PlanScreen(first: PlanTab) = Page {
+fun PlanScreen(first: PlanTab) {
     val nav = LocalNav.current; val models = LocalPlanning.current; val routines = remember { models.routines() }; var tab by rememberSaveable { mutableStateOf(first) }
-    PageHeader(t("nav.plan")) {
-        if (tab == PlanTab.routines) RoutineImporter(routines) else Btn(t("plan.fromLibrary"), look = Look.outline) { nav.go(Screen.BulkTasks()) }
-        if (tab == PlanTab.routines) Btn(t("plan.newRoutine"), Icons.Plus) { nav.go(Screen.Routine()) } else Btn(t("tasks.newTask"), Icons.Plus) { nav.go(Screen.NewTask()) }
+    val tasks = if (tab == PlanTab.tasks || tab == PlanTab.series) key(tab) { val view = rememberSerializable { mutableStateOf(PlanFilter(tab == PlanTab.series, status = PlanStatus.active)) }; remember { models.list(view) } } else null
+    val lang = i18n.lang; val listed: LazyListScope.() -> Unit = tasks?.let { taskList(it, lang, nav) } ?: {}
+    LazyPage(tasks?.filter) {
+        item {
+            PageHeader(t("nav.plan")) {
+                if (tab == PlanTab.routines) RoutineImporter(routines) else Btn(t("plan.fromLibrary"), look = Look.outline) { nav.go(Screen.BulkTasks()) }
+                if (tab == PlanTab.routines) Btn(t("plan.newRoutine"), Icons.Plus) { nav.go(Screen.Routine()) } else Btn(t("tasks.newTask"), Icons.Plus) { nav.go(Screen.NewTask()) }
+            }
+            Tabs(tab, PlanTab.entries.map { it to t("plan.tab.$it") }, { tab = it }, Modifier.label(t("nav.plan")))
+            if (tab == PlanTab.calendar) Calendar() else if (tab == PlanTab.routines) Routines(routines)
+        }
+        listed()
     }
-    Tabs(tab, PlanTab.entries.map { it to t("plan.tab.$it") }, { tab = it }, Modifier.label(t("nav.plan")))
-    when (tab) { PlanTab.calendar -> Calendar(); PlanTab.routines -> Routines(routines); else -> key(tab) { TaskList(tab == PlanTab.series) } }
+    tasks?.run { deleting?.let { task -> DeleteTask(task, this) { deleting = null } } }
 }
 
-@Composable
-private fun TaskList(series: Boolean) {
-    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPlanning.current; val view = rememberSerializable { mutableStateOf(PlanFilter(series, status = PlanStatus.active)) }
-    val model = remember { models.list(view) }; val filter = model.filter; val subjects = model.subjects; val found = model.found
-    FilterPanel(filter.query, { model.filter = filter.copy(query = it) }, t("tasks.searchByTitle"), listOfNotNull(
-        if (filter.upcomingOnly) ActiveFilter(t("plan.fromToday")) { model.filter = filter.copy(upcomingOnly = false) } else null,
-        filter.subjectId?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: "—"}") { model.filter = filter.copy(subjectId = null) } },
-        if (filter.status != PlanStatus.all) ActiveFilter(t(filter.status.words)) { model.filter = filter.copy(status = PlanStatus.all) } else null,
-    ), model::clearFilters, found.size) {
-        FilterSelect(t("common.subject"), filter.subjectId, listOf(null to t("library.allSubjects")) + subjects.map { it.id to it.name }) { model.filter = filter.copy(subjectId = it) }
-        FilterSelect(t("plan.period"), filter.upcomingOnly, listOf(true to t("plan.fromToday"), false to t("common.all"))) { model.filter = filter.copy(upcomingOnly = it) }
-        FilterSelect(t("plan.status"), filter.status, PlanStatus.entries.map { it to t(it.words) }) { model.filter = filter.copy(status = it) }
+/** The tasks on the plan, with their filters above. */
+private fun taskList(model: TaskListModel, lang: Lang, nav: Nav): LazyListScope.() -> Unit {
+    val filter = model.filter; val subjects = model.subjects; val found = model.found
+    return {
+    item {
+        FilterPanel(filter.query, { model.filter = filter.copy(query = it) }, t("tasks.searchByTitle"), listOfNotNull(
+            if (filter.upcomingOnly) ActiveFilter(t("plan.fromToday")) { model.filter = filter.copy(upcomingOnly = false) } else null,
+            filter.subjectId?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: "—"}") { model.filter = filter.copy(subjectId = null) } },
+            if (filter.status != PlanStatus.all) ActiveFilter(t(filter.status.words)) { model.filter = filter.copy(status = PlanStatus.all) } else null,
+        ), model::clearFilters, found.size) {
+            FilterSelect(t("common.subject"), filter.subjectId, listOf(null to t("library.allSubjects")) + subjects.map { it.id to it.name }) { model.filter = filter.copy(subjectId = it) }
+            FilterSelect(t("plan.period"), filter.upcomingOnly, listOf(true to t("plan.fromToday"), false to t("common.all"))) { model.filter = filter.copy(upcomingOnly = it) }
+            FilterSelect(t("plan.status"), filter.status, PlanStatus.entries.map { it to t(it.words) }) { model.filter = filter.copy(status = it) }
+        }
+        if (found.isEmpty()) EmptyState(t("plan.noMatch"), t("plan.noMatchHint"), Icons.SearchX)
     }
-    if (found.isEmpty()) return EmptyState(t("plan.noMatch"), t("plan.noMatchHint"), Icons.SearchX)
-    Paged(found, 8, filter) { page ->
-        Ruled(page, Modifier.ruleTop()) { task ->
-            Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Txt(task.title, T.of(16, 22).medium.struck(task.done))
-                    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-                        val small = T.xs.num.muted; val rec = task.recurrence
-                        SubjectDot(subjects.find { it.id == task.subjectId })
-                        if (task.done) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.Check, 14.dp, C.primary); Txt(t("plan.done"), T.xs.num.primary) }
-                        Txt(if (rec != null) t("tasks.fromDate", "date" to formatDate(task.date, lang)) else formatDate(task.date, lang, DateStyle.medium), small)
-                        if (rec?.kind == RecurrenceKind.weekdays) WeekdayDots(rec.days.orEmpty())
-                        rec?.let { recurrenceSummary(it).orNull() }?.let { Txt(it, small) }
-                        planTempoLabel(task.plan)?.let { Txt(it, small) }
-                    }
+    rows(found, "task", { it.id }) { task ->
+        Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Txt(task.title, T.of(16, 22).medium.struck(task.done))
+                FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+                    val small = T.xs.num.muted; val rec = task.recurrence
+                    SubjectDot(subjects.find { it.id == task.subjectId })
+                    if (task.done) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.Check, 14.dp, C.primary); Txt(t("plan.done"), T.xs.num.primary) }
+                    Txt(if (rec != null) t("tasks.fromDate", "date" to formatDate(task.date, lang)) else formatDate(task.date, lang, DateStyle.medium), small)
+                    if (rec?.kind == RecurrenceKind.weekdays) WeekdayDots(rec.days.orEmpty())
+                    rec?.let { recurrenceSummary(it).orNull() }?.let { Txt(it, small) }
+                    planTempoLabel(task.plan)?.let { Txt(it, small) }
                 }
-                IconBtn(Icons.Pencil, t("plan.editTask", "title" to task.title)) { nav.go(Screen.EditTask(task.id)) }
-                IconBtn(Icons.Trash, t("plan.deleteTask", "title" to task.title)) { model.delete(task) }
             }
+            IconBtn(Icons.Pencil, t("plan.editTask", "title" to task.title)) { nav.go(Screen.EditTask(task.id)) }
+            IconBtn(Icons.Trash, t("plan.deleteTask", "title" to task.title)) { model.delete(task) }
         }
     }
-    model.deleting?.let { task -> DeleteTask(task, model) { model.deleting = null } }
+    }
 }
 private val PlanStatus.words get() = when (this) { PlanStatus.all -> "common.all"; PlanStatus.active -> "plan.statusOpen"; PlanStatus.done -> "common.done" }
+@Composable
 fun TextStyle.struck(on: Boolean) = if (on) muted.copy(textDecoration = TextDecoration.LineThrough) else this
 
 /** Asks before deleting a task of a series, or one already studied. */
@@ -258,12 +272,12 @@ private fun RoutineImporter(model: RoutinesModel) {
 /** Many library materials put on the plan at once: whole kinds, whole collections or single sections. */
 @Composable
 fun BulkScreen(first: Int?) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.bulk(first) }; val items = form.items
+    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.bulk(first) }; val items = form.items; val back = { nav.back() }; val leave = rememberPageLeave(form.changed, onBack = back)
     Page(bar = {
-        Btn(t("common.cancel"), look = Look.ghost) { nav.back() }
+        Btn(t("common.cancel"), look = Look.ghost) { leave(back) }
         Btn(t("bulk.addN", "count" to form.count), Icons.Check, enabled = form.hasSelection) { form.save()?.let { nav.go(Screen.Today(it)) } }
     }) {
-        PageHeader(t("bulk.title")) { Btn(t("bulk.back"), Icons.ChevronLeft, look = Look.outline) { nav.up(Screen.NewTask()) } }
+        PageHeader(t("bulk.title")) { Btn(t("bulk.back"), Icons.ChevronLeft, look = Look.outline) { leave { nav.up(Screen.NewTask()) } } }
         FormCard(1200.dp) {
             Labeled(t("common.subject"), Modifier.fillMaxWidth(if (wide) 0.5f else 1f)) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject")) }
             Box(Modifier.height(16.dp))

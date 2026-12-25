@@ -1,6 +1,5 @@
 package com.virtuoso.practicejournal.feature.practice.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +59,7 @@ import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Labeled
+import com.virtuoso.practicejournal.core.ui.LocalListening
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
@@ -89,7 +90,7 @@ import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
-import com.virtuoso.practicejournal.core.ui.rememberAsk
+import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.success
@@ -176,13 +177,12 @@ private fun FreeLog(form: FreeLogForm) = LogPage(form, t("logPage.free"), { it()
 @Composable
 private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fromPractice: Boolean = false, head: @Composable ColumnScope.() -> Unit = {}, fields: @Composable ColumnScope.(FocusRequester) -> Unit) {
     val nav = LocalNav.current; val draft = form.draft; val d = draft.value; val problem = remember { FocusRequester() }; val list = remember { FocusRequester() }
-    var discarding by remember { mutableStateOf(false) }; val recorder = rememberRecorder(draft::addClip); val warning = t("draft.leaveWarning"); val ask = rememberAsk()
-    val leave: () -> Unit = { if (draft.failed) ask(warning) { nav.back() } else nav.back() }
+    var discarding by remember { mutableStateOf(false) }; val recorder = rememberRecorder(draft::addClip); val ask = rememberPageLeave(draft.failed, t("draft.leaveWarning")) { nav.back() }
+    val leave = { ask { nav.back() } }
     // The first answer missing comes into view, so the musician sees which section; other problems show in their list.
     LaunchedEffect(form.attempts) { if (form.attempts > 0) try { problem.requestFocus() } catch (_: IllegalStateException) { list.requestFocus() } }
-    BackHandler { leave() }
     LaunchedEffect(draft.gone) { if (draft.gone) nav.back() } // saved from the widget meanwhile
-    Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) nav.back() } }) {
+    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) nav.back() } }) {
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TextLink(t(if (fromPractice) "practice.practiceMode" else "nav.today"), Icons.ChevronLeft, style = T.of(13, 19.5).medium.primary) { back(leave) }
             if (!recorder.on) MenuButton(t("common.more")) { close -> MenuItem(t("draft.leave"), Icons.Bookmark) { close(); leave() }; if (d.hasContent) MenuItem(t("draft.discard"), Icons.Trash) { close(); discarding = true } }
@@ -195,7 +195,7 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
             if (form.attempts > 0) FormErrors(form.errors, Modifier.padding(top = 24.dp).focusTarget(list))
         }
         if (draft.failed || d.hasContent) Txt(t(if (draft.failed) "draft.storageFailed" else "draft.kept"), if (draft.failed) T.xs.destructive else T.xs.muted, Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
-    }
+    } }
     if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { form.discard().also { if (it) nav.back() } }
     form.summary?.let { done -> SummarySheet(done.summary, { form.closeSummary(); nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { form.neverSumUp(); nav.back() } }
 }

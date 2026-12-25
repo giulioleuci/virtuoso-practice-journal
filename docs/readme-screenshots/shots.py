@@ -183,7 +183,7 @@ def load(code):
 def quiet():
     """A status bar without the emulator's own icons."""
     adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
-    for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
+    for command in ("exit", "enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
                     "network -e mobile hide", "notifications -e visible false"):
         adb("shell", f"am broadcast -a com.android.systemui.demo -e command {command}")
 
@@ -370,8 +370,8 @@ SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sec
 
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}
-    quiet()
     for code in [code for code in LANGUAGES if code in sys.argv[1:]] or LANGUAGES:
+        quiet()  # again: the tablet leaves its icons twice
         load(code)
         for screen in SCREENS:
             if not names or screen.__name__ in names:

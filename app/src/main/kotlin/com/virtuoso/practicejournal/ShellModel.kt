@@ -26,8 +26,8 @@ class ShellModel(private val profiles: ProfileRepository, private val routines: 
     val hiddenFeatures by live { profiles.profile?.hiddenFeatures.orEmpty() }
     /** What the phone should remind of. */
     val notices by live { reminders.notices() }
-    /** What was asked for from outside the app: Today, or a task to practice on it. */
-    var asked by mutableStateOf<Screen.Today?>(null)
+    /** The screen asked for from outside the app. */
+    var asked by mutableStateOf<Screen?>(null)
     fun follow() = calendar.follow()
     /** The app comes to the front: the day may have turned, and series and routines are written further ahead. */
     fun resume() { follow(); try { routines.extendSchedule() } catch (e: Exception) { Log.w("Virtuoso", e) } }

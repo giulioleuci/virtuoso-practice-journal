@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,7 +49,6 @@ import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.dayOfWeek
 import com.virtuoso.practicejournal.core.domain.label
-import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.weekdayName
 import java.util.Locale
 import kotlin.math.max
@@ -124,26 +122,18 @@ fun Notice(text: String, action: (@Composable RowScope.() -> Unit)? = null) =
 @Composable
 fun FormErrors(errors: List<String>, modifier: Modifier = Modifier) { if (errors.isNotEmpty()) Column(modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) { errors.distinct().forEach { Txt("• $it", T.xs.destructive) } } }
 
+/** The first `size` of the items and how many more there are, which shows them all. */
 @Composable
-fun Pager(page: Int, pages: Int, onChange: (Int) -> Unit) {
-    if (pages > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        IconBtn(Icons.ChevronLeft, t("pager.previous"), enabled = page > 0) { onChange(page - 1) }
-        Txt("${page + 1} / $pages", T.xs.num.muted)
-        IconBtn(Icons.ChevronRight, t("pager.next"), enabled = page < pages - 1) { onChange(page + 1) }
-    }
-}
-/** One page of `items` at a time, with its pager; back to the first page when `reset` changes. */
-@Composable
-fun <X> Paged(items: List<X>, size: Int, vararg reset: Any?, content: @Composable (List<X>) -> Unit) {
-    var page by remember(*reset) { mutableIntStateOf(0) }
-    val pages = maxOf(1, (items.size + size - 1) / size); val at = minOf(page, pages - 1)
-    content(items.drop(at * size).take(size)); Pager(at, pages) { page = it }
+fun <X> FirstOf(items: List<X>, size: Int, content: @Composable (List<X>) -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }; val more = items.size - size; content(if (all) items else items.take(size))
+    if (more > 0 && !all) Row(Modifier.fillMaxWidth().ruleTop().press { all = true }.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) { Txt(t("history.more", "count" to more), T.xs.medium.primary) }
 }
 
 /** The raised sheet of paper a page's form is written on. */
 @Composable
 fun FormCard(max: Dp = 920.dp, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.widthIn(max = max).fillMaxWidth().paperRaised().padding(if (wide) 24.dp else 16.dp), content = content)
 /** A part of a form, under a line. */
+@Composable
 fun Modifier.part(gap: Dp = 24.dp) = padding(top = gap).ruleTop().padding(top = gap)
 
 /** Content folded behind a ruled row, with how many it holds. */
@@ -192,10 +182,10 @@ fun <V> MultiPicker(options: List<Pair<V, String>>, value: List<V>, onChange: (L
                 Txt(if (summary || picked.isEmpty()) hint else if (picked.size <= 2) picked.joinToString { it.second } else t("common.selected", "count" to picked.size), if (picked.isEmpty()) T.sm.muted else T.sm, Modifier.weight(1f), 1)
                 Ic(Icons.ChevronDown, color = C.foreground.alpha(0.6f))
             }
-            if (open) Popover({ open = false }, Align.start, width = 384.dp, pad = 4.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Btn(t("common.selectAll"), look = Look.ghost, size = Size.sm) { onChange(options.map { it.first }) }; Btn(t("common.removeAll"), look = Look.ghost, size = Size.sm) { onChange(emptyList()) } }
-                options.forEach { (option, words) -> CheckBox(option in value, { on -> onChange(if (on) value + option else value - option) }, Modifier.fillMaxWidth().padding(horizontal = 8.dp), words) }
-            }
+            val all = @Composable { shown: List<V> -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Btn(t("common.selectAll"), look = Look.ghost, size = Size.sm) { onChange((value + shown).distinct()) }; Btn(t("common.removeAll"), look = Look.ghost, size = Size.sm) { onChange(value - shown.toSet()) } } }
+            val row = @Composable { option: V, words: String -> CheckBox(option in value, { on -> onChange(if (on) value + option else value - option) }, Modifier.fillMaxWidth().padding(horizontal = 8.dp), words) }
+            if (open && options.size > MENU_ROOM) ChoiceSheet(label, options, { open = false }, { DoneBtn { open = false } }, all, row)
+            else if (open) Popover({ open = false }, Align.start, width = 384.dp, pad = 4.dp) { all(options.map { it.first }); options.forEach { (option, words) -> row(option, words) } }
         }
         if (summary) Box {
             Box(Modifier.defaultMinSize(44.dp, 44.dp).clip(R4.md).border(1.dp, C.input, R4.md).press("$label: ${t("common.selected", "count" to picked.size)}", picked.isNotEmpty()) { listing = true }, Alignment.Center) { Txt("${picked.size}", T.sm.num) }
@@ -237,9 +227,13 @@ private fun FilterButton(label: String, icon: Char, count: Int, content: @Compos
     Box {
         IconBtn(icon, if (count > 0) "$label ($count)" else label, Modifier.expandable(open) { open = !open }, if (open) Look.secondary else Look.ghost) { open = true }
         if (count > 0) Box(Modifier.align(Alignment.TopEnd).defaultMinSize(16.dp, 16.dp).background(C.primary, R4.full).padding(horizontal = 4.dp).clearAndSetSemantics { }, Alignment.Center) { Txt("$count", T.of(10, 16).num.copy(color = C.onPrimary)) }
-        if (open) Popover({ open = false }, Align.end, width = 576.dp, title = label) { Txt(label, T.sm.medium, Modifier.padding(bottom = 12.dp)); Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
+        if (open && !wide) Sheet(label, { open = false }, footer = { DoneBtn { open = false } }, content = content)
+        else if (open) Popover({ open = false }, Align.end, width = 576.dp, title = label) { Txt(label, T.sm.medium, Modifier.padding(bottom = 12.dp)); Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
     }
 }
+/** Closes what has already been applied. */
+@Composable
+fun DoneBtn(onClick: () -> Unit) = Btn(t("schedule.done"), null, Modifier.fillMaxWidth(), onClick = onClick)
 @Composable
 fun <V> FilterSelect(label: String, value: V, options: List<Pair<V, String>>, onChange: (V) -> Unit) = Small(label) { Select(value, options, onChange, label) }
 @Composable

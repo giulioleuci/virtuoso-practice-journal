@@ -26,6 +26,7 @@ import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
@@ -107,6 +108,7 @@ class RoutineForm(id: Int, private val routines: RoutineRepository, private val 
     val noDays get() = listOfNotNull(t("studyRoutine.errorNoDays").takeIf { days.isEmpty() })
     val valid get() = subjectId != null && noGroups.isEmpty() && noMaterials.isEmpty() && noDays.isEmpty() && (initial == null || scope.problem == null) && tempoValid
 
+    val changed by changes { listOf(name, subjectId, groups, matrix, weeks, ownCap, order, adaptivity, apart, start, tempo, skip, scope) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.routineCreated" else "toast.routineUpdated")) {
         val change = { r: StudyRoutine -> r.copy(

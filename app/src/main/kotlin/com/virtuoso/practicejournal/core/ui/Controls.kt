@@ -3,6 +3,7 @@ package com.virtuoso.practicejournal.core.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
+import android.view.ContextThemeWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,10 +59,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
@@ -82,12 +86,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.virtuoso.practicejournal.R
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
+import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.isDay
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -107,11 +112,15 @@ fun Modifier.dimmed(on: Boolean) = if (on) alpha(0.5f) else this
 /** Tells a screen reader whether what this opens is open. */
 fun Modifier.expandable(open: Boolean, toggle: () -> Unit) = semantics { if (open) collapse { toggle(); true } else expand { toggle(); true } }
 /** A rule on one side only. */
+@Composable
 fun Modifier.ruleTop(color: Color = C.border) = drawBehind { drawLine(color, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx()) }
+@Composable
 fun Modifier.ruleBottom(color: Color = C.border, width: Dp = 1.dp) = drawBehind { drawLine(color, Offset(0f, size.height - width.toPx() / 2), Offset(size.width, size.height - width.toPx() / 2), width.toPx()) }
 /** Selectable tiles and nested fields. */
+@Composable
 fun Modifier.paperCard(fill: Color = C.card, line: Color = C.border) = clip(R4.md).background(fill).border(1.dp, line, R4.md)
 /** Forms and other tactile surfaces. */
+@Composable
 fun Modifier.paperRaised() = soft().clip(R4.lg).background(C.card)
 
 /** Children separated by thin rules, with `pad` on both sides of each and none at the ends. */
@@ -125,18 +134,27 @@ fun <X> Cells(items: List<X>, columns: Int, modifier: Modifier = Modifier, gap: 
     items.chunked(columns).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap)) { row.forEach { Box(Modifier.weight(1f)) { cell(it) } }; repeat(columns - row.size) { Box(Modifier.weight(1f)) } } }
 }
 
-enum class Look(val fill: Color, val ink: Color, val line: Color? = null) {
-    primary(C.primary, C.onPrimary), destructive(C.destructive, C.onPrimary), outline(C.card, C.foreground, C.border), secondary(C.secondary, C.foreground), ghost(Color.Transparent, C.mutedForeground)
+/** True while the microphone listens, which would hear the phone shake. */
+val LocalListening = compositionLocalOf { false }
+/** Answers the finger with a touch of the phone's motor, unless the microphone listens. */
+@Composable
+fun rememberTouch(): (HapticFeedbackType) -> Unit { val haptics = LocalHapticFeedback.current; val listening = LocalListening.current; return { if (!listening) haptics.performHapticFeedback(it) } }
+/** [onChange] of a switch that is felt. */
+@Composable
+private fun felt(onChange: (Boolean) -> Unit): (Boolean) -> Unit { val touch = rememberTouch(); return { touch(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff); onChange(it) } }
+
+enum class Look(val fill: (Palette) -> Color, val ink: (Palette) -> Color, val line: ((Palette) -> Color)? = null) {
+    primary({ it.primary }, { it.onPrimary }), destructive({ it.destructive }, { it.onPrimary }), outline({ it.card }, { it.foreground }, { it.border }), secondary({ it.secondary }, { it.foreground }), ghost({ Color.Transparent }, { it.mutedForeground })
 }
 enum class Size(val side: Dp) { normal(16.dp), sm(12.dp), icon(0.dp) }
 
 /** A pill of any content. `label` replaces what it shows for a screen reader. */
 @Composable
 fun Btn(onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.dimmed(!enabled).defaultMinSize(if (size == Size.icon) 48.dp else 0.dp, 48.dp).clip(R4.full).background(look.fill).then(if (look.line != null) Modifier.border(1.dp, look.line, R4.full) else Modifier)
+    modifier.dimmed(!enabled).defaultMinSize(if (size == Size.icon) 48.dp else 0.dp, 48.dp).clip(R4.full).background(look.fill(C)).then(look.line?.let { Modifier.border(1.dp, it(C), R4.full) } ?: Modifier)
         .clickable(enabled, role = Role.Button, onClick = onClick).label(label).padding(horizontal = size.side),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
-) { ProvideTextStyle((if (size == Size.sm) T.of(12, 16, Fonts.control) else T.control).medium.center.copy(color = look.ink)) { content() } }
+) { ProvideTextStyle((if (size == Size.sm) T.of(12, 16, Fonts.control) else T.control).medium.center.copy(color = look.ink(C))) { content() } }
 @Composable
 fun Btn(text: String, icon: Char? = null, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, onClick: () -> Unit) =
     Btn(onClick, modifier, look, size, enabled, label) { icon?.let { Ic(it) }; Text(text, Modifier.weight(1f, fill = false)) }
@@ -166,7 +184,7 @@ fun RadioRow(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
 }
 @Composable
 fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, label: String?) = Box(
-    (if (label == null) Modifier else Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange).label(label)).size(44.dp), Alignment.CenterStart,
+    (if (label == null) Modifier else Modifier.toggleable(checked, role = Role.Switch, onValueChange = felt(onChange)).label(label)).size(44.dp), Alignment.CenterStart,
 ) {
     Box(Modifier.fillMaxWidth().height(24.dp).background(if (checked) C.primary else C.input, R4.full))
     Box(Modifier.offset(x = if (checked) 22.dp else 2.dp).size(20.dp).raised(R4.full).background(C.background, R4.full))
@@ -174,7 +192,7 @@ fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, label: String?) = Box(
 /** A switch at the end of its words; the whole row turns it. */
 @Composable
 fun ToggleRow(checked: Boolean, onChange: (Boolean) -> Unit, words: @Composable ColumnScope.() -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = felt(onChange)), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) { Column(Modifier.weight(1f), content = words); Toggle(checked, onChange, null) }
 
 /** Something that is not a field but can be brought into view and read out by `focus`. */
@@ -185,6 +203,7 @@ fun Modifier.focusTarget(focus: FocusRequester) = focusRequester(focus).focusabl
 fun Labeled(label: String, modifier: Modifier = Modifier, style: TextStyle = T.xs.medium, gap: Dp = 6.dp, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier, Arrangement.spacedBy(gap)) { Txt(label, style, Modifier.clearAndSetSemantics { }); content() }
 
+@Composable
 fun Modifier.field(active: Boolean) = clip(R4.field).background(if (active) C.muted.alpha(0.8f) else C.muted).ruleBottom(if (active) C.primary else C.input, 2.dp)
 
 enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal) }
@@ -229,13 +248,15 @@ private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Mod
     Arrangement.spacedBy(8.dp, Alignment.Start), Alignment.CenterVertically,
 ) { Txt(shown.ifEmpty { "—" }, style.copy(color = if (faint) C.mutedForeground else C.foreground), Modifier.weight(1f), 1); Ic(icon, color = if (icon == Icons.ChevronDown) C.mutedForeground else C.foreground) }
 
+/** Android's own dialogs follow the theme of the app: the window's is the light one. */
+private val pickerContext @Composable get() = LocalContext.current.let { if (C.dark) ContextThemeWrapper(it, R.style.Picker_Dark) else it }
 /** The platform's calendar; the value is `YYYY-MM-DD`, empty when cleared. */
 @Composable
 fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, min: String? = null, max: String? = null, invalid: Boolean = false) {
-    val context = LocalContext.current; val clear = t("rating.clear")
+    val context = pickerContext; val clear = t("rating.clear")
     fun day(text: String?) = text?.takeIf(::isDay)?.let(LocalDate::parse)
     fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    FieldButton(day(value)?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")).orEmpty(), Icons.CalendarDays, label, modifier, invalid = invalid, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
+    FieldButton(if (day(value) == null) "" else formatDate(value, i18n.lang), Icons.CalendarDays, label, modifier, invalid = invalid, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
         val from = day(value) ?: LocalDate.now()
         DatePickerDialog(context, { _, y, m, d -> onChange("${LocalDate.of(y, m + 1, d)}") }, from.year, from.monthValue - 1, from.dayOfMonth).apply {
             day(min)?.let { datePicker.minDate = millis(it) }; day(max)?.let { datePicker.maxDate = millis(it) }
@@ -246,7 +267,7 @@ fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifie
 /** The platform's clock; the value is `HH:MM`, empty when cleared. */
 @Composable
 fun TimeField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier) {
-    val context = LocalContext.current; val clear = t("rating.clear")
+    val context = pickerContext; val clear = t("rating.clear")
     FieldButton(value, Icons.Clock, label, modifier, style = if (wide) T.control else T.base.copy(fontFamily = Fonts.control)) {
         TimePickerDialog(context, { _, h, m -> onChange("%02d:%02d".format(Locale.ROOT, h, m)) }, value.take(2).toIntOrNull() ?: 12, value.drop(3).toIntOrNull() ?: 0, true)
             .apply { setButton(DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange("") } }.show()
@@ -260,9 +281,9 @@ fun <V> Select(value: V, options: List<Pair<V, String>>, onChange: (V) -> Unit, 
     val chosen = options.find { it.first == value }?.second
     Box(modifier) {
         FieldButton(chosen ?: placeholder, Icons.ChevronDown, label, Modifier, enabled, open || invalid, chosen == null, style, Modifier.expandable(open) { open = !open }) { open = true }
-        if (open) Popover({ open = false }, Align.start, pad = 4.dp, minWidth = 192.dp) {
-            options.forEach { (option, words) -> MenuRow({ open = false; if (option != value) onChange(option) }, chosen = option == value, role = Role.RadioButton, tick = true) { Txt(words, T.of(14, 20, Fonts.control)) } }
-        }
+        val row = @Composable { option: V, words: String -> MenuRow({ open = false; if (option != value) onChange(option) }, chosen = option == value, role = Role.RadioButton, tick = true) { Txt(words, T.of(14, 20, Fonts.control)) } }
+        if (open && options.size > MENU_ROOM) ChoiceSheet(label.orEmpty(), options, { open = false }, row = row)
+        else if (open) Popover({ open = false }, Align.start, pad = 4.dp, minWidth = 192.dp) { options.forEach { (option, words) -> row(option, words) } }
     }
 }
 
@@ -277,9 +298,10 @@ fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, 
         state, { typed -> typed.roundToInt().let { if (it != value) onChange(it) } }, modifier.slim(8.dp, 32.dp).semantics { contentDescription = label; if (valueText != null) stateDescription = valueText },
         thumb = { Box(Modifier.size(20.dp).background(C.background, R4.full).border(2.dp, C.primary, R4.full)) },
         track = { // as wide as the control: the knob stops half its width before each end
+            val colors = C
             Box(Modifier.fillMaxWidth().height(8.dp).drawBehind {
                 val end = 10.dp.toPx(); val all = size.copy(width = size.width + 2 * end); val round = CornerRadius(size.height / 2); val done = (value - range.first) / (range.last - range.first).coerceAtLeast(1).toFloat()
-                drawRoundRect(C.secondary, Offset(-end, 0f), all, round); drawRoundRect(C.primary, Offset(-end, 0f), all.copy(width = end + done * size.width), round)
+                drawRoundRect(colors.secondary, Offset(-end, 0f), all, round); drawRoundRect(colors.primary, Offset(-end, 0f), all.copy(width = end + done * size.width), round)
             })
         },
     )

@@ -1,8 +1,5 @@
 package com.virtuoso.practicejournal.core.ui
 
-import android.app.AlertDialog
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -28,9 +24,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +41,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -46,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -68,8 +72,10 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
+import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.text
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ---------- Short messages ----------
 
@@ -93,21 +99,17 @@ fun BoxScope.Toaster() {
     }
 }
 
-/** Asks before an action, in the platform's own dialog. */
-@Composable
-fun rememberAsk(): (message: String, action: () -> Unit) -> Unit {
-    val context = LocalContext.current; val cancel = t("common.cancel")
-    return { message, action -> AlertDialog.Builder(context).setTitle("Virtuoso").setMessage(message).setNegativeButton(cancel, null).setPositiveButton("OK") { _, _ -> action() }.show() }
-}
-
 // ---------- Panels over the page ----------
+
+private val dialogWindow @Composable get() = (LocalView.current.parent as? DialogWindowProvider)?.window
 
 /** A window over the page. `solid` fills the screen and closes only with the back button or its own controls; `outside` false keeps a tap beside the panel from closing it. It goes at once with the page it belongs to. */
 @Composable
 fun Overlay(onClose: () -> Unit, solid: Boolean = false, outside: Boolean = true, content: @Composable BoxScope.() -> Unit) = if (LocalLeaving.current) Unit else Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    LaunchedEffect(window) { window?.let { it.setDimAmount(0f); WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = solid } }
-    Box(Modifier.fillMaxSize().background(if (solid) C.background else C.foreground.alpha(0.6f)).then(if (solid) Modifier else Modifier.pointerInput(outside) { detectTapGestures { if (outside) onClose() } })) {
+    val window = dialogWindow
+    val dark = C.dark
+    LaunchedEffect(window, dark) { window?.let { it.setDimAmount(0f); WindowCompat.getInsetsController(it, it.decorView).apply { isAppearanceLightStatusBars = solid && !dark; if (solid) isAppearanceLightNavigationBars = !dark } } }
+    Box(Modifier.fillMaxSize().background(if (solid) C.background else C.scrim).then(if (solid) Modifier else Modifier.pointerInput(outside) { detectTapGestures { if (outside) onClose() } })) {
         Theme { content(); Toaster() }
     }
 }
@@ -119,10 +121,10 @@ fun BoxScope.CloseButton(onClose: () -> Unit) = Box(Modifier.align(Alignment.Top
 
 /** A dialog centred over the page. */
 @Composable
-fun CenterDialog(title: String, onClose: () -> Unit, description: String? = null, alert: Boolean = false, large: Boolean = false, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Overlay(onClose, outside = !alert) {
+fun CenterDialog(title: String, onClose: () -> Unit, description: String? = null, alert: Boolean = false, large: Boolean = false, scrolls: Boolean = true, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Overlay(onClose, outside = !alert) {
     val gap = if (wide) 16.dp else 12.dp
     Box(Modifier.align(Alignment.Center).safeDrawingPadding().padding(8.dp, 16.dp).widthIn(max = 512.dp).fillMaxWidth().floating(C.background, C.border).panel(title)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(if (wide) 24.dp else 16.dp), Arrangement.spacedBy(gap)) {
+        Column((if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(if (wide) 24.dp else 16.dp), Arrangement.spacedBy(gap)) {
             Column(if (alert) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(horizontal = 32.dp), Arrangement.spacedBy(6.dp)) {
                 Heading(title, (if (large) T.xl2 else T.lg).semibold.serif.center, Modifier.fillMaxWidth())
                 if (description != null) Txt(description, T.sm.muted.center, Modifier.fillMaxWidth())
@@ -141,32 +143,58 @@ fun DialogButtons(cancel: String, onCancel: () -> Unit, action: String, look: Lo
 
 /** Asks before an action, a delete unless told otherwise. `onConfirm` answers whether it was done: if not, the dialog stays open to try again. */
 @Composable
-fun ConfirmDialog(title: String, description: String, onClose: () -> Unit, confirm: String = t("common.delete"), destructive: Boolean = true, content: @Composable ColumnScope.() -> Unit = {}, onConfirm: () -> Boolean) {
+fun ConfirmDialog(title: String, description: String, onClose: () -> Unit, confirm: String = t("common.delete"), destructive: Boolean = true, content: @Composable ColumnScope.() -> Unit = {}, cancel: String = t("common.cancel"), onConfirm: () -> Boolean) {
     var done by remember { mutableStateOf(false) } // a second tap does nothing more
-    CenterDialog(title, onClose, description, alert = true, footer = { DialogButtons(t("common.cancel"), onClose, confirm, if (destructive) Look.destructive else Look.primary) { if (!done && onConfirm()) { done = true; onClose() } } }, content = content)
+    CenterDialog(title, onClose, description, alert = true, footer = { DialogButtons(cancel, onClose, confirm, if (destructive) Look.destructive else Look.primary) { if (!done && onConfirm()) { done = true; onClose() } } }, content = content)
 }
 
-/** An editor or a list over the page: a drawer from the bottom edge on phones, a dialog on wide screens. */
+/** Every way out of a form but saving it goes through what this returns: at once while nothing has `changed`, else after asking. */
 @Composable
-fun Sheet(title: String, onClose: () -> Unit, description: String? = null, footer: (@Composable ColumnScope.() -> Unit)? = null, tall: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    if (wide) return CenterDialog(title, onClose, description, large = true, footer = footer?.let { { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), content = it) } }) { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), content = content) }
-    val slide = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { slide.animateTo(0f, tween(250)) }
-    Overlay(onClose) {
-        Box(
-            Modifier.align(Alignment.BottomCenter).statusBarsPadding().padding(top = 16.dp).graphicsLayer { translationY = slide.value * size.height }.widthIn(max = 760.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).background(C.background).ruleTop().panel(title).imePadding(),
-        ) {
+fun rememberLeave(changed: Boolean, why: String = t("form.discardDesc")): (leave: () -> Unit) -> Unit {
+    var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
+    leaving?.let { go -> ConfirmDialog(t("form.discardTitle"), why, { leaving = null }, t("form.discard"), cancel = t("form.keep")) { go(); true } }
+    return { go -> if (changed) leaving = go else go() }
+}
+
+/**
+ * An editor or a list over the page: a drawer from the bottom edge on phones, a dialog on wide screens. `scrolls` false: its content holds a lazy list, which scrolls by itself.
+ * With `asks`, `onClose` may still say no: the drawer stays where it is, also when dragged, until it is gone from the page.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Sheet(title: String, onClose: () -> Unit, description: String? = null, footer: (@Composable ColumnScope.() -> Unit)? = null, tall: Boolean = false, scrolls: Boolean = true, asks: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    if (wide) return CenterDialog(title, onClose, description, large = true, scrolls = scrolls, footer = footer?.let { { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), content = it) } }) { Column((if (scrolls) Modifier else Modifier.weight(1f, false)).fillMaxWidth(), Arrangement.spacedBy(16.dp), content = content) }
+    if (LocalLeaving.current) return
+    val close by rememberUpdatedState(onClose); val asking by rememberUpdatedState(asks); val scope = rememberCoroutineScope()
+    val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded), remember { { to -> (to != SheetValue.Hidden || !asking).also { if (!it) close() } } })
+    ModalBottomSheet(
+        { close() }, Modifier.statusBarsPadding().padding(top = 16.dp).semantics { paneTitle = title }, state, 760.dp, shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp), containerColor = C.background, contentColor = C.foreground, tonalElevation = 0.dp, scrimColor = C.scrim,
+        dragHandle = { Box(Modifier.padding(top = 16.dp).size(100.dp, 8.dp).background(C.muted, R4.full)) }, contentWindowInsets = { WindowInsets(0) }, properties = ModalBottomSheetProperties(isAppearanceLightStatusBars = false, isAppearanceLightNavigationBars = !C.dark),
+    ) {
+        // Over another dialog Android would dim it once more.
+        val window = dialogWindow; LaunchedEffect(window) { window?.setDimAmount(0f) }
+        Theme { Box {
             Column(if (tall) Modifier.heightIn(min = LocalWindow.current.height * 0.85f) else Modifier) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).size(100.dp, 8.dp).background(C.muted, R4.full))
                 Column(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), Arrangement.spacedBy(6.dp)) { Heading(title, T.xl2.semibold.serif, Modifier.padding(end = 40.dp)); if (description != null) Txt(description, T.sm.muted) }
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp), content = content)
+                Column(Modifier.weight(1f, fill = false).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp), content = content)
                 if (footer != null) Column(Modifier.fillMaxWidth().ruleTop().navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), content = footer)
             }
-            CloseButton(onClose)
-        }
+            CloseButton { if (asks) onClose() else scope.launch { state.hide() }.invokeOnCompletion { close() } }
+            Toaster()
+        } }
     }
 }
+
+/** Choices too many for a menu, searched by their words. `above`: what stands over the ones found. */
+@Composable
+fun <V> ChoiceSheet(title: String, options: List<Pair<V, String>>, onClose: () -> Unit, footer: (@Composable ColumnScope.() -> Unit)? = null, above: @Composable (found: List<V>) -> Unit = {}, row: @Composable (V, String) -> Unit) = Sheet(title, onClose, footer = footer, tall = true, scrolls = false) {
+    var search by remember { mutableStateOf("") }; val found = options.filter { matchesSearch(search, it.second) }
+    Input(search, { search = it }, t("common.search"), placeholder = t("common.search"), search = true)
+    if (found.isEmpty()) Txt(t("common.noResults"), T.sm.muted) else above(found.map { it.first })
+    LazyColumn(Modifier.fillMaxWidth(), rememberListState(search)) { items(found) { (option, words) -> row(option, words) } }
+}
+/** More than these are not listed in a menu. */
+const val MENU_ROOM = 12
 
 // ---------- Panels against a control ----------
 

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.HelpRequest
 import com.virtuoso.practicejournal.core.domain.dayOf
 import com.virtuoso.practicejournal.core.domain.formatDate
+import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
@@ -39,6 +41,8 @@ import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Page
+import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
@@ -168,24 +172,26 @@ fun AnswersSheet(itemId: Int, title: String, onClose: () -> Unit) {
 
 /** All the questions, or those of one subject, by subject and material: the open ones to ask at the lesson, and the answered ones. */
 @Composable
-fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
-    val nav = LocalNav.current; val models = LocalQuestions.current; val model = remember(subjectId) { models.recap(subjectId) }; val answered = model.answered; var editing by remember { mutableStateOf<Int?>(null) }
-    Sheet(t("recap.title"), onClose, t("recap.subtitle"), tall = true) {
+fun QuestionsScreen(subjectId: Int?) = Page(narrow = true) {
+    val nav = LocalNav.current; val models = LocalQuestions.current; val saved = rememberSaveable { mutableStateOf(false) }; val model = remember(subjectId) { models.recap(subjectId, saved) }; val answered = model.answered; var editing by remember { mutableStateOf<Int?>(null) }
+    BackLink(t("common.back")) { nav.back(Screen.Lessons) }; PageHeader(t("recap.title"))
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Txt(t("recap.subtitle"), T.sm.muted)
         Tabs(answered, listOf(false to t("recap.openTab"), true to t("recap.answeredTab")), { model.answered = it }, Modifier.fillMaxWidth(), boxed = true)
-        if (model.groups.isEmpty()) return@Sheet EmptyState(t(if (answered) "recap.noAnswers" else "recap.noOpenQuestions"))
+        if (model.groups.isEmpty()) return@Column EmptyState(t(if (answered) "recap.noAnswers" else "recap.noOpenQuestions"))
         if (!answered) Btn(t("recap.resolveAll"), Icons.CheckCircle, Modifier.fillMaxWidth(), Look.outline, Size.sm) { model.resolveAll() }
         model.groups.forEach { (subject, asked) ->
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Heading((subject?.name ?: t("diary.otherSubject")).uppercase(), T.xs.serif.muted.spaced, Modifier.padding(horizontal = 4.dp))
                 asked.forEach { about -> key(about.questions.first().itemId) {
-                    var open by remember { mutableStateOf(false) }; val item = about.item; val questions = about.questions
+                    var open by rememberSaveable { mutableStateOf(false) }; val item = about.item; val questions = about.questions
                     Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card)) {
                         Row(Modifier.fillMaxWidth().unfold(open) { open = !open }.heightIn(min = 48.dp).padding(14.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             SubjectDot(subject); Txt(item?.title ?: t("recap.generalQuestions"), T.of(16, 22, Fonts.serif), Modifier.weight(1f), 1)
                             Txt("${questions.size}", T.xs.num.muted, Modifier.background(C.accent.alpha(0.6f), R4.full).padding(8.dp, 2.dp)); Ic(if (open) Icons.ChevronUp else Icons.ChevronDown, color = C.mutedForeground)
                         }
                         if (open) Column(Modifier.padding(14.dp, 0.dp, 14.dp, 14.dp)) {
-                            if (item != null) Row(Modifier.press { onClose(); nav.go(Screen.Item(item.id, ItemTab.questions)) }.heightIn(min = 44.dp).padding(bottom = 12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { Txt(t("recap.openInLibrary"), T.xs.primary); Ic(Icons.ChevronRight, 12.dp, C.primary) }
+                            if (item != null) Row(Modifier.press { nav.go(Screen.Item(item.id, ItemTab.questions)) }.heightIn(min = 44.dp).padding(bottom = 12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { Txt(t("recap.openInLibrary"), T.xs.primary); Ic(Icons.ChevronRight, 12.dp, C.primary) }
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { questions.forEach { q ->
                                 Column(Modifier.fillMaxWidth().clip(R4.lg).background(C.background.alpha(0.4f)).border(1.dp, C.border.alpha(0.5f), R4.lg)) {
                                     Row(Modifier.padding(12.dp, 12.dp, 12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
@@ -208,15 +214,14 @@ fun RecapSheet(subjectId: Int?, onClose: () -> Unit) {
 /** Under a lesson: the open questions of its subject, and the summary to print for it. */
 @Composable
 fun LessonLinks(subjectId: Int) {
-    val nav = LocalNav.current; var open by remember { mutableStateOf(false) }; val models = LocalQuestions.current; val asked by remember(subjectId) { models.waiting(subjectId) }
+    val nav = LocalNav.current; val models = LocalQuestions.current; val asked by remember(subjectId) { models.waiting(subjectId) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         val link = @Composable { icon: Char, words: String, count: Int, onClick: () -> Unit ->
             Row(Modifier.press(onClick = onClick).heightIn(min = 44.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Ic(icon, color = C.primary); Txt(words, T.of(13, 19.5).medium.primary); CountBadge(count)
             }
         }
-        link(Icons.MessageCircleQuestion, t("lessons.questionsShort"), asked) { open = true }
+        link(Icons.MessageCircleQuestion, t("lessons.questionsShort"), asked) { nav.go(Screen.Questions(subjectId)) }
         link(Icons.FileText, t("lessons.summaryShort"), 0) { nav.go(Screen.Print(subjectId)) }
     }
-    if (open) RecapSheet(subjectId) { open = false }
 }

@@ -12,6 +12,7 @@ import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.clampBpm
 import com.virtuoso.practicejournal.core.domain.tempoOf
+import com.virtuoso.practicejournal.core.state.Appearance
 import com.virtuoso.practicejournal.core.state.MetronomeDesk
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
@@ -33,11 +34,11 @@ data class WidgetPractice(
     val running: Boolean, val clock: Long, val confidence: Int?, val relaxation: Int?, val asksMethods: Boolean, val assisted: Boolean?, val outcome: Boolean, val problem: String?,
 )
 /** All the widget says: the day, and the practice in its place when there is one. */
-data class WidgetView(val t: I18n, val tasks: List<WidgetTask>, val page: Int, val practice: WidgetPractice?)
+data class WidgetView(val t: I18n, val dark: Boolean, val tasks: List<WidgetTask>, val page: Int, val practice: WidgetPractice?)
 
 /** The widget: today's tasks, and one of them practiced and logged without the app in view, on the same draft as practice mode. */
 @Stable
-class WidgetModel(private val models: PracticeModels, private val today: TodayModels, private val drafts: Drafts, private val tasks: TaskRepository, private val desk: MetronomeDesk, private val t: Texts) {
+class WidgetModel(private val models: PracticeModels, private val today: TodayModels, private val drafts: Drafts, private val tasks: TaskRepository, private val desk: MetronomeDesk, private val appearance: Appearance, private val t: Texts) {
     /** Whether there is one on the home screen: without it nothing is worked out. */
     var placed by mutableStateOf(false)
     private var page by mutableIntStateOf(0)
@@ -47,7 +48,7 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
     /** Null once its session was saved or discarded, or its task is gone: from wherever that was done. */
     private val practice by live { opened?.takeIf { !it.draft.gone && tasks[it.task.id]?.let { task -> task.active && task.draftScope == it.draft.scope } == true } }
 
-    val view by live { WidgetView(t.current, today.list.map { WidgetTask(it.id, it.title, it.done) }, page, practice?.let(::show)) }
+    val view by live { WidgetView(t.current, appearance.dark, today.list.map { WidgetTask(it.id, it.title, it.done) }, page, practice?.let(::show)) }
     private fun show(p: PracticeModel): WidgetPractice {
         val draft = p.draft.value; val mark = p.mark
         return WidgetPractice(

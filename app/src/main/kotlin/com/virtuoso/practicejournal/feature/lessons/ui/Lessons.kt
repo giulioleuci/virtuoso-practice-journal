@@ -43,8 +43,8 @@ import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonFrequency
-import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.QuotePool
 import com.virtuoso.practicejournal.core.domain.Subject
@@ -67,6 +67,7 @@ import com.virtuoso.practicejournal.core.ui.CountBadge
 import com.virtuoso.practicejournal.core.ui.DateField
 import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.EmptyState
+import com.virtuoso.practicejournal.core.ui.FormCard
 import com.virtuoso.practicejournal.core.ui.FormErrors
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
@@ -74,18 +75,18 @@ import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Labeled
+import com.virtuoso.practicejournal.core.ui.LazyPage
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
-import com.virtuoso.practicejournal.core.ui.Paged
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Select
-import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
@@ -108,6 +109,8 @@ import com.virtuoso.practicejournal.core.ui.paperRaised
 import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
+import com.virtuoso.practicejournal.core.ui.rememberPageLeave
+import com.virtuoso.practicejournal.core.ui.rows
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
@@ -124,7 +127,6 @@ import com.virtuoso.practicejournal.feature.lessons.state.LiveLessonModel
 import com.virtuoso.practicejournal.feature.library.ui.ColorPicker
 import com.virtuoso.practicejournal.feature.questions.ui.LessonLinks
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
-import com.virtuoso.practicejournal.feature.questions.ui.RecapSheet
 
 val LocalLessons = staticCompositionLocalOf<LessonModels> { error("No lessons") }
 private val LessonAddress.screen get() = Screen.LiveLesson(lesson, recurrence, subject, date)
@@ -137,28 +139,32 @@ val openLesson: Screen.LiveLesson? @Composable get() {
 }
 
 private enum class LessonsTab(val title: String) { upcoming("lessons.upcoming"), recorded("lessons.recent"), teachers("lessons.teachers") }
-private val muted = C.mutedForeground
+private val muted @Composable get() = C.mutedForeground
 
 @Composable
-fun LessonsScreen() = Page {
+fun LessonsScreen() {
     val nav = LocalNav.current; val models = LocalLessons.current; var tab by rememberSaveable { mutableStateOf(LessonsTab.upcoming) }; val pending = models.toPlan.size; val asked = models.openQuestions; val teachers = models.teachers; val lang = i18n.lang
-    var recap by remember { mutableStateOf<RecapOf?>(null) }; var editing by remember { mutableStateOf<TeacherOf?>(null) }; val add = { editing = TeacherOf(null) }
+    val add = { nav.go(Screen.EditTeacher()) }
+    val held = if (tab == LessonsTab.recorded) models.held else emptyList(); var removing by remember { mutableStateOf<Int?>(null) }
+    LazyPage {
+    item {
     PageHeader(t("nav.lessons")) {
-        Btn({ recap = RecapOf(null) }, look = Look.outline) { Ic(Icons.MessageCircleQuestion); Txt(t("lessons.recap")); CountBadge(asked) }
+        Btn({ nav.go(Screen.Questions()) }, look = Look.outline) { Ic(Icons.MessageCircleQuestion); Txt(t("lessons.recap")); CountBadge(asked) }
         Btn(t("lessons.addRecurrence"), Icons.Plus, look = Look.outline, onClick = add)
     }
     if (pending > 0) Row(Modifier.padding(bottom = 20.dp).fillMaxWidth().ruleTop(C.primary.alpha(0.3f)).ruleBottom(C.primary.alpha(0.3f)).press { nav.go(Screen.Homework) }.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Ic(Icons.ClipboardList, color = C.primary); Txt(t("lessons.assignments", "count" to pending), T.sm.medium.primary, Modifier.weight(1f)); Ic(Icons.ChevronRight, color = C.primary)
     }
     Tabs(tab, LessonsTab.entries.map { it to t(it.title) }, { tab = it }, Modifier.label(t("lessons.tabs")))
-    if (tab == LessonsTab.recorded) Recorded()
+    if (tab == LessonsTab.recorded) { if (held.isEmpty()) EmptyState(t("lessons.noLessonsLogged")) }
     else if (teachers.isEmpty()) EmptyState(hint = t("lessons.empty"), quote = remember(lang) { pickQuote(QuotePool.lesson, lang) }, action = t("lessons.addRecurrence"), onAction = add)
-    else if (tab == LessonsTab.upcoming) Upcoming { recap = RecapOf(it) }
-    else Teachers { editing = TeacherOf(it) }
-    recap?.let { RecapSheet(it.subject) { recap = null } }; editing?.let { TeacherSheet(it.teacher) { editing = null } }
+    else if (tab == LessonsTab.upcoming) Upcoming()
+    else Teachers()
+    }
+    rows(held, "lesson", { it.id }) { lesson -> Recorded(lesson) { removing = lesson.id } }
+    }
+    removing?.let { id -> ConfirmDialog(t("dialog.deleteLesson"), t("dialog.deleteLessonDesc"), { removing = null }) { models.deleteLesson(id) } }
 }
-private class RecapOf(val subject: Int?)
-private class TeacherOf(val teacher: LessonRecurrence?)
 @Composable
 private fun SubjectLine(subject: Subject?, words: String) = Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { SubjectDot(subject); Txt(words, T.sm.muted) }
 @Composable
@@ -168,19 +174,19 @@ private fun when_(lesson: PlannedLesson, day: String) = day + lesson.slot?.let {
 
 /** The next lesson of each teacher with its preparation, then the dates after those. */
 @Composable
-private fun Upcoming(onQuestions: (Int) -> Unit) {
+private fun Upcoming() {
     val nav = LocalNav.current; val models = LocalLessons.current; val subjects = models.subjects; val today = today(); val (next, later) = models.agenda
     if (next.isEmpty()) return EmptyState(hint = t("lessons.empty"))
     val log = { lesson: PlannedLesson -> nav.go(Screen.LiveLesson(recurrence = lesson.rec.id, date = lesson.date)) }
     Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-        next.forEach { key(it.rec.id) { NextLesson(it, subjects[it.rec.subjectId], { log(it) }) { onQuestions(it.rec.subjectId) } } }
+        next.forEach { key(it.rec.id) { NextLesson(it, subjects[it.rec.subjectId], { log(it) }) } }
         if (later.isNotEmpty()) Column {
             SectionHeader(t("lessons.later"))
-            Paged(later, 5) { shown -> Ruled(shown, Modifier.ruleTop()) { lesson -> Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Ruled(later, Modifier.ruleTop()) { lesson -> Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 val subject = subjects[lesson.rec.subjectId]; val now = lesson.date == today; SubjectDot(subject)
                 Column(Modifier.weight(1f)) { Txt("${lesson.rec.teacher} · ${subject?.name ?: "—"}", T.sm.medium); Txt(when_(lesson, if (now) t("common.today") else formatDate(lesson.date, i18n.lang)), T.xs.num.muted) }
                 Btn(t("lessons.log"), Icons.NotebookPen, look = if (now) Look.primary else Look.outline, size = Size.sm) { log(lesson) }
-            } } }
+            } }
         }
     }
 }
@@ -189,7 +195,7 @@ internal fun inDays(days: Int, lang: Lang): String = RelativeDateTimeFormatter.g
     listOf(Direction.THIS, Direction.NEXT, Direction.NEXT_2).getOrNull(days)?.let { format(it, AbsoluteUnit.DAY) } ?: format(days.toDouble(), Direction.NEXT, RelativeUnit.DAYS)
 }
 @Composable
-private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Unit, onQuestions: () -> Unit) = Column(Modifier.fillMaxWidth().label("${t("lessons.nextLesson")}: ${lesson.rec.teacher}").paperRaised().padding(if (wide) 24.dp else 16.dp)) {
+private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Unit) = Column(Modifier.fillMaxWidth().label("${t("lessons.nextLesson")}: ${lesson.rec.teacher}").paperRaised().padding(if (wide) 24.dp else 16.dp)) {
     val nav = LocalNav.current; val models = LocalLessons.current; val rec = lesson.rec; val lang = i18n.lang; val days = daysBetween(today(), lesson.date)
     Beside(align = Alignment.Top, words = { Column { Txt(inDays(days, lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp)) } }) { Btn(t("lessons.log"), Icons.NotebookPen, onClick = onLog) }
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp)) { Ic(Icons.CalendarClock, 16.dp, muted, modifier = Modifier.padding(top = 2.dp)); Txt("${subject?.name ?: t("diary.otherSubject")} · ${when_(lesson, formatDate(lesson.date, lang, DateStyle.weekdayShort))}", T.sm.muted) }
@@ -214,7 +220,7 @@ private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Un
             if (questions.isEmpty()) Txt(t("recap.noOpenQuestions"), T.xs.muted) else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { questions.forEach { q -> key(q.id) {
                 CheckBox(false, { asked.resolve(q, preparationError) }, text = q.question, label = t("lessons.resolveQuestion", "question" to q.question))
             } } }
-            Btn(t("lessons.questionsShort"), Icons.MessageCircleQuestion, look = Look.ghost, size = Size.sm, onClick = onQuestions)
+            Btn(t("lessons.questionsShort"), Icons.MessageCircleQuestion, look = Look.ghost, size = Size.sm) { nav.go(Screen.Questions(rec.subjectId)) }
         }
     } }
 }
@@ -224,78 +230,74 @@ private fun IgnoreButton(a: Assignment, onDone: () -> Unit = {}) { val models = 
 
 // ---------- Recorded ----------
 
-/** Lessons already held: what was said and what was assigned. */
+/** A lesson already held: what was said and what was assigned. */
 @Composable
-private fun Recorded() {
-    val nav = LocalNav.current; val models = LocalLessons.current; val teachers = models.teachers; val subjects = models.subjects; val held = models.held; var removing by remember { mutableStateOf<Int?>(null) }
-    if (held.isEmpty()) return EmptyState(t("lessons.noLessonsLogged"))
-    Paged(held, 5) { shown ->
-        val homework by remember(shown) { models.givenIn(shown) }
-        Ruled(shown, Modifier.ruleTop().ruleBottom()) { lesson -> Column(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
-            val subject = subjects[lesson.subjectId]; val day = formatDate(lesson.date, i18n.lang)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Heading(day, T.of(24, 30).serif.semibold)
-                    SubjectLine(subject, listOfNotNull(lesson.snapshot?.teacher ?: teachers.find { it.id == lesson.recurrenceId }?.teacher, subject?.name ?: lesson.snapshot?.subjectName).joinToString(" · ").ifEmpty { "—" })
-                }
-                IconBtn(Icons.Pencil, "${t("common.edit")} $day", tint = muted) { nav.go(Screen.LiveLesson(lesson = lesson.id)) }; IconBtn(Icons.Trash, "${t("common.delete")} $day", tint = muted) { removing = lesson.id }
-            }
-            val part = T.xs.serif.medium.muted.spaced
-            if (lesson.notes.isNotEmpty()) { Heading(t("lessonLive.notes").uppercase(), part, Modifier.padding(top = 12.dp)); Column(Modifier.padding(start = 20.dp, top = 4.dp), Arrangement.spacedBy(2.dp)) { lesson.notes.forEach { Txt(it.text, T.sm) } } }
-            homework[lesson.id]?.let { given -> Heading(t("homework.addShort").uppercase(), part, Modifier.padding(top = 12.dp, bottom = 4.dp)); given.forEach { (a, linked) -> key(a.id) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                if (linked.isEmpty()) Ic(Icons.ClipboardList, 16.dp, muted) else Ic(Icons.CheckCircle, 16.dp, C.primary); Txt(a.text, T.sm, Modifier.weight(1f).padding(vertical = 8.dp))
-                if (linked.isNotEmpty()) Txt("→ ${linked.singleOrNull()?.title ?: t("homework.tasksLinked", "count" to linked.size)}", T.xs.primary, Modifier.weight(0.6f, false), 1)
-                else if (a.ignored == true) TextLink(t("lessons.ignoredRestore"), style = T.xs.muted.italic) { models.restore(a) }
-                else { TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(taskFrom(a, lesson.subjectId)) }; IgnoreButton(a) }
-            } } } }
-        } }
+private fun Recorded(lesson: Lesson, onRemove: () -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
+    val nav = LocalNav.current; val models = LocalLessons.current; val teachers = models.teachers; val subjects = models.subjects; val homework by remember(lesson.id) { models.givenIn(lesson.id) }
+    val subject = subjects[lesson.subjectId]; val day = formatDate(lesson.date, i18n.lang)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Heading(day, T.of(24, 30).serif.semibold)
+            SubjectLine(subject, listOfNotNull(lesson.snapshot?.teacher ?: teachers.find { it.id == lesson.recurrenceId }?.teacher, subject?.name ?: lesson.snapshot?.subjectName).joinToString(" · ").ifEmpty { "—" })
+        }
+        IconBtn(Icons.Pencil, "${t("common.edit")} $day", tint = muted) { nav.go(Screen.LiveLesson(lesson = lesson.id)) }; IconBtn(Icons.Trash, "${t("common.delete")} $day", tint = muted) { onRemove() }
     }
-    removing?.let { id -> ConfirmDialog(t("dialog.deleteLesson"), t("dialog.deleteLessonDesc"), { removing = null }) { models.deleteLesson(id) } }
+    val part = T.xs.serif.medium.muted.spaced
+    if (lesson.notes.isNotEmpty()) { Heading(t("lessonLive.notes").uppercase(), part, Modifier.padding(top = 12.dp)); Column(Modifier.padding(start = 20.dp, top = 4.dp), Arrangement.spacedBy(2.dp)) { lesson.notes.forEach { Txt(it.text, T.sm) } } }
+    homework.takeIf { it.isNotEmpty() }?.let { given -> Heading(t("homework.addShort").uppercase(), part, Modifier.padding(top = 12.dp, bottom = 4.dp)); given.forEach { (a, linked) -> key(a.id) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (linked.isEmpty()) Ic(Icons.ClipboardList, 16.dp, muted) else Ic(Icons.CheckCircle, 16.dp, C.primary); Txt(a.text, T.sm, Modifier.weight(1f).padding(vertical = 8.dp))
+        if (linked.isNotEmpty()) Txt("→ ${linked.singleOrNull()?.title ?: t("homework.tasksLinked", "count" to linked.size)}", T.xs.primary, Modifier.weight(0.6f, false), 1)
+        else if (a.ignored == true) TextLink(t("lessons.ignoredRestore"), style = T.xs.muted.italic) { models.restore(a) }
+        else { TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(taskFrom(a, lesson.subjectId)) }; IgnoreButton(a) }
+    } } } }
 }
 
 // ---------- Teachers ----------
 
 @Composable
-private fun Teachers(onEdit: (LessonRecurrence) -> Unit) {
+private fun Teachers() {
     val nav = LocalNav.current; val models = LocalLessons.current; val subjects = models.subjects; val today = today(); var removing by remember { mutableStateOf<Int?>(null) }
-    Paged(models.teachers, 5) { shown -> Ruled(shown, Modifier.ruleTop().ruleBottom()) { rec -> Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+    Ruled(models.teachers, Modifier.ruleTop().ruleBottom()) { rec -> Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) { Txt(rec.teacher, T.of(24, 30).serif.semibold); SubjectLine(subjects[rec.subjectId], subjects[rec.subjectId]?.name ?: "—") }
-            IconBtn(Icons.Pencil, "${t("common.edit")} ${rec.teacher}", tint = muted) { onEdit(rec) }; IconBtn(Icons.Trash, "${t("common.delete")} ${rec.teacher}", tint = muted) { removing = rec.id }
+            IconBtn(Icons.Pencil, "${t("common.edit")} ${rec.teacher}", tint = muted) { nav.go(Screen.EditTeacher(rec.id)) }; IconBtn(Icons.Trash, "${t("common.delete")} ${rec.teacher}", tint = muted) { removing = rec.id }
         }
         Column(Modifier.padding(top = 6.dp, bottom = 8.dp), Arrangement.spacedBy(2.dp)) { rec.schedules.forEach { slot -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Ic(Icons.CalendarClock, 14.dp, muted); Txt("${t("weekday.${slot.dayOfWeek}")} · ${slot.startTime}–${slot.endTime} · ${t("teacher.freq.${slot.frequency}")}", T.xs.num.muted)
         } } }
         TextLink(t("lessons.log"), Icons.NotebookPen, style = T.of(13, 19.5).medium.primary) { nav.go(Screen.LiveLesson(recurrence = rec.id, date = today)) }
         LessonLinks(rec.subjectId)
-    } } }
+    } }
     removing?.let { id -> ConfirmDialog(t("dialog.removeTeacher"), t("dialog.removeTeacherDesc"), { removing = null }, t("common.remove")) { models.deleteTeacher(id) } }
 }
+
+/** The editor of a teacher and their timetable; `id` 0 is a new one. */
 @Composable
-private fun TeacherSheet(teacher: LessonRecurrence?, onClose: () -> Unit) {
-    val models = LocalLessons.current; val form = remember { models.teacherForm(teacher) }; var d by form::draft; val slots = form.slots
-    Sheet(t(if (teacher != null) "teacher.edit" else "teacher.new"), onClose, footer = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Btn(t("common.cancel"), null, Modifier.weight(1f), Look.outline, onClick = onClose)
-        Btn(t(if (teacher != null) "common.save" else "common.add"), null, Modifier.weight(1f), enabled = form.errors.isEmpty()) { if (form.save()) onClose() }
-    } }) {
-        Labeled(t("common.subject")) { SubjectSelect(form.subjects, form.subjectId, { form.subjectId = it }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
-        Labeled(t("teacher.teacherName")) { Input(d.teacher, { d = d.copy(teacher = it) }, t("teacher.teacherName"), placeholder = t("common.name")) }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.schedules"), T.xs.medium); Btn(t("teacher.addSchedule"), Icons.Plus, look = Look.ghost, size = Size.sm) { form.addSlot() } }
-            slots.forEachIndexed { i, s -> Column(Modifier.fillMaxWidth().background(C.card.alpha(0.4f), R4.lg).border(1.dp, C.border.alpha(0.6f), R4.lg).padding(12.dp), Arrangement.spacedBy(12.dp)) {
-                val set = { next: LessonScheduleSlot -> form.updateSlot(i, next) }
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.scheduleN", "n" to i + 1).uppercase(), T.xs.muted.spaced); if (slots.size > 1) IconBtn(Icons.Trash, t("common.delete"), tint = muted) { form.removeSlot(i) } }
-                Cells(listOf<@Composable () -> Unit>(
-                    { Labeled(t("teacher.day")) { Select(s.dayOfWeek, (0..6).map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
-                    { Labeled(t("teacher.frequency")) { Select(s.frequency, LessonFrequency.entries.map { it to t("teacher.freq.$it") }, { set(s.copy(frequency = it)) }, t("teacher.frequency")) } },
-                    { Labeled(t("teacher.start")) { TimeField(s.startTime, { set(s.copy(startTime = it)) }, t("teacher.start")) } },
-                    { Labeled(t("teacher.end")) { TimeField(s.endTime, { set(s.copy(endTime = it)) }, t("teacher.end")) } },
-                ), 2, gap = 12.dp) { it() }
-            } }
-        }
-        Labeled(t("teacher.startDate")) { DateField(d.startDate, { d = d.copy(startDate = it) }, t("teacher.startDate")) }
-        Labeled(t("teacher.color")) { ColorPicker(ColorKey.entries.take(5), d.color) { d = d.copy(color = it!!) } }
-        FormErrors(form.errors)
+fun EditTeacherScreen(id: Int) {
+    val nav = LocalNav.current; val models = LocalLessons.current; val form = remember { models.teacherForm(id) } ?: return Page { Missing(t("teacher.notFound"), t("nav.lessons"), Screen.Lessons) }
+    var d by form::draft; val slots = form.slots; val back = { nav.back(Screen.Lessons) }; val leave = rememberPageLeave(form.changed, onBack = back)
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.isNew) "common.add" else "common.save"), Icons.Check, enabled = form.errors.isEmpty()) { if (form.save()) back() } }) {
+        PageHeader(t(if (form.isNew) "teacher.new" else "teacher.edit"))
+        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Labeled(t("common.subject")) { SubjectSelect(form.subjects, form.subjectId, { form.subjectId = it }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
+            Labeled(t("teacher.teacherName")) { Input(d.teacher, { d = d.copy(teacher = it) }, t("teacher.teacherName"), placeholder = t("common.name")) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.schedules"), T.xs.medium); Btn(t("teacher.addSchedule"), Icons.Plus, look = Look.ghost, size = Size.sm) { form.addSlot() } }
+                slots.forEachIndexed { i, s -> Column(Modifier.fillMaxWidth().background(C.card.alpha(0.4f), R4.lg).border(1.dp, C.border.alpha(0.6f), R4.lg).padding(12.dp), Arrangement.spacedBy(12.dp)) {
+                    val set = { next: LessonScheduleSlot -> form.updateSlot(i, next) }
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.scheduleN", "n" to i + 1).uppercase(), T.xs.muted.spaced); if (slots.size > 1) IconBtn(Icons.Trash, t("common.delete"), tint = muted) { form.removeSlot(i) } }
+                    Cells(listOf<@Composable () -> Unit>(
+                        { Labeled(t("teacher.day")) { Select(s.dayOfWeek, (0..6).map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
+                        { Labeled(t("teacher.frequency")) { Select(s.frequency, LessonFrequency.entries.map { it to t("teacher.freq.$it") }, { set(s.copy(frequency = it)) }, t("teacher.frequency")) } },
+                        { Labeled(t("teacher.start")) { TimeField(s.startTime, { set(s.copy(startTime = it)) }, t("teacher.start")) } },
+                        { Labeled(t("teacher.end")) { TimeField(s.endTime, { set(s.copy(endTime = it)) }, t("teacher.end")) } },
+                    ), 2, gap = 12.dp) { it() }
+                } }
+            }
+            Labeled(t("teacher.startDate")) { DateField(d.startDate, { d = d.copy(startDate = it) }, t("teacher.startDate")) }
+            Labeled(t("teacher.color")) { ColorPicker(ColorKey.entries.take(5), d.color) { d = d.copy(color = it!!) } }
+            FormErrors(form.errors)
+        } }
     }
 }
 
@@ -372,17 +374,21 @@ private fun <E> Entries(title: String, entries: List<E>, read: (E) -> Pair<Any, 
 // ---------- Homework to plan ----------
 
 @Composable
-fun HomeworkScreen() = Page {
-    val nav = LocalNav.current; val models = LocalLessons.current; val waiting = models.toPlan; val subjects = models.subjects; var planning by remember { mutableStateOf<Int?>(null) }
-    BackLink(t("common.back")) { nav.up(Screen.Lessons) }; PageHeader(t("assignments.title"))
-    if (waiting.isEmpty()) return@Page EmptyState(t("assignments.allCaughtUp"), t("assignments.noneWaiting"))
-    Paged(waiting, 8) { shown -> Ruled(shown, Modifier.ruleTop()) { (a, lesson) -> key(a.id) { Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+fun HomeworkScreen() {
+    val nav = LocalNav.current; val models = LocalLessons.current; val waiting = models.toPlan; val subjects = models.subjects; var planning by rememberSaveable { mutableStateOf<Int?>(null) }
+    LazyPage {
+    item {
+        BackLink(t("common.back")) { nav.up(Screen.Lessons) }; PageHeader(t("assignments.title"))
+        if (waiting.isEmpty()) EmptyState(t("assignments.allCaughtUp"), t("assignments.noneWaiting"))
+    }
+    rows(waiting, "homework", { (a) -> a.id }) { (a, lesson) -> Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         val open = planning == a.id
         val words = @Composable { modifier: Modifier -> Row(modifier, Arrangement.spacedBy(12.dp)) { SubjectDot(subjects[lesson?.subjectId], Modifier.padding(top = 6.dp)); Column { Txt(a.text, T.of(14, 19.25)); lesson?.let { Txt(formatDate(it.date, i18n.lang), T.xs.muted, Modifier.padding(top = 4.dp)) } } } }
         val actions = @Composable { Btn(t("assignments.makeTask"), Icons.Link, Modifier.expandable(open) { planning = if (open) null else a.id }, if (open) Look.secondary else Look.outline, Size.sm) { planning = if (open) null else a.id }; IgnoreButton(a) { if (open) planning = null } }
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { words(Modifier.weight(1f)); actions() } else { words(Modifier.fillMaxWidth()); Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { actions() } }
         if (open) PlanHomework(a, lesson?.subjectId) { planning = null }
-    } } } }
+    } }
+    }
 }
 /** Pick days to create a task on each, or link the homework to a task already there. */
 @Composable

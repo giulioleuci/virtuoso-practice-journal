@@ -71,16 +71,30 @@ fun Context.addWidget() = AppWidgetManager.getInstance(this).requestPinAppWidget
 private fun Context.tapping(name: String, n: Int = 0) =
     PendingIntent.getBroadcast(this, 0, Intent(this, PracticeWidget::class.java).setAction("$name:$n").putExtra("n", n).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
+/** What the widget is drawn with: the launcher does it, and cannot read the theme of the app. */
+private class Paint(context: Context, val dark: Boolean) {
+    private val pick = { light: Int, night: Int -> context.getColor(if (dark) night else light) }
+    val ink = pick(R.color.ink, R.color.ink_dark); val soft = pick(R.color.ink_soft, R.color.ink_soft_dark); val primary = pick(R.color.primary, R.color.primary_dark); val onPrimary = pick(R.color.on_primary, R.color.on_primary_dark)
+    val wrong = pick(R.color.wrong, R.color.wrong_dark); val star = pick(R.color.star, R.color.star_dark); val heart = pick(R.color.heart, R.color.heart_dark)
+    val card = if (dark) R.drawable.widget_card_dark else R.drawable.widget_card
+    fun button(on: Boolean) = if (on) (if (dark) R.drawable.widget_button_on_dark else R.drawable.widget_button_on) else if (dark) R.drawable.widget_button_dark else R.drawable.widget_button
+}
+private fun RemoteViews.ink(color: Int, vararg ids: Int) = ids.forEach { setTextColor(it, color) }
+private fun RemoteViews.paper(id: Int, drawable: Int) = setInt(id, "setBackgroundResource", drawable)
+
 private fun Context.drawn(view: WidgetView, height: Int) = RemoteViews(packageName, R.layout.widget).apply {
+    val paint = Paint(this@drawn, view.dark); paper(android.R.id.background, paint.card); paper(R.id.offer, paint.button(false))
+    ink(paint.ink, R.id.title, R.id.piece, R.id.tempo, R.id.running); ink(paint.soft, R.id.empty, R.id.section, R.id.last, R.id.paused, R.id.confidence_name, R.id.relaxation_name)
+    ink(paint.primary, R.id.before, R.id.after, R.id.leave, R.id.app, R.id.previous, R.id.next, R.id.offer, R.id.clock)
     show(R.id.day, view.practice == null); show(R.id.practice, view.practice != null)
-    if (view.practice == null) day(this@drawn, view, height) else practice(this@drawn, view, view.practice, height)
+    if (view.practice == null) day(this@drawn, view, paint, height) else practice(this@drawn, view, view.practice, paint, height)
 }
 private fun RemoteViews.show(id: Int, on: Boolean) = setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
 private fun RemoteViews.words(id: Int, text: String?, tap: PendingIntent? = null, label: String? = null) { show(id, text != null); setTextViewText(id, text); if (tap != null) setOnClickPendingIntent(id, tap); if (label != null) setContentDescription(id, label) }
 /** An arrow already in the layout. */
 private fun RemoteViews.arrow(id: Int, on: Boolean, label: String, tap: PendingIntent) { setViewVisibility(id, if (on) View.VISIBLE else View.INVISIBLE); setContentDescription(id, label); setOnClickPendingIntent(id, tap) }
 
-private fun RemoteViews.day(context: Context, view: WidgetView, height: Int) {
+private fun RemoteViews.day(context: Context, view: WidgetView, paint: Paint, height: Int) {
     val t = view.t; val pages = view.tasks.chunked(maxOf(1, (height - HEAD) / TASK)); val page = view.page.coerceIn(0, maxOf(0, pages.lastIndex)); val open = view.tasks.count { !it.done }
     words(R.id.title, if (view.tasks.isEmpty()) t("nav.today") else t("widget.toDo", "count" to open), context.opening())
     arrow(R.id.before, page > 0, t("widget.previousTasks"), context.tapping("${WidgetTap.page}", page - 1)); arrow(R.id.after, page < pages.lastIndex, t("widget.nextTasks"), context.tapping("${WidgetTap.page}", page + 1))
@@ -89,21 +103,20 @@ private fun RemoteViews.day(context: Context, view: WidgetView, height: Int) {
     pages.getOrNull(page)?.forEach { task ->
         addView(R.id.tasks, RemoteViews(context.packageName, R.layout.widget_task).apply {
             words(R.id.title, if (task.done) "✓  ${task.title}" else task.title, label = if (task.done) "${task.title}, ${t("common.done")}" else task.title)
-            if (task.done) setTextColor(R.id.title, context.getColor(R.color.ink_soft))
+            ink(if (task.done) paint.soft else paint.ink, R.id.title); ink(paint.onPrimary, R.id.begin); ink(paint.ink, R.id.open); paper(R.id.begin, paint.button(true)); paper(R.id.open, paint.button(false))
             words(R.id.begin, t("widget.practice").takeIf { !task.done }, context.tapping("${WidgetTap.practice}", task.id), "${t("widget.practice")}: ${task.title}")
             words(R.id.open, t("widget.open").takeIf { !task.done }, context.opening(task.id), "${t("widget.open")}: ${task.title}")
         })
     }
 }
 
-private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPractice, height: Int) {
+private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPractice, paint: Paint, height: Int) {
     val t = view.t; val whole = height >= WHOLE; val outcome = whole || p.outcome
     /** Buttons that share a row; the one `on` stands out. */
     fun buttons(row: Int, vararg all: Pair<String, PendingIntent>, on: Int? = null, label: (Int) -> String = { all[it].first }) {
         removeAllViews(row)
         all.forEachIndexed { i, (words, tap) -> addView(row, RemoteViews(context.packageName, R.layout.widget_choice).apply {
-            words(R.id.choice, words, tap, label(i)); setInt(R.id.choice, "setBackgroundResource", if (i == on) R.drawable.widget_button_on else R.drawable.widget_button)
-            setTextColor(R.id.choice, context.getColor(if (i == on) R.color.on_primary else R.color.ink))
+            words(R.id.choice, words, tap, label(i)); paper(R.id.choice, paint.button(i == on)); ink(if (i == on) paint.onPrimary else paint.ink, R.id.choice)
         }) }
     }
     fun tap(tap: WidgetTap, n: Int = 0) = context.tapping("$tap", n)
@@ -124,16 +137,16 @@ private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPr
 
     show(R.id.outcome, outcome)
     /** The stars or the hearts of the app, filled up to the one given. */
-    fun rating(action: WidgetTap, name: Int, row: Int, label: String, given: Int?, full: Int, empty: Int) {
+    fun rating(action: WidgetTap, name: Int, row: Int, label: String, given: Int?, color: Int, full: Int, empty: Int) {
         words(name, label, label = listOfNotNull(label, given).joinToString(": ")); removeAllViews(row)
         for (n in 1..5) addView(row, RemoteViews(context.packageName, R.layout.widget_rating).apply {
-            setImageViewResource(R.id.choice, if (n <= (given ?: 0)) full else empty); setContentDescription(R.id.choice, "$label: $n — ${t("rating.$action.$n")}"); setOnClickPendingIntent(R.id.choice, tap(action, n))
+            val on = n <= (given ?: 0); setImageViewResource(R.id.choice, if (on) full else empty); setInt(R.id.choice, "setColorFilter", if (on) color else paint.soft); setContentDescription(R.id.choice, "$label: $n — ${t("rating.$action.$n")}"); setOnClickPendingIntent(R.id.choice, tap(action, n))
         })
     }
-    rating(WidgetTap.confidence, R.id.confidence_name, R.id.confidence, t("session.confidenceLabel"), p.confidence, R.drawable.widget_star, R.drawable.widget_star_outline)
-    rating(WidgetTap.relaxation, R.id.relaxation_name, R.id.relaxation, t("rating.relaxation"), p.relaxation, R.drawable.widget_heart, R.drawable.widget_heart_outline)
+    rating(WidgetTap.confidence, R.id.confidence_name, R.id.confidence, t("session.confidenceLabel"), p.confidence, paint.star, R.drawable.widget_star, R.drawable.widget_star_outline)
+    rating(WidgetTap.relaxation, R.id.relaxation_name, R.id.relaxation, t("rating.relaxation"), p.relaxation, paint.heart, R.drawable.widget_heart, R.drawable.widget_heart_outline)
     show(R.id.methods, p.asksMethods); if (p.asksMethods) buttons(R.id.methods, t("methods.without") to tap(WidgetTap.methods, 0), t("methods.with") to tap(WidgetTap.methods, 1), on = p.assisted?.let { if (it) 1 else 0 })
-    words(R.id.note, p.problem ?: t("log.partsStudied", "done" to p.studied, "total" to p.count).takeIf { p.count > 1 && outcome }); setTextColor(R.id.note, context.getColor(if (p.problem != null) R.color.wrong else R.color.ink_soft))
+    words(R.id.note, p.problem ?: t("log.partsStudied", "done" to p.studied, "total" to p.count).takeIf { p.count > 1 && outcome }); ink(if (p.problem != null) paint.wrong else paint.soft, R.id.note)
     val save = t("session.saveSession") to tap(WidgetTap.save)
     if (whole) buttons(R.id.bar, save, on = 0) else buttons(R.id.bar, t(if (p.outcome) "practice.metronome" else "practice.outcome") to tap(WidgetTap.part, if (p.outcome) 0 else 1), save, on = 1)
 }

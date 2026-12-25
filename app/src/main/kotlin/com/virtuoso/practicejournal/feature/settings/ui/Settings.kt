@@ -32,6 +32,7 @@ import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.ReminderPreset
+import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.next
@@ -62,6 +63,7 @@ import com.virtuoso.practicejournal.core.ui.TimeField
 import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
+import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.medium
@@ -69,7 +71,6 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.paperCard
 import com.virtuoso.practicejournal.core.ui.press
-import com.virtuoso.practicejournal.core.ui.rememberAsk
 import com.virtuoso.practicejournal.core.ui.rememberPicker
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
@@ -127,8 +128,9 @@ fun SettingsScreen(section: String?) = Page {
         // Always in English, for whoever cannot read the language picked by mistake.
         Btn("${Lang.default.flag}  Switch interface to English", null, Modifier.padding(top = 16.dp), Look.outline, label = "Switch interface to English") { save { it.copy(lang = Lang.default) } }
         if (samples) CenterDialog(t("profile.sampleDataChoose"), { samples = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { samples = false } }) {
-            val ask = rememberAsk(); val warning = t("profile.sampleDataWarning"); val load = { sample: Sample -> ask(warning) { if (models.loadSample(sample)) nav.go(Screen.Today()) } }
-            listOf(Sample.piano to "Full", Sample.guitar to "Guitar").forEach { (sample, name) -> Column(Modifier.fillMaxWidth().paperCard().press { load(sample) }.padding(12.dp)) { Txt(t("profile.sampleDataSet$name"), T.sm.medium); Txt(t("profile.sampleDataSet${name}Desc"), T.xs.muted, Modifier.padding(top = 2.dp)) } }
+            var chosen by remember { mutableStateOf<Sample?>(null) }
+            listOf(Sample.piano to "Full", Sample.guitar to "Guitar").forEach { (sample, name) -> Column(Modifier.fillMaxWidth().paperCard().press { chosen = sample }.padding(12.dp)) { Txt(t("profile.sampleDataSet$name"), T.sm.medium); Txt(t("profile.sampleDataSet${name}Desc"), T.xs.muted, Modifier.padding(top = 2.dp)) } }
+            chosen?.let { ConfirmDialog(t("profile.createSampleData"), t("profile.sampleDataWarning"), { chosen = null }, t("profile.createSampleData")) { models.loadSample(it).also { done -> if (done) nav.go(Screen.Today()) } } }
         }
         if (wiping) WipeSheet { wiping = false }
         if (about) CenterDialog(t("app.name"), { about = false }, footer = { Btn(t("common.close"), look = Look.ghost) { about = false } }) { Txt(t("app.tagline"), T.sm.muted); Txt(t("profile.aboutDescription"), T.sm); Txt("${t("profile.version")} ${BuildConfig.VERSION_NAME}", T.xs.num.muted) }
@@ -144,6 +146,7 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
         CenterDialog(t("profile.editName"), { naming = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { naming = false }; Btn(t("common.save"), onClick = keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("onb.name.ph"), max = 100, autoFocus = true, onSubmit = keep) }
     }
     SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(216.dp.grown)) }
+    SettingRow(t("onb.theme")) { Box(Modifier.width(216.dp.grown)) { ThemeChoice(profile.theme ?: ThemeMode.light) { theme -> save { it.copy(theme = theme) } } } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }
@@ -197,3 +200,5 @@ private fun WipeSheet(onClose: () -> Unit) {
         Btn(t("common.confirm"), null, Modifier.weight(1f), Look.destructive, enabled = typed == "DELETE", onClick = models::wipe)
     } }) { Txt(t("profile.typeDelete"), T.sm.muted); Input(typed, { typed = it }, t("profile.typeDelete")) }
 }
+@Composable
+fun ThemeChoice(theme: ThemeMode, onChange: (ThemeMode) -> Unit) = Choices(t("onb.theme"), theme, ThemeMode.entries.map { Choice(it, t("theme.$it")) }, onChange, 2, style = T.control.medium.center)

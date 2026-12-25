@@ -5,6 +5,7 @@ import com.virtuoso.practicejournal.core.data.Journal
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Clock
+import com.virtuoso.practicejournal.core.state.Appearance
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.MetronomeDesk
@@ -47,6 +48,7 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     private val db = journal.db
     val profiles = ProfileRepository(journal.profile)
     val texts = Texts(profiles)
+    val appearance = Appearance(profiles)
     val calendar = Calendar(clock)
     val feedback = Feedback(texts)
     val desk = MetronomeDesk(profiles)
@@ -80,9 +82,9 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, desk, clock, calendar, feedback, texts)
     val metronomeModels = MetronomeModels(desk, profiles, feedback, texts)
     val todayModels = TodayModels(tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, texts)
-    val widget = WidgetModel(practiceModels, todayModels, drafts, tasks, desk, texts)
+    val widget = WidgetModel(practiceModels, todayModels, drafts, tasks, desk, appearance, texts)
     val progressModels = ProgressModels(progress, sessions, tasks, library, subjects, lessons, profiles, calendar, feedback, texts)
-    val settingsModels = SettingsModels(profiles, subjects, sessions, backup, drafts, liveLesson, calendar, feedback, texts)
+    val settingsModels = SettingsModels(profiles, subjects, sessions, backup, drafts, liveLesson, appearance, calendar, feedback, texts)
     val shell = ShellModel(profiles, routines, reminders, calendar, feedback, texts)
 
     init { db.onFailure = { feedback.toast(texts("errors.couldNotSave")) } }

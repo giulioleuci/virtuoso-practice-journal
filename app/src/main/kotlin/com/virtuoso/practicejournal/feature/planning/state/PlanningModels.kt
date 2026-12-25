@@ -31,6 +31,7 @@ import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
@@ -189,6 +190,7 @@ class BulkForm(subjectId: Int?, private val tasks: TaskRepository, private val l
     fun pickSection(section: Segment, on: Boolean) { parts = if (on) parts + section.id else parts - section.id; if (on) pick(listOf(section.itemId), true) }
     fun clearFilters() { search = ""; repertoireOnly = false }
 
+    val changed by changes { listOf(chosen, parts, at, customDay, repeat, order) }
     private val once = SaveOnce(feedback)
     /** Answers with the first day of the tasks; null when they were not saved. */
     fun save(): String? {

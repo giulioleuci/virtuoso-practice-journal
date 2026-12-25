@@ -18,15 +18,15 @@ Needs JDK 21 or later and the Android SDK (`local.properties` or `ANDROID_HOME`)
 
 ## Branches
 
-The app was written three times; each version has its own branch, `AGENTS.md` and `CLAUDE.md`. All are on GitHub, and only `main` is developed.
+The app was written three times; each version has its own branch, `AGENTS.md` and `CLAUDE.md`. All are on GitHub. All work happens on `main`, in Kotlin: `react-native` and `react` are deprecated and kept only for history.
 
 | Branch | App | Status |
 |---|---|---|
-| `main` | This one, native: started from the React Native app and shares only its history | current |
-| `react-native` | Expo and React Native, TypeScript | deprecated in favour of `main` |
-| `react` | Web and Capacitor | deprecated in favour of `react-native` |
+| `main` | This one, native: started from the React Native app and shares only its history | current, the only one developed |
+| `react-native` | Expo and React Native, TypeScript | deprecated, history only |
+| `react` | Web and Capacitor | deprecated, history only |
 
-No code is shared, so never merge one into another: a change wanted in two of them is written twice. What must stay the same is the data: backups (`Backup.kt`) and, with `react-native`, the database files. Users move here by exporting a backup there and importing it here, at the first launch or from Settings.
+Never commit to, tag or port changes to the deprecated branches, and never merge one into another. What must stay compatible is the data of those who still use them: backups (`Backup.kt`) and, with `react-native`, the database files. Users move here by exporting a backup there and importing it here, at the first launch or from Settings.
 
 ## Stack
 
@@ -90,12 +90,15 @@ Patterns to know:
 
 ### Screens
 
-- `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, `Page.kt` the scrolling page and the pinned bar. A screen's root is `Page(...)`. Going back returns to where the page was left.
+- `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, `Page.kt` the pages and the pinned bar. A screen's root is `Page(...)`, or `LazyPage(...)` when it holds a list that grows with the journal: only its rows in sight are composed, so give each a key (`rows(items, type, key) { }`). Going back returns to where the page was left.
+- Every `Tab` of the bar and of the sidebar has its own stack of pages in `Nav`, kept while another is shown: `go` opens a page on the current one, `show(tab)` changes tab and, on the one shown, returns to its root. Back from the root of a tab leads to Today.
+- What takes more than a few fields is a page of its own (`EditItem`, `EditEvent`, `EditTeacher`, the routine): id 0 makes a new record. A page with unsaved edits calls `rememberPageLeave`, a sheet passes `asks`: every way out then asks first.
 - While pages change (`turn` in `Shell.kt`) both are drawn: the one being left takes no taps and `LocalLeaving` is true in it. A page whose record is gone shows `Missing(...)`, which stays blank there.
 - A screen draws and passes on; what it shows and what a tap does are in its state holder.
 - In a screen `today()` is the one of `core/ui/State.kt`, in a holder `calendar.today`: what reads it is drawn again when the day turns with the app open. Never keep today as a chosen day.
 - State of a form is a `@Stable` class of `mutableStateOf` fields in `state/`, saved as one record.
-- Controls come from `Controls.kt` and `Overlay.kt`, rows and headers from `Parts.kt`, charts from `Charts.kt`, ratings from `Ratings.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open.
+- Controls come from `Controls.kt` and `Overlay.kt`, rows and headers from `Parts.kt`, charts from `Charts.kt`, ratings from `Ratings.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open. `Sheet` is Android's own on phones and a dialog from 700dp; one that holds a lazy list passes `scrolls = false`. A choice among more than 12 opens a sheet with a search (`ChoiceSheet`).
+- `C` is the `Palette` in use, `Light` or `Dark` (`Theme.kt`), and can be read only while composing: a `Canvas` or `drawBehind` takes the colours it needs before drawing. `Appearance` (`core/state`) says which: the profile's `theme`, light when absent, never the phone's. What Android draws (bars, first window, splash, calendar and clock, widget) is told by hand in `MainActivity.kt`, `Controls.kt` and `PracticeWidget.kt`, with the colours of `res/values/themes.xml`; there is no `values-night`. What leaves the app (PDF, print) stays light.
 - Words need room in every language and text size: next to a control use `Beside`, `Entry` or `SettingRow`, for equal shares `Shares`, for names of days `shrink`, for a fixed size that holds text `.grown`.
 - Every control has a name for TalkBack: text, or `label`.
 
@@ -149,14 +152,14 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `methods-practice.webp` | Practice mode, a method ticked, Outcome tab | `Methods.kt`, `Practice.kt` |
 | `recent-sessions.webp` | Practice mode, tempo-history chip opened | `Practice.kt`, `Marks.kt` |
 | `merge-hint.webp`, `merge-done.webp` | Practice mode on "Ballade — Intro + First theme" before and after "Together from here on" | `Hints.kt` |
-| `library-editor.webp` | "Edit item" sheet on "Ballade", first section opened | `LibraryForms.kt` |
+| `library-editor.webp` | "Edit item" page of "Ballade", first section opened | `LibraryForms.kt` |
 | `teacher-questions.webp`, `teacher-answers.webp` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
 | `repertoire.webp`, `events.webp` | Repertoire and its Performances tab | `Performances.kt` |
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
 | `widget.webp` | The widget, cut out of the home screen, practicing "Ballade — first theme (slow, voicing)" | `PracticeWidget.kt`, `widget*.xml` |
 | `tablet.webp` | Today on a tablet (1920x1200) | `Today.kt`, `Shell.kt` |
 
-Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Every image is 864x1920 (the READMEs show each at `width="160"`), except the last two.
+Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Screenshots are in the light theme. Every image is 864x1920 (the READMEs show each at `width="160"`), except the last two.
 
 **Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English; `<language>.json` beside it holds its texts in another language, by their English (a text it lacks stays English). `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
 
