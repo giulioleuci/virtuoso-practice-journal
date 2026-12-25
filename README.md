@@ -10,6 +10,8 @@ Virtuoso is a local-first practice journal for musicians. It helps plan daily wo
 - [Deutsch](README.de.md)
 - [简体中文](README.zh.md)
 
+The [user manual](docs/user/en/README.md) explains how to use the app.
+
 ## Screenshots
 
 Phone layout with English sample data.

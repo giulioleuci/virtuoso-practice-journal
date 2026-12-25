@@ -10,6 +10,8 @@ Virtuoso è un diario di studio locale per musicisti. Aiuta a pianificare il lav
 - [Deutsch](README.de.md)
 - [简体中文](README.zh.md)
 
+Il [manuale utente](docs/user/it/README.md) spiega come usare l'app.
+
 ## Schermate
 
 Layout telefono con dati di esempio in italiano.

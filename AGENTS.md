@@ -142,13 +142,14 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 
 ## Screenshots
 
-`landing-page/shots/<language>/*.webp` are the only screenshots: the landing page and the six READMEs show the same files, so a retaken image changes in both (on the page once pushed to `main`). `README.it.md` shows `it/`, all the others (`README.md`, `.es`, `.pt`, `.de`, `.zh`) show `en/` until their language has images of its own. Never copy an image elsewhere. Retake the affected images in the same change whenever a UI edit alters that page:
+`landing-page/shots/<language>/*.webp` are the only screenshots: the landing page, the six READMEs and the user manual show the same files, so a retaken image changes in both (on the page once pushed to `main`). `README.it.md` shows `it/`, all the others (`README.md`, `.es`, `.pt`, `.de`, `.zh`) show `en/` until their language has images of its own. Never copy an image elsewhere. Retake the affected images in the same change whenever a UI edit alters that page:
 
 | Image | Page | Regenerate when you change |
 |---|---|---|
 | `today.webp` | Today, with skip badges and routine cards | `Today.kt` |
 | `library.webp` | Library | `Library.kt` |
 | `routine.webp` | Routine editor of "Adaptive workshop" | `Routine.kt`, `Schedule.kt` |
+| `routine-groups.webp`, `routine-materials.webp`, `routine-when.webp` | Panels of the same routine (user manual only) | `Routine.kt`, `Schedule.kt` |
 | `practice.webp` | Practice mode on "Ballade — first theme (slow, voicing)" | `Practice.kt`, `Metronome.kt` |
 | `metronome.webp` | Standalone metronome | `Metronome.kt` |
 | `methods-hint.webp` | Today card offering last time's methods | `Hints.kt`, `Today.kt` |
@@ -168,6 +169,15 @@ Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake al
 
 Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `python3 docs/readme-screenshots/shots.py` (needs Pillow and `adb` on the PATH). It erases the debug app's data, imports the journal, walks the app and writes every image, once per language; languages and names of its steps as arguments (`it today`) take only those. In the script, `t(…)` is a text of the app by key or of the journal by its English. To add a language: its code in `LANGUAGES`, its `<language>.json`, and the paths in its README. To add a scenario: import the journal, edit it in the app, export a backup, save it over `fixture.json` and keep the tests green.
 
+## User manual
+
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.6.1**.
+
+- A change that alters what a user sees or does (a screen, a label, a default, a limit, a rule of the routines) updates both languages in the same change, with the screenshots it touches.
+- Texts of the app are quoted in bold exactly as in `i18n/en.json` and `i18n/it.json`: when you rename a label, search for it in the manual too.
+- The version is written at the top of both manuals, here and in `CLAUDE.md`. Raise it in all four at a release, once the manual has been checked against that version.
+- Images come from `landing-page/shots/<language>/`, and only where words are not enough. Plain sentences, no marketing.
+
 ## Landing page
 
 `landing-page/` is a self-contained folder: a push to `main` that touches it publishes it at https://giulioleuci.github.io/virtuoso-practice-journal/ (`.github/workflows/pages.yml`). It tells whoever has 0.4.0 or earlier that this is a new installation.
@@ -182,7 +192,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 Releases are fully automated from a tag; never build or upload the APK by hand.
 1. Work committed and pushed on `main`, lint and tests green.
-2. Set `versionName` in `gradle.properties`, commit as `chore(release): vX.Y.Z`, then `git tag -a vX.Y.Z -m vX.Y.Z`.
+2. Bring the user manual up to date and raise the version it refers to. Set `versionName` in `gradle.properties`, commit as `chore(release): vX.Y.Z`, then `git tag -a vX.Y.Z -m vX.Y.Z`.
 3. `git push --follow-tags`.
 4. The Release APK workflow checks that tag and version match, runs lint and tests, builds and publishes `virtuoso.apk` with generated notes (`gh run watch`, `gh release view vX.Y.Z`).
 

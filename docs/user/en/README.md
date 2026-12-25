@@ -1,0 +1,453 @@
+# Virtuoso user manual
+
+This manual describes Virtuoso 0.6.1 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
+
+Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
+
+## Contents
+
+- [Install and first launch](#install-and-first-launch)
+- [Find your way around](#find-your-way-around)
+- [Study subjects](#study-subjects)
+- [Library](#library)
+- [Today](#today)
+- [Plan single and repeating tasks](#plan-single-and-repeating-tasks)
+- [Routines](#routines)
+- [Practice mode](#practice-mode)
+- [Log a session](#log-a-session)
+- [Tempo progression](#tempo-progression)
+- [Lessons and questions for the teacher](#lessons-and-questions-for-the-teacher)
+- [Performances and repertoire](#performances-and-repertoire)
+- [Progress, history and summary](#progress-history-and-summary)
+- [Metronome, tuner and rhythm editor](#metronome-tuner-and-rhythm-editor)
+- [Widget and notifications](#widget-and-notifications)
+- [Settings, backups and updates](#settings-backups-and-updates)
+- [Common questions](#common-questions)
+
+## Install and first launch
+
+You need Android 8.0 or later. Download `virtuoso.apk` from the [website](https://giulioleuci.github.io/virtuoso-practice-journal/) or from the [latest release](https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest), open it and confirm the installation.
+
+The first launch asks a few questions:
+
+1. Your language, and a light or dark theme.
+2. Your name. You can tap **Skip name**. If you already have a journal, tap **Import backup** here: it brings everything with it and the remaining questions are skipped.
+3. Which parts of the app you need. Performances and lessons can be switched off, and switched on again later in Settings.
+4. What you study. Choose at least one instrument or theory subject, or type your own, then tap **Begin**.
+
+If you have never used the app, this order works well: add two or three pieces to the [library](#library), plan a [task](#plan-single-and-repeating-tasks) for today, practice it and log it. Build a [routine](#routines) once you have enough material to rotate.
+
+## Find your way around
+
+The bar at the bottom has five entries. On a tablet the same entries are in a column on the left.
+
+| Entry | What it holds |
+|---|---|
+| **Plan** | Tasks, recurring series, routines and the calendar |
+| **Lessons** | Teachers, timetable, homework |
+| **Today** | What to practice today. The app opens here |
+| **Library** | Pieces, studies, technique, exercises and theory |
+| **More** | Performances, Progress, Study subjects, Summary, Settings |
+
+These words come up throughout the manual:
+
+- A *subject* is something you study, such as Piano or Harmony.
+- A *material* is an item in the library, such as a sonata or a scale. It can be divided into *sections*, which some screens call segments.
+- A *task* is something to practice on a given day.
+- A *session* is the record of practice you have done.
+- A *routine* writes tasks for you, day after day, from materials you choose.
+
+## Study subjects
+
+Open **More**, then **Study subjects**. Add an instrument or a theory subject, or tap one to edit it. Each subject has three lists, which you fill in as you need them:
+
+- **Work aspects** are what you concentrate on, such as right hand, analysis or listening.
+- **Techniques** are the technical points you want to track, such as legato or slow practice.
+- **Study methods** are aids you practice with, such as hands apart or dotted rhythm. They matter when you log a result: see [study methods](#study-methods).
+
+**Appearance** sets the color that marks the subject on every screen.
+
+## Library
+
+Tap **Add to library**. Choose the material type and the subject, and give it a title. Everything else is optional.
+
+| Type | Use it for | Can join the repertoire |
+|---|---|---|
+| **Pieces** | Works you perform | Yes |
+| **Studies** | Études | Yes |
+| **Technique** | Scales, arpeggios, cadences | No |
+| **Exercises** | Exercise books, sight-reading, rhythm | No |
+| **Theory** | Harmony, history and the like, without a tempo | No |
+
+Set a **Target tempo** whenever you have one in mind: a number and the note value it counts. The app uses it to show how close you are, to choose materials in adaptive routines and to work out tempo progressions.
+
+### Sections
+
+<img src="../../../landing-page/shots/en/library-editor.webp" alt="The editor of a piece with one section open" width="260">
+
+Splitting a piece into sections lets you plan, practice and rate each passage separately. In the editor, type a name under **Segments** and tap **+**. Open a section to set:
+
+- its first and last bar;
+- its target tempo, inherited from the material or specific to the section;
+- notes, work aspects and techniques.
+
+The arrows put the sections in the order they have in the score.
+
+### Use a material
+
+Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Plan** creates a task on it. The star marks a favorite, and the menu with three dots has **Edit**, **Analysis**, **Add to repertoire** and **Delete**.
+
+### Manuals and collections
+
+A manual or collection is an ordered list of materials: a book of studies, an exam program, the scales of the term. A manual entry can also carry its printed number and pages. The same material can be in several lists while keeping one history. Open **Manuals and collections** at the top of the library, create a list, then add materials from the bottom of its page. **Study the collection** plans a task on the whole list.
+
+## Today
+
+<img src="../../../landing-page/shots/en/today.webp" alt="Today, with the week, the homework notice and the first tasks" width="260">
+
+Today shows the week, the tasks of the chosen day grouped by subject, and what needs your attention. The buttons at the top log a session, open the metronome and open the tuner.
+
+Each task has three buttons on its left:
+
+- The triangle starts [practice mode](#practice-mode).
+- The circle marks the task as done in one tap. A bar appears for five seconds with **Undo**, **Log results** and **Question for the teacher**. No rating is recorded unless you add one.
+- The notebook opens the [log page](#log-a-session), for practice you have already done.
+
+The bar under a title shows how much of the target tempo you have reached. The stars are your average confidence and the hearts your average relaxation.
+
+If you keep missing a task, a notice says how many times in a row you skipped it. It gets stronger after 1, 3 and 5 times. You can change these numbers in Settings, or for a single series or routine.
+
+**Select** works on several tasks at once: complete them, move them to tomorrow, set them aside or delete them. The two buttons beside it filter and sort the list. The usual order is by importance: session prep, warm-up, technique, high, medium, low.
+
+Under the tasks, **Unfinished** lists what was left over from the last two days. Move those tasks to today or ignore them. Ignored tasks can be restored from the list below.
+
+## Plan single and repeating tasks
+
+### A single task
+
+Open **Plan** and tap **New task**.
+
+1. Choose the subject and what to link the task to: **Material**, **Manual or collection**, or **Free task** if you only need a title.
+2. For a material, choose the sections to work on. With none selected, the task is on the whole item.
+3. Choose the date.
+4. For each section you can plan minutes, target tempo, work aspects, techniques, study methods and repetitions. **Copy the first section to all** saves typing. The link icon joins a section to the one before, so that you practice them as one.
+5. Set the importance and any execution notes, then save.
+
+If you plan minutes, practice mode counts them down and moves you on to the next section.
+
+### Several tasks at once
+
+**From library** on the Plan page lets you tick many materials, sections or collections, choose a day and a simple repetition, and create all the tasks together.
+
+### A repeating task
+
+In the task editor, **Repeat** turns a task into a recurring series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
+
+When you edit a task in a series, **Apply the change** asks which days it is for: the following days, from the current day, the current day only, or a range. Days already studied, done, edited by hand or in the past stay as they are. When you delete one, you choose between **Just this one** and **Entire series**.
+
+Use a series when the same task comes back on fixed days. Use a routine when you want the app to choose from a pool of materials.
+
+## Routines
+
+A routine plans your practice for weeks at a time. You choose the materials, how many a day and on which days, and it writes the tasks into your journal. They are ordinary tasks, which you can practice, edit or move like any other.
+
+### How a routine is put together
+
+- It belongs to one subject.
+- It contains one or more *groups*. A group is a pool of materials with a purpose, such as Warm-up, Technique or Repertoire.
+- For each weekday you say how many materials to take from each group.
+- On each study day the routine picks that many materials from each pool and writes the tasks.
+
+Before you begin, make sure the materials are in the library under the right subject.
+
+### Build your first routine
+
+This example is a piano routine for Monday to Friday, with two scales and one piece a day.
+
+1. Open **Plan**, choose the **Routines** tab and tap **New routine**.
+2. Type a name, or leave it empty to get "Piano routine". Check the **Subject**.
+3. Open **Groups**. There is already one, "Piece of the day". Rename it "Repertoire" and leave **One task for each** on **Piece** and **Materials chosen** on **By draw**.
+4. Tap **Add group** and call it "Scales". Set its importance to **Warm-up**, **One task for each** to **Group**, and **Materials chosen** to **In rotation**. Move it to the top with the arrow, then tap **Done**.
+5. Open **Materials**. With "Scales" selected at the top, tick your scales. Select "Repertoire" and tick your pieces. Tap **Done**.
+6. Open **When** and tap **Mon–Fri**. Every group gets one material a day. Under **Customize the week**, with Monday selected, raise "Scales" to 2 and tap **Copy to Mon–Fri**. Tap **Done**.
+7. Open **Advanced** and choose how many weeks to generate. Leave the rest as it is.
+8. Tap **Create routine**.
+
+Today now shows one "Scales" task holding two scales, and one task on a piece. Tomorrow the next two scales take their turn.
+
+<img src="../../../landing-page/shots/en/routine.webp" alt="The routine editor, one row for each part" width="260">
+
+Each row of the editor opens a panel. **Done** closes the panel and keeps your changes in the draft. Nothing is written until you tap **Create routine** or **Save routine**. If something is missing, the page lists it under "Still needed to save".
+
+### Groups
+
+<img src="../../../landing-page/shots/en/routine-groups.webp" alt="The Groups panel with the settings of one group" width="260">
+
+The order of the groups is the order of their tasks on Today among tasks of the same importance. Change it with the arrows.
+
+**One task for each** decides how what was picked becomes tasks:
+
+| Choice | Result | Good for |
+|---|---|---|
+| **Piece** | One task per piece. Sections picked from the same piece go into the same task | Repertoire |
+| **Section** | One task for every section picked | Difficult passages you want to tick off one by one |
+| **Group** | A single task with everything picked that day, named after the group | Warm-ups, scales, sets of short exercises |
+
+**Merge into** appears when you choose **Group**. Groups with the same name in this field make one task between them. For example, "Scales" and "Arpeggios", both set to **Group**, can merge into "Technique": each still picks its own number of materials, and you find one "Technique" task on Today. If their importance differs, the more urgent one counts.
+
+**Materials chosen** decides how the pool is used:
+
+- **By draw** picks at random. In **Advanced** you can make the draw favor what needs work.
+- **In rotation** gives each material in turn, starting from the one you were given least recently. Your results do not affect it. Choose it when everything should come round equally.
+
+**Follow a performance** ties the group to a concert, exam or audition. See [routines for a performance](#routines-for-a-performance).
+
+### Materials
+
+<img src="../../../landing-page/shots/en/routine-materials.webp" alt="The Materials panel, with groups at the top and pieces to tick" width="260">
+
+Choose the group at the top, then use the three tabs.
+
+**Choose** is where you tick materials. You can search, filter by type, repertoire, collection or performance program, and tick everything shown with one button. To use only some passages of a piece, tap **Sections** next to it and tick those instead of the whole piece. A collection can be ticked whole or opened. The app tells you when a material is also in another group or another routine.
+
+**Order** sets the order of the sections inside a task: as in the piece, furthest from target first, alphabetical, or your own. Here you can also join neighboring sections, which are then always picked together.
+
+**Repetitions and methods** adds planned repetitions and study methods to a material every time it is picked.
+
+### When
+
+<img src="../../../landing-page/shots/en/routine-when.webp" alt="The When panel, with study days and the amounts for each group" width="260">
+
+Switch on the days you study. With a single group, set **Items per study day**. With more groups, go to **Customize the week**, tap a day and set an amount for each group, up to 10. A day with only zeros is a rest day. **Copy to Mon–Fri** and **Copy to all days** repeat the amounts of the selected day. **Even out the week** gives every study day the amounts of the first one.
+
+At the bottom, a calendar shows the days that will get tasks. Two warnings may appear:
+
+- A day asks for more items than the group holds. Add materials or lower the amount. If the group holds whole pieces that have sections, the routine uses the sections instead.
+- The repetition limit cannot fill the week. Add materials, or raise the limit in **Advanced**.
+
+### Advanced
+
+| Option | What it does | Starts at |
+|---|---|---|
+| **Start date** | First day of the routine | Today |
+| **Weeks to generate** | How long it lasts, from 1 to 48 weeks | 4 |
+| **Max repetitions per item per week** | How often the same material can come back in a week | The number of study days |
+| **Adaptive draw** | How much the draw favors what needs work | **Uniform** |
+| **Avoid back-to-back days** | Does not draw the same item two days in a row | On |
+| **Tempo progression** | Suggests a new tempo when you are ready: see [tempo progression](#tempo-progression) | Off |
+| **Skipped-task notice** | Its own thresholds in place of the ones in Settings | As in Settings |
+
+The adaptive draw has four levels. **Uniform** gives every material the same chance. **Balanced** brings back a bit more often what you are less sure of. **Insistent** does so strongly, and **Obsessive** picks almost nothing else.
+
+A material becomes more likely when your recent confidence in it is low, when you have not practiced it for days (the effect grows for two weeks), and when you are far from its target tempo. A material you have never practiced has a high chance too. The draw needs ratings to work with, so log your confidence.
+
+### Two more examples
+
+A technique routine with little setup: one group, "Technique", with all your scales, arpeggios and exercises. Choose **Group** and **In rotation**, three items per study day, Monday to Saturday. You get one task a day, and every item comes round before any is repeated.
+
+A routine for difficult passages: one group, "Trouble spots", where you tick single sections from several pieces. Choose **Section** and **By draw**, two items per study day, and set the adaptive draw to **Insistent**. As a passage becomes secure it comes up less, and the weaker ones take its place.
+
+### After you save
+
+The routine writes about two weeks of tasks and adds more each time you open the app, until its last week.
+
+If the draw is adaptive, logging a session redraws the days ahead with your new ratings. Only the days after today change. Tasks that you have studied, completed or edited by hand are kept.
+
+On the **Routines** tab you can:
+
+- tap the pencil to edit a routine. **Apply the change** then asks from which day the new version counts;
+- tap **Regenerate tasks** to draw the coming days again;
+- use the menu to export the routine as a file or delete it. Deleting it removes its future tasks and keeps the past ones.
+
+### Start from a template or a file
+
+**Import** on the **Routines** tab offers two ready-made routines, **Daily technique** and **Reading and rhythm**, and **From file…** for a routine that someone sent you. Materials are matched by title and composer, and missing ones are added to your library. A shared file does not contain the tempo progression or the planned repetitions.
+
+### Routines for a performance
+
+A group can follow a performance, so that you study its program until the day before.
+
+- From a performance: open it, and tap **Create routine**. The new routine has a group with the program, reaches the day of the event and uses the **Balanced** draw.
+- From a routine: in **Groups**, choose the performance under **Follow a performance**. The field is there only if you have a performance ahead. Then pick the pieces in **Materials**, where a filter shows the program, and check in **Advanced** that the weeks reach the day.
+
+Once a group follows a performance, **Add group from** and its name creates another group with the pieces of the program that no group or other routine holds yet. This way you can split a program, for example into secure pieces and pieces to build up.
+
+A program with pieces from different subjects needs one routine per subject. If you change the program, the group changes with it. If you postpone the event, a routine that reached the old date gets longer. If you delete the performance, the app asks whether the routine should go on as before or drop the materials in the program.
+
+### If the routine does not do what you expect
+
+| What you see | What to check |
+|---|---|
+| Fewer tasks than planned | The group holds too few materials, or the weekly limit in **Advanced** is too low |
+| The same piece keeps coming back | Lower the adaptive draw, add materials, or switch the group to **In rotation** |
+| One long task where you wanted several | Set **One task for each** to **Piece** or **Section** |
+| Several tasks where you wanted one | Set it to **Group**, and use **Merge into** to join groups |
+| A change does not appear today | Changes count from the following day unless you choose **From the current day** |
+| No more tasks | The routine has reached its last week. Edit it and raise **Weeks to generate** |
+
+## Practice mode
+
+<img src="../../../landing-page/shots/en/practice.webp" alt="Practice mode with the metronome and the repetitions" width="260">
+
+Tap the triangle on a task. The clock at the top starts by itself. Tap it to pause.
+
+The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. The three badges under the metronome show the target tempo, the last tempo and the last confidence; tap the last tempo to see your last three sessions on that section.
+
+If a task has several sections, move between them with the arrows or by tapping their names. Each keeps its own tempo and results.
+
+The microphone records a clip, which is saved with the session. The question mark saves a question for the teacher.
+
+Below are two tabs:
+
+- **Repetitions** counts how many times you played a passage. **Add a passage** creates one, for example bars 12 to 14 at a slower tempo.
+- **Outcome** is where you rate the section.
+
+The menu with three dots has **Finish later**, which keeps everything as a draft, and the teacher's answers, earlier notes, the order of the sections and a choice for read-throughs whose tempo should not be logged. When you have planned minutes, it also sets rounds and breaks.
+
+Tap **Finish & log session** when you are done.
+
+### Study methods
+
+<img src="../../../landing-page/shots/en/methods-practice.webp" alt="The Outcome tab, with a study method ticked and the confidence rated" width="260">
+
+Study methods are aids such as hands apart, slowing down or rhythm variations. Tick the ones you use while practicing. Under **Outcome**, the app then asks whether the result you are rating was played **Without methods** or **With methods**.
+
+Only results without methods count toward readiness and tempo progression, because they show how you play the passage as written. Results with methods stay in the history.
+
+If you add a method while practicing, the next task on the same material offers to make it a default.
+
+### Practicing sections together
+
+When neighboring sections all hold their target tempo with high confidence, the app suggests practicing them as one. **Together from here on** joins them in this task and the following ones.
+
+## Log a session
+
+You reach the log page from the notebook on a task, or with **Log session** on Today for something you had not planned. In that case choose a material or type a title, and a date up to three days back.
+
+For each section:
+
+1. Say whether you studied it.
+2. Rate your confidence from 1 to 5. This is the only rating the app requires. Rate how secure the passage was, and use the whole scale: routines and tempo progressions rely on it.
+3. Enter the tempo you reached, if there is one.
+4. If you used study methods, say whether the result was played with or without them.
+
+Relaxation, mood, focus, aspects, techniques and notes are optional. Mood and focus are only for you: they never change plans or routines.
+
+You can also write what improved and what you will work on next time, correct the practice time, add recordings and ask the teacher something. **Start from these values** fills in the last session's results. If you leave halfway, the draft waits for you.
+
+After **Save session** a summary compares the result with the last one and with your target. From the page of a saved session you can edit or delete it, and use its results to update the next task or create a new one.
+
+## Tempo progression
+
+A progression suggests when to raise the tempo and by how much. It is off until you switch it on, in **Advanced** for a repeating task or a routine.
+
+| Setting | Meaning | Starts at |
+|---|---|---|
+| **Required successes** | How many good sessions before an increase | 3 |
+| **Session window** | Counts the successes within the last sessions. If empty, they must be consecutive | Empty |
+| **Minimum confidence** | The lowest confidence that counts as a success | 4 |
+| **Minimum relaxation** | The same for relaxation. If you set it, rate relaxation every time | Empty |
+| **Increase** | A fixed step, or a percentage of the target, of the tempo reached or of what is missing | 2 BPM |
+| **Optional decrease** | Lowers the tempo after some failures in a row | Off |
+| **Wean off the metronome at target** | At the target tempo, suggests fewer clicks | Off |
+
+A session is a success when you reach the working tempo without study methods and with the confidence you asked for. The tempo never goes past the target.
+
+The app never changes a tempo by itself. When the rule is met, **Review update** shows the new tempo and the tasks it would change, and you confirm. In practice mode the same suggestion appears as **Try** followed by the new tempo.
+
+## Lessons and questions for the teacher
+
+### Teachers and timetable
+
+Open **Lessons** and tap **Add a teacher**. Choose the subject, the day, the time and whether lessons are weekly, bi-weekly or monthly. You can add more than one day.
+
+### During the lesson
+
+Tap **Log** on the lesson. Type each piece of homework and each note, and tap **+**: every entry is saved at once. You can leave the page and come back with **Back to lesson**. Tap **Finish lesson** at the end. The card of the next lesson also has a field for homework, if that is all you need to write.
+
+### Homework
+
+Homework you have not planned yet is announced on Today and on the Lessons page. Open the notice and tap **Make task** on an assignment. Then pick one or more days, or link it to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task.
+
+### Questions
+
+You can write a question from the library, from practice mode or while logging, and say which section it is about. Before the lesson, open **Recap** on the Lessons page to see all open questions by subject and piece. Tap **Record answer** to write what the teacher said. Afterwards the task shows **Teacher's answers**, so you have them at hand while you practice.
+
+## Performances and repertoire
+
+<img src="../../../landing-page/shots/en/events.webp" alt="The list of performances with their readiness" width="260">
+
+Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library.
+
+**Readiness** shows each piece of the program with tempo reached, confidence and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
+
+The repertoire is the list of pieces and studies you keep ready to play. Add them from the menu of a material in the library, and find them under **Repertoire** at the top of the library.
+
+## Progress, history and summary
+
+**More**, then **Progress**, has two tabs.
+
+**Analytics** shows sessions, days and minutes of practice, how your time is split between subjects or pieces, and the weekly trend of confidence, mood, focus and relaxation. Choose a library item in the filters to see its tempo week by week. **PDF** exports the page.
+
+**History** lists every session, by day, task, item or section. Tap one to open it.
+
+**Summary**, also under **More**, prepares a page for your teacher: the pieces you worked on, tempos compared with the previous period, homework and notes. Choose the period, or everything since the last lesson, then tap **Print**. You can save it as a PDF from Android's print window.
+
+## Metronome, tuner and rhythm editor
+
+The metronome and the tuner open from the buttons at the top of Today.
+
+The metronome goes from 1 to 400 BPM. The slider stops at 200; use the buttons to go further. **Click options** holds beats per bar, subdivision, which beats sound, accents, a second voice for polyrhythms and silent bars to test your inner pulse. The bookmark at the top saves the current setup as a preset, and can export presets to share them. The metronome keeps playing when you leave the app, with its controls in the notifications. **Play A** sounds a reference tone.
+
+The tuner starts listening when it opens. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
+
+The rhythm editor is in Settings. It composes rhythm notation that you can copy and paste into any note.
+
+## Widget and notifications
+
+<img src="../../../landing-page/shots/en/widget.webp" alt="The widget while practicing a section" width="260">
+
+In Settings, tap **Add the widget to the home screen**. The widget lists today's tasks and lets you practice and log them without opening the app, one section at a time, with metronome and clock. To save from the widget you must rate both confidence and relaxation.
+
+In Settings you can also set a daily reminder: its time, its days and its wording. It lists the tasks still open and can be put off for an hour. Two more alerts, off at first, tell you about recurring tasks due today and about planned practice days missed in a row.
+
+## Settings, backups and updates
+
+Open **More**, then **Settings**. The ones you are most likely to want:
+
+- **Theme**, language and name.
+- **Late recovery (days)**: how far back you can log an unplanned session.
+- **Carry over uncompleted (days)**: how many past days **Unfinished** covers.
+- **Skipped-task notice**: after how many skips each level appears.
+- **Count-in**: bars the metronome counts before the first beat.
+- **Parts of the app**: hides performances or lessons. Their data stays.
+
+### Back up your journal
+
+Your journal is only on this device, so export a backup now and then and keep the file somewhere else.
+
+- **Export data backup** creates a file with the whole journal. Audio recordings are not included.
+- **Import backup** replaces everything on the device with the content of the file. Export a backup first if there is something to keep.
+- **Export CSV files** produces tables for a spreadsheet.
+
+To move to a new phone, export a backup on the old one and import it at the first launch on the new one.
+
+### Update the app
+
+When a new version is out, the app tells you at launch. **Download** opens the file in your browser. Install it over the app and your journal stays as it is. You can also ignore that version, switch off the check, or use **Check now** in Settings.
+
+### Delete everything
+
+**Delete all data** erases the journal and the recordings after you type DELETE. It cannot be undone.
+
+## Common questions
+
+**Do I need an internet connection?** Only to check for updates and download them.
+
+**I marked a task as done by mistake.** Tap its circle again and choose **Reopen**. This deletes the sessions logged for the task, so the app asks first.
+
+**Why does the app show no tempo for a task?** The material or section has no target tempo, or it is a theory material.
+
+**Can I hide lessons or performances?** Yes, in Settings under **Parts of the app**.
+
+**I found a problem.** Report it on [GitHub](https://github.com/giulioleuci/virtuoso-practice-journal/issues), with the version shown under **About** in Settings.

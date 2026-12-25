@@ -231,6 +231,10 @@ def routine():
     tap(f"^{t('plan.tab.routines')}$")
     tap(f"^{t('common.edit')}.*{t('Adaptive workshop — technique and repertoire')}")
     shot("routine")
+    for part in ("groups", "materials", "when"):
+        tap(f"^{t(f'routine.{part}')}")
+        shot(f"routine-{part}")
+        back()
 
 
 def metronome():
