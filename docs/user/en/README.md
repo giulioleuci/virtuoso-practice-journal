@@ -121,6 +121,8 @@ If you keep missing a task, a notice says how many times in a row you skipped it
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Move those tasks to today or ignore them. Ignored tasks can be restored from the list below.
 
+**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
+
 ## Plan single and repeating tasks
 
 ### A single task
@@ -419,6 +421,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Late recovery (days)**: how far back you can log an unplanned session.
 - **Carry over uncompleted (days)**: how many past days **Unfinished** covers.
 - **Skipped-task notice**: after how many skips each level appears.
+- **Grace day for streak**: whether **Continuity** survives a single missed day.
 - **Count-in**: bars the metronome counts before the first beat.
 - **Parts of the app**: hides performances or lessons. Their data stays.
 

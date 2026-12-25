@@ -35,7 +35,7 @@ class Reminders(private val profiles: ProfileRepository, private val tasks: Task
         val tone = profile.reminderPreset ?: ReminderPreset.gentle
         val body = if (tone == ReminderPreset.custom) profile.reminderCustomBody?.trim()?.ifEmpty { null } ?: texts()("profile.reminderBody") else texts()("profile.reminderPresets.$tone.${(0..5).random()}")
         val sofar = if (profile.reminderIncludeContext != true) emptyList() else {
-            val open = tasks.on(clock.today()).count { !it.done }; val streak = streakOf(sessions.practiceDays(), clock.today()).streak
+            val open = tasks.on(clock.today()).count { !it.done }; val streak = streakOf(sessions.practiceDays(), clock.today(), profile.graceDay).streak
             listOfNotNull(if (open > 0) texts()("profile.reminderContextTasks", "count" to open) else null, if (streak > 0) texts()("profile.reminderContextStreak", "streak" to streak) else null)
         }
         return (profile.reminderCustomTitle?.trim()?.ifEmpty { null }?.takeIf { tone == ReminderPreset.custom } ?: texts()("app.name")) to (listOf(body) + sofar).joinToString(" · ")

@@ -161,7 +161,7 @@ class ParityTest {
         "weekly" -> any(weeklySessionCounts(a.at(0), a.at(1), a.at(2)).map { (week, count) -> obj("weekKey" to week, "count" to count) })
         "activity" -> sessionActivity(a.at(0), a.at(1), null, a.at(2)).let { x -> fun days(d: List<DayCount>) = d.map { obj("key" to it.key, "count" to it.count) }
             obj("daily" to days(x.daily), "recent" to days(x.recent), "weeks" to x.weeks.map { w -> w.map { it?.key.orEmpty() } }, "thisWeek" to x.thisWeek, "total" to x.total, "from" to x.from, "to" to x.to) }
-        "streak" -> streakOf(a.at<List<String>>(0), today).let { obj("streak" to it.streak, "best" to it.best) }
+        "streak" -> streakOf(a.at<List<String>>(0), today, grace = false).let { obj("streak" to it.streak, "best" to it.best) }
         "weeklyProgress" -> a[2].jsonObject.let { f -> ProgressFilter(f["subjectId"]?.to(), f["itemId"]?.to(), f["segmentId"]?.to(), f["from"]?.to(), f["to"]?.to()) }.let { any(weeklyProgress(a.at(0), a.at(1), it, a.at(3), a.at(4)).map { w ->
             obj("weekKey" to w.weekKey, "bpm" to w.bpm, "activeDays" to w.activeDays, "goalRate" to w.goalRate, *w.ratings.map { it.key.name to it.value }.toTypedArray()) }) }
         "evidence" -> pieceEvidence(a.at(0), a.at(1), a.at(2)).let { e -> obj("total" to e.total, "rated" to e.rated, "lastStudied" to e.lastStudied, "toDo" to e.toDo, "lowConfidence" to e.lowConfidence, "best" to e.best.map(::dated), "targetBpm" to e.targetBpm,

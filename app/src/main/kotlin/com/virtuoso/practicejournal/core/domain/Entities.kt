@@ -412,7 +412,7 @@ data class Profile(
     val recurringAlertDays: List<Int>? = null,
     /** Alert after `missedAlertAfter` planned practice days in a row without practice. */
     val missedAlertEnabled: Boolean? = null, val missedAlertAfter: Int? = null,
-    @EncodeDefault val lateRecoveryDays: Int = 3, val carryoverDays: Int? = null, @EncodeDefault val graceDay: Boolean = true, @EncodeDefault val groupByPhase: Boolean = false, val hideHeroQuote: Boolean? = null,
+    @EncodeDefault val lateRecoveryDays: Int = 3, val carryoverDays: Int? = null, @EncodeDefault val graceDay: Boolean = true, val hideHeroQuote: Boolean? = null,
     /** Metronome defaults; a section practiced with its own choice keeps it. */
     val metronomeSubdivisionPulse: Boolean? = null, val metronomeSubdivisionClicks: Boolean? = null,
     /** Bars counted in before the metronome starts (0, 1 or 2); absent = 1. */

@@ -121,6 +121,8 @@ Se continui a saltare un'attività, un avviso ti dice quante volte di fila è su
 
 Sotto le attività, **Non completati** elenca ciò che è rimasto indietro negli ultimi due giorni. Puoi spostare quelle attività a oggi o ignorarle. Quelle ignorate si ripristinano dall'elenco che segue.
 
+**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
+
 ## Pianificare attività singole e ricorrenti
 
 ### Un'attività singola
@@ -419,6 +421,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 - **Recupero tardivo (giorni)**: fino a quanti giorni prima puoi registrare una sessione non pianificata.
 - **Riporta non completati (giorni)**: quanti giorni passati copre **Non completati**.
 - **Avviso attività saltate**: dopo quanti salti compare ogni livello.
+- **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.
 - **Conteggio iniziale**: le battute che il metronomo conta prima di iniziare.
 - **Parti dell'app**: nasconde esibizioni o lezioni. I dati restano.
 
