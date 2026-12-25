@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.6.2 per telefoni e tablet Android. [Read it in English](../en/README.md).
+Questo manuale descrive Virtuoso 0.6.3 per telefoni e tablet Android. [Read it in English](../en/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
