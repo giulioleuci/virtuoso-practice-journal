@@ -138,7 +138,9 @@ private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPr
     show(R.id.outcome, outcome)
     /** The stars or the hearts of the app, filled up to the one given. */
     fun rating(action: WidgetTap, name: Int, row: Int, label: String, given: Int?, color: Int, full: Int, empty: Int) {
-        words(name, label, label = listOfNotNull(label, given).joinToString(": ")); removeAllViews(row)
+        // The asterisk after the name: still to be answered before the session can be saved.
+        val needed = p.missing.any { it.name == action.name }
+        words(name, if (needed) "$label *" else label, label = listOfNotNull(label, given, t("rating.unanswered").takeIf { needed }).joinToString(": ")); removeAllViews(row)
         for (n in 1..5) addView(row, RemoteViews(context.packageName, R.layout.widget_rating).apply {
             val on = n <= (given ?: 0); setImageViewResource(R.id.choice, if (on) full else empty); setInt(R.id.choice, "setColorFilter", if (on) color else paint.soft); setContentDescription(R.id.choice, "$label: $n — ${t("rating.$action.$n")}"); setOnClickPendingIntent(R.id.choice, tap(action, n))
         })

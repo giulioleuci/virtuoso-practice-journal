@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SummaryRow
+import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.daysAgoLabel
 import com.virtuoso.practicejournal.core.domain.inUnits
@@ -110,19 +111,22 @@ import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionSection
 import kotlin.math.roundToInt
 
+/** What comes after logging a practice, as Today knows it: the task `next` in line, to `start` at once, or to `offer` there later. */
+class Queue(val next: () -> Task?, val start: (Int) -> Unit, val offer: () -> Unit)
+
 /** Logs a session: of the planned task `taskId`, or a free one. */
 @Composable
-fun LogScreen(taskId: Int?, fromPractice: Boolean) {
+fun LogScreen(taskId: Int?, fromPractice: Boolean, queue: Queue) {
     val models = LocalPractice.current
     if (taskId == null) return FreeLog(remember { models.logFree() })
     val form = remember(taskId) { models.logTask(taskId) }
-    if (form == null) Page { Missing(t("logPage.taskNotFound"), t("nav.today"), Screen.Today()) } else TaskLog(form, fromPractice)
+    if (form == null) Page { Missing(t("logPage.taskNotFound"), t("nav.today"), Screen.Today()) } else TaskLog(form, fromPractice, queue.takeIf { fromPractice })
 }
 
 @Composable
-private fun TaskLog(form: TaskLogForm, fromPractice: Boolean) {
+private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
     val nav = LocalNav.current; val task = form.task; val item = form.item; var reading by remember { mutableStateOf(false) }
-    LogPage(form, t("logPage.title"), { if (fromPractice) nav.go(Screen.Today(practice = task.id)) else it() }, fromPractice, head = {
+    LogPage(form, t("logPage.title"), { if (fromPractice) nav.go(Screen.Today(practice = task.id)) else it() }, fromPractice, queue, head = {
         Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(4.dp)) {
             Txt(task.title, T.base.semibold); if (item != null && item.title != task.title) Txt(item.title, T.sm.muted); task.executionNotes?.let { Txt(it, T.sm.muted) }
         }
@@ -175,14 +179,14 @@ private fun FreeLog(form: FreeLogForm) = LogPage(form, t("logPage.free"), { it()
 
 /** What both ways of logging show: the recordings, the details of the whole session and the one way to finish, saving. `back` wraps the way back to where the page came from; `fields` gets what takes the focus of the first answer missing. */
 @Composable
-private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fromPractice: Boolean = false, head: @Composable ColumnScope.() -> Unit = {}, fields: @Composable ColumnScope.(FocusRequester) -> Unit) {
+private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fromPractice: Boolean = false, queue: Queue? = null, head: @Composable ColumnScope.() -> Unit = {}, fields: @Composable ColumnScope.(FocusRequester) -> Unit) {
     val nav = LocalNav.current; val draft = form.draft; val d = draft.value; val problem = remember { FocusRequester() }; val list = remember { FocusRequester() }
     var discarding by remember { mutableStateOf(false) }; val recorder = rememberRecorder(draft::addClip); val ask = rememberPageLeave(draft.failed, t("draft.leaveWarning")) { nav.back() }
     val leave = { ask { nav.back() } }
     // The first answer missing comes into view, so the musician sees which section; other problems show in their list.
     LaunchedEffect(form.attempts) { if (form.attempts > 0) try { problem.requestFocus() } catch (_: IllegalStateException) { list.requestFocus() } }
     LaunchedEffect(draft.gone) { if (draft.gone) nav.back() } // saved from the widget meanwhile
-    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) nav.back() } }) {
+    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) { queue?.offer?.invoke(); nav.back() } } }) {
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TextLink(t(if (fromPractice) "practice.practiceMode" else "nav.today"), Icons.ChevronLeft, style = T.of(13, 19.5).medium.primary) { back(leave) }
             if (!recorder.on) MenuButton(t("common.more")) { close -> MenuItem(t("draft.leave"), Icons.Bookmark) { close(); leave() }; if (d.hasContent) MenuItem(t("draft.discard"), Icons.Trash) { close(); discarding = true } }
@@ -197,7 +201,10 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
         if (draft.failed || d.hasContent) Txt(t(if (draft.failed) "draft.storageFailed" else "draft.kept"), if (draft.failed) T.xs.destructive else T.xs.muted, Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
     } }
     if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { form.discard().also { if (it) nav.back() } }
-    form.summary?.let { done -> SummarySheet(done.summary, { form.closeSummary(); nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { form.neverSumUp(); nav.back() } }
+    form.summary?.let { done ->
+        val next = remember(done) { queue?.next?.invoke() }
+        SummarySheet(done.summary, next, { id -> form.closeSummary(); queue?.start?.invoke(id); nav.back() }, { form.closeSummary(); nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { form.neverSumUp(); queue?.offer?.invoke(); nav.back() }
+    }
 }
 /** Duration, notes and a question for the teacher, each in a row that opens its editor. */
 @Composable
@@ -221,8 +228,8 @@ private fun SessionDetails(draft: Draft, item: LibraryItem?) = Column(Modifier.p
 }
 /** What changed since the last time, right after saving. */
 @Composable
-private fun SummarySheet(rows: List<SummaryRow>, onClose: () -> Unit, onOpen: () -> Unit, onNever: () -> Unit) = Sheet(t("summary.title"), onClose, footer = {
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) { Btn(t("summary.dontShow"), look = Look.ghost, onClick = onNever); Btn(t("toast.openSession"), look = Look.outline, onClick = onOpen); Btn(t("summary.continue"), onClick = onClose) }
+private fun SummarySheet(rows: List<SummaryRow>, next: Task?, onNext: (Int) -> Unit, onClose: () -> Unit, onOpen: () -> Unit, onNever: () -> Unit) = Sheet(t("summary.title"), onClose, footer = {
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) { Btn(t("summary.dontShow"), look = Look.ghost, onClick = onNever); Btn(t("toast.openSession"), look = Look.outline, onClick = onOpen); Btn(t("summary.continue"), look = if (next == null) Look.primary else Look.outline, onClick = onClose); next?.let { Btn(t("queue.next", "task" to it.title), Icons.Play) { onNext(it.id) } } }
 }) {
     val grown = remember { Animatable(0f) }; LaunchedEffect(Unit) { grown.animateTo(1f, tween(600, easing = LinearEasing)) }
     Ruled(rows) { row ->

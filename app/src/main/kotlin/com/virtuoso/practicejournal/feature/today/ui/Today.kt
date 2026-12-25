@@ -3,8 +3,6 @@ package com.virtuoso.practicejournal.feature.today.ui
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +21,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
@@ -89,6 +91,7 @@ import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
+import com.virtuoso.practicejournal.core.ui.LocalFeedback
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.Look
@@ -157,7 +160,12 @@ fun TodayScreen(first: String?, startPractice: Int?) {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalToday.current; val day = rememberSerializable { mutableStateOf(DayView(first)) }.let { view -> remember { models.day(view) } }
     val profile = day.profile; val isToday = day.isToday; val tasks = day.all; val done = day.done; val shown = day.shown; val picked = day.picked; val pickedOpen = day.pickedOpen; val selecting = day.view.selecting; val sessionCount = day.sessionCount
     var practicing by rememberSaveable { mutableStateOf(startPractice) }; var tuning by remember { mutableStateOf(false) }; var answersFor by remember { mutableStateOf<Task?>(null) }; var deleting by remember { mutableStateOf(false) }
+    SideEffect { models.order = day.view.order }
+    LaunchedEffect(models.start) { models.start?.let { practicing = it; models.start = null } }
+    LaunchedEffect(practicing) { if (practicing != null) models.offering = false }
+    val upNext = models.offered
     Page(over = { place ->
+        if (upNext != null && day.completed == null && !selecting) NextBar(upNext, place, { models.offering = false }) { practicing = upNext.id }
         day.completed?.let { task -> key(task.id) { CompletionBar(task, place, { day.completed = null }, day::undoCompletion) { day.completed = null; nav.go(Screen.Log(task.id)) } } }
         if (selecting) FlowRow(place.padding(horizontal = 8.dp).widthIn(max = 760.dp).fillMaxWidth().floating().label(t("diary.selectionBar")).padding(14.dp, 10.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Txt(t("diary.selectedCount", "count" to picked.size), T.sm.num.semibold)
@@ -253,6 +261,17 @@ fun TodayScreen(first: String?, startPractice: Int?) {
     answersFor?.let { task -> AnswersSheet(task.itemId!!, task.title) { answersFor = null } }
     if (deleting) ConfirmDialog(t("diary.bulkDeleteTitle"), t("diary.bulkDeleteDesc"), { deleting = false }) { day.removePicked() }
     day.reopening?.let { task -> ConfirmDialog(t("dialog.markNotDone"), t("dialog.markNotDoneDesc"), { day.reopening = null }, t("dialog.reopen")) { day.reopen(task) } }
+}
+
+/** After a log with no summary: the next task in line, or back to the day. */
+@Composable
+private fun NextBar(task: Task, modifier: Modifier, onClose: () -> Unit, onStart: () -> Unit) {
+    // The messages move up, so that the one about the saved session does not cover the bar.
+    val feedback = LocalFeedback.current; DisposableEffect(feedback) { feedback.lifted = true; onDispose { feedback.lifted = false } }
+    Row(modifier.padding(horizontal = 8.dp).widthIn(max = 560.dp).fillMaxWidth().floating().padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Btn(t("queue.next", "task" to task.title), Icons.Play, Modifier.weight(1f), onClick = onStart)
+        Btn(t("common.close"), look = Look.ghost, onClick = onClose)
+    }
 }
 
 /** One task. Phones: one rail left of the text holds start, done and log (done tasks: done, edit, log); wide screens keep the buttons on the right. */

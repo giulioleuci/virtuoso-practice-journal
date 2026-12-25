@@ -29,6 +29,7 @@ import com.virtuoso.practicejournal.feature.planning.ui.NewTaskScreen
 import com.virtuoso.practicejournal.feature.planning.ui.PlanScreen
 import com.virtuoso.practicejournal.feature.planning.ui.RoutineScreen
 import com.virtuoso.practicejournal.feature.practice.ui.LogScreen
+import com.virtuoso.practicejournal.feature.practice.ui.Queue
 import com.virtuoso.practicejournal.feature.practice.ui.SessionScreen
 import com.virtuoso.practicejournal.feature.progress.ui.HistoryScreen
 import com.virtuoso.practicejournal.feature.progress.ui.PrintScreen
@@ -36,12 +37,13 @@ import com.virtuoso.practicejournal.feature.progress.ui.ProgressScreen
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsScreen
 import com.virtuoso.practicejournal.feature.settings.ui.SettingsScreen
 import com.virtuoso.practicejournal.feature.subjects.ui.StudySetupScreen
+import com.virtuoso.practicejournal.feature.today.ui.LocalToday
 import com.virtuoso.practicejournal.feature.today.ui.TodayScreen
 
 @Composable
 fun Show(screen: Screen) = when (screen) {
     is Screen.Today -> TodayScreen(screen.date, screen.practice)
-    is Screen.Log -> LogScreen(screen.task, screen.fromPractice)
+    is Screen.Log -> LocalToday.current.let { today -> LogScreen(screen.task, screen.fromPractice, Queue({ today.next(screen.task) }, { today.start = it }, { today.offering = true })) }
     is Screen.OneSession -> SessionScreen(screen.id)
     is Screen.Lessons -> LessonsScreen()
     is Screen.LiveLesson -> LiveLessonScreen(screen.address)

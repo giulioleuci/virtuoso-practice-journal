@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.6.3 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
+This manual describes Virtuoso 0.6.4 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -54,7 +54,7 @@ The bar at the bottom has five entries. On a tablet the same entries are in a co
 These words come up throughout the manual:
 
 - A *subject* is something you study, such as Piano or Harmony.
-- A *material* is an item in the library, such as a sonata or a scale. It can be divided into *sections*, which some screens call segments.
+- A *material* is an item in the library, such as a sonata or a scale. It can be divided into *sections*.
 - A *task* is something to practice on a given day.
 - A *session* is the record of practice you have done.
 - A *routine* writes tasks for you, day after day, from materials you choose.
@@ -87,7 +87,7 @@ Set a **Target tempo** whenever you have one in mind: a number and the note valu
 
 <img src="../../../landing-page/shots/en/library-editor.webp" alt="The editor of a piece with one section open" width="260">
 
-Splitting a piece into sections lets you plan, practice and rate each passage separately. In the editor, type a name under **Segments** and tap **+**. Open a section to set:
+Splitting a piece into sections lets you plan, practice and rate each passage separately. In the editor, type a name under **Sections** and tap **+**. Open a section to set:
 
 - its first and last bar;
 - its target tempo, inherited from the material or specific to the section;
@@ -95,9 +95,13 @@ Splitting a piece into sections lets you plan, practice and rate each passage se
 
 The arrows put the sections in the order they have in the score.
 
+The clock icon beside a section opens its history, with the recordings you made of it, newest first, each with its date and the tempo of that session. For a material without sections, the same list is under **Sessions**.
+
 ### Use a material
 
 Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Plan** creates a task on it. The star marks a favorite, and the menu with three dots has **Edit**, **Analysis**, **Add to repertoire** and **Delete**.
+
+Each row of the library also shows how the material is doing, as on Today: the bar toward the target tempo, the stars and the hearts. The figures come from the sessions of the last eight weeks, so a material you have not touched since then has none. On a phone, tags and techniques are left out of the row to make room. Search still finds them, and the page of the material lists them.
 
 ### Manuals and collections
 
@@ -386,6 +390,17 @@ The menu with three dots has **Finish later**, which keeps everything as a draft
 
 Tap **Finish & log session** when you are done.
 
+### Foot pedal and keyboard
+
+A Bluetooth page-turner pedal or a keyboard works in practice mode and on the metronome, so your hands can stay on the instrument:
+
+| Key | What it does |
+|---|---|
+| Page Down, right arrow, down arrow | Counts one more repetition of the passage you counted last. With no passage, raises the tempo by one BPM |
+| Page Up, left arrow, up arrow, space | Starts or stops the metronome |
+
+The keys do nothing while you are typing in a field.
+
 ### Study methods
 
 <img src="../../../landing-page/shots/en/methods-practice.webp" alt="The Outcome tab, with a study method ticked and the confidence rated" width="260">
@@ -415,7 +430,7 @@ Relaxation, mood, focus, aspects, techniques and notes are optional. Mood and fo
 
 You can also write what improved and what you will work on next time, correct the practice time, add recordings and ask the teacher something. **Start from these values** fills in the last session's results. If you leave halfway, the draft waits for you.
 
-After **Save session** a summary compares the result with the last one and with your target. From the page of a saved session you can edit or delete it, and use its results to update the next task or create a new one.
+After **Save session** a summary compares the result with the last one and with your target. When you come from practice mode, **Next:** with the title of a task takes you straight into practicing the first task still open today, and **Continue** takes you back. If you switched the summary off, the same choice appears at the bottom of Today. From the page of a saved session you can edit or delete it, and use its results to update the next task or create a new one.
 
 ## Tempo progression
 
@@ -620,7 +635,7 @@ The rhythm editor is in Settings. It composes rhythm notation that you can copy 
 
 <img src="../../../landing-page/shots/en/widget.webp" alt="The widget while practicing a section" width="260">
 
-In Settings, tap **Add the widget to the home screen**. The widget lists today's tasks and lets you practice and log them without opening the app, one section at a time, with metronome and clock. To save from the widget you must rate both confidence and relaxation.
+In Settings, tap **Add the widget to the home screen**. The widget lists today's tasks and lets you practice and log them without opening the app, one section at a time, with metronome and clock. The widget asks for the same ratings as the log page: confidence always, relaxation only when the [tempo progression](#tempo-progression) of the task has a minimum for it. An asterisk after the name of a rating, as in **Confidence \***, means you still have to give it.
 
 In Settings you can also set a daily reminder: its time, its days and its wording. It lists the tasks still open and can be put off for an hour. Two more alerts, off at first, tell you about recurring tasks due today and about planned practice days missed in a row.
 

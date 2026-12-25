@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,8 +53,10 @@ import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
+import com.virtuoso.practicejournal.core.ui.ClipBar
 import com.virtuoso.practicejournal.core.ui.DatedChart
 import com.virtuoso.practicejournal.core.ui.EmptyState
+import com.virtuoso.practicejournal.core.ui.FirstOf
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.IconBtn
@@ -93,6 +96,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.tempoPoints
+import com.virtuoso.practicejournal.feature.library.state.Clip
 import com.virtuoso.practicejournal.feature.library.state.ItemModel
 import com.virtuoso.practicejournal.feature.questions.ui.ItemQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
@@ -114,6 +118,8 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
         ItemTab.segments -> Sections(model, item, edit)
         ItemTab.sessions -> {
             SectionHeader(t("item.pathTitle")) { Study(item) }
+            // A material with sections lists them in the page of each.
+            if (model.sections.isEmpty()) Clips(model.clips())
             if (model.sessions.isEmpty()) EmptyState(t("item.noSessions"), t("item.noSessionsHint"), action = t("library.practiceThis"), actionIcon = Icons.ListPlus, onAction = { nav.study(item) }) else SessionRows(model.sessions)
         }
         ItemTab.analysis -> Analysis(model, item)
@@ -145,6 +151,7 @@ private fun Overview(model: ItemModel, item: LibraryItem, show: (ItemTab) -> Uni
         if (model.collections.isEmpty()) Txt(t("item.noCollection"), T.sm)
         model.collections.forEach { c -> TextLink(c.name, style = T.base.medium.primary) { nav.go(Screen.OneCollection(c.id)) } }
         Txt(t("item.techniques"), T.xs.muted, Modifier.padding(top = 12.dp)); Txt(model.techniqueNames(item.techniqueIds).joinToString().ifEmpty { t("item.noTechniques") }, T.sm)
+        item.tags?.takeIf { it.isNotEmpty() }?.let { tags -> Txt(tags.joinToString(" ") { "#$it" }, T.sm.muted, Modifier.padding(top = 12.dp)) }
         item.notes?.let { Txt(t("library.stableNotes"), T.xs.muted, Modifier.padding(top = 12.dp)); Txt(it, T.sm) }
     }
 }
@@ -204,7 +211,20 @@ fun SectionScreen(itemId: Int, id: Int) = Page {
     BackLink(t("segment.back")) { nav.up(Screen.Item(itemId, ItemTab.segments)) }
     PageHeader(section.label) { Btn(t("library.practiceThis"), Icons.ListPlus) { nav.study(item, id) } }
     bpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(note, it)} · ${t(if (own) "segments.specific" else "segments.inherited")}", T.sm.num.muted, Modifier.padding(bottom = 24.dp)) }
+    Clips(model.clips(id))
     SectionHistory(itemId, id, bpm, note)
+}
+/** What was recorded, to hear how it sounded then and now; the newest few, the others on request. */
+@Composable
+private fun Clips(clips: List<Clip>) = if (clips.isEmpty()) Unit else Column(Modifier.padding(bottom = 32.dp)) {
+    val lang = i18n.lang
+    SectionHeader(t("audio.title"))
+    FirstOf(clips, 4) { page -> Ruled(page, Modifier.ruleTop()) { (r, tempo) -> key(r.uid) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
+            val name = listOfNotNull(formatDate(r.date, lang, DateStyle.medium), tempo?.label, r.title).joinToString(" · ")
+            Txt(name, T.sm.num.medium); ClipBar(r.uid, name)
+        }
+    } } }
 }
 /** Every session that worked on one section: its tempo over time, then what each one recorded. */
 @Composable

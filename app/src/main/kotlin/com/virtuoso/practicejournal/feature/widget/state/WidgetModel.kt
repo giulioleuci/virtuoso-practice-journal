@@ -8,9 +8,11 @@ import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.domain.ClickLevel
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.clampBpm
+import com.virtuoso.practicejournal.core.domain.missingRatings
 import com.virtuoso.practicejournal.core.domain.tempoOf
 import com.virtuoso.practicejournal.core.state.Appearance
 import com.virtuoso.practicejournal.core.state.MetronomeDesk
@@ -31,7 +33,7 @@ data class WidgetTask(val id: Int, val title: String, val done: Boolean)
 /** One section of the task in hand. `clock`: what the clock reads while it is stopped, the instant it started from zero while it is `running`. `outcome`: a small widget shows how it went in place of the metronome. */
 data class WidgetPractice(
     val task: Int, val title: String, val section: String?, val at: Int, val count: Int, val studied: Int, val tempo: Tempo?, val clicks: Boolean, val last: Tempo?, val offer: String?, val offerNote: NoteVal?, val on: Boolean,
-    val running: Boolean, val clock: Long, val confidence: Int?, val relaxation: Int?, val asksMethods: Boolean, val assisted: Boolean?, val outcome: Boolean, val problem: String?,
+    val running: Boolean, val clock: Long, val confidence: Int?, val relaxation: Int?, /** The ratings the section still needs to be saved: those the log page asks for. */ val missing: List<RatingKey>, val asksMethods: Boolean, val assisted: Boolean?, val outcome: Boolean, val problem: String?,
 )
 /** All the widget says: the day, and the practice in its place when there is one. */
 data class WidgetView(val t: I18n, val dark: Boolean, val tasks: List<WidgetTask>, val page: Int, val practice: WidgetPractice?)
@@ -54,7 +56,7 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
         return WidgetPractice(
             p.task.id, p.task.title, p.name, p.at, p.marks.size, p.marks.count { it.hasContent }, Tempo(p.bpm, mark.noteVal ?: NoteVal.quarter).takeIf { !p.skipTempo }, p.setup.click != ClickLevel.none, p.last?.let { tempoOf(it.bpm, it.noteVal ?: NoteVal.quarter) },
             p.offerWords.takeIf { !p.skipTempo }, p.offer?.tempo?.noteVal, desk.plays(p.player.key), p.running, (draft.durationMs ?: 0).let { read -> draft.since?.let { it - read } ?: read },
-            mark.confidence, mark.relaxation, !mark.methods.isNullOrEmpty(), mark.assisted, outcome, problem,
+            mark.confidence, mark.relaxation, missingRatings(mark), !mark.methods.isNullOrEmpty(), mark.assisted, outcome, problem,
         )
     }
 
@@ -90,12 +92,12 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
         }
         desk.sync()
     }
-    /** Only the sections with something written on them were studied. The widget asks for both ratings of each, the page for relaxation only where the tempo progression counts it. */
+    /** Only the sections with something written on them were studied. The ratings asked for are those of the log page. */
     private fun save(p: PracticeModel) {
         val all = p.marks; val studied = all.filter { it.hasContent || all.size == 1 }; val running = p.running
         val form = models.logTask(p.task.id, stop = false) ?: return leave()
-        form.rate(studied); val tense = studied.count { it.relaxation == null }
-        problem = form.errors.firstOrNull() ?: if (tense > 0) t("rating.missingRelaxation", "count" to tense) else null
+        form.rate(studied)
+        problem = form.errors.firstOrNull()
         if (problem == null) { p.finish(); if (form.saveQuietly()) return leave(); problem = t("errors.couldNotSave") }
         // Nothing was saved: all goes on as it was, on the page of the answer that is missing.
         form.rate(all); outcome = true; p.count(running)

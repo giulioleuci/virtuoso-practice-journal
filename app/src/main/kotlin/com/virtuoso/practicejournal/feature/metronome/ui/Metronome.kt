@@ -104,6 +104,7 @@ import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
+import com.virtuoso.practicejournal.core.ui.PedalKeys
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Sheet
@@ -316,6 +317,7 @@ fun MetronomeScreen() = Page(narrow = true) {
     rememberMetronome(remember { Player("free", { ClickSettings(bpm, barBeats(config.meter, config.beatsPerBar), muted, config.click, config.meter, clicks, config.accents, config.dropout, config.polyBeats, models.countIn) }, tempo = { bpm = it }, toggle = toggle) })
     val roomy = wide; val height = LocalWindow.current.height; val digits = if (roomy) 128f else minOf(96f, height.value * 0.11f); val tapTempo = rememberTap { bpm = it }
     KeepAwake(metronome.on || reference.playing)
+    PedalKeys({ bpm = clampBpm(bpm + 1) }, toggle)
     PageHeader(t("practice.metronome")) {
         IconBtn(Icons.Bookmark, t("metronome.presets"), look = Look.outline) { presets = true }
         IconBtn(if (muted) Icons.VolumeX else Icons.Volume, t(if (muted) "practice.unmute" else "practice.mute"), look = Look.outline) { muted = !muted }

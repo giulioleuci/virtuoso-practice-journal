@@ -79,6 +79,7 @@ import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Shares
 import com.virtuoso.practicejournal.core.ui.Size
+import com.virtuoso.practicejournal.core.ui.StandingRow
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
@@ -194,8 +195,10 @@ private fun ItemRow(row: LibraryRow, best: List<Double>?, model: LibraryListMode
             FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
                 SubjectDot(row.subject); item.composer?.let { Txt(it, T.xs.num.muted.italic) }
                 val tempo = if (item.kind.startTempo) "${item.startBpm ?: "—"} → ${item.targetBpm ?: "—"} BPM".takeIf { item.startBpm != null || item.targetBpm != null } else item.targetBpm?.let { tempoLabel(item.noteVal ?: NoteVal.quarter, it) }
-                (listOfNotNull(tempo, if (row.sections > 0) t("library.segments", "count" to row.sections) else null, item.catalog) + item.tags.orEmpty().map { "#$it" } + row.techniques).forEach { Txt(it, T.xs.num.muted) }
+                // On a phone the room goes to how the material is doing: tags and techniques stay in its page and in the search.
+                (listOfNotNull(tempo, if (row.sections > 0) t("library.segments", "count" to row.sections) else null, item.catalog) + if (wide) item.tags.orEmpty().map { "#$it" } + row.techniques else emptyList()).forEach { Txt(it, T.xs.num.muted) }
             }
+            row.standing?.let { Box(Modifier.padding(top = 6.dp)) { StandingRow(it) } }
         }
     }) {
         if (wide) best?.takeIf { item.kind.tempo }?.let { Sparkline(it) }

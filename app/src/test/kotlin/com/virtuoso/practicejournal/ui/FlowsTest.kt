@@ -1,5 +1,7 @@
 package com.virtuoso.practicejournal.ui
 
+import org.robolectric.shadows.ShadowDialog
+import android.view.KeyEvent
 import android.app.Application
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -68,6 +70,28 @@ class FlowsTest : UiTest() {
         start(); tap("Start practice: ${theme().title}"); assertTrue(shows("Start"))
         tap("Click options", exact = false); tap("No click"); tap("Close"); assertFalse(shows("Start"), "nothing would sound")
         tap("Click options", exact = false); tap("Every beat"); tap("Close"); assertTrue(shows("Start"))
+    }
+
+    private fun press(code: Int) { ui.runOnIdle { ShadowDialog.getLatestDialog().window!!.decorView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)) }; ui.waitForIdle() }
+    /** The first open task after `logged`, in the order of the day. */
+    private fun next(logged: Task) = graph.todayModels.next(logged.id)!!
+
+    @Test fun `a pedal moves the click and the passage in practice`() {
+        start(); tap("Start practice: ${theme().title}")
+        press(KeyEvent.KEYCODE_SPACE); assertTrue(graph.desk.metronome.on); press(KeyEvent.KEYCODE_PAGE_UP); assertFalse(graph.desk.metronome.on)
+        val model = graph.practiceModels.practice(theme()); val before = model.bpm to model.mark.repetitions.orEmpty().sumOf { it.count }
+        press(KeyEvent.KEYCODE_PAGE_DOWN); assertEquals(1, model.bpm - before.first + model.mark.repetitions.orEmpty().sumOf { it.count } - before.second)
+    }
+
+    @Test fun `after a log from practice the next task is one tap away`() {
+        start(); val task = theme(); tap("Start practice: ${task.title}"); tap("Finish & log session"); tap("4 — Secure"); tap("Save session")
+        val next = next(task); tap("Next: ${next.title}"); assertTrue(shows("Finish & log session")); assertTrue(shows(next.title))
+    }
+
+    @Test fun `with the summary off, Today offers the next task`() {
+        start(); graph.profiles.update { it.copy(hideSessionSummary = true) }; val task = theme()
+        tap("Start practice: ${task.title}"); tap("Finish & log session"); tap("4 — Secure"); tap("Save session")
+        assertEquals(Screen.Today(), nav.screen); tap("Next: ${next(task).title}"); assertTrue(shows("Finish & log session"))
     }
 
     @Test fun `a task is logged, and its session deleted`() {

@@ -1537,5 +1537,6 @@
   "routine.singleDayHint": "Toque em um dia para excluí-lo ou mudar as quantidades. Os dias excluídos ficam riscados e os alterados têm um ponto.",
   "routine.singleDay": "Só para este dia. O resto da semana não muda.",
   "routine.excludeDay": "Excluir este dia",
+  "queue.next": "Próxima: {{task}}",
   "routine.likeWeek": "Como na semana"
 }

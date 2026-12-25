@@ -88,7 +88,7 @@ fun BoxScope.Toaster() {
     val self = remember { Any() }; val hosts = LocalToasters.current; val feedback = LocalFeedback.current
     DisposableEffect(self) { hosts += self; onDispose { hosts -= self } }
     if (hosts.lastOrNull() !== self) return
-    Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp, 0.dp, 16.dp, 88.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp, 0.dp, 16.dp, if (feedback.lifted) 160.dp else 88.dp), Arrangement.spacedBy(8.dp)) {
         feedback.toasts.toList().forEach { toast -> key(toast) {
             LaunchedEffect(toast) { toast.ms?.let { delay(it); feedback.dismiss(toast) } }
             Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().floating(C.background, C.border).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {

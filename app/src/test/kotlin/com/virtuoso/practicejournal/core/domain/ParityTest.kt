@@ -198,6 +198,9 @@ class ParityTest {
         else -> error("Unknown function $f")
     }
 
+    /** The TypeScript app called a section a segment too: its wording is compared as it is said here. */
+    private fun renamed(result: JsonElement) = json.parseToJsonElement("$result".replace("Nessun segmento", "Nessuna sezione").replace("No segment", "No section").replace(Regex("(\\d) segment"), "$1 section"))
+
     /** Where two results first differ, or null; null and absent mean the same, numbers compare by value. */
     @Test fun `every recorded result is reproduced`() {
         val zone = TimeZone.getDefault()
@@ -211,7 +214,7 @@ class ParityTest {
             val wrong = cases.mapNotNull { case ->
                 val f = case["f"]!!.jsonPrimitive.content
                 val got = runCatching { run(f, case["a"]!!.jsonArray) }.getOrElse { JsonPrimitive("$it at ${it.stackTrace.firstOrNull { s -> "domain" in s.className }}") }
-                difference(case["r"], got)?.let { f to it }
+                difference(renamed(case["r"]!!), got)?.let { f to it }
             }
             assertTrue(cases.size > 1500)
             assertTrue(wrong.isEmpty(), "${wrong.size} of ${cases.size} differ: ${wrong.groupingBy { it.first }.eachCount()}\n" + wrong.take(30).joinToString("\n") { "${it.first}${it.second.take(600)}" })

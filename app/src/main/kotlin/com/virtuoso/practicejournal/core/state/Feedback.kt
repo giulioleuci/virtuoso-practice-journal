@@ -1,7 +1,10 @@
 package com.virtuoso.practicejournal.core.state
 
 import android.util.Log
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.domain.Refused
 
 /** A short message above the navigation, with an optional action. */
@@ -12,6 +15,8 @@ class Feedback(private val t: Texts) {
     private val shown = mutableStateListOf<Toast>()
     /** The last three, oldest first. */
     val toasts: List<Toast> get() = shown
+    /** Something lies at the bottom of the page: the messages stand above it. */
+    var lifted by mutableStateOf(false)
     /** `ms` null keeps it until it is dismissed. */
     fun toast(text: String, ms: Long? = 4000, action: String? = null, onAction: () -> Unit = {}) {
         shown.removeAll { it.text == text }

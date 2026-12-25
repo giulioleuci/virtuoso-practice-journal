@@ -1,5 +1,11 @@
 package com.virtuoso.practicejournal
 
+import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.PracticeRepetition
+import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.RatingKey
 import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.CollectionKind
@@ -46,6 +52,27 @@ class StateTest {
     private val app = Bench().apply { graph.backup.import(fixture()) }
     private val graph = app.graph
     private fun day() = graph.todayModels.day(mutableStateOf(DayView()))
+
+    @Test fun `a section lists its clips, the newest first, with the tempo reached`() {
+        val session = graph.sessions.between(null, null).last { s -> s.itemId != null && s.marks.any { it.segmentId != null && it.bpm != null } }
+        val mark = session.marks.first { it.segmentId != null && it.bpm != null }; val section = mark.segmentId!!
+        graph.sessions.addRecording(AudioDraft("one", "audio/mp4", 1000.0, section), session); app.clock = { System.currentTimeMillis() + 60_000 }; graph.sessions.addRecording(AudioDraft("two", "audio/mp4", 1000.0, section), session)
+        graph.sessions.addRecording(AudioDraft("whole", "audio/mp4", 1000.0), session)
+        val item = graph.libraryModels.item(session.itemId!!)
+        assertEquals(listOf("two", "one"), item.clips(section).take(2).map { it.recording.uid }, "before the older one of the journal"); assertEquals(mark.tempo, item.clips(section).first().tempo); assertTrue(item.clips().any { it.recording.uid == "whole" } && item.clips(section).none { it.recording.uid == "whole" })
+    }
+    @Test fun `the library says how each material studied lately is doing`() {
+        val list = graph.libraryModels.list(mutableStateOf(LibraryView())); val rows = list.rows
+        assertTrue(rows.any { it.standing?.attained != null }); val recent = graph.sessions.between(shiftDay(graph.clock.today(), -55), null).mapNotNull { it.itemId }.toSet()
+        assertTrue(rows.all { (it.standing != null) == (it.item.id in recent) })
+    }
+    @Test fun `the pedal counts the passage in hand, else raises the tempo`() {
+        val task = graph.todayModels.list.first { !it.done && it.plan.size < 2 }; val page = graph.practiceModels.practice(task).apply { seed() }
+        page.changeRepetitions(emptyList()); val bpm = page.bpm; page.pedalStep(); assertEquals(bpm + 1, page.bpm)
+        page.changeRepetitions(listOf(PracticeRepetition("a", "one", 0), PracticeRepetition("b", "two", 0)))
+        page.changeRepetitions(listOf(PracticeRepetition("a", "one", 1), PracticeRepetition("b", "two", 0))); page.pedalStep()
+        assertEquals(listOf(2, 0), page.mark.repetitions!!.map { it.count }); assertEquals(bpm + 1, page.bpm)
+    }
 
     @Test fun `the day follows the journal and takes a completion back`() {
         val day = day(); val task = day.shown.first { !it.done }; val before = day.done
@@ -146,14 +173,21 @@ class StateTest {
         widget.act(WidgetTap.practice, task.id); assertTrue(widget.view.practice!!.running); val tempo = widget.view.practice!!.tempo!!.bpm; now += 60_000
         widget.act(WidgetTap.tempo, 5); widget.act(WidgetTap.confidence, 4)
         val page = graph.practiceModels.practice(task); assertEquals(tempo + 5, page.bpm); assertEquals(4, page.mark.confidence); assertEquals(60_000, page.time().practiced)
-        graph.desk.show(page.player); now += 60_000; page.change(page.mark.copy(relaxation = null, bpm = 77)); graph.desk.close(page.player); now += 60_000
+        graph.desk.show(page.player); now += 60_000; page.change(page.mark.copy(confidence = null, relaxation = null, bpm = 77)); graph.desk.close(page.player); now += 60_000
         assertFalse(widget.view.practice!!.running, "leaving the page stops the clock"); assertEquals(120_000, widget.view.practice!!.clock); assertEquals(77, widget.view.practice!!.tempo!!.bpm)
         widget.act(WidgetTap.save, 0); assertEquals(before, graph.sessions.count()); assertNotNull(widget.view.practice!!.problem); assertTrue(widget.view.practice!!.outcome)
-        widget.act(WidgetTap.relaxation, 5); if (widget.view.practice!!.asksMethods) widget.act(WidgetTap.methods, 0); widget.act(WidgetTap.save, 0)
+        assertEquals(listOf(RatingKey.confidence), widget.view.practice!!.missing); widget.act(WidgetTap.confidence, 4); if (widget.view.practice!!.asksMethods) widget.act(WidgetTap.methods, 0); widget.act(WidgetTap.save, 0)
         assertNull(widget.view.practice); assertTrue(page.draft.gone); val saved = graph.sessions.ofTask(task.id).last()
-        assertEquals(before + 1, graph.sessions.count()); assertEquals(listOf(77, 4, 5), saved.marks.single().run { listOf(bpm, confidence, relaxation) }); assertEquals(120_000, saved.durationMs); assertTrue(widget.view.tasks.single { it.id == task.id }.done)
+        assertEquals(before + 1, graph.sessions.count()); assertEquals(listOf(77, 4, null), saved.marks.single().run { listOf(bpm, confidence, relaxation) }); assertEquals(120_000, saved.durationMs); assertTrue(widget.view.tasks.single { it.id == task.id }.done)
         page.change(page.mark.copy(confidence = 1)); assertNull(graph.practiceModels.practice(task).mark.confidence, "the page left open does not bring the draft back")
     }
+    @Test fun `the widget asks for relaxation only where the tempo progression counts it`() {
+        val task = graph.todayModels.list.first { !it.done && it.plan.size < 2 }; val widget = graph.widget
+        graph.tasks.setPlan(task.id, task.plan.ifEmpty { listOf(SegmentEntry()) }.map { it.copy(progression = TempoProgressionRef(1, 1, 4, 3), methods = null) }, null)
+        widget.act(WidgetTap.practice, task.id); widget.act(WidgetTap.confidence, 4); assertEquals(listOf(RatingKey.relaxation), widget.view.practice!!.missing)
+        widget.act(WidgetTap.save, 0); assertEquals(graph.texts("rating.missingRelaxation", "count" to 1), widget.view.practice!!.problem)
+    }
+
     @Test fun `what is saved in the app leaves the widget, which logs only the sections studied`() {
         val task = graph.todayModels.list.first { !it.done && it.plan.size > 1 }; val widget = graph.widget; widget.act(WidgetTap.practice, task.id); val count = widget.view.practice!!.count; assertTrue(count > 1)
         widget.act(WidgetTap.save, 0); assertEquals(graph.texts("rating.pickStudied"), widget.view.practice!!.problem)

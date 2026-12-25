@@ -94,6 +94,7 @@ import com.virtuoso.practicejournal.core.ui.MenuLabel
 import com.virtuoso.practicejournal.core.ui.MenuRow
 import com.virtuoso.practicejournal.core.ui.MenuRule
 import com.virtuoso.practicejournal.core.ui.Overlay
+import com.virtuoso.practicejournal.core.ui.PedalKeys
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.RatingFields
 import com.virtuoso.practicejournal.core.ui.Screen
@@ -260,6 +261,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
         // On a short landscape screen the bar would cover the metronome: there it ends the page instead.
         if (!low) ActionBar(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (roomy) 16.dp else 8.dp).widthIn(max = 760.dp)) { FinishButton(recorder.on, finish) }
 
+        PedalKeys(model::pedalStep, model::pedalToggle)
         if (runs) RecentRuns(mark, task.itemId, name) { runs = false }
         if (asking && item != null) QuestionsSheet(item.id, item.title, mark.segmentId) { asking = false }
         if (reading) Sheet(t("practice.notesHistory"), { reading = false }, scrolls = false) { NotesHistory(model.noted) }

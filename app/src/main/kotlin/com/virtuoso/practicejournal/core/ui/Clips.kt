@@ -1,0 +1,36 @@
+package com.virtuoso.practicejournal.core.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.virtuoso.practicejournal.core.audio.ClipPlayer
+import com.virtuoso.practicejournal.core.domain.formatClock
+import kotlinx.coroutines.delay
+
+/** One for the whole app, so that starting a clip pauses any other. */
+val LocalClips = staticCompositionLocalOf<ClipPlayer> { error("No clip player") }
+
+/** Plays one clip. */
+@Composable
+fun ClipBar(uid: String, label: String) {
+    val player = LocalClips.current; val take = remember(uid) { player.open(uid) } ?: return Txt(t("audio.unavailable"), T.xs.muted)
+    DisposableEffect(take) { onDispose { take.close() } }
+    val on = take.on; LaunchedEffect(take, on) { while (on) { take.follow(); delay(100) } }
+    Row(Modifier.fillMaxWidth().height(48.dp).background(C.background, R4.full).border(1.dp, C.border, R4.full).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        IconBtn(if (on) Icons.Pause else Icons.Play, "${t(if (on) "audio.stop" else "practice.start")}: $label", onClick = take::toggle)
+        Txt("${formatClock(take.at.toLong())} / ${formatClock(take.length.toLong())}", T.xs.num)
+        Slider(minOf(take.at, take.length), take::seek, 0..take.length, label, Modifier.weight(1f).padding(end = 12.dp), valueText = formatClock(take.at.toLong()))
+    }
+}

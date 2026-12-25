@@ -1,17 +1,12 @@
 package com.virtuoso.practicejournal.feature.practice.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -28,19 +23,16 @@ import com.virtuoso.practicejournal.core.audio.ClipRecording
 import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.Recording
-import com.virtuoso.practicejournal.core.domain.formatClock
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.ui.Btn
-import com.virtuoso.practicejournal.core.ui.C
+import com.virtuoso.practicejournal.core.ui.ClipBar
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Look
-import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Select
-import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.destructive
@@ -52,7 +44,6 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberMicrophone
 import com.virtuoso.practicejournal.feature.practice.state.Draft
 import com.virtuoso.practicejournal.feature.practice.state.Recorder
-import kotlinx.coroutines.delay
 
 // ---------- Recordings ----------
 
@@ -75,19 +66,6 @@ private fun StopRecording(recorder: Recorder) = Btn(t("audio.stop"), Icons.Squar
 @Composable
 fun RecordButton(recorder: Recorder, segmentId: Int?) = if (recorder.on) StopRecording(recorder) else IconBtn(Icons.Mic, t("audio.record"), look = Look.outline) { recorder.start(segmentId) }
 
-/** Plays one clip. */
-@Composable
-private fun ClipPlayer(uid: String, label: String) {
-    val player = LocalPractice.current.player; val take = remember(uid) { player.open(uid) } ?: return Txt(t("audio.unavailable"), T.xs.muted)
-    DisposableEffect(take) { onDispose { take.close() } }
-    val on = take.on; LaunchedEffect(take, on) { while (on) { take.follow(); delay(100) } }
-    Row(Modifier.fillMaxWidth().height(48.dp).background(C.background, R4.full).border(1.dp, C.border, R4.full).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        IconBtn(if (on) Icons.Pause else Icons.Play, "${t(if (on) "audio.stop" else "practice.start")}: $label", onClick = take::toggle)
-        Txt("${formatClock(take.at.toLong())} / ${formatClock(take.length.toLong())}", T.xs.num)
-        Slider(minOf(take.at, take.length), take::seek, 0..take.length, label, Modifier.weight(1f).padding(end = 12.dp), valueText = formatClock(take.at.toLong()))
-    }
-}
-
 /** The clips of a session not saved yet: kept on the device already, discarded only on request. */
 @Composable
 fun ClipDrafts(draft: Draft, sections: List<Pair<Int, String>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
@@ -99,7 +77,7 @@ fun ClipDrafts(draft: Draft, sections: List<Pair<Int, String>>) = Column(Modifie
                     Input(clip.title.orEmpty(), { draft.renameClip(clip.uid, it) }, t("audio.rename"), Modifier.weight(1f), t("audio.rename"), max = 160)
                     IconBtn(Icons.Trash, t("audio.discard")) { draft.discardClip(clip.uid) }
                 }
-                ClipPlayer(clip.uid, clip.title ?: t("audio.draft"))
+                ClipBar(clip.uid, clip.title ?: t("audio.draft"))
             }
         }
     }
@@ -126,7 +104,7 @@ fun ClipList(recordings: List<Recording>, sections: List<Pair<Int, String>>, onR
                     Input(title, { title = it }, t("audio.rename"), Modifier.weight(1f), name, max = 160, onBlur = { onRename(r, title) })
                     IconBtn(Icons.Trash, t("audio.delete")) { deleting = r }
                 }
-                ClipPlayer(r.uid, r.title ?: name)
+                ClipBar(r.uid, r.title ?: name)
             }
         }
     }

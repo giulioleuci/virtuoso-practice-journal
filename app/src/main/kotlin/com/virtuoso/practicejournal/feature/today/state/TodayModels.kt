@@ -40,6 +40,17 @@ class TodayModels(
     fun day(view: MutableState<DayView>) = DayModel(view, tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, t)
     /** Today's tasks in the order of the page, the ones done last. */
     val list by live { sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale) }
+    // ---------- The queue: from one practice to the next ----------
+
+    /** How Today was last sorted: the queue follows it. */
+    var order = DiaryOrder.routine
+    /** The task Today is to open in practice. */
+    var start by mutableStateOf<Int?>(null)
+    /** A practice was logged with no summary to offer the next task from: Today offers it. */
+    var offering by mutableStateOf(false)
+    /** The first task still open today, in the order Today shows, other than the one just logged. */
+    fun next(logged: Int? = null) = sortDiaryTasks(tasks.on(calendar.today), routines.active(), order, t.lang.locale).firstOrNull { !it.done && it.skipped != true && it.id != logged }
+    val offered by live { if (offering) next() else null }
     fun missed() = MissedModel(tasks, subjects, profiles, calendar, feedback, t)
     /** The days with tasks in the week that starts on `first`. */
     fun busyDays(first: String) = live { tasks.between(first, shiftDay(first, 7)).map { it.date }.toSet() }

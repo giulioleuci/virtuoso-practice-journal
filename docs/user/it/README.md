@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.6.3 per telefoni e tablet Android. [Read it in English](../en/README.md).
+Questo manuale descrive Virtuoso 0.6.4 per telefoni e tablet Android. [Read it in English](../en/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -54,8 +54,8 @@ La barra in basso ha cinque voci. Su tablet le stesse voci sono in una colonna a
 Nel manuale tornano spesso queste parole:
 
 - Una *materia* è ciò che studi, per esempio Pianoforte o Armonia.
-- Un *materiale* è un elemento della libreria, come una sonata o una scala. Si può dividere in *sezioni*, che alcune schermate chiamano segmenti.
-- Un'*attività* è qualcosa da studiare in un certo giorno. In alcune schermate la trovi come esercizio o task.
+- Un *materiale* è un elemento della libreria, come una sonata o una scala. Si può dividere in *sezioni*.
+- Un'*attività* è qualcosa da studiare in un certo giorno. Il *compito* è invece ciò che assegna il maestro a lezione.
 - Una *sessione* è la registrazione dello studio svolto.
 - Una *routine* scrive le attività al posto tuo, giorno dopo giorno, con i materiali che scegli.
 
@@ -87,7 +87,7 @@ Quando hai già in mente un **Tempo obiettivo**, indicalo: un numero e la figura
 
 <img src="../../../landing-page/shots/it/library-editor.webp" alt="L'editor di un brano con una sezione aperta" width="260">
 
-Se dividi un brano in sezioni, puoi pianificare, studiare e valutare ogni passaggio per conto suo. Nell'editor scrivi un nome sotto **Segmenti** e tocca **+**. Apri una sezione per indicare:
+Se dividi un brano in sezioni, puoi pianificare, studiare e valutare ogni passaggio per conto suo. Nell'editor scrivi un nome sotto **Sezioni** e tocca **+**. Apri una sezione per indicare:
 
 - la prima e l'ultima battuta;
 - il tempo obiettivo, ereditato dal materiale o specifico della sezione;
@@ -95,9 +95,13 @@ Se dividi un brano in sezioni, puoi pianificare, studiare e valutare ogni passag
 
 Con le frecce metti le sezioni nell'ordine in cui compaiono nello spartito.
 
+L'icona dell'orologio accanto a una sezione ne apre lo storico, con le registrazioni che ne hai fatto, dalla più recente, ciascuna con la data e il tempo raggiunto in quella sessione. Per un materiale senza sezioni lo stesso elenco è in **Sessioni**.
+
 ### Usare un materiale
 
 Tocca un titolo nella libreria per aprire la sua pagina, con panoramica, sezioni, sessioni, grafici e domande per il maestro. **Pianifica** crea un'attività su quel materiale. La stella lo segna come preferito, e il menu con i tre puntini contiene **Modifica**, **Analisi**, **Aggiungi al repertorio** ed **Elimina**.
+
+Ogni riga della libreria mostra anche come va il materiale, come in Oggi: la barra verso il tempo obiettivo, le stelle e i cuori. I dati vengono dalle sessioni delle ultime otto settimane, quindi un materiale che non tocchi da allora non ne ha. Sul telefono le etichette e le tecniche lasciano la riga per fare spazio. La ricerca le trova comunque e la pagina del materiale le elenca.
 
 ### Manuali e raccolte
 
@@ -121,7 +125,7 @@ Se continui a saltare un'attività di una serie o di una routine, un avviso ti d
 
 **Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le accantona o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue l'importanza: preparazione alla sessione, riscaldamento, tecnica, alta, media, bassa.
 
-Sotto le attività, **Non completati** elenca ciò che è rimasto indietro negli ultimi due giorni. Puoi spostare quelle attività a oggi o ignorarle. Quelle ignorate si ripristinano dall'elenco che segue.
+Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Puoi spostare quelle attività a oggi o ignorarle. Quelle ignorate si ripristinano dall'elenco che segue.
 
 **Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
 
@@ -133,7 +137,7 @@ Ogni giorno precedente dell'attività rientra in uno di questi tre casi:
 
 - Fatta: l'hai segnata come fatta, oppure le tue sessioni coprono tutte le sue sezioni. Per un'attività senza sezioni basta una sessione.
 - Saltata in parte: hai studiato alcune sezioni e ne hai lasciate fuori altre.
-- Saltata per intero: non ne hai studiato nulla. Ignorarla in **Non completati** non cambia le cose.
+- Saltata per intero: non ne hai studiato nulla. Ignorarla in **Non completate** non cambia le cose.
 
 Per sezione qui si intende ogni nome che vedi in alto in modalità pratica: una sezione, più sezioni unite, oppure un brano senza sezioni. Quando un **Gruppo** mette un brano senza sezioni accanto alle sezioni di altri brani, l'attività è fatta solo se hai studiato anche quel brano.
 
@@ -188,7 +192,7 @@ Il primo avvio ti chiede di ognuno degli otto giorni, e all'inizio sono tutti li
 
 ### Un'attività singola
 
-Apri **Piano** e tocca **Nuovo esercizio**.
+Apri **Piano** e tocca **Nuova attività**.
 
 1. Scegli la materia e a che cosa collegare l'attività: **Materiale**, **Manuale o raccolta**, oppure **Esercizio libero** se ti basta un titolo.
 2. Per un materiale, scegli le sezioni su cui lavorare. Se non ne selezioni nessuna, l'attività riguarda l'elemento intero.
@@ -210,7 +214,7 @@ Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna att
 
 Per cambiare la ripetizione di una serie, apri una qualsiasi delle sue attività e tocca **Ripeti**. Puoi scegliere altri giorni della settimana o un altro schema, spostare la fine ed escludere dei giorni. Una nuova ripetizione parte da domani e vale per tutta la serie, qualunque cosa tu scelga in **Applica la modifica**. L'attività di oggi resta, a meno che tu non escluda oggi nel calendario.
 
-Quando modifichi un'attività di una serie, **Applica la modifica** chiede per quali giorni vale: i giorni successivi, dal giorno corrente, solo il giorno corrente o un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Quando ne elimini una, scegli tra **Solo questo** e **Intera serie**.
+Quando modifichi un'attività di una serie, **Applica la modifica** chiede per quali giorni vale: i giorni successivi, dal giorno corrente, solo il giorno corrente o un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Quando ne elimini una, scegli tra **Solo questa** e **Intera serie**.
 
 Usa una serie quando la stessa attività torna in giorni fissi. Usa una routine quando vuoi che sia l'app a scegliere da un insieme di materiali.
 
@@ -233,8 +237,8 @@ L'esempio è una routine di pianoforte dal lunedì al venerdì, con due scale e 
 
 1. Apri **Piano**, scegli la scheda **Routine** e tocca **Nuova routine**.
 2. Scrivi un nome, oppure lascia il campo vuoto per avere "Routine di Pianoforte". Controlla la **Materia**.
-3. Apri **Gruppi**. Ne trovi già uno, "Brano del giorno". Rinominalo "Repertorio" e lascia **Un task per ogni** su **Brano** e **Scelta dei materiali** su **A sorteggio**.
-4. Tocca **Aggiungi gruppo** e chiamalo "Scale". Imposta l'importanza su **Riscaldamento**, **Un task per ogni** su **Gruppo** e **Scelta dei materiali** su **A rotazione**. Portalo in cima con la freccia, poi tocca **Fatto**.
+3. Apri **Gruppi**. Ne trovi già uno, "Brano del giorno". Rinominalo "Repertorio" e lascia **Un'attività per ogni** su **Brano** e **Scelta dei materiali** su **A sorteggio**.
+4. Tocca **Aggiungi gruppo** e chiamalo "Scale". Imposta l'importanza su **Riscaldamento**, **Un'attività per ogni** su **Gruppo** e **Scelta dei materiali** su **A rotazione**. Portalo in cima con la freccia, poi tocca **Fatto**.
 5. Apri **Materiali**. Con "Scale" selezionato in alto, spunta le tue scale. Seleziona "Repertorio" e spunta i brani. Tocca **Fatto**.
 6. Apri **Quando** e tocca **Lun-Ven**. Ogni gruppo riceve un materiale al giorno. In **Personalizza la settimana**, con il lunedì selezionato, porta "Scale" a 2 e tocca **Copia su Lun-Ven**. Tocca **Fatto**.
 7. Apri **Avanzate** e scegli quante settimane generare. Lascia il resto com'è.
@@ -252,7 +256,7 @@ Ogni riga dell'editor apre un pannello. **Fatto** chiude il pannello e tiene le 
 
 L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di importanza. Lo cambi con le frecce.
 
-**Un task per ogni** stabilisce come ciò che è stato scelto diventa attività:
+**Un'attività per ogni** stabilisce come ciò che è stato scelto diventa attività:
 
 | Scelta | Risultato | Adatta a |
 |---|---|---|
@@ -359,7 +363,7 @@ Un programma con brani di materie diverse richiede una routine per materia. Se c
 |---|---|
 | Meno attività del previsto | Il gruppo contiene pochi materiali, o il limite settimanale in **Avanzate** è troppo basso |
 | Torna sempre lo stesso brano | Riduci l'adattamento, aggiungi materiali o passa il gruppo a **A rotazione** |
-| Un'unica attività lunga dove ne volevi diverse | Imposta **Un task per ogni** su **Brano** o **Sezione** |
+| Un'unica attività lunga dove ne volevi diverse | Imposta **Un'attività per ogni** su **Brano** o **Sezione** |
 | Diverse attività dove ne volevi una | Impostalo su **Gruppo**, e usa **Unisci in** per unire i gruppi |
 | Una modifica non compare oggi | Le modifiche valgono dal giorno successivo, a meno che tu non scelga **Dal giorno corrente** |
 | Un giorno non ha attività | Può essere escluso nel calendario in **Quando**, oppure essere una festività con **Nessuna attività nei giorni liberi** attivo |
@@ -385,6 +389,17 @@ Sotto ci sono due schede:
 Il menu con i tre puntini contiene **Completa più tardi**, che conserva tutto come bozza, poi le risposte del maestro, le note precedenti, l'ordine delle sezioni e una voce per le letture di cui non vuoi registrare il tempo. Se hai pianificato i minuti, vi imposti anche giri e pause.
 
 Quando hai finito tocca **Termina e registra sessione**.
+
+### Pedale e tastiera
+
+In modalità pratica e nel metronomo funzionano i pedali Bluetooth per voltare pagina e le tastiere, così le mani restano sullo strumento:
+
+| Tasto | Che cosa fa |
+|---|---|
+| Pagina giù, freccia destra, freccia giù | Conta una ripetizione in più del passaggio contato per ultimo. Senza passaggi, alza il tempo di un BPM |
+| Pagina su, freccia sinistra, freccia su, spazio | Avvia o ferma il metronomo |
+
+Mentre scrivi in un campo i tasti non fanno nulla.
 
 ### Metodi di studio
 
@@ -415,7 +430,7 @@ Rilassatezza, umore, concentrazione, aspetti, tecniche e note sono facoltativi. 
 
 Puoi anche scrivere che cosa è migliorato e su che cosa lavorerai la prossima volta, correggere il tempo di studio, aggiungere registrazioni e fare una domanda al maestro. **Riparti da questi valori** riporta i risultati dell'ultima sessione. Se esci a metà, ritrovi la bozza.
 
-Dopo **Salva sessione** un riepilogo confronta il risultato con l'ultimo e con l'obiettivo. Dalla pagina di una sessione salvata puoi modificarla o eliminarla, e usare i suoi risultati per aggiornare la prossima attività o crearne una nuova.
+Dopo **Salva sessione** un riepilogo confronta il risultato con l'ultimo e con l'obiettivo. Se arrivi dalla modalità pratica, **Prossima:** seguito dal titolo di un'attività apre subito lo studio della prima ancora da fare oggi, e **Continua** ti riporta indietro. Con il riepilogo disattivato, la stessa scelta compare in fondo a Oggi. Dalla pagina di una sessione salvata puoi modificarla o eliminarla, e usare i suoi risultati per aggiornare la prossima attività o crearne una nuova.
 
 ## Progressione del tempo
 
@@ -447,7 +462,7 @@ Tocca **Registra** sulla lezione. Scrivi ogni compito e ogni nota e tocca **+**:
 
 ### Compiti
 
-I compiti che non hai ancora pianificato vengono segnalati in Oggi e nella pagina Lezioni. Apri l'avviso e tocca **Crea esercizio** su un compito. Poi scegli uno o più giorni, oppure collegalo a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività.
+I compiti che non hai ancora pianificato vengono segnalati in Oggi e nella pagina Lezioni. Apri l'avviso e tocca **Crea attività** su un compito. Poi scegli uno o più giorni, oppure collegalo a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività.
 
 ### Domande
 
@@ -469,7 +484,7 @@ Il repertorio è l'elenco dei brani e degli studi che tieni pronti da suonare. L
 
 **Analisi** mostra sessioni, giorni e minuti di studio, come si divide il tempo tra materie o brani, e l'andamento settimanale di sicurezza, umore, concentrazione e rilassatezza. Scegli un elemento della libreria nei filtri per vederne il tempo settimana per settimana. **PDF** esporta la pagina.
 
-**Storico** elenca tutte le sessioni, per giorno, esercizio, elemento o sezione. Toccane una per aprirla.
+**Storico** elenca tutte le sessioni, per giorno, attività, elemento o sezione. Toccane una per aprirla.
 
 **Riepilogo**, sempre in **Altro**, prepara una pagina per l'insegnante: i brani su cui hai lavorato, i tempi confrontati con il periodo precedente, i compiti e le note. Scegli il periodo, oppure tutto ciò che hai fatto dall'ultima lezione, poi tocca **Stampa**. Dalla finestra di stampa di Android puoi salvarla in PDF.
 
@@ -620,7 +635,7 @@ L'editor di ritmi è nelle Impostazioni. Compone notazione ritmica da copiare e 
 
 <img src="../../../landing-page/shots/it/widget.webp" alt="Il widget durante lo studio di una sezione" width="260">
 
-Nelle Impostazioni tocca **Aggiungi il widget alla schermata Home**. Il widget elenca le attività di oggi e ti permette di studiarle e registrarle senza aprire l'app, una sezione alla volta, con metronomo e cronometro. Per salvare dal widget devi valutare sia la sicurezza sia la rilassatezza.
+Nelle Impostazioni tocca **Aggiungi il widget alla schermata Home**. Il widget elenca le attività di oggi e ti permette di studiarle e registrarle senza aprire l'app, una sezione alla volta, con metronomo e cronometro. Il widget chiede le stesse valutazioni della pagina di registrazione: la sicurezza sempre, la rilassatezza solo quando la [progressione del tempo](#progressione-del-tempo) dell'attività ne fissa un minimo. Un asterisco dopo il nome di una valutazione, come in **Sicurezza \***, indica che devi ancora darla.
 
 Nelle Impostazioni puoi anche regolare un promemoria quotidiano: ora, giorni e testo. Elenca le attività ancora aperte e si può rimandare di un'ora. Altri due avvisi, all'inizio disattivati, segnalano le attività ricorrenti di oggi e i giorni di studio previsti che hai saltato di fila.
 
@@ -630,7 +645,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 
 - **Tema**, lingua e nome.
 - **Recupero tardivo (giorni)**: fino a quanti giorni prima puoi registrare una sessione non pianificata.
-- **Riporta non completati (giorni)**: quanti giorni passati copre **Non completati**.
+- **Riporta non completate (giorni)**: quanti giorni passati copre **Non completate**.
 - **Avviso attività saltate**: dopo quanti salti si accende ogni puntino. Vedi [attività saltate](#attività-saltate).
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
 - **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.

@@ -64,8 +64,8 @@ class NoticesTest {
         fun height(dp: Int) { manager.updateAppWidgetOptions(id, android.os.Bundle().apply { putInt("appWidgetMaxHeight", dp); putInt("appWidgetMinHeight", dp) }); PracticeWidget().onAppWidgetOptionsChanged(context, manager, id, android.os.Bundle()) }
         PracticeWidget().onUpdate(context, manager, intArrayOf(id)); height(400); val open = graph.todayModels.list.first { !it.done }
         assertTrue(words().containsAll(listOf(open.title, "Practice", "Open")), "${words()}"); height(100); assertTrue(words().count { it == "Open" } == 1); tap("page", 1); assertFalse(open.title in words())
-        height(420); tap("practice", open.id); assertTrue(words().containsAll(listOf(open.title, "Start", "Confidence", "Relaxation", "Save session", "Pause", "Open app")), "${words()}")
-        height(250); assertFalse("Confidence" in words()); tap("part", 1); assertTrue("Confidence" in words()); assertFalse("Start" in words()); tap("save"); assertTrue(words().any { it.startsWith("Rate the") || it.startsWith("Pick") }, "${words()}")
+        height(420); tap("practice", open.id); assertTrue(words().containsAll(listOf(open.title, "Start", "Confidence *", "Relaxation", "Save session", "Pause", "Open app")), "${words()}")
+        height(250); assertFalse("Confidence *" in words()); tap("part", 1); assertTrue("Confidence *" in words()); assertFalse("Start" in words()); tap("save"); assertTrue(words().any { it.startsWith("Rate the") || it.startsWith("Pick") }, "${words()}")
         graph.profiles.update { it.copy(lang = Lang.it) }; shadowOf(android.os.Looper.getMainLooper()).idle(); assertTrue("Salva sessione" in words(), "it follows the language of the app: ${words()}"); tap("leave"); assertTrue(open.title in words() || "Oggi" in words().first())
     }
     @Test fun `days to the next lesson read naturally`() {

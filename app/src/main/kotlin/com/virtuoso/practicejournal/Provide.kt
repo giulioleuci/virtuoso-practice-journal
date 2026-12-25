@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import com.virtuoso.practicejournal.core.ui.Dark
 import com.virtuoso.practicejournal.core.ui.Light
 import com.virtuoso.practicejournal.core.ui.LocalCalendar
+import com.virtuoso.practicejournal.core.ui.LocalClips
 import com.virtuoso.practicejournal.core.ui.LocalFeedback
 import com.virtuoso.practicejournal.core.ui.LocalPalette
 import com.virtuoso.practicejournal.core.ui.LocalTexts
@@ -29,6 +30,6 @@ fun Provide(graph: AppGraph, content: @Composable () -> Unit) = CompositionLocal
     LocalPalette provides if (graph.appearance.dark) Dark else Light, LocalTexts provides graph.texts, LocalCalendar provides graph.calendar, LocalFeedback provides graph.feedback, LocalToasters provides remember { mutableStateListOf() },
     LocalSubjects provides graph.subjectModels, LocalQuestions provides graph.questionModels, LocalLibrary provides graph.libraryModels,
     LocalPerformances provides graph.performanceModels, LocalLessons provides graph.lessonModels, LocalPlanning provides graph.planningModels,
-    LocalPractice provides graph.practiceModels, LocalMetronome provides graph.metronomeModels, LocalToday provides graph.todayModels,
+    LocalPractice provides graph.practiceModels, LocalClips provides graph.practiceModels.player, LocalMetronome provides graph.metronomeModels, LocalToday provides graph.todayModels,
     LocalProgress provides graph.progressModels, LocalSettings provides graph.settingsModels, content = content,
 )

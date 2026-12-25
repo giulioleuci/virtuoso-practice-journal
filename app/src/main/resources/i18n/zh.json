@@ -1537,5 +1537,6 @@
   "routine.singleDayHint": "点按某一天可将其排除或更改数量。已排除的日子带删除线，已更改的带圆点。",
   "routine.singleDay": "仅限这一天，一周的其他安排不变。",
   "routine.excludeDay": "排除这一天",
+  "queue.next": "下一项：{{task}}",
   "routine.likeWeek": "与每周安排相同"
 }

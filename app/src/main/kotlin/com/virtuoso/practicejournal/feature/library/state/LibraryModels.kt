@@ -11,18 +11,26 @@ import com.virtuoso.practicejournal.core.domain.CollectionItem
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.Recording
 import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.Subject
+import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collectionLink
 import com.virtuoso.practicejournal.core.domain.covers
+import com.virtuoso.practicejournal.core.domain.latestMarks
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.meanConfidence
+import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.problems
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.standingOf
+import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.topMark
 import com.virtuoso.practicejournal.core.domain.weekStart
 import com.virtuoso.practicejournal.core.state.Calendar
@@ -64,7 +72,7 @@ class LibraryModels(
 data class LibraryView(val kind: LibraryKind = LibraryKind.piece, val search: String = "", val sort: LibrarySort = LibrarySort.recent, val favoritesFirst: Boolean = true, val repertoireFirst: Boolean = true, val grouped: Boolean = false)
 
 /** A material with what the list says of it. `waiting`: some of its `questions` are still open. */
-data class LibraryRow(val item: LibraryItem, val subject: Subject?, val techniques: List<String>, val sections: Int, val questions: Int, val waiting: Boolean)
+data class LibraryRow(val item: LibraryItem, val subject: Subject?, val techniques: List<String>, val sections: Int, val questions: Int, val waiting: Boolean, /** Null without recent sessions. */ val standing: Standing?)
 
 /** The materials of one kind, searched, filtered and in order. */
 @Stable
@@ -84,12 +92,17 @@ class LibraryListModel(
     val isEmpty by live { items.isEmpty() }
     private val links by live { library.links() }
 
+    /** The sessions of the last eight weeks, those the chart draws: the whole history grows for years and is never read. */
+    private val recent by live { sessions.between(shiftDay(calendar.today, -55), calendar.today).groupBy { it.itemId } }
+    private fun standing(item: LibraryItem, sections: List<Segment>) = recent[item.id]?.let { history ->
+        standingOf(sections, item.goal, { tempos -> tempos.none { it.members.isEmpty() } && sections.any { s -> tempos.none { it.covers(s.id) } } }) { has -> latestMarks(history, has).values.toList() }
+    }
     val rows by live {
-        val subjectOf = subjects.associateBy { it.id }; val techniqueOf = techniques.associate { it.id to it.name }; val sections = library.sections().groupingBy { it.itemId }.eachCount(); val asked = questions.all().groupBy { it.itemId }
-        val v = this.view; val found = filterLibrary(items, filter, links).filter { matchesSearch(v.search, it.title, it.composer, it.catalog, it.notes, *it.tags.orEmpty().toTypedArray()) }
+        val subjectOf = subjects.associateBy { it.id }; val techniqueOf = techniques.associate { it.id to it.name }; val sections = library.sections().groupBy { it.itemId }; val asked = questions.all().groupBy { it.itemId }
+        val v = this.view; val found = filterLibrary(items, filter, links).filter { matchesSearch(v.search, it.title, it.composer, it.catalog, it.notes, *it.tags.orEmpty().toTypedArray(), *it.techniqueIds.orEmpty().mapNotNull(techniqueOf::get).toTypedArray()) }
         sortLibrary(found, v.sort, t.lang.locale, v.repertoireFirst, v.favoritesFirst).map { item ->
             val questions = asked[item.id].orEmpty()
-            LibraryRow(item, subjectOf[item.subjectId], item.techniqueIds.orEmpty().mapNotNull(techniqueOf::get), sections[item.id] ?: 0, questions.size, questions.any { !it.resolved })
+            LibraryRow(item, subjectOf[item.subjectId], item.techniqueIds.orEmpty().mapNotNull(techniqueOf::get), sections[item.id].orEmpty().size, questions.size, questions.any { !it.resolved }, standing(item, sections[item.id].orEmpty()))
         }
     }
     /** Under each collection; the materials in none come last, under null. */
@@ -106,6 +119,9 @@ class LibraryListModel(
     fun delete(item: LibraryItem) { feedback.undoable(t(if (library.isStudied(item.id)) "toast.archivedKeptInHistory" else "toast.deleted"), { library.removeItem(item.id) }) { it?.invoke() } }
 }
 
+/** A recording with the tempo its session reached. */
+data class Clip(val recording: Recording, val tempo: Tempo?)
+
 /** One material with its sections and everything done on it. */
 @Stable
 class ItemModel(private val id: Int, private val library: LibraryRepository, private val subjects: SubjectRepository, private val sessionRepository: SessionRepository, private val questions: QuestionRepository, private val profiles: ProfileRepository) {
@@ -115,6 +131,15 @@ class ItemModel(private val id: Int, private val library: LibraryRepository, pri
     /** The latest first. */
     val sessions by live { sessionRepository.ofItem(id) }
     val openQuestions by live { questions.countOpen(id) }
+    private val recordings by live { sessionRepository.recordingsOf(id) }
+    /** The clips of a section, or all those of the material, the newest first. */
+    fun clips(sectionId: Int? = null): List<Clip> = recordings.mapNotNull { r ->
+        val marks = sessions.find { it.id == r.sessionId }?.marks.orEmpty()
+        val mark = if (sectionId == null) topMark(marks) else marks.find { it.covers(sectionId) }
+        val of = r.segmentId
+        // One recorded on a section of a group is one of every section studied with it.
+        if (sectionId != null && of != sectionId && (of == null || mark?.covers(of) != true)) null else Clip(r, mark?.tempo)
+    }.sortedWith(compareByDescending<Clip> { it.recording.date }.thenByDescending { it.recording.createdAt })
     val collections by live { library.collectionsOf(id) }
     private val techniques by live { subjects.allTechniques().associate { it.id to it.name } }
     fun techniqueNames(ids: List<Int>?): List<String> = ids.orEmpty().mapNotNull(techniques::get)

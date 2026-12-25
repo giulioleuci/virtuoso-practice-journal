@@ -23,6 +23,7 @@ import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.arrangeMarks
 import com.virtuoso.practicejournal.core.domain.barBeats
+import com.virtuoso.practicejournal.core.domain.clampBpm
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.entryLabel
 import com.virtuoso.practicejournal.core.domain.key
@@ -188,7 +189,19 @@ class PracticeModel(
     fun accept(offer: TempoSuggestion) = changeClick(mark.copy(bpm = offer.tempo.bpm, noteVal = offer.tempo.noteVal, click = offer.click ?: mark.click))
     fun toggleMetronome() { if (mark.bpm == null) change(mark.copy(bpm = bpm)); metronome.toggle() }
     fun toggleSkipTempo() { if (!skipTempo) metronome.stop(); draft.update { it.copy(skipTempo = !it.skipTempo) } }
-    fun changeRepetitions(rows: List<PracticeRepetition>) = change(mark.copy(repetitions = rows.ifEmpty { null }, methods = withRepetitionMethods(mark.methods, rows, methods)))
+    /** The passage counted or written last: the one the pedal counts. */
+    private var passage: String? = null
+    fun changeRepetitions(rows: List<PracticeRepetition>) {
+        rows.find { it !in mark.repetitions.orEmpty() }?.let { passage = it.id }
+        change(mark.copy(repetitions = rows.ifEmpty { null }, methods = withRepetitionMethods(mark.methods, rows, methods)))
+    }
+    /** One more repetition of that passage; with none to count, the tempo a step up. */
+    fun pedalStep() {
+        val rows = mark.repetitions.orEmpty(); val row = rows.find { it.id == passage } ?: rows.lastOrNull()
+        if (row != null) changeRepetitions(rows.map { if (it.id == row.id) it.copy(count = it.count + 1) else it })
+        else if (!skipTempo) change(mark.copy(bpm = clampBpm(bpm + 1)))
+    }
+    fun pedalToggle() { if (!skipTempo && setup.click != ClickLevel.none) toggleMetronome() }
     fun adopt(hints: List<MethodHint>) = draft.update { it.copy(marks = withHintedMethods(marks, hints)) }
     fun go(index: Int) { show(index); metronome.restart(); blocks.jumpTo(index) }
     /** The order becomes the one of the task, or of its routine; the section in hand stays. */
