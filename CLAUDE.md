@@ -4,6 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Store builds
+
+Whatever is built for Play or F-Droid takes `-PStore` (`BuildConfig.STORE`): a store forbids or duplicates an app that offers its own update. A new way out of the app to an APK or an update goes behind the same flag. Details in `AGENTS.md`, under "Releases and APK updates".
+
 ## Codebase Analysis via codebase-memory-mcp (MANDATORY)
 
 You have access to the `codebase-memory-mcp` tool, which maintains a compiled Knowledge Graph of this entire ecosystem (powered by tree-sitter and SQLite). **You MUST use this MCP to navigate, query, trace, and review the code** rather than reading raw text files or relying on simple text searches. This prevents context-window bloat, hallucinations, and missed dependencies. Name of project: `home-giulio-Desktop-virtuoso-practice-journal-kotlin`. Run `index_repository` again after large changes; if it answers `degraded`, run it once more.

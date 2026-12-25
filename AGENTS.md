@@ -10,6 +10,7 @@ A local-first Android app for musicians to track practice sessions, repertoire, 
 ./gradlew lintRelease testDebugUnitTest               # Lint and tests: run before every commit
 ./gradlew connectedDebugAndroidTest                   # Tests on a connected device
 ./gradlew assembleRelease                             # app/build/outputs/apk/release/app-release.apk
+./gradlew bundleRelease -PStore                       # AAB for Play, without the update check
 ./gradlew testDebugUnitTest --tests "*BackupTest"     # One test class
 ```
 
@@ -168,7 +169,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 ## Releases and APK updates
 
 - **Version:** `versionName` in `gradle.properties` is the single source (SemVer). `versionCode` is the commit count (`BUILD_NUMBER` overrides it), in local builds too: a build from fewer commits cannot be installed over a newer one.
-- **In-app check:** `Updates.kt` reads `releases/latest` at launch; when it is newer, a notice offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual.
+- **In-app check:** `Updates.kt` reads `releases/latest` at launch; when it is newer, a notice offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual. A build for a store has no check: `-PStore` (`./gradlew bundleRelease -PStore` for Play, `gradleprops: [Store]` in an F-Droid recipe).
 - **Package id:** `io.virtuoso`. Releases up to v0.4.0 and the earlier apps have other ids: the new one installs beside them and data moves by backup export and import (audio recordings stay behind). The notes of the first release with this id must tell users to export a backup first.
 
 ### Releasing a new version

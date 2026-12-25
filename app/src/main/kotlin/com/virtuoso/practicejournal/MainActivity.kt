@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         // Once per launch.
         if (savedInstanceState != null) return
         follow(intent)
-        lifecycleScope.launch { graph.shell.offerUpdate { startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk".toUri())) } }
+        if (!BuildConfig.STORE) lifecycleScope.launch { graph.shell.offerUpdate { startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk".toUri())) } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); follow(intent) }
     /** Coming back from the list of recent apps repeats the last request: it was answered then. */

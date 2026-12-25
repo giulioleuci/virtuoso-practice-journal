@@ -16,6 +16,8 @@ android {
         targetSdk = 36
         versionCode = (providers.environmentVariable("BUILD_NUMBER").orNull ?: commits.get()).toInt()
         versionName = providers.gradleProperty("versionName").get()
+        // -PStore, for builds a store hands out: it updates them, so the app does not offer GitHub's APK.
+        buildConfigField("boolean", "STORE", "${providers.gradleProperty("Store").isPresent}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
