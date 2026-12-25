@@ -68,5 +68,10 @@
   "widget.addHint": "See today's tasks, practise them and log the session without opening the app.",
   "widget.practice": "Practise",
   "routine.programmeOf": "Programme: {{name}}",
-  "event.routineGivesUp": "Remove the materials in the programme"
+  "event.routineGivesUp": "Remove the materials in the programme",
+  "holidays.hint": "What you do not practise on these days does not count as skipped, and does not break your streak. Switch off the days to count like any other.",
+  "holidays.christmasEve": "24 December, Christmas Eve",
+  "holidays.christmas": "25 December, Christmas Day",
+  "holidays.stStephen": "26 December, Boxing Day",
+  "holidays.assumption": "15 August, Assumption Day"
 }

@@ -115,10 +115,10 @@ class TaskRepository(
         }.ifEmpty { return emptyMap() }
         // Older occurrences never change the notice (streaks and counts stop at runSince/since).
         val repeats = repeats(); val bySeries = earlierOccurrences(open.minOf { it.from }, date, repeats)
-        // Groups merged since then had a task each: they count as one a day.
-        val earlier = open.associateWith { row -> val key = repeats(row.task); bySeries[key].orEmpty().filter { it.date >= row.from }.let { all -> if (key?.second?.joined == true) all.distinctBy { it.date } else all } }
-        val byTask = sessions.byTask(earlier.values.flatten())
-        return earlier.mapNotNull { (row, occurrences) -> taskSkipAlert(row.task, occurrences, byTask, row.since, row.runSince, row.days, row.levels)?.let {
+        // Groups merged since then had a task each: together they count as one a day.
+        val earlier = open.associateWith { row -> val key = repeats(row.task); bySeries[key].orEmpty().filter { it.date >= row.from }.let { all -> if (key?.second?.joined == true) all.groupBy { it.date }.values.toList() else all.map(::listOf) } }
+        val byTask = sessions.byTask(earlier.values.flatten().flatten())
+        return earlier.mapNotNull { (row, occurrences) -> taskSkipAlert(row.task, occurrences, byTask, row.since, row.runSince, row.days, row.levels) { settings?.isOff(it) == true }?.let {
             // A group draws something else every day: what was skipped is the group.
             row.task.id to if (repeats(row.task)?.second?.joined == true) it.copy(unplanned = false) else it
         } }.toMap()

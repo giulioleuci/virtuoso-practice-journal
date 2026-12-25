@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
@@ -111,6 +112,7 @@ fun SettingsScreen(section: String?) = Page {
             RowButton(t("rhythms.open"), t("rhythms.openHint"), icon = Icons.ChevronRight) { nav.go(Screen.Rhythms) }
             number("profile.lateRecovery", profile.lateRecoveryDays, 0..14) { copy(lateRecoveryDays = it) }; number("profile.carryover", profile.carryoverDays ?: 2, 0..14) { copy(carryoverDays = it) }
             EditSection(t("skip.title"), (profile.skipLevels ?: DEFAULT_SKIP_LEVELS).joinToString(" · ")) { SkipFields(profile, inherit = false) { skip -> save { it.copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) } } }
+            EditSection(t("holidays.title"), "${Holiday.entries.count(profile::isOff)}/${Holiday.entries.size}", description = t("holidays.hint")) { Holiday.entries.forEach { holiday -> switch("holidays.$holiday", profile.isOff(holiday)) { setOff(holiday, it) } } }
             val pick = @Composable { key: String, value: Int, options: List<Pair<Int, String>>, change: Profile.(Int) -> Profile -> SettingRow(t(key)) { Select(value, options, { v -> save { it.change(v) } }, t(key), Modifier.width(144.dp.grown)) } }
             pick("profile.weekStartsOn", profile.weekStart, (0..6).map { it to t("weekday.$it") }) { copy(weekStartsOn = it) }; pick("profile.countIn", profile.metronomeCountIn ?: 1, (0..2).map { it to if (it == 0) t("profile.countInOff") else t("profile.countInBars", "count" to it) }) { copy(metronomeCountIn = it) }
             switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }; switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }

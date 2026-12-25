@@ -225,7 +225,7 @@
   "diary.skipOffRecent": "Algumas partes saltadas recentemente",
   "diary.skipOffRecent_plural": "Algumas partes às vezes saltadas",
   "skip.title": "Aviso de tarefas saltadas",
-  "skip.hint": "Aparece um aviso na tarefa de hoje depois de ela ter sido saltada este número de vezes seguidas. Três níveis de gravidade.",
+  "skip.hint": "Aparece um aviso na tarefa de hoje depois de ela ter sido saltada este número de vezes seguidas. Três níveis de gravidade; se só uma parte foi saltada, o nível é mais leve.",
   "skip.hintSeries": "Igual às Definições, a menos que o personalize para esta.",
   "skip.runDays": "Contar as saltadas (dias)",
   "skip.windowHint": "Também indica, com discrição, as saltadas antes de um dia praticado. 0 desativa.",
@@ -367,5 +367,7 @@
   "event.routineEnds": "Não restaria nada: a rotina também será eliminada.",
   "event.deleteBoth_plural": "Eliminar apresentação e rotinas",
   "event.deleteBoth": "Eliminar apresentação e rotina",
-  "event.delete": "Eliminar apresentação"
+  "event.delete": "Eliminar apresentação",
+  "onb.holidays": "Que feriados são dias livres?",
+  "holidays.hint": "O que não praticar nestes dias não conta como saltado e não interrompe a sequência. Desative os dias que devem contar como os outros."
 }

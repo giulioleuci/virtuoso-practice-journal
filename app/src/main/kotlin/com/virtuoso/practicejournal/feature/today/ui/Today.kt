@@ -135,7 +135,6 @@ import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.SkipRun
 import com.virtuoso.practicejournal.feature.planning.domain.days
-import com.virtuoso.practicejournal.feature.planning.domain.skipLevel
 import com.virtuoso.practicejournal.feature.planning.ui.MethodsHint
 import com.virtuoso.practicejournal.feature.planning.ui.struck
 import com.virtuoso.practicejournal.feature.practice.ui.PracticeMode
@@ -353,7 +352,7 @@ private val SkipRun.kind get() = if (partial == 0) "Full" else if (partial == co
  */
 @Composable
 fun SkipBadge(alert: SkipAlert, levels: List<Int>?, section: String? = null) {
-    val level = if (alert.unplanned) 0 else skipLevel(alert.count, levels); val recent = alert.recent
+    val level = if (alert.unplanned) 0 else alert.level(levels); val recent = alert.recent
     if (level > 0) Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         val kind = if (section != null) "Full" else SkipRun(alert.count, alert.partial).kind; val ink = skipTones[level]
         Ic(when (kind) { "Full" -> Icons.CircleSlash; "Partial" -> Icons.CircleDashed; else -> Icons.CircleDotDashed }, 14.dp, ink)
@@ -368,7 +367,7 @@ fun SkipBadge(alert: SkipAlert, levels: List<Int>?, section: String? = null) {
 /** The same for a subtask's tab: only the icon, coloured by level or grey. */
 @Composable
 fun SkipMark(alert: SkipAlert, levels: List<Int>?, section: String) {
-    val level = skipLevel(alert.count, levels); val count = if (level > 0) alert.count else alert.recent?.count ?: return
+    val level = alert.level(levels); val count = if (level > 0) alert.count else alert.recent?.count ?: return
     Ic(if (level > 0) Icons.CircleSlash else Icons.History, 12.dp, skipTones[level], modifier = Modifier.label(t(if (level > 0) "diary.skipSection" else "diary.skipSectionRecent", "count" to count, "label" to section)))
 }
 

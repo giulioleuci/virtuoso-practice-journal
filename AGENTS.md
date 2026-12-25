@@ -86,7 +86,9 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 Patterns to know:
 - `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten.
 - Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Offers.kt`).
-- Skips are counted per `Occurrence` (`StudyRoutine.occurrence`), not per title: a group with one task is the same task whatever it draws, sections with a task of their own are each their own.
+- Skips are counted per `Occurrence` (`StudyRoutine.occurrence`), not per title: a group with one task is the same task whatever it draws, sections with a task of their own are each their own. The tasks a day had before their groups were merged count as one.
+- The level of the notice is that of the run of skips times the share of the task left out, on average (`SkipAlert.level`): partial skips never weigh like whole ones. Each section has its own run in `subtasks`.
+- Days off (`Holiday`, `holidayOn`) are never skipped or missed: whatever counts skips, the streak or missed days asks `Profile.isOff(date)`. The profile keeps the ones to count anyway (`countedHolidays`, absent = none).
 - `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation. Groups that make one task each and share a `mergeInto` make one together, called like it; each still draws its own amount.
 - A group with an `eventId` follows a performance: `PerformanceRepository.save` and `remove` tell `RoutineRepository.follow` in the same transaction, which adjusts pools and weeks and draws the days ahead again; it stops the day before. `Following.kt` holds the rules. Only the days after today are drawn again, never tasks done or edited by hand.
 - Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
@@ -165,13 +167,13 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 
 Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Screenshots are in the light theme. Every image is 864x1920 (the READMEs show each at `width="160"`), except the last two.
 
-**Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English; `<language>.json` beside it holds its texts in another language, by their English (a text it lacks stays English). `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). Never hand-edit data for a screenshot.
+**Always from the same journal:** `docs/readme-screenshots/fixture.json`, a fictitious backup in English; `<language>.json` beside it holds its texts in another language, by their English (a text it lacks stays English). `shots.py` moves its dates so that the day it was made becomes today (lessons are off that day, so Today opens on the tasks). In it holidays count like any other day, or the notices of skipped tasks would depend on when the images are made. Never hand-edit data for a screenshot.
 
 Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `python3 docs/readme-screenshots/shots.py` (needs Pillow and `adb` on the PATH). It erases the debug app's data, imports the journal, walks the app and writes every image, once per language; languages and names of its steps as arguments (`it today`) take only those. In the script, `t(…)` is a text of the app by key or of the journal by its English. To add a language: its code in `LANGUAGES`, its `<language>.json`, and the paths in its README. To add a scenario: import the journal, edit it in the app, export a backup, save it over `fixture.json` and keep the tests green.
 
 ## User manual
 
-`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.6.1**.
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.6.2**.
 
 - A change that alters what a user sees or does (a screen, a label, a default, a limit, a rule of the routines) updates both languages in the same change, with the screenshots it touches.
 - Texts of the app are quoted in bold exactly as in `i18n/en.json` and `i18n/it.json`: when you rename a label, search for it in the manual too.

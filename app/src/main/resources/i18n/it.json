@@ -953,7 +953,7 @@
   "diary.skipOffRecent": "Alcune parti saltate di recente",
   "diary.skipOffRecent_plural": "Alcune parti a volte saltate",
   "skip.title": "Avviso attività saltate",
-  "skip.hint": "Sull'attività di oggi compare un avviso dopo questo numero di volte saltata di fila. Tre livelli di gravità.",
+  "skip.hint": "Sull'attività di oggi compare un avviso dopo questo numero di volte saltata di fila. Tre livelli di gravità; se è saltata solo in parte, il livello è più lieve.",
   "skip.hintSeries": "Come nelle impostazioni, salvo personalizzazione per questa.",
   "skip.level": "Livello {{n}}",
   "skip.runDays": "Salti contati (giorni)",
@@ -1521,5 +1521,14 @@
   "widget.previousTasks": "Attività precedenti",
   "widget.nextTasks": "Altre attività",
   "widget.pause": "Pausa",
-  "widget.resume": "Riprendi"
+  "widget.resume": "Riprendi",
+  "onb.holidays": "In quali festività non studi?",
+  "holidays.title": "Giorni liberi",
+  "holidays.hint": "Ciò che non studi in questi giorni non conta come saltato e non interrompe la serie. Disattiva i giorni da contare come tutti gli altri.",
+  "holidays.christmasEve": "24 dicembre, vigilia di Natale",
+  "holidays.christmas": "25 dicembre, Natale",
+  "holidays.stStephen": "26 dicembre, Santo Stefano",
+  "holidays.easter": "Pasqua",
+  "holidays.easterMonday": "Lunedì dell'Angelo (Pasquetta)",
+  "holidays.assumption": "15 agosto, Ferragosto"
 }

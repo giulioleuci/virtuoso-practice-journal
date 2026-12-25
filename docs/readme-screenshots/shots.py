@@ -165,6 +165,7 @@ def load(code):
     back()  # the keyboard
     tap("^Skip name$")
     tap("^Continue$")  # every part of the app stays on
+    tap("^Continue$")  # and every holiday off
     tap("^Piano$")
     tap("^Begin$")
     find("^Hello", 20)

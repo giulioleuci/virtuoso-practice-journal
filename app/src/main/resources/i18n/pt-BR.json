@@ -953,7 +953,7 @@
   "diary.skipOffRecent": "Algumas partes puladas recentemente",
   "diary.skipOffRecent_plural": "Algumas partes às vezes puladas",
   "skip.title": "Aviso de tarefas puladas",
-  "skip.hint": "Um aviso aparece na tarefa de hoje depois que ela foi pulada este número de vezes seguidas. Três níveis de gravidade.",
+  "skip.hint": "Um aviso aparece na tarefa de hoje depois que ela foi pulada este número de vezes seguidas. Três níveis de gravidade; se só uma parte foi pulada, o nível é mais leve.",
   "skip.hintSeries": "Igual às Configurações, a menos que você o personalize para esta.",
   "skip.level": "Nível {{n}}",
   "skip.runDays": "Contar as puladas (dias)",
@@ -1521,5 +1521,14 @@
   "widget.previousTasks": "Tarefas anteriores",
   "widget.nextTasks": "Mais tarefas",
   "widget.pause": "Pausar",
-  "widget.resume": "Retomar"
+  "widget.resume": "Retomar",
+  "onb.holidays": "Quais feriados são dias livres?",
+  "holidays.title": "Dias livres",
+  "holidays.hint": "O que você não praticar nestes dias não conta como pulado e não interrompe a sequência. Desative os dias que devem contar como os outros.",
+  "holidays.christmasEve": "24 de dezembro, véspera de Natal",
+  "holidays.christmas": "25 de dezembro, Natal",
+  "holidays.stStephen": "26 de dezembro, Santo Estêvão",
+  "holidays.easter": "Domingo de Páscoa",
+  "holidays.easterMonday": "Segunda-feira de Páscoa",
+  "holidays.assumption": "15 de agosto, Assunção de Nossa Senhora"
 }

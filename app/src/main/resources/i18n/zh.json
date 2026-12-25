@@ -953,7 +953,7 @@
   "diary.skipOffRecent": "最近跳过了部分内容",
   "diary.skipOffRecent_plural": "有时会跳过部分内容",
   "skip.title": "任务跳过提示",
-  "skip.hint": "任务连续跳过达到以下次数后，当天的任务上会出现提示。共三个级别。",
+  "skip.hint": "任务连续跳过达到以下次数后，当天的任务上会出现提示。共三个级别；只跳过一部分时，级别会较轻。",
   "skip.hintSeries": "与设置相同，除非为此单独自定义。",
   "skip.level": "级别 {{n}}",
   "skip.runDays": "计算跳过的范围（天）",
@@ -1521,5 +1521,14 @@
   "widget.previousTasks": "上一页任务",
   "widget.nextTasks": "更多任务",
   "widget.pause": "暂停",
-  "widget.resume": "继续"
+  "widget.resume": "继续",
+  "onb.holidays": "哪些节日休息？",
+  "holidays.title": "休息日",
+  "holidays.hint": "这些日子没有练习，不算跳过，也不会中断连续天数。关闭某一天，它就和平常一样计算。",
+  "holidays.christmasEve": "12月24日，平安夜",
+  "holidays.christmas": "12月25日，圣诞节",
+  "holidays.stStephen": "12月26日，圣斯德望日",
+  "holidays.easter": "复活节",
+  "holidays.easterMonday": "复活节星期一",
+  "holidays.assumption": "8月15日，圣母升天节"
 }

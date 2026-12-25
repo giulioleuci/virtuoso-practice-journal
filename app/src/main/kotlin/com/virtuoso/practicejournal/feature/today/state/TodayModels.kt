@@ -66,7 +66,7 @@ class DayModel(
     val profile by live { profiles.profile }
     /** Whether any session was ever logged, and only one. */
     val sessionCount by live { sessions.count() }
-    val streak by live { streakOf(sessions.practiceDays(), today, profile?.graceDay != false) }
+    val streak by live { streakOf(sessions.practiceDays(), today, profile?.graceDay != false) { profile?.isOff(it) == true } }
     /** Today's lessons with their hour and the name of the subject. */
     val lessonsToday by live { lessonsOn(if (profiles.shows(Feature.lessons)) lessons.teachers() else emptyList(), today).map { (teacher, slot) -> Triple(teacher, slot.startTime, bySubject[teacher.subjectId]?.takeIf { it.active }?.name) } }
 

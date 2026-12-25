@@ -23,6 +23,7 @@ import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
@@ -53,10 +54,10 @@ class FlowsTest : UiTest() {
         start(journal = null)
         assertTrue(shows("Welcome"), "English until another language is picked")
         choose("Choose your language", "🇮🇹  Italiano"); assertTrue(shows("Benvenuto")); choose("Scegli la lingua", "🇺🇸  English (US)"); tap("Continue"); write("What should we call you?", "Ada"); tap("Continue")
-        tap("Performances: concerts, exams and auditions"); tap("Continue")
+        tap("Performances: concerts, exams and auditions"); tap("Continue"); tap("Easter Monday"); tap("Continue")
         tap("Piano"); write("New theory subject…", "Counterpoint"); tap("Add theory subject"); tap("Begin")
         assertTrue(shows("Hello, Ada")); assertEquals(listOf("Counterpoint", "Piano"), journal.subjects.active().map { it.name }.sorted()); assertEquals("Ada", journal.profile.value!!.name)
-        assertEquals(listOf(Feature.performances), journal.profile.value!!.hiddenFeatures); assertTrue(shows("Lessons"))
+        assertEquals(listOf(Feature.performances), journal.profile.value!!.hiddenFeatures); assertEquals(listOf(Holiday.easterMonday), journal.profile.value!!.countedHolidays); assertTrue(shows("Lessons"))
     }
 
     @Test fun `a task is logged, and its session deleted`() {

@@ -953,7 +953,7 @@
   "diary.skipOffRecent": "Algunas partes omitidas recientemente",
   "diary.skipOffRecent_plural": "Algunas partes a veces omitidas",
   "skip.title": "Aviso de tareas omitidas",
-  "skip.hint": "Aparece un aviso en la tarea de hoy tras omitirla este número de veces seguidas. Tres niveles de gravedad.",
+  "skip.hint": "Aparece un aviso en la tarea de hoy tras omitirla este número de veces seguidas. Tres niveles de gravedad; si solo se omite en parte, el nivel es más leve.",
   "skip.hintSeries": "Igual que en Ajustes, salvo que lo personalices para esta.",
   "skip.level": "Nivel {{n}}",
   "skip.runDays": "Omisiones contadas (días)",
@@ -1521,5 +1521,14 @@
   "widget.previousTasks": "Tareas anteriores",
   "widget.nextTasks": "Más tareas",
   "widget.pause": "Pausa",
-  "widget.resume": "Reanudar"
+  "widget.resume": "Reanudar",
+  "onb.holidays": "¿Qué festivos te tomas libres?",
+  "holidays.title": "Días libres",
+  "holidays.hint": "Lo que no practiques en estos días no cuenta como omitido ni rompe tu racha. Desactiva los días que quieras contar como los demás.",
+  "holidays.christmasEve": "24 de diciembre, Nochebuena",
+  "holidays.christmas": "25 de diciembre, Navidad",
+  "holidays.stStephen": "26 de diciembre, San Esteban",
+  "holidays.easter": "Domingo de Pascua",
+  "holidays.easterMonday": "Lunes de Pascua",
+  "holidays.assumption": "15 de agosto, la Asunción"
 }

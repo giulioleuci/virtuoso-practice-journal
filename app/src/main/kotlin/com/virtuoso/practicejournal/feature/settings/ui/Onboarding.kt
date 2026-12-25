@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.ui.Btn
@@ -65,7 +66,7 @@ import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.settings.state.OnboardingModel
 import kotlinx.serialization.json.add
 
-/** First launch: language, name, parts of the app, what is studied. */
+/** First launch: language, name, parts of the app, days off, what is studied. */
 @Composable
 fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
     var step by rememberSaveable { mutableIntStateOf(0) }; var name by rememberSaveable { mutableStateOf("") }
@@ -76,7 +77,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
     LaunchedEffect(step) { if (step >= 2) question.requestFocus() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         val column = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 576.dp).fillMaxWidth().padding(horizontal = 24.dp)
-        Row(column.padding(top = 40.dp, bottom = 20.dp), Arrangement.spacedBy(8.dp)) { repeat(4) { Box(Modifier.weight(1f).height(4.dp).background(if (it <= step) C.primary else C.border, R4.full)) } }
+        Row(column.padding(top = 40.dp, bottom = 20.dp), Arrangement.spacedBy(8.dp)) { repeat(5) { Box(Modifier.weight(1f).height(4.dp).background(if (it <= step) C.primary else C.border, R4.full)) } }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(column.padding(bottom = 32.dp)) {
                 when (step) {
@@ -96,6 +97,10 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                         Heading(t("onb.features"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("onb.features.sub"), T.base.muted, Modifier.padding(bottom = 24.dp))
                         Ruled(Feature.entries, pad = 8.dp) { feature -> ToggleRow(feature !in model.hidden, { model.show(feature, it) }) { Txt(t("features.$feature"), T.base) } }
                     }
+                    3 -> {
+                        Heading(t("onb.holidays"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("holidays.hint"), T.base.muted, Modifier.padding(bottom = 24.dp))
+                        Ruled(Holiday.entries, pad = 8.dp) { holiday -> ToggleRow(holiday !in model.counted, { model.setOff(holiday, it) }) { Txt(t("holidays.$holiday"), T.base) } }
+                    }
                     else -> {
                         Heading(t("onb.subjects"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("onb.subjects.sub"), T.base.muted, Modifier.padding(bottom = 24.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { SubjectType.offered.forEach { type -> SubjectGroup(type, model) } }
@@ -106,7 +111,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
         Box(Modifier.fillMaxWidth().ruleTop()) {
             Row(Modifier.align(Alignment.Center).widthIn(max = 624.dp).fillMaxWidth().padding(24.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
                 if (step > 0) Btn(t("common.back"), null, Modifier.weight(1f), Look.ghost) { step-- }
-                if (step < 3) Btn(t(if (step == 1 && name.isBlank()) "onb.skipName" else "onb.continue"), null, Modifier.weight(1f)) { step++ }
+                if (step < 4) Btn(t(if (step == 1 && name.isBlank()) "onb.skipName" else "onb.continue"), null, Modifier.weight(1f)) { step++ }
                 else Btn(t("onb.finish"), null, Modifier.weight(1f), enabled = model.chosen.isNotEmpty()) { model.finish(name) }
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.Subject
@@ -52,7 +53,7 @@ class SettingsModels(
     fun onboarding() = OnboardingModel(subjects, appearance, feedback, t)
 }
 
-/** First launch: language, name, parts of the app, what is studied. */
+/** First launch: language, name, parts of the app, days off, what is studied. */
 @Stable
 class OnboardingModel(private val subjects: SubjectRepository, private val appearance: Appearance, feedback: Feedback, private val t: Texts) {
     val language get() = t.lang
@@ -62,6 +63,9 @@ class OnboardingModel(private val subjects: SubjectRepository, private val appea
     /** The parts of the app to do without: none until switched off. */
     var hidden by mutableStateOf(emptyList<Feature>()); private set
     fun show(feature: Feature, on: Boolean) { hidden = if (on) hidden - feature else hidden + feature }
+    /** The holidays to count like any other day: none until switched off. */
+    var counted by mutableStateOf(emptyList<Holiday>()); private set
+    fun setOff(holiday: Holiday, on: Boolean) { counted = if (on) counted - holiday else counted + holiday }
     /** Name and kind of the first subjects. */
     var chosen by mutableStateOf(emptyList<Pair<String, SubjectType>>()); private set
     fun has(name: String) = chosen.any { it.first == name }
@@ -74,6 +78,6 @@ class OnboardingModel(private val subjects: SubjectRepository, private val appea
     }
     private val once = SaveOnce(feedback)
     fun finish(name: String) = once {
-        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }, theme = appearance.picked), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
+        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }, countedHolidays = counted.ifEmpty { null }, theme = appearance.picked), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
     }
 }

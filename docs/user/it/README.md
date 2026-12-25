@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.6.1 per telefoni e tablet Android. [Read it in English](../en/README.md).
+Questo manuale descrive Virtuoso 0.6.2 per telefoni e tablet Android. [Read it in English](../en/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -33,7 +33,8 @@ Al primo avvio l'app ti chiede alcune cose:
 1. La lingua e il tema, chiaro o scuro.
 2. Il nome. Puoi toccare **Salta il nome**. Se hai già un diario, tocca qui **Importa backup**: arriva tutto insieme e le domande successive vengono saltate.
 3. Le parti dell'app che ti servono. Esibizioni e lezioni si possono disattivare, e riattivare in seguito dalle Impostazioni.
-4. Che cosa studi. Scegli almeno uno strumento o una materia teorica, oppure scrivine una tua, poi tocca **Inizia**.
+4. In quali festività non studi. Ciò che non studi in quei giorni non conta come [saltato](#attività-saltate). All'inizio sono attive tutte e sei.
+5. Che cosa studi. Scegli almeno uno strumento o una materia teorica, oppure scrivine una tua, poi tocca **Inizia**.
 
 Se non hai mai usato l'app, conviene procedere così: aggiungi due o tre brani alla [libreria](#libreria), pianifica un'[attività](#pianificare-attività-singole-e-ricorrenti) per oggi, studiala e registrala. Crea una [routine](#routine) quando hai abbastanza materiale da alternare.
 
@@ -115,13 +116,58 @@ Ogni attività ha tre pulsanti a sinistra:
 
 La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. Le stelle sono la sicurezza media, i cuori la rilassatezza media.
 
-Se continui a saltare un'attività, un avviso ti dice quante volte di fila è successo. Diventa più evidente dopo 1, 3 e 5 volte. Puoi cambiare questi numeri nelle Impostazioni, oppure per una singola serie o routine.
+Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
 **Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le accantona o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue l'importanza: preparazione alla sessione, riscaldamento, tecnica, alta, media, bassa.
 
 Sotto le attività, **Non completati** elenca ciò che è rimasto indietro negli ultimi due giorni. Puoi spostare quelle attività a oggi o ignorarle. Quelle ignorate si ripristinano dall'elenco che segue.
 
-**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
+**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
+
+### Attività saltate
+
+L'avviso compare sulle attività di oggi che appartengono a una serie ricorrente o a una routine. Guarda i giorni precedenti in cui era prevista la stessa attività. Le attività singole non lo mostrano mai.
+
+Ogni giorno precedente dell'attività rientra in uno di questi tre casi:
+
+- Fatta: l'hai segnata come fatta, oppure le tue sessioni coprono tutte le sue sezioni. Per un'attività senza sezioni basta una sessione.
+- Saltata in parte: hai studiato alcune sezioni e ne hai lasciate fuori altre.
+- Saltata per intero: non ne hai studiato nulla. Ignorarla in **Non completati** non cambia le cose.
+
+In una serie, la stessa attività è quella con lo stesso titolo. In una routine l'attività unica di un gruppo è la stessa ogni giorno, qualunque cosa sia stata scelta, e lo stesso vale per l'attività di più gruppi con lo stesso nome in **Unisci in**. Se unisci gruppi che prima avevano un'attività ciascuno, le vecchie attività contano come una sola al giorno: se ne hai fatta una e non l'altra, quel giorno è saltato in parte. Con **Sezione** ogni sezione ha il suo conteggio.
+
+Per il conteggio l'app parte da ieri, va indietro e somma i giorni saltati, per intero o in parte, finché ne trova uno in cui l'attività è stata fatta. I giorni in cui l'attività non era prevista non contano. I salti di oltre 60 giorni fa non vengono contati.
+
+I puntini accanto all'avviso indicano la gravità, da uno a tre. Con le soglie normali, 1, 3 e 5 salti di fila danno il livello 1, 2 e 3. Se in alcuni di quei giorni hai saltato solo una parte, il livello scende in proporzione a ciò che hai lasciato fuori: l'app calcola la quota media di attività saltata, la moltiplica per il livello e arrotonda all'intero più vicino. Non scende mai sotto il livello 1, quindi l'avviso non sparisce.
+
+Prendi un'attività lasciata incompleta sei volte di fila, cioè abbastanza per il livello 3:
+
+| Che cosa hai lasciato fuori ogni volta | Livello |
+|---|---|
+| Tutto | 3 |
+| Tre sezioni su quattro | 2 |
+| Una sezione su due | 2 |
+| Una sezione su quattro | 1 |
+
+Cambiano anche le parole: **Saltato le ultime 6 volte**, **Saltato in parte le ultime 6 volte** oppure **Saltato le ultime 6 volte, 2 in parte**.
+
+In modalità pratica ogni sezione mostra il suo avviso, con il suo conteggio. Una sezione che lasci sempre fuori lì arriva al livello 3, anche se l'attività intera resta al livello 2 perché studi il resto. Il conteggio di una sezione finisce il giorno in cui la studi.
+
+Una riga grigia in corsivo, come **A volte saltato**, ricorda i salti degli ultimi 7 giorni che vengono prima di un giorno in cui hai fatto l'attività. **Alcune parti saltate la volta scorsa** significa che ciò che hai lasciato fuori non c'è nell'attività di oggi.
+
+Nelle Impostazioni, **Avviso attività saltate** cambia le tre soglie, per quanti giorni un salto continua a contare (**Salti contati (giorni)**) e fin dove guarda la riga grigia (**Guarda indietro (giorni)**, 0 per disattivarla). Una serie o una routine può avere numeri propri.
+
+### Giorni liberi
+
+Queste festività non contano come saltate:
+
+- 24, 25 e 26 dicembre
+- Pasqua e Pasquetta, che l'app calcola per ogni anno (calendario occidentale)
+- 15 agosto
+
+Se in uno di questi giorni non fai un'attività, per intero o in parte, il giorno viene ignorato: non aggiunge nulla al conteggio e non lo interrompe. Se invece studi, l'attività risulta fatta e il conteggio finisce come al solito. I giorni liberi non interrompono nemmeno **Continuità**, non consumano il giorno di grazia e restano fuori dall'avviso sui giorni di studio previsti saltati di fila.
+
+Il primo avvio ti chiede di ognuno dei sei giorni, e all'inizio sono tutti liberi. Per cambiarli in seguito apri **Giorni liberi** nelle Impostazioni e disattiva quelli da contare come tutti gli altri. La modifica vale anche per i giorni già passati. In questi giorni le attività vengono comunque pianificate.
 
 ## Pianificare attività singole e ricorrenti
 
@@ -237,7 +283,7 @@ In fondo, un calendario mostra i giorni che riceveranno attività. Possono compa
 | **Adattamento** | Quanto il sorteggio favorisce ciò che ha bisogno di lavoro | **Uniforme** |
 | **Evita due giorni di fila** | Non estrae lo stesso elemento in due giorni consecutivi | Attivo |
 | **Progressione del tempo** | Propone un nuovo tempo quando sei pronto: vedi [progressione del tempo](#progressione-del-tempo) | Disattivata |
-| **Avviso attività saltate** | Soglie proprie al posto di quelle delle Impostazioni | Come nelle Impostazioni |
+| **Avviso attività saltate** | Soglie proprie al posto di quelle delle Impostazioni: vedi [attività saltate](#attività-saltate) | Come nelle Impostazioni |
 
 L'adattamento ha quattro livelli. **Uniforme** dà a tutti i materiali la stessa probabilità. **Equilibrato** ripropone un po' più spesso quelli di cui sei meno sicuro. **Insistente** lo fa con decisione, e **Ossessivo** sceglie quasi soltanto quelli.
 
@@ -420,7 +466,8 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 - **Tema**, lingua e nome.
 - **Recupero tardivo (giorni)**: fino a quanti giorni prima puoi registrare una sessione non pianificata.
 - **Riporta non completati (giorni)**: quanti giorni passati copre **Non completati**.
-- **Avviso attività saltate**: dopo quanti salti compare ogni livello.
+- **Avviso attività saltate**: dopo quanti salti compare ogni livello. Vedi [attività saltate](#attività-saltate).
+- **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
 - **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.
 - **Conteggio iniziale**: le battute che il metronomo conta prima di iniziare.
 - **Parti dell'app**: nasconde esibizioni o lezioni. I dati restano.

@@ -953,7 +953,7 @@
   "diary.skipOffRecent": "Some parts skipped recently",
   "diary.skipOffRecent_plural": "Some parts sometimes skipped",
   "skip.title": "Skipped-task notice",
-  "skip.hint": "A notice appears on today's task after it was skipped this many times in a row. Three severity levels.",
+  "skip.hint": "A notice appears on today's task after it was skipped this many times in a row. Three severity levels; a task skipped only in part gets a milder one.",
   "skip.hintSeries": "Same as Settings unless you customize it for this one.",
   "skip.level": "Level {{n}}",
   "skip.runDays": "Count skips (days)",
@@ -1521,5 +1521,14 @@
   "widget.previousTasks": "Previous tasks",
   "widget.nextTasks": "More tasks",
   "widget.pause": "Pause",
-  "widget.resume": "Resume"
+  "widget.resume": "Resume",
+  "onb.holidays": "Which holidays are days off?",
+  "holidays.title": "Days off",
+  "holidays.hint": "What you do not practice on these days does not count as skipped, and does not break your streak. Switch off the days to count like any other.",
+  "holidays.christmasEve": "December 24, Christmas Eve",
+  "holidays.christmas": "December 25, Christmas Day",
+  "holidays.stStephen": "December 26, St. Stephen's Day",
+  "holidays.easter": "Easter Sunday",
+  "holidays.easterMonday": "Easter Monday",
+  "holidays.assumption": "August 15, Assumption Day"
 }

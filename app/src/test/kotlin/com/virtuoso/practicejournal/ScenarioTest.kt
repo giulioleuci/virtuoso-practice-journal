@@ -2,6 +2,7 @@ package com.virtuoso.practicejournal
 
 import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.difference
@@ -116,7 +117,8 @@ class ScenarioTest {
         "removeSeries" -> { graph.tasks.removeSeries(a[0].to()); JsonNull }
         "clock" -> { val at = a[0].to<Long>(); app.clock = { at }; JsonNull }
         "extend" -> { graph.routines.extendSchedule(); JsonNull }
-        "import" -> { graph.backup.import("$a"); JsonNull }
+        // The TypeScript app knew no days off.
+        "import" -> { graph.backup.import("$a"); graph.profiles.update { it.copy(countedHolidays = Holiday.entries) }; JsonNull }
         else -> error("Unknown operation $op")
     }
 

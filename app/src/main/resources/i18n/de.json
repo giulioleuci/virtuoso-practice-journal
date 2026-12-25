@@ -953,7 +953,7 @@
   "diary.skipOffRecent": "Einige Teile kürzlich ausgelassen",
   "diary.skipOffRecent_plural": "Einige Teile manchmal ausgelassen",
   "skip.title": "Hinweis auf ausgelassene Aufgaben",
-  "skip.hint": "Auf der heutigen Aufgabe erscheint ein Hinweis, wenn sie so oft nacheinander ausgelassen wurde. Drei Stufen.",
+  "skip.hint": "Auf der heutigen Aufgabe erscheint ein Hinweis, wenn sie so oft nacheinander ausgelassen wurde. Drei Stufen; wurde nur ein Teil ausgelassen, fällt die Stufe milder aus.",
   "skip.hintSeries": "Wie in den Einstellungen, außer du passt es für diese an.",
   "skip.level": "Stufe {{n}}",
   "skip.runDays": "Gezählte Auslassungen (Tage)",
@@ -1521,5 +1521,14 @@
   "widget.previousTasks": "Vorherige Aufgaben",
   "widget.nextTasks": "Weitere Aufgaben",
   "widget.pause": "Pause",
-  "widget.resume": "Fortsetzen"
+  "widget.resume": "Fortsetzen",
+  "onb.holidays": "An welchen Feiertagen hast du frei?",
+  "holidays.title": "Freie Tage",
+  "holidays.hint": "Was du an diesen Tagen nicht übst, zählt nicht als ausgelassen und unterbricht deine Serie nicht. Schalte die Tage aus, die wie alle anderen zählen sollen.",
+  "holidays.christmasEve": "24. Dezember, Heiligabend",
+  "holidays.christmas": "25. Dezember, erster Weihnachtstag",
+  "holidays.stStephen": "26. Dezember, zweiter Weihnachtstag",
+  "holidays.easter": "Ostersonntag",
+  "holidays.easterMonday": "Ostermontag",
+  "holidays.assumption": "15. August, Mariä Himmelfahrt"
 }

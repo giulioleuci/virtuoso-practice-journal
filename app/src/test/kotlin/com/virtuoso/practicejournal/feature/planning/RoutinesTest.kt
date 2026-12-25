@@ -4,6 +4,7 @@ import com.virtuoso.practicejournal.Bench
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
@@ -50,7 +51,7 @@ private const val DAY = "2026-12-21"
 /** How a routine makes its tasks, on a journal of its own. */
 @RunWith(RobolectricTestRunner::class)
 class RoutinesTest {
-    private val bench = Bench().apply { random = mulberry32(7); graph.subjects.initialize(Profile(name = "A", lang = Lang.default, weekStartsOn = 1, onboarded = true), emptyList()) }.also { it.on(DAY) }
+    private val bench = Bench().apply { random = mulberry32(7); graph.subjects.initialize(Profile(name = "A", lang = Lang.default, weekStartsOn = 1, onboarded = true, countedHolidays = Holiday.entries), emptyList()) }.also { it.on(DAY) }
     private val graph = bench.graph
     private val subject = graph.subjects.createSubject("Piano", SubjectType.instrument)
 

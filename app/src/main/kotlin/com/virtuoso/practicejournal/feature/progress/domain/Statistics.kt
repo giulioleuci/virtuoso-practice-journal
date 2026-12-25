@@ -86,12 +86,13 @@ fun sessionActivity(days: List<String>, from: String?, to: String?, today: Strin
 
 data class Streak(val streak: Int, val best: Int)
 
-/** Current and best run of practice days. Today is not missed until it is over. `grace`: a single day missed does not break a run, two in a row do; it is not counted either. */
-fun streakOf(days: Iterable<String>, today: String, grace: Boolean): Streak {
-    val reach = if (grace) 2 else 1
+/** Current and best run of practice days. Today is not missed until it is over. `grace`: a single day missed does not break a run, two in a row do; it is not counted either. Days `off` are never missed. */
+fun streakOf(days: Iterable<String>, today: String, grace: Boolean, off: (String) -> Boolean): Streak {
+    val enough = if (grace) 2 else 1
+    fun reaches(from: String, to: String) = generateSequence(shiftDay(from, 1)) { shiftDay(it, 1) }.takeWhile { it < to }.filterNot(off).take(enough).count() < enough
     var best = 0; var run = 0; var last: String? = null
-    for (day in days.filter { it <= today }.toSortedSet()) { run = if (last != null && daysBetween(last, day) <= reach) run + 1 else 1; best = maxOf(best, run); last = day }
-    return Streak(if (last != null && daysBetween(last, today) <= reach) run else 0, best)
+    for (day in days.filter { it <= today }.toSortedSet()) { run = if (last != null && reaches(last, day)) run + 1 else 1; best = maxOf(best, run); last = day }
+    return Streak(if (last != null && reaches(last, today)) run else 0, best)
 }
 
 // ---------- Progress ----------

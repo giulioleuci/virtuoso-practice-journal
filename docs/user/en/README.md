@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.6.1 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
+This manual describes Virtuoso 0.6.2 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -33,7 +33,8 @@ The first launch asks a few questions:
 1. Your language, and a light or dark theme.
 2. Your name. You can tap **Skip name**. If you already have a journal, tap **Import backup** here: it brings everything with it and the remaining questions are skipped.
 3. Which parts of the app you need. Performances and lessons can be switched off, and switched on again later in Settings.
-4. What you study. Choose at least one instrument or theory subject, or type your own, then tap **Begin**.
+4. Which holidays you take off. What you do not practice on them does not count as [skipped](#skipped-tasks). All six start switched on.
+5. What you study. Choose at least one instrument or theory subject, or type your own, then tap **Begin**.
 
 If you have never used the app, this order works well: add two or three pieces to the [library](#library), plan a [task](#plan-single-and-repeating-tasks) for today, practice it and log it. Build a [routine](#routines) once you have enough material to rotate.
 
@@ -115,13 +116,58 @@ Each task has three buttons on its left:
 
 The bar under a title shows how much of the target tempo you have reached. The stars are your average confidence and the hearts your average relaxation.
 
-If you keep missing a task, a notice says how many times in a row you skipped it. It gets stronger after 1, 3 and 5 times. You can change these numbers in Settings, or for a single series or routine.
+If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
 **Select** works on several tasks at once: complete them, move them to tomorrow, set them aside or delete them. The two buttons beside it filter and sort the list. The usual order is by importance: session prep, warm-up, technique, high, medium, low.
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Move those tasks to today or ignore them. Ignored tasks can be restored from the list below.
 
-**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
+**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. [Days off](#days-off) are never missed days. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
+
+### Skipped tasks
+
+The notice appears on today's tasks that belong to a recurring series or a routine. It looks at the earlier days on which the same task was planned. Single tasks never get one.
+
+Each earlier day of the task falls into one of three cases:
+
+- Done: you marked it as done, or your sessions cover all its sections. A task without sections is done after one session.
+- Skipped in part: you studied some of its sections and left out others.
+- Skipped whole: you studied none of it. Ignoring the task under **Unfinished** does not change this.
+
+In a series, the same task is the one with the same title. In a routine, the single task of a group is the same task every day, whatever was picked for it, and so is the task of several groups with the same **Merge into** name. If you merge groups that used to have a task each, their old tasks count as one per day: when you did one and not the other, that day was skipped in part. With **Section**, every section has its own count.
+
+To get the count, the app goes back from yesterday and counts the days skipped, whole or in part, until it finds a day on which the task was done. Days on which the task was not planned do not matter. Skips older than 60 days are not counted.
+
+The dots beside the notice show how serious it is, from one to three. With the usual thresholds, 1, 3 and 5 skips in a row give level 1, 2 and 3. If some of those days were skipped only in part, the level comes down in proportion to what you left out: the app takes the average share of the task that was skipped, multiplies the level by it and rounds to the nearest whole number. It never goes below level 1, so the notice does not disappear.
+
+Take a task that you left unfinished six times in a row, which would be level 3:
+
+| What you left out each time | Level |
+|---|---|
+| All of it | 3 |
+| Three sections out of four | 2 |
+| One section out of two | 2 |
+| One section out of four | 1 |
+
+The words differ too: **Skipped the last 6 times**, **Partly skipped the last 6 times**, or **Skipped the last 6 times, 2 partly**.
+
+In practice mode every section shows its own notice, with its own count. A section you always leave out reaches level 3 there, even if the whole task stays at level 2 because you study the rest. The count of a section ends on the day you study it.
+
+A line in grey italics, such as **Sometimes skipped**, recalls skips of the last 7 days that came before a day on which you did the task. **Some parts skipped last time** means that what you left out is not in today's task.
+
+In Settings, **Skipped-task notice** changes the three thresholds, how many days a skip keeps counting (**Count skips (days)**) and how far back the grey line looks (**Look back (days)**, 0 to switch it off). A series or a routine can have numbers of its own.
+
+### Days off
+
+These holidays do not count as skipped:
+
+- December 24, 25 and 26
+- Easter Sunday and Easter Monday, which the app works out for every year (Western calendar)
+- August 15
+
+If you leave a task undone on one of these days, whole or in part, the day is passed over: it adds nothing to the count and does not end it. If you do practice, the task counts as done and the count ends as usual. Days off do not break **Continuity** either, do not use up its day of grace, and are left out of the alert about planned practice days missed in a row.
+
+The first launch asks about each of the six days, and all of them start as days off. To change them later, open **Days off** in Settings and switch off the ones to count like any other day. The change also applies to days already past. Tasks are still planned on these days.
 
 ## Plan single and repeating tasks
 
@@ -237,7 +283,7 @@ At the bottom, a calendar shows the days that will get tasks. Two warnings may a
 | **Adaptive draw** | How much the draw favors what needs work | **Uniform** |
 | **Avoid back-to-back days** | Does not draw the same item two days in a row | On |
 | **Tempo progression** | Suggests a new tempo when you are ready: see [tempo progression](#tempo-progression) | Off |
-| **Skipped-task notice** | Its own thresholds in place of the ones in Settings | As in Settings |
+| **Skipped-task notice** | Its own thresholds in place of the ones in Settings: see [skipped tasks](#skipped-tasks) | As in Settings |
 
 The adaptive draw has four levels. **Uniform** gives every material the same chance. **Balanced** brings back a bit more often what you are less sure of. **Insistent** does so strongly, and **Obsessive** picks almost nothing else.
 
@@ -420,7 +466,8 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Theme**, language and name.
 - **Late recovery (days)**: how far back you can log an unplanned session.
 - **Carry over uncompleted (days)**: how many past days **Unfinished** covers.
-- **Skipped-task notice**: after how many skips each level appears.
+- **Skipped-task notice**: after how many skips each level appears. See [skipped tasks](#skipped-tasks).
+- **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
 - **Grace day for streak**: whether **Continuity** survives a single missed day.
 - **Count-in**: bars the metronome counts before the first beat.
 - **Parts of the app**: hides performances or lessons. Their data stays.

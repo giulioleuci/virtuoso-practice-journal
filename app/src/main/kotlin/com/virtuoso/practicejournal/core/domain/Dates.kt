@@ -42,6 +42,18 @@ fun weekKey(key: String, weekStartsOn: Int = 1): String =
 
 val Profile?.weekStart get() = this?.weekStartsOn ?: this?.lang?.weekStartsOn ?: 1
 
+/** Easter of the western churches (Meeus, Jones and Butcher). */
+fun easter(year: Int): LocalDate {
+    val a = year % 19; val b = year / 100; val c = year % 100
+    val h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30; val l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7
+    val n = h + l - 7 * ((a + 11 * h + 22 * l) / 451) + 114
+    return LocalDate.of(year, n / 31, n % 31 + 1)
+}
+fun holidayOn(key: String): Holiday? = when (key.drop(5)) {
+    "12-24" -> Holiday.christmasEve; "12-25" -> Holiday.christmas; "12-26" -> Holiday.stStephen; "08-15" -> Holiday.assumption
+    else -> day(key).let { d -> easter(d.year).let { if (d == it) Holiday.easter else if (d == it.plusDays(1)) Holiday.easterMonday else null } }
+}
+
 /** End of the current school year (June 30). School year runs Sep 1 – Aug 31. */
 fun schoolYearEnd(from: String): String = day(from).let { "${if (it.monthValue >= 9) it.year + 1 else it.year}-06-30" }
 

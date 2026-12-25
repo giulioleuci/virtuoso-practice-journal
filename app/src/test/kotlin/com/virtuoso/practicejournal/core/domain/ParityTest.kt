@@ -161,7 +161,7 @@ class ParityTest {
         "weekly" -> any(weeklySessionCounts(a.at(0), a.at(1), a.at(2)).map { (week, count) -> obj("weekKey" to week, "count" to count) })
         "activity" -> sessionActivity(a.at(0), a.at(1), null, a.at(2)).let { x -> fun days(d: List<DayCount>) = d.map { obj("key" to it.key, "count" to it.count) }
             obj("daily" to days(x.daily), "recent" to days(x.recent), "weeks" to x.weeks.map { w -> w.map { it?.key.orEmpty() } }, "thisWeek" to x.thisWeek, "total" to x.total, "from" to x.from, "to" to x.to) }
-        "streak" -> streakOf(a.at<List<String>>(0), today, grace = false).let { obj("streak" to it.streak, "best" to it.best) }
+        "streak" -> streakOf(a.at<List<String>>(0), today, grace = false) { false }.let { obj("streak" to it.streak, "best" to it.best) }
         "weeklyProgress" -> a[2].jsonObject.let { f -> ProgressFilter(f["subjectId"]?.to(), f["itemId"]?.to(), f["segmentId"]?.to(), f["from"]?.to(), f["to"]?.to()) }.let { any(weeklyProgress(a.at(0), a.at(1), it, a.at(3), a.at(4)).map { w ->
             obj("weekKey" to w.weekKey, "bpm" to w.bpm, "activeDays" to w.activeDays, "goalRate" to w.goalRate, *w.ratings.map { it.key.name to it.value }.toTypedArray()) }) }
         "evidence" -> pieceEvidence(a.at(0), a.at(1), a.at(2)).let { e -> obj("total" to e.total, "rated" to e.rated, "lastStudied" to e.lastStudied, "toDo" to e.toDo, "lowConfidence" to e.lowConfidence, "best" to e.best.map(::dated), "targetBpm" to e.targetBpm,
@@ -170,7 +170,7 @@ class ParityTest {
             obj("key" to g.key, "label" to g.label, "sub" to g.sub, "sessions" to g.sessions.map { it.id }, "subjectIds" to g.subjectIds) })
         "pieceReport" -> any(pieceReport(a.at(0), a.at(1), a.at(2), a.at(3), "?").map { p -> obj(*row(p.piece).toList().toTypedArray(), "composer" to p.composer, "fragments" to p.fragments.map { obj(*row(it).toList().toTypedArray()) }) })
         "csv" -> any(practiceCsv(a.at(0)))
-        "skip" -> any(taskSkipAlert(a.at(0), a.at(1), a.at<Map<Int, List<Session>>>(2), a.at(3), a.at(4), 7, if (a[3] is JsonNull) listOf(2, 4, 6) else null)?.let(::alert))
+        "skip" -> any(taskSkipAlert(a.at(0), a.at<List<Task>>(1).map(::listOf), a.at<Map<Int, List<Session>>>(2), a.at(3), a.at(4), 7, if (a[3] is JsonNull) listOf(2, 4, 6) else null) { false }?.let(::alert))
         "diaryGroups" -> any(diaryTaskGroups(a.at(0), a.at(1), DiaryOrder.valueOf(a.at(2)), "it").map { (subject, tasks) -> listOf(subject) + tasks.map { it.id } })
         "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["seriesOnly"]!!.to(), f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today) }.map { it.id }.js()
         "alerts" -> any(planAlerts(a.at(0), a.at(1), a.at<List<String>>(2).toSet(), LocalDateTime.of(2026, 10, 14, 10, 30)).map { list(it.at.toLocalDate().toString(), it.at.hour, it.recurring, it.count) })
