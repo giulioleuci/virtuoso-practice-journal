@@ -205,7 +205,7 @@ If you plan minutes, practice mode counts them down and moves you on to the next
 
 In the task editor, **Repeat** turns a task into a recurring series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
 
-Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. If the series ends after a number of times, an excluded day still counts as one of them. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings.
+Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. If the series ends after a number of times, days left out in either way do not count: the series goes on until it has all its tasks.
 
 To change the repetition of a series, open any of its tasks and tap **Repeat**. You can choose other weekdays or another pattern, move the end, and exclude days. A new repetition starts tomorrow and applies to the whole series, whatever you choose under **Apply the change**. Today's task stays, unless you exclude today in the calendar.
 

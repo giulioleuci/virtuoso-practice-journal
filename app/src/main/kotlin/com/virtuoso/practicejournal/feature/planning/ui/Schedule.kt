@@ -203,7 +203,7 @@ private val RecurrenceState.pattern get() = when {
 @Composable
 fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRecurrence? = null, onChange: (RecurrenceState) -> Unit) {
     val models = LocalPlanning.current; val today = today()
-    val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
+    val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today, models::isOff) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
         WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -233,8 +233,9 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRe
         if (state.endMode == EndMode.count) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Txt(t("recurrence.afterNOccurrences"), T.sm.medium); Stepper(state.occurrences, 1..200, t("recurrence.afterNOccurrences")) { onChange(state.copy(occurrences = it)) }
         }
-        val all = remember(rec) { if (state.startDate.isEmpty()) emptySet() else expandTaskRecurrence(rec.copy(excluded = null), models::isOff).toSet() }; val out = all.intersect(state.excluded.toSet())
-        MonthPreview(all - out, if (saved == null) state.startDate.ifEmpty { today } else maxOf(state.startDate, today), out, open = { it in all && it >= today }) { onChange(state.copy(excluded = if (it in out) state.excluded - it else state.excluded + it)) }
+        fun days(rule: TaskRecurrence) = if (state.startDate.isEmpty()) emptySet() else expandTaskRecurrence(rule, models::isOff).toSet()
+        val all = remember(rec) { days(rec) }; val out = remember(rec) { days(rec.copy(excluded = null, occurrences = null)).intersect(state.excluded.toSet()) }
+        MonthPreview(all, if (saved == null) state.startDate.ifEmpty { today } else maxOf(state.startDate, today), out, open = { (it in all || it in out) && it >= today }) { onChange(state.copy(excluded = if (it in out) state.excluded - it else state.excluded + it)) }
         Txt(t("recurrence.excludeHint"), T.xs.muted)
         HolidaysToggle(state.skipHolidays) { onChange(state.copy(skipHolidays = it)) }
     }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SkipChoice
@@ -146,7 +147,7 @@ class NewTaskForm(date: String, val task: TaskForm, private val assignment: Int?
 
 /** A task being changed, and how much of its series changes with it. */
 @Stable
-class EditTaskForm(private val opened: Task, val task: TaskForm, private val tasks: TaskRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
+class EditTaskForm(private val opened: Task, val task: TaskForm, private val tasks: TaskRepository, private val profiles: ProfileRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
     private val saved by live { tasks[opened.id] }
     val exists by live { saved != null }
     /** As it is saved now: an accepted offer changes it while the form is open. */
@@ -189,7 +190,7 @@ class EditTaskForm(private val opened: Task, val task: TaskForm, private val tas
         val propagate = repeatable && scope.mode != ApplyMode.only; val range = scope.range(current.date)
         // The occurrence edited is part of the shared change unless a custom range leaves it out.
         val shared = propagate && (scope.mode != ApplyMode.custom || current.date in range)
-        val traits = SeriesEdit(tempo, ownSkip, if (inSeries) order ?: SubtaskOrder.custom.takeIf { reordered } else null, repeats?.takeIf { rescheduled }?.build(null)?.let { rule!!.changedTo(it, calendar.today) })
+        val traits = SeriesEdit(tempo, ownSkip, if (inSeries) order ?: SubtaskOrder.custom.takeIf { reordered } else null, repeats?.takeIf { rescheduled }?.build(null)?.let { rule!!.changedTo(it, calendar.today, profiles::isOff) })
         val patch = taskPatch(current, TaskEdit(task.subjectId!!, task.linkType, task.itemId, task.collectionId, task.title, date, task.plan, task.importance, task.notes, task.sectionIds, planChanged), traits, shared)
         return once(t("toast.taskUpdated")) { tasks.updateTask(current.id, traits, if (reordered) task.plan.sectionIds() else null, propagate && patch.sectionsTouched, range.takeIf { propagate }) { patch.task } }
     }

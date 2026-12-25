@@ -21,14 +21,17 @@ fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { fal
     val days = if (rec.kind == RecurrenceKind.weekdays) rec.days.orEmpty().ifEmpty { return emptyList() } else null
     val step = if (days != null) 1 else maxOf(1, rec.everyXDays ?: 1)
     val last = shiftDay(rec.startDate, HORIZON_DAYS).let { if (rec.endDate != null && rec.endDate < it) rec.endDate else it }
-    return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED))
-        .filterNot { it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.toList()
+    return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }
+        .filterNot { it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED)).toList()
 }
 /** What a series goes on with once edited to `next`: another pattern starts tomorrow, and the times already gone by count among those asked for. */
-fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String): TaskRecurrence {
-    if (startDate > today || kind == next.kind && days?.toSet() == next.days?.toSet() && everyXDays == next.everyXDays) return next
-    val gone = expandTaskRecurrence(copy(excluded = null, skipHolidays = null)).count { it <= today }
-    return next.copy(startDate = shiftDay(today, 1), occurrences = next.occurrences?.let { maxOf(it - gone, 0) })
+fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String, isOff: (String) -> Boolean): TaskRecurrence {
+    if (startDate > today) return next
+    fun TaskRecurrence.times(until: String) = expandTaskRecurrence(this, isOff).count { it <= until }
+    val same = kind == next.kind && days?.toSet() == next.days?.toSet() && everyXDays == next.everyXDays; val left = copy(excluded = next.excluded)
+    // Days off gone by had their task: leaving them out from now on must not add another at the end.
+    if (same) return shiftDay(today, -1).let { until -> next.copy(occurrences = next.occurrences?.let { maxOf(it + left.copy(skipHolidays = next.skipHolidays).times(until) - left.times(until), 0) }) }
+    return next.copy(startDate = shiftDay(today, 1), occurrences = next.occurrences?.let { maxOf(it - left.times(today), 0) })
 }
 
 /** Recurrence and routine occurrences are written only this far ahead; app open tops them up. */

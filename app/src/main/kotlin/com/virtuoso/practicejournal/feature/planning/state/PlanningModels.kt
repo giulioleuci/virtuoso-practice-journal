@@ -75,7 +75,7 @@ class PlanningModels(
     fun bulk(subjectId: Int?) = BulkForm(subjectId, tasks, library, subjectRepository, calendar, feedback, t)
     fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from, library, subjectRepository, t), from.assignment, lessons, calendar, feedback, t)
     /** Null when there is no such task. */
-    fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, calendar, feedback, t) }
+    fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) }
 
     /** What to offer on a task about a piece: the methods added last time, and studying together what has been learnt apart. */
     fun offers(taskId: Int) = OffersModel(taskId, tasks, routines, library, sessions, calendar, feedback, t)

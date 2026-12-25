@@ -168,7 +168,7 @@ data class Segment(
 @Serializable
 data class TaskRecurrence(
     val kind: RecurrenceKind, val days: List<Int>? = null, val everyXDays: Int? = null, val startDate: String, val endDate: String? = null, val occurrences: Int? = null,
-    /** Days left out one by one; they still count among the `occurrences`. */
+    /** Days left out one by one; like the days off, they do not count among the `occurrences`. */
     val excluded: List<String>? = null,
     /** Nothing on the days off of the profile. */
     val skipHolidays: Boolean? = null,

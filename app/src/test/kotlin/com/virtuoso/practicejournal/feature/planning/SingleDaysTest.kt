@@ -82,8 +82,22 @@ class SingleDaysTest {
     }
     @Test fun `a series that ends after some times counts the ones gone by`() {
         val old = weekly(1, 3, 5, start = "2026-12-07").copy(occurrences = 10)
-        assertEquals(TaskRecurrence(RecurrenceKind.weekdays, listOf(1), startDate = "2026-12-22", occurrences = 3), old.changedTo(old.copy(days = listOf(1)), DAY))
-        assertEquals(old.copy(occurrences = 12), old.changedTo(old.copy(occurrences = 12), DAY)); assertEquals(9, expandTaskRecurrence(old.copy(excluded = listOf("2026-12-09"))).size)
+        assertEquals(TaskRecurrence(RecurrenceKind.weekdays, listOf(1), startDate = "2026-12-22", occurrences = 3), old.changedTo(old.copy(days = listOf(1)), DAY) { false })
+        assertEquals(old.copy(occurrences = 12), old.changedTo(old.copy(occurrences = 12), DAY) { false })
+        assertEquals(4, old.copy(excluded = listOf("2026-12-09")).let { it.changedTo(it.copy(days = listOf(1)), DAY) { false } }.occurrences, "a day excluded was not one of them")
+    }
+    @Test fun `days left out of a series that ends after some times are made up for at its end`() {
+        series(weekly(1, 3).copy(occurrences = 4)); val before = days(); assertEquals(listOf(DAY, "2026-12-23", "2026-12-28", "2026-12-30"), before)
+        edit(at(DAY)) { repeats = repeats!!.copy(excluded = listOf("2026-12-23")) }; assertEquals(before - "2026-12-23" + "2027-01-04", days())
+        edit(at(DAY)) { repeats = repeats!!.copy(excluded = listOf("2026-12-23", "2027-01-04")) }; assertEquals(before - "2026-12-23", days(), "two weeks are written ahead")
+        on(bench, "2026-12-23"); graph.routines.extendSchedule(); assertEquals(before - "2026-12-23" + "2027-01-06", days())
+        edit(at(DAY)) { repeats = repeats!!.copy(excluded = emptyList()) }; assertEquals(before, days())
+    }
+    @Test fun `days off are made up for too, except those that had their task`() {
+        val root = series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY, occurrences = 12)); assertEquals("2027-01-01", days().last()); on(bench, "2026-12-27")
+        edit(at("2026-12-27")) { repeats = repeats!!.copy(skipHolidays = true) }
+        assertEquals(12, days().size); assertEquals(listOf("2026-12-30", "2027-01-02", "2027-01-03"), days().takeLast(3)); val rule = graph.tasks[root]!!.recurrence
+        edit(at("2026-12-28")) { task.name("Other") }; assertEquals(rule, graph.tasks[root]!!.recurrence); assertEquals(12, days().size)
     }
     @Test fun `opening a series and saving it leaves its days as they are`() {
         series(weekly(1, 3).copy(endDate = "2026-12-30")); val before = days(); edit(at("2026-12-23")) { assertEquals(EndMode.date, repeats!!.endMode); task.name("Arpeggios") }; assertEquals(before, days())
