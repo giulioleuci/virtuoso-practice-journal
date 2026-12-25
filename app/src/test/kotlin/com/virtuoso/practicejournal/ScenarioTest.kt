@@ -16,6 +16,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.TempoAccepted
 import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest
 import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
 import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.planning.domain.occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
@@ -136,7 +137,9 @@ class ScenarioTest {
             // There a programme took only pieces and studies; here it takes every kind of material.
             if (op == "saveEvent" && step["result"] == JsonPrimitive("error") && graph.library[step["args"]!!.jsonObject["items"]!!.to<List<Int>>()].any { !it.kind.performable }) return@forEachIndexed
             val result = try { run(op, step.getValue("args")) } catch (e: Exception) { if (step["result"] == JsonPrimitive("error")) JsonPrimitive("error") else throw AssertionError("step $n $op ${step["args"].toString().take(1000)}", e) }
-            if (op !in silent) difference(step["result"], result)?.let { throw AssertionError("step $n $op result$it\n${step["args"].toString().take(1000)}") }
+            // There the task of a group lost count of its skips when the material drawn changed; here it counts them all.
+            fun compared(r: JsonElement?) = if (op != "reads") r else JsonObject(r!!.jsonObject + ("skip" to JsonObject(r["skip"]!!.jsonObject.filterKeys { id -> journal.tasks[id.toInt()]!!.let { graph.routines[it.studyRoutineId]?.occurrence(it) { item -> graph.library.sectionIds(item).isNotEmpty() } }?.joined != true })))
+            if (op !in silent) difference(compared(step["result"]), compared(result))?.let { throw AssertionError("step $n $op result$it\n${step["args"].toString().take(1000)}") }
             // The TypeScript app did not know what a task was drawn from, and counted a piece written with its sections as never drawn: forgotten, its tasks count as they did there.
             journal.tasks.updateAll(journal.tasks.rows().filter { it.drawn != null }.map { it.id }) { it.copy(drawn = null) }
             val after = dump(); val expected = step.getValue("changes").jsonObject

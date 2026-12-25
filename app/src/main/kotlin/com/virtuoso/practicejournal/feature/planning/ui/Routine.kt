@@ -198,6 +198,14 @@ private fun GroupsEditor(d: RoutineForm) {
                 Txt(t("routine.until", "date" to formatDate(until, lang, DateStyle.medium)), T.xs.num.muted); if (!d.showsEvents) Btn(t("routine.removeLimit"), look = Look.ghost, size = Size.sm) { d.patch(g.copy(eventId = null)) }
             }
             Small(t("routine.per")) { Choices("${t("routine.per")}: ${g.name}", g.per, TaskPer.entries.map { Choice(it, t("routine.per.$it")) }, { d.patch(g.per(it)) }, 3) }
+            if (g.per == TaskPer.group) Small(t("routine.mergeInto")) {
+                Input(g.mergeInto.orEmpty(), { typed -> d.patch(g.copy(mergeInto = typed.takeIf { it.isNotBlank() })) }, "${t("routine.mergeInto")}: ${g.name}", placeholder = g.name, max = 80)
+                val others = d.merges(g)
+                if (others.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    others.forEach { name -> Btn({ d.patch(g.copy(mergeInto = name)) }, look = Look.outline, size = Size.sm, label = "${t("routine.mergeInto")}: $name") { Txt(name) } }
+                }
+                Txt(t("routine.mergeIntoHint"), T.xs.muted)
+            }
             Small(t("routine.chosen")) { Choices("${t("routine.chosen")}: ${g.name}", g.rotate == true, listOf(Choice(false, t("routine.byDraw")), Choice(true, t("routine.inRotation"))), { d.patch(g.copy(rotate = it.takeIf { on -> on })) }, 2) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 MoveButtons(g.name, i, d.groups.size, Look.outline) { d.move(i, it) }

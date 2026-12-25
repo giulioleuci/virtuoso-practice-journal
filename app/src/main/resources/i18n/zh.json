@@ -1047,6 +1047,8 @@
   "routine.per.piece": "曲目",
   "routine.per.section": "段落",
   "routine.per.group": "分组",
+  "routine.mergeInto": "合并到",
+  "routine.mergeIntoHint": "此处名称相同的分组会合并为一项任务。",
   "routine.chosen": "内容选取方式",
   "routine.byDraw": "随机抽取",
   "routine.inRotation": "轮流",

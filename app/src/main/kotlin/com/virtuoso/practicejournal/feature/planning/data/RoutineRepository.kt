@@ -33,7 +33,6 @@ import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
-import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.skips
 import com.virtuoso.practicejournal.core.domain.syncPlan
@@ -51,6 +50,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.PoolStat
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineRun
 import com.virtuoso.practicejournal.feature.planning.domain.adapts
 import com.virtuoso.practicejournal.feature.planning.domain.decayedAverage
+import com.virtuoso.practicejournal.feature.planning.domain.apart
 import com.virtuoso.practicejournal.feature.planning.domain.generateRoutineTasks
 import com.virtuoso.practicejournal.feature.planning.domain.lettingGo
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
@@ -76,12 +76,7 @@ private fun statOf(rows: List<Practice>): PoolStat = rows.sortedByDescending { i
 private data class Slot(val date: String, val itemId: Int?, val collectionId: Int?, val title: String, val sections: Set<Int>) {
     fun meets(o: Slot) = copy(sections = o.sections) == o && (sections == o.sections || sections.any { it in o.sections })
 }
-private fun StudyRoutine.slotOf(task: Task): Slot {
-    val own = task.plan.sectionIds().toSet()
-    fun held(apart: Boolean) = groups.any { g -> (g.perSection == true) == apart && g.pool.any { e -> if (e.type == PoolType.item) e.id == task.itemId else e.type == PoolType.segment && e.ref.members.any { it in own } } }
-    val apart = task.itemId != null && own.isNotEmpty() && held(true) && (task.plan.size == 1 || !held(false))
-    return Slot(task.date, task.itemId, task.collectionId, if (task.itemId != null || task.collectionId != null) "" else task.title, if (apart) own else emptySet())
-}
+private fun StudyRoutine.slotOf(task: Task) = Slot(task.date, task.itemId, task.collectionId, if (task.itemId != null || task.collectionId != null) "" else task.title, apart(task))
 
 /** The routines, and the tasks they draw. `random`: from 0 to 1, for the draws. */
 class RoutineRepository(

@@ -1047,6 +1047,8 @@
   "routine.per.piece": "Peça",
   "routine.per.section": "Seção",
   "routine.per.group": "Grupo",
+  "routine.mergeInto": "Unir em",
+  "routine.mergeIntoHint": "Os grupos com o mesmo nome aqui formam uma só tarefa.",
   "routine.chosen": "Escolha dos materiais",
   "routine.byDraw": "Por sorteio",
   "routine.inRotation": "Em rodízio",

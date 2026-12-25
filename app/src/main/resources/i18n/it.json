@@ -1047,6 +1047,8 @@
   "routine.per.piece": "Brano",
   "routine.per.section": "Sezione",
   "routine.per.group": "Gruppo",
+  "routine.mergeInto": "Unisci in",
+  "routine.mergeIntoHint": "I gruppi con lo stesso nome qui fanno un task solo.",
   "routine.chosen": "Scelta dei materiali",
   "routine.byDraw": "A sorteggio",
   "routine.inRotation": "A rotazione",

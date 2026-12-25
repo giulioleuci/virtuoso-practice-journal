@@ -86,7 +86,8 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 Patterns to know:
 - `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten.
 - Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Offers.kt`).
-- `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation.
+- Skips are counted per `Occurrence` (`StudyRoutine.occurrence`), not per title: a group with one task is the same task whatever it draws, sections with a task of their own are each their own.
+- `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation. Groups that make one task each and share a `mergeInto` make one together, called like it; each still draws its own amount.
 - A group with an `eventId` follows a performance: `PerformanceRepository.save` and `remove` tell `RoutineRepository.follow` in the same transaction, which adjusts pools and weeks and draws the days ahead again; it stops the day before. `Following.kt` holds the rules. Only the days after today are drawn again, never tasks done or edited by hand.
 - Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
 

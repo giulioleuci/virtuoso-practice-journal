@@ -24,6 +24,7 @@ import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskImportance
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
@@ -109,6 +110,23 @@ class RoutinesTest {
         assertEquals(expected, now().toSet()); graph.routines.regenerate(id, day); assertEquals(expected, now().toSet()); assertEquals(3, now().size)
     }
 
+    @Test fun `groups merged into one name make one task and keep their amounts`() {
+        val (major, minor, up, down) = listOf("Major", "Minor", "Slurs up", "Slurs down").map { piece(it, "C", "D", "E", "F") }
+        fun scales(id: String, item: Int, into: String, importance: TaskImportance? = null) = StudyGroup(id, id, graph.library.sectionIds(item).map { part(it) }, combine = true, mergeInto = into, importance = importance)
+        val amounts = mapOf("a" to 3, "b" to 2, "c" to 1, "d" to 1); val day = shiftDay(DAY, 1)
+        val id = routine(scales("a", major, "Scales"), scales("b", minor, "scales", TaskImportance.entries[0]), StudyGroup("c", "c", listOf(whole(up))), StudyGroup("d", "d", listOf(whole(down)))) { r -> r.copy(matrix = (0..6).associate { "$it" to amounts }) }
+        fun check() {
+            val today = tasks(id).filter { it.date == day }; assertEquals(listOf("Scales", "Slurs down", "Slurs up"), today.map { it.title }.sorted())
+            val scales = today.single { it.title == "Scales" }; val drawn = scales.plan.map { it.segmentId!! }
+            assertEquals(3, drawn.count { it in graph.library.sectionIds(major) }); assertEquals(2, drawn.count { it in graph.library.sectionIds(minor) }); assertEquals(TaskImportance.entries[0], scales.importance)
+        }
+        check(); graph.routines.regenerate(id, day); check()
+        // Without the name each group is on its own again: one piece each, so a task called like it.
+        graph.routines.updateRoutine(id) { r -> r.copy(groups = r.groups.map { it.copy(mergeInto = null) }) }
+        assertEquals(listOf("Major", "Minor", "Slurs down", "Slurs up"), tasks(id).filter { it.date == day }.map { it.title }.sorted())
+        assertFailsWith<IllegalArgumentException> { routine(StudyGroup("g", "G", listOf(whole(up)), mergeInto = "Scales")) }
+    }
+
     @Test fun `in rotation everything comes round before a repeat`() {
         val pool = List(5) { piece("P$it") }; val id = routine(StudyGroup("g", "G", pool.map { whole(it) }, rotate = true), weeks = 6)
         /** Between a day with a material and the next with the same, all the others had theirs. */
@@ -137,11 +155,37 @@ class RoutinesTest {
         assertTrue(graph.routines.adaptRoutine(routine(g, StudyGroup("h", "H", listOf(whole(piece("Two"))))) { it.copy(adaptivity = StudyAdaptivity.balanced) }, DAY))
     }
     @Test fun `a shared routine and a backup carry both choices`() {
-        val a = piece("One", "A", "B"); val id = routine(StudyGroup("g", "G", listOf(whole(a)), perSection = true, rotate = true), StudyGroup("h", "H", listOf(whole(a)), combine = true))
+        val a = piece("One", "A", "B"); val id = routine(StudyGroup("g", "G", listOf(whole(a)), perSection = true, rotate = true), StudyGroup("h", "H", listOf(whole(a)), combine = true, mergeInto = "Both"))
         val other = graph.sharing.importRoutine(parseRoutineFile(graph.sharing.exportRoutine(id).second), subject, DAY).routineId
-        assertEquals(graph.routines[id]!!.groups.map { Triple(it.combine, it.perSection, it.rotate) }, graph.routines[other]!!.groups.map { Triple(it.combine, it.perSection, it.rotate) })
+        assertEquals(graph.routines[id]!!.groups.map { listOf(it.combine, it.perSection, it.rotate, it.mergeInto) }, graph.routines[other]!!.groups.map { listOf(it.combine, it.perSection, it.rotate, it.mergeInto) })
         val copy = Bench().apply { graph.backup.import(bench.graph.backup.export()) }
         assertEquals(graph.routines[id]!!.groups, copy.graph.routines[id]!!.groups); assertEquals(tasks(id), copy.journal.tasks.active("{studyRoutineId} = ?", id).sortedWith(compareBy({ it.date }, { it.id })))
+    }
+
+    @Test fun `the task of a group counts every day it was skipped, whatever was drawn`() {
+        fun parts(title: String) = graph.library.sectionIds(piece(title, "A", "B", "C", "D")).map { part(it) }
+        val day = shiftDay(DAY, 4); fun skips(id: Int) = tasks(id).filter { it.date == day }.map { graph.tasks.skipAlerts(day)[it.id]!! }
+        val group = routine(StudyGroup("g", "Mixed", parts("One") + parts("Two"), combine = true)); val before = tasks(group).filter { it.date < day }
+        // On some days one piece alone is drawn, and the task is called like it.
+        assertEquals(setOf("Mixed", "One", "Two"), (before + tasks(group)).map { it.title }.toSet())
+        assertEquals(listOf(4), skips(group).map { it.count }); assertFalse(skips(group).single().unplanned)
+        bench.journal.tasks.update(before.first { it.title != "Mixed" }.id) { it.copy(done = true) }
+        assertEquals(before.count { it.date > before.first { t -> t.title != "Mixed" }.date }, skips(group).single().count)
+
+        val whole = routine(StudyGroup("w", "Whole", listOf(whole(piece("Five", "A")), whole(piece("Six", "A"))), combine = true), perDay = 1)
+        assertEquals(listOf(4), skips(whole).map { it.count })
+
+        // Two groups with a task each, merged later: one skip a day, not two.
+        val apart = routine(StudyGroup("a", "a", parts("Three"), combine = true), StudyGroup("b", "b", parts("Four"), combine = true))
+        assertEquals(listOf(4, 4), skips(apart).map { it.count })
+        bench.on(shiftDay(DAY, 3)); graph.routines.updateRoutine(apart) { r -> r.copy(groups = r.groups.map { it.copy(mergeInto = "Both") }) }
+        assertEquals(listOf("Both"), tasks(apart).filter { it.date == day }.map { it.title }); assertEquals(listOf(4), skips(apart).map { it.count })
+    }
+    @Test fun `each section with a task of its own counts its own skips`() {
+        val a = piece("One", "A", "B", "C"); val day = shiftDay(DAY, 4)
+        val id = routine(StudyGroup("g", "G", graph.library.sectionIds(a).map { part(it) }, perSection = true)); val skips = graph.tasks.skipAlerts(day)
+        for (task in tasks(id).filter { it.date == day }) assertEquals(tasks(id).count { it.date < day && sections(it) == sections(task) }, skips[task.id]?.count ?: 0, "${sections(task)}")
+        assertEquals(2, tasks(id).count { it.date == day })
     }
 
     // ---------- Performances ----------

@@ -94,6 +94,8 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     fun addGroup(eventId: Int? = null) { groups += if (eventId == null) newGroup("") else following(eventId, groups, "") }
     fun fill(id: String?) { fillingId = id }
     fun patch(group: StudyGroup) { groups = groups.map { if (it.id == group.id) group else it } }
+    /** The names other groups are merged into, for this one to join. */
+    fun merges(g: StudyGroup) = groups.mapNotNull { it.mergeInto?.trim() }.distinctBy { it.lowercase() }.filter { !it.equals(g.mergeInto?.trim(), true) }
     fun move(from: Int, to: Int) { fillingId = filling?.id; groups = groups.moved(from, to) }
     fun remove(id: String) { groups = groups.filter { it.id != id }; matrix = matrix.mapValues { it.value - id } }
     fun changeSubject(id: Int) { subjectId = id; groups = groups.map { it.copy(pool = emptyList()) } }
@@ -131,7 +133,7 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.routineCreated" else "toast.routineUpdated")) {
         val change = { r: StudyRoutine -> r.copy(
-            name = name.trim().ifEmpty { suggestedName }, subjectId = subjectId!!, groups = groups, matrix = days.associate { "$it" to row(it) }, weeksAhead = weeks, repetitionCap = cap, subtaskOrder = order, adaptivity = adaptivity, avoidBackToBack = apart,
+            name = name.trim().ifEmpty { suggestedName }, subjectId = subjectId!!, groups = groups.map { it.copy(mergeInto = it.mergeInto?.trim()) }, matrix = days.associate { "$it" to row(it) }, weeksAhead = weeks, repetitionCap = cap, subtaskOrder = order, adaptivity = adaptivity, avoidBackToBack = apart,
             startDate = start, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays,
         ) }
         if (initial != null) routines.updateRoutine(initial.id, scope.range(calendar.today), change) else routines.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))

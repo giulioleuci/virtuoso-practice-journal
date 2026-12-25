@@ -43,9 +43,11 @@ import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_RUN_DAYS
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_WINDOW
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
+import com.virtuoso.practicejournal.feature.planning.domain.Occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
 import com.virtuoso.practicejournal.feature.planning.domain.SkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.planning.domain.occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.planning.domain.taskSkipAlert
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
@@ -57,8 +59,6 @@ import kotlinx.serialization.json.put
 /** How far back a method hint looks for the last studied occurrence. */
 private const val HINT_DAYS = 90
 
-/** The series or routine a task repeats in, with its title; null for a one-off. */
-private val Task.repeats: Pair<TempoOwner, String>? get() = tempoOwner?.let { it to title }
 /** A copy for another day of the series starting at `root`: the series' own traits stay on the root. */
 private fun Task.occurrence(date: String, root: Int?, now: Long) = copy(
     id = 0, date = date, done = false, skipped = null, recurrence = null, recurrenceTaskId = root, seriesRepetitions = null, materializedUntil = null, tempoRule = null, tempoRuleRevision = null,
@@ -84,8 +84,13 @@ class TaskRepository(
     fun from(date: String): List<Task> = tasks.active("{date} >= ?", date, order = "{date}, id")
 
     /** Earlier occurrences by series, dated from `from` up to `date`, newest first: one read by date, however old the series are. */
-    private fun earlierOccurrences(from: String, date: String) = tasks.active("{date} >= ? AND {date} < ?", from, date, order = "{date} DESC, id DESC").filter { it.repeats != null }.groupBy { it.repeats }
-    private fun openTasksOn(date: String) = on(date).filter { !it.done && it.repeats != null }
+    private fun earlierOccurrences(from: String, date: String, repeats: (Task) -> Pair<TempoOwner, Occurrence>?) = tasks.active("{date} >= ? AND {date} < ?", from, date, order = "{date} DESC, id DESC").filter { it.tempoOwner != null }.groupBy(repeats)
+    private fun openTasksOn(date: String) = on(date).filter { !it.done && it.tempoOwner != null }
+    /** The series or routine a task repeats in, with what it is there; null for a one-off. Each routine and piece is read once. */
+    private fun repeats(): (Task) -> Pair<TempoOwner, Occurrence>? {
+        val read = mutableMapOf<Int, StudyRoutine?>(); val divided = mutableMapOf<Int, Boolean>()
+        return { task -> task.tempoOwner?.let { owner -> owner to (task.studyRoutineId?.let { id -> read.getOrPut(id) { routines[id] } }?.occurrence(task) { divided.getOrPut(it) { library.sectionIds(it).isNotEmpty() } } ?: Occurrence(task.title)) } }
+    }
 
     /** The plan page: every series (dated at its start, however old) and the tasks from `from` on, or all of them. */
     fun plannedTasks(seriesOnly: Boolean, from: String?): List<Task> =
@@ -99,7 +104,7 @@ class TaskRepository(
         task.id to taskProgress(task, sessions.newestFor(task), library[task.itemId]?.takeIf { it.active }, library.sectionsOf(task.itemId))
     }
 
-    /** Per task of `date`: earlier occurrences of its series (same title) that went unexecuted: the run right before today, and those within the look-back window. */
+    /** Per task of `date`: earlier occurrences of the same in its series or routine that went unexecuted: the run right before today, and those within the look-back window. */
     fun skipAlerts(date: String): Map<Int, SkipAlert> {
         class Row(val task: Task, val since: String?, val runSince: String, val days: Int, val levels: List<Int>?) { val from = minOf(since ?: runSince, runSince) }
         val settings = profiles.profile
@@ -109,19 +114,23 @@ class TaskRepository(
             Row(task, if (days > 0) shiftDay(date, -days) else null, shiftDay(date, -(own?.skipRunDays ?: settings?.skipRunDays ?: DEFAULT_SKIP_RUN_DAYS)), days, own?.skipLevels)
         }.ifEmpty { return emptyMap() }
         // Older occurrences never change the notice (streaks and counts stop at runSince/since).
-        val bySeries = earlierOccurrences(open.minOf { it.from }, date)
-        val earlier = open.associateWith { row -> bySeries[row.task.repeats].orEmpty().filter { it.date >= row.from } }
+        val repeats = repeats(); val bySeries = earlierOccurrences(open.minOf { it.from }, date, repeats)
+        // Groups merged since then had a task each: they count as one a day.
+        val earlier = open.associateWith { row -> val key = repeats(row.task); bySeries[key].orEmpty().filter { it.date >= row.from }.let { all -> if (key?.second?.joined == true) all.distinctBy { it.date } else all } }
         val byTask = sessions.byTask(earlier.values.flatten())
-        return earlier.mapNotNull { (row, occurrences) -> taskSkipAlert(row.task, occurrences, byTask, row.since, row.runSince, row.days, row.levels)?.let { row.task.id to it } }.toMap()
+        return earlier.mapNotNull { (row, occurrences) -> taskSkipAlert(row.task, occurrences, byTask, row.since, row.runSince, row.days, row.levels)?.let {
+            // A group draws something else every day: what was skipped is the group.
+            row.task.id to if (repeats(row.task)?.second?.joined == true) it.copy(unplanned = false) else it
+        } }.toMap()
     }
 
     /** Per open task of `date` in a series or routine: the methods its last studied occurrence added on the fly that its plan still lacks, per subtask. */
     fun methodHints(date: String): Map<Int, List<MethodHint>> {
         val open = openTasksOn(date).ifEmpty { return emptyMap() }
-        val bySeries = earlierOccurrences(shiftDay(date, -HINT_DAYS), date)
-        val byTask = sessions.byTask(open.flatMap { bySeries[it.repeats].orEmpty() }.distinct())
+        val repeats = repeats(); val bySeries = earlierOccurrences(shiftDay(date, -HINT_DAYS), date, repeats)
+        val byTask = sessions.byTask(open.flatMap { bySeries[repeats(it)].orEmpty() }.distinct())
         return open.associate { task ->
-            val runs = bySeries[task.repeats].orEmpty().flatMap { t -> byTask[t.id].orEmpty().map { t.plan to it } }.sortedWith(compareByDescending<Pair<List<SegmentEntry>, Session>> { it.second.date }.thenByDescending { it.second.id }).map { it.first to it.second.marks }
+            val runs = bySeries[repeats(task)].orEmpty().flatMap { t -> byTask[t.id].orEmpty().map { t.plan to it } }.sortedWith(compareByDescending<Pair<List<SegmentEntry>, Session>> { it.second.date }.thenByDescending { it.second.id }).map { it.first to it.second.marks }
             task.id to task.plan.ifEmpty { listOf(SegmentEntry()) }.mapNotNull { e -> addedMethods(e, runs).ifEmpty { null }?.let { MethodHint(e.segmentId, e.with, it) } }
         }.filterValues { it.isNotEmpty() }
     }

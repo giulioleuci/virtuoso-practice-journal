@@ -1047,6 +1047,8 @@
   "routine.per.piece": "Piece",
   "routine.per.section": "Section",
   "routine.per.group": "Group",
+  "routine.mergeInto": "Merge into",
+  "routine.mergeIntoHint": "Groups with the same name here make one task.",
   "routine.chosen": "Materials chosen",
   "routine.byDraw": "By draw",
   "routine.inRotation": "In rotation",

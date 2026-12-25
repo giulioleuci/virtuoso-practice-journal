@@ -346,6 +346,8 @@ data class StudyGroup(
     val rotate: Boolean? = null,
     /** The performance it follows: it stops the day before, and lets go of the pieces taken out of the programme. */
     val eventId: Int? = null,
+    /** Only with `combine`: the groups with this name fold what they draw into one task, called like it. */
+    val mergeInto: String? = null,
 )
 /** How strongly the draw favours entries that need more practice. */
 @Serializable enum class StudyAdaptivity { uniform, balanced, aggressive, obsessive }

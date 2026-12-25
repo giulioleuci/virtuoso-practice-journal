@@ -105,6 +105,7 @@ fun Problems.skips(s: SkipSettings) {
 }
 fun Problems.group(g: StudyGroup) {
     text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap"); check(g.combine != true || g.perSection != true, "perSection", "A group makes one task or many")
+    check(g.mergeInto == null || g.combine == true && g.mergeInto.isNotBlank(), "mergeInto"); max(g.mergeInto, 80, "mergeInto")
     each("pool", g.pool) { positive(it.id, "id"); check(it.with == null || it.with.isNotEmpty(), "with"); positive(it.with, "with"); sectionRepetitions(it.repetitions); methods(it.methods, "methods") }
 }
 

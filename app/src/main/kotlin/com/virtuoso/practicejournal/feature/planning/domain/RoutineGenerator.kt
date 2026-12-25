@@ -17,6 +17,7 @@ import com.virtuoso.practicejournal.core.domain.TempoProgression
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.group
 import com.virtuoso.practicejournal.core.domain.key
+import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.sectionIds
@@ -94,6 +95,27 @@ fun taskPoolKeys(task: Task): List<String> =
     else if (task.plan.sectionIds().isNotEmpty()) task.plan.filter { it.segmentId != null }.map { "segment:${it.key}" }
     else listOfNotNull(task.itemId?.let { "item:$it" })
 
+/** `section`: null for the whole piece. */
+private fun StudyGroup.gives(task: Task, section: Int?) = pool.any { e -> if (e.type == PoolType.item) e.id == task.itemId else e.type == PoolType.segment && section in e.ref.members }
+/** The sections of a task its group makes for them alone; none for the others. */
+fun StudyRoutine.apart(task: Task): Set<Int> {
+    val own = task.plan.sectionIds().toSet()
+    fun held(apart: Boolean) = groups.any { g -> (g.perSection == true) == apart && own.any { g.gives(task, it) } }
+    return if (task.itemId != null && held(true) && (task.plan.size == 1 || !held(false))) own else emptySet()
+}
+
+/** What a task is from one day to the next, whatever was drawn for it. `joined`: the one task of a group, or of the groups merged into a name. */
+data class Occurrence(val title: String, val sections: Set<Int> = emptySet(), val joined: Boolean = false)
+/** `divided`: whether a piece has sections. One without may be a task beside that of its group, so it stands for itself. */
+fun StudyRoutine.occurrence(task: Task, divided: (Int) -> Boolean): Occurrence {
+    val (joining, others) = groups.partition { it.combine == true }; val own = task.plan.sectionIds().ifEmpty { listOf(null) }
+    fun List<StudyGroup>.give() = own.all { id -> any { it.gives(task, id) } }
+    // On a day that draws from one piece only, the task of the group is called like the piece.
+    val title = if (task.linkType == TaskLinkType.free) task.title.takeIf { joining.any { it.taskTitle.equals(task.title, true) } }
+        else if (task.itemId == null || joining.isEmpty() || others.give() || own == listOf(null) && !divided(task.itemId)) null else joining.groupBy { it.taskTitle.lowercase() }.values.find { it.give() }?.first()?.taskTitle
+    return if (title != null) Occurrence(title.lowercase(), joined = true) else Occurrence(task.title, apart(task))
+}
+
 /** The pool of a group with the repetitions and methods its entries plan; whole pieces give way to their sections when the day asks for more than the pool holds. */
 private fun plannedItems(items: List<PoolItem>, group: StudyGroup, count: Int): List<PoolItem> {
     val configs = group.pool.filter { !it.repetitions.isNullOrEmpty() || !it.methods.isNullOrEmpty() }.associateBy { it.poolKey }
@@ -148,25 +170,28 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
     for (date in generateSequence(run.fromDate) { shiftDay(it, 1) }.takeWhile { it < (run.toDate ?: shiftDay(run.fromDate, routine.weeksAhead * 7)) }) {
         weekKey(date, run.weekStartsOn).let { if (it != week) { week = it; used.clear() } }
         val counts = routine.matrix[weekday(date).toString()] ?: continue
-        val single = mutableListOf<Pair<PoolItem, StudyGroup>>(); val combined = mutableListOf<Pair<StudyGroup, List<PoolItem>>>()
+        val drawn = mutableListOf<Pair<PoolItem, StudyGroup>>()
         for (group in routine.groups) {
             val count = counts[group.id] ?: 0
             if (count <= 0 || run.stops[group.id]?.let { date >= it } == true) continue
-            val drawn = draw(group, plannedItems(groupItems[group.id].orEmpty(), group, count), count, date)
-            // A "combine" group spanning several library items becomes one task; sections of different items sit in one plan.
-            // One piece without sections at most: its "whole piece" row could not be told from another's.
-            val (parted, plain) = drawn.filter { group.combine == true && it.type != PoolType.collection }.partition { item -> item.sections.isNotEmpty() || item.plan.all { it.segmentId != null } }
-            val merge = (parted + plain.take(1)).let { all -> drawn.filter { it in all } }
-            val spans = merge.distinctBy { it.itemId }.size > 1
-            if (spans) combined += group to merge
-            single += drawn.filter { !spans || it !in merge }.map { it to group }
+            drawn += draw(group, plannedItems(groupItems[group.id].orEmpty(), group, count), count, date).map { it to group }
         }
-        for (item in single.map { it.first } + combined.flatMap { it.second }) { used[item.key] = (used[item.key] ?: 0) + 1; lastUsed[item.key] = date }
+        // "Combine" groups, those merged into the same name together, become one task when they span several library items; sections of different items sit in one plan.
+        val combined = drawn.filter { (item, group) -> group.combine == true && item.type != PoolType.collection }.groupBy { (_, group) -> group.mergeInto?.lowercase() ?: group.id }.values.map { all ->
+            // One piece without sections at most: its "whole piece" row could not be told from another's.
+            val (parted, plain) = all.partition { (item) -> item.sections.isNotEmpty() || item.plan.all { it.segmentId != null } }
+            (parted + plain.take(1)).let { merge -> all.filter { it in merge } }
+        }.filter { merge -> merge.distinctBy { it.first.itemId }.size > 1 }
+        val single = drawn - combined.flatten().toSet()
+        for ((item) in drawn) { used[item.key] = (used[item.key] ?: 0) + 1; lastUsed[item.key] = date }
 
         // Sections sharing a parent item become a single task, unless their group wants one for each.
         val (sections, whole) = single.partition { (item, group) -> item.type == PoolType.segment && item.itemId != null && group.perSection != true }
         for ((item, group) in whole) add(item.copy(title = item.parentTitle ?: item.title), date, group.importance)
-        for ((group, items) in combined) add(PoolItem("group:${group.name}", PoolType.item, group.name, linkType = TaskLinkType.free, plan = combinedPlan(items)), date, group.importance, items)
+        for (parts in combined) {
+            val title = parts[0].second.taskTitle; val items = parts.map { it.first }
+            add(PoolItem("group:$title", PoolType.item, title, linkType = TaskLinkType.free, plan = combinedPlan(items)), date, parts.mapNotNull { it.second.importance }.minOrNull(), items)
+        }
         for ((itemId, parts) in sections.groupBy { it.first.itemId }) {
             val first = parts[0].first
             // Sections drawn by several groups: the most urgent importance wins.
@@ -180,7 +205,7 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
 
 /** Position of the group that draws the task; last when none does. */
 fun routineTaskOrder(task: Task, routine: StudyRoutine): Int = routine.groups.indexOfFirst { group ->
-    (group.combine == true && task.linkType == TaskLinkType.free && task.title == group.name) || group.pool.any { entry ->
+    (group.combine == true && task.linkType == TaskLinkType.free && task.title == group.taskTitle) || group.pool.any { entry ->
         when (entry.type) { PoolType.item -> entry.id == task.itemId; PoolType.collection -> entry.id == task.collectionId; PoolType.segment -> task.plan.any { it.segmentId == entry.id } }
     }
 }.let { if (it < 0) Int.MAX_VALUE else it }

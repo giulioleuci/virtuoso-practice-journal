@@ -40,7 +40,7 @@ class RoutineSharing(private val db: Db, private val routines: RoutineRepository
         }
         val column = routine.groups.withIndex().associate { (i, g) -> g.id to "$i" }
         val file = RoutineFile(ROUTINE_KIND, 1, SharedRoutine(
-            routine.name, subjects[routine.subjectId]?.name.orEmpty(), routine.groups.map { g -> SharedGroup(g.name, g.repetitionCap, g.combine, g.importance, g.pool.mapNotNull(::entry), g.perSection, g.rotate) },
+            routine.name, subjects[routine.subjectId]?.name.orEmpty(), routine.groups.map { g -> SharedGroup(g.name, g.repetitionCap, g.combine, g.importance, g.pool.mapNotNull(::entry), g.perSection, g.rotate, g.mergeInto) },
             routine.matrix.mapValues { (_, counts) -> counts.filterKeys { it in column }.mapKeys { column.getValue(it.key) } }, routine.weeksAhead, routine.repetitionCap, routine.subtaskOrder, routine.adaptivity, routine.avoidBackToBack,
         ))
         val slug = (routine.name ?: file.routine.subjectName).lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "routine" }
@@ -65,7 +65,7 @@ class RoutineSharing(private val db: Db, private val routines: RoutineRepository
             PoolType.segment -> item(e).let { item -> StudyPoolEntry(e.type, section(item, e.label!!), e.with?.map { section(item, it) }?.ifEmpty { null }) }
         }
         val r = file.routine
-        val groups = r.groups.withIndex().associate { (i, g) -> "$i" to StudyGroup("${UUID.randomUUID()}", g.name, g.pool.mapNotNull(::entry), g.repetitionCap, g.combine, g.importance, g.perSection, g.rotate) }.filterValues { it.pool.isNotEmpty() }
+        val groups = r.groups.withIndex().associate { (i, g) -> "$i" to StudyGroup("${UUID.randomUUID()}", g.name, g.pool.mapNotNull(::entry), g.repetitionCap, g.combine, g.importance, g.perSection, g.rotate, mergeInto = g.mergeInto) }.filterValues { it.pool.isNotEmpty() }
         if (groups.isEmpty()) throw Refused("routine.importEmpty")
         val id = routines.createRoutine(StudyRoutine(
             name = r.name, subjectId = subjectId, groups = groups.values.toList(), matrix = r.matrix.mapValues { (_, counts) -> counts.filterKeys { it in groups }.mapKeys { groups.getValue(it.key).id } },
