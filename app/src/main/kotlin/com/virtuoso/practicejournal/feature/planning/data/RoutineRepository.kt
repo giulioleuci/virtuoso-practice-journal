@@ -15,6 +15,7 @@ import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
+import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
@@ -32,6 +33,7 @@ import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
+import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.skips
 import com.virtuoso.practicejournal.core.domain.syncPlan
@@ -41,16 +43,25 @@ import com.virtuoso.practicejournal.core.domain.weekKey
 import com.virtuoso.practicejournal.core.domain.weekStart
 import com.virtuoso.practicejournal.core.domain.withHintedMethods
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceChange
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.PoolItem
 import com.virtuoso.practicejournal.feature.planning.domain.PoolStat
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineRun
+import com.virtuoso.practicejournal.feature.planning.domain.adapts
 import com.virtuoso.practicejournal.feature.planning.domain.decayedAverage
 import com.virtuoso.practicejournal.feature.planning.domain.generateRoutineTasks
+import com.virtuoso.practicejournal.feature.planning.domain.lettingGo
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
+import com.virtuoso.practicejournal.feature.planning.domain.reaching
 import com.virtuoso.practicejournal.feature.planning.domain.ref
+import com.virtuoso.practicejournal.feature.planning.domain.routineEnd
 import com.virtuoso.practicejournal.feature.planning.domain.routineWindowEnd
+import com.virtuoso.practicejournal.feature.planning.domain.studied
 import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
+import com.virtuoso.practicejournal.feature.planning.domain.unlinked
+import com.virtuoso.practicejournal.feature.planning.domain.without
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import kotlinx.serialization.json.add
 
@@ -61,18 +72,56 @@ private fun statOf(rows: List<Practice>): PoolStat = rows.sortedByDescending { i
     PoolStat(decayedAverage(newest.mapNotNull { it.confidence }.take(RECENT_SESSIONS)), newest.filter { it.shortfall != null }.maxByOrNull { it.session.date }?.shortfall, newest.firstOrNull()?.session?.date)
 }
 
-private data class Slot(val date: String, val itemId: Int?, val collectionId: Int?, val title: String)
-private val Task.slot get() = Slot(date, itemId, collectionId, if (itemId != null || collectionId != null) "" else title)
+/** The place of a task in its day: of two in the same one only the first stays. `sections`: of a task its group makes for them alone. */
+private data class Slot(val date: String, val itemId: Int?, val collectionId: Int?, val title: String, val sections: Set<Int>) {
+    fun meets(o: Slot) = copy(sections = o.sections) == o && (sections == o.sections || sections.any { it in o.sections })
+}
+private fun StudyRoutine.slotOf(task: Task): Slot {
+    val own = task.plan.sectionIds().toSet()
+    fun held(apart: Boolean) = groups.any { g -> (g.perSection == true) == apart && g.pool.any { e -> if (e.type == PoolType.item) e.id == task.itemId else e.type == PoolType.segment && e.ref.members.any { it in own } } }
+    val apart = task.itemId != null && own.isNotEmpty() && held(true) && (task.plan.size == 1 || !held(false))
+    return Slot(task.date, task.itemId, task.collectionId, if (task.itemId != null || task.collectionId != null) "" else task.title, if (apart) own else emptySet())
+}
 
 /** The routines, and the tasks they draw. `random`: from 0 to 1, for the draws. */
 class RoutineRepository(
     private val db: Db, private val routines: Table<StudyRoutine>, private val tasks: Table<Task>, private val progressions: Table<TempoProgression>, private val library: LibraryRepository,
-    private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val planned: TaskRepository, private val clock: Clock, private val random: () -> Double,
+    private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val planned: TaskRepository, private val performances: PerformanceRepository, private val clock: Clock, private val random: () -> Double,
 ) {
     fun active(): List<StudyRoutine> = routines.active()
     /** A deleted one too. */
     operator fun get(id: Int?): StudyRoutine? = routines[id]
     fun active(id: Int?): StudyRoutine? = routines[id]?.takeIf { it.active }
+
+    // ---------- Performances ----------
+
+    /** The day a group stops: the one of the performance it follows. */
+    private fun stop(g: StudyGroup) = g.eventId?.let { performances[it]?.date }
+    private fun pieceOf(sectionId: Int) = library.section(sectionId)?.itemId
+    fun following(eventId: Int): List<StudyRoutine> = active().filter { r -> r.groups.any { it.eventId == eventId } }
+    /** What is left of a routine without a performance: see [StudyRoutine.without]. */
+    fun left(routine: StudyRoutine, eventId: Int, pieces: Set<Int>?) = routine.without(eventId, pieces, ::pieceOf)
+    /** The pieces a pool draws from: whole, by some of their sections or within a collection. */
+    fun piecesIn(pool: List<StudyPoolEntry>): Set<Int> = pool.groupBy({ it.type }, { it.id }).flatMap { (type, ids) -> when (type) {
+        PoolType.item -> ids; PoolType.segment -> library.sections(ids).map { it.itemId }; PoolType.collection -> ids.flatMap(library::linksOf).map { it.itemId }
+    } }.toSet()
+    /** The routines still going that study each piece. A group that stops before `day` does not count. */
+    fun studying(day: String): Map<Int, List<StudyRoutine>> = active().filter { routineEnd(it) > clock.today() }
+        .flatMap { r -> piecesIn(r.groups.filter { g -> stop(g).let { it == null || it >= day } }.flatMap { it.pool }).map { it to r } }.groupBy({ it.first }, { it.second })
+
+    /** A performance changed or is about to go: the groups that follow it do as it does, from tomorrow on. Answers with the routines drawn again. */
+    fun follow(change: PerformanceChange): List<Int> = db.transaction {
+        val id = change.before.id; val after = change.after
+        val drawn = following(id).mapNotNull { r ->
+            val next = if (after == null) left(r, id, change.gone.takeIf { r.id in change.emptied }) else r.lettingGo(id, change.gone, ::pieceOf).reaching(change.before.date, after.date)
+            if (next == null) { removeRoutine(r.id); return@mapNotNull null }
+            if (next == r && after?.date == change.before.date) return@mapNotNull null
+            routines.put(next); regenerate(r.id, clock.today()); r.id
+        }
+        // Deleted routines let go of it too: a backup must not name a performance that is not there.
+        if (after == null) routines.putAll(routines.rows().filter { r -> r.groups.any { it.eventId == id } }.map { it.unlinked(id) })
+        drawn
+    }
 
     /** Tops every live series and routine up to the rolling window. */
     fun extendSchedule() { val today = clock.today(); planned.extendAllSeries(today); extendRoutines(today) }
@@ -117,19 +166,22 @@ class RoutineRepository(
     /** Draws and saves the tasks of a routine from `from` until `until` (exclusive), continuing the week and the day before. */
     private fun generate(id: Int, from: String, until: String) {
         val routine = routines[id]?.takeIf { it.active } ?: return
-        val weekStart = profiles.profile.weekStart; val week = weekKey(from, weekStart); val before = shiftDay(from, -1)
+        val weekStart = profiles.profile.weekStart; val week = weekKey(from, weekStart)
         val own = tasks.active("{studyRoutineId} = ?", id)
         val entries = routine.groups.flatMap { it.pool }; val pool = resolvePool(entries)
-        val drawn = generateRoutineTasks(routine, routine.groups.associate { g -> g.id to g.pool.mapNotNull { pool[it.poolKey] } }, RoutineRun(
+        val heads = library.sections(entries.filter { it.type == PoolType.segment }.map { it.id }).associateBy { it.id }
+        fun ordered(g: StudyGroup) = if (g.rotate == true) g.studied(routine.subtaskOrder) { e -> heads[e.id].takeIf { e.type == PoolType.segment } } else g.pool
+        val drawn = generateRoutineTasks(routine, routine.groups.associate { g -> g.id to ordered(g).mapNotNull { pool[it.poolKey] } }, RoutineRun(
             from, clock.now(), until,
-            stats = if (routine.draws == StudyAdaptivity.uniform) emptyMap() else poolStats(entries.map { it.poolKey } + pool.values.flatMap { item -> item.sections.map { it.key } }),
-            lastUsed = own.filter { it.date == before }.flatMap(::taskPoolKeys).associateWith { before },
+            stats = if (!routine.adapts) emptyMap() else poolStats(entries.map { it.poolKey } + pool.values.flatMap { item -> item.sections.map { it.key } }),
+            lastUsed = own.filter { it.date < from }.sortedBy { it.date }.flatMap { task -> taskPoolKeys(task).map { it to task.date } }.toMap(),
             seedCounters = own.filter { it.date >= week && it.date < shiftDay(week, 7) && (it.date < from || it.done) }.flatMap(::taskPoolKeys).groupingBy { it }.eachCount(),
             weekStartsOn = weekStart, rng = random, progressions = progressions.rows("{owner.id} = ? AND {owner.kind} = ?", id, OwnerKind.routine),
+            stops = routine.groups.mapNotNull { g -> stop(g)?.let { g.id to it } }.toMap(),
         ))
-        // ponytail: a kept task only suppresses the identical draw on its day; a different draw still lands beside it. Make generation slot-aware if days feel crowded.
-        val taken = own.filter { it.date >= from }.map { it.slot }.toSet()
-        tasks.addAll(drawn.filter { it.slot !in taken })
+        // ponytail: a kept task only suppresses the draw of its slot; a different draw still lands beside it. Make generation slot-aware if days feel crowded.
+        val taken = own.filter { it.date >= from }.map(routine::slotOf)
+        tasks.addAll(drawn.filter { task -> routine.slotOf(task).let { slot -> taken.none(slot::meets) } })
         // A run limited to a range must not pull back what the routine already wrote beyond it.
         routines.update(id) { it.copy(materializedUntil = maxOf(it.materializedUntil.orEmpty(), shiftDay(until, -1))) }
     }
@@ -141,7 +193,7 @@ class RoutineRepository(
         val future = tasks.rows("{studyRoutineId} = ? AND {date} >= ?", id, start).filter { !it.done && (to == null || it.date <= to) }
         val studied = planned.studied(future); val (customized, drawn) = future.partition { it.customized == true }
         // Customized copies sharing a slot (left by earlier duplicate runs) collapse to one.
-        tasks.deleteAll((drawn.filter { it.id !in studied } + (customized - customized.distinctBy { it.slot }.toSet())).map { it.id })
+        tasks.deleteAll((drawn.filter { it.id !in studied } + (customized - customized.distinctBy(routine::slotOf).toSet())).map { it.id })
         val end = routineWindowEnd(routine, clock.today())
         val until = if (to == null) end else minOf(end, shiftDay(to, 1))
         if (start < until) generate(id, start, until)
@@ -150,7 +202,7 @@ class RoutineRepository(
     fun createRoutine(input: StudyRoutine): Int {
         require(input.weeksAhead >= 1) { "Study routine requires at least one week" }
         require(input.repetitionCap >= 1) { "Study routine requires a positive repetition cap" }
-        require(input.groups.isNotEmpty() && input.groups.all { it.pool.isNotEmpty() }) { "Study routine requires a non-empty pool for every group" }
+        require(input.groups.isNotEmpty() && input.groups.all { it.pool.isNotEmpty() || it.eventId != null }) { "Study routine requires a non-empty pool for every group that follows no performance" }
         requireValid(problems { each("groups", input.groups) { group(it) }; tempoRule(input.tempoRule); skips(input) })
         return db.transaction {
             val id = routines.add(input.copy(id = 0, tempoRuleRevision = input.tempoRule?.let { 1 }, createdAt = clock.now()))
@@ -161,7 +213,7 @@ class RoutineRepository(
 
     /** Re-plans an adaptive routine once a session was logged; false when it has nothing to adapt. */
     fun adaptRoutine(id: Int, from: String): Boolean {
-        if ((routines[id] ?: return false).draws == StudyAdaptivity.uniform) return false
+        if (routines[id]?.adapts != true) return false
         regenerate(id, from)
         return true
     }

@@ -88,6 +88,7 @@ En una tableta el menú queda a un lado y las páginas usan todo el ancho: puede
 - **Métodos de estudio.** Marca las ayudas que usas (manos separadas, variaciones rítmicas, acentos…) mientras practicas, planifícalas en tareas, rutinas y recurrencias y registra si cada resultado se tocó con o sin ellas. La preparación solo cuenta los resultados sin métodos. Los métodos añadidos sobre la marcha se proponen por defecto la próxima vez, y el chip del último tempo abre las tres últimas sesiones de esa sección.
 - **Biblioteca.** Guarda piezas, estudios, trabajo técnico, ejercicios y material teórico en un solo lugar. Cada elemento puede tener secciones, tempo objetivo, etiquetas, técnicas, favoritos y estado de repertorio.
 - **Colecciones y repertorio.** Organiza el material en colecciones y marca los elementos interpretables como parte de tu repertorio.
+- **Actuaciones.** Reúne conciertos, exámenes y audiciones en una página propia, con un programa de cualquier material, y haz que las rutinas lo sigan hasta el día anterior.
 - **Clases.** Programa clases recurrentes, registra notas, usa la vista de clase en vivo, prepara el resumen para el profesor y convierte las tareas asignadas en tareas de estudio.
 - **Herramientas.** Incluye afinador, una página de metrónomo independiente, historial de sesiones, analíticas y un resumen semanal imprimible.
 - **Copia de seguridad y portabilidad.** Exporta e importa copias de seguridad JSON. La aplicación también admite exportación CSV y los flujos de archivos locales usados por el proyecto.

@@ -11,9 +11,11 @@ fun isNewer(a: String, b: String): Boolean {
     val (x, y) = listOf(a, b).map { v -> v.removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 } }
     return (0..2).map { x.getOrElse(it) { 0 } compareTo y.getOrElse(it) { 0 } }.firstOrNull { it != 0 } == 1
 }
-/** Tag of the latest release; null offline, or when GitHub refuses. */
-fun latestRelease(): String? = try {
+const val APK = "https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"
+/** Tag of the latest release, null when there is none. Throws when GitHub gives no answer. */
+fun latestRelease(): String? {
     val connection = URI("https://api.github.com/repos/giulioleuci/virtuoso-practice-journal/releases/latest").toURL().openConnection() as HttpURLConnection
     connection.connectTimeout = 10_000; connection.readTimeout = 10_000
-    connection.inputStream.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonObject["tag_name"]?.jsonPrimitive?.content }
-} catch (_: Exception) { null }
+    if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return null
+    return connection.inputStream.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonObject.getValue("tag_name").jsonPrimitive.content }
+}

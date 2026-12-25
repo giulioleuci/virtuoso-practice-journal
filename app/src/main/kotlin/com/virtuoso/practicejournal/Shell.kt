@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -87,6 +88,7 @@ import com.virtuoso.practicejournal.core.ui.Toaster
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.alpha
+import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
@@ -102,10 +104,13 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
+import com.virtuoso.practicejournal.feature.performances.ui.LocalPerformances
 import com.virtuoso.practicejournal.feature.reminders.arm
 import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
+import com.virtuoso.practicejournal.feature.settings.ui.LocalSettings
 import com.virtuoso.practicejournal.feature.settings.ui.Onboarding
+import com.virtuoso.practicejournal.feature.settings.ui.UpdateScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -123,7 +128,8 @@ fun Virtuoso(graph: AppGraph, nav: @Composable () -> Nav = { rememberNav() }) = 
 private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(LocalNav provides nav) { CompositionLocalProvider(LocalBarHeight provides if (lessonOpen != null) 116.dp else 72.dp) {
     val teaching = LocalLessons.current
     val today = Place(Tab.today, Icons.CalendarDays, t("nav.today")); val plan = Place(Tab.plan, Icons.ListChecks, t("nav.plan"), t("nav.planShort")); val library = Place(Tab.library, Icons.BookMarked, t("nav.library"))
-    val lessons = Place(Tab.lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size).takeIf { teaching.shown }; val progress = Place(Tab.progress, Icons.BarChart, t("nav.progress"))
+    val lessons = Place(Tab.lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size).takeIf { teaching.shown }
+    val performances = Place(Tab.performances, Icons.Flag, t("nav.performances")).takeIf { LocalPerformances.current.showsEvents }; val progress = Place(Tab.progress, Icons.BarChart, t("nav.progress"))
     val more = listOf(Place(Tab.studySetup, Icons.Shapes, t("nav.studySetup")), Place(Tab.print, Icons.Printer, t("nav.weeklySummary")), Place(Tab.settings, Icons.Settings, t("nav.settings")))
     LaunchedEffect(shell.hiddenFeatures) { nav.forget(shell.hiddenFeatures) }
     LaunchedEffect(nav.visits.last()) { nav.barHidden = false }
@@ -131,10 +137,16 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     LaunchedEffect(shell.asked) { shell.asked?.let { nav.leave { nav.open(it) }; shell.asked = null } }
     LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }
     Notices(shell.notices)
+    // The answer about a new version comes seconds after the launch: it shows only over the first page as it was, with nothing open on it.
+    LocalSettings.current.updates?.let { updates ->
+        val free = nav.tab == Tab.today && nav.visits.singleOrNull() == Visit(Screen.Today()) && LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(updates.found) { if (updates.found != null) updates.settle(free) }
+        UpdateScreen(updates)
+    }
     val context = LocalContext.current; val words = i18n; LaunchedEffect(words) { context.offerShortcuts(words) }
 
     Row(Modifier.fillMaxSize().background(C.background)) {
-        if (wide) Sidebar(shell.name, listOfNotNull(today, plan, library, lessons, progress), more)
+        if (wide) Sidebar(shell.name, listOfNotNull(today, plan, library, lessons, performances, progress), more)
         Box(Modifier.weight(1f)) {
             NavDisplay(
                 nav.entries { visit -> NavEntry(visit, (visit as Visit).key) {
@@ -142,7 +154,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
                     CompositionLocalProvider(LocalLeaving provides leaving) { Box(if (leaving) Modifier.deaf() else Modifier) { Show(visit.screen) } }
                 } }, onBack = { nav.back() }, transitionSpec = { turn(1) }, popTransitionSpec = { turn(-1) }, predictivePopTransitionSpec = { turn(-1) },
             )
-            if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOf(progress) + more)
+            if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOfNotNull(performances, progress) + more)
             Toaster()
         }
     }
@@ -177,7 +189,7 @@ private fun Sidebar(name: String, main: List<Place>, more: List<Place>) {
     }
     val line = C.border; val lineEnd = Modifier.drawBehind { drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx()) }
     Column(
-        Modifier.width(if (LocalWindow.current.width >= 1600.dp) 250.dp else if (roomy) 208.dp else 195.dp).fillMaxHeight().then(lineEnd).verticalScroll(rememberScrollState()).heightIn(min = LocalWindow.current.height)
+        Modifier.width(if (LocalWindow.current.width >= 1600.dp) 250.dp else if (roomy) 208.dp.grown else 195.dp.grown).fillMaxHeight().then(lineEnd).verticalScroll(rememberScrollState()).heightIn(min = LocalWindow.current.height)
             .systemBarsPadding().padding(if (roomy) 20.dp else 12.dp, 28.dp, if (roomy) 20.dp else 12.dp, 20.dp).semantics { isTraversalGroup = true },
         Arrangement.SpaceBetween,
     ) {

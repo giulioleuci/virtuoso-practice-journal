@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SharedEntry(val type: PoolType, val title: String? = null, val composer: String? = null, val kind: LibraryKind? = null, val label: String? = null, val with: List<String>? = null, val name: String? = null)
 @Serializable
-data class SharedGroup(val name: String, val repetitionCap: Int? = null, val combine: Boolean? = null, val importance: TaskImportance? = null, @EncodeDefault val pool: List<SharedEntry> = emptyList())
+data class SharedGroup(val name: String, val repetitionCap: Int? = null, val combine: Boolean? = null, val importance: TaskImportance? = null, @EncodeDefault val pool: List<SharedEntry> = emptyList(), val perSection: Boolean? = null, val rotate: Boolean? = null)
 @Serializable
 data class SharedRoutine(
     val name: String? = null, val subjectName: String, @EncodeDefault val groups: List<SharedGroup> = emptyList(), @EncodeDefault val matrix: Matrix = emptyMap(), val weeksAhead: Int, val repetitionCap: Int,
@@ -37,7 +37,7 @@ fun parseRoutineFile(text: String): RoutineFile = json.decodeFromString<RoutineF
         r.name?.let { text(it, 80, "name") }; max(r.subjectName, 80, "subjectName"); range(r.groups.size, 1..50, "groups"); range(r.weeksAhead, 1..52, "weeksAhead"); range(r.repetitionCap, 1..50, "repetitionCap")
         check(r.matrix.all { (day, counts) -> day.singleOrNull() in '0'..'6' && counts.values.all { it in 0..20 } }, "matrix")
         each("groups", r.groups) { g ->
-            text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap"); range(g.pool.size, 0..200, "pool")
+            text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap"); range(g.pool.size, 0..200, "pool"); check(g.combine != true || g.perSection != true, "perSection")
             each("pool", g.pool) { e ->
                 if (e.type == PoolType.collection) text(e.name.orEmpty(), 120, "name")
                 else { text(e.title.orEmpty(), 140, "title"); check(e.kind != null, "kind"); check(e.composer == null || e.composer.isNotBlank(), "composer"); max(e.composer, 120, "composer") }

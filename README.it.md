@@ -88,6 +88,7 @@ Sul tablet il menu resta di lato e le pagine usano tutta la larghezza: puoi tene
 - **Metodi di studio.** Seleziona gli aiuti che usi (mani separate, variazioni ritmiche, accentazioni…) mentre studi, pianificali in task, routine e ricorrenze e registra se ogni risultato è stato suonato con o senza. La prontezza conta solo i risultati senza metodi. I metodi aggiunti in corsa vengono proposti come predefiniti la volta dopo, e il chip dell'ultimo tempo apre le ultime tre sessioni di quella sezione.
 - **Libreria.** Conserva in un unico posto brani, studi, lavoro tecnico, esercizi e materiale teorico. Ogni elemento può avere sezioni, tempo obiettivo, tag, tecniche, preferiti e stato di repertorio.
 - **Collezioni e repertorio.** Organizza il materiale in collezioni e segna gli elementi eseguibili come parte del tuo repertorio.
+- **Esibizioni.** Raccogli concerti, esami e audizioni in una pagina dedicata, con un programma di qualsiasi materiale, e fai seguire il programma alle routine fino al giorno prima.
 - **Lezioni.** Programma lezioni ricorrenti, registra appunti, usa la vista lezione dal vivo, prepara il riepilogo per l'insegnante e trasforma gli assegnamenti in compiti di studio.
 - **Strumenti.** Include accordatore, una pagina metronomo dedicata, cronologia delle sessioni, analisi e un riepilogo settimanale stampabile.
 - **Backup e portabilità.** Esporta e importa backup JSON. L'app supporta anche esportazione CSV e i flussi di file locali usati dal progetto.

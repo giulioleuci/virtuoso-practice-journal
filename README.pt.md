@@ -88,6 +88,7 @@ No tablet o menu fica ao lado e as páginas usam toda a largura: dá para deixá
 - **Métodos de estudo.** Marque os recursos que você usa (mãos separadas, variações rítmicas, acentos…) enquanto pratica, planeje-os em tarefas, rotinas e repetições, e registre se cada resultado foi tocado com ou sem eles. A preparação conta apenas os resultados sem métodos. Os métodos adicionados na hora são oferecidos como padrão na vez seguinte, e o botão do último andamento abre as três últimas sessões daquela seção.
 - **Biblioteca.** Guarde peças, estudos, técnica, exercícios e teoria em um só lugar. Cada item pode ter seções, andamento-alvo, etiquetas, técnicas, favoritos e situação no repertório.
 - **Coleções e repertório.** Organize o material em coleções e marque os itens que podem ser apresentados como parte do repertório.
+- **Apresentações.** Reúna concertos, exames e audições em uma página própria, com um programa de qualquer material, e faça as rotinas segui-lo até a véspera.
 - **Aulas.** Agende aulas recorrentes, registre notas, use a tela de aula ao vivo, prepare o resumo para o professor e transforme as lições em tarefas de prática.
 - **Ferramentas.** Inclui afinador, uma página própria para o metrônomo, histórico de sessões, análises e um resumo semanal para imprimir.
 - **Backup e portabilidade.** Exporte e importe backups JSON. O app também exporta CSV e oferece os fluxos de arquivos locais usados pelo projeto.

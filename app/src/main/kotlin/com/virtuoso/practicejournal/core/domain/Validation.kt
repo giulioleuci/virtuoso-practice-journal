@@ -104,7 +104,7 @@ fun Problems.skips(s: SkipSettings) {
     check(s.skipLevels == null || s.skipLevels!!.size == 3 && s.skipLevels!!.all { it >= 1 }, "skipLevels"); range(s.skipWindow, 0..99, "skipWindow"); range(s.skipRunDays, 1..365, "skipRunDays")
 }
 fun Problems.group(g: StudyGroup) {
-    text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap")
+    text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap"); check(g.combine != true || g.perSection != true, "perSection", "A group makes one task or many")
     each("pool", g.pool) { positive(it.id, "id"); check(it.with == null || it.with.isNotEmpty(), "with"); positive(it.with, "with"); sectionRepetitions(it.repetitions); methods(it.methods, "methods") }
 }
 

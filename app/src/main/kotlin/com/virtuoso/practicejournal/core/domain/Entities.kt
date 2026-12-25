@@ -192,7 +192,10 @@ data class Task(
     val seriesRepetitions: List<SectionRepetitions>? = null,
     /** Recurrence root only: last date written to the DB. */
     val materializedUntil: String? = null,
-    val studyRoutineId: Int? = null, val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
+    val studyRoutineId: Int? = null,
+    /** What its routine drew it from, by the keys of the pool; only where the plan alone would say something else. */
+    val drawn: List<String>? = null,
+    val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
     override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null,
     val createdAt: Long = 0, override val deletedAt: Long? = null,
 ) : Row<Task>, Deletable, SkipSettings {
@@ -337,6 +340,12 @@ data class StudyGroup(
     /** Fold everything the group draws on a day into one task whose sections span several library items. */
     val combine: Boolean? = null,
     val importance: TaskImportance? = null,
+    /** Everything drawn is a task of its own, also the sections of one piece; never with `combine`. */
+    val perSection: Boolean? = null,
+    /** Takes what was given least recently instead of drawing. */
+    val rotate: Boolean? = null,
+    /** The performance it follows: it stops the day before, and lets go of the pieces taken out of the programme. */
+    val eventId: Int? = null,
 )
 /** How strongly the draw favours entries that need more practice. */
 @Serializable enum class StudyAdaptivity { uniform, balanced, aggressive, obsessive }

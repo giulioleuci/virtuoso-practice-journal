@@ -20,6 +20,7 @@ import com.virtuoso.practicejournal.feature.metronome.ui.MetronomeScreen
 import com.virtuoso.practicejournal.feature.metronome.ui.RhythmsScreen
 import com.virtuoso.practicejournal.feature.performances.ui.EditEventScreen
 import com.virtuoso.practicejournal.feature.performances.ui.EventScreen
+import com.virtuoso.practicejournal.feature.performances.ui.PerformancesScreen
 import com.virtuoso.practicejournal.feature.performances.ui.ReadinessScreen
 import com.virtuoso.practicejournal.feature.performances.ui.RepertoireScreen
 import com.virtuoso.practicejournal.feature.planning.ui.BulkScreen
@@ -56,14 +57,15 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.NewTask -> NewTaskScreen(screen.date ?: today(), screen.prefill)
     is Screen.BulkTasks -> BulkScreen(screen.subject)
     is Screen.EditTask -> EditTaskScreen(screen.id)
-    is Screen.Routine -> RoutineScreen(screen.id)
+    is Screen.Routine -> RoutineScreen(screen.id, screen.event, screen.subject)
     Screen.Library -> LibraryScreen()
     is Screen.Item -> ItemScreen(screen.id, screen.tab)
     is Screen.EditItem -> EditItemScreen(screen.id, screen.kind)
     is Screen.Section -> SectionScreen(screen.item, screen.id)
     is Screen.Collections -> CollectionsScreen(screen.kind)
     is Screen.OneCollection -> CollectionScreen(screen.id)
-    is Screen.Repertoire -> RepertoireScreen(screen.performances)
+    Screen.Repertoire -> RepertoireScreen()
+    Screen.Performances -> PerformancesScreen()
     is Screen.Event -> EventScreen(screen.id)
     is Screen.EditEvent -> EditEventScreen(screen.id)
     is Screen.Readiness -> ReadinessScreen(screen.event, screen.item)

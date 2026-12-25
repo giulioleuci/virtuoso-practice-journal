@@ -25,8 +25,8 @@
   "bulk.customSubtaskOrderHint": "Select sections in the order you want to practise them.",
   "event.programme": "Programme readiness",
   "event.editProgramme": "Edit programme",
-  "event.emptyProgramme": "No pieces or studies in the programme",
-  "event.deleteDesc": "The programme is removed. Pieces and sessions stay in your library and history.",
+  "event.emptyProgramme": "No materials in the programme",
+  "event.deleteDesc": "The programme is removed. Materials and sessions stay in your library and history.",
   "readiness.back": "Back to the programme",
   "readiness.notFound": "Piece not found in the programme.",
   "note.whole": "Semibreve",
@@ -44,9 +44,7 @@
   "profile.reminderContextTasks": "{{count}} task to practise today",
   "profile.reminderContextTasks_plural": "{{count}} tasks to practise today",
   "library.catalog": "Reference / catalogue (optional)",
-  "library.error.performable": "First remove the material from the repertoire and performance programmes.",
   "collections.namePlaceholder.collection": "My study programme",
-  "performances.error.material": "Programmes and repertoire accept only active pieces and studies.",
   "library.favoritesFirst": "Favourites first",
   "library.addFavorite": "Add to favourites",
   "library.removeFavorite": "Remove from favourites",
@@ -68,5 +66,7 @@
   "technique.cadence.deceptive": "Interrupted",
   "features.lessons": "Lessons: timetable, homework and questions for the teacher",
   "widget.addHint": "See today's tasks, practise them and log the session without opening the app.",
-  "widget.practice": "Practise"
+  "widget.practice": "Practise",
+  "routine.programmeOf": "Programme: {{name}}",
+  "event.routineGivesUp": "Remove the materials in the programme"
 }

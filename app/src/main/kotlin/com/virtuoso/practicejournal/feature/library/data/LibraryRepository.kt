@@ -43,7 +43,10 @@ class LibraryRepository(
     fun ofKind(kind: LibraryKind): List<LibraryItem> = library.active("{kind} = ?", kind)
     fun ofSubject(subjectId: Int?): List<LibraryItem> = if (subjectId == null) emptyList() else library.active("{subjectId} = ?", subjectId)
     fun repertoire(): List<LibraryItem> = library.active("{inRepertoire} = 1").filter { it.kind.performable }
-    fun evidenceOf(item: LibraryItem): PieceEvidence = pieceEvidence(item.targetBpm, sectionsOf(item.id), sessions.ofItem(item.id), item.goal)
+    /** What has no tempo has nothing to say about it, and is complete by confidence alone. */
+    fun evidenceOf(item: LibraryItem): PieceEvidence = pieceEvidence(item.targetBpm, sectionsOf(item.id), sessions.ofItem(item.id), item.goal).let { e ->
+        if (item.kind.tempo) e else e.copy(sections = e.sections.map { it.copy(lastTempo = null, lastAssisted = null) }, best = emptyList(), standing = e.standing.copy(attained = null, everywhere = e.lastStudied != null && e.toDo.isEmpty()))
+    }
 
     internal fun demandItems(ids: List<Int>, performable: Boolean = false) = library[ids].let { found ->
         demand(found.size == ids.distinct().size && found.all { it.active }, "library.error.missing")
@@ -62,7 +65,7 @@ class LibraryRepository(
             demand(subjects.techniques(wanted).count { it.active && it.subjectId == item.subjectId } == wanted.size, "library.error.techniques")
             val previous = if (item.id == 0) null else library[item.id]
             demand(item.id == 0 || previous?.active == true, "library.error.missing")
-            demand(item.kind.performable || item.inRepertoire != true && previous?.inRepertoire != true && (item.id == 0 || users().none { it.performs(item.id) }), "library.error.performable")
+            demand(item.kind.performable || item.inRepertoire != true && previous?.inRepertoire != true, "library.error.performable")
             val byId = existing.associateBy { it.id }; val kept = sections.orEmpty().map { it.id }.filter { it != 0 }
             demand(kept.distinct().size == kept.size && kept.all { it in byId }, "library.error.segment")
             val id = library.put(item.copy(createdAt = previous?.createdAt ?: at))

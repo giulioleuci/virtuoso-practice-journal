@@ -77,6 +77,9 @@ fun weightedSample(items: List<PoolItem>, count: Int, weights: Map<String, Doubl
     }
 }
 
+/** Whether what was practised changes what comes next: a rotation goes its way whatever the results. */
+val StudyRoutine.adapts get() = draws != StudyAdaptivity.uniform && groups.any { it.rotate != true }
+
 /** Weekdays on which the routine draws something. */
 val Matrix.days get() = filterValues { counts -> counts.values.any { it > 0 } }.keys.map { it.toInt() }.sorted()
 
@@ -87,7 +90,7 @@ fun routineWindowEnd(routine: StudyRoutine, today: String): String = minOf(routi
 
 /** Pool keys a generated task counts against. */
 fun taskPoolKeys(task: Task): List<String> =
-    if (task.collectionId != null) listOf("collection:${task.collectionId}")
+    if (task.drawn != null) task.drawn else if (task.collectionId != null) listOf("collection:${task.collectionId}")
     else if (task.plan.sectionIds().isNotEmpty()) task.plan.filter { it.segmentId != null }.map { "segment:${it.key}" }
     else listOfNotNull(task.itemId?.let { "item:$it" })
 
@@ -115,13 +118,14 @@ private fun combinedPlan(items: List<PoolItem>): List<SegmentEntry> {
     return plan.values.toList()
 }
 
-/** Everything a run needs besides the routine. `toDate` is exclusive; `lastUsed`: pool key to the last day it was drawn before `fromDate`; `seedCounters`: draws already used up this week. */
+/** Everything a run needs besides the routine. `toDate` is exclusive; `lastUsed`: pool key to the last day it was drawn before `fromDate`; `seedCounters`: draws already used up this week; `stops`: the groups that draw nothing from a day on. */
 data class RoutineRun(
     val fromDate: String, val createdAt: Long, val toDate: String? = null, val stats: Map<String, PoolStat> = emptyMap(), val lastUsed: Map<String, String> = emptyMap(),
     val seedCounters: Map<String, Int> = emptyMap(), val weekStartsOn: Int = 1, val rng: () -> Double, val progressions: List<TempoProgression> = emptyList(),
+    val stops: Map<String, String> = emptyMap(),
 )
 
-/** The concrete tasks of a routine over its horizon, given the resolved pool of each group. */
+/** The concrete tasks of a routine over its horizon, given the resolved pool of each group: of one in rotation, in the order it goes round. */
 fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<PoolItem>>, run: RoutineRun): List<Task> {
     val tasks = mutableListOf<Task>()
     val used = run.seedCounters.toMutableMap(); val lastUsed = run.lastUsed.toMutableMap()
@@ -131,21 +135,23 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
         val available = items.filter { (used[it.key] ?: 0) < (group.repetitionCap ?: routine.repetitionCap) }
         // Prefer entries not practised the previous day, unless nothing is left.
         val from = (if (routine.avoidBackToBack == true) available.filter { lastUsed[it.key] != shiftDay(date, -1) } else available).ifEmpty { available }
+        if (group.rotate == true) return from.sortedBy { lastUsed[it.key].orEmpty() }.take(count).toSet().let { next -> from.filter { it in next } }
         val drawn = weightedSample(from, min(count, from.size), from.associate { it.key to adaptiveWeight(run.stats[it.key], routine.draws, date) }, run.rng)
         return if (routine.subtaskOrder == SubtaskOrder.custom) from.filter { it in drawn } else drawn
     }
-    fun add(item: PoolItem, date: String, importance: TaskImportance?) {
-        tasks += Task(date = date, subjectId = routine.subjectId, linkType = item.linkType, itemId = item.itemId, collectionId = item.collectionId, title = item.title, plan = item.plan,
+    fun add(item: PoolItem, date: String, importance: TaskImportance?, from: List<PoolItem> = listOf(item)) {
+        val task = Task(date = date, subjectId = routine.subjectId, linkType = item.linkType, itemId = item.itemId, collectionId = item.collectionId, title = item.title, plan = item.plan,
             studyRoutineId = routine.id, createdAt = run.createdAt, importance = importance, subtaskOrder = routine.subtaskOrder)
+        val keys = from.map { it.key }; tasks += if (taskPoolKeys(task).toSet() == keys.toSet()) task else task.copy(drawn = keys)
     }
 
     for (date in generateSequence(run.fromDate) { shiftDay(it, 1) }.takeWhile { it < (run.toDate ?: shiftDay(run.fromDate, routine.weeksAhead * 7)) }) {
         weekKey(date, run.weekStartsOn).let { if (it != week) { week = it; used.clear() } }
         val counts = routine.matrix[weekday(date).toString()] ?: continue
-        val single = mutableListOf<Pair<PoolItem, TaskImportance?>>(); val combined = mutableListOf<Pair<StudyGroup, List<PoolItem>>>()
+        val single = mutableListOf<Pair<PoolItem, StudyGroup>>(); val combined = mutableListOf<Pair<StudyGroup, List<PoolItem>>>()
         for (group in routine.groups) {
             val count = counts[group.id] ?: 0
-            if (count <= 0) continue
+            if (count <= 0 || run.stops[group.id]?.let { date >= it } == true) continue
             val drawn = draw(group, plannedItems(groupItems[group.id].orEmpty(), group, count), count, date)
             // A "combine" group spanning several library items becomes one task; sections of different items sit in one plan.
             // One piece without sections at most: its "whole piece" row could not be told from another's.
@@ -153,18 +159,18 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
             val merge = (parted + plain.take(1)).let { all -> drawn.filter { it in all } }
             val spans = merge.distinctBy { it.itemId }.size > 1
             if (spans) combined += group to merge
-            single += drawn.filter { !spans || it !in merge }.map { it to group.importance }
+            single += drawn.filter { !spans || it !in merge }.map { it to group }
         }
         for (item in single.map { it.first } + combined.flatMap { it.second }) { used[item.key] = (used[item.key] ?: 0) + 1; lastUsed[item.key] = date }
 
-        // Sections sharing a parent item become a single task.
-        val (sections, whole) = single.partition { it.first.type == PoolType.segment && it.first.itemId != null }
-        for ((item, importance) in whole) add(item, date, importance)
-        for ((group, items) in combined) add(PoolItem("group:${group.name}", PoolType.item, group.name, linkType = TaskLinkType.free, plan = combinedPlan(items)), date, group.importance)
+        // Sections sharing a parent item become a single task, unless their group wants one for each.
+        val (sections, whole) = single.partition { (item, group) -> item.type == PoolType.segment && item.itemId != null && group.perSection != true }
+        for ((item, group) in whole) add(item.copy(title = item.parentTitle ?: item.title), date, group.importance)
+        for ((group, items) in combined) add(PoolItem("group:${group.name}", PoolType.item, group.name, linkType = TaskLinkType.free, plan = combinedPlan(items)), date, group.importance, items)
         for ((itemId, parts) in sections.groupBy { it.first.itemId }) {
             val first = parts[0].first
             // Sections drawn by several groups: the most urgent importance wins.
-            add(PoolItem("item:$itemId", PoolType.item, first.parentTitle ?: first.title, itemId = itemId, linkType = TaskLinkType.item, plan = parts.flatMap { it.first.plan }), date, parts.mapNotNull { it.second }.minOrNull())
+            add(PoolItem("item:$itemId", PoolType.item, first.parentTitle ?: first.title, itemId = itemId, linkType = TaskLinkType.item, plan = parts.flatMap { it.first.plan }), date, parts.mapNotNull { it.second.importance }.minOrNull(), parts.map { it.first })
         }
     }
     val pool = groupItems.values.flatten().flatMap { listOf(it) + it.sections }
@@ -181,6 +187,9 @@ fun routineTaskOrder(task: Task, routine: StudyRoutine): Int = routine.groups.in
 
 /** Schedule problems worth showing before a routine is saved: a day asking for more than the pool holds, or (no day) a weekly cap too low. */
 data class RoutineWarning(val day: Int?, val groupName: String)
-fun collectRoutineWarnings(groups: List<StudyGroup>, matrix: Matrix, repetitionCap: Int): List<RoutineWarning> =
-    matrix.entries.sortedBy { it.key.toInt() }.flatMap { (day, counts) -> counts.mapNotNull { (id, count) -> groups.find { it.id == id }?.takeIf { count > 0 && count > it.pool.size }?.let { RoutineWarning(day.toInt(), it.name) } } } +
+fun collectRoutineWarnings(all: List<StudyGroup>, matrix: Matrix, repetitionCap: Int): List<RoutineWarning> {
+    // One that follows a performance may wait for its materials.
+    val groups = all.filter { it.eventId == null || it.pool.isNotEmpty() }
+    return matrix.entries.sortedBy { it.key.toInt() }.flatMap { (day, counts) -> counts.mapNotNull { (id, count) -> groups.find { it.id == id }?.takeIf { count > 0 && count > it.pool.size }?.let { RoutineWarning(day.toInt(), it.name) } } } +
         groups.filter { group -> matrix.values.sumOf { it[group.id] ?: 0 } > group.pool.size * (group.repetitionCap ?: repetitionCap) }.map { RoutineWarning(null, it.name) }
+}

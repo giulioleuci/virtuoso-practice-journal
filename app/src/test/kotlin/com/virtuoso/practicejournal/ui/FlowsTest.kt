@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
+import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.Feature
@@ -37,6 +38,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -156,9 +160,51 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `performances are switched off, and nothing leads to them`() {
-        start(Screen.Library); assertTrue(shows("Events")); val event = graph.performances.active().first(); nav.go(Screen.Event(event.id)); ui.waitForIdle(); assertTrue(shows(event.name))
-        nav.go(Screen.Settings()); ui.waitForIdle(); tap("Performances: concerts, exams and auditions"); assertEquals(listOf(Screen.Library, Screen.Settings()), nav.visits.map { (it as Visit).screen })
-        nav.back(); ui.waitForIdle(); assertFalse(shows("Events")); tap("Repertoire"); assertFalse(shows("Performances")); assertNotNull(graph.performances[event.id])
+        val part = "Performances: concerts, exams and auditions"; val pages = { nav.visits.map { (it as Visit).screen } }
+        start(Screen.Library); val event = graph.performances.active().first(); nav.go(Screen.Event(event.id)); ui.waitForIdle(); assertTrue(shows(event.name)); nav.go(Screen.Settings()); ui.waitForIdle()
+        tap(part); assertEquals(listOf(Screen.Library, Screen.Settings()), pages()); nav.back(); ui.waitForIdle(); assertFalse(shows("Performances")); assertTrue(shows("Repertoire")); tap("More"); assertFalse(shows("Performances")); assertTrue(shows("Progress")); back()
+        graph.settingsModels.change { it.show(Feature.performances, true) }; ui.waitForIdle(); tap("More"); tap("Performances"); assertEquals(listOf<Screen>(Screen.Performances), pages()); tap(event.name); assertEquals(Screen.Event(event.id), nav.screen)
+        // Switched off from under the page: Today, and nothing left open.
+        graph.settingsModels.change { it.show(Feature.performances, false) }; ui.waitForIdle(); assertEquals(Tab.today, nav.tab); nav.show(Tab.performances); assertEquals(listOf<Screen>(Screen.Performances), pages()); assertNotNull(graph.performances[event.id])
+    }
+    @Test @Config(qualifiers = "w1280dp-h800dp-land") fun `the sidebar leads to the performances while they are on`() {
+        start(); tap("Performances"); assertEquals(Tab.performances, nav.tab); assertTrue(shows("New performance"))
+        graph.settingsModels.change { it.show(Feature.performances, false) }; ui.waitForIdle(); assertFalse(shows("Performances")); assertEquals(Tab.today, nav.tab)
+    }
+
+    /** The app from GitHub finds out, at launch, that there is a later one. */
+    private fun launch() { app.release = { "v99.0.0" }; runBlocking { graph.settingsModels.updates!!.launch() }; ui.waitForIdle() }
+    private val offer = "New version available"
+    @Test fun `a new version is downloaded, put off or ignored`() {
+        assumeFalse(BuildConfig.STORE); start(); launch(); assertTrue(shows(offer)); assertTrue(shows("From ${BuildConfig.VERSION_NAME} to 99.0.0"))
+        tap("Remind me at the next launch"); assertFalse(shows(offer)); launch(); tap("Download"); assertFalse(shows(offer))
+        assertEquals("https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk", org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity.dataString)
+        launch(); tap("Ignore this version"); launch(); assertFalse(shows(offer))
+        go(Screen.Settings()); tap("Check now"); ui.waitUntil(5000) { shows(offer) }; tap("Remind me at the next launch"); assertEquals(Screen.Settings(), nav.screen)
+        tap("Check for new versions at launch"); tap("Check now"); ui.waitUntil(5000) { shows(offer) }; assertFalse(shows("Ignore this version")); tap("Not now"); assertFalse(shows(offer))
+        app.release = { error("Offline") }; tap("Check now"); ui.waitUntil(5000) { shows("Could not check for new versions", false) }
+    }
+    @Test fun `a new version does not cover what was begun`() {
+        assumeFalse(BuildConfig.STORE); start(); go(Screen.Library); launch(); assertFalse(shows(offer)); nav.show(Tab.today); ui.waitForIdle(); assertFalse(shows(offer))
+        launch(); assertTrue(shows(offer))
+    }
+    @Test fun `an app from a store does not speak of updates`() { assumeTrue(BuildConfig.STORE); start(Screen.Settings()); assertTrue(shows("Data")); assertFalse(shows("Updates")); assertFalse(shows("Check now")) }
+
+    @Test fun `a routine is made from a performance and goes with it`() {
+        start(Screen.Performances); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; graph.routines.active().forEach { graph.routines.removeRoutine(it.id) }
+        tap(event.name); assertTrue(shows("In no routine")); tap("Create routine"); assertTrue(shows("New routine")); tap("Groups"); val name = event.name
+        assertTrue(shows("2 materials")); tap("Add group from “$name”"); write("Group 2 name", "Slowly"); assertTrue(shows("0 materials")); tap("Section"); tap("Done")
+        tap("When"); tap("Mon–Fri"); tap("Done"); tap("Create routine"); assertEquals(Screen.Event(event.id), nav.screen)
+        val routine = graph.routines.active().single(); assertEquals(listOf(name to event.id, "Slowly" to event.id), routine.groups.map { it.name to it.eventId }); assertEquals(true, routine.groups[0].perSection); assertTrue(shows("In routine: $name"))
+        tap("Delete"); assertTrue(shows("Go on as before")); assertFalse(shows("the routine will be deleted too", false)); tap("Remove the materials in the program"); assertTrue(shows("the routine will be deleted too", false))
+        tap("Delete performance and routine"); assertEquals(Screen.Performances, nav.screen); assertNull(graph.performances[event.id]); assertTrue(graph.routines.active().isEmpty())
+    }
+    @Test fun `with performances switched off a routine only says until when a group goes on`() {
+        start(Screen.Performances); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val id = graph.routines.active().first().id
+        graph.routines.updateRoutine(id) { r -> r.copy(groups = r.groups.map { it.copy(eventId = event.id) }) }
+        go(Screen.Routine(id)); tap("Groups"); assertTrue(shows("Follow a performance", false)); assertFalse(shows("Remove the limit"))
+        graph.settingsModels.change { it.show(Feature.performances, false) }; ui.waitForIdle(); go(Screen.Routine(id)); if (!shows("Remove the limit")) tap("Groups")
+        assertFalse(shows("performance", false)); assertFalse(shows(event.name, false)); assertTrue(shows("Until ", false)); tap("Remove the limit"); tap("Save routine"); assertNull(graph.routines[id]!!.groups[0].eventId); assertEquals(event.id, graph.routines[id]!!.groups[1].eventId)
     }
 
     @Test fun `lessons are switched off, and the questions for the teacher with them`() {

@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -88,6 +89,7 @@ import com.virtuoso.practicejournal.feature.reminders.domain.DEFAULT_MISSED_AFTE
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
 import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import com.virtuoso.practicejournal.feature.settings.state.SettingsModels
+import com.virtuoso.practicejournal.feature.settings.state.UpdatesModel
 import com.virtuoso.practicejournal.feature.widget.addWidget
 import com.virtuoso.practicejournal.feature.widget.offersWidgets
 import kotlinx.coroutines.launch
@@ -120,6 +122,7 @@ fun SettingsScreen(section: String?) = Page {
             Txt(t("features.hint"), T.xs.muted, Modifier.padding(vertical = 12.dp))
             Feature.entries.forEach { feature -> switch("features.$feature", profile.shows(feature)) { show(feature, it) } }
         }
+        models.updates?.let { part("updates", t("update.section"), false) { Updates(it) } }
         part("data", t("profile.data"), false) { Data() }
         var samples by remember { mutableStateOf(false) }; var wiping by remember { mutableStateOf(false) }; var about by remember { mutableStateOf(false) }
         part("advanced", t("profile.dev"), false) { RowButton(t("profile.createSampleData"), t("profile.devDesc"), icon = Icons.BookMarked) { samples = true } }
@@ -178,6 +181,12 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
 @Composable
 private fun DaysPicker(days: List<Int>, label: String, onChange: (List<Int>) -> Unit) = WeekdayPicker(days, label) { day, on -> (if (on) days + day else days - day).sorted().let { if (it.isNotEmpty()) onChange(it) } }
 
+@Composable
+private fun Updates(model: UpdatesModel) {
+    val scope = rememberCoroutineScope()
+    SettingRow(t("update.atLaunch")) { Toggle(model.atLaunch, { model.atLaunch = it }, t("update.atLaunch")) }
+    RowButton(t("update.now"), if (model.checking) t("update.checking") else "${t("profile.version")} ${model.version}", icon = Icons.RefreshCw) { scope.launch { model.check() } }
+}
 @Composable
 private fun Data() {
     val context = LocalContext.current; val models = LocalSettings.current; var importing by remember { mutableStateOf(false) }; var from by remember { mutableStateOf("") }; var to by remember { mutableStateOf("") }

@@ -6,6 +6,7 @@ import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.members
 
@@ -16,6 +17,14 @@ private fun section(id: Int, with: List<Int>? = null) = StudyPoolEntry(PoolType.
 /** A section drawn within a joined entry counts as held. */
 private fun StudyPoolEntry.holds(e: StudyPoolEntry) = poolKey == e.poolKey || type == PoolType.segment && e.type == PoolType.segment && e.with == null && e.id in ref.members
 operator fun StudyGroup.contains(e: StudyPoolEntry) = pool.any { it.holds(e) }
+
+/** What becomes one task of those a group gives in a day. */
+enum class TaskPer { piece, section, group }
+val StudyGroup.per get() = if (combine == true) TaskPer.group else if (perSection == true) TaskPer.section else TaskPer.piece
+fun StudyGroup.per(one: TaskPer) = copy(combine = (one == TaskPer.group).takeIf { it }, perSection = (one == TaskPer.section).takeIf { it })
+
+/** The pool in the order it is studied. Outside a custom order it follows the score, so neighbours here are neighbours in the piece. `head`: the first section of an entry made of sections. */
+fun StudyGroup.studied(order: SubtaskOrder?, head: (StudyPoolEntry) -> Segment?) = if (order == SubtaskOrder.custom) pool else pool.sortedWith(compareBy({ head(it)?.itemId ?: 0 }, { head(it)?.position ?: 0 }))
 
 fun StudyGroup.with(entries: List<StudyPoolEntry>) = copy(pool = pool + entries.filter { it !in this })
 /** A section dropped from a joined entry splits it and keeps its other sections. */

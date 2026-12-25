@@ -26,11 +26,11 @@ import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import com.virtuoso.practicejournal.feature.settings.domain.practiceCsv
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
-/** The musician's settings and the journal as a whole, and the first launch. */
+/** The musician's settings and the journal as a whole, and the first launch. `updates`: null in an app from a store, which updates it. */
 @Stable
 class SettingsModels(
     private val profiles: ProfileRepository, private val subjects: SubjectRepository, private val sessions: SessionRepository, private val backup: Backup, private val drafts: Drafts, private val liveLesson: LiveLesson,
-    private val appearance: Appearance, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val appearance: Appearance, private val calendar: Calendar, val updates: UpdatesModel?, private val feedback: Feedback, private val t: Texts,
 ) {
     /** Null until the onboarding ends. */
     val profile by live { profiles.profile }

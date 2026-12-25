@@ -177,7 +177,9 @@ class ParityTest {
         "sortLibrary" -> sortLibrary(a.at(0), LibrarySort.valueOf(a.at(1)), "it", a.at(2), a.at(3)).map { it.id }.js()
         "generate" -> a.at<StudyRoutine>(0).let { r -> generateRoutineTasks(r, a[1].jsonObject.mapValues { g -> g.value.jsonArray.map(::poolItem) }, RoutineRun(a.at(3), 77, stats = a[2].jsonObject.mapValues { (_, s) -> s.jsonObject.let { PoolStat(it["confidence"]?.to(), it["tempoShortfall"]?.to(), it["lastPracticed"]?.to()) } },
             lastUsed = mapOf("segment:1" to shiftDay(today, -1)), seedCounters = mapOf("segment:3" to 1), weekStartsOn = a.at(4), rng = mulberry32(a.at(5)),
-            progressions = TempoContext(1, 1).let { listOf(TempoProgression(5, TempoOwner(OwnerKind.routine, 1), it, it.contextKey, Tempo(60, NoteVal.quarter), null, 2, 1, 1)) })) }.js()
+            progressions = TempoContext(1, 1).let { listOf(TempoProgression(5, TempoOwner(OwnerKind.routine, 1), it, it.contextKey, Tempo(60, NoteVal.quarter), null, 2, 1, 1)) })) }
+            // The TypeScript app did not know what a task was drawn from.
+            .map { it.copy(drawn = null) }.js()
         "warnings" -> any(collectRoutineWarnings(a.at(0), a.at(1), a.at(2)).map { list(it.day, it.groupName) })
         "mulberry" -> mulberry32(a.at(0)).let { r -> List(10) { r() } }.js()
         "decayed" -> decayedAverage(a.at<List<Double>>(0)).js()

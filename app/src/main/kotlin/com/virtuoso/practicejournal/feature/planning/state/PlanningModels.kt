@@ -35,6 +35,7 @@ import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineSharing
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
@@ -56,7 +57,7 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 /** The tasks, their series and the routines, for whatever plans them. */
 @Stable
 class PlanningModels(
-    private val tasks: TaskRepository, private val routines: RoutineRepository, private val sharing: RoutineSharing, private val tempo: TempoRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
+    private val tasks: TaskRepository, private val routines: RoutineRepository, private val sharing: RoutineSharing, private val tempo: TempoRepository, private val performances: PerformanceRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
     private val sessions: SessionRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     fun techniquesOf(subject: Subject?) = live { subject?.let { subjectRepository.techniquesOf(it.id) }.orEmpty() }
@@ -68,7 +69,8 @@ class PlanningModels(
     /** `chosen`: the day whose tasks are listed. */
     fun month(chosen: MutableState<String>) = MonthModel(chosen, tasks, subjectRepository)
     fun routines() = RoutinesModel(routines, sharing, subjectRepository, calendar, feedback, t)
-    fun routine(id: Int) = RoutineForm(id, routines, library, subjectRepository, calendar, feedback, t)
+    /** `event`, `subject`: what a new one is for. */
+    fun routine(id: Int, event: Int?, subject: Int?) = RoutineForm(id, event, subject, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
     fun bulk(subjectId: Int?) = BulkForm(subjectId, tasks, library, subjectRepository, calendar, feedback, t)
     fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from, library, subjectRepository, t), from.assignment, lessons, calendar, feedback, t)
     /** Null when there is no such task. */

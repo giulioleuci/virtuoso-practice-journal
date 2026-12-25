@@ -156,7 +156,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     // Every id one record holds must name a record it can belong with.
     private fun refer(valid: Boolean, name: String) = require(valid) { "Invalid backup reference: $name" }
     private val subjectIds = subjects.map { it.id }.toSet(); private val items = library.associateBy { it.id }
-    private val collectionIds = collections.map { it.id }.toSet(); private val techniqueIds = techniques.map { it.id }.toSet()
+    private val collectionIds = collections.map { it.id }.toSet(); private val techniqueIds = techniques.map { it.id }.toSet(); private val eventIds = events.map { it.id }.toSet()
     private fun itemOf(segmentId: Int?) = sections[segmentId]?.itemId
     // Not that it is of the same subject: a material can move to another one, and what was planned and logged stays.
     private fun checkTechniques(ids: List<Int>?) = ids?.forEach { refer(it in techniqueIds, "technique $it") }
@@ -168,8 +168,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
         for (s in segments) { refer(s.itemId in items, "segment material"); checkTechniques(s.techniqueIds) }
         collections.forEach { refer(it.defaultSubjectId == null || it.defaultSubjectId in subjectIds, "collection subject") }
         links.forEach { refer(it.itemId in items && it.collectionId in collectionIds, "membership") }; unique(links, "membership") { it.collectionId to it.itemId }
-        val eventIds = events.map { it.id }.toSet()
-        programme.forEach { refer(items[it.itemId]?.kind?.performable == true && it.eventId in eventIds, "programme material") }; unique(programme, "programme item") { it.eventId to it.itemId }
+        programme.forEach { refer(it.itemId in items && it.eventId in eventIds, "programme material") }; unique(programme, "programme item") { it.eventId to it.itemId }
         events.forEach { refer(it.subjectId == null || it.subjectId in subjectIds, "performance subject") }
     }
 
@@ -195,7 +194,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     }
 
     private fun checkRoutines() = routines.forEach { routine ->
-        refer(routine.subjectId in subjectIds, "routine subject")
+        refer(routine.subjectId in subjectIds, "routine subject"); refer(routine.groups.all { it.eventId == null || it.eventId in eventIds }, "routine performance")
         for (entry in routine.groups.flatMap { it.pool }) {
             refer(when (entry.type) {
                 PoolType.item -> entry.id in items

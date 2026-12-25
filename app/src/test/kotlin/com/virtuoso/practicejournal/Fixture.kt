@@ -30,7 +30,9 @@ val Lang.Companion.de get() = find("de")!!
 class Bench(path: String = ":memory:", clips: File = File("build/none"), storage: String = ":memory:") {
     var clock: () -> Long = System::currentTimeMillis
     var random: () -> Double = kotlin.random.Random::nextDouble
+    /** What GitHub would answer. */
+    var release: () -> String? = { error("No answer") }
     val journal = Journal(path)
-    val graph = AppGraph(journal, ClipStore(clips), Storage(storage), Clock { clock() }) { random() }
+    val graph = AppGraph(journal, ClipStore(clips), Storage(storage), Clock { clock() }, { random() }) { release() }
     val today get() = graph.clock.today()
 }

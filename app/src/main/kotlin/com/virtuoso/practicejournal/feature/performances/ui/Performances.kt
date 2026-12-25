@@ -3,24 +3,29 @@ package com.virtuoso.practicejournal.feature.performances.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.formatDate
@@ -35,6 +40,7 @@ import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoLabel
 import com.virtuoso.practicejournal.core.domain.topMark
 import com.virtuoso.practicejournal.core.ui.ActiveFilter
+import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
@@ -56,6 +62,8 @@ import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
+import com.virtuoso.practicejournal.core.ui.Popover
+import com.virtuoso.practicejournal.core.ui.RadioRow
 import com.virtuoso.practicejournal.core.ui.RatingMeters
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
@@ -63,7 +71,6 @@ import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.StandingRow
 import com.virtuoso.practicejournal.core.ui.StarMeter
 import com.virtuoso.practicejournal.core.ui.T
-import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.destructive
@@ -78,10 +85,12 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
 import com.virtuoso.practicejournal.feature.library.ui.ComposerFilter
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
 import com.virtuoso.practicejournal.feature.library.ui.study
+import com.virtuoso.practicejournal.feature.performances.state.EventModel
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import kotlin.math.max
@@ -94,69 +103,88 @@ val LocalPerformances = staticCompositionLocalOf<PerformanceModels> { error("No 
 @Composable
 fun coverage(e: PieceEvidence) = "${if (e.total > 0) t("evidence.rated", "rated" to e.rated, "total" to e.total) else t("evidence.whole")} · ${e.lastStudied?.let { t("evidence.lastStudied", "date" to formatDate(it, i18n.lang, DateStyle.dayMonth)) } ?: t("evidence.never")}"
 
+/** The pieces kept ready to play. */
 @Composable
-fun RepertoireScreen(performances: Boolean) = Page {
-    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; var asked by rememberSaveable { mutableStateOf(performances) }; val events = asked && models.showsEvents; val shows = remember { models.events() }
-    var deleting by remember { mutableStateOf<PerformanceEvent?>(null) }
+fun RepertoireScreen() = Page {
+    val nav = LocalNav.current; val models = LocalPerformances.current; val model = remember { models.repertoire() }; val found = model.list.found
     BackLink(t("item.back")) { nav.up(Screen.Library) }
-    PageHeader(t("repertoire.title")) { if (events) Btn(t("performances.new"), Icons.Plus) { nav.go(Screen.EditEvent()) } }
-    if (models.showsEvents) Tabs(events, listOf(false to t("repertoire.tab"), true to t("performances.tab")), { asked = it }, Modifier.label(t("repertoire.title")))
-    if (!events) {
-        val model = remember { models.repertoire() }; val found = model.list.found
-        ComposerFilter(model.list, t("library.searchTitleComposer"))
-        if (model.list.isEmpty) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
-        else Column(Modifier.ruleTop()) {
-            found.forEach { item -> key(item.id) {
-                val evidence by remember(item) { models.evidence(item) }
-                Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) { Heading(item.title, T.of(20, 25, Fonts.serif)); item.composer?.let { Txt(it, T.sm.muted.italic) } }
-                        MenuButton("${t("common.more")}: ${item.title}") { close -> MenuItem(t("repertoire.remove"), Icons.Trash, danger = true) { close(); model.remove(item) } }
-                    }
-                    Btn(t("library.practiceThis"), Icons.ListPlus, look = Look.outline, size = Size.sm) { nav.study(item) }
-                    Txt(coverage(evidence) + if (evidence.toDo.isEmpty()) "" else " · ${t("evidence.programmeToDo", "count" to evidence.toDo.size)}", T.xs.num.muted)
-                    StandingRow(evidence.standing)
+    PageHeader(t("repertoire.title"))
+    ComposerFilter(model.list, t("library.searchTitleComposer"))
+    if (model.list.isEmpty) EmptyState(t("repertoire.emptyTitle"), t("repertoire.emptyBody"), Icons.BookmarkCheck) else if (found.isEmpty()) EmptyState(t("common.noResults"))
+    else Column(Modifier.ruleTop()) {
+        found.forEach { item -> key(item.id) {
+            val evidence by remember(item) { models.evidence(item) }
+            Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) { Heading(item.title, T.of(20, 25, Fonts.serif)); item.composer?.let { Txt(it, T.sm.muted.italic) } }
+                    MenuButton("${t("common.more")}: ${item.title}") { close -> MenuItem(t("repertoire.remove"), Icons.Trash, danger = true) { close(); model.remove(item) } }
                 }
-            } }
-        }
-    } else {
-        val found = shows.found
-        FilterPanel(
-            shows.search, { shows.search = it }, t("filters.searchEvents"),
-            listOfNotNull(shows.kind?.let { ActiveFilter(t("performances.kind.$it")) { shows.kind = null } }, shows.upcoming?.let { ActiveFilter(t(if (it) "filters.upcoming" else "performances.past")) { shows.upcoming = null } }), shows::clearFilters, found.size,
-        ) {
-            FilterSelect(t("link.filterByKind"), shows.kind, listOf(null to t("common.all")) + shows.kinds.map { it to t("performances.kind.$it") }) { shows.kind = it }
-            FilterSelect(t("analytics.pdfPeriod"), shows.upcoming, listOf(null to t("common.all"), true to t("filters.upcoming"), false to t("performances.past"))) { shows.upcoming = it }
-        }
-        if (shows.isEmpty) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { nav.go(Screen.EditEvent()) }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
-        else Column(Modifier.ruleTop()) {
-            found.forEach { event -> key(event.id) {
-                val pieces by remember(event.id) { models.evidence(event) }; val left = shows.daysLeft(event)
-                Entry({
-                    Column {
-                        Heading(event.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.Event(event.id)) })
-                        Txt(listOfNotNull(t("performances.kind.${event.kind}"), formatDate(event.date, lang, DateStyle.medium), event.venue, t("performances.pieces", "count" to pieces.size)).joinToString(" · "), T.xs.muted, Modifier.padding(top = 2.dp))
-                        Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Txt(if (left >= 0) t("performances.daysLeft", "days" to left) else t("performances.past"), T.xs.num.muted); Txt(t("evidence.programmeToDo", "count" to pieces.sumOf { it.toDo.size }), T.xs.num) }
-                        Box(Modifier.padding(top = 8.dp)) { StandingRow(meanStanding(pieces.map { it.standing })) }
-                    }
-                }) {
-                    Btn(t("event.preparation"), look = Look.outline, size = Size.sm) { nav.go(Screen.Event(event.id)) }
-                    MenuButton("${t("common.more")}: ${event.name}") { close -> MenuItem(t("common.edit"), Icons.Pencil) { close(); nav.go(Screen.EditEvent(event.id)) }; MenuItem(t("common.delete"), Icons.Trash, danger = true) { close(); deleting = event } }
-                }
-            } }
-        }
+                Btn(t("library.practiceThis"), Icons.ListPlus, look = Look.outline, size = Size.sm) { nav.study(item) }
+                Txt(coverage(evidence) + if (evidence.toDo.isEmpty()) "" else " · ${t("evidence.programmeToDo", "count" to evidence.toDo.size)}", T.xs.num.muted)
+                StandingRow(evidence.standing)
+            }
+        } }
     }
-    deleting?.let { event -> ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = null }) { shows.remove(event) } }
+}
+
+/** Concerts, exams and auditions, by date. */
+@Composable
+fun PerformancesScreen() = Page {
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; val shows = remember { models.events() }; val found = shows.found
+    var deleting by remember { mutableStateOf<PerformanceEvent?>(null) }
+    PageHeader(t("nav.performances")) { Btn(t("performances.new"), Icons.Plus) { nav.go(Screen.EditEvent()) } }
+    FilterPanel(
+        shows.search, { shows.search = it }, t("filters.searchEvents"),
+        listOfNotNull(shows.kind?.let { ActiveFilter(t("performances.kind.$it")) { shows.kind = null } }, shows.upcoming?.let { ActiveFilter(t(if (it) "filters.upcoming" else "performances.past")) { shows.upcoming = null } }), shows::clearFilters, found.size,
+    ) {
+        FilterSelect(t("link.filterByKind"), shows.kind, listOf(null to t("common.all")) + shows.kinds.map { it to t("performances.kind.$it") }) { shows.kind = it }
+        FilterSelect(t("analytics.pdfPeriod"), shows.upcoming, listOf(null to t("common.all"), true to t("filters.upcoming"), false to t("performances.past"))) { shows.upcoming = it }
+    }
+    if (shows.isEmpty) EmptyState(t("performances.emptyTitle"), t("performances.emptyBody"), Icons.Flag, t("performances.new"), onAction = { nav.go(Screen.EditEvent()) }) else if (found.isEmpty()) EmptyState(t("common.noResults"))
+    else Column(Modifier.ruleTop()) {
+        found.forEach { event -> key(event.id) {
+            val pieces by remember(event.id) { models.evidence(event) }; val left = shows.daysLeft(event)
+            Entry({
+                Column {
+                    Heading(event.name, T.of(20, 25, Fonts.serif).semibold, Modifier.press { nav.go(Screen.Event(event.id)) })
+                    Txt(listOfNotNull(t("performances.kind.${event.kind}"), formatDate(event.date, lang, DateStyle.medium), event.venue, t("performances.pieces", "count" to pieces.size)).joinToString(" · "), T.xs.muted, Modifier.padding(top = 2.dp))
+                    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) { Txt(if (left >= 0) t("performances.daysLeft", "days" to left) else t("performances.past"), T.xs.num.muted); Txt(t("evidence.programmeToDo", "count" to pieces.sumOf { it.toDo.size }), T.xs.num) }
+                    Box(Modifier.padding(top = 8.dp)) { StandingRow(meanStanding(pieces.map { it.standing })) }
+                }
+            }) {
+                Btn(t("event.preparation"), look = Look.outline, size = Size.sm) { nav.go(Screen.Event(event.id)) }
+                MenuButton("${t("common.more")}: ${event.name}") { close -> MenuItem(t("common.edit"), Icons.Pencil) { close(); nav.go(Screen.EditEvent(event.id)) }; MenuItem(t("common.delete"), Icons.Trash, danger = true) { close(); deleting = event } }
+            }
+        } }
+    }
+    deleting?.let { event -> DeleteEvent(event, { deleting = null }) }
+}
+
+/** Asks before a performance is deleted and, routine by routine, what becomes of those that follow it. */
+@Composable
+fun DeleteEvent(event: PerformanceEvent, onClose: () -> Unit, onDone: () -> Unit = {}) {
+    val models = LocalPerformances.current; val model = remember { models.removal(event) }; val ending = model.ending
+    ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), onClose, if (ending.isEmpty()) t("event.delete") else t("event.deleteBoth", "count" to ending.size), content = {
+        model.following.forEach { r ->
+            val name = model.nameOf(r); val gives = model.givesUp(r)
+            Column(Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp).selectableGroup().label(name)) {
+                Txt(name, T.sm.semibold)
+                RadioRow(!gives, { model.giveUp(r, false) }, Modifier.fillMaxWidth()) { Column { Txt(t("event.routineGoesOn"), T.sm); if (model.restarts(r)) Txt(t("event.routineRestarts"), T.xs.muted) } }
+                RadioRow(gives, { model.giveUp(r, true) }, Modifier.fillMaxWidth()) { Txt(t("event.routineGivesUp"), T.sm) }
+                if (r in ending) Txt(t("event.routineEnds"), T.xs.warning, Modifier.padding(start = 28.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        }
+    }) { model.remove().also { if (it) onDone() } }
 }
 
 /** One concert, exam or audition: how ready each piece of the programme is. */
 @Composable
 fun EventScreen(id: Int) = Page {
     val nav = LocalNav.current; val edit = { nav.go(Screen.EditEvent(id)) }; var deleting by remember { mutableStateOf(false) }
-    val models = LocalPerformances.current; val model = remember(id) { models.event(id) }; val rows = model.programme; val event = model.event ?: return@Page Missing(t("event.notFound"), t("event.back"), Screen.Repertoire(true))
-    BackLink(t("event.back")) { nav.up(Screen.Repertoire(true)) }
+    val models = LocalPerformances.current; val model = remember(id) { models.event(id) }; val rows = model.programme; val event = model.event ?: return@Page Missing(t("event.notFound"), t("event.back"), Screen.Performances)
+    BackLink(t("event.back")) { nav.up(Screen.Performances) }
     PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline, onClick = edit); IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
-    SectionHeader(t("event.programme")); Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
+    SectionHeader(t("event.programme")) { if (model.ahead) Btn(t("routine.create"), Icons.Plus, look = Look.outline) { nav.go(Screen.Routine(event = id)) } }; Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
     if (rows.isEmpty()) EmptyState(t("event.emptyProgramme"), t("event.emptyProgrammeHint"), action = t("event.editProgramme"), actionIcon = Icons.Pencil, onAction = edit)
     else Column(Modifier.ruleTop()) {
         rows.forEach { (item, e) ->
@@ -167,13 +195,29 @@ fun EventScreen(id: Int) = Page {
                     Txt(coverage(e), T.sm.num)
                     if (e.toDo.isNotEmpty()) Txt(t("evidence.toDo", "list" to e.toDo.joinToString()), T.sm.muted)
                     if (e.lowConfidence.isNotEmpty()) Txt(t("evidence.lowConfidence", "list" to e.lowConfidence.map { it.ifEmpty { t("evidence.whole") } }.joinToString()), T.sm.medium.destructive)
+                    StudiedBy(model, item, id)
                 }
             }
             if (LocalWindow.current.width >= 900.dp) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(24.dp)) { words(Modifier.weight(1.3f)); state(Modifier.weight(2f)) }
             else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { words(Modifier); state(Modifier) }
         }
     }
-    if (deleting) ConfirmDialog(t("event.deleteTitle"), t("event.deleteDesc"), { deleting = false }) { model.remove().also { if (it) nav.up(Screen.Repertoire(true)) } }
+    if (deleting) DeleteEvent(event, { deleting = false }) { nav.up(Screen.Performances) }
+}
+/** The routines that study a piece of a programme; for one in none, a way into a group on the performance or into a new routine. */
+@Composable
+private fun StudiedBy(model: EventModel, piece: LibraryItem, event: Int) {
+    val nav = LocalNav.current; val names = model.studies(piece)
+    if (names.isNotEmpty()) return Txt(t("event.routines", "names" to names.joinToString()), T.sm.muted)
+    if (!model.ahead) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        var open by remember { mutableStateOf(false) }; val groups = model.groupsFor(piece); val title = t("event.addToRoutine")
+        Txt(t("event.noRoutine"), T.sm.muted)
+        Box {
+            Btn(t("common.add"), Icons.Plus, look = Look.outline, size = Size.sm, label = "$title: ${piece.title}") { when (groups.size) { 0 -> nav.go(Screen.Routine(event = event, subject = piece.subjectId)); 1 -> model.add(piece, groups[0].first, groups[0].second); else -> open = true } }
+            if (open) Popover({ open = false }, Align.start, pad = 4.dp, title = title) { groups.forEach { (r, g) -> MenuItem("${model.nameOf(r)} · ${g.name}") { open = false; model.add(piece, r, g) } } }
+        }
+    }
 }
 
 /** What the log holds for one piece of a programme: coverage, latest ratings and tempi with their dates, sessions and questions. */
@@ -181,13 +225,13 @@ fun EventScreen(id: Int) = Page {
 fun ReadinessScreen(event: Int, id: Int) = Page {
     val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPerformances.current; val model = remember(event, id) { models.readiness(event, id) }; val sessions = model.sessions; val questions = model.questions
     val item = model.item; val e = model.evidence
-    if (item == null || e == null) return@Page Missing(t("readiness.notFound"), t("event.back"), Screen.Repertoire(true))
+    if (item == null || e == null) return@Page Missing(t("readiness.notFound"), t("event.back"), Screen.Performances)
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
     PageHeader(t("readiness.title", "title" to item.title)); StandingRow(e.standing); Txt(coverage(e), T.sm.num.muted, Modifier.padding(top = 8.dp, bottom = 32.dp))
     val none = @Composable { words: String -> Txt(words, T.sm.muted, Modifier.fillMaxWidth().ruleTop().padding(vertical = 16.dp)) }
     Column(verticalArrangement = Arrangement.spacedBy(40.dp)) {
-        Column { SectionHeader(t("drilldown.timeline")); TempoTimeline(sessions, item.targetBpm, item.noteVal) }
+        if (item.kind.tempo) Column { SectionHeader(t("drilldown.timeline")); TempoTimeline(sessions, item.targetBpm, item.noteVal) }
         Column {
             SectionHeader(t("drilldown.masterySources"))
             if (e.total == 0) none(t("drilldown.noSegments")) else Column(Modifier.ruleTop()) {
@@ -203,7 +247,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
                 }
             }
         }
-        Column {
+        if (item.kind.tempo) Column {
             SectionHeader(t("evidence.best"))
             Column(Modifier.ruleTop()) { e.best.map { "${tempoLabel(it.noteVal, it.bpm)} · ${formatDate(it.date, lang, DateStyle.medium)}" }.ifEmpty { listOf("—") }.forEach { Txt(it, T.sm.num, Modifier.fillMaxWidth().ruleBottom().padding(vertical = 12.dp)) } }
             item.targetBpm?.let { Txt(t("evidence.target", "tempo" to tempoLabel(item.noteVal, it)), T.xs.muted, Modifier.padding(top = 8.dp)) }

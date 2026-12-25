@@ -295,7 +295,8 @@ def repertoire():
     tap(f"^{t('nav.library')}$")
     tap(f"^{t('repertoire.tab')}$")
     shot("repertoire")
-    tap(f"^{t('performances.tab')}$")
+    tap(f"^{t('nav.more')}$")
+    tap(f"^{t('nav.performances')}$")
     shot("events")
 
 

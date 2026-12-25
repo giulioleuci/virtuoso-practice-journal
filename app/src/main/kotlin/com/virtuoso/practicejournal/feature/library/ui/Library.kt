@@ -131,7 +131,7 @@ fun LibraryScreen() {
     item {
     PageHeader(t("nav.library")) { Btn(t("library.add"), Icons.Plus, onClick = add) }
     val tabs = @Composable { Tabs(view.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { model.view = view.copy(kind = it) }, Modifier.label(t("library.materials")), bare = wide) }
-    val tiles = listOfNotNull(Triple(Icons.FolderOpen, "library.collections", Screen.Collections()), Triple(Icons.BookmarkCheck, "repertoire.tab", Screen.Repertoire()), Triple(Icons.Flag, "library.events", Screen.Repertoire(performances = true)).takeIf { models.showsPerformances })
+    val tiles = listOf(Triple(Icons.FolderOpen, "library.collections", Screen.Collections()), Triple(Icons.BookmarkCheck, "repertoire.tab", Screen.Repertoire))
     if (wide) FlowRow(Modifier.fillMaxWidth().padding(bottom = 20.dp).ruleBottom(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
         tabs()
         Row { tiles.forEach { (icon, name, screen) -> TextLink(t(name), icon, Modifier.padding(horizontal = 12.dp), T.of(13, 16.25, Fonts.control).medium.muted) { nav.go(screen) } } }

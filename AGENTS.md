@@ -86,6 +86,8 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 Patterns to know:
 - `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten.
 - Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Offers.kt`).
+- `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation.
+- A group with an `eventId` follows a performance: `PerformanceRepository.save` and `remove` tell `RoutineRepository.follow` in the same transaction, which adjusts pools and weeks and draws the days ahead again; it stops the day before. `Following.kt` holds the rules. Only the days after today are drawn again, never tasks done or edited by hand.
 - Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
 
 ### Screens
@@ -154,7 +156,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `merge-hint.webp`, `merge-done.webp` | Practice mode on "Ballade — Intro + First theme" before and after "Together from here on" | `Hints.kt` |
 | `library-editor.webp` | "Edit item" page of "Ballade", first section opened | `LibraryForms.kt` |
 | `teacher-questions.webp`, `teacher-answers.webp` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
-| `repertoire.webp`, `events.webp` | Repertoire and its Performances tab | `Performances.kt` |
+| `repertoire.webp`, `events.webp` | Repertoire (from the Library) and Performances (from "More") | `Performances.kt` |
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
 | `widget.webp` | The widget, cut out of the home screen, practicing "Ballade — first theme (slow, voicing)" | `PracticeWidget.kt`, `widget*.xml` |
 | `tablet.webp` | Today on a tablet (1920x1200) | `Today.kt`, `Shell.kt` |
@@ -172,7 +174,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 ## Releases and APK updates
 
 - **Version:** `versionName` in `gradle.properties` is the single source (SemVer). `versionCode` is the commit count (`BUILD_NUMBER` overrides it), in local builds too: a build from fewer commits cannot be installed over a newer one.
-- **In-app check:** `Updates.kt` reads `releases/latest` at launch; when it is newer, a notice offers `releases/latest/download/virtuoso.apk`, which opens in the browser. Installing is manual. A build for a store has no check: `-PStore` (`./gradlew bundleRelease -PStore` for Play, `gradleprops: [Store]` in an F-Droid recipe).
+- **In-app check:** `UpdatesModel` asks `releases/latest` (`Updates.kt`) at launch, unless switched off in Settings, and whenever "Check now" is tapped. A newer version fills the screen (`UpdateScreen`): download `releases/latest/download/virtuoso.apk` in the browser, remind at the next launch, or ignore that version. At launch it shows only over an untouched Today. Installing is manual. The switch and the ignored version are in `Storage`, never in the profile or a backup. A build for a store has none of this (`SettingsModels.updates` is null, the one gate): it is made with `-PStore` (`./gradlew bundleRelease -PStore` for Play, `gradleprops: [Store]` in an F-Droid recipe). When you touch it, run the unit tests with `-PStore` too.
 - **Package id:** `io.virtuoso`. Releases up to v0.4.0 and the earlier apps have other ids: the new one installs beside them and data moves by backup export and import (audio recordings stay behind). The notes of the first release with this id must tell users to export a backup first.
 
 ### Releasing a new version

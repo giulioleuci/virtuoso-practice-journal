@@ -88,6 +88,7 @@ On a tablet the menu stays at the side and the pages use the whole width, so the
 - **Study methods.** Tick the study aids you use (hands apart, rhythmic variations, accents…) while practicing, plan them in tasks, routines and recurrences, and record whether each result was played with or without them. Readiness counts only results played without methods. Methods added on the fly are offered as the default next time, and the last tempo chip opens the last three sessions of that section.
 - **Library.** Keep pieces, studies, technique work, exercises, and theory items in one place. Each item can have sections, target tempo, tags, techniques, favorites, and repertoire status.
 - **Collections and repertoire.** Organize material into collections and mark performable items as part of your repertoire.
+- **Performances.** Put concerts, exams and auditions in a page of their own, with a programme of any material, and let routines follow it until the day before.
 - **Lessons.** Schedule recurring lessons, record lesson notes, run a live lesson view, prepare teacher recap material, and turn lesson assignments into practice tasks.
 - **Tools.** Includes a tuner, a standalone metronome page, session history, analytics, and a printable weekly summary.
 - **Backup and portability.** Export and import JSON backups. The app also supports CSV export and local file workflows used by the project.

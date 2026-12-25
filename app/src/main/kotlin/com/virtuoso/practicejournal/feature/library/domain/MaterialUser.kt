@@ -6,8 +6,6 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 interface MaterialUser {
     /** Whether something of the history, or a task on several materials, rests on the material: it is then only hidden, never erased. */
     fun studied(itemId: Int): Boolean = false
-    /** Whether the material must stay one that can be performed. */
-    fun performs(itemId: Int): Boolean = false
     /** These sections of `item` are gone. */
     fun sectionsRemoved(item: LibraryItem, segmentIds: Set<Int>) {}
     /** Erases every record about a material never studied; returns what puts them back. */

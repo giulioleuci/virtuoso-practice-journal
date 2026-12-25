@@ -13,9 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.orNull
+import com.virtuoso.practicejournal.core.ui.ActiveFilter
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.DateField
+import com.virtuoso.practicejournal.core.ui.FilterPanel
+import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.FormCard
 import com.virtuoso.practicejournal.core.ui.Icons
@@ -33,7 +36,6 @@ import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
-import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.rows
@@ -42,8 +44,8 @@ import com.virtuoso.practicejournal.core.ui.t
 /** The editor of a concert, exam or audition, with its programme; `id` 0 is a new one. */
 @Composable
 fun EditEventScreen(id: Int) {
-    val nav = LocalNav.current; val models = LocalPerformances.current; val form = remember { models.form(id) } ?: return Page { Missing(t("event.notFound"), t("event.back"), Screen.Repertoire(true)) }
-    var draft by form::draft; val programme = form.programme; val pieces = form.pieces; val back = { nav.back(Screen.Repertoire(true)) }; val leave = rememberPageLeave(form.changed, onBack = back)
+    val nav = LocalNav.current; val models = LocalPerformances.current; val form = remember { models.form(id) } ?: return Page { Missing(t("event.notFound"), t("event.back"), Screen.Performances) }
+    var draft by form::draft; val programme = form.programme; val pieces = form.pieces; val back = { nav.back(Screen.Performances) }; val leave = rememberPageLeave(form.changed, onBack = back)
     LazyPage(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), Icons.Check, enabled = form.valid) { if (form.save()) back() } }) {
         item {
             PageHeader(t(if (form.isNew) "performances.new" else "performances.edit"))
@@ -59,13 +61,15 @@ fun EditEventScreen(id: Int) {
             } }
             Column(Modifier.padding(top = 32.dp, bottom = 12.dp)) {
                 SectionHeader("${t("performances.programme")} · ${programme.size}")
-                Input(form.search, { form.search = it }, t("library.searchTitleComposer"), placeholder = t("library.searchTitleComposer"), search = true)
+                FilterPanel(form.search, { form.search = it }, t("library.searchTitleComposer"), listOfNotNull(form.kind?.let { ActiveFilter(t("library.kind.$it")) { form.kind = null } }), form::clearFilters, pieces.size) {
+                    FilterSelect(t("library.materialType"), form.kind, listOf(null to t("common.all")) + form.kinds.map { it to t("library.kind.$it") }) { form.kind = it }
+                }
                 if (pieces.isEmpty()) Txt(t("common.noResults"), T.sm.muted, Modifier.padding(top = 12.dp))
             }
         }
         rows(pieces, "piece", { it.id }) { piece ->
             CheckBox(piece.id in programme, { form.include(piece, it) }, Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                Column { Txt(piece.title, T.of(16, 20, Fonts.serif)); piece.composer?.let { Txt(it, T.xs.muted.italic) } }
+                Column { Txt(piece.title, T.of(16, 20, Fonts.serif)); Txt(listOfNotNull(piece.composer, t("library.kind.${piece.kind}").takeIf { form.kind == null }).joinToString(" · "), T.xs.muted) }
             }
         }
     }

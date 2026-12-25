@@ -13,7 +13,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
-import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.virtuoso.practicejournal.core.domain.I18n
@@ -42,7 +41,15 @@ class MainActivity : ComponentActivity() {
         // Once per launch.
         if (savedInstanceState != null) return
         follow(intent)
-        if (!BuildConfig.STORE) lifecycleScope.launch { graph.shell.offerUpdate { startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk".toUri())) } }
+        // Whoever comes for something, from a widget, a notification or a shortcut, is not stopped by a new version.
+        graph.settingsModels.updates?.close(); unasked = graph.shell.asked == null
+    }
+    /** Opened by itself, and not yet looked for a new version. */
+    private var unasked = false
+    /** Asked only once the window has the focus: before, an answer would look as if something were open over the page. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && unasked) { unasked = false; graph.settingsModels.updates?.let { lifecycleScope.launch { it.launch() } } }
     }
     /** What Android draws around the app follows its theme: the bars, the window before the first frame and, from Android 12, the next launch. */
     private fun dress(dark: Boolean) {

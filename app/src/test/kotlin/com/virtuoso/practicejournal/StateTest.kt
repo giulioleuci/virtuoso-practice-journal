@@ -134,11 +134,11 @@ class StateTest {
         collections.kind = CollectionKind.manual; assertNull(collections.list.composer); assertEquals(4, collections.list.found.size)
     }
     @Test fun `a feature switched off leaves the screens and keeps its data`() {
-        val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.libraryModels.showsPerformances)
+        val events = app.journal.performances.count(); assertTrue(events > 0); assertTrue(graph.performanceModels.showsEvents)
         graph.settingsModels.change { it.show(Feature.performances, false) }
-        assertFalse(graph.libraryModels.showsPerformances); assertFalse(graph.performanceModels.showsEvents); assertEquals(events, app.journal.performances.count())
+        assertFalse(graph.performanceModels.showsEvents); assertEquals(events, app.journal.performances.count())
         val copy = Bench().apply { graph.backup.import(app.graph.backup.export()) }; assertFalse(copy.graph.profiles.shows(Feature.performances)); assertEquals(events, copy.journal.performances.count())
-        graph.settingsModels.change { it.show(Feature.performances, true) }; assertTrue(graph.libraryModels.showsPerformances); assertNull(assertNotNull(graph.profiles.profile).hiddenFeatures)
+        graph.settingsModels.change { it.show(Feature.performances, true) }; assertTrue(graph.performanceModels.showsEvents); assertNull(assertNotNull(graph.profiles.profile).hiddenFeatures)
     }
     @Test fun `a practice begun in the widget goes on in the app, and either one saves it`() {
         var now = System.currentTimeMillis(); app.clock = { now }; val widget = graph.widget; val before = graph.sessions.count()

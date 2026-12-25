@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PoolType
@@ -29,6 +31,7 @@ import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.PoolNames
@@ -36,26 +39,36 @@ import com.virtuoso.practicejournal.feature.planning.domain.collectRoutineWarnin
 import com.virtuoso.practicejournal.feature.planning.domain.contains
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
+import com.virtuoso.practicejournal.feature.planning.domain.startingPool
+import com.virtuoso.practicejournal.feature.planning.domain.studied
+import com.virtuoso.practicejournal.feature.planning.domain.weeksUntil
 import com.virtuoso.practicejournal.feature.planning.domain.with
 import com.virtuoso.practicejournal.feature.planning.domain.without
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import java.util.UUID
 
-/** A routine as its editor holds it: the draft, what it implies and the ways to change it. `id` 0 is a new one. */
+/** The longest name of a routine or of a group. */
+private const val NAME_MAX = 80
+
+/** A routine as its editor holds it: the draft, what it implies and the ways to change it. `id` 0 is a new one, for the performance `event` when there is one, on `subject` or on what most of its pieces are of. */
 @Stable
-class RoutineForm(id: Int, private val routines: RoutineRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
+class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val profiles: ProfileRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
     private val initial = routines.active(id)
     val isNew = initial == null
     /** It was deleted, or never was. */
     val missing = id != 0 && initial == null
-    var name by mutableStateOf(initial?.name.orEmpty())
-    var subjectId by mutableStateOf(initial?.subjectId ?: subjectRepository.active().firstOrNull()?.id); private set
-    var groups by mutableStateOf(initial?.groups ?: listOf(newGroup(t("routine.groupDaily")))); private set
+    private val occasion = if (initial == null) performances[event] else null
+    var name by mutableStateOf(initial?.name ?: occasion?.name.orEmpty().take(NAME_MAX))
+    var subjectId by mutableStateOf(initial?.subjectId ?: subjectRepository.active().map { it.id }.let { own ->
+        val pieces = occasion?.let { performances.programme(it.id) }.orEmpty().groupingBy { it.subjectId }.eachCount()
+        listOfNotNull(subject, occasion?.subjectId, pieces.maxByOrNull { it.value }?.key).find { it in own } ?: own.firstOrNull()
+    }); private set
+    var groups by mutableStateOf(initial?.groups ?: listOf(if (occasion == null) newGroup(t("routine.groupDaily")) else following(occasion.id, emptyList(), name))); private set
     private var matrix by mutableStateOf(initial?.matrix.orEmpty())
-    var weeks by mutableIntStateOf(initial?.weeksAhead ?: 4)
+    var weeks by mutableIntStateOf(initial?.weeksAhead ?: occasion?.let { weeksUntil(calendar.today, it.date) } ?: 4)
     private var ownCap by mutableStateOf(initial?.repetitionCap)
     var order by mutableStateOf(initial?.subtaskOrder ?: SubtaskOrder.library)
-    var adaptivity by mutableStateOf(initial?.draws ?: StudyAdaptivity.uniform)
+    var adaptivity by mutableStateOf(initial?.draws ?: if (occasion == null) StudyAdaptivity.uniform else StudyAdaptivity.balanced)
     var apart by mutableStateOf(initial?.avoidBackToBack ?: true)
     var start by mutableStateOf(initial?.startDate ?: calendar.today)
     var tempo by mutableStateOf(initial?.tempoRule)
@@ -72,7 +85,13 @@ class RoutineForm(id: Int, private val routines: RoutineRepository, private val 
     val suggestedName by live { t("routine.suggestedName", "subject" to subjects.find { it.id == subjectId }?.name.orEmpty()) }
 
     private fun newGroup(name: String) = StudyGroup(UUID.randomUUID().toString(), name)
-    fun addGroup() { groups += newGroup("") }
+    /** A group on a performance, with the pieces of its programme that neither these groups nor another routine hold. */
+    private fun following(eventId: Int, groups: List<StudyGroup>, name: String): StudyGroup {
+        val held = routines.piecesIn(groups.flatMap { it.pool }) + routines.studying(performances[eventId]!!.date).filterValues { others -> others.any { it.id != id } }.keys
+        return newGroup(name).copy(eventId = eventId, pool = startingPool(performances.programme(eventId), subjectId, held))
+    }
+    /** `eventId`: the performance it follows. */
+    fun addGroup(eventId: Int? = null) { groups += if (eventId == null) newGroup("") else following(eventId, groups, "") }
     fun fill(id: String?) { fillingId = id }
     fun patch(group: StudyGroup) { groups = groups.map { if (it.id == group.id) group else it } }
     fun move(from: Int, to: Int) { fillingId = filling?.id; groups = groups.moved(from, to) }
@@ -104,7 +123,7 @@ class RoutineForm(id: Int, private val routines: RoutineRepository, private val 
     fun nameOf(g: StudyGroup) = g.name.ifBlank { t("routine.groupFallback") }
     // What is missing, by row.
     val noGroups get() = listOfNotNull(t("studyRoutine.errorNoGroups").takeIf { groups.isEmpty() }, t("routine.errorGroupName").takeIf { groups.any { it.name.isBlank() } })
-    val noMaterials get() = groups.withIndex().filter { it.value.pool.isEmpty() }.map { (i, g) -> t("routine.errorGroupEmpty", "group" to g.name.ifBlank { t("routine.groupName", "n" to i + 1) }) }
+    val noMaterials get() = groups.withIndex().filter { it.value.pool.isEmpty() && it.value.eventId == null }.map { (i, g) -> t("routine.errorGroupEmpty", "group" to g.name.ifBlank { t("routine.groupName", "n" to i + 1) }) }
     val noDays get() = listOfNotNull(t("studyRoutine.errorNoDays").takeIf { days.isEmpty() })
     val valid get() = subjectId != null && noGroups.isEmpty() && noMaterials.isEmpty() && noDays.isEmpty() && (initial == null || scope.problem == null) && tempoValid
 
@@ -118,6 +137,21 @@ class RoutineForm(id: Int, private val routines: RoutineRepository, private val 
         if (initial != null) routines.updateRoutine(initial.id, scope.range(calendar.today), change) else routines.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))
     }
 
+    // ---------- Performances ----------
+
+    /** Whether the performances are part of the app: when not, a group that follows one only says until when it goes on. */
+    val showsEvents by live { profiles.shows(Feature.performances) }
+    private val events by live { performances.active().sortedBy { it.date } }
+    /** What a group can follow: the performances to come, and its own. */
+    fun choices(g: StudyGroup) = events.filter { it.date > calendar.today || it.id == g.eventId }
+    /** The performances to come that the groups follow: each can have more of them. */
+    val followed get() = if (showsEvents) events.filter { e -> e.date > calendar.today && groups.any { it.eventId == e.id } } else emptyList()
+    /** The last day of a group that follows a performance. */
+    fun until(g: StudyGroup) = events.find { it.id == g.eventId }?.let { shiftDay(it.date, -1) }
+    internal fun programme(g: StudyGroup) = events.find { showsEvents && it.id == g.eventId }?.let { it to performances.programmeIds(it.id).toSet() }
+    /** The other routines that study each material, by name. */
+    internal val elsewhere by live { routines.studying(shiftDay(calendar.today, 1)).mapValues { (_, all) -> all.filter { it.id != id }.map { it.name ?: subjectRepository[it.subjectId]?.name ?: "—" } } }
+
     // ---------- Materials ----------
 
     internal val materials by live { library.ofSubject(subjectId) }
@@ -128,8 +162,7 @@ class RoutineForm(id: Int, private val routines: RoutineRepository, private val 
     internal val inside by live { val byId = materials.associateBy { it.id }; library.links().groupBy({ it.collectionId }, { it.itemId }).mapValues { (_, ids) -> ids.mapNotNull(byId::get) } }
     val names by live { PoolNames(materials, sections, collections) }
     fun picker(groupId: String) = PoolPicker(this, groupId)
-    /** The pool in the order it is studied. Outside a custom order it follows the score, so neighbours here are neighbours in the piece. */
-    fun studied(group: StudyGroup) = if (order == SubtaskOrder.custom) group.pool else group.pool.sortedWith(compareBy({ names.head(it)?.itemId ?: 0 }, { names.head(it)?.position ?: 0 }))
+    fun studied(group: StudyGroup) = group.studied(order, names::head)
     /** The sections an entry plans repetitions on: null for the whole of a material without sections. */
     fun planned(e: StudyPoolEntry): List<Segment?> = (if (e.type == PoolType.item) sectionsOf[e.id].orEmpty() else listOfNotNull(names.head(e))).ifEmpty { listOf(null) }
 }
@@ -142,7 +175,7 @@ data class PoolRow(val entry: StudyPoolEntry, val title: String, val composer: S
 class PoolPicker(private val form: RoutineForm, private val groupId: String) {
     val group by live { form.groups.find { it.id == groupId } ?: StudyGroup(groupId, "") }
     var search by mutableStateOf("")
-    /** [ALL], [REPERTOIRE], [COLLECTIONS] or the name of a kind of material. */
+    /** [ALL], [PROGRAMME], [REPERTOIRE], [COLLECTIONS] or the name of a kind of material. */
     var kind by mutableStateOf(ALL)
     /** The collection being looked into. */
     var within by mutableStateOf<Int?>(null); private set
@@ -150,24 +183,29 @@ class PoolPicker(private val form: RoutineForm, private val groupId: String) {
     /** The rows picked when "selected only" was switched on, so that unticking one does not make it vanish under the finger. */
     private var pinned by mutableStateOf<Set<String>?>(null)
 
+    private val programme by live { form.programme(group) }
+    /** The performance whose programme is among the kinds. */
+    val event by live { programme?.first }
     private val source by live { within?.let { form.inside[it].orEmpty() } ?: form.materials }
     private fun matches(i: LibraryItem) = matchesSearch(search, i.title, i.composer, i.catalog, *form.sectionsOf[i.id].orEmpty().map { it.label }.toTypedArray())
     private val rows by live {
-        source.filter { matches(it) && (kind == ALL || if (kind == REPERTOIRE) it.inRepertoire == true else it.kind.name == kind) }.map { PoolRow(StudyPoolEntry(PoolType.item, it.id), it.title, it.composer, it) } +
+        source.filter { matches(it) && (kind == ALL || when (kind) { PROGRAMME -> it.id in programme?.second.orEmpty(); REPERTOIRE -> it.inRepertoire == true; else -> it.kind.name == kind }) }.map { PoolRow(StudyPoolEntry(PoolType.item, it.id), it.title, it.composer, it) } +
             form.collections.filter { c -> within == null && (kind == ALL || kind == COLLECTIONS) && (matchesSearch(search, c.name, c.composer) || form.inside[c.id].orEmpty().any(::matches)) }.map { PoolRow(StudyPoolEntry(PoolType.collection, it.id), it.name, it.composer, null) }
     }
     val shown by live { pinned?.let { kept -> rows.filter { it.entry.poolKey in kept } } ?: rows }
-    val kinds by live { listOf(ALL, REPERTOIRE) + LibraryKind.entries.filter { k -> source.any { it.kind == k } }.map { it.name } + listOfNotNull(COLLECTIONS.takeIf { within == null && form.collections.isNotEmpty() }) }
+    val kinds by live { listOfNotNull(ALL, PROGRAMME.takeIf { programme != null }, REPERTOIRE) + LibraryKind.entries.filter { k -> source.any { it.kind == k } }.map { it.name } + listOfNotNull(COLLECTIONS.takeIf { within == null && form.collections.isNotEmpty() }) }
     val isEmpty by live { source.isEmpty() && form.collections.isEmpty() }
     val selectedOnly get() = pinned != null
 
     fun sections(row: PoolRow) = form.sectionsOf[row.item?.id].orEmpty().map { it to StudyPoolEntry(PoolType.segment, it.id) }
     /** The other groups that draw the same. */
     fun others(row: PoolRow) = form.groups.filter { it.id != groupId && row.entry in it }.joinToString { form.nameOf(it) }
+    /** The other routines that study it. */
+    fun elsewhere(row: PoolRow) = row.item?.let { form.elsewhere[it.id] }.orEmpty().joinToString()
     fun showSelected(on: Boolean) { pinned = if (on) rows.filter { r -> r.entry in group || sections(r).any { it.second in group } }.map { it.entry.poolKey }.toSet() else null }
     fun pickShown(on: Boolean) = form.pick(shown.map { it.entry }, on)
     fun enter(collectionId: Int) { within = collectionId; kind = ALL; search = "" }
     fun leave() { within = null; kind = COLLECTIONS }
     fun clearFilters() { search = ""; kind = ALL }
-    companion object { const val ALL = "all"; const val REPERTOIRE = "repertoire"; const val COLLECTIONS = "collection" }
+    companion object { const val ALL = "all"; const val PROGRAMME = "programme"; const val REPERTOIRE = "repertoire"; const val COLLECTIONS = "collection" }
 }

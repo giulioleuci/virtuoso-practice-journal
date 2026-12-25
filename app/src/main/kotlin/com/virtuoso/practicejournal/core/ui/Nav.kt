@@ -30,8 +30,8 @@ sealed interface Screen {
     @Serializable data class NewTask(val date: String? = null, val prefill: TaskPrefill = TaskPrefill()) : Screen
     @Serializable data class BulkTasks(val subject: Int? = null) : Screen
     @Serializable data class EditTask(val id: Int) : Screen
-    /** 0 is a new one. */
-    @Serializable data class Routine(val id: Int = 0) : Screen
+    /** 0 is a new one, for a performance (`event`) and on a subject when they are given. */
+    @Serializable data class Routine(val id: Int = 0, val event: Int? = null, val subject: Int? = null) : Screen
     @Serializable data object Library : Screen
     /** Editors: 0 is a new one, a material of `kind`. */
     @Serializable data class EditItem(val id: Int = 0, val kind: LibraryKind = LibraryKind.piece) : Screen
@@ -39,7 +39,8 @@ sealed interface Screen {
     @Serializable data class Section(val item: Int, val id: Int) : Screen
     @Serializable data class Collections(val kind: CollectionKind? = null) : Screen
     @Serializable data class OneCollection(val id: Int) : Screen
-    @Serializable data class Repertoire(val performances: Boolean = false) : Screen
+    @Serializable data object Repertoire : Screen
+    @Serializable data object Performances : Screen
     @Serializable data class Event(val id: Int) : Screen
     @Serializable data class EditEvent(val id: Int = 0) : Screen
     @Serializable data class Readiness(val event: Int, val item: Int) : Screen
@@ -66,13 +67,13 @@ sealed interface Screen {
 @Serializable data class Visit(val screen: Screen, val key: Int = 0) : NavKey
 
 /** The screen, whichever of its tabs is open. */
-private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id); is Screen.Collections -> Screen.Collections(); is Screen.Repertoire -> Screen.Repertoire(); is Screen.Plan -> Screen.Plan(); is Screen.History -> Screen.History(); else -> this }
+private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id); is Screen.Collections -> Screen.Collections(); is Screen.Plan -> Screen.Plan(); is Screen.History -> Screen.History(); else -> this }
 
 /** The feature a screen belongs to, for those that can be switched off. */
-private val Screen.feature get() = when (this) { is Screen.Event, is Screen.EditEvent, is Screen.Readiness -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework, is Screen.EditTeacher, is Screen.Questions -> Feature.lessons; else -> null }
+private val Screen.feature get() = when (this) { is Screen.Performances, is Screen.Event, is Screen.EditEvent, is Screen.Readiness -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework, is Screen.EditTeacher, is Screen.Questions -> Feature.lessons; else -> null }
 
 /** The places the bar, the sidebar and "More" lead to. Each has its own pages, kept as they were left. */
-enum class Tab(val root: Screen) { today(Screen.Today()), plan(Screen.Plan()), library(Screen.Library), lessons(Screen.Lessons), progress(Screen.Progress), studySetup(Screen.StudySetup()), print(Screen.Print()), settings(Screen.Settings()) }
+enum class Tab(val root: Screen) { today(Screen.Today()), plan(Screen.Plan()), library(Screen.Library), lessons(Screen.Lessons), performances(Screen.Performances), progress(Screen.Progress), studySetup(Screen.StudySetup()), print(Screen.Print()), settings(Screen.Settings()) }
 
 class Nav(private val stacks: Map<Tab, MutableList<NavKey>>, tab: MutableState<Tab>) {
     var tab by tab; private set

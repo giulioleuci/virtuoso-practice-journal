@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.SectionRepetitions
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
@@ -55,6 +56,7 @@ import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collection as valid
 import com.virtuoso.practicejournal.core.domain.day
+import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.group
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.moved
@@ -102,7 +104,6 @@ import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Toggle
-import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.center
@@ -124,9 +125,12 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.planning.domain.MAX_WEEKS
+import com.virtuoso.practicejournal.feature.planning.domain.TaskPer
 import com.virtuoso.practicejournal.feature.planning.domain.contains
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.joining
+import com.virtuoso.practicejournal.feature.planning.domain.per
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.replacing
 import com.virtuoso.practicejournal.feature.planning.domain.splitting
@@ -137,8 +141,8 @@ import com.virtuoso.practicejournal.feature.planning.state.RoutineForm
 private const val MAX_PER_DAY = 10
 
 @Composable
-fun RoutineScreen(id: Int) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id) }; val back = { nav.up(Screen.Plan(PlanTab.routines)) }
+fun RoutineScreen(id: Int, event: Int?, subject: Int?) {
+    val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id, event, subject) }; val back = { nav.up(if (event == null) Screen.Plan(PlanTab.routines) else Screen.Event(event)) }
     if (d.missing) return Page { PageHeader(t("routine.editTitle")); Missing(t("tasks.noTasks"), t("nav.plan"), Screen.Plan(PlanTab.routines)) }
     val lang = i18n.lang
     var tried by remember { mutableIntStateOf(0) }; val rows = remember { List(4) { FocusRequester() } }; var evening by remember { mutableStateOf(false) }
@@ -180,6 +184,7 @@ private val StudyAdaptivity.words get() = "studyRoutine.adaptivity${name.replace
 /** The groups, in the order "today" presents them. */
 @Composable
 private fun GroupsEditor(d: RoutineForm) {
+    val lang = i18n.lang
     Txt(t("routine.orderHint"), T.xs.muted)
     if (d.groups.isEmpty()) Txt(t("routine.groupsHint"), T.xs.muted)
     Ruled(d.groups.withIndex().toList(), Modifier.ruleTop().ruleBottom()) { (i, g) -> key(g.id) {
@@ -187,7 +192,13 @@ private fun GroupsEditor(d: RoutineForm) {
             t("routine.groupName", "n" to i + 1).let { Input(g.name, { typed -> d.patch(g.copy(name = typed)) }, it, placeholder = it, max = 80) }
             Txt(t("routine.groupCount", "count" to g.pool.size), T.xs.num.muted)
             ImportanceSelect(g.importance, "${t("importance.label")}: ${g.name}") { d.patch(g.copy(importance = it)) }
-            ToggleRow(g.combine == true, { d.patch(g.copy(combine = it)) }) { Txt(t("routine.combineGroup"), T.sm) }
+            val events = if (d.showsEvents) d.choices(g) else emptyList(); val until = d.until(g)
+            if (events.isNotEmpty()) Small(t("routine.follow")) { Select(g.eventId, listOf(null to t("routine.followNone")) + events.map { it.id to it.name }, { d.patch(g.copy(eventId = it)) }, "${t("routine.follow")}: ${g.name}") }
+            if (until != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Txt(t("routine.until", "date" to formatDate(until, lang, DateStyle.medium)), T.xs.num.muted); if (!d.showsEvents) Btn(t("routine.removeLimit"), look = Look.ghost, size = Size.sm) { d.patch(g.copy(eventId = null)) }
+            }
+            Small(t("routine.per")) { Choices("${t("routine.per")}: ${g.name}", g.per, TaskPer.entries.map { Choice(it, t("routine.per.$it")) }, { d.patch(g.per(it)) }, 3) }
+            Small(t("routine.chosen")) { Choices("${t("routine.chosen")}: ${g.name}", g.rotate == true, listOf(Choice(false, t("routine.byDraw")), Choice(true, t("routine.inRotation"))), { d.patch(g.copy(rotate = it.takeIf { on -> on })) }, 2) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 MoveButtons(g.name, i, d.groups.size, Look.outline) { d.move(i, it) }
                 Btn(t("routine.clearGroup"), look = Look.ghost, enabled = g.pool.isNotEmpty()) { d.patch(g.copy(pool = emptyList())) }
@@ -195,7 +206,10 @@ private fun GroupsEditor(d: RoutineForm) {
             }
         }
     } }
-    Btn(t("routine.addGroup"), Icons.Plus, look = Look.outline) { d.addGroup() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Btn(t("routine.addGroup"), Icons.Plus, look = Look.outline) { d.addGroup() }
+        d.followed.forEach { Btn(t("routine.addGroupFrom", "name" to it.name), Icons.Plus, look = Look.outline) { d.addGroup(it.id) } }
+    }
 }
 
 /** The study days, how many of each group per day, and the days that result. */
@@ -243,7 +257,7 @@ private fun OptionsEditor(d: RoutineForm) {
     @Composable fun number(label: String, value: Int, range: IntRange, set: (Int) -> Unit) = SettingRow(label) { NumberInput(value, { it?.let { n -> set(n.coerceIn(range)) } }, label, Modifier.width(160.dp), max = 2, style = T.control.num) }
     Column(Modifier.ruleBottom()) {
         SettingRow(t("studyRoutine.startDate")) { DateField(d.start, { if (it.isNotEmpty()) d.start = it }, t("studyRoutine.startDate"), Modifier.width(160.dp)) }
-        number(t("routine.weeks"), d.weeks, 1..48) { d.weeks = it }
+        number(t("routine.weeks"), d.weeks, 1..MAX_WEEKS) { d.weeks = it }
         number(t("studyRoutine.repetitionCap"), d.cap, 1..20) { d.cap = it }
         SettingRow(t("studyRoutine.adaptivity"), t("${d.adaptivity.words}Desc")) { Select(d.adaptivity, StudyAdaptivity.entries.map { it to t(it.words) }, { d.adaptivity = it }, t("studyRoutine.adaptivity"), Modifier.width(160.dp)) }
         SettingRow(t("studyRoutine.avoidBackToBack"), t("studyRoutine.avoidBackToBackDesc")) { Toggle(d.apart, { d.apart = it }, t("studyRoutine.avoidBackToBack")) }
@@ -287,7 +301,7 @@ private fun pool(d: RoutineForm, picker: PoolPicker): LazyListScope.() -> Unit {
                 val entry = StudyPoolEntry(PoolType.collection, c.id); CheckBox(entry in group, { d.pick(listOf(entry), it) }, text = c.name, style = T.sm.medium); Txt(t("filters.collectionSelectionHint"), T.xs.muted)
             }
         }
-        @Composable fun name(kind: String) = when (kind) { PoolPicker.ALL -> t("routine.kindAll"); PoolPicker.REPERTOIRE -> t("repertoire.title"); PoolPicker.COLLECTIONS -> t("studyRoutine.collections"); else -> t("library.kind.$kind") }
+        @Composable fun name(kind: String) = when (kind) { PoolPicker.ALL -> t("routine.kindAll"); PoolPicker.PROGRAMME -> t("routine.programmeOf", "name" to picker.event?.name); PoolPicker.REPERTOIRE -> t("repertoire.title"); PoolPicker.COLLECTIONS -> t("studyRoutine.collections"); else -> t("library.kind.$kind") }
         FilterPanel(picker.search, { picker.search = it }, t("bulk.searchPlaceholder"), if (kind == PoolPicker.ALL) emptyList() else listOf(ActiveFilter(name(kind)) { picker.kind = PoolPicker.ALL }), picker::clearFilters, shown.size) {
             FilterSelect(t("routine.kindFilter"), kind, picker.kinds.map { it to name(it) }) { picker.kind = it }
         }
@@ -299,11 +313,11 @@ private fun pool(d: RoutineForm, picker: PoolPicker): LazyListScope.() -> Unit {
         if (shown.isEmpty()) if (picker.isEmpty) EmptyState(t("routine.noMaterials"), t("routine.noMaterialsHint")) else Txt(if (picker.selectedOnly) t("routine.noneSelected", "group" to group.name) else t("common.noResults"), T.sm.muted.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
     } }
     rows(shown, "material", { it.entry.poolKey }) { r ->
-    val own = picker.sections(r); val on = own.count { it.second in group }; val expanded = r.item != null && open == r.item.id; val others = picker.others(r)
+    val own = picker.sections(r); val on = own.count { it.second in group }; val expanded = r.item != null && open == r.item.id; val others = picker.others(r); val elsewhere = picker.elsewhere(r)
     Column(Modifier.padding(vertical = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             CheckBox(r.entry in group, { d.pick(listOf(r.entry), it) }, Modifier.weight(1f), label = r.title) {
-                Column { Txt(r.title, T.sm.medium); Txt(listOfNotNull(r.composer, t(if (r.item == null) "studyRoutine.collections" else "library.kind.${r.item.kind}").takeIf { kind == PoolPicker.ALL }, t("routine.alsoIn", "groups" to others).takeIf { others.isNotEmpty() }).joinToString(" · "), T.xs.muted) }
+                Column { Txt(r.title, T.sm.medium); Txt(listOfNotNull(r.composer, t(if (r.item == null) "studyRoutine.collections" else "library.kind.${r.item.kind}").takeIf { kind == PoolPicker.ALL }, t("routine.alsoIn", "groups" to others).takeIf { others.isNotEmpty() }, t("routine.elsewhere", "routines" to elsewhere).takeIf { elsewhere.isNotEmpty() }).joinToString(" · "), T.xs.muted) }
             }
             if (r.item == null) Btn({ picker.enter(r.entry.id); open = null }, look = Look.outline, size = Size.sm, label = t("filters.collectionContents", "name" to r.title)) { Ic(Icons.ChevronDown); Txt(t("collection.items")) }
             if (own.isNotEmpty()) t("routine.sectionsCount", "on" to on, "n" to own.size).let { words ->
