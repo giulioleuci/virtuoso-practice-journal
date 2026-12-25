@@ -1525,5 +1525,17 @@
   "holidays.stStephen": "12月26日，圣斯德望日",
   "holidays.easter": "复活节",
   "holidays.easterMonday": "复活节星期一",
-  "holidays.assumption": "8月15日，圣母升天节"
+  "holidays.assumption": "8月15日，圣母升天节",
+  "holidays.newYearsEve": "12月31日，跨年夜",
+  "holidays.newYearsDay": "1月1日，元旦",
+  "schedule.skipHolidays": "休息日不安排任务",
+  "schedule.skipHolidaysHint": "在“设置”的“休息日”中开启的节日。",
+  "schedule.excluded": "已排除",
+  "schedule.changed": "已更改",
+  "recurrence.excludeHint": "点按某一天可将其排除，再点一次即可恢复。",
+  "recurrence.fromTomorrow": "新的重复方式从明天起对整个系列生效。",
+  "routine.singleDayHint": "点按某一天可将其排除或更改数量。已排除的日子带删除线，已更改的带圆点。",
+  "routine.singleDay": "仅限这一天，一周的其他安排不变。",
+  "routine.excludeDay": "排除这一天",
+  "routine.likeWeek": "与每周安排相同"
 }

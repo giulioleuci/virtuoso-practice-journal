@@ -108,5 +108,6 @@
   "event.deleteBoth_plural": "Eliminar presentación y rutinas",
   "event.deleteBoth": "Eliminar presentación y rutina",
   "event.delete": "Eliminar presentación",
-  "event.addToRoutine": "Agregar a una rutina"
+  "event.addToRoutine": "Agregar a una rutina",
+  "schedule.skipHolidaysHint": "Los feriados activados en Configuración, en Días libres."
 }

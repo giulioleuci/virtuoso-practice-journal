@@ -22,17 +22,21 @@ import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.formatDate
+import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
+import com.virtuoso.practicejournal.en
 import com.virtuoso.practicejournal.fixture
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -97,6 +101,15 @@ class FlowsTest : UiTest() {
         tap("Save session"); assertEquals(5, journal.sessions[journal.sessions.ids().max()]!!.marks.single().confidence)
     }
 
+    @Test fun `a series gets other days, and single days are excluded from it and from a routine`() {
+        start(); val series = journal.tasks.active("{title} = ?", "Bach — Fugue exposition").first { it.recurrence != null }; val out = shiftDay(today(), 2)
+        val label = formatDate(out, Lang.en, DateStyle.weekdayLong); fun calendar() { if (!shows(label)) tap("Next month"); tap(label) }
+        go(Screen.EditTask(series.id)); tap("Repeat"); tap(graph.texts("quick.repeat.daily")); calendar(); assertTrue(shows("$label, excluded")); tap("No tasks on days off"); tap("Done"); tap("Save")
+        val days = journal.tasks.active("{recurrenceTaskId} = ?", series.id).map { it.date }; assertTrue(shiftDay(today(), 1) in days && shiftDay(today(), 3) in days); assertFalse(out in days)
+        assertEquals(listOf(out), journal.tasks[series.id]!!.recurrence!!.excluded); assertEquals(true, journal.tasks[series.id]!!.recurrence!!.skipHolidays)
+        val routine = graph.routines.active().first { it.name!!.startsWith("Adaptive") }; fun drawn() = journal.tasks.active("{studyRoutineId} = ? AND {date} = ?", routine.id, out).size
+        assertTrue(drawn() > 0); go(Screen.Routine(routine.id)); tap("When"); calendar(); tap("Exclude this day"); tap("Done"); tap(graph.texts("routine.save")); assertEquals(0, drawn())
+    }
     @Test fun `a task is added, renamed, ticked off and deleted`() {
         start(Screen.NewTask())
         tap("Add task"); assertTrue(nav.screen is Screen.NewTask, "added without a subject")

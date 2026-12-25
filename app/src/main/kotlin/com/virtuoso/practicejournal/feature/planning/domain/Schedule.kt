@@ -16,12 +16,19 @@ import com.virtuoso.practicejournal.core.domain.weekday
 private const val MAX_GENERATED = 200
 private const val HORIZON_DAYS = 365
 
-/** The concrete days of a recurrence, a year ahead at most. */
-fun expandTaskRecurrence(rec: TaskRecurrence): List<String> {
+/** The concrete days of a recurrence, a year ahead at most. `isOff`: the days off. */
+fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { false }): List<String> {
     val days = if (rec.kind == RecurrenceKind.weekdays) rec.days.orEmpty().ifEmpty { return emptyList() } else null
     val step = if (days != null) 1 else maxOf(1, rec.everyXDays ?: 1)
     val last = shiftDay(rec.startDate, HORIZON_DAYS).let { if (rec.endDate != null && rec.endDate < it) rec.endDate else it }
-    return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED)).toList()
+    return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED))
+        .filterNot { it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.toList()
+}
+/** What a series goes on with once edited to `next`: another pattern starts tomorrow, and the times already gone by count among those asked for. */
+fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String): TaskRecurrence {
+    if (startDate > today || kind == next.kind && days?.toSet() == next.days?.toSet() && everyXDays == next.everyXDays) return next
+    val gone = expandTaskRecurrence(copy(excluded = null, skipHolidays = null)).count { it <= today }
+    return next.copy(startDate = shiftDay(today, 1), occurrences = next.occurrences?.let { maxOf(it - gone, 0) })
 }
 
 /** Recurrence and routine occurrences are written only this far ahead; app open tops them up. */
@@ -31,9 +38,9 @@ private const val SCHEDULE_WINDOW_DAYS = 14
 fun scheduleWindowEnd(startDate: String, today: String): String = shiftDay(maxOf(startDate, today), SCHEDULE_WINDOW_DAYS)
 
 /** Dates of `rec` after `after` inside the window, plus the next one after today so a sparse series always has it. */
-fun windowedRecurrenceDates(rec: TaskRecurrence, after: String?, today: String): List<String> {
+fun windowedRecurrenceDates(rec: TaskRecurrence, after: String?, today: String, isOff: (String) -> Boolean = { false }): List<String> {
     val end = scheduleWindowEnd(rec.startDate, today)
-    val rest = expandTaskRecurrence(rec).filter { after == null || it > after }
+    val rest = expandTaskRecurrence(rec, isOff).filter { after == null || it > after }
     val kept = rest.filter { it <= end }
     if (kept.any { it > today } || (after != null && after > today)) return kept
     return kept + listOfNotNull(rest.find { it > end })

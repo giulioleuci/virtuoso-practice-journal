@@ -17,6 +17,7 @@ import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.sectionIds
+import com.virtuoso.practicejournal.core.domain.weekday
 
 
 
@@ -27,14 +28,20 @@ fun taskErrors(subjectId: Int?, linkType: TaskLinkType?, itemId: Int?, collectio
 ).map { t(it) }
 
 enum class EndMode { never, nextLesson, date, count }
-/** The "repeat" choices of a new task. Numbers are null while their field is empty. */
+/** The "repeat" choices of a task. Numbers are null while their field is empty. */
 data class RecurrenceState(
     val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int>, val everyX: Int = 2, val startDate: String,
-    val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10,
+    val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10, val excluded: List<String> = emptyList(), val skipHolidays: Boolean = false,
 ) {
+    constructor(rule: TaskRecurrence) : this(
+        true, rule.kind, rule.days ?: listOf(weekday(rule.startDate)), rule.everyXDays ?: 1, rule.startDate,
+        if (rule.occurrences != null) EndMode.count else if (rule.endDate == null || rule.endDate == openEnd(rule.startDate)) EndMode.never else EndMode.date,
+        rule.endDate.orEmpty(), rule.occurrences ?: 10, rule.excluded.orEmpty(), rule.skipHolidays == true,
+    )
     fun build(nextLessonDate: String?): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
         kind, days.sorted().takeIf { kind == RecurrenceKind.weekdays }, everyX.takeIf { kind == RecurrenceKind.interval }, startDate,
         when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> startDate.ifEmpty { null }?.let(::openEnd); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
+        excluded.sorted().ifEmpty { null }, true.takeIf { skipHolidays },
     )
     fun errors(nextLessonDate: String?, t: I18n): List<String> = if (!enabled) emptyList() else listOfNotNull(
         "errors.pickOneDay".takeIf { kind == RecurrenceKind.weekdays && days.isEmpty() }, "errors.intervalRange".takeIf { kind == RecurrenceKind.interval && everyX !in 1..60 },
@@ -53,7 +60,7 @@ data class TaskEdit(
     val importance: TaskImportance, val executionNotes: String, val segmentIds: List<Int>, val planChanged: Boolean,
 )
 /** Traits belonging to the whole series; only the ones present were edited. */
-data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null) { val any get() = tempo != null || skip != null || order != null }
+data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null, val recurrence: TaskRecurrence? = null) { val any get() = tempo != null || skip != null || order != null || recurrence != null }
 /** A new tempo rule, or none. */
 data class TempoEdit(val rule: TempoProgressionRule?)
 /** The task as edited. */

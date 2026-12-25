@@ -33,7 +33,7 @@ The first launch asks a few questions:
 1. Your language, and a light or dark theme.
 2. Your name. You can tap **Skip name**. If you already have a journal, tap **Import backup** here: it brings everything with it and the remaining questions are skipped.
 3. Which parts of the app you need. Performances and lessons can be switched off, and switched on again later in Settings.
-4. Which holidays you take off. What you do not practice on them does not count as [skipped](#skipped-tasks). All six start switched on.
+4. Which holidays you take off. What you do not practice on them does not count as [skipped](#skipped-tasks). All eight start switched on.
 5. What you study. Choose at least one instrument or theory subject, or type your own, then tap **Begin**.
 
 If you have never used the app, this order works well: add two or three pieces to the [library](#library), plan a [task](#plan-single-and-repeating-tasks) for today, practice it and log it. Build a [routine](#routines) once you have enough material to rotate.
@@ -174,13 +174,14 @@ In Settings, **Skipped-task notice** changes how many skips light each dot, how 
 
 These holidays do not count as skipped:
 
-- December 24, 25 and 26
+- December 24, 25, 26 and 31
+- January 1
 - Easter Sunday and Easter Monday, which the app works out for every year (Western calendar)
 - August 15
 
 If you leave a task undone on one of these days, whole or in part, the day is passed over: it adds nothing to the count and does not end it. If you do practice, the task counts as done and the count ends as usual. Days off do not break **Continuity** either, do not use up its day of grace, and are left out of the alert about planned practice days missed in a row.
 
-The first launch asks about each of the six days, and all of them start as days off. To change them later, open **Days off** in Settings and switch off the ones to count like any other day. The change also applies to days already past. Tasks are still planned on these days.
+The first launch asks about each of the eight days, and all of them start as days off. To change them later, open **Days off** in Settings and switch off the ones to count like any other day. The change also applies to days already past. Tasks are still planned on these days, unless a series or a routine has **No tasks on days off** switched on.
 
 ## Plan single and repeating tasks
 
@@ -203,6 +204,10 @@ If you plan minutes, practice mode counts them down and moves you on to the next
 ### A repeating task
 
 In the task editor, **Repeat** turns a task into a recurring series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
+
+Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. If the series ends after a number of times, an excluded day still counts as one of them. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings.
+
+To change the repetition of a series, open any of its tasks and tap **Repeat**. You can choose other weekdays or another pattern, move the end, and exclude days. A new repetition starts tomorrow and applies to the whole series, whatever you choose under **Apply the change**. Today's task stays, unless you exclude today in the calendar.
 
 When you edit a task in a series, **Apply the change** asks which days it is for: the following days, from the current day, the current day only, or a range. Days already studied, done, edited by hand or in the past stay as they are. When you delete one, you choose between **Just this one** and **Entire series**.
 
@@ -281,7 +286,19 @@ Choose the group at the top, then use the three tabs.
 
 Switch on the days you study. With a single group, set **Items per study day**. With more groups, go to **Customize the week**, tap a day and set an amount for each group, up to 10. A day with only zeros is a rest day. **Copy to Mon–Fri** and **Copy to all days** repeat the amounts of the selected day. **Even out the week** gives every study day the amounts of the first one.
 
-At the bottom, a calendar shows the days that will get tasks. Two warnings may appear:
+Below, a calendar shows the days that will get tasks. Tap a day, from today to the end of the routine, to change that day only:
+
+- **Exclude this day** leaves it without tasks.
+- The amounts of each group can be higher or lower than usual, also on a day that is normally for rest. The weekly limit in **Advanced** still applies.
+- **Same as the week** removes the change.
+
+Excluded days are crossed out and changed ones have a dot. When you save, these days are updated whatever you choose under **Apply the change**, today included. Tasks you have studied, completed or edited by hand stay.
+
+**No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. To study on one of them, tap it in the calendar and give it amounts of its own.
+
+If you switch a holiday on or off in Settings later, tasks already written for the next two weeks do not change. For a routine, **Regenerate tasks** brings them up to date.
+
+Two warnings may appear:
 
 - A day asks for more items than the group holds. Add materials or lower the amount. If the group holds whole pieces that have sections, the routine uses the sections instead.
 - The repetition limit cannot fill the week. Add materials, or raise the limit in **Advanced**.
@@ -344,6 +361,7 @@ A program with pieces from different subjects needs one routine per subject. If 
 | One long task where you wanted several | Set **One task for each** to **Piece** or **Section** |
 | Several tasks where you wanted one | Set it to **Group**, and use **Merge into** to join groups |
 | A change does not appear today | Changes count from the following day unless you choose **From the current day** |
+| A day has no tasks | It may be excluded in the calendar under **When**, or be a holiday with **No tasks on days off** switched on |
 | No more tasks | The routine has reached its last week. Edit it and raise **Weeks to generate** |
 
 ## Practice mode

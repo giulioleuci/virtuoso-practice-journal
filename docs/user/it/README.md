@@ -33,7 +33,7 @@ Al primo avvio l'app ti chiede alcune cose:
 1. La lingua e il tema, chiaro o scuro.
 2. Il nome. Puoi toccare **Salta il nome**. Se hai già un diario, tocca qui **Importa backup**: arriva tutto insieme e le domande successive vengono saltate.
 3. Le parti dell'app che ti servono. Esibizioni e lezioni si possono disattivare, e riattivare in seguito dalle Impostazioni.
-4. In quali festività non studi. Ciò che non studi in quei giorni non conta come [saltato](#attività-saltate). All'inizio sono attive tutte e sei.
+4. In quali festività non studi. Ciò che non studi in quei giorni non conta come [saltato](#attività-saltate). All'inizio sono attive tutte e otto.
 5. Che cosa studi. Scegli almeno uno strumento o una materia teorica, oppure scrivine una tua, poi tocca **Inizia**.
 
 Se non hai mai usato l'app, conviene procedere così: aggiungi due o tre brani alla [libreria](#libreria), pianifica un'[attività](#pianificare-attività-singole-e-ricorrenti) per oggi, studiala e registrala. Crea una [routine](#routine) quando hai abbastanza materiale da alternare.
@@ -174,13 +174,14 @@ Nelle Impostazioni, **Avviso attività saltate** cambia quanti salti accendono o
 
 Queste festività non contano come saltate:
 
-- 24, 25 e 26 dicembre
+- 24, 25, 26 e 31 dicembre
+- 1 gennaio
 - Pasqua e Pasquetta, che l'app calcola per ogni anno (calendario occidentale)
 - 15 agosto
 
 Se in uno di questi giorni non fai un'attività, per intero o in parte, il giorno viene ignorato: non aggiunge nulla al conteggio e non lo interrompe. Se invece studi, l'attività risulta fatta e il conteggio finisce come al solito. I giorni liberi non interrompono nemmeno **Continuità**, non consumano il giorno di grazia e restano fuori dall'avviso sui giorni di studio previsti saltati di fila.
 
-Il primo avvio ti chiede di ognuno dei sei giorni, e all'inizio sono tutti liberi. Per cambiarli in seguito apri **Giorni liberi** nelle Impostazioni e disattiva quelli da contare come tutti gli altri. La modifica vale anche per i giorni già passati. In questi giorni le attività vengono comunque pianificate.
+Il primo avvio ti chiede di ognuno degli otto giorni, e all'inizio sono tutti liberi. Per cambiarli in seguito apri **Giorni liberi** nelle Impostazioni e disattiva quelli da contare come tutti gli altri. La modifica vale anche per i giorni già passati. In questi giorni le attività vengono comunque pianificate, a meno che nella serie o nella routine sia attivo **Nessuna attività nei giorni liberi**.
 
 ## Pianificare attività singole e ricorrenti
 
@@ -203,6 +204,10 @@ Con **Dalla libreria**, nella pagina Piano, selezioni molti materiali, sezioni o
 ### Un'attività ricorrente
 
 Nell'editor dell'attività, **Ripeti** la trasforma in una serie ricorrente: ogni giorno, dal lunedì al venerdì, in giorni specifici o ogni tot giorni. La serie può finire il 30 giugno, alla prossima lezione, in una data o dopo un certo numero di volte. Un piccolo calendario mostra i giorni che riceveranno un'attività.
+
+Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna attività. Toccalo di nuovo per rimetterlo. Se la serie finisce dopo un certo numero di volte, un giorno escluso conta comunque tra queste. **Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni.
+
+Per cambiare la ripetizione di una serie, apri una qualsiasi delle sue attività e tocca **Ripeti**. Puoi scegliere altri giorni della settimana o un altro schema, spostare la fine ed escludere dei giorni. Una nuova ripetizione parte da domani e vale per tutta la serie, qualunque cosa tu scelga in **Applica la modifica**. L'attività di oggi resta, a meno che tu non escluda oggi nel calendario.
 
 Quando modifichi un'attività di una serie, **Applica la modifica** chiede per quali giorni vale: i giorni successivi, dal giorno corrente, solo il giorno corrente o un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Quando ne elimini una, scegli tra **Solo questo** e **Intera serie**.
 
@@ -281,7 +286,19 @@ In **Ripetizioni e metodi** aggiungi a un materiale le ripetizioni e i metodi di
 
 Attiva i giorni in cui studi. Con un solo gruppo, imposta gli **Elementi per giorno di studio**. Con più gruppi, vai in **Personalizza la settimana**, tocca un giorno e indica una quantità per ogni gruppo, fino a 10. Un giorno con soli zeri è di riposo. **Copia su Lun-Ven** e **Copia su tutti** ripetono le quantità del giorno selezionato. **Uniforma la settimana** dà a ogni giorno di studio le quantità del primo.
 
-In fondo, un calendario mostra i giorni che riceveranno attività. Possono comparire due avvisi:
+Più in basso, un calendario mostra i giorni che riceveranno attività. Tocca un giorno, da oggi alla fine della routine, per cambiare solo quello:
+
+- **Escludi questo giorno** lo lascia senza attività.
+- Le quantità di ogni gruppo possono essere maggiori o minori del solito, anche in un giorno normalmente di riposo. Il limite settimanale in **Avanzate** vale comunque.
+- **Come nella settimana** toglie la modifica.
+
+I giorni esclusi sono barrati, quelli modificati hanno un puntino. Quando salvi, questi giorni vengono aggiornati qualunque cosa tu scelga in **Applica la modifica**, oggi compreso. Le attività che hai studiato, completato o modificato a mano restano.
+
+**Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Per studiare in una di queste, toccala nel calendario e dalle delle quantità proprie.
+
+Se in seguito attivi o disattivi una festività nelle Impostazioni, le attività già scritte per le due settimane successive non cambiano. Per una routine, **Rigenera attività** le aggiorna.
+
+Possono comparire due avvisi:
 
 - Un giorno chiede più elementi di quanti il gruppo ne contenga. Aggiungi materiali o riduci la quantità. Se nel gruppo ci sono brani interi divisi in sezioni, la routine usa le sezioni al loro posto.
 - Il limite di ripetizioni non copre la settimana. Aggiungi materiali, oppure alza il limite in **Avanzate**.
@@ -344,6 +361,7 @@ Un programma con brani di materie diverse richiede una routine per materia. Se c
 | Un'unica attività lunga dove ne volevi diverse | Imposta **Un task per ogni** su **Brano** o **Sezione** |
 | Diverse attività dove ne volevi una | Impostalo su **Gruppo**, e usa **Unisci in** per unire i gruppi |
 | Una modifica non compare oggi | Le modifiche valgono dal giorno successivo, a meno che tu non scelga **Dal giorno corrente** |
+| Un giorno non ha attività | Può essere escluso nel calendario in **Quando**, oppure essere una festività con **Nessuna attività nei giorni liberi** attivo |
 | Non arrivano più attività | La routine è arrivata all'ultima settimana. Modificala e aumenta **Settimane da generare** |
 
 ## Modalità pratica

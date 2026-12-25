@@ -168,6 +168,10 @@ data class Segment(
 @Serializable
 data class TaskRecurrence(
     val kind: RecurrenceKind, val days: List<Int>? = null, val everyXDays: Int? = null, val startDate: String, val endDate: String? = null, val occurrences: Int? = null,
+    /** Days left out one by one; they still count among the `occurrences`. */
+    val excluded: List<String>? = null,
+    /** Nothing on the days off of the profile. */
+    val skipHolidays: Boolean? = null,
 )
 
 /** Practice order in a day, most urgent first; a task without one counts as "medium". */
@@ -356,6 +360,8 @@ data class StudyGroup(
 
 /** Weekday (0 = Sunday) to group id to how many entries it draws. */
 typealias Matrix = Map<String, Map<String, Int>>
+/** A day of a routine that does not go like its week: how many entries each group draws; with none the day is excluded. */
+@Serializable data class RoutineDay(val date: String, @EncodeDefault val counts: Map<String, Int> = emptyMap())
 
 @Serializable
 data class StudyRoutine(
@@ -367,6 +373,9 @@ data class StudyRoutine(
     /** Avoid drawing the same entry two days in a row. */
     val avoidBackToBack: Boolean? = null,
     val startDate: String,
+    val exceptions: List<RoutineDay>? = null,
+    /** Nothing on the days off of the profile, except those among the `exceptions`. */
+    val skipHolidays: Boolean? = null,
     /** Last date (inclusive) whose tasks are written to the DB. */
     val materializedUntil: String? = null,
     val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
@@ -400,7 +409,7 @@ data class MetronomePreset(
 @Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons }
 
 /** Days off: what goes unpracticed on them is not skipped, unless the musician wants it counted. `holidayOn` says when they fall. */
-@Serializable enum class Holiday { christmasEve, christmas, stStephen, easter, easterMonday, assumption }
+@Serializable enum class Holiday { christmasEve, christmas, stStephen, newYearsEve, newYearsDay, easter, easterMonday, assumption }
 
 /** The paper the app is drawn on. */
 @Serializable enum class ThemeMode { light, dark }

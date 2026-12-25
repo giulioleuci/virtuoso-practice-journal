@@ -252,6 +252,7 @@ private fun EditTask(form: EditTaskForm) {
                 if (task.plan.isNotEmpty()) EditSection(t("practice.segmentsLabel"), task.plan.joinToString { entryLabel(it, task.sections) ?: task.item?.title ?: "—" }) { plan() }
                 EditSection(t("importance.label"), listOfNotNull(t("importance.${task.importance}"), task.notes.trim().orNull()).joinToString(" · ")) { DetailFields(task, Modifier) }
                 if (form.repeatable) ScopeSection(form.scope, current.date) { form.scope = it }
+                form.repeats?.let { repeats -> RecurrenceSection(repeats, null, form.rule) { form.repeats = it } }
                 if (form.root != null) EditSection(t("schedule.advanced"), ruleSummary(form.tempoRule, form.skip), description = t("tempo.seriesRule")) {
                     TempoRuleFields(form.tempoRule, { form.tempoValid = it }, form::setTempoRule); SkipFields(form.skip, onChange = form::setSkip)
                 }

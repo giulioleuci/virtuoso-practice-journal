@@ -1525,5 +1525,17 @@
   "holidays.stStephen": "26 de dezembro, Santo Estêvão",
   "holidays.easter": "Domingo de Páscoa",
   "holidays.easterMonday": "Segunda-feira de Páscoa",
-  "holidays.assumption": "15 de agosto, Assunção de Nossa Senhora"
+  "holidays.assumption": "15 de agosto, Assunção de Nossa Senhora",
+  "holidays.newYearsEve": "31 de dezembro, véspera de Ano-Novo",
+  "holidays.newYearsDay": "1º de janeiro, Ano-Novo",
+  "schedule.skipHolidays": "Sem tarefas nos dias livres",
+  "schedule.skipHolidaysHint": "Os feriados ativados nas Configurações, em Dias livres.",
+  "schedule.excluded": "excluído",
+  "schedule.changed": "alterado",
+  "recurrence.excludeHint": "Toque em um dia para excluí-lo. Toque de novo para recolocá-lo.",
+  "recurrence.fromTomorrow": "Uma nova repetição começa amanhã, para toda a série.",
+  "routine.singleDayHint": "Toque em um dia para excluí-lo ou mudar as quantidades. Os dias excluídos ficam riscados e os alterados têm um ponto.",
+  "routine.singleDay": "Só para este dia. O resto da semana não muda.",
+  "routine.excludeDay": "Excluir este dia",
+  "routine.likeWeek": "Como na semana"
 }

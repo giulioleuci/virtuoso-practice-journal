@@ -109,6 +109,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.RepeatPreset
 import com.virtuoso.practicejournal.feature.planning.domain.When
+import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 
@@ -139,9 +140,9 @@ fun EditSection(label: String, summary: String, hint: String? = null, modifier: 
 @Composable
 fun monthTitle(key: String) = formatDate(key, i18n.lang, DateStyle.monthYear).replaceFirstChar(Char::uppercase)
 
-/** One month with the days that get an activity marked. */
+/** One month with the days that get an activity marked. `out`: days excluded; `own`: days with amounts of their own; `open`: the days that can be tapped. */
 @Composable
-fun MonthPreview(dates: Set<String>, anchor: String) = Column(Modifier.fillMaxWidth().label(t("schedule.monthPreview"))) {
+fun MonthPreview(dates: Set<String>, anchor: String, out: Set<String>, own: Set<String> = emptySet(), open: (String) -> Boolean, onDay: (String) -> Unit) = Column(Modifier.fillMaxWidth().label(t("schedule.monthPreview"))) {
     var offset by remember(anchor) { mutableIntStateOf(0) }
     val first = monthStart(anchor, offset); val next = monthStart(anchor, offset + 1); val lang = i18n.lang
     val days = generateSequence(weekKey(first, lang.weekStartsOn)) { shiftDay(it, 7) }.takeWhile { it < next }.flatMap { week -> (0..6).map { shiftDay(week, it) } }.toList()
@@ -152,13 +153,18 @@ fun MonthPreview(dates: Set<String>, anchor: String) = Column(Modifier.fillMaxWi
     }
     Cells(days.take(7), 7, Modifier.padding(bottom = 8.dp).clearAndSetSemantics { }, 4.dp) { Txt(weekdayName(weekday(it), lang).take(2), T.xs.muted.center, Modifier.fillMaxWidth()) }
     Cells(days, 7, gap = 4.dp) { key ->
-        val on = key in dates
+        val on = key in dates; val taps = open(key); val ink = if (on) C.onPrimary else C.foreground
+        val words = listOfNotNull(formatDate(key, lang, DateStyle.weekdayLong), if (key in out) t("schedule.excluded") else if (key in own) t("schedule.changed") else null).joinToString()
         Box(Modifier.align(Alignment.Center).size(36.dp).graphicsLayer { alpha = if (key in first..<next) 1f else 0.3f }.clip(R4.full).background(if (on) C.primary else Color.Transparent)
-            .then(if (key == today() && !on) Modifier.border(1.dp, C.primary, R4.full) else Modifier).then(if (on) Modifier.label(formatDate(key, lang, DateStyle.weekdayLong)) else Modifier), Alignment.Center) {
-            Txt("${day(key).dayOfMonth}", T.xs.num.center.copy(color = if (on) C.onPrimary else C.foreground))
+            .then(if (key == today() && !on) Modifier.border(1.dp, C.primary, R4.full) else Modifier).then(if (taps) Modifier.press { onDay(key) } else Modifier).then(if (on || taps) Modifier.label(words) else Modifier), Alignment.Center) {
+            Txt("${day(key).dayOfMonth}", T.xs.num.center.copy(color = ink).struck(key in out))
+            if (key in own && key !in out) Dot(ink, size = 4.dp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
         }
     }
 }
+/** Whether the days off of the settings get nothing. */
+@Composable
+fun HolidaysToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleRow(on, onChange) { Txt(t("schedule.skipHolidays"), T.sm.medium); Txt(t("schedule.skipHolidaysHint"), T.xs.muted) }
 /** Minus, value, plus. */
 @Composable
 fun Stepper(value: Int, range: IntRange, label: String, less: String = t("schedule.less"), more: String = t("schedule.more"), onChange: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -193,16 +199,17 @@ private val RecurrenceState.pattern get() = when {
     days.toSet() == WORKDAYS.toSet() -> Pattern.weekdays
     else -> Pattern.days
 }
-/** The "repeat" row of a new task: presets, weekdays, end and a preview of the days. */
+/** The "repeat" row of a task: presets, weekdays, end and the days that result, each of which can be left out. `saved`: what the series being edited goes by until now. */
 @Composable
-fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (RecurrenceState) -> Unit) {
-    val rec = state.build(nextLesson); val weekly = state.kind == RecurrenceKind.weekdays
+fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRecurrence? = null, onChange: (RecurrenceState) -> Unit) {
+    val models = LocalPlanning.current; val today = today()
+    val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
         WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
-    EditSection(t("recurrence.repeat"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = t("recurrence.scheduleDesc")) {
+    EditSection(t("recurrence.repeat"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}") {
         Txt(t("recurrence.pattern"), T.xs.medium.muted)
-        Choices(t("recurrence.pattern"), state.pattern, Pattern.entries.map { Choice(it, t(it.key)) }, { picked ->
+        Choices(t("recurrence.pattern"), state.pattern, Pattern.entries.filter { saved == null || it != Pattern.none }.map { Choice(it, t(it.key)) }, { picked ->
             onChange(when (picked) {
                 Pattern.none -> state.copy(enabled = false)
                 Pattern.daily -> state.copy(enabled = true, kind = RecurrenceKind.interval, everyX = 1)
@@ -219,14 +226,17 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, onChange: (Re
         Txt(t("recurrence.ends"), T.xs.medium.muted)
         Choices(t("recurrence.ends"), state.endMode, listOfNotNull(
             Choice(EndMode.never, t("recurrence.endSchoolYear")),
-            Choice(EndMode.nextLesson, t("recurrence.untilNextLesson") + (nextLesson?.let { " (${formatDate(it, i18n.lang)})" } ?: " ${t("recurrence.untilNextLessonNone")}"), enabled = nextLesson != null).takeIf { LocalLessons.current.shown },
+            Choice(EndMode.nextLesson, t("recurrence.untilNextLesson") + (nextLesson?.let { " (${formatDate(it, i18n.lang)})" } ?: " ${t("recurrence.untilNextLessonNone")}"), enabled = nextLesson != null).takeIf { saved == null && LocalLessons.current.shown },
             Choice(EndMode.date, t("recurrence.onADate")), Choice(EndMode.count, t("recurrence.afterNOccurrences")),
         ), { onChange(state.copy(endMode = it)) }, 2)
         if (state.endMode == EndMode.date) Labeled(t("recurrence.onADate")) { DateField(state.endDate, { onChange(state.copy(endDate = it)) }, t("recurrence.onADate"), min = state.startDate.ifEmpty { null }) }
         if (state.endMode == EndMode.count) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Txt(t("recurrence.afterNOccurrences"), T.sm.medium); Stepper(state.occurrences, 1..200, t("recurrence.afterNOccurrences")) { onChange(state.copy(occurrences = it)) }
         }
-        MonthPreview(remember(rec) { if (state.startDate.isEmpty()) emptySet() else expandTaskRecurrence(rec).toSet() }, state.startDate.ifEmpty { today() })
+        val all = remember(rec) { if (state.startDate.isEmpty()) emptySet() else expandTaskRecurrence(rec.copy(excluded = null), models::isOff).toSet() }; val out = all.intersect(state.excluded.toSet())
+        MonthPreview(all - out, if (saved == null) state.startDate.ifEmpty { today } else maxOf(state.startDate, today), out, open = { it in all && it >= today }) { onChange(state.copy(excluded = if (it in out) state.excluded - it else state.excluded + it)) }
+        Txt(t("recurrence.excludeHint"), T.xs.muted)
+        HolidaysToggle(state.skipHolidays) { onChange(state.copy(skipHolidays = it)) }
     }
 }
 

@@ -1525,5 +1525,17 @@
   "holidays.stStephen": "December 26, St. Stephen's Day",
   "holidays.easter": "Easter Sunday",
   "holidays.easterMonday": "Easter Monday",
-  "holidays.assumption": "August 15, Assumption Day"
+  "holidays.assumption": "August 15, Assumption Day",
+  "holidays.newYearsEve": "December 31, New Year's Eve",
+  "holidays.newYearsDay": "January 1, New Year's Day",
+  "schedule.skipHolidays": "No tasks on days off",
+  "schedule.skipHolidaysHint": "The holidays switched on in Settings, under Days off.",
+  "schedule.excluded": "excluded",
+  "schedule.changed": "changed",
+  "recurrence.excludeHint": "Tap a day to exclude it. Tap it again to put it back.",
+  "recurrence.fromTomorrow": "A new repetition starts tomorrow, for the whole series.",
+  "routine.singleDayHint": "Tap a day to exclude it or to change its amounts. Excluded days are crossed out, changed ones have a dot.",
+  "routine.singleDay": "For this day only. The rest of the week stays as it is.",
+  "routine.excludeDay": "Exclude this day",
+  "routine.likeWeek": "Same as the week"
 }

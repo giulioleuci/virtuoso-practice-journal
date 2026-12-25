@@ -1,0 +1,121 @@
+package com.virtuoso.practicejournal.feature.planning
+
+import com.virtuoso.practicejournal.Bench
+import com.virtuoso.practicejournal.core.domain.Holiday
+import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.Profile
+import com.virtuoso.practicejournal.core.domain.RecurrenceKind
+import com.virtuoso.practicejournal.core.domain.RoutineDay
+import com.virtuoso.practicejournal.core.domain.StudyGroup
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
+import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.TaskRecurrence
+import com.virtuoso.practicejournal.core.domain.WORKDAYS
+import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.weekday
+import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
+import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
+import com.virtuoso.practicejournal.feature.planning.domain.EndMode
+import com.virtuoso.practicejournal.feature.planning.domain.changedTo
+import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
+import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** A Monday. */
+private const val DAY = "2026-12-21"
+
+/** Days changed one by one, days off and new weekdays, in series and routines. */
+@RunWith(RobolectricTestRunner::class)
+class SingleDaysTest {
+    private val bench = Bench().apply { graph.subjects.initialize(Profile(name = "A", lang = Lang.default, weekStartsOn = 1, onboarded = true), emptyList()) }.also { on(it, DAY) }
+    private val graph = bench.graph
+    private val subject = graph.subjects.createSubject("Piano", SubjectType.instrument)
+
+    private fun on(bench: Bench, day: String) { val at = LocalDate.parse(day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); bench.clock = { at } }
+    private fun series(rule: TaskRecurrence) = graph.tasks.createTask(Task(date = rule.startDate, subjectId = subject, linkType = TaskLinkType.free, title = "Scales", recurrence = rule))
+    private fun weekly(vararg days: Int, start: String = DAY) = TaskRecurrence(RecurrenceKind.weekdays, days.toList(), startDate = start)
+    private fun days() = graph.tasks.from("2026-01-01").map { it.date }
+    private fun at(day: String) = graph.tasks.on(day).single()
+    private fun edit(task: Task, change: EditTaskForm.() -> Unit) = assertNotNull(graph.planningModels.editTask(task.id)).run { change(); assertEquals(emptyList(), errors); assertTrue(save()) }
+
+    @Test fun `a series changes weekdays from tomorrow on`() {
+        val root = series(weekly(1, 3)); val before = days(); assertEquals(listOf(DAY, "2026-12-23", "2026-12-28", "2026-12-30", "2027-01-04"), before)
+        edit(at("2026-12-23")) { repeats = repeats!!.copy(days = listOf(2)) }
+        assertEquals(listOf(DAY, "2026-12-22", "2026-12-29"), days().filter { it <= "2027-01-04" }, "today stays")
+        on(bench, "2027-01-10"); graph.routines.extendSchedule(); assertTrue(days().drop(1).all { weekday(it) == 2 }); assertTrue(days().last() >= "2027-01-19"); assertEquals(root, at(DAY).id)
+    }
+    @Test fun `what was moved, deleted, done or edited by hand is left alone when the weekdays change`() {
+        series(weekly(1, 3, 5)); graph.tasks.moveTasks(listOf(at("2026-12-23").id), "2026-12-24"); graph.tasks.removeTasks(listOf(at("2026-12-25").id))
+        graph.tasks.setDone(listOf(at("2026-12-28").id), true); bench.journal.tasks.update(at("2026-12-30").id) { it.copy(customized = true) }
+        edit(at(DAY)) { repeats = repeats!!.copy(days = listOf(3, 5)) }
+        assertEquals(listOf(DAY, "2026-12-24", "2026-12-28", "2026-12-30", "2027-01-01"), days().filter { it < "2027-01-04" }); assertFalse("2027-01-04" in days())
+    }
+    @Test fun `a series not begun yet outlives its first day`() {
+        val root = series(weekly(1, start = "2026-12-28")); edit(at("2026-12-28")) { repeats = repeats!!.copy(days = listOf(2)) }
+        assertEquals("2026-12-29", graph.tasks[root]!!.date); assertNull(graph.tasks[root]!!.deletedAt); assertEquals(days().distinct(), days()); assertTrue(days().all { weekday(it) == 2 })
+    }
+    @Test fun `days of a series are excluded and put back, today too`() {
+        series(weekly(1, 3)); val before = days(); val (first, second) = listOf(DAY, "2026-12-28")
+        edit(at("2026-12-23")) { repeats = repeats!!.copy(excluded = listOf(first, second)) }; assertEquals(before - setOf(first, second), days())
+        edit(at("2026-12-23")) { assertEquals(listOf(first, second), repeats!!.excluded); repeats = repeats!!.copy(excluded = emptyList()) }; assertEquals(before, days())
+    }
+    @Test fun `a series keeps off the days off that are on in the settings`() {
+        graph.profiles.update { it.setOff(Holiday.christmasEve, false) }
+        series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY)); val before = days(); assertTrue("2026-12-25" in before)
+        edit(at(DAY)) { repeats = repeats!!.copy(skipHolidays = true) }
+        assertEquals(before - setOf("2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01"), days())
+    }
+    @Test fun `a series that ends after some times counts the ones gone by`() {
+        val old = weekly(1, 3, 5, start = "2026-12-07").copy(occurrences = 10)
+        assertEquals(TaskRecurrence(RecurrenceKind.weekdays, listOf(1), startDate = "2026-12-22", occurrences = 3), old.changedTo(old.copy(days = listOf(1)), DAY))
+        assertEquals(old.copy(occurrences = 12), old.changedTo(old.copy(occurrences = 12), DAY)); assertEquals(9, expandTaskRecurrence(old.copy(excluded = listOf("2026-12-09"))).size)
+    }
+    @Test fun `opening a series and saving it leaves its days as they are`() {
+        series(weekly(1, 3).copy(endDate = "2026-12-30")); val before = days(); edit(at("2026-12-23")) { assertEquals(EndMode.date, repeats!!.endMode); task.name("Arpeggios") }; assertEquals(before, days())
+    }
+
+    private fun routine(weeks: Int = 4, start: String = DAY, change: (StudyRoutine) -> StudyRoutine = { it }): Int {
+        val pool = List(4) { StudyPoolEntry(PoolType.item, graph.library.saveItem(LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = "Piece $it", createdAt = 0))) }
+        return graph.routines.createRoutine(change(StudyRoutine(subjectId = subject, groups = listOf(StudyGroup("g", "G", pool)), matrix = WORKDAYS.associate { "$it" to mapOf("g" to 1) }, weeksAhead = weeks, repetitionCap = 9, startDate = start)))
+    }
+    private fun counts() = days().groupingBy { it }.eachCount()
+
+    @Test fun `days of a routine are excluded or changed whatever the edit reaches`() {
+        val id = routine(); val far = shiftDay(DAY, 21)
+        for (mode in listOf(ApplyMode.next, ApplyMode.only)) {
+            graph.planningModels.routine(id, null, null).run { scope = ApplyScope(mode); exclude(DAY); exclude("2026-12-22"); set("2026-12-27", "g", 3); set(far, "g", 2); assertEquals(3, totals["2026-12-27"]); assertTrue(save()) }
+            assertNull(counts()[DAY], "$mode"); assertNull(counts()["2026-12-22"]); assertEquals(3, counts()["2026-12-27"]); assertEquals(1, counts()["2026-12-23"])
+            graph.planningModels.routine(id, null, null).run { scope = ApplyScope(mode); assertEquals(setOf(DAY, "2026-12-22", "2026-12-27", far), ownDays); ownDays.forEach(::likeWeek); assertTrue(save()) }
+            assertEquals(1, counts()[DAY]); assertEquals(1, counts()["2026-12-22"]); assertNull(counts()["2026-12-27"]); assertNull(graph.routines[id]!!.exceptions)
+        }
+        graph.planningModels.routine(id, null, null).run { set(far, "g", 2); save() }; on(bench, shiftDay(DAY, 10)); graph.routines.extendSchedule(); assertEquals(2, counts()[far], "written later")
+    }
+    @Test fun `a routine keeps off the days off, unless one has amounts of its own`() {
+        val id = routine(); graph.planningModels.routine(id, null, null).run { skipHolidays = true; set("2026-12-31", "g", 2); assertTrue(save()) }
+        val after = counts(); assertEquals(listOf(null, null, 2, null), listOf("2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01").map { after[it] }); assertEquals(1, after["2026-12-28"])
+    }
+    @Test fun `a routine that starts later stays empty until then when it is edited`() {
+        val start = shiftDay(DAY, 7); val id = routine(start = start); assertEquals(start, days().first())
+        graph.planningModels.routine(id, null, null).run { name = "Later"; assertTrue(save()) }; assertEquals(start, days().first())
+    }
+    @Test fun `single days travel with a backup, and one that is no day is refused`() {
+        val id = routine { it.copy(exceptions = listOf(RoutineDay("2026-12-23")), skipHolidays = true) }; val file = graph.backup.export()
+        assertEquals(graph.routines[id]!!.exceptions, Bench().apply { graph.backup.import(file) }.graph.routines[id]!!.exceptions)
+        assertTrue(runCatching { Bench().graph.backup.import(file.replace("\"exceptions\":[{\"date\":\"2026-12-23\"", "\"exceptions\":[{\"date\":\"someday\"")) }.isFailure)
+    }
+}

@@ -173,7 +173,7 @@ class RoutineRepository(
             lastUsed = own.filter { it.date < from }.sortedBy { it.date }.flatMap { task -> taskPoolKeys(task).map { it to task.date } }.toMap(),
             seedCounters = own.filter { it.date >= week && it.date < shiftDay(week, 7) && (it.date < from || it.done) }.flatMap(::taskPoolKeys).groupingBy { it }.eachCount(),
             weekStartsOn = weekStart, rng = random, progressions = progressions.rows("{owner.id} = ? AND {owner.kind} = ?", id, OwnerKind.routine),
-            stops = routine.groups.mapNotNull { g -> stop(g)?.let { g.id to it } }.toMap(),
+            stops = routine.groups.mapNotNull { g -> stop(g)?.let { g.id to it } }.toMap(), isOff = profiles::isOff,
         ))
         // ponytail: a kept task only suppresses the draw of its slot; a different draw still lands beside it. Make generation slot-aware if days feel crowded.
         val taken = own.filter { it.date >= from }.map(routine::slotOf)
@@ -192,7 +192,7 @@ class RoutineRepository(
         tasks.deleteAll((drawn.filter { it.id !in studied } + (customized - customized.distinctBy(routine::slotOf).toSet())).map { it.id })
         val end = routineWindowEnd(routine, clock.today())
         val until = if (to == null) end else minOf(end, shiftDay(to, 1))
-        if (start < until) generate(id, start, until)
+        maxOf(start, routine.startDate).let { first -> if (first < until) generate(id, first, until) }
     }
 
     fun createRoutine(input: StudyRoutine): Int {
@@ -220,7 +220,7 @@ class RoutineRepository(
         if (from < until) db.transaction { generate(routine.id, from, until) }
     }
 
-    /** Edits a routine. `range`: the days whose open, untouched tasks are drawn again (default: the days after today); the routine itself is always saved. */
+    /** Edits a routine. `range`: the days whose open, untouched tasks are drawn again (default: the days after today), besides those excluded or changed one by one; the routine itself is always saved. */
     fun updateRoutine(id: Int, range: DateRange? = null, change: (StudyRoutine) -> StudyRoutine) = db.transaction {
         val current = routines[id] ?: return@transaction
         val next = change(current)
@@ -231,6 +231,8 @@ class RoutineRepository(
         tempo.configureTempo(TempoOwner(OwnerKind.routine, id), next.tempoRule)
         routines.update(id) { next.copy(tempoRuleRevision = it.tempoRuleRevision) }
         regenerate(id, range?.from ?: clock.today(), range?.to, includeToday = range != null)
+        val before = current.exceptions.orEmpty(); val after = next.exceptions.orEmpty(); val drawn = range ?: DateRange(shiftDay(clock.today(), 1))
+        (before - after.toSet() + (after - before.toSet())).map { it.date }.distinct().filter { it !in drawn }.forEach { regenerate(id, it, it, includeToday = true) }
     }
     private fun openTasks(id: Int) = tasks.rows("{studyRoutineId} = ? AND {date} >= ?", id, clock.today()).filter { !it.done }.map { it.id }
     /** A new order alone (chosen while practicing) reorders the open tasks; it must not redraw them. */

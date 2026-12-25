@@ -63,6 +63,7 @@ class PlanningModels(
     fun techniquesOf(subject: Subject?) = live { subject?.let { subjectRepository.techniquesOf(it.id) }.orEmpty() }
     /** When a skipped task is pointed out, unless a series says otherwise. */
     val skipDefaults by live { skipDefaults(profiles.profile) }
+    fun isOff(date: String) = profiles.isOff(date)
 
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<PlanFilter>) = TaskListModel(view, tasks, sessions, subjectRepository, calendar, feedback, t)
@@ -74,7 +75,7 @@ class PlanningModels(
     fun bulk(subjectId: Int?) = BulkForm(subjectId, tasks, library, subjectRepository, calendar, feedback, t)
     fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from, library, subjectRepository, t), from.assignment, lessons, calendar, feedback, t)
     /** Null when there is no such task. */
-    fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, feedback, t) }
+    fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, calendar, feedback, t) }
 
     /** What to offer on a task about a piece: the methods added last time, and studying together what has been learnt apart. */
     fun offers(taskId: Int) = OffersModel(taskId, tasks, routines, library, sessions, calendar, feedback, t)

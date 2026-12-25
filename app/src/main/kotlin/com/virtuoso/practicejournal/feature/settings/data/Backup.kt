@@ -143,10 +143,10 @@ private class Rows(private val file: BackupFile, journal: Journal) {
             each("subjects", subjects) { text(it.name, 1000, "name"); methods(it.practiceModifiers, "practiceModifiers") }
             each("techniques", techniques) { text(it.name, 1000, "name") }
             each("library", library) { libraryItem(it) }; each("segments", segments) { segment(it) }; each("collections", collections) { collection(it) }; each("collectionItems", links) { collectionLink(it) }
-            each("tasks", tasks) { t -> task(t); skips(t); sectionRepetitions(t.seriesRepetitions); tempoRule(t.tempoRule); positive(t.tempoRuleRevision, "tempoRuleRevision"); check(t.recurrence == null || isDay(t.recurrence.startDate), "recurrence") }
+            each("tasks", tasks) { t -> task(t); skips(t); sectionRepetitions(t.seriesRepetitions); tempoRule(t.tempoRule); positive(t.tempoRuleRevision, "tempoRuleRevision"); check(t.recurrence == null || isDay(t.recurrence.startDate) && t.recurrence.excluded.orEmpty().all(::isDay), "recurrence") }
             each("sessions", sessions) { s -> check(isDay(s.date), "date"); session(null, s.marks, s.durationMs, s.improved, s.nextFocus); each("snapshot", s.snapshot?.segments) { check(it.id.toIntOrNull() != null, "id"); check((it.barStart == null) == (it.barEnd == null) && (it.barStart ?: 0) >= 0 && (it.barStart ?: 0) <= (it.barEnd ?: 0), "bars") } }
             each("recordings", recordings) { r -> check(runCatching { java.util.UUID.fromString(r.uid) }.isSuccess, "uid"); check(isDay(r.date), "date"); max(r.title, 160, "title"); check(r.mimeType.startsWith("audio/"), "mimeType"); check(r.durationMs >= 0, "durationMs") }
-            each("studyRoutines", routines) { r -> each("groups", r.groups) { group(it) }; skips(r); tempoRule(r.tempoRule); positive(r.tempoRuleRevision, "tempoRuleRevision") }
+            each("studyRoutines", routines) { r -> each("groups", r.groups) { group(it) }; check(r.exceptions.orEmpty().all { isDay(it.date) }, "exceptions"); skips(r); tempoRule(r.tempoRule); positive(r.tempoRuleRevision, "tempoRuleRevision") }
             each("tempoProgressions", progressions) { progression(it) }
             each("performances", events) { text(it.name, 1000, "name"); check(isDay(it.date), "date") }
         })

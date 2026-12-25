@@ -84,6 +84,10 @@ val StudyRoutine.adapts get() = draws != StudyAdaptivity.uniform && groups.any {
 /** Weekdays on which the routine draws something. */
 val Matrix.days get() = filterValues { counts -> counts.values.any { it > 0 } }.keys.map { it.toInt() }.sorted()
 
+/** How many entries each group draws on a day: its own amounts, when it has any, before the days off and the week. */
+fun StudyRoutine.countsOn(date: String, isOff: (String) -> Boolean): Map<String, Int> =
+    exceptions?.find { it.date == date }?.counts ?: if (skipHolidays == true && isOff(date)) emptyMap() else matrix["${weekday(date)}"].orEmpty()
+
 /** Exclusive last day of a routine. */
 fun routineEnd(routine: StudyRoutine): String = shiftDay(routine.startDate, routine.weeksAhead * 7)
 /** Exclusive end of what is written now: the routine end or the rolling window, whichever comes first. */
@@ -142,11 +146,11 @@ private fun combinedPlan(items: List<PoolItem>): List<SegmentEntry> {
     return plan.values.toList()
 }
 
-/** Everything a run needs besides the routine. `toDate` is exclusive; `lastUsed`: pool key to the last day it was drawn before `fromDate`; `seedCounters`: draws already used up this week; `stops`: the groups that draw nothing from a day on. */
+/** Everything a run needs besides the routine. `toDate` is exclusive; `lastUsed`: pool key to the last day it was drawn before `fromDate`; `seedCounters`: draws already used up this week; `stops`: the groups that draw nothing from a day on; `isOff`: the days off. */
 data class RoutineRun(
     val fromDate: String, val createdAt: Long, val toDate: String? = null, val stats: Map<String, PoolStat> = emptyMap(), val lastUsed: Map<String, String> = emptyMap(),
     val seedCounters: Map<String, Int> = emptyMap(), val weekStartsOn: Int = 1, val rng: () -> Double, val progressions: List<TempoProgression> = emptyList(),
-    val stops: Map<String, String> = emptyMap(),
+    val stops: Map<String, String> = emptyMap(), val isOff: (String) -> Boolean = { false },
 )
 
 /** The concrete tasks of a routine over its horizon, given the resolved pool of each group: of one in rotation, in the order it goes round. */
@@ -171,7 +175,7 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
 
     for (date in generateSequence(run.fromDate) { shiftDay(it, 1) }.takeWhile { it < (run.toDate ?: shiftDay(run.fromDate, routine.weeksAhead * 7)) }) {
         weekKey(date, run.weekStartsOn).let { if (it != week) { week = it; used.clear() } }
-        val counts = routine.matrix[weekday(date).toString()] ?: continue
+        val counts = routine.countsOn(date, run.isOff)
         val drawn = mutableListOf<Pair<PoolItem, StudyGroup>>()
         for (group in routine.groups) {
             val count = counts[group.id] ?: 0

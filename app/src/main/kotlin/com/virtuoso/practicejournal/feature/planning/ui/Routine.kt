@@ -76,6 +76,7 @@ import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.DateField
 import com.virtuoso.practicejournal.core.ui.Details
+import com.virtuoso.practicejournal.core.ui.DoneBtn
 import com.virtuoso.practicejournal.core.ui.EmptyState
 import com.virtuoso.practicejournal.core.ui.FilterPanel
 import com.virtuoso.practicejournal.core.ui.FilterSelect
@@ -98,6 +99,7 @@ import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.SettingRow
+import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
@@ -223,8 +225,11 @@ private fun GroupsEditor(d: RoutineForm) {
 /** The study days, how many of each group per day, and the days that result. */
 @Composable
 private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
-    val lang = i18n.lang; var at by rememberSaveable { mutableIntStateOf(1) }; val only = d.groups.singleOrNull()
+    val lang = i18n.lang; var at by rememberSaveable { mutableIntStateOf(1) }; var single by rememberSaveable { mutableStateOf<String?>(null) }; val today = today(); val only = d.groups.singleOrNull()
     @Composable fun stepper(g: StudyGroup, label: String, value: Int, least: Int, set: (Int) -> Unit) = Stepper(value, least..MAX_PER_DAY, label, t("routine.lessOne", "group" to g.name), t("routine.moreOne", "group" to g.name), set)
+    @Composable fun amounts(day: String, count: (String) -> Int, set: (String, Int) -> Unit) = d.groups.forEach { g ->
+        Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(d.nameOf(g), T.sm, Modifier.weight(1f)); stepper(g, "${g.name} $day", count(g.id), 0) { set(g.id, it) } }
+    }
     WeekdayPicker(d.days, t("routine.studyDays"), d::toggle)
     Btn(t("quick.repeat.weekdays"), look = Look.outline, size = Size.sm) { WEEK.forEach { d.toggle(it, it in WORKDAYS) } }
     Txt(t("routine.dayHint"), T.xs.muted)
@@ -244,9 +249,7 @@ private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
                 Txt(weekdayName(day, lang), T.xs.copy(color = ink), shrink = true); Txt(d.total(day).takeIf { it > 0 }?.toString().orEmpty(), T.xs.num.copy(color = ink), Modifier.height(16.dp))
             }
         }
-        d.groups.forEach { g ->
-            Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(d.nameOf(g), T.sm, Modifier.weight(1f)); stepper(g, "${g.name} ${t("weekday.$at")}", d.count(at, g.id), 0) { d.set(at, g.id, it) } }
-        }
+        amounts(t("weekday.$at"), { d.count(at, it) }) { g, n -> d.set(at, g, n) }
         if (d.total(at) == 0) Txt(t("routine.dayRest", "day" to t("weekday.$at")), T.xs.muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Btn(t("routine.copyWeekdays"), Icons.Copy, look = Look.outline, size = Size.sm) { d.copyDay(at, WORKDAYS) }
@@ -256,7 +259,22 @@ private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
     if (d.warnings.isNotEmpty()) Column(Modifier.label(t("routine.warningsTitle")), Arrangement.spacedBy(4.dp)) {
         d.warnings.forEach { w -> Txt(w.day?.let { t("routine.warnDayExceedsPool", "day" to t("weekday.$it"), "group" to w.groupName) } ?: t("routine.warnCapTooLow", "group" to w.groupName), T.xs.warning) }
     }
-    if (d.days.isNotEmpty() && d.start.isNotEmpty()) MonthPreview(d.studyDays, d.start)
+    if (d.days.isNotEmpty()) {
+        val totals = d.totals; val own = d.ownDays
+        MonthPreview(totals.filterValues { it > 0 }.keys, maxOf(d.start, today), own.filter { totals[it] == 0 }.toSet(), own, { it in totals && it >= today }) { single = it }
+        Txt(t("routine.singleDayHint"), T.xs.muted)
+    }
+    HolidaysToggle(d.skipHolidays) { d.skipHolidays = it }
+    single?.let { date ->
+        val day = formatDate(date, lang, DateStyle.weekdayLong).replaceFirstChar(Char::uppercase)
+        Sheet(day, { single = null }, t("routine.singleDay"), { DoneBtn { single = null } }) {
+            amounts(day, { d.count(date, it) }) { g, n -> d.set(date, g, n) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn(t("routine.excludeDay"), look = Look.outline, enabled = d.totals[date] != 0) { d.exclude(date) }
+                Btn(t("routine.likeWeek"), look = Look.outline, enabled = date in d.ownDays) { d.likeWeek(date) }
+            }
+        }
+    }
 }
 
 /** When and how long the routine generates, how it picks, the tempo rule and the skipped-task notice. */

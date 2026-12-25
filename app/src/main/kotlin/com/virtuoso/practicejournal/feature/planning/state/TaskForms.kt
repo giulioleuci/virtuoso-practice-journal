@@ -45,6 +45,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
 import com.virtuoso.practicejournal.feature.planning.domain.TaskEdit
 import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
+import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.linkedTitle
 import com.virtuoso.practicejournal.feature.planning.domain.taskErrors
 import com.virtuoso.practicejournal.feature.planning.domain.taskPatch
@@ -145,7 +146,7 @@ class NewTaskForm(date: String, val task: TaskForm, private val assignment: Int?
 
 /** A task being changed, and how much of its series changes with it. */
 @Stable
-class EditTaskForm(private val opened: Task, val task: TaskForm, private val tasks: TaskRepository, feedback: Feedback, private val t: Texts) {
+class EditTaskForm(private val opened: Task, val task: TaskForm, private val tasks: TaskRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
     private val saved by live { tasks[opened.id] }
     val exists by live { saved != null }
     /** As it is saved now: an accepted offer changes it while the form is open. */
@@ -168,22 +169,27 @@ class EditTaskForm(private val opened: Task, val task: TaskForm, private val tas
     fun changePlan(plan: List<SegmentEntry>) { planChanged = true; task.plan = plan }
     fun reorderPlan(plan: List<SegmentEntry>) { reordered = true; task.plan = plan }
 
+    /** The recurrence of the series, as it was and as edited; null out of a series. */
+    val rule = tasks[opened.seriesRootId]?.recurrence
+    var repeats by mutableStateOf(rule?.let(::RecurrenceState))
+    private val rescheduled by changes { listOf(repeats) }
+
     /** The activity edited is the "current day": the others reached follow the chosen scope. */
     var scope by mutableStateOf(ApplyScope())
     private fun Task.sameTarget() = subjectId == task.subjectId && itemId == task.itemId && collectionId == task.collectionId
     /** A change of target stays on this activity: the series keeps its own. */
     val repeatable by live { root?.sameTarget() == true && current.sameTarget() }
-    val errors by live { task.errors(date) + listOfNotNull(scope.problem?.takeIf { repeatable }?.let { t("scope.$it") }) }
+    val errors by live { task.errors(date) + listOfNotNull(scope.problem?.takeIf { repeatable }?.let { t("scope.$it") }) + repeats?.takeIf { rescheduled }?.errors(null, t.current).orEmpty() }
     val valid by live { errors.isEmpty() && tempoValid }
 
     private val own by changes { listOf(date, order, tempo, ownSkip, scope) }
-    val changed get() = own || task.changed
+    val changed get() = own || rescheduled || task.changed
     private val once = SaveOnce(feedback)
     fun save(): Boolean {
         val propagate = repeatable && scope.mode != ApplyMode.only; val range = scope.range(current.date)
         // The occurrence edited is part of the shared change unless a custom range leaves it out.
         val shared = propagate && (scope.mode != ApplyMode.custom || current.date in range)
-        val traits = SeriesEdit(tempo, ownSkip, if (inSeries) order ?: SubtaskOrder.custom.takeIf { reordered } else null)
+        val traits = SeriesEdit(tempo, ownSkip, if (inSeries) order ?: SubtaskOrder.custom.takeIf { reordered } else null, repeats?.takeIf { rescheduled }?.build(null)?.let { rule!!.changedTo(it, calendar.today) })
         val patch = taskPatch(current, TaskEdit(task.subjectId!!, task.linkType, task.itemId, task.collectionId, task.title, date, task.plan, task.importance, task.notes, task.sectionIds, planChanged), traits, shared)
         return once(t("toast.taskUpdated")) { tasks.updateTask(current.id, traits, if (reordered) task.plan.sectionIds() else null, propagate && patch.sectionsTouched, range.takeIf { propagate }) { patch.task } }
     }

@@ -50,7 +50,7 @@ fun easter(year: Int): LocalDate {
     return LocalDate.of(year, n / 31, n % 31 + 1)
 }
 fun holidayOn(key: String): Holiday? = when (key.drop(5)) {
-    "12-24" -> Holiday.christmasEve; "12-25" -> Holiday.christmas; "12-26" -> Holiday.stStephen; "08-15" -> Holiday.assumption
+    "12-24" -> Holiday.christmasEve; "12-25" -> Holiday.christmas; "12-26" -> Holiday.stStephen; "12-31" -> Holiday.newYearsEve; "01-01" -> Holiday.newYearsDay; "08-15" -> Holiday.assumption
     else -> day(key).let { d -> easter(d.year).let { if (d == it) Holiday.easter else if (d == it.plusDays(1)) Holiday.easterMonday else null } }
 }
 

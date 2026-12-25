@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.TempoProgression
 import com.virtuoso.practicejournal.core.domain.active
@@ -51,6 +52,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.skipDay
 import com.virtuoso.practicejournal.feature.planning.domain.skipDefaults
 import com.virtuoso.practicejournal.feature.planning.domain.wholeParts
 import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
@@ -123,7 +125,7 @@ class TaskRepository(
         val byTask = sessions.byTask(open.flatMap { bySeries[repeats(it.task)].orEmpty() }.distinct()); val studied = lastStudied(sessions.between(from, date), sectionsOf)
         return open.associate { row ->
             val past = bySeries[repeats(row.task)].orEmpty().filter { it.date >= row.from }.groupBy { it.date }.values.map { skipDay(it, byTask, sectionsOf) }
-            row.task.id to TaskSkips(row.task.parts(sectionsOf), past, studied, row.since, row.runSince, row.days, row.levels) { settings?.isOff(it) == true }
+            row.task.id to TaskSkips(row.task.parts(sectionsOf), past, studied, row.since, row.runSince, row.days, row.levels, profiles::isOff)
         }
     }
     /** The parts of `task` a subtask is about. */
@@ -171,25 +173,38 @@ class TaskRepository(
         requireValid(problems { plan(task.plan); tempoRule(task.tempoRule) })
         require(task.tempoRule == null || rule != null) { "Tempo rule requires recurrence" }
         if (rule == null) return@transaction tasks.add(if (task.tempoOwner == null || task.customized == true) task else tempo.withTempoHistory(task))
-        val dates = windowedRecurrenceDates(rule, null, clock.today())
+        val dates = windowedRecurrenceDates(rule, null, clock.today(), profiles::isOff)
         require(dates.isNotEmpty()) { "Recurrence produced no dates" }
         val root = tasks.add(task.copy(date = dates[0], materializedUntil = dates.last(), tempoRuleRevision = task.tempoRule?.let { 1 }))
         tasks.addAll(dates.drop(1).map { task.occurrence(it, root, task.createdAt) })
         root
     }
-    /** Writes the next stretch of one recurring series; idempotent per `materializedUntil`. */
-    private fun extendSeries(rootId: Int, today: String) = db.transaction {
+    /** Writes the next stretch of one recurring series; idempotent per `materializedUntil`. `written`: days that had their task already, wherever it is now. */
+    private fun extendSeries(rootId: Int, today: String, written: Set<String> = emptySet()) = db.transaction {
         val root = tasks[rootId] ?: return@transaction
         val live = series(rootId).filter { it.active }.sortedBy { it.date }
         if (!root.active && live.none { it.date >= today }) return@transaction
-        val dates = windowedRecurrenceDates(root.recurrence ?: return@transaction, root.materializedUntil ?: live.lastOrNull()?.date, today).ifEmpty { return@transaction }
+        val dates = windowedRecurrenceDates(root.recurrence ?: return@transaction, root.materializedUntil ?: live.lastOrNull()?.date, today, profiles::isOff).ifEmpty { return@transaction }
         val source = live.lastOrNull { it.customized != true } ?: live.lastOrNull() ?: root
         val template = source.occurrence(root.date, rootId, clock.now()).copy(executionNotes = null, customized = null, subtaskOrder = root.subtaskOrder).let { t ->
             if (root.seriesRepetitions != null && t.subjectId == root.subjectId && t.itemId == root.itemId && t.collectionId == root.collectionId) t.copy(plan = t.plan.repeating(root.seriesRepetitions)) else t
         }.let(tempo::withTempoHistory)
-        val have = live.map { it.date }.toSet() // a touched row left past the window must not be doubled
+        val have = live.map { it.date }.toSet() + written // a touched row left past the window must not be doubled
         tasks.addAll(dates.filter { it !in have }.map { template.copy(date = it) })
         tasks.update(rootId) { it.copy(materializedUntil = dates.last()) }
+    }
+    /** Gives a series another recurrence from tomorrow on; today changes only when it was itself left out or put back. The open, untouched tasks of the days it loses go, and those moved or deleted by hand stay so. */
+    private fun reschedule(rootId: Int, rule: TaskRecurrence) {
+        val root = tasks[rootId]; val old = root?.recurrence ?: return; val today = clock.today()
+        val from = if ((today in old.excluded.orEmpty()) != (today in rule.excluded.orEmpty())) today else shiftDay(today, 1)
+        val before = expandTaskRecurrence(old, profiles::isOff).toSet(); val after = expandTaskRecurrence(rule, profiles::isOff).toSet()
+        tasks.update(rootId) { it.copy(recurrence = rule, materializedUntil = shiftDay(from, -1)) }
+        extendSeries(rootId, today, before.filter { it <= root.materializedUntil.orEmpty() }.toSet())
+        val (gone, left) = unstudied(series(rootId).filter { it.active && !it.done && it.customized != true && it.date >= from }).sortedBy { it.date }.partition { it.date in before && it.date !in after }
+        // The task that holds the series takes the place of the next one instead of going.
+        val heir = left.firstOrNull()?.takeIf { gone.any { it.id == rootId } }
+        if (heir != null) tasks.update(rootId) { it.copy(date = heir.date) }
+        removeTasks(gone.map { it.id }.filter { heir == null || it != rootId } + listOfNotNull(heir?.id))
     }
     /** Tops every live recurring series up to the rolling window. */
     internal fun extendAllSeries(today: String) = tasks.ids("{recurrence.kind} IS NOT NULL").forEach { extendSeries(it, today) }
@@ -222,6 +237,7 @@ class TaskRepository(
         }
         // Sections added to an already logged plan need their own coverage.
         if (next.plan != current.plan) sessions.ofTask(id).let { logged -> if (logged.isNotEmpty()) tasks.update(id) { it.copy(done = planCovered(next.plan, logged)) } }
+        if (root != null) series.recurrence?.let { reschedule(root, it) }
     }
 
     /** The edited sections of one occurrence become the series' sections: kept ones keep each occurrence's own targets, new ones take the edit. */

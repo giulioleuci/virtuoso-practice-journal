@@ -363,5 +363,10 @@
   "event.deleteBoth": "Eliminar apresentação e rotina",
   "event.delete": "Eliminar apresentação",
   "onb.holidays": "Que feriados são dias livres?",
-  "holidays.hint": "O que não praticar nestes dias não conta como saltado e não interrompe a sequência. Desative os dias que devem contar como os outros."
+  "holidays.hint": "O que não praticar nestes dias não conta como saltado e não interrompe a sequência. Desative os dias que devem contar como os outros.",
+  "holidays.newYearsDay": "1 de janeiro, Ano Novo",
+  "holidays.newYearsEve": "31 de dezembro, véspera de Ano Novo",
+  "schedule.skipHolidaysHint": "Os feriados ativados nas Definições, em Dias livres.",
+  "recurrence.excludeHint": "Toque num dia para o excluir. Toque de novo para o repor.",
+  "routine.singleDayHint": "Toque num dia para o excluir ou mudar as quantidades. Os dias excluídos ficam riscados e os alterados têm um ponto."
 }

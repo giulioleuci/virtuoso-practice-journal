@@ -1525,5 +1525,17 @@
   "holidays.stStephen": "26 dicembre, Santo Stefano",
   "holidays.easter": "Pasqua",
   "holidays.easterMonday": "Lunedì dell'Angelo (Pasquetta)",
-  "holidays.assumption": "15 agosto, Ferragosto"
+  "holidays.assumption": "15 agosto, Ferragosto",
+  "holidays.newYearsEve": "31 dicembre, San Silvestro",
+  "holidays.newYearsDay": "1 gennaio, Capodanno",
+  "schedule.skipHolidays": "Nessuna attività nei giorni liberi",
+  "schedule.skipHolidaysHint": "Le festività attive nelle Impostazioni, in Giorni liberi.",
+  "schedule.excluded": "escluso",
+  "schedule.changed": "modificato",
+  "recurrence.excludeHint": "Tocca un giorno per escluderlo. Toccalo di nuovo per rimetterlo.",
+  "recurrence.fromTomorrow": "Una nuova ripetizione vale da domani, per tutta la serie.",
+  "routine.singleDayHint": "Tocca un giorno per escluderlo o cambiarne le quantità. I giorni esclusi sono barrati, quelli modificati hanno un puntino.",
+  "routine.singleDay": "Solo per questo giorno. Il resto della settimana non cambia.",
+  "routine.excludeDay": "Escludi questo giorno",
+  "routine.likeWeek": "Come nella settimana"
 }

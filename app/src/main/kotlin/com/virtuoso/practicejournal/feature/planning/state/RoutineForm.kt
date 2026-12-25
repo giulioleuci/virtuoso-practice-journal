@@ -10,6 +10,7 @@ import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.RoutineDay
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
@@ -37,6 +38,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.PoolNames
 import com.virtuoso.practicejournal.feature.planning.domain.collectRoutineWarnings
 import com.virtuoso.practicejournal.feature.planning.domain.contains
+import com.virtuoso.practicejournal.feature.planning.domain.countsOn
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.startingPool
@@ -71,6 +73,8 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     var adaptivity by mutableStateOf(initial?.draws ?: if (occasion == null) StudyAdaptivity.uniform else StudyAdaptivity.balanced)
     var apart by mutableStateOf(initial?.avoidBackToBack ?: true)
     var start by mutableStateOf(initial?.startDate ?: calendar.today)
+    private var exceptions by mutableStateOf(initial?.exceptions.orEmpty())
+    var skipHolidays by mutableStateOf(initial?.skipHolidays == true)
     var tempo by mutableStateOf(initial?.tempoRule)
     var tempoValid by mutableStateOf(true)
     var skip by mutableStateOf(SkipChoice(initial?.skipLevels, initial?.skipWindow, initial?.skipRunDays))
@@ -97,7 +101,7 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     /** The names other groups are merged into, for this one to join. */
     fun merges(g: StudyGroup) = groups.mapNotNull { it.mergeInto?.trim() }.distinctBy { it.lowercase() }.filter { !it.equals(g.mergeInto?.trim(), true) }
     fun move(from: Int, to: Int) { fillingId = filling?.id; groups = groups.moved(from, to) }
-    fun remove(id: String) { groups = groups.filter { it.id != id }; matrix = matrix.mapValues { it.value - id } }
+    fun remove(id: String) { groups = groups.filter { it.id != id }; matrix = matrix.mapValues { it.value - id }; exceptions = exceptions.map { it.copy(counts = it.counts - id) } }
     fun changeSubject(id: Int) { subjectId = id; groups = groups.map { it.copy(pool = emptyList()) } }
     /** Picks or drops entries of the group being filled. */
     fun pick(entries: List<StudyPoolEntry>, on: Boolean) { filling?.let { patch(if (on) it.with(entries) else it.without(entries)) } }
@@ -119,8 +123,19 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     var cap: Int get() = ownCap ?: days.size.coerceIn(1, 20); set(n) { ownCap = n }
     val warnings get() = collectRoutineWarnings(groups, matrix, cap).distinctBy { it.groupName }
     /** The most tasks it can generate. */
-    val most get() = days.sumOf(::total) * weeks
-    val studyDays get() = (0 until weeks * 7).map { shiftDay(start, it) }.filter { weekday(it) in days }.toSet()
+    val most get() = totals.values.sum()
+
+    // Single days.
+    private fun on(date: String) = StudyRoutine(subjectId = 0, matrix = matrix, weeksAhead = weeks, repetitionCap = 1, startDate = start, exceptions = exceptions, skipHolidays = skipHolidays).countsOn(date, profiles::isOff)
+    /** How much each day of the routine asks for. */
+    val totals by live { (0 until weeks * 7).map { shiftDay(start, it) }.associateWith { date -> on(date).let { counts -> groups.sumOf { counts[it.id] ?: 0 } } } }
+    /** The days that do not go like the week, excluded ones too. */
+    val ownDays get() = exceptions.map { it.date }.toSet()
+    fun count(date: String, group: String) = on(date)[group] ?: 0
+    fun set(date: String, group: String, n: Int) = change(date, groups.associate { it.id to count(date, it.id) } + (group to n))
+    fun exclude(date: String) = change(date, emptyMap())
+    private fun change(date: String, counts: Map<String, Int>) { likeWeek(date); exceptions += RoutineDay(date, counts.filterValues { it > 0 }) }
+    fun likeWeek(date: String) { exceptions = exceptions.filter { it.date != date } }
 
     fun nameOf(g: StudyGroup) = g.name.ifBlank { t("routine.groupFallback") }
     // What is missing, by row.
@@ -129,12 +144,12 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     val noDays get() = listOfNotNull(t("studyRoutine.errorNoDays").takeIf { days.isEmpty() })
     val valid get() = subjectId != null && noGroups.isEmpty() && noMaterials.isEmpty() && noDays.isEmpty() && (initial == null || scope.problem == null) && tempoValid
 
-    val changed by changes { listOf(name, subjectId, groups, matrix, weeks, ownCap, order, adaptivity, apart, start, tempo, skip, scope) }
+    val changed by changes { listOf(name, subjectId, groups, matrix, weeks, ownCap, order, adaptivity, apart, start, exceptions, skipHolidays, tempo, skip, scope) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.routineCreated" else "toast.routineUpdated")) {
         val change = { r: StudyRoutine -> r.copy(
             name = name.trim().ifEmpty { suggestedName }, subjectId = subjectId!!, groups = groups.map { it.copy(mergeInto = it.mergeInto?.trim()) }, matrix = days.associate { "$it" to row(it) }, weeksAhead = weeks, repetitionCap = cap, subtaskOrder = order, adaptivity = adaptivity, avoidBackToBack = apart,
-            startDate = start, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays,
+            startDate = start, exceptions = exceptions.sortedBy { it.date }.ifEmpty { null }, skipHolidays = true.takeIf { skipHolidays }, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays,
         ) }
         if (initial != null) routines.updateRoutine(initial.id, scope.range(calendar.today), change) else routines.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))
     }

@@ -1525,5 +1525,17 @@
   "holidays.stStephen": "26. Dezember, zweiter Weihnachtstag",
   "holidays.easter": "Ostersonntag",
   "holidays.easterMonday": "Ostermontag",
-  "holidays.assumption": "15. August, Mariä Himmelfahrt"
+  "holidays.assumption": "15. August, Mariä Himmelfahrt",
+  "holidays.newYearsEve": "31. Dezember, Silvester",
+  "holidays.newYearsDay": "1. Januar, Neujahr",
+  "schedule.skipHolidays": "Keine Aufgaben an freien Tagen",
+  "schedule.skipHolidaysHint": "Die Feiertage, die in den Einstellungen unter „Freie Tage“ aktiv sind.",
+  "schedule.excluded": "ausgeschlossen",
+  "schedule.changed": "geändert",
+  "recurrence.excludeHint": "Tippe auf einen Tag, um ihn auszuschließen. Tippe erneut, um ihn zurückzuholen.",
+  "recurrence.fromTomorrow": "Eine neue Wiederholung gilt ab morgen für die ganze Serie.",
+  "routine.singleDayHint": "Tippe auf einen Tag, um ihn auszuschließen oder seine Mengen zu ändern. Ausgeschlossene Tage sind durchgestrichen, geänderte haben einen Punkt.",
+  "routine.singleDay": "Nur für diesen Tag. Der Rest der Woche bleibt, wie er ist.",
+  "routine.excludeDay": "Diesen Tag ausschließen",
+  "routine.likeWeek": "Wie in der Woche"
 }
