@@ -155,6 +155,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `routine-groups.webp`, `routine-materials.webp`, `routine-when.webp` | Panels of the same routine (user manual only) | `Routine.kt`, `Schedule.kt` |
 | `practice.webp` | Practice mode on "Ballade — first theme (slow, voicing)" | `Practice.kt`, `Metronome.kt` |
 | `metronome.webp` | Standalone metronome | `Metronome.kt` |
+| `metronome-options.webp`, `metronome-more.webp` (user manual only) | "Click options" of the standalone metronome, and the end of it with "More options" opened | `Metronome.kt` |
 | `methods-hint.webp` | Today card offering last time's methods | `Hints.kt`, `Today.kt` |
 | `methods-practice.webp` | Practice mode, a method ticked, Outcome tab | `Methods.kt`, `Practice.kt` |
 | `recent-sessions.webp` | Practice mode, tempo-history chip opened | `Practice.kt`, `Marks.kt` |

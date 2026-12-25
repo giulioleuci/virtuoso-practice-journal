@@ -242,6 +242,15 @@ def metronome():
     launch()
     tap(f"^{t('practice.metronome')}$")
     shot("metronome")
+    tap(f"^{t('practice.clickOptions')}: ")
+    tap("^4$")
+    tap(f"^{t('meter.sixteenths')}")
+    shot("metronome-options")
+    drag(1000)
+    tap(f"^{t('practice.moreClickOptions')}$")
+    drag(1000)  # to the end of the sheet
+    drag(1000)
+    shot("metronome-more")
 
 
 def library_editor():

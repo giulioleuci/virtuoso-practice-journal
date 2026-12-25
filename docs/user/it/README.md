@@ -19,7 +19,8 @@ Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando,
 - [Lezioni e domande per il maestro](#lezioni-e-domande-per-il-maestro)
 - [Esibizioni e repertorio](#esibizioni-e-repertorio)
 - [Progressi, storico e riepilogo](#progressi-storico-e-riepilogo)
-- [Metronomo, accordatore ed editor di ritmi](#metronomo-accordatore-ed-editor-di-ritmi)
+- [Metronomo](#metronomo)
+- [Accordatore ed editor di ritmi](#accordatore-ed-editor-di-ritmi)
 - [Widget e notifiche](#widget-e-notifiche)
 - [Impostazioni, backup e aggiornamenti](#impostazioni-backup-e-aggiornamenti)
 - [Domande frequenti](#domande-frequenti)
@@ -370,7 +371,7 @@ Un programma con brani di materie diverse richiede una routine per materia. Se c
 
 Tocca il triangolo di un'attività. Il cronometro in alto parte da solo. Toccalo per metterlo in pausa.
 
-Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima sicurezza; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
+Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. Il pulsante con i cursori apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima sicurezza; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
 
 Se l'attività ha più sezioni, passa dall'una all'altra con le frecce o toccandone il nome. Ognuna conserva il proprio tempo e i propri risultati.
 
@@ -472,13 +473,146 @@ Il repertorio è l'elenco dei brani e degli studi che tieni pronti da suonare. L
 
 **Riepilogo**, sempre in **Altro**, prepara una pagina per l'insegnante: i brani su cui hai lavorato, i tempi confrontati con il periodo precedente, i compiti e le note. Scegli il periodo, oppure tutto ciò che hai fatto dall'ultima lezione, poi tocca **Stampa**. Dalla finestra di stampa di Android puoi salvarla in PDF.
 
-## Metronomo, accordatore ed editor di ritmi
+## Metronomo
 
-Metronomo e accordatore si aprono dai pulsanti in cima a Oggi.
+<img src="../../../landing-page/shots/it/metronome.webp" alt="La pagina del metronomo: quadrante, segni dei battiti, tempo, Opzioni click" width="260">
 
-Il metronomo va da 1 a 400 BPM. Il cursore si ferma a 200; per andare oltre usa i pulsanti. In **Opzioni click** trovi battiti per misura, suddivisione, quali battiti suonano, accenti, una seconda voce per le poliritmie e le battute mute per mettere alla prova la pulsazione interna. Il segnalibro in alto salva le impostazioni attuali come preset, e permette di esportare i preset per condividerli. Il metronomo continua a suonare quando esci dall'app, con i comandi nelle notifiche. **Suona il La** produce un suono di riferimento.
+Si apre dai pulsanti in cima a Oggi. È il metronomo libero: non è legato a nessuna attività e non registra nulla. La modalità pratica ha lo stesso metronomo con qualche differenza, elencata [più avanti](#il-metronomo-in-modalità-pratica).
 
-L'accordatore inizia ad ascoltare quando si apre. È cromatico e mostra di quanti cent sei calante o crescente. Il pulsante in alto a destra cambia il diapason, con quelli storici da 392 a 466 Hz e spazio per i tuoi. A ogni apertura riparte da La = 440 Hz.
+Puoi cambiare tutto mentre suona. Le nuove impostazioni si sentono dal battito successivo, e una nuova suddivisione comincia da un primo tempo.
+
+### Tempo
+
+Il metronomo va da 1 a 400 BPM. Puoi impostarlo in tre modi:
+
+- Con il cursore, da 1 a 200.
+- Con i pulsanti **-5**, **-1**, **+1** e **+5**, che vanno anche oltre 200.
+- Con **Tocca**: toccalo a tempo, almeno due volte. Il tempo è la media degli ultimi tocchi, fino a nove. Dopo una pausa di oltre due secondi la misura ricomincia, quindi sotto i 30 BPM usa il cursore o i pulsanti.
+
+### Il quadrante e i segni dei battiti
+
+La lancetta del quadrante fa un giro per battito e passa dal punto grande a sinistra quando suona il click. I punti più piccoli dividono il giro nelle suddivisioni del battito. Se sul telefono le animazioni sono disattivate il quadrante non compare, e segui i segni dei battiti.
+
+Sotto il quadrante c'è un segno per ogni battito della misura. L'altezza ne indica l'accento. Tocca un segno per passare da un accento al successivo:
+
+| Accento | Segno | Suono |
+|---|---|---|
+| **Forte** | Alto, colorato | Il click più acuto e più forte |
+| **Mezzoforte** | Un po' più basso, grigio | Un click leggermente più grave e più debole |
+| **Debole** | Corto | Il click più grave e più debole |
+| **Muto** | Contorno tratteggiato | Niente, suddivisioni comprese |
+
+All'inizio il primo tempo è forte e gli altri battiti sono deboli.
+
+### Opzioni click
+
+<img src="../../../landing-page/shots/it/metronome-options.webp" alt="Opzioni click: battiti per misura, suddivisione e click" width="260">
+
+Il pulsante **Opzioni click** riporta le impostazioni attuali e apre le scelte.
+
+**Battiti/misura** può essere 1, 2, 3, 4, 5, 6, 7, 8, 9 o 12. Il metronomo libero parte da 1, dove ogni battito è un primo tempo: scegli il numero giusto prima di lavorare su accenti o battute mute.
+
+**Suddivisione** indica come si divide ogni battito:
+
+| Scelta | Che cosa ottieni |
+|---|---|
+| **Semplice** | Due parti per battito |
+| **Composto** | Tre parti per battito, come in 6/8 o 12/8 contati in semiminime puntate |
+| **Sedicesimi** | Quattro parti per battito |
+| **Sestine** | Sei parti per battito |
+| **3:2** | Terzine di semiminime: un suono più grave fa tre note uguali ogni due battiti |
+| **2+3**, **3+2** | Una misura di cinque, in due battiti disuguali |
+| **2+2+3**, **3+2+2**, **2+3+2** | Una misura di sette, in tre battiti disuguali |
+
+Nelle misure di cinque e di sette sono i gruppi a stabilire quanti battiti ci sono, quindi **Battiti/misura** è bloccato. I BPM contano il battito da due parti; quello da tre dura una volta e mezza. In 7/8, per esempio, i BPM contano le semiminime.
+
+Se cambi i battiti o la suddivisione, gli accenti tornano al solo primo tempo forte.
+
+**Click** decide quali battiti suonano:
+
+| Scelta | Che cosa senti |
+|---|---|
+| **Tutti i battiti** | Tutti |
+| **Battiti 1 e 3** | Solo quei due. Compare con 4 battiti per misura |
+| **Solo primo tempo** | Il primo battito di ogni misura |
+| **Primo tempo ogni 2 battute**, **Primo tempo ogni 4 battute** | Un click, poi il tempo lo tieni tu |
+| **Senza click** | Nessun battito. Quadrante e segni continuano |
+| **Solo i controtempi** | Solo le parti tra un battito e l'altro. Il battito lo metti tu. Con **3:2** non ha effetto |
+
+Due interruttori riguardano le suddivisioni:
+
+- **Clic leggero sulle suddivisioni** aggiunge un click acuto e leggero su ogni parte dei battiti che suonano.
+- **Mostra le suddivisioni sul quadrante** fa lampeggiare leggermente il quadrante su ogni parte.
+
+### Schemi di accenti, seconda voce e battute mute
+
+<img src="../../../landing-page/shots/it/metronome-more.webp" alt="Altre opzioni: schemi di accenti, seconda voce e battute mute" width="260">
+
+Sono in fondo a **Opzioni click**, sotto **Altre opzioni (accenti, seconda voce, battute mute)**.
+
+**Schema di accenti** imposta con un tocco i battiti per misura e i loro accenti. Poi puoi cambiare i singoli battiti dai segni. Gli schemi non valgono per le misure di cinque e di sette.
+
+- **Controtempo (2 e 4)**: 4 battiti, forti il 2 e il 4.
+- **Valzer**: 3 battiti, forte il primo.
+- **6/8**: 6 battiti, forte il primo e mezzoforte il quarto.
+
+**Seconda voce** aggiunge un suono più grave ogni 2, 3, 4, 5 o 7 battiti. Conta dall'inizio senza badare alla stanghetta, quindi in un metro diverso si sposta rispetto al primo tempo. Ogni 2 battiti su una misura di tre, per esempio, ritrova il primo tempo ogni due battute. Una fila di cerchietti sotto i segni mostra a che punto è.
+
+**Battute mute** toglie il suono per battute intere, così verifichi se sei ancora a tempo quando ritorna. Quadrante e segni continuano: per una prova vera, non guardarli.
+
+- **1 sì, 1 no**, **2 sì, 2 no**, **4 sì, 4 no** e **3 sì, 1 no** ripetono un ciclo fisso, che comincia dalle battute che suonano.
+- Con le scelte casuali non sai quando arriva il silenzio. La prima battuta suona sempre.
+
+| Casuali | Silenzio più lungo | Battute che suonano tra due silenzi |
+|---|---|---|
+| **Casuali, leggere** | 1 battuta | Almeno 3 |
+| **Casuali, medie** | 2 battute | Almeno 2 |
+| **Casuali, intense** | 3 battute | Almeno 1 |
+
+### Conteggio iniziale
+
+Ogni avvio è preceduto da un conteggio con un suono suo, e i numeri prendono sullo schermo il posto del tempo. In **Impostazioni**, sotto **Preferenze di studio**, **Conteggio iniziale** può essere **Nessuno**, **1 battuta** o **2 battute**; all'inizio è di una. Con 1 battito per misura il conteggio è sempre di quattro battiti, a meno che non sia disattivato.
+
+### Preset
+
+Il metronomo libero si apre ogni volta a 80 BPM con un battito per misura. Per conservare un'impostazione tocca il segnalibro in alto, dalle un nome e tocca **Salva attuale**. Tocca un preset per caricarlo.
+
+Un preset contiene tempo, battiti, suddivisione, click, accenti, seconda voce e battute mute. I due interruttori delle suddivisioni non ne fanno parte e a ogni apertura sono disattivati.
+
+Dal menu accanto a ogni preset puoi usare **Rinomina**, **Duplica** ed **Elimina**. **Esporta** mette tutti i tuoi preset in un file da mandare a un allievo o a un collega. **Importa** aggiunge ai tuoi quelli di un file del genere. I preset fanno parte anche del backup del diario.
+
+### Impostazioni da provare
+
+| Per studiare | Imposta |
+|---|---|
+| Jazz o funk, con il click solo sul 2 e sul 4 | **Controtempo (2 e 4)**, poi tocca una volta i segni 1 e 3 per renderli muti |
+| Un tempo molto lento | **Sedicesimi** e **Clic leggero sulle suddivisioni** |
+| Un 7/8 diviso in 2+2+3 | **2+2+3** e **Clic leggero sulle suddivisioni** |
+| Tre contro due | **3:2** |
+| L'emiolia in tre | **Valzer** e seconda voce **Ogni 2 battiti** |
+| A non correre | **Primo tempo ogni 2 battute**, poi **Primo tempo ogni 4 battute** |
+| Una pulsazione interna che tiene | 4 battiti e **3 sì, 1 no**, poi **Casuali, medie** |
+
+### Il metronomo in modalità pratica
+
+- Per battere il tempo tocca il quadrante. Il pulsante con i cursori, accanto ad **Avvia**, apre **Opzioni click**.
+- **Nota** è una scelta in più: la figura a cui si riferiscono i BPM, semplice o puntata. Viene registrata con il tempo e non cambia la velocità del click.
+- Ogni sezione conserva le proprie impostazioni. La volta dopo riparte da tempo, battiti, suddivisione, accenti, seconda voce, battute mute e interruttori delle suddivisioni dell'ultimo risultato senza metodi di studio.
+- **Click** vale solo per la sessione in corso. La successiva riparte da tutti i battiti, a meno che una [progressione del tempo](#progressione-del-tempo) non abbia portato la sezione a meno click.
+- **Senza click** ferma il metronomo e toglie i suoi pulsanti da quella sezione fino alla fine della sessione.
+- In **Impostazioni**, sotto **Preferenze di studio**, scegli se **Mostra le suddivisioni sul quadrante** e **Clic leggero sulle suddivisioni** sono attivi per le sezioni che non hanno ancora una scelta propria.
+
+### Audio, notifiche e La di riferimento
+
+L'altoparlante in cima al metronomo libero toglie il suono e lascia andare il quadrante. Lo schermo resta acceso finché il metronomo suona.
+
+Il metronomo continua quando passi a un'altra app o spegni lo schermo. Una notifica permette di avviarlo, fermarlo e cambiare il tempo di 1 BPM. Se non vuoi quei pulsanti, disattiva **Comandi del metronomo nelle notifiche** nelle **Impostazioni**.
+
+**Suona il La** produce un suono di riferimento a 440 Hz. Mentre suona il metronomo si ferma.
+
+## Accordatore ed editor di ritmi
+
+L'accordatore si apre dai pulsanti in cima a Oggi e inizia subito ad ascoltare. È cromatico e mostra di quanti cent sei calante o crescente. Il pulsante in alto a destra cambia il diapason, con quelli storici da 392 a 466 Hz e spazio per i tuoi. A ogni apertura riparte da La = 440 Hz.
 
 L'editor di ritmi è nelle Impostazioni. Compone notazione ritmica da copiare e incollare in qualsiasi nota.
 
@@ -500,7 +634,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 - **Avviso attività saltate**: dopo quanti salti si accende ogni puntino. Vedi [attività saltate](#attività-saltate).
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
 - **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.
-- **Conteggio iniziale**: le battute che il metronomo conta prima di iniziare.
+- **Conteggio iniziale**, **Mostra le suddivisioni sul quadrante**, **Clic leggero sulle suddivisioni** e **Comandi del metronomo nelle notifiche**: vedi [Metronomo](#metronomo).
 - **Parti dell'app**: nasconde esibizioni o lezioni. I dati restano.
 
 ### Fare un backup del diario

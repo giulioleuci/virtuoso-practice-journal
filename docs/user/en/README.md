@@ -19,7 +19,8 @@ Virtuoso is a practice journal for musicians. You tell it what you are studying,
 - [Lessons and questions for the teacher](#lessons-and-questions-for-the-teacher)
 - [Performances and repertoire](#performances-and-repertoire)
 - [Progress, history and summary](#progress-history-and-summary)
-- [Metronome, tuner and rhythm editor](#metronome-tuner-and-rhythm-editor)
+- [Metronome](#metronome)
+- [Tuner and rhythm editor](#tuner-and-rhythm-editor)
 - [Widget and notifications](#widget-and-notifications)
 - [Settings, backups and updates](#settings-backups-and-updates)
 - [Common questions](#common-questions)
@@ -370,7 +371,7 @@ A program with pieces from different subjects needs one routine per subject. If 
 
 Tap the triangle on a task. The clock at the top starts by itself. Tap it to pause.
 
-The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. The three badges under the metronome show the target tempo, the last tempo and the last confidence; tap the last tempo to see your last three sessions on that section.
+The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. The button with the sliders opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last confidence; tap the last tempo to see your last three sessions on that section.
 
 If a task has several sections, move between them with the arrows or by tapping their names. Each keeps its own tempo and results.
 
@@ -472,13 +473,146 @@ The repertoire is the list of pieces and studies you keep ready to play. Add the
 
 **Summary**, also under **More**, prepares a page for your teacher: the pieces you worked on, tempos compared with the previous period, homework and notes. Choose the period, or everything since the last lesson, then tap **Print**. You can save it as a PDF from Android's print window.
 
-## Metronome, tuner and rhythm editor
+## Metronome
 
-The metronome and the tuner open from the buttons at the top of Today.
+<img src="../../../landing-page/shots/en/metronome.webp" alt="The metronome page: dial, beat marks, tempo, Click options" width="260">
 
-The metronome goes from 1 to 400 BPM. The slider stops at 200; use the buttons to go further. **Click options** holds beats per bar, subdivision, which beats sound, accents, a second voice for polyrhythms and silent bars to test your inner pulse. The bookmark at the top saves the current setup as a preset, and can export presets to share them. The metronome keeps playing when you leave the app, with its controls in the notifications. **Play A** sounds a reference tone.
+Open it from the buttons at the top of Today. This is the free metronome: it belongs to no task and logs nothing. Practice mode has the same metronome with a few differences, listed [below](#the-metronome-in-practice-mode).
 
-The tuner starts listening when it opens. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
+You can change anything while it plays. The new setup is heard from the next beat, and a new subdivision starts from a downbeat.
+
+### Tempo
+
+The metronome goes from 1 to 400 BPM. There are three ways to set it:
+
+- The slider, from 1 to 200.
+- The buttons **-5**, **-1**, **+1** and **+5**, which also go past 200.
+- **Tap**: tap it in time, at least twice. The tempo is the average of your latest taps, up to nine. After a pause of more than two seconds it starts measuring again, so for tempos below 30 BPM use the slider or the buttons.
+
+### The dial and the beat marks
+
+The hand on the dial makes one turn per beat and passes the large dot on the left when the click sounds. The smaller dots split the turn into the subdivisions of the beat. If animations are switched off on your phone the dial is hidden, and you follow the beat marks instead.
+
+Below the dial there is one mark per beat of the bar. Its height shows the accent. Tap a mark to go from one accent to the next:
+
+| Accent | Mark | Sound |
+|---|---|---|
+| **Strong** | Tall, in color | The highest and loudest click |
+| **Medium** | A little shorter, gray | A little lower and softer |
+| **Weak** | Short | The lowest and softest click |
+| **Silent** | Dashed outline | Nothing, subdivisions included |
+
+At first the downbeat is strong and the other beats are weak.
+
+### Click options
+
+<img src="../../../landing-page/shots/en/metronome-options.webp" alt="Click options: beats per bar, subdivision and click" width="260">
+
+The **Click options** button shows the current setup and opens the choices.
+
+**Beats/bar** can be 1, 2, 3, 4, 5, 6, 7, 8, 9 or 12. The free metronome starts with 1, where every beat is a downbeat: choose the real number before you work on accents or silent bars.
+
+**Subdivision** says how each beat is divided:
+
+| Choice | What you get |
+|---|---|
+| **Simple** | Two parts per beat |
+| **Compound** | Three parts per beat, as in 6/8 or 12/8 counted in dotted quarters |
+| **Sixteenths** | Four parts per beat |
+| **Sextuplets** | Six parts per beat |
+| **3:2** | Quarter-note triplets: a lower sound plays three even notes over every two beats |
+| **2+3**, **3+2** | A bar of five, in two unequal beats |
+| **2+2+3**, **3+2+2**, **2+3+2** | A bar of seven, in three unequal beats |
+
+With the bars of five and seven, the groups decide how many beats there are, so **Beats/bar** is locked. BPM counts the beat of two parts; the beat of three lasts one and a half times as long. In 7/8, for example, BPM counts quarter notes.
+
+Changing the beats or the subdivision puts the accents back to a strong downbeat.
+
+**Click** decides which beats sound:
+
+| Choice | What you hear |
+|---|---|
+| **Every beat** | All of them |
+| **Beats 1 and 3** | Only those two. Offered with 4 beats per bar |
+| **Downbeat only** | The first beat of each bar |
+| **Downbeat every 2 bars**, **Downbeat every 4 bars** | One click, then you keep the time yourself |
+| **No click** | No beats at all. The dial and the marks keep going |
+| **Offbeats only** | Only the parts between one beat and the next. You supply the beat. It has no effect with **3:2** |
+
+Two switches concern subdivisions:
+
+- **Soft click on subdivisions** plays a quiet, high click on each part of the beats that sound.
+- **Show subdivisions on the dial** makes the dial flash lightly on each part.
+
+### Accent patterns, second voice and silent bars
+
+<img src="../../../landing-page/shots/en/metronome-more.webp" alt="More options: accent patterns, second voice and silent bars" width="260">
+
+They are at the end of **Click options**, under **More options (accents, second voice, silent bars)**.
+
+**Accent pattern** sets the beats per bar and their accents in one tap. You can then change single beats from the marks. Patterns do not apply to bars of five and seven.
+
+- **Backbeat (2 and 4)**: 4 beats, strong on 2 and 4.
+- **Waltz**: 3 beats, strong on the first.
+- **6/8**: 6 beats, strong on the first and medium on the fourth.
+
+**Second voice** adds a lower sound every 2, 3, 4, 5 or 7 beats. It counts from the start without regard for the bar line, so in a different meter it moves against the downbeat. Every 2 beats over a bar of three, for example, it meets the downbeat again every two bars. A row of small circles under the marks shows where it is.
+
+**Silent bars** take the sound away for whole bars, so that you can check whether you are still in time when it returns. The dial and the marks keep going: look away for a real test.
+
+- **1 on, 1 off**, **2 on, 2 off**, **4 on, 4 off** and **3 on, 1 off** repeat a fixed cycle, starting with the bars that sound.
+- The random choices do not tell you when silence is coming. The first bar always sounds.
+
+| Random | Longest silence | Bars that sound between two silences |
+|---|---|---|
+| **Random, light** | 1 bar | At least 3 |
+| **Random, medium** | 2 bars | At least 2 |
+| **Random, strong** | 3 bars | At least 1 |
+
+### Count-in
+
+Every start is preceded by a count-in with its own sound, and the numbers take the place of the tempo on the screen. In **Settings**, under **Practice preferences**, **Count-in** can be **None**, **1 bar** or **2 bars**; it starts at one. With 1 beat per bar the count-in is always four beats, unless it is off.
+
+### Presets
+
+The free metronome opens at 80 BPM with one beat per bar each time. To keep a setup, tap the bookmark at the top, give it a name and tap **Save current**. Tap a preset to load it.
+
+A preset holds the tempo, beats, subdivision, click, accents, second voice and silent bars. The two switches for subdivisions are not part of it and start off at every visit.
+
+The menu beside each preset can **Rename**, **Duplicate** or **Delete** it. **Export** puts all your presets in a file you can send to a student or a colleague. **Import** adds the presets of such a file to yours. Presets are also part of the journal backup.
+
+### Setups to try
+
+| To practice | Set |
+|---|---|
+| Jazz or funk, with the click on 2 and 4 alone | **Backbeat (2 and 4)**, then tap marks 1 and 3 once to make them silent |
+| A very slow tempo | **Sixteenths** and **Soft click on subdivisions** |
+| 7/8 grouped 2+2+3 | **2+2+3** and **Soft click on subdivisions** |
+| Three against two | **3:2** |
+| Hemiola in three | **Waltz** and a second voice **Every 2 beats** |
+| Not rushing | **Downbeat every 2 bars**, then **Downbeat every 4 bars** |
+| An inner pulse that holds | 4 beats and **3 on, 1 off**, then **Random, medium** |
+
+### The metronome in practice mode
+
+- Tap the dial to tap the tempo. The button with the sliders, beside **Start**, opens **Click options**.
+- **Note** is an extra choice: the note value the BPM refers to, plain or dotted. It is logged with the tempo and does not change the speed of the click.
+- Each section keeps its own setup. Next time it starts from the tempo, beats, subdivision, accents, second voice, silent bars and subdivision switches of its last result without study methods.
+- **Click** applies only to the session you are in. The next one starts with every beat again, unless a [tempo progression](#tempo-progression) has moved the section to fewer clicks.
+- **No click** stops the metronome and removes its buttons from that section until the end of the session.
+- In **Settings**, under **Practice preferences**, you choose whether **Show subdivisions on the dial** and **Soft click on subdivisions** are on for sections that have no choice of their own yet.
+
+### Sound, notifications and concert A
+
+The speaker at the top of the free metronome mutes the sound and leaves the dial running. The screen stays on while the metronome plays.
+
+It keeps playing when you switch to another app or turn the screen off. A notification lets you start it, stop it and change the tempo by 1 BPM. To do without those buttons, switch off **Metronome controls in the notifications** in **Settings**.
+
+**Play A** sounds a 440 Hz reference tone. The metronome stops while it plays.
+
+## Tuner and rhythm editor
+
+The tuner opens from the buttons at the top of Today and starts listening at once. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
 
 The rhythm editor is in Settings. It composes rhythm notation that you can copy and paste into any note.
 
@@ -500,7 +634,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Skipped-task notice**: after how many skips each dot lights up. See [skipped tasks](#skipped-tasks).
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
 - **Grace day for streak**: whether **Continuity** survives a single missed day.
-- **Count-in**: bars the metronome counts before the first beat.
+- **Count-in**, **Show subdivisions on the dial**, **Soft click on subdivisions** and **Metronome controls in the notifications**: see [Metronome](#metronome).
 - **Parts of the app**: hides performances or lessons. Their data stays.
 
 ### Back up your journal
