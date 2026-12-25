@@ -599,7 +599,7 @@ Dal menu accanto a ogni preset puoi usare **Rinomina**, **Duplica** ed **Elimina
 - **Nota** è una scelta in più: la figura a cui si riferiscono i BPM, semplice o puntata. Viene registrata con il tempo e non cambia la velocità del click.
 - Ogni sezione conserva le proprie impostazioni. La volta dopo riparte da tempo, battiti, suddivisione, accenti, seconda voce, battute mute e interruttori delle suddivisioni dell'ultimo risultato senza metodi di studio.
 - **Click** vale solo per la sessione in corso. La successiva riparte da tutti i battiti, a meno che una [progressione del tempo](#progressione-del-tempo) non abbia portato la sezione a meno click.
-- **Senza click** ferma il metronomo e toglie i suoi pulsanti da quella sezione fino alla fine della sessione.
+- **Senza click** ferma il metronomo e toglie **Avvia** da quella sezione. Per riaverlo, apri **Opzioni click** e scegli un altro click.
 - In **Impostazioni**, sotto **Preferenze di studio**, scegli se **Mostra le suddivisioni sul quadrante** e **Clic leggero sulle suddivisioni** sono attivi per le sezioni che non hanno ancora una scelta propria.
 
 ### Audio, notifiche e La di riferimento

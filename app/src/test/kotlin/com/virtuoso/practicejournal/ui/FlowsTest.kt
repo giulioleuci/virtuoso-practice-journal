@@ -64,6 +64,12 @@ class FlowsTest : UiTest() {
         assertEquals(listOf(Feature.performances), journal.profile.value!!.hiddenFeatures); assertEquals(listOf(Holiday.easterMonday), journal.profile.value!!.countedHolidays); assertTrue(shows("Lessons"))
     }
 
+    @Test fun `a click taken away in practice can be given back`() {
+        start(); tap("Start practice: ${theme().title}"); assertTrue(shows("Start"))
+        tap("Click options", exact = false); tap("No click"); tap("Close"); assertFalse(shows("Start"), "nothing would sound")
+        tap("Click options", exact = false); tap("Every beat"); tap("Close"); assertTrue(shows("Start"))
+    }
+
     @Test fun `a task is logged, and its session deleted`() {
         start(); val task = theme(); val before = journal.sessions.count()
         tap("Log: ${task.title}"); tap("Save session"); assertEquals(before, journal.sessions.count(), "saved without an answer")

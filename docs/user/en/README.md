@@ -599,7 +599,7 @@ The menu beside each preset can **Rename**, **Duplicate** or **Delete** it. **Ex
 - **Note** is an extra choice: the note value the BPM refers to, plain or dotted. It is logged with the tempo and does not change the speed of the click.
 - Each section keeps its own setup. Next time it starts from the tempo, beats, subdivision, accents, second voice, silent bars and subdivision switches of its last result without study methods.
 - **Click** applies only to the session you are in. The next one starts with every beat again, unless a [tempo progression](#tempo-progression) has moved the section to fewer clicks.
-- **No click** stops the metronome and removes its buttons from that section until the end of the session.
+- **No click** stops the metronome and removes **Start** from that section. To have it back, open **Click options** and choose another click.
 - In **Settings**, under **Practice preferences**, you choose whether **Show subdivisions on the dial** and **Soft click on subdivisions** are on for sections that have no choice of their own yet.
 
 ### Sound, notifications and concert A

@@ -211,10 +211,10 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                             if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), look = Look.outline) { asking = true }
                         }
                         if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = model::toggleSkipTempo)
-                        else if (setup.click != ClickLevel.none) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ClickOptions(setup, { c -> model.changeClick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { model.change(mark.copy(noteVal = it)) },
                                 model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks) { model.change(mark.copy(subdivisionClicks = it)) }
-                            Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, Modifier.widthIn(min = 96.dp), onClick = model::toggleMetronome)
+                            if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, Modifier.widthIn(min = 96.dp), onClick = model::toggleMetronome)
                         }
                     }
                     if (!model.skipTempo) {
