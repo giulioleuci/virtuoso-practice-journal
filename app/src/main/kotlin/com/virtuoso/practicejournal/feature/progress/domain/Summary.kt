@@ -4,7 +4,9 @@ import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.daysBetween
@@ -12,13 +14,12 @@ import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.meanOrNull
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.speed
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.topMark
-
-
 
 // ---------- Printed summary ----------
 
@@ -41,8 +42,9 @@ fun summaryPeriod(preset: SummaryPreset, custom: Pair<String, String>, today: St
 fun assignmentsBetween(assignments: List<Assignment>, lessons: List<Lesson>, from: String, to: String): List<Assignment> =
     lessons.filter { it.date in from..to }.map { it.id }.toSet().let { ids -> assignments.filter { it.lessonId in ids && it.ignored != true } }
 
-/** `delta`: change of the top tempo from the previous period, in the target's note value (else the reached one's). */
-data class ReportRow(val key: String, val title: String, val count: Int, val top: Tempo?, val delta: Int?)
+/** `delta`: change of the top tempo from the previous period, in the target's note value (else the reached one's). `start` and `end`: the last tempo reached without help before the period
+ *  (else the first in it), and the last in it; `quality`: the mean of the latest results of its sections. */
+data class ReportRow(val key: String, val title: String, val count: Int, val top: Tempo?, val delta: Int?, val start: Tempo? = null, val end: Tempo? = null, val quality: Double? = null)
 data class PieceRow(val piece: ReportRow, val composer: String?, val fragments: List<ReportRow>)
 
 private fun List<Tempo?>.fastest() = filterNotNull().maxByOrNull { it.speed }
@@ -51,15 +53,18 @@ private fun List<Tempo?>.fastest() = filterNotNull().maxByOrNull { it.speed }
 fun pieceReport(sessions: List<Session>, previous: List<Session>, items: List<LibraryItem>, segments: List<Segment>, untitled: String): List<PieceRow> {
     val itemById = items.associateBy { it.id }; val names = segments.associate { it.id to it.label }
     fun pieceKey(s: Session, title: String) = if (s.itemId != null) "item:${s.itemId}" else if (s.taskId != null) "task:${s.taskId}" else "free:${s.subjectId}:$title"
-    val before = previous.flatMap { s ->
-        val key = pieceKey(s, s.snapshot?.itemTitle ?: s.snapshot?.taskTitle.orEmpty())
-        s.marks.flatMap { m -> listOfNotNull(key, if (m.segmentId == null) null else "$key#${m.key}").map { it to m.tempo } }
-    }.groupBy({ it.first }, { it.second }).mapValues { it.value.fastest() }
-    fun row(key: String, title: String, count: Int, top: Tempo?, target: NoteVal?): ReportRow {
-        val unit = target ?: top?.noteVal; val then = before[key]
-        return ReportRow(key, title, count, top, if (top != null && then != null && unit != null) Math.round(top.inUnits(unit) - then.inUnits(unit)).toInt() else null)
-    }
+    /** The results of each session under its material and under each section, the latest session last. */
+    fun results(of: List<Session>, title: (Session) -> String) = of.sortedWith(compareBy({ it.date }, { it.createdAt })).flatMap { s ->
+        val key = pieceKey(s, title(s)); listOf(key to s.marks) + s.marks.filter { it.segmentId != null }.groupBy { "$key#${it.key}" }.toList()
+    }.groupBy({ it.first }, { it.second })
     fun title(s: Session) = itemById[s.itemId]?.title ?: s.snapshot?.itemTitle ?: s.snapshot?.taskTitle ?: untitled
+    val before = results(previous) { it.snapshot?.itemTitle ?: it.snapshot?.taskTitle.orEmpty() }; val now = results(sessions, ::title)
+    fun List<List<SegmentMark>>?.clean() = orEmpty().mapNotNull { marks -> topMark(marks.filter { it.isClean })?.tempo }
+    fun row(key: String, title: String, count: Int, top: Tempo?, target: NoteVal?): ReportRow {
+        val unit = target ?: top?.noteVal; val then = before[key]?.flatten()?.map { it.tempo }?.fastest(); val clean = now[key].clean()
+        return ReportRow(key, title, count, top, if (top != null && then != null && unit != null) Math.round(top.inUnits(unit) - then.inUnits(unit)).toInt() else null,
+            before[key].clean().lastOrNull() ?: clean.firstOrNull(), clean.lastOrNull(), now[key].orEmpty().flatten().filter { (RatingKey.confidence.of(it) ?: 0) != 0 }.associate { it.key to it.confidence!! }.values.toList().meanOrNull())
+    }
     return sessions.groupBy { pieceKey(it, title(it)) }.map { (key, all) ->
         val tops = all.mapNotNull { topMark(it.marks) }
         val fragments = all.flatMap { s -> s.marks.filter { it.segmentId != null }.map { s to it } }.groupBy { it.second.key }.map { (id, rows) ->

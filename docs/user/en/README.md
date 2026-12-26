@@ -546,17 +546,35 @@ The app never changes a tempo by itself. When the rule is met, **Review update**
 
 Open **Lessons** and tap **Add a teacher**. Choose the subject, the day, the time and whether lessons are weekly, bi-weekly or monthly. You can add more than one day.
 
+### Preparing the lesson
+
+The **Lessons** page shows the next lesson of each teacher. Tap **Prepare the lesson**, which on the day itself is on Today too. The page gathers what you need:
+
+- **What you have practiced since the last lesson**: for each piece and section, how many sessions, from which tempo to which, and the quality of the latest results. If there was no lesson before, you see the last 14 days.
+- **The homework** of the last lesson, with what is already done, and what is still open from earlier lessons. You can plan it, edit it or ignore it from here.
+- **The questions for the teacher** that are still open. Tick one to mark it as resolved. **Add a question** writes a new one, on a piece or in general.
+
+The printer icon opens the summary to print, already set to the same period.
+
 ### During the lesson
 
-Tap **Log** on the lesson. Type each piece of homework and each note, and tap **+**: every entry is saved at once. You can leave the page and come back with **Back to lesson**. Tap **Finish lesson** at the end. The card of the next lesson also has a field for homework, if that is all you need to write.
+Tap **Start the lesson**. The questions to ask are at the top: tap **Record answer** to write what the teacher said, or **Resolve** if there is nothing to write.
+
+Below them, type each piece of homework and each note, and tap **+**: every entry is saved at once. You can leave the page and come back with **Back to lesson**. **Preparation**, at the bottom, opens what you practiced and the earlier homework again. Tap **Finish lesson** at the end.
+
+For a lesson that is not in the timetable, or on another day, tap **Log** on the **Teachers** tab and change the date.
 
 ### Homework
 
-Homework you have not planned yet is announced on Today and on the Lessons page. Open the notice and tap **Make task** on an assignment. Then pick one or more days, or link it to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task.
+While you type homework, the app recognizes the titles and sections of your materials and suggests them next to **About**. Tap a suggestion to tie it to the homework. **other…** searches all your materials. If you tie nothing, the homework stays a plain text.
+
+Homework you have not planned yet is announced on Today and on the Lessons page. Open the notice, tap **Make task** on an assignment and pick one or more days. If the homework is about some materials, you get a task for each material on each day, with the text of the homework in the execution notes. Otherwise you get a free task with the text as its title.
+
+You can also link the homework to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task. Homework is done when all its tasks are.
 
 ### Questions
 
-You can write a question from the library, from practice mode or while logging, and say which section it is about. Before the lesson, open **Recap** on the Lessons page to see all open questions by subject and piece. Tap **Record answer** to write what the teacher said. Afterwards the task shows **Teacher's answers**, so you have them at hand while you practice.
+You can write a question from the library, from practice mode, while logging or while preparing a lesson, and say which section it is about. **Recap**, on the Lessons page, shows all open questions and the answered ones, by subject and piece. Once there is an answer, the task shows **Teacher's answers**, so you have them at hand while you practice.
 
 ## Performances and repertoire
 

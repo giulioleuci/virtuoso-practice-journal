@@ -47,3 +47,16 @@ fun lessonAgenda(recurrences: List<LessonRecurrence>, from: String): Pair<List<P
     val next = all.distinctBy { it.rec.id }
     return next to all.filter { l -> next.none { it === l } }
 }
+
+/** How far back to look when a lesson is prepared: `from` the day after the last `lesson`, which is null when there was none. `held`: it was logged, not only planned. */
+data class LookBack(val from: String, val lesson: String?, val held: Boolean)
+private const val NO_LESSON = 14
+
+/** What comes before the lesson of a teacher on `date`: their last one logged, else the last planned, else the last two weeks. */
+fun lookBack(rec: LessonRecurrence, lessons: List<Lesson>, date: String, today: String): LookBack {
+    val latest = minOf(shiftDay(date, -1), today)
+    val held = lessons.filter { it.recurrenceId == rec.id && it.date <= latest }.maxOfOrNull { it.date }
+    // The rarest lessons are every four weeks.
+    val last = held ?: generateSequence(latest) { shiftDay(it, -1) }.take(28).firstOrNull { slotForDate(rec, it) != null }
+    return LookBack(shiftDay(last ?: shiftDay(today, -NO_LESSON), 1), last, held != null)
+}

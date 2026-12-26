@@ -154,7 +154,6 @@
   "progress.segment": "Secção",
   "diary.otherSubject": "Outra disciplina",
   "diary.batchError": "Algumas tarefas não puderam ser atualizadas. Tente novamente com as restantes.",
-  "lessons.preparationCount": "{{homework}} trabalhos em aberto · {{questions}} perguntas",
   "lessons.noOpenHomework": "Nenhum trabalho de casa pendente.",
   "rate.asked": "Pergunta guardada no caderno de aulas.",
   "rate.failed": "Não foi possível guardar a avaliação.",
@@ -380,5 +379,8 @@
   "toast.seriesEnded": "Série terminada",
   "series.ended": "Terminadas",
   "plan.noSeriesHint": "Uma tarefa que se repete torna-se uma série: escolha os dias em “Repetir”.",
-  "pick.what": "O que vai praticar?"
+  "pick.what": "O que vai praticar?",
+  "lessons.homeworkDone": "{{done}} feitos de {{count}}",
+  "lessons.homeworkIsDone": "Feito",
+  "lessonLive.now": "Aula em curso"
 }

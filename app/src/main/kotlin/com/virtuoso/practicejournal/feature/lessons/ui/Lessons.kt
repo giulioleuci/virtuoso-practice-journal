@@ -8,7 +8,6 @@ import android.icu.util.ULocale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,11 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -46,22 +41,18 @@ import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonFrequency
 import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.QuotePool
 import com.virtuoso.practicejournal.core.domain.Subject
-import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.pickQuote
-import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.text
-import com.virtuoso.practicejournal.core.ui.BackLink
-import com.virtuoso.practicejournal.core.ui.Beside
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
-import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.CountBadge
 import com.virtuoso.practicejournal.core.ui.DateField
@@ -97,7 +88,6 @@ import com.virtuoso.practicejournal.core.ui.TimeField
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.destructive
-import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
@@ -126,7 +116,7 @@ import com.virtuoso.practicejournal.feature.lessons.state.LessonModels
 import com.virtuoso.practicejournal.feature.lessons.state.LiveLessonModel
 import com.virtuoso.practicejournal.feature.library.ui.ColorPicker
 import com.virtuoso.practicejournal.feature.questions.ui.LessonLinks
-import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
+import com.virtuoso.practicejournal.feature.questions.ui.QuestionsToAsk
 
 val LocalLessons = staticCompositionLocalOf<LessonModels> { error("No lessons") }
 private val LessonAddress.screen get() = Screen.LiveLesson(lesson, recurrence, subject, date)
@@ -168,11 +158,11 @@ fun LessonsScreen() {
 @Composable
 private fun SubjectLine(subject: Subject?, words: String) = Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { SubjectDot(subject); Txt(words, T.sm.muted) }
 @Composable
-private fun when_(lesson: PlannedLesson, day: String) = day + lesson.slot?.let { " · ${it.startTime}–${it.endTime}" }.orEmpty()
+internal fun when_(lesson: PlannedLesson, day: String) = day + lesson.slot?.let { " · ${it.startTime}–${it.endTime}" }.orEmpty()
 
 // ---------- Upcoming ----------
 
-/** The next lesson of each teacher with its preparation, then the dates after those. */
+/** The next lesson of each teacher to prepare, then the dates after those. */
 @Composable
 private fun Upcoming() {
     val nav = LocalNav.current; val models = LocalLessons.current; val subjects = models.subjects; val today = today(); val (next, later) = models.agenda
@@ -196,37 +186,15 @@ internal fun inDays(days: Int, lang: Lang): String = RelativeDateTimeFormatter.g
 }
 @Composable
 private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Unit) = Column(Modifier.fillMaxWidth().label("${t("lessons.nextLesson")}: ${lesson.rec.teacher}").paperRaised().padding(if (wide) 24.dp else 16.dp)) {
-    val nav = LocalNav.current; val models = LocalLessons.current; val rec = lesson.rec; val lang = i18n.lang; val days = daysBetween(today(), lesson.date)
-    Beside(align = Alignment.Top, words = { Column { Txt(inDays(days, lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp)) } }) { Btn(t("lessons.log"), Icons.NotebookPen, onClick = onLog) }
+    val nav = LocalNav.current; val rec = lesson.rec; val lang = i18n.lang
+    Txt(inDays(daysBetween(today(), lesson.date), lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp))
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp)) { Ic(Icons.CalendarClock, 16.dp, muted, modifier = Modifier.padding(top = 2.dp)); Txt("${subject?.name ?: t("diary.otherSubject")} · ${when_(lesson, formatDate(lesson.date, lang, DateStyle.weekdayShort))}", T.sm.muted) }
-    // Homework given in a lesson, on one line: it goes to that day's lesson, created on first use.
-    var typed by remember { mutableStateOf("") }; val add = { val text = typed.trim(); if (text.isNotEmpty() && models.addHomework(lesson, text)) typed = "" }
-    Row(Modifier.padding(top = 16.dp).ruleTop().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-        Input(typed, { typed = it }, t("homework.add"), Modifier.weight(1f), t("homework.textPlaceholder"), onSubmit = add); IconBtn(Icons.Plus, t("common.add"), look = Look.outline, enabled = typed.isNotBlank(), onClick = add)
+    FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+        Btn(t("lessons.prepare"), Icons.ListChecks) { nav.go(Screen.PrepareLesson(rec.id, lesson.date)) }; Btn(t("lessons.log"), Icons.NotebookPen, look = Look.outline, onClick = onLog)
     }
-    val homework by remember(rec) { models.homeworkOf(rec) }; val questions by remember(rec) { models.questionsFor(rec) }; val asked = LocalQuestions.current; val preparationError = t("lessons.preparationError"); val part = T.xs.serif.semibold
-    Details(t("lessons.preparationCount", "homework" to homework.size, "questions" to questions.size), Modifier.padding(top = 16.dp).ruleTop().padding(top = 12.dp), homework.size + questions.size in 1..6, T.of(13, 19.5).medium.primary) { Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(20.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Heading(t("homework.addShort"), part)
-            if (homework.isEmpty()) Txt(t("lessons.noOpenHomework"), T.xs.muted) else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { homework.forEach { (a, linked) -> key(a.id) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.padding(top = 8.dp).size(12.dp).border(1.dp, C.border, R4.sm)); Beside(Modifier.weight(1f), 144.dp, Alignment.Top, { Txt(a.text, T.sm, Modifier.padding(vertical = 4.dp)) }) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (linked > 0) Txt(t("homework.tasksLinked", "count" to linked), T.xs.primary, Modifier.padding(vertical = 4.dp)) else TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(taskFrom(a, rec.subjectId)) }
-                    IgnoreButton(a)
-                } }
-            } } } }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Heading(t("lessons.questionsShort"), part)
-            if (questions.isEmpty()) Txt(t("recap.noOpenQuestions"), T.xs.muted) else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { questions.forEach { q -> key(q.id) {
-                CheckBox(false, { asked.resolve(q, preparationError) }, text = q.question, label = t("lessons.resolveQuestion", "question" to q.question))
-            } } }
-            Btn(t("lessons.questionsShort"), Icons.MessageCircleQuestion, look = Look.ghost, size = Size.sm) { nav.go(Screen.Questions(rec.subjectId)) }
-        }
-    } }
 }
-private fun taskFrom(a: Assignment, subjectId: Int?) = Screen.NewTask(prefill = TaskPrefill(subject = subjectId, title = a.text, assignment = a.id))
 @Composable
-private fun IgnoreButton(a: Assignment, onDone: () -> Unit = {}) { val models = LocalLessons.current; IconBtn(Icons.Close, "${t("common.ignore")}: ${a.text}") { if (models.ignore(a)) onDone() } }
+fun IgnoreButton(a: Assignment) { val models = LocalLessons.current; IconBtn(Icons.Close, "${t("common.ignore")}: ${a.text}") { models.ignore(a) } }
 
 // ---------- Recorded ----------
 
@@ -245,10 +213,10 @@ private fun Recorded(lesson: Lesson, onRemove: () -> Unit) = Column(Modifier.fil
     val part = T.xs.serif.medium.muted.spaced
     if (lesson.notes.isNotEmpty()) { Heading(t("lessonLive.notes").uppercase(), part, Modifier.padding(top = 12.dp)); Column(Modifier.padding(start = 20.dp, top = 4.dp), Arrangement.spacedBy(2.dp)) { lesson.notes.forEach { Txt(it.text, T.sm) } } }
     homework.takeIf { it.isNotEmpty() }?.let { given -> Heading(t("homework.addShort").uppercase(), part, Modifier.padding(top = 12.dp, bottom = 4.dp)); given.forEach { (a, linked) -> key(a.id) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        if (linked.isEmpty()) Ic(Icons.ClipboardList, 16.dp, muted) else Ic(Icons.CheckCircle, 16.dp, C.primary); Txt(a.text, T.sm, Modifier.weight(1f).padding(vertical = 8.dp))
+        if (linked.isEmpty()) Ic(Icons.ClipboardList, 16.dp, muted) else Ic(Icons.CheckCircle, 16.dp, C.primary); Column(Modifier.weight(1f).padding(vertical = 8.dp)) { Txt(a.text, T.sm); AboutLine(a) }
         if (linked.isNotEmpty()) Txt("→ ${linked.singleOrNull()?.title ?: t("homework.tasksLinked", "count" to linked.size)}", T.xs.primary, Modifier.weight(0.6f, false), 1)
         else if (a.ignored == true) TextLink(t("lessons.ignoredRestore"), style = T.xs.muted.italic) { models.restore(a) }
-        else { TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(taskFrom(a, lesson.subjectId)) }; IgnoreButton(a) }
+        else { TextLink(t("lessons.makeTask"), style = T.xs.medium.primary) { nav.go(Screen.NewTask(prefill = models.taskFor(a, lesson.subjectId))) }; IgnoreButton(a) }
     } } } }
 }
 
@@ -311,7 +279,7 @@ fun LiveLessonScreen(at: LessonAddress) {
     val subjectId = model.subjectId; if (missing || subjectId == null) return
     var discarding by remember { mutableStateOf(false) }; val fields = remember { LessonField.entries.map { FocusRequester() } }
     Page { Column(Modifier.widthIn(max = 672.dp)) {
-        PageHeader(t("lessonLive.title")) { Btn(t("lessonLive.finish")) { if (model.finish()) nav.up(Screen.Lessons) } }
+        PageHeader(t(if (model.today) "lessonLive.now" else "lessonLive.title")) { Btn(t("lessonLive.finish")) { if (model.finish()) nav.up(Screen.Lessons) } }
         Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(4.dp)) {
             Txt(model.who, T.sm.medium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -319,27 +287,32 @@ fun LiveLessonScreen(at: LessonAddress) {
                     Txt(t("common.date"), T.sm.muted)
                     DateField(model.date, { day -> model.moveTo(day)?.let { nav.go(it.screen, replace = true) } }, t("common.date"), Modifier.width(170.dp.grown), invalid = model.dateError != null)
                 }
-                LessonLinks(subjectId)
                 Btn(t("lessonLive.toDiary"), Icons.CalendarDays, look = Look.ghost) { nav.go(Screen.Today()) }
                 Btn({ discarding = true }, look = Look.ghost) { Ic(Icons.Trash, color = C.destructive); Txt(t("lessonLive.discard"), T.control.medium.destructive) }
             }
             model.dateError?.let { Txt(it, T.sm.destructive, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
         }
+        if (model.current) QuestionsToAsk(subjectId)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             EntryField(t("lessonLive.homework"), t("homework.textPlaceholder"), t("homework.add"), model, LessonField.homework, false, fields[0])
+            AboutField(subjectId, model.text(LessonField.homework), model.about) { model.about = it }
             EntryField(t("lessonLive.notes"), t("lessonLive.notePlaceholder"), t("lessonLive.addNote"), model, LessonField.notes, true, fields[1])
         }
         val homework = model.homework; val notes = model.notes
         if (homework.isNotEmpty() || notes.isNotEmpty()) Column(Modifier.part(32.dp), Arrangement.spacedBy(28.dp)) {
-            Entries(t("lessonLive.homework"), homework, { it.id to it.text }, false, fields[0], model::edit) { a, _ -> model.remove(a) }
-            Entries(t("lessonLive.notes"), notes, { it.id to it.text }, true, fields[1], model::edit, model::remove)
+            Entries(t("lessonLive.homework"), homework, { it.id to it.text }, subjectId, fields[0], models::edit, { it.about.orEmpty() }, { AboutLine(it) }) { a, _ -> model.remove(a) }
+            Entries(t("lessonLive.notes"), notes, { it.id to it.text }, subjectId, fields[1], { note, text, _ -> model.edit(note, text) }, onRemove = model::remove)
+        }
+        // Of today, not of a lesson of the past that is only being corrected.
+        model.teacher?.takeIf { model.current }?.let { teacher -> remember(teacher.id, model.date) { models.prepare(teacher.id, model.date) } }?.let { before ->
+            Details(t("lessonLive.preparation"), Modifier.part(32.dp)) { Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(28.dp)) { Practiced(before); HomeworkGiven(before) } }
         }
     } }
     if (discarding) ConfirmDialog(t("dialog.deleteLesson"), t("dialog.deleteLessonDesc"), { discarding = false }) { model.discard().also { if (it) nav.go(Screen.Lessons, replace = true) } }
 }
 /** Grows with its text, up to a part of the screen. */
 @Composable
-private fun GrowField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier, hint: String = "", multiline: Boolean, focus: FocusRequester? = null, invalid: String? = null, onSubmit: () -> Unit) =
+internal fun GrowField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier, hint: String = "", multiline: Boolean, focus: FocusRequester? = null, invalid: String? = null, onSubmit: () -> Unit) =
     Input(value, onChange, label, modifier.heightIn(max = LocalWindow.current.height * 0.4f), hint, multiline = true, minHeight = 44.dp, style = T.of(16, 22), invalid = invalid, focus = focus, autoFocus = invalid != null || focus == null, onSubmit = if (multiline) null else onSubmit)
 @Composable
 private fun EntryField(title: String, hint: String, addLabel: String, model: LiveLessonModel, field: LessonField, multiline: Boolean, focus: FocusRequester) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -353,56 +326,16 @@ private fun EntryField(title: String, hint: String, addLabel: String, model: Liv
 }
 /** Homework or notes of the lesson, newest first: changed in place, deleted with a way back to the same position. */
 @Composable
-private fun <E> Entries(title: String, entries: List<E>, read: (E) -> Pair<Any, String>, multiline: Boolean, field: FocusRequester, onEdit: (E, String) -> Boolean, onRemove: (E, Int) -> Unit) {
+private fun <E> Entries(title: String, entries: List<E>, read: (E) -> Pair<Any, String>, subjectId: Int, field: FocusRequester, onEdit: (E, String, List<Picked>) -> Boolean, about: ((E) -> List<Picked>)? = null, below: @Composable (E) -> Unit = {}, onRemove: (E, Int) -> Unit) {
     var editing by remember { mutableStateOf<Any?>(null) }; if (entries.isEmpty()) return
     Column {
         Heading(title, T.of(20, 27.5).serif.semibold)
         Ruled(entries.withIndex().reversed(), Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }) { (index, entry) -> val (id, words) = read(entry); key(id) {
-            if (editing == id) FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) {
-                var text by remember { mutableStateOf(words) }; var empty by remember { mutableStateOf(false) }
-                val save = { if (text.isBlank()) empty = true else if (onEdit(entry, text)) editing = null }
-                GrowField(text, { text = it; empty = false }, "${t("common.edit")}: $words", Modifier.fillMaxWidth(), multiline = multiline, invalid = if (empty) t("lessonLive.emptyEdit") else null, onSubmit = save)
-                if (empty) Txt(t("lessonLive.emptyEdit"), T.xs.destructive, Modifier.fillMaxWidth()); Btn(t("common.cancel"), look = Look.outline) { editing = null }; Btn(t("common.save"), onClick = save)
-            } else Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Txt(words, T.of(14, 19.25), Modifier.weight(1f).padding(vertical = 10.dp)); IconBtn(Icons.Pencil, "${t("common.edit")}: $words", tint = muted) { editing = id }
+            if (editing == id) EntryEditor(words, about?.invoke(entry), subjectId, { editing = null }) { text, tied -> onEdit(entry, text, tied) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f).padding(vertical = 10.dp)) { Txt(words, T.of(14, 19.25)); below(entry) }; IconBtn(Icons.Pencil, "${t("common.edit")}: $words", tint = muted) { editing = id }
                 IconBtn(Icons.Trash, "${t("common.delete")}: $words", tint = muted) { if (entries.size == 1) field.requestFocus(); onRemove(entry, index) }
             }
         } }
-    }
-}
-
-// ---------- Homework to plan ----------
-
-@Composable
-fun HomeworkScreen() {
-    val nav = LocalNav.current; val models = LocalLessons.current; val waiting = models.toPlan; val subjects = models.subjects; var planning by rememberSaveable { mutableStateOf<Int?>(null) }
-    LazyPage {
-    item {
-        BackLink(t("common.back")) { nav.up(Screen.Lessons) }; PageHeader(t("assignments.title"))
-        if (waiting.isEmpty()) EmptyState(t("assignments.allCaughtUp"), t("assignments.noneWaiting"))
-    }
-    rows(waiting, "homework", { (a) -> a.id }) { (a, lesson) -> Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-        val open = planning == a.id
-        val words = @Composable { modifier: Modifier -> Row(modifier, Arrangement.spacedBy(12.dp)) { SubjectDot(subjects[lesson?.subjectId], Modifier.padding(top = 6.dp)); Column { Txt(a.text, T.of(14, 19.25)); lesson?.let { Txt(formatDate(it.date, i18n.lang), T.xs.muted, Modifier.padding(top = 4.dp)) } } } }
-        val actions = @Composable { Btn(t("assignments.makeTask"), Icons.Link, Modifier.expandable(open) { planning = if (open) null else a.id }, if (open) Look.secondary else Look.outline, Size.sm) { planning = if (open) null else a.id }; IgnoreButton(a) { if (open) planning = null } }
-        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { words(Modifier.weight(1f)); actions() } else { words(Modifier.fillMaxWidth()); Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { actions() } }
-        if (open) PlanHomework(a, lesson?.subjectId) { planning = null }
-    } }
-    }
-}
-/** Pick days to create a task on each, or link the homework to a task already there. */
-@Composable
-private fun PlanHomework(a: Assignment, subjectId: Int?, onDone: () -> Unit) = Column(Modifier.fillMaxWidth().padding(top = 12.dp).ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-    val nav = LocalNav.current; val models = LocalLessons.current; val today = today(); var days by remember { mutableStateOf(emptySet<String>()) }; val open by remember(subjectId) { models.openTasks(subjectId) }
-    FlowRow(Modifier.label(t("assignments.pickDays")), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { (0..6).forEach { ahead ->
-        val date = shiftDay(today, ahead); val on = date in days
-        Box(Modifier.heightIn(min = 44.dp).widthIn(min = 56.dp).clip(R4.md).background(if (on) C.primary else Color.Transparent).border(1.dp, if (on) C.primary else C.border, R4.md).toggleable(on, role = Role.Checkbox) { days = if (it) days + date else days - date }.padding(horizontal = 12.dp), Alignment.Center) {
-            Txt(if (ahead == 0) t("common.today") else formatDate(date, i18n.lang, DateStyle.weekdayShort), T.xs.medium.copy(color = if (on) C.onPrimary else C.mutedForeground))
-        }
-    } }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Btn(t("assignments.create", "count" to maxOf(1, days.size)), Icons.Plus, size = Size.sm, enabled = days.isNotEmpty() && subjectId != null) { if (models.plan(a, subjectId!!, days)) onDone() }
-        Btn(t("assignments.moreOptions"), look = Look.ghost, size = Size.sm) { nav.go(taskFrom(a, subjectId)) }
-        if (open.isNotEmpty()) Select(null, listOf(null to t("assignments.linkExisting")) + open.map { it.id to "${formatDate(it.date, i18n.lang)} · ${it.title}" }, { id -> if (id != null && models.link(a, id)) onDone() }, t("assignments.linkExisting"), Modifier.widthIn(max = 256.dp))
     }
 }

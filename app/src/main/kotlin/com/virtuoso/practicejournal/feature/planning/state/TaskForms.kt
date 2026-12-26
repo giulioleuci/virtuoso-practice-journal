@@ -64,7 +64,7 @@ class TaskForm(task: Task?, from: TaskPrefill, private val library: LibraryRepos
     var plan by mutableStateOf(task?.plan.orEmpty())
     var title by mutableStateOf(task?.title ?: from.title.orEmpty()); private set
     var importance by mutableStateOf(task?.importance ?: TaskImportance.medium)
-    var notes by mutableStateOf(task?.executionNotes.orEmpty())
+    var notes by mutableStateOf(if (task != null) task.executionNotes.orEmpty() else from.notes.orEmpty())
     /** Once a title is typed, picking material or sections no longer rewrites it. */
     private var named = task != null
     private val isNew = task == null

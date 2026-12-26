@@ -546,17 +546,35 @@ L'app non cambia mai un tempo da sola. Quando la regola è soddisfatta, **Rivedi
 
 Apri **Lezioni** e tocca **Aggiungi un insegnante**. Scegli la materia, il giorno, l'ora e se le lezioni sono settimanali, bisettimanali (una ogni due settimane) o mensili. Puoi aggiungere più di un giorno.
 
+### Preparare la lezione
+
+La pagina **Lezioni** mostra la prossima lezione di ogni insegnante. Tocca **Prepara la lezione**, che il giorno stesso trovi anche in Oggi. La pagina raccoglie quello che serve per arrivare pronti:
+
+- **Che cosa hai studiato dall'ultima lezione**: per ogni brano e sezione, quante sessioni, da quale tempo a quale tempo e la qualità degli ultimi risultati. Se non c'è stata una lezione prima, vedi gli ultimi 14 giorni.
+- **I compiti** dell'ultima lezione, con quelli già fatti, e quelli ancora aperti dalle lezioni precedenti. Da qui puoi pianificarli, modificarli o ignorarli.
+- **Le domande per il maestro** ancora aperte. Spuntane una per segnarla come risolta. **Aggiungi una domanda** ne scrive una nuova, su un brano oppure in generale.
+
+L'icona della stampante apre il riepilogo da stampare, già impostato sullo stesso periodo.
+
 ### Durante la lezione
 
-Tocca **Registra** sulla lezione. Scrivi ogni compito e ogni nota e tocca **+**: ciascuna voce viene salvata subito. Puoi lasciare la pagina e tornarci con **Torna alla lezione**. Alla fine tocca **Termina lezione**. Anche il riquadro della prossima lezione ha un campo per i compiti, se devi scrivere solo quelli.
+Tocca **Inizia la lezione**. In alto trovi le domande da fare: tocca **Registra risposta** per scrivere che cosa ha detto il maestro, oppure **Risolvi** se non c'è niente da scrivere.
+
+Sotto, scrivi ogni compito e ogni nota e tocca **+**: ciascuna voce viene salvata subito. Puoi lasciare la pagina e tornarci con **Torna alla lezione**. **Preparazione**, in fondo, riapre quello che hai studiato e i compiti di prima. Alla fine tocca **Termina lezione**.
+
+Per una lezione che non è in calendario, o di un altro giorno, tocca **Registra** nella scheda **Insegnanti** e cambia la data.
 
 ### Compiti
 
-I compiti che non hai ancora pianificato vengono segnalati in Oggi e nella pagina Lezioni. Apri l'avviso e tocca **Crea attività** su un compito. Poi scegli uno o più giorni, oppure collegalo a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività.
+Mentre scrivi un compito, l'app riconosce i titoli e le sezioni dei tuoi materiali e li propone accanto a **Riguarda**. Tocca una proposta per collegarla al compito. **altro…** cerca tra tutti i materiali. Se non colleghi niente, il compito resta un testo.
+
+I compiti che non hai ancora pianificato vengono segnalati in Oggi e nella pagina Lezioni. Apri l'avviso, tocca **Crea attività** su un compito e scegli uno o più giorni. Se il compito riguarda dei materiali, nasce un'attività per ogni materiale e per ogni giorno, con il testo del compito nelle note di esecuzione. Altrimenti nasce un'attività libera, che ha il testo come titolo.
+
+Puoi anche collegare il compito a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività. Un compito è fatto quando sono fatte tutte le sue attività.
 
 ### Domande
 
-Puoi scrivere una domanda dalla libreria, dalla modalità pratica o durante la registrazione, e indicare a quale sezione si riferisce. Prima della lezione apri **Riepilogo** nella pagina Lezioni per vedere tutte le domande aperte, divise per materia e brano. Tocca **Registra risposta** per scrivere che cosa ha detto il maestro. Da quel momento l'attività mostra **Risposte del maestro**, così le hai a portata di mano mentre studi.
+Puoi scrivere una domanda dalla libreria, dalla modalità pratica, durante la registrazione o mentre prepari la lezione, e indicare a quale sezione si riferisce. **Riepilogo**, nella pagina Lezioni, mostra tutte le domande aperte e quelle con una risposta, divise per materia e brano. Da quando c'è una risposta, l'attività mostra **Risposte del maestro**, così le hai a portata di mano mentre studi.
 
 ## Esibizioni e repertorio
 

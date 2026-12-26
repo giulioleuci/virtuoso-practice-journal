@@ -8,14 +8,22 @@ import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonNote
 import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.LessonSnapshot
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SubtaskOrder
+import com.virtuoso.practicejournal.core.domain.TASK_NOTES
 import com.virtuoso.practicejournal.core.domain.TASK_TITLE
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.text
+import com.virtuoso.practicejournal.feature.lessons.domain.isOpenAssignment
 import com.virtuoso.practicejournal.feature.lessons.domain.nextLessonDate
-import com.virtuoso.practicejournal.feature.lessons.domain.openHomework
+import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
+import com.virtuoso.practicejournal.feature.planning.domain.bulkTasks
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import java.util.UUID
 import kotlinx.serialization.json.add
@@ -24,8 +32,8 @@ import kotlinx.serialization.json.put
 /** Teachers and their timetable, the lessons held, and the homework given in them with the tasks planned for it. */
 class LessonRepository(
     private val db: Db, private val recurrences: Table<LessonRecurrence>, private val lessons: Table<Lesson>, private val assignments: Table<Assignment>,
-    private val subjects: SubjectRepository, private val tasks: TaskRepository, private val clock: Clock,
-) {
+    private val subjects: SubjectRepository, private val library: LibraryRepository, private val tasks: TaskRepository, private val clock: Clock,
+) : MaterialUser {
     fun teachers(): List<LessonRecurrence> = recurrences.active()
     fun teacher(id: Int?): LessonRecurrence? = recurrences[id]?.takeIf { it.active }
     /** Saves a teacher, new or not. */
@@ -41,11 +49,14 @@ class LessonRepository(
     fun held(): List<Lesson> = lessons.rows(order = "{date} DESC, {createdAt} DESC")
     fun assignments(): List<Assignment> = assignments.rows()
     fun assignmentsOf(lessonIds: List<Int>): List<Assignment> = assignments.rows("{lessonId} IN ?", lessonIds)
-    /** Homework of a teacher still to do, each with how many tasks were planned for it. */
-    fun homeworkOf(teacher: LessonRecurrence): List<Pair<Assignment, Int>> {
-        val given = assignments.rows(); val planned = tasks.active(given.flatMap { it.taskIds })
-        return openHomework(teacher, given, lessons.rows(), planned).map { a -> a to planned.count { it.id in a.taskIds } }
+    /** Homework to go over with a teacher on a day, each with its tasks: what the lesson before gave, done or not, and what is still open from the earlier ones. */
+    fun homeworkBefore(teacher: LessonRecurrence, date: String): List<Pair<Assignment, List<Task>>> {
+        val held = lessons.rows().filter { it.recurrenceId == teacher.id && it.subjectId == teacher.subjectId && it.date < date }; val last = held.maxByOrNull { it.date }?.id
+        val given = assignmentsOf(held.map { it.id }).filter { it.ignored != true }; val planned = tasks.active(given.flatMap { it.taskIds }).associateBy { it.id }
+        return given.filter { it.lessonId == last || isOpenAssignment(it, planned) }.sortedBy { it.createdAt }.map { a -> a to a.taskIds.mapNotNull(planned::get) }
     }
+    /** What a homework is about, without what the library no longer has. */
+    fun materialsOf(about: List<Picked>): List<Pair<LibraryItem, List<Segment>>> = about.mapNotNull { p -> library[p.item]?.takeIf { it.active }?.let { item -> item to library.sections(p.sections).filter { it.active } } }
 
     fun lessonAt(subjectId: Int, recurrenceId: Int?, date: String) = lessons.rows("{date} = ? AND {subjectId} = ? AND {recurrenceId} IS ?", date, subjectId, recurrenceId).firstOrNull()
 
@@ -72,18 +83,31 @@ class LessonRepository(
     fun reinsertNote(lessonId: Int, note: LessonNote, index: Int) = editNotes(lessonId) { notes -> if (notes.any { it.id == note.id }) notes else notes.toMutableList().apply { add(index.coerceAtMost(size), note) } }
 
     /** Returns the id of the homework; 0 for an empty text. */
-    fun addAssignment(lessonId: Int, text: String): Int = text.trim().let { if (it.isEmpty()) 0 else assignments.add(Assignment(lessonId = lessonId, text = it, createdAt = clock.now())) }
-    fun updateAssignment(id: Int, text: String) { val filled = text.trim(); if (filled.isNotEmpty()) assignments.update(id) { it.copy(text = filled) } }
+    fun addAssignment(lessonId: Int, text: String, about: List<Picked> = emptyList()): Int = text.trim().let { if (it.isEmpty()) 0 else assignments.add(Assignment(lessonId = lessonId, text = it, about = about.ifEmpty { null }, createdAt = clock.now())) }
+    fun updateAssignment(id: Int, text: String, about: List<Picked>) { val filled = text.trim(); if (filled.isNotEmpty()) assignments.update(id) { it.copy(text = filled, about = about.ifEmpty { null }) } }
     fun ignoreAssignment(id: Int, ignored: Boolean) { assignments.update(id) { it.copy(ignored = ignored) } }
     fun linkTask(assignmentId: Int, taskId: Int) { assignments.update(assignmentId) { it.copy(taskIds = (it.taskIds + taskId).distinct()) } }
     /** Creates tasks, for a homework when there is one. */
     fun createTasks(all: List<Task>, assignmentId: Int?) = db.transaction { all.forEach { task -> val id = tasks.createTask(task); assignmentId?.let { linkTask(it, id) } } }
-    /** Creates a task for the homework on each of `dates`. */
-    fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction { dates.forEach { linkTask(a.id, tasks.createTask(Task(date = it, subjectId = subjectId, linkType = TaskLinkType.free, title = a.text.take(TASK_TITLE), createdAt = clock.now()))) } }
+    /** Creates a task for the homework on each of `dates`, for each material it is about: what to do is then in the notes. */
+    fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction {
+        val about = materialsOf(a.about.orEmpty()); val sections = about.flatMap { it.second }
+        createTasks(dates.flatMap { date ->
+            if (about.isEmpty()) listOf(Task(date = date, subjectId = subjectId, linkType = TaskLinkType.free, title = a.text.take(TASK_TITLE)))
+            else bulkTasks(about.map { it.first }, sections, sections.map { it.id }, date, null, SubtaskOrder.library).map { it.copy(executionNotes = a.text.take(TASK_NOTES)) }
+        }, a.id)
+    }
 
     /** Homework no task was planned for yet. A deleted task no longer counts. */
     fun homeworkToPlan(): List<Assignment> = assignments.rows().filter { it.ignored != true }.let { all -> val planned = tasks.active(all.flatMap { it.taskIds }).map { it.id }.toSet(); all.filter { a -> a.taskIds.none { it in planned } } }
     fun deleteAssignment(id: Int) = assignments.delete(id)
     /** Puts back a homework just deleted. */
     fun restoreAssignment(assignment: Assignment) { assignments.put(assignment) }
+
+    /** Changes what is said of a material wherever homework is about it; returns the homework as it was. */
+    private fun retarget(itemId: Int, change: (Picked) -> Picked?): List<Assignment> = assignments.rows("{about} IS NOT NULL").filter { a -> a.about!!.any { it.item == itemId } }.also { all ->
+        assignments.putAll(all.map { a -> a.copy(about = a.about!!.mapNotNull { if (it.item == itemId) change(it) else it }.ifEmpty { null }) })
+    }
+    override fun sectionsRemoved(item: LibraryItem, segmentIds: Set<Int>) { retarget(item.id) { it.copy(sections = it.sections - segmentIds) } }
+    override fun forget(itemId: Int, segmentIds: Set<Int>): () -> Unit { val before = retarget(itemId) { null }; return { assignments.putAll(before) } }
 }

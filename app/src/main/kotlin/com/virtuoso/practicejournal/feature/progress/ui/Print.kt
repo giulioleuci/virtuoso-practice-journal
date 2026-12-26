@@ -92,8 +92,8 @@ private fun Context.print(name: String, html: String, feedback: Feedback) = WebV
 }
 
 @Composable
-fun PrintScreen(subjectId: Int?) = Page(narrow = true) {
-    val nav = LocalNav.current; val context = LocalContext.current; val models = LocalProgress.current; val kept = rememberSerializable { mutableStateOf(models.newReport()) }; val model = remember(subjectId) { models.report(subjectId, kept) }; val view = model.view
+fun PrintScreen(subjectId: Int?, from: String?) = Page(narrow = true) {
+    val nav = LocalNav.current; val context = LocalContext.current; val models = LocalProgress.current; val kept = rememberSerializable { mutableStateOf(models.newReport(from)) }; val model = remember(subjectId) { models.report(subjectId, kept) }; val view = model.view
     if (model.isMissing) return@Page Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Heading(t("print.title"), T.xl3.serif); Notice(t("subjects.notFound")) { TextLink(t("library.allSubjects"), style = T.sm.primary) { nav.go(Screen.Print(), replace = true) } } }
     val s = model.summary; val printing = remember { mutableListOf<WebView>() }; val i18n = i18n; val feedback = LocalFeedback.current
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Btn({ nav.back(Screen.History()) }, look = Look.ghost) { Ic(Icons.ChevronLeft, color = C.mutedForeground); Txt(t("common.back"), T.control.medium.muted) }; Btn(t("print.print"), Icons.Printer) { printing += context.print(s.title, s.html(i18n), feedback) } }

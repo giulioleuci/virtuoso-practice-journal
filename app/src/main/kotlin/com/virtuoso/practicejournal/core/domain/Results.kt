@@ -8,7 +8,7 @@ fun topMark(marks: List<SegmentMark>): SegmentMark? = marks.filter { it.tempo !=
 /** Mean of one rating over the marks that have it. */
 fun meanRating(marks: List<SegmentMark>, key: RatingKey): Double? = marks.mapNotNull { key.of(it)?.takeIf { v -> v != 0 } }.meanOrNull()
 fun meanConfidence(marks: List<SegmentMark>) = meanRating(marks, RatingKey.confidence)
-@JvmName("intMean") private fun List<Int>.meanOrNull() = if (isEmpty()) null else average()
+@JvmName("intMean") internal fun List<Int>.meanOrNull() = if (isEmpty()) null else average()
 internal fun List<Double>.meanOrNull() = if (isEmpty()) null else average()
 
 /** Ratings a new session still needs on this mark: confidence, plus relaxation when the progression rule counts it; mood and focus are optional. */

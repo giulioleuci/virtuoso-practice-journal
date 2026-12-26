@@ -140,7 +140,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     val programme = journal.performanceItems.parsed()
     val teachers = journal.recurrences.parsed()
     val lessons = journal.lessons.parsed()
-    init { journal.assignments.parsed() }
+    val homework = journal.assignments.parsed()
 
     fun check() {
         requireValid(problems {
@@ -197,7 +197,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
         }
         unique(recordings, "recording UID") { it.uid }
         for (r in recordings) { val s = byId[r.sessionId]; refer(s != null && (r.segmentId == null || r.segmentId in sections && (s.itemId == null || itemOf(r.segmentId) == s.itemId)), "recording") }
-        questions.forEach { refer(it.segmentId == null || it.itemId != null && itemOf(it.segmentId) == it.itemId, "question section") }
+        for (h in homework) h.about.orEmpty().let { about -> about.forEach { p -> refer(p.item in items && p.sections.all { itemOf(it) == p.item }, "homework material") }; unique(about, "homework material") { it.item } }
+        questions.forEach { refer(it.subjectId == null || it.subjectId in subjectIds, "question subject"); refer(it.segmentId == null || it.itemId != null && itemOf(it.segmentId) == it.itemId, "question section") }
     }
 
     private fun checkRoutines() = routines.forEach { routine ->

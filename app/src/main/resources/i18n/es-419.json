@@ -110,7 +110,6 @@
   "homework.addShort": "Tareas para la casa",
   "print.assignments": "Notas de tareas para la casa",
   "print.noAssignments": "Sin tareas para la casa en este periodo.",
-  "lessons.preparationCount": "{{homework}} tareas para la casa pendientes · {{questions}} preguntas",
   "lessons.noOpenHomework": "No hay tareas para la casa pendientes.",
   "lessonLive.homework": "Tareas para la casa",
   "features.lessons": "Lecciones: horario, tareas para la casa y preguntas para el profesor",
@@ -119,5 +118,8 @@
   "session.notes": "¿Cómo te fue?",
   "session.notesPlaceholder": "Qué mejoró, una dificultad, un pensamiento…",
   "print.notes": "Cómo fue",
-  "pick.addMore": "Agregar más"
+  "pick.addMore": "Agregar más",
+  "lessons.addQuestion": "Agregar una pregunta",
+  "lessons.homeworkDone": "{{done}} hechas de {{count}}",
+  "lessons.homeworkIsDone": "Hecha"
 }

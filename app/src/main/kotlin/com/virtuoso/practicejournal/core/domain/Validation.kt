@@ -91,9 +91,10 @@ fun Problems.preset(p: MetronomePreset) {
 
 /** Longer than what can be typed: titles are also made of the names of a material and its sections, or of a homework. */
 const val TASK_TITLE = 1000
+const val TASK_NOTES = 2000
 fun Problems.task(task: Task) {
     text(task.title, TASK_TITLE, "title"); check(isDay(task.date), "date"); positive(task.subjectId, "subjectId"); positive(task.itemId, "itemId"); positive(task.collectionId, "collectionId")
-    plan(task.plan); max(task.executionNotes, 2000, "executionNotes")
+    plan(task.plan); max(task.executionNotes, TASK_NOTES, "executionNotes")
     val sections = task.plan.any { it.segmentId != null }
     check(!(task.collectionId != null && (task.itemId != null || sections)) && !(sections && task.itemId == null && task.linkType != TaskLinkType.free), "linkType", "Invalid link: collection excludes item; segments require an item")
 }

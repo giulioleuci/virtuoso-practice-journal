@@ -43,12 +43,12 @@ class ScreensTest : UiTest() {
         return listOf(Screen.Today()) + PlanTab.entries.map { Screen.Plan(it) } + ItemTab.entries.map { Screen.Item(item.id, it) } + listOf(
             Screen.NewTask(), Screen.NewTask(today(), TaskPrefill(item, listOf(section.id))), Screen.NewTask(today(), TaskPrefill(items = listOf(Picked(item.id), Picked(theory)))), Screen.NewTask(prefill = TaskPrefill(title = "Ear training")), Screen.EditTask(task.id), Screen.Routine(), Screen.Routine(d.studyRoutines.active().first().id),
             Screen.Library, Screen.Section(item.id, section.id), Screen.Collections(), Screen.OneCollection(d.collections.active().first().id), Screen.Repertoire, Screen.Performances, Screen.Event(event.id), Screen.Routine(event = event.id), Screen.Routine(d.studyRoutines.active().last().id),
-            Screen.Readiness(event.id, theory), Screen.Readiness(event.id, d.performanceItems.rows("{eventId} = ?", event.id).first().itemId), Screen.Lessons, Screen.LiveLesson(lesson = d.lessons.active().first().id), Screen.LiveLesson(recurrence = recurrence.id, date = today()), Screen.Homework,
+            Screen.Readiness(event.id, theory), Screen.Readiness(event.id, d.performanceItems.rows("{eventId} = ?", event.id).first().itemId), Screen.Lessons, Screen.LiveLesson(lesson = d.lessons.active().first().id), Screen.LiveLesson(recurrence = recurrence.id, date = today()), Screen.PrepareLesson(recurrence.id, today()), Screen.Homework,
             Screen.Metronome, Screen.Rhythms, Screen.Progress, Screen.History(), Screen.Log(), Screen.Log(task.id), Screen.OneSession(d.sessions.ids().last()), Screen.Print(), Screen.Settings(), Screen.Settings("preferences"), Screen.StudySetup(), Screen.StudySetup(item.subjectId), Screen.Today(practice = task.id), Screen.Today(shiftDay(today(), 1)),
             Screen.EditItem(), Screen.EditItem(item.id, item.kind), Screen.EditEvent(), Screen.EditEvent(event.id), Screen.EditTeacher(), Screen.EditTeacher(recurrence.id), Screen.Questions(), Screen.Questions(item.subjectId),
             // Things that no longer exist.
             Screen.EditItem(9999), Screen.EditEvent(9999), Screen.EditTeacher(9999),
-            Screen.Item(9999), Screen.EditTask(9999), Screen.Routine(9999), Screen.OneCollection(9999), Screen.Event(9999), Screen.Log(9999), Screen.OneSession(9999), Screen.StudySetup(9999), Screen.Section(item.id, 9999), Screen.LiveLesson(lesson = 9999), Screen.Readiness(9999, 9999),
+            Screen.Item(9999), Screen.EditTask(9999), Screen.Routine(9999), Screen.OneCollection(9999), Screen.Event(9999), Screen.Log(9999), Screen.OneSession(9999), Screen.StudySetup(9999), Screen.Section(item.id, 9999), Screen.LiveLesson(lesson = 9999), Screen.PrepareLesson(9999, today()), Screen.Readiness(9999, 9999),
         )
     }
     private fun visitAll(theme: ThemeMode? = null) {

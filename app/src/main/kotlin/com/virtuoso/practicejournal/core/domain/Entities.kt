@@ -284,7 +284,7 @@ data class Recording(
 
 @Serializable
 data class HelpRequest(
-    override val id: Int = 0, val sessionId: Int? = null, val taskId: Int? = null, val itemId: Int? = null, val segmentId: Int? = null, val question: String,
+    override val id: Int = 0, val sessionId: Int? = null, val taskId: Int? = null, val itemId: Int? = null, val segmentId: Int? = null, /** Of one asked on no material. */ val subjectId: Int? = null, val question: String,
     val answer: String? = null, val answeredAt: Long? = null, @EncodeDefault val resolved: Boolean = false, val createdAt: Long,
 ) : Row<HelpRequest> { override fun withId(id: Int) = copy(id = id) }
 
@@ -313,7 +313,8 @@ data class Lesson(
 /** Homework of a lesson. `taskIds`: tasks planned from it; open while empty and not ignored. */
 @Serializable
 data class Assignment(
-    override val id: Int = 0, val lessonId: Int, val text: String, @EncodeDefault val taskIds: List<Int> = emptyList(), val ignored: Boolean? = null, val createdAt: Long,
+    override val id: Int = 0, val lessonId: Int, val text: String, @EncodeDefault val taskIds: List<Int> = emptyList(), val ignored: Boolean? = null,
+    /** The materials it is about, each once with its sections. */ val about: List<Picked>? = null, val createdAt: Long,
 ) : Row<Assignment> { override fun withId(id: Int) = copy(id = id) }
 
 @Serializable

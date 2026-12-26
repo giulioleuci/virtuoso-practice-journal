@@ -235,6 +235,15 @@ class FlowsTest : UiTest() {
         ui.runOnIdle { nav.go(Screen.Homework) }; ui.waitForIdle(); val more = journal.tasks.count()
         tap("Make task"); tap("Today"); tap("Create task"); assertEquals(more + 1, journal.tasks.count())
     }
+    @Test fun `a lesson is prepared, and its homework is tied to a piece and planned`() {
+        start(Screen.Lessons); tap("Prepare the lesson"); val screen = nav.screen as Screen.PrepareLesson; assertTrue(shows("Practiced since the last lesson", false)); val subject = journal.recurrences[screen.recurrence]!!.subjectId
+        val open = graph.questionModels.open(subject); val waiting = open.value.size; tap("Add a question"); write("New question", "How long each day?"); tap("Add"); assertEquals(waiting + 1, open.value.size); tap("Mark as resolved: How long each day?"); assertEquals(waiting, open.value.size)
+        tap("Start the lesson"); assertEquals(Screen.LiveLesson(recurrence = screen.recurrence, date = screen.date), nav.screen)
+        write("Homework", "Ballade 1 at 60 bpm"); tap("About Ballade No. 1", false); tap("Add homework"); val a = journal.assignments.rows("{text} = ?", "Ballade 1 at 60 bpm").single(); assertTrue(journal.library[a.about!!.single().item]!!.title.startsWith("Ballade No. 1"))
+        // Changed in place, without its piece.
+        tap("Edit: Ballade 1 at 60 bpm"); tap("Remove Ballade No. 1", false); tap("Save"); assertNull(journal.assignments[a.id]!!.about)
+        back(); tap("Resume lesson"); assertTrue(nav.screen is Screen.LiveLesson)
+    }
 
     @Test fun `settings are kept, and a wipe starts over`() {
         start(Screen.Settings())

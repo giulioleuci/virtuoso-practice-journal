@@ -50,7 +50,8 @@ class ProgressModels(
     fun analysis(period: MutableState<Period>) = AnalysisModel(period, progress, sessions, library, subjects, profiles, calendar, feedback, t)
     /** `parts`: how many times [HistoryModel.more] has been asked for, and one. */
     fun history(view: MutableState<HistoryView>, parts: MutableState<Int>) = HistoryModel(view, parts, sessions, tasks, library, subjects, t)
-    fun newReport() = ReportView(from = shiftDay(calendar.today, -6), to = calendar.today)
+    /** `from`: the day it begins, where it was asked for. */
+    fun newReport(from: String?) = if (from == null) ReportView(from = shiftDay(calendar.today, -6), to = calendar.today) else ReportView(SummaryPreset.custom, from, calendar.today)
     /** Of one subject, or of all. */
     fun report(subjectId: Int?, view: MutableState<ReportView>) = ReportModel(subjectId, view, progress, subjects, lessons, profiles, calendar, t)
 }

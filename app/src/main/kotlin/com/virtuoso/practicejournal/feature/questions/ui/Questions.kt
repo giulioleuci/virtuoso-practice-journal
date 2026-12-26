@@ -29,9 +29,11 @@ import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
+import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.CountBadge
 import com.virtuoso.practicejournal.core.ui.EmptyState
+import com.virtuoso.practicejournal.core.ui.FirstOf
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
@@ -44,13 +46,16 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.R4
+import com.virtuoso.practicejournal.core.ui.SaveRow
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
+import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectDot
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
+import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.i18n
@@ -60,8 +65,10 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.primary
+import com.virtuoso.practicejournal.core.ui.rememberLeave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
+import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
@@ -173,7 +180,7 @@ fun AnswersSheet(itemId: Int, title: String, onClose: () -> Unit) {
 /** All the questions, or those of one subject, by subject and material: the open ones to ask at the lesson, and the answered ones. */
 @Composable
 fun QuestionsScreen(subjectId: Int?) = Page(narrow = true) {
-    val nav = LocalNav.current; val models = LocalQuestions.current; val saved = rememberSaveable { mutableStateOf(false) }; val model = remember(subjectId) { models.recap(subjectId, saved) }; val answered = model.answered; var editing by remember { mutableStateOf<Int?>(null) }
+    val nav = LocalNav.current; val models = LocalQuestions.current; val saved = rememberSaveable { mutableStateOf(false) }; val model = remember(subjectId) { models.recap(subjectId, saved) }; val answered = model.answered
     BackLink(t("common.back")) { nav.back(Screen.Lessons) }; PageHeader(t("recap.title"))
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Txt(t("recap.subtitle"), T.sm.muted)
@@ -193,16 +200,7 @@ fun QuestionsScreen(subjectId: Int?) = Page(narrow = true) {
                         if (open) Column(Modifier.padding(14.dp, 0.dp, 14.dp, 14.dp)) {
                             if (item != null) Row(Modifier.press { nav.go(Screen.Item(item.id, ItemTab.questions)) }.heightIn(min = 44.dp).padding(bottom = 12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { Txt(t("recap.openInLibrary"), T.xs.primary); Ic(Icons.ChevronRight, 12.dp, C.primary) }
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { questions.forEach { q ->
-                                Column(Modifier.fillMaxWidth().clip(R4.lg).background(C.background.alpha(0.4f)).border(1.dp, C.border.alpha(0.5f), R4.lg)) {
-                                    Row(Modifier.padding(12.dp, 12.dp, 12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
-                                        Asked(q, sectionName(q))
-                                    }
-                                    Answer(q, editing == q.id, t("teacherAnswers.answer"), { editing = null })
-                                    if (editing != q.id) Row(Modifier.fillMaxWidth().ruleTop(C.border.alpha(0.5f))) {
-                                        AnswerAction(q) { editing = q.id }
-                                        if (!q.resolved) RowAction(t("recap.resolve"), Icons.CheckCircle, false, Modifier.weight(1f)) { models.resolve(q) }
-                                    }
-                                }
+                                key(q.id) { QuestionCard(q, sectionName(q)) }
                             } }
                         }
                     }
@@ -211,7 +209,49 @@ fun QuestionsScreen(subjectId: Int?) = Page(narrow = true) {
         }
     }
 }
-/** Under a lesson: the open questions of its subject, and the summary to print for it. */
+/** A question with its answer, or the ways to settle it. */
+@Composable
+private fun QuestionCard(q: HelpRequest, about: String?) = Column(Modifier.fillMaxWidth().clip(R4.lg).background(C.background.alpha(0.4f)).border(1.dp, C.border.alpha(0.5f), R4.lg)) {
+    val models = LocalQuestions.current; var editing by remember { mutableStateOf(false) }
+    Row(Modifier.padding(12.dp, 12.dp, 12.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Asked(q, about) }
+    Answer(q, editing, t("teacherAnswers.answer"), { editing = false })
+    if (!editing) Row(Modifier.fillMaxWidth().ruleTop(C.border.alpha(0.5f))) {
+        AnswerAction(q) { editing = true }
+        if (!q.resolved) RowAction(t("recap.resolve"), Icons.CheckCircle, false, Modifier.weight(1f)) { models.resolve(q) }
+    }
+}
+/** The open questions on a subject, to answer while the lesson goes on. Nothing without any. */
+@Composable
+fun QuestionsToAsk(subjectId: Int) {
+    val models = LocalQuestions.current; val open by remember(subjectId) { models.open(subjectId) }
+    if (open.isNotEmpty()) Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
+        Heading("${t("lessonLive.questions")} (${open.size})", T.of(20, 27.5).serif.semibold)
+        FirstOf(open, 3) { shown -> shown.forEach { q -> key(q.id) { val about by remember(q) { models.about(q) }; QuestionCard(q, about) } } }
+    }
+}
+/** The open questions on a subject to go over before a lesson: a tick settles one. */
+@Composable
+fun QuestionList(subjectId: Int) = Column {
+    val models = LocalQuestions.current; val open by remember(subjectId) { models.open(subjectId) }; var asking by remember { mutableStateOf(false) }
+    if (open.isEmpty()) Txt(t("recap.noOpenQuestions"), T.sm.muted)
+    open.forEach { q -> key(q.id) { val about by remember(q) { models.about(q) }
+        CheckBox(false, { models.resolve(q) }, Modifier.fillMaxWidth(), label = t("lessons.resolveQuestion", "question" to q.question)) { Column { Txt(q.question, T.sm); about?.let { Txt(it, T.xs.muted) } } }
+    } }
+    TextLink(t("lessons.addQuestion"), Icons.Plus) { asking = true }
+    if (asking) NewQuestionSheet(subjectId) { asking = false }
+}
+/** A question on a subject and, if one wants, on a material of it. */
+@Composable
+private fun NewQuestionSheet(subjectId: Int, onClose: () -> Unit) {
+    val models = LocalQuestions.current; val materials by remember(subjectId) { models.materials(subjectId) }
+    var question by remember { mutableStateOf("") }; var item by remember { mutableStateOf<Int?>(null) }; var section by remember { mutableStateOf<Int?>(null) }; val changed = question.isNotBlank(); val leave = rememberLeave(changed)
+    Sheet(t("help.newQuestion"), { leave(onClose) }, asks = changed, footer = { SaveRow({ leave(onClose) }, t("common.add"), changed) { if (models.ask(item, question, section, subjectId = subjectId)) onClose() } }) {
+        Input(question, { question = it }, t("help.newQuestion"), placeholder = t("help.questionPlaceholder"), multiline = true, autoFocus = true)
+        if (materials.isNotEmpty()) Small(t("help.material")) { Select(item, listOf(null to t("help.noMaterial")) + materials.map { it.id to it.title }, { item = it; section = null }, t("help.material")) }
+        QuestionSection(item, section) { section = it }
+    }
+}
+/** Under a teacher: the open questions of its subject, and the summary to print for it. */
 @Composable
 fun LessonLinks(subjectId: Int) {
     val nav = LocalNav.current; val models = LocalQuestions.current; val asked by remember(subjectId) { models.waiting(subjectId) }

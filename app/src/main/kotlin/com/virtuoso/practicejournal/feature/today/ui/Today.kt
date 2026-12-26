@@ -146,7 +146,6 @@ import com.virtuoso.practicejournal.feature.planning.ui.MethodsHint
 import com.virtuoso.practicejournal.feature.planning.ui.struck
 import com.virtuoso.practicejournal.feature.practice.ui.LocalPractice
 import com.virtuoso.practicejournal.feature.practice.ui.PracticeMode
-import com.virtuoso.practicejournal.feature.questions.ui.LessonLinks
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.state.DayView
@@ -312,8 +311,10 @@ private fun LessonBanner(rec: LessonRecurrence, time: String, subject: String?) 
     Heading(rec.teacher.orNull()?.let { t("diary.lessonTodayWith", "teacher" to it) } ?: t("diary.lessonToday"), T.sm.semibold.copy(color = C.info))
     Txt(listOfNotNull(subject, time).joinToString(" · "), T.sm.copy(color = C.info), Modifier.padding(top = 4.dp))
     // Resumes only this slot's lesson; any other lesson in progress is reached through the shell.
-    Btn({ nav.go(lesson) }, Modifier.padding(top = 12.dp)) { Txt(t(if (openLesson?.address == lesson.address) "lessonLive.resume" else "lessonLive.title")); Ic(Icons.ArrowRight, 14.dp) }
-    LessonLinks(rec.subjectId)
+    FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+        Btn({ nav.go(lesson) }) { Txt(t(if (openLesson?.address == lesson.address) "lessonLive.resume" else "lessonLive.start")); Ic(Icons.ArrowRight, 14.dp) }
+        Btn(t("lessons.prepare"), Icons.ListChecks, look = Look.outline) { nav.go(Screen.PrepareLesson(rec.id, lesson.date!!)) }
+    }
 }
 
 /** The last days' tasks left behind, to move to today or set aside, and the ones set aside. */

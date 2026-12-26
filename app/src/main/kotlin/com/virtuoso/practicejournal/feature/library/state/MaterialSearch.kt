@@ -47,11 +47,12 @@ class MaterialSearch(private val library: LibraryRepository, private val subject
         val there = all.map { it.id }.toSet(); val inside = links.filter { it.itemId in there }.groupBy({ it.collectionId }, { it.itemId })
         if (filter != LibraryFilter()) emptyList() else allCollections.filter { it.id in inside && matchesSearch(query, it.name, it.composer, it.catalog) }.map { it to inside.getValue(it.id) }
     }
-    /** What was practiced last, then what was added last. */
-    val offered by live {
+    /** Ids of what was practiced lately, the latest first. */
+    val recent by live {
         val lately = sessions.between(shiftDay(calendar.today, -LATELY), null).asReversed(); val sections = library.sections(lately.flatMap { it.marks.sectionIds() }.distinct()).associate { it.id to it.itemId }
-        val order = (lately.flatMap { s -> listOfNotNull(s.itemId).ifEmpty { s.marks.sectionIds().mapNotNull(sections::get) } } + all.sortedByDescending { it.createdAt }.map { it.id }).distinct()
-        val byId = all.associateBy { it.id }; order.mapNotNull(byId::get).take(OFFERED)
+        lately.flatMap { s -> listOfNotNull(s.itemId).ifEmpty { s.marks.sectionIds().mapNotNull(sections::get) } }.distinct()
     }
+    /** What was practiced last, then what was added last. */
+    val offered by live { val byId = all.associateBy { it.id }; (recent + all.sortedByDescending { it.createdAt }.map { it.id }).distinct().mapNotNull(byId::get).take(OFFERED) }
     fun clear() { query = ""; filter = LibraryFilter() }
 }

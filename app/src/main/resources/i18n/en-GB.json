@@ -79,5 +79,7 @@
   "study.now": "Practise now",
   "memory.aim": "To be memorised",
   "pick.recent": "Practised lately",
-  "pick.what": "What are you going to practise?"
+  "pick.what": "What are you going to practise?",
+  "lessons.practicedSince": "Practised since the last lesson ({{date}})",
+  "lessons.practicedLately": "Practised in the last 14 days"
 }

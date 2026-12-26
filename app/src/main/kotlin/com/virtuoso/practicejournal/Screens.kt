@@ -9,6 +9,7 @@ import com.virtuoso.practicejournal.feature.lessons.ui.EditTeacherScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.HomeworkScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.LessonsScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.LiveLessonScreen
+import com.virtuoso.practicejournal.feature.lessons.ui.PrepareLessonScreen
 import com.virtuoso.practicejournal.feature.lessons.ui.address
 import com.virtuoso.practicejournal.feature.library.ui.CollectionScreen
 import com.virtuoso.practicejournal.feature.library.ui.CollectionsScreen
@@ -47,11 +48,12 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Lessons -> LessonsScreen()
     is Screen.LiveLesson -> LiveLessonScreen(screen.address)
     is Screen.Homework -> HomeworkScreen()
+    is Screen.PrepareLesson -> PrepareLessonScreen(screen.recurrence, screen.date)
     is Screen.EditTeacher -> EditTeacherScreen(screen.id)
     is Screen.Questions -> QuestionsScreen(screen.subject)
     is Screen.Progress -> ProgressScreen()
     is Screen.History -> HistoryScreen(screen)
-    is Screen.Print -> PrintScreen(screen.subject)
+    is Screen.Print -> PrintScreen(screen.subject, screen.from)
     is Screen.Settings -> SettingsScreen(screen.section)
     is Screen.StudySetup -> StudySetupScreen(screen.subject)
     is Screen.Plan -> PlanScreen(screen.tab)
