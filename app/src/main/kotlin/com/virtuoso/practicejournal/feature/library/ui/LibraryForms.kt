@@ -32,11 +32,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.ColorKey
+import com.virtuoso.practicejournal.core.domain.KeyInfo
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.MAJOR_CIRCLE
 import com.virtuoso.practicejournal.core.domain.MINOR_CIRCLE
@@ -49,11 +53,15 @@ import com.virtuoso.practicejournal.core.domain.TechniqueSpec
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collection as valid
 import com.virtuoso.practicejournal.core.domain.group
+import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.keyInfo
+import com.virtuoso.practicejournal.core.domain.keyName
+import com.virtuoso.practicejournal.core.domain.keys
 import com.virtuoso.practicejournal.core.domain.layerLabel
 import com.virtuoso.practicejournal.core.domain.layersOf
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.tempoLabel
+import com.virtuoso.practicejournal.core.domain.twinOf
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -80,6 +88,7 @@ import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
+import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
@@ -115,18 +124,18 @@ fun EditItemScreen(id: Int, kind: LibraryKind) {
     val nav = LocalNav.current; val models = LocalLibrary.current; val form = remember { models.itemForm(id, kind) } ?: return Page { Missing(t("item.notFound"), t("item.back"), Screen.Library) }
     val errors = form.errors
     val back = { nav.back(Screen.Library) }; val leave = rememberPageLeave(form.changed, onBack = back)
-    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.isNew) "library.saveToLibrary" else "collections.saveChanges"), Icons.Check, enabled = errors.isEmpty()) { if (form.save()) back() } }) {
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.everyKey) "technique.create" else if (form.isNew) "library.saveToLibrary" else "collections.saveChanges"), Icons.Check, enabled = errors.isEmpty()) { if (form.save()) back() } }) {
         PageHeader(t(if (form.isNew) "library.add" else "library.editItem"))
-        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Txt(t("library.captureHint"), T.sm.muted); ItemFields(form); FormErrors(errors) } }
+        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Txt(t("library.captureHint"), T.sm.muted); ItemFields(form, several = form.isNew); FormErrors(errors) } }
     }
 }
-/** All there is to say of a material. */
+/** All there is to say of a material. `several`: one in every key can be made of it. */
 @Composable
-fun ItemFields(form: ItemForm) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+fun ItemFields(form: ItemForm, several: Boolean = false) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     var draft by form::draft; var newCollection by remember { mutableStateOf(false) }; val techniques = form.techniques.map { it.id to it.name }
     Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
     Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
-    Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, style = T.of(18, 28, Fonts.control), autoFocus = true) }
+    if (!form.everyKey) Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, style = T.of(18, 28, Fonts.control), autoFocus = true) }
     Details(t("library.optionalDetails"), startOpen = form.isNew && draft.composer != null, style = T.sm.medium) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
@@ -136,7 +145,7 @@ fun ItemFields(form: ItemForm) = Column(verticalArrangement = Arrangement.spaced
             Small(t("library.stableNotes")) { Input(draft.notes.orEmpty(), { draft = draft.copy(notes = it.orNull()) }, t("library.stableNotes"), multiline = true, max = 2000) }
         }
     }
-    if (form.structured) TechniqueFields(draft.technique, form.subject?.practiceModifiers.orEmpty(), form::setTechnique)
+    if (form.structured) TechniqueFields(form, several)
     if (draft.kind.tempo) {
         if (draft.kind.startTempo) Small(t("library.startingTempo")) { NumberInput(draft.startBpm, { draft = draft.copy(startBpm = it) }, t("library.startingTempo")) }
         TempoField(draft.targetBpm, draft.noteVal, t("library.targetTempo")) { bpm, note -> draft = draft.copy(targetBpm = bpm, noteVal = note) }
@@ -149,7 +158,7 @@ fun ItemFields(form: ItemForm) = Column(verticalArrangement = Arrangement.spaced
         MultiPicker(form.collections.map { it.id to it.name }, form.collectionIds, { form.collectionIds = it }, t("library.collections"), t("collections.empty"), t("link.assignToCollections"), summary = true)
         TextLink(t("library.newCollectionBtn"), style = T.xs.primary) { newCollection = true }
     }
-    SectionsEditor(form, layerOptions(form.subject), techniques)
+    if (!form.everyKey) SectionsEditor(form, layerOptions(form.subject), techniques)
     if (newCollection) CollectionSheet(CollectionKind.collection, null, { newCollection = false }) { form.collectionIds += it }
 }
 
@@ -215,42 +224,51 @@ private fun SectionsEditor(form: ItemForm, layers: List<Pair<String, String>>, t
     }
 }
 
-/** Scale, arpeggio or cadence in a key. A chosen family always carries a complete technique: what is shown is what is saved. */
+/** Scale, arpeggio or cadence in a key or, for a new material where there is room for `several`, in every key at once. A chosen family always carries a complete technique: what is shown is what is saved. */
 @Composable
-private fun TechniqueFields(value: TechniqueSpec?, modifiers: List<String>, onChange: (TechniqueSpec?) -> Unit) = Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun TechniqueFields(form: ItemForm, several: Boolean) = Details(t("technique.row"), Modifier.fillMaxWidth().ruleTop().padding(top = 8.dp), form.draft.technique != null, T.sm.medium) { Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
+    val value = form.draft.technique; val onChange = form::setTechnique; val i18n = i18n
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TechniqueFamily.entries.forEach { family ->
-            Btn(t("technique.family.$family"), null, Modifier.weight(1f), if (value?.family == family) Look.primary else Look.outline) { if (value?.family != family) onChange(TechniqueSpec(family, value?.tonic ?: Pitch.C, family.types[0], modifiers = value?.modifiers)) }
+            Btn(t("technique.family.$family"), null, Modifier, if (value?.family == family) Look.primary else Look.outline) { if (value?.family != family) onChange(TechniqueSpec(family, value?.tonic ?: Pitch.C, family.types[0], modifiers = value?.modifiers)) }
         }
     }
     if (value == null) return@Column
-    Small(t("technique.type")) { Select(value.type, value.family.types.map { it to t("technique.${value.family}.$it") }, { onChange(value.copy(type = it)) }, t("technique.type")) }
-    Txt(t("technique.tonic"), T.xs.medium)
-    CircleOfFifths(value.tonic, value.isMinor) { onChange(value.copy(tonic = it)) }
+    val every = form.everyKey; val names = value.family.types.map { it to t("technique.${value.family}.$it") }
+    if (several) Small(t("technique.tonic")) { Tabs(every, listOf(false to t("technique.oneKey"), true to t("technique.everyKey")), form::inEveryKey, Modifier.label(t("technique.tonic")), boxed = true) }
+    if (every) MultiPicker(names, form.types, form::pickTypes, t("technique.type")) else Small(t("technique.type")) { Select(value.type, names, { onChange(value.copy(type = it)) }, t("technique.type")) }
+    if (!every) { if (!several) Txt(t("technique.tonic"), T.xs.medium); CircleOfFifths(value.tonic, value.isMinor) { onChange(value.copy(tonic = it)) } }
     if (value.family == TechniqueFamily.cadence) ToggleRow(value.minor == true, { onChange(value.copy(minor = it)) }) { Txt(t("technique.minor"), T.sm) }
-    keyInfo(value.tonic, value.isMinor)?.let { info ->
-        Txt(t("technique.keyInfo", "signature" to signature(info.signature), "relative" to t("pitch.${info.relative.key}") + if (value.isMinor) "" else "m", "one" to t("pitch.${info.one.key}"), "four" to t("pitch.${info.four.key}"), "five" to t("pitch.${info.five.key}")), T.xs.num.muted)
+    if (!every) keyInfo(value.tonic, value.isMinor)?.let { info -> val minor = value.isMinor
+        Txt(t("technique.keyInfo", "signature" to signatures(info), "relative" to keyName(info.relative, !minor, i18n) + if (minor) "" else "m", "one" to keyName(info.one, minor, i18n), "four" to keyName(info.four, minor, i18n), "five" to keyName(info.five, minor, i18n)), T.xs.num.muted)
     }
+    val modifiers = form.subject?.practiceModifiers.orEmpty()
     if (modifiers.isNotEmpty()) MultiPicker(modifiers.map { it to it }, value.modifiers.orEmpty(), { onChange(value.copy(modifiers = it.ifEmpty { null })) }, t("technique.modifiers"))
+    if (every) {
+        Small(t("technique.order")) { Select(form.chromatic, listOf(false to t("technique.circle"), true to t("technique.chromatic", "keys" to keys(minor = false, chromatic = true).take(3).joinToString { keyName(it, false, i18n) })), { form.chromatic = it }, t("technique.order")) }
+        Txt(t("technique.willMake", "count" to form.every.size), T.sm.muted, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
     Btn(t("technique.clear"), look = Look.ghost) { onChange(null) }
-}
+} }
 @Composable
 private fun signature(count: Int) = if (count == 0) "0" else t(if (count > 0) "technique.sharps" else "technique.flats", "count" to abs(count))
+@Composable
+private fun signatures(info: KeyInfo) = signature(info.signature) + info.twin?.let { " / ${signature(it)}" }.orEmpty()
 
 /** Twelve keys on a ring; the middle names the signature of the chosen one. */
 @Composable
 private fun CircleOfFifths(value: Pitch, minor: Boolean, onChange: (Pitch) -> Unit) = Box(Modifier.fillMaxWidth(), Alignment.Center) {
     BoxWithConstraints(Modifier.widthIn(max = 272.dp).fillMaxWidth().aspectRatio(1f).selectableGroup().label(t("technique.circle")), Alignment.Center) {
-        keyInfo(value, minor)?.let { Txt(signature(it.signature), T.lg.num.muted) }
+        keyInfo(value, minor)?.let { Txt(signatures(it), T.lg.num.muted) }
         val ring = maxWidth * 0.4f // keeps the keys clear of each other and of the edge down to about 250 dp
         (if (minor) MINOR_CIRCLE else MAJOR_CIRCLE).forEachIndexed { i, pitch ->
-            val angle = i / 6.0 * PI; val on = pitch == value; val name = t("pitch.${pitch.key}") + if (minor) "m" else ""
+            val angle = i / 6.0 * PI; val on = pitch == value; val suffix = if (minor) "m" else ""; val twin = twinOf(pitch, minor); val style = T.of(if (twin == null) 14 else 11, 14, Fonts.control).copy(color = if (on) C.onPrimary else C.foreground)
             Column(
-                Modifier.offset(ring * sin(angle).toFloat(), -ring * cos(angle).toFloat()).size(44.dp).clip(R4.full).background(if (on) C.primary else C.card).border(1.dp, if (on) C.primary else C.input, R4.full).selectable(on, role = Role.RadioButton) { onChange(pitch) }.label(name),
+                Modifier.offset(ring * sin(angle).toFloat(), -ring * cos(angle).toFloat()).size(44.dp).clip(R4.full).background(if (on) C.primary else C.card).border(1.dp, if (on) C.primary else C.input, R4.full).selectable(on, role = Role.RadioButton) { onChange(pitch) }.label(keyName(pitch, minor, i18n) + suffix),
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
-                Txt(name, T.of(14, 14, Fonts.control).copy(color = if (on) C.onPrimary else C.foreground))
-                if (!minor) Txt(t("pitch.${keyInfo(pitch, false)!!.relative.key}") + "m", T.of(10, 14, Fonts.control).copy(color = if (on) C.onPrimary.alpha(0.8f) else C.mutedForeground))
+                Txt(t("pitch.${pitch.key}") + suffix, style); twin?.let { Txt(t("pitch.${it.key}") + suffix, style) }
+                if (!minor && twin == null) Txt(t("pitch.${keyInfo(pitch, false)!!.relative.key}") + "m", T.of(10, 14, Fonts.control).copy(color = if (on) C.onPrimary.alpha(0.8f) else C.mutedForeground))
             }
         }
     }

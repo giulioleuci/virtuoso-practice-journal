@@ -382,5 +382,7 @@
   "pick.what": "O que vai praticar?",
   "lessons.homeworkDone": "{{done}} feitos de {{count}}",
   "lessons.homeworkIsDone": "Feito",
-  "lessonLive.now": "Aula em curso"
+  "lessonLive.now": "Aula em curso",
+  "technique.willMake": "{{count}} material de 12 secções",
+  "technique.willMake_plural": "{{count}} materiais de 12 secções"
 }

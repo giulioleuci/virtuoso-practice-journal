@@ -98,6 +98,14 @@ The arrows put the sections in the order they have in the score.
 
 The clock icon beside a section opens its history, with the recordings you made of it, newest first, each with its date and the tempo of that session. For a material without sections, the same list is under **Sessions**.
 
+### Scales, arpeggios and cadences
+
+For **Technique** and **Exercises** the editor has one more row, **Scale, arpeggio or cadence**. Open it and choose what you are adding, then the type and the key on the circle of fifths. The title writes itself. Keys that have two names show both, such as F♯ and G♭, each with its signature.
+
+A new material can be made in every key at once: next to **Key**, choose **All**. You can select more than one type. Each type becomes a material with twelve sections, one per key, by fifths or in chromatic order, and the target tempo applies to all of them. They are ordinary sections, so you can remove, rename or move them.
+
+If you don't want to practice all of them every time, put the material in a [routine](#routines) and let it draw or rotate the sections.
+
 ### Share a recording
 
 The **Share** button beside a saved recording hands it to another app, so you can send it to your teacher or put it in a cloud drive. It is on the page of the session, on the page of the material and in the history of a section. Recordings stay on this device only, and are lost if you change it.
@@ -126,7 +134,11 @@ When you close practice mode you are back on the page you started from. After yo
 
 ### Manuals and collections
 
-A manual or collection is an ordered list of materials: a book of studies, an exam program, the scales of the term. A manual entry can also carry its printed number and pages. The same material can be in several lists while keeping one history. Open **Manuals and collections** at the top of the library, create a list, then add materials from the bottom of its page. **Plan the collection** plans a task on the whole list.
+A manual or collection is an ordered list of materials: a book of studies, an exam program, the scales of the term. A manual entry can also carry its printed number and pages. The same material can be in several lists while keeping one history. Open **Manuals and collections** at the top of the library, create a list, then add materials from the bottom of its page.
+
+If a material is not in the library yet, type its title in the search and tap **Create “…” in this collection**. Besides title, author and type you can give its number and page. **Add and go on** saves it and gets the next entry ready, with the same author, the same type and the next number, so you can copy the index of a book with nothing else to tap. If the title is already in the library, the app says so and you can use that one.
+
+**Plan the collection** plans a task on the whole list.
 
 ## Today
 

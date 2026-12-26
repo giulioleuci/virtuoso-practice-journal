@@ -118,7 +118,7 @@ fun SettingsScreen(section: String?) = Page {
             switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }; switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }
             switch("practice.subdivisionPulse", profile.metronomeSubdivisionPulse == true) { copy(metronomeSubdivisionPulse = it) }; switch("practice.subdivisionClicks", profile.metronomeSubdivisionClicks == true) { copy(metronomeSubdivisionClicks = it) }
             switch("profile.metronomeControls", profile.metronomeControls != false) { copy(metronomeControls = it) }
-            switch("profile.showSummary", profile.hideSessionSummary != true) { copy(hideSessionSummary = !it) }; switch("profile.structuredTechnique", profile.structuredTechnique == true) { copy(structuredTechnique = it) }
+            switch("profile.showSummary", profile.hideSessionSummary != true) { copy(hideSessionSummary = !it) }
         }
         part("features", t("features.title"), false) {
             Txt(t("features.hint"), T.xs.muted, Modifier.padding(vertical = 12.dp))

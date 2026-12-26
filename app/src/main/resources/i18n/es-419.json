@@ -121,5 +121,6 @@
   "pick.addMore": "Agregar más",
   "lessons.addQuestion": "Agregar una pregunta",
   "lessons.homeworkDone": "{{done}} hechas de {{count}}",
-  "lessons.homeworkIsDone": "Hecha"
+  "lessons.homeworkIsDone": "Hecha",
+  "collection.addNext": "Agregar y seguir"
 }

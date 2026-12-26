@@ -44,6 +44,7 @@ import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.LibraryFilter
 import com.virtuoso.practicejournal.feature.library.domain.LibrarySort
 import com.virtuoso.practicejournal.feature.library.domain.filterLibrary
+import com.virtuoso.practicejournal.feature.library.domain.nextNumber
 import com.virtuoso.practicejournal.feature.library.domain.sortLibrary
 import com.virtuoso.practicejournal.feature.progress.domain.weeklySessionCounts
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
@@ -67,7 +68,7 @@ class LibraryModels(
     /** Of a new material of `kind`, with 0; null when it is gone. */
     fun itemForm(id: Int, kind: LibraryKind): ItemForm? { val item = library[id]?.takeIf { it.deletedAt == null }; return if (id != 0 && item == null) null else ItemForm(kind, item, library, subjects, profiles, feedback, t) }
     fun collections(kind: MutableState<CollectionKind>) = CollectionsModel(kind, library, feedback, t)
-    fun collection(id: Int) = CollectionModel(id, library, subjects, feedback, t)
+    fun collection(id: Int) = CollectionModel(id, library, subjects, profiles, feedback, t)
     fun collectionForm(kind: CollectionKind, collection: Collection?) = CollectionForm(kind, collection, library, subjects, feedback, t)
     /** Every session that worked on one section, the latest first. */
     fun sectionHistory(itemId: Int, sectionId: Int) = live { sessions.ofItem(itemId).filter { s -> s.marks.any { it.covers(sectionId) } } }
@@ -197,7 +198,7 @@ data class Placed(val link: CollectionItem, val item: LibraryItem)
 
 /** One collection: its materials in order, and the rest of the library to add from. */
 @Stable
-class CollectionModel(private val id: Int, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val feedback: Feedback, private val t: Texts) {
+class CollectionModel(private val id: Int, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val profiles: ProfileRepository, private val feedback: Feedback, private val t: Texts) {
     val collection by live { library.collection(id)?.takeIf { it.active } }
     val subjects by live { subjectRepository.active().associateBy { it.id } }
     private val materials by live { library.active() }
@@ -211,6 +212,13 @@ class CollectionModel(private val id: Int, private val library: LibraryRepositor
     fun remove(placed: Placed) { feedback.undoable(t("toast.pieceRemoved"), { library.removeFromCollection(id, listOf(placed.item.id)) }) { library.restoreLink(placed.link) } }
     /** Swaps two neighbours shown, whatever deleted material lies between. */
     fun swap(i: Int, other: Int) { val ids = links.map { it.itemId }; feedback.attempt { library.reorderCollection(id, ids.moved(ids.indexOf(inside[i].item.id), ids.indexOf(inside[other].item.id))) } }
+
+    /** A new material to write here, called `title`: like the last one here, or like the one just written (`after`), whose number it follows. */
+    fun newMaterial(title: String, after: PlacedForm? = null): PlacedForm {
+        val like = after?.item?.draft ?: inside.lastOrNull()?.item
+        val form = ItemForm(like?.kind ?: LibraryKind.piece, null, library, subjectRepository, profiles, feedback, t, title, after?.item?.draft?.subjectId ?: collection?.defaultSubjectId ?: like?.subjectId, if (after != null) like?.composer else collection?.composer)
+        return PlacedForm(id, form, after?.reference?.let(::nextNumber), after?.page, library, feedback, t)
+    }
 
     /** The reference and pages of a material being written. */
     var linking by mutableStateOf<CollectionItem?>(null)

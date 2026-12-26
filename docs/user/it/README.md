@@ -98,6 +98,14 @@ Con le frecce metti le sezioni nell'ordine in cui compaiono nello spartito.
 
 L'icona dell'orologio accanto a una sezione ne apre lo storico, con le registrazioni che ne hai fatto, dalla più recente, ciascuna con la data e il tempo raggiunto in quella sessione. Per un materiale senza sezioni lo stesso elenco è in **Sessioni**.
 
+### Scale, arpeggi e cadenze
+
+Per la **Tecnica** e gli **Esercizi** l'editor ha una riga in più, **Scala, arpeggio o cadenza**. Aprila e scegli che cosa stai aggiungendo, poi il tipo e la tonalità sul circolo delle quinte. Il titolo si scrive da solo. Le tonalità che hanno due nomi li mostrano entrambi, per esempio Fa♯ e Sol♭, con le rispettive alterazioni.
+
+Un materiale nuovo può nascere in tutte le tonalità in una volta: accanto a **Tonalità** scegli **Tutte**. Puoi selezionare più di un tipo. Ogni tipo diventa un materiale con dodici sezioni, una per tonalità, in ordine di quinte o cromatico, e il tempo obiettivo vale per tutte. Le sezioni sono normali: puoi toglierle, rinominarle o spostarle.
+
+Per non studiarle sempre tutte, metti il materiale in una [routine](#routine) e lascia che sia lei a sorteggiare o a far ruotare le sezioni.
+
 ### Condividere una registrazione
 
 Il pulsante **Condividi** accanto a una registrazione salvata la passa a un'altra app: puoi mandarla al maestro o metterla in un cloud. Lo trovi nella pagina della sessione, in quella del materiale e nello storico di una sezione. Le registrazioni restano solo su questo dispositivo, e se lo cambi vanno perse.
@@ -126,7 +134,11 @@ Quando chiudi la modalità pratica torni alla pagina da cui eri partito. Dopo av
 
 ### Manuali e raccolte
 
-Un manuale o una raccolta è un elenco ordinato di materiali: un libro di studi, un programma d'esame, le scale del trimestre. Per ogni voce puoi indicare anche il numero stampato e le pagine. Lo stesso materiale può stare in più elenchi e conserva un solo storico. Apri **Manuali e raccolte** in cima alla libreria, crea un elenco e aggiungi i materiali dalla parte bassa della sua pagina. **Pianifica la raccolta** pianifica un'attività sull'elenco intero.
+Un manuale o una raccolta è un elenco ordinato di materiali: un libro di studi, un programma d'esame, le scale del trimestre. Per ogni voce puoi indicare anche il numero stampato e le pagine. Lo stesso materiale può stare in più elenchi e conserva un solo storico. Apri **Manuali e raccolte** in cima alla libreria, crea un elenco e aggiungi i materiali dalla parte bassa della sua pagina.
+
+Se un materiale non è ancora in libreria, scrivi il titolo nella ricerca e tocca **Crea “…” in questa raccolta**. Oltre a titolo, autore e tipo puoi dare il numero e la pagina. **Aggiungi e continua** salva e prepara la voce seguente, con lo stesso autore, lo stesso tipo e il numero successivo: così copi l'indice di un libro senza altri passaggi. Se il titolo c'è già in libreria, l'app te lo dice e puoi usare quello.
+
+**Pianifica la raccolta** pianifica un'attività sull'elenco intero.
 
 ## Oggi
 

@@ -3,6 +3,7 @@ package com.virtuoso.practicejournal.feature.library.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +36,7 @@ import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Notice
+import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.SaveRow
 import com.virtuoso.practicejournal.core.ui.Select
@@ -52,6 +55,8 @@ import com.virtuoso.practicejournal.core.ui.rememberLeave
 import com.virtuoso.practicejournal.core.ui.rememberListState
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.feature.library.state.CollectionModel
+import com.virtuoso.practicejournal.feature.library.state.ItemForm
 import com.virtuoso.practicejournal.feature.library.state.MaterialSearch
 
 /** How many finds stand in the page; the others are in a sheet. */
@@ -142,17 +147,37 @@ private fun NewMaterial(search: MaterialSearch, onPicked: (Int) -> Unit) {
     if (writing) NewMaterialSheet(typed, search.filter.subjectId ?: search.lastSubject, { writing = false }) { search.clear(); onPicked(it) }
 }
 
+/** The few things a new material needs, and all the others when asked. */
+@Composable
+private fun ShortFields(form: ItemForm, onTwin: (Int) -> Unit) {
+    var draft by form::draft; var more by remember { mutableStateOf(false) }; val untitled = remember { draft.title.isEmpty() }
+    form.twin?.let { twin -> Notice(t("newMaterial.twin", "title" to listOfNotNull(twin.title, twin.composer?.let { "($it)" }).joinToString(" "))) { Btn(t("newMaterial.use"), look = Look.outline, size = Size.sm) { onTwin(twin.id) } } }
+    if (more) return ItemFields(form)
+    Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, autoFocus = untitled) }
+    Small(t("collection.author")) { Input(draft.composer.orEmpty(), { typed -> draft = draft.copy(composer = typed.orNull()) }, t("collection.author"), max = 120) }
+    Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
+    if (form.subjects.size > 1) Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject")) }
+    TextLink(t("newMaterial.more")) { more = true }
+}
 /** A new material written where it is needed, without leaving the page. `onPicked`: the one saved, or one already there with the same title. */
 @Composable
 fun NewMaterialSheet(title: String, subject: Int?, onClose: () -> Unit, onPicked: (Int) -> Unit) {
-    val models = LocalLibrary.current; val form = remember { models.newMaterial(title, subject) }; var draft by form::draft; var more by remember { mutableStateOf(false) }; val leave = rememberLeave(form.changed)
+    val models = LocalLibrary.current; val form = remember { models.newMaterial(title, subject) }; val leave = rememberLeave(form.changed)
     Sheet(t("newMaterial.title"), { leave(onClose) }, asks = form.changed, footer = { SaveRow({ leave(onClose) }, t("common.add"), form.errors.isEmpty()) { if (form.save()) { onClose(); onPicked(form.savedId!!) } } }) {
-        form.twin?.let { twin -> Notice(t("newMaterial.twin", "title" to listOfNotNull(twin.title, twin.composer?.let { "($it)" }).joinToString(" "))) { Btn(t("newMaterial.use"), look = Look.outline, size = Size.sm) { onClose(); onPicked(twin.id) } } }
-        if (more) return@Sheet ItemFields(form)
-        Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, autoFocus = title.isEmpty()) }
-        Small(t("collection.author")) { Input(draft.composer.orEmpty(), { typed -> draft = draft.copy(composer = typed.orNull()) }, t("collection.author"), max = 120) }
-        Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
-        if (form.subjects.size > 1) Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject")) }
-        TextLink(t("newMaterial.more")) { more = true }
+        ShortFields(form) { onClose(); onPicked(it) }
     }
+}
+/** The same from inside a collection, one after the other: to copy its index. */
+@Composable
+fun PlacedMaterialSheet(model: CollectionModel, title: String, onClose: () -> Unit) {
+    var form by remember { mutableStateOf(model.newMaterial(title)) }; val item = form.item; val leave = rememberLeave(item.changed); val next = { form = model.newMaterial("", form) }
+    Sheet(t("newMaterial.title"), { leave(onClose) }, asks = item.changed, footer = { FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) {
+        Btn(t("collection.addNext"), look = Look.outline, enabled = form.valid) { if (form.save()) next() }; Btn(t("common.add"), Icons.Check, enabled = form.valid) { if (form.save()) onClose() }
+    } }) { key(form) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Small(t("collection.number"), Modifier.weight(1f)) { Input(form.reference.orEmpty(), { form.reference = it.orNull() }, t("collection.number"), max = 120) }
+            Small(t("collection.page"), Modifier.weight(1f)) { NumberInput(form.page, { form.page = it }, t("collection.page")) }
+        }
+        ShortFields(item) { if (form.use(it)) next() }
+    } }
 }

@@ -6,14 +6,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.CollectionItem
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.Pitch
 import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.TechniqueFamily
 import com.virtuoso.practicejournal.core.domain.TechniqueSpec
 import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.allKeysTitle
 import com.virtuoso.practicejournal.core.domain.collection
+import com.virtuoso.practicejournal.core.domain.collectionLink
+import com.virtuoso.practicejournal.core.domain.keyName
+import com.virtuoso.practicejournal.core.domain.keys
 import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.plain
 import com.virtuoso.practicejournal.core.domain.problems
@@ -31,28 +38,41 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
 /** A material being written, with its sections and its collections: a new one of `kind`, called `title` until told otherwise, or `item`. */
 @Stable
-class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts, title: String = "", subjectId: Int? = null) {
+class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts, title: String = "", subjectId: Int? = null, composer: String? = null) {
     val subjects by live { subjectRepository.active() }
     val collections by live { library.collections().sortedBy { it.name.lowercase() } }
     val isNew = item == null
-    var draft by mutableStateOf(item ?: LibraryItem(subjectId = subjectId ?: subjects.firstOrNull()?.id ?: 0, kind = kind, title = title.trim(), createdAt = 0))
+    var draft by mutableStateOf(item ?: LibraryItem(subjectId = subjectId ?: subjects.firstOrNull()?.id ?: 0, kind = kind, title = title.trim(), composer = composer, createdAt = 0))
     var sections by mutableStateOf(library.sectionsOf(item?.id)); private set
     var collectionIds by mutableStateOf(item?.let { library.collectionsOf(it.id).map { c -> c.id } }.orEmpty())
-    /** The title the technique made, to tell it apart from one typed. */
-    private var made = item?.technique?.let { techniqueTitle(it, t.current) }
+    /** The titles the technique made, to tell them apart from one typed. */
+    private var made = item?.technique?.let(::titles).orEmpty()
+    private fun titles(spec: TechniqueSpec) = listOf(techniqueTitle(spec, t.current), techniqueTitle(spec, t.current, twins = false))
 
     val subject by live { subjects.find { it.id == draft.subjectId } }
     val techniques by live { subjectRepository.techniquesOf(draft.subjectId) }
     /** Whether the material may be a scale, an arpeggio or a cadence in a key. */
-    val structured by live { profiles.profile?.structuredTechnique == true && draft.kind.structured }
+    val structured by live { draft.kind.structured }
     /** Whether it can be said what is played from memory. */
     val asksMemory by live { profiles.shows(Feature.memory) }
     private val result by live { if (structured) draft else draft.copy(technique = null) }
-    val errors by live { libraryItemErrors(result.trimmed(), sections.map { it.trimmed() }, t.current) }
+    val errors by live { if (everyKey) every.flatMap { (item, keys) -> libraryItemErrors(item, keys, t.current) } else libraryItemErrors(result.trimmed(), sections.map { it.trimmed() }, t.current) }
+
+    /** In every key at once: a material for each of `types`, with a section for each key, in place of the one of the page. */
+    private var allKeys by mutableStateOf(false)
+    val everyKey by live { allKeys && structured && draft.technique != null }
+    private var ticked by mutableStateOf(emptyList<String>())
+    val types by live { val family = draft.technique?.family?.types.orEmpty(); family.filter { it in ticked }.ifEmpty { family.take(1) } }
+    fun pickTypes(next: List<String>) { ticked = next }
+    fun inEveryKey(on: Boolean) { allKeys = on; if (draft.technique == null) setTechnique(TechniqueSpec(TechniqueFamily.scale, Pitch.C, TechniqueFamily.scale.types[0])) }
+    var chromatic by mutableStateOf(false)
+    val every by live { draft.technique?.let { base -> types.map { base.copy(type = it) } }.orEmpty().map { spec ->
+        draft.copy(title = allKeysTitle(spec, t.current), technique = null).trimmed() to keys(spec.isMinor, chromatic).mapIndexed { i, key -> Segment(label = keyName(key, spec.isMinor, t.current), position = i) }
+    } }
 
     fun setTechnique(spec: TechniqueSpec?) {
-        val title = spec?.let { techniqueTitle(it, t.current) }
-        draft = draft.copy(technique = spec, title = if (title != null && (draft.title.isBlank() || draft.title == made)) title else draft.title); if (title != null) made = title
+        val next = spec?.let(::titles); if (next == null) allKeys = false
+        draft = draft.copy(technique = spec, title = if (next != null && (draft.title.isBlank() || draft.title in made)) next[0] else draft.title); if (next != null) made = next
     }
 
     /** The name of a section not added yet. */
@@ -63,11 +83,12 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
     fun updateSection(i: Int, section: Segment) { sections = sections.with(i, section) }
     private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i) } }
 
-    val changed by changes { listOf(draft, sections, collectionIds, sectionName) }
+    val changed by changes { listOf(draft, sections, collectionIds, sectionName, allKeys, ticked, chromatic) }
     private val once = SaveOnce(feedback)
     /** The id it was saved with. */
     var savedId: Int? = null; private set
-    fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { savedId = library.saveItem(result, sections, collectionIds) }
+    /** `then`: what else is written with it, or not at all. */
+    fun save(then: (Int) -> Unit = {}) = if (everyKey) once(t("technique.made", "count" to every.size)) { library.saveItems(every, collectionIds) } else once(t(if (isNew) "toast.added" else "toast.updated")) { savedId = library.saveItem(result, sections, collectionIds, then) }
     /** Another material of the subject with the same title. */
     val twin by live { if (!isNew || draft.title.isBlank()) null else library.ofSubject(draft.subjectId).find { plain(it.title) == plain(draft.title) } }
 }
@@ -83,4 +104,15 @@ class CollectionForm(kind: CollectionKind, collection: Collection?, private val 
     private val once = SaveOnce(feedback)
     /** Returns the id it was saved with; null when it was not. */
     fun save(): Int? { var id: Int? = null; once(t(if (isNew) "toast.collectionCreated" else "toast.collectionUpdated")) { id = library.saveCollection(draft) }; return id }
+}
+
+/** A new material written from inside a collection, with its number and its page there. */
+@Stable
+class PlacedForm(private val collectionId: Int, val item: ItemForm, reference: String?, page: Int?, private val library: LibraryRepository, private val feedback: Feedback, private val t: Texts) {
+    var reference by mutableStateOf(reference)
+    var page by mutableStateOf(page)
+    val valid by live { item.errors.isEmpty() && problems { collectionLink(CollectionItem(collectionId = collectionId, itemId = 1, position = 0, reference = this@PlacedForm.reference, pageStart = this@PlacedForm.page, createdAt = 0)) }.isEmpty() }
+    fun save() = item.save { library.place(it, collectionId, reference, page) }
+    /** Puts here one that was already in the library. */
+    fun use(itemId: Int) = feedback.attempt(done = t("toast.pieceAdded")) { library.place(itemId, collectionId, reference, page) }
 }

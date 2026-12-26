@@ -27,11 +27,20 @@ fun meterLabel(meter: Meter, t: I18n, short: Boolean = false): String = when {
     else -> (if (meter.irregular) meter.key else t("meter.${meter.key}")) + if (short) "" else " · ${meter.groups.sum()}"
 }
 
-/** "D major scale", "Perfect cadence in B♭ minor": the title generated from a structured technique. */
-fun techniqueTitle(spec: TechniqueSpec, t: I18n): String = t(
-    "technique.title.${spec.family}", "tonic" to t("pitch.${spec.tonic.key}"), "type" to t("technique.${spec.family}.${spec.type}"),
+/** "D", "F♯/G♭": a key under all of its names. */
+fun keyName(tonic: Pitch, minor: Boolean, t: I18n): String = listOfNotNull(tonic, twinOf(tonic, minor)).joinToString("/") { t("pitch.${it.key}") }
+
+/** "D major scale", "Perfect cadence in B♭/A♯ minor": the title generated from a structured technique. `twins` false: with one name for every key, as until 0.6.4. */
+fun techniqueTitle(spec: TechniqueSpec, t: I18n, twins: Boolean = true): String = t(
+    "technique.title.${spec.family}", "tonic" to if (twins) keyName(spec.tonic, spec.isMinor, t) else t("pitch.${spec.tonic.key}"), "type" to t("technique.${spec.family}.${spec.type}"),
     "mode" to t(if (spec.minor == true) "technique.minorMode" else "technique.major"),
 )
+
+/** "Major scale in all keys, hands separately": one that has a section for each key. */
+fun allKeysTitle(spec: TechniqueSpec, t: I18n): String {
+    val title = t(if (spec.family == TechniqueFamily.cadence && spec.isMinor) "technique.all.minorCadence" else "technique.all.${spec.family}", "type" to t("technique.${spec.family}.${spec.type}"))
+    return (listOf(title.replaceFirstChar { it.uppercase() }) + spec.modifiers.orEmpty()).joinToString(", ").take(ITEM_TITLE)
+}
 
 /** "m:ss", or "h:mm:ss" from one hour. */
 fun formatClock(ms: Long): String = (ms / 1000).let { s -> if (s >= 3600) "%d:%02d:%02d".format(Locale.ROOT, s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(Locale.ROOT, s / 60, s % 60) }

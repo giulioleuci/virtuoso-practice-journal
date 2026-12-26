@@ -55,8 +55,8 @@ class LibraryRepository(
         demand(!performable || found.all { it.kind.performable }, "performances.error.material")
     }
 
-    /** Saves a material and, when given, all of its sections (`segments`; the missing ones are removed) and collections. Returns its id. */
-    fun saveItem(input: LibraryItem, segments: List<Segment>? = null, collectionIds: List<Int>? = null): Int {
+    /** Saves a material and, when given, all of its sections (`segments`; the missing ones are removed) and collections. `then` is written with it, or not at all. Returns its id. */
+    fun saveItem(input: LibraryItem, segments: List<Segment>? = null, collectionIds: List<Int>? = null, then: (Int) -> Unit = {}): Int {
         val item = input.trimmed(); val sections = segments?.map { it.trimmed() }
         requireValid(problems { libraryItem(item); each("segments", sections) { segment(it) } })
         val at = clock.now()
@@ -76,9 +76,11 @@ class LibraryRepository(
                 this.segments.putAll(sections.map { it.copy(itemId = id, createdAt = byId[it.id]?.createdAt ?: at, deletedAt = null) })
             }
             if (collectionIds != null) setItemCollections(id, collectionIds)
-            id
+            then(id); id
         }
     }
+    /** Saves all of them, or none. */
+    fun saveItems(all: List<Pair<LibraryItem, List<Segment>>>, collectionIds: List<Int>) = db.transaction { all.forEach { (item, sections) -> saveItem(item, sections, collectionIds) } }
     /** Always softly: plans, pools, tempo ladders and history may name them. */
     private fun removeSections(item: LibraryItem, gone: List<Int>, at: Long) {
         if (gone.isEmpty()) return
@@ -155,6 +157,11 @@ class LibraryRepository(
         demand(collections[collectionId]?.active == true, "collection.error.missing"); demandItems(itemIds)
         val present = linksOf(collectionId); val have = present.map { it.itemId }.toSet(); val start = (present.maxOfOrNull { it.position } ?: -1) + 1
         links.addAll((itemIds.distinct() - have).mapIndexed { i, itemId -> CollectionItem(collectionId = collectionId, itemId = itemId, position = start + i, createdAt = clock.now()) })
+    }
+    /** Puts a material in a collection with its number and page there; where nothing is given, one already there keeps its own. */
+    fun place(itemId: Int, collectionId: Int, reference: String?, page: Int?) = db.transaction {
+        addToCollection(collectionId, listOf(itemId)); val link = linksOf(collectionId).first { it.itemId == itemId }
+        updateLink(link.copy(reference = reference ?: link.reference, pageStart = page ?: link.pageStart))
     }
     fun removeFromCollection(collectionId: Int, itemIds: List<Int>) = links.deleteWhere("{collectionId} = ? AND {itemId} IN ?", collectionId, itemIds)
     fun setItemCollections(itemId: Int, collectionIds: List<Int>) = db.transaction {

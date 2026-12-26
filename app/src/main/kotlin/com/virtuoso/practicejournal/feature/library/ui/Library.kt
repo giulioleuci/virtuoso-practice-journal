@@ -284,7 +284,7 @@ fun CollectionsScreen(first: CollectionKind?) {
 fun CollectionScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.collection(id) }
     val collection = model.collection ?: return Page { Missing(t("collection.notFound"), t("collection.all"), Screen.Collections()) }
-    val subjects = model.subjects; val inside = model.inside; val found = model.rest.found; var editing by remember { mutableStateOf(false) }
+    val subjects = model.subjects; val inside = model.inside; val found = model.rest.found; var editing by remember { mutableStateOf(false) }; var writing by remember { mutableStateOf<String?>(null) }
     LazyPage(model.rest.search, model.rest.composer) {
     item {
     BackLink(t("collection.all")) { nav.up(Screen.Collections(collection.kind)) }
@@ -323,6 +323,7 @@ fun CollectionScreen(id: Int) {
     }
     item {
         Box(Modifier.height(40.dp)); SectionHeader(t("collection.addFromLibrary")); ComposerFilter(model.rest, t("collection.search"))
+        val typed = model.rest.search.trim(); TextLink(if (typed.isEmpty()) t("newMaterial.title") else t("collection.createHere", "title" to typed), Icons.Plus) { writing = typed }
         if (found.isEmpty()) EmptyState(t("collection.noCandidates"), t("collection.noCandidatesHint"))
     }
     rows(found, "candidate", { it.id }) { item ->
@@ -334,4 +335,5 @@ fun CollectionScreen(id: Int) {
     }
     }
     if (editing) CollectionSheet(collection.kind, collection, { editing = false })
+    writing?.let { PlacedMaterialSheet(model, it) { writing = null; model.rest.clear() } }
 }

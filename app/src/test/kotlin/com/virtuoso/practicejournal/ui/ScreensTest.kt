@@ -84,6 +84,7 @@ class ScreensTest : UiTest() {
                     go(Screen.Library); tap("${t("study.practice")}: ${piece.title}"); assertTrue(shows(t("study.planned"))); read("${lang.code} sections"); tap(t("study.whole")); ui.onAllNodes(hasText(t("study.practice")) and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle()
                     assertTrue(shows(t("study.changeTitle"))); read("${lang.code} change"); tap(t("study.another")); tap(t("practice.close"))
                 }
+                go(Screen.EditItem(kind = LibraryKind.technique)); tap(t("technique.row")); tap(t("technique.family.cadence")); read("${lang.code} key"); tap(t("technique.minor")); read("${lang.code} minor key"); tap(t("technique.everyKey")); read("${lang.code} every key")
                 go(Screen.Today()); graph.tasks.on(today()).first { it.title.startsWith("Ballade — introduction done") }.let { task ->
                     tap("${t("common.more")}: ${task.title}"); read("${lang.code} menu"); tap(t("task.details")); assertTrue(shows(t("task.toStudy"))); read("${lang.code} detail"); tap(t("common.close"))
                     tap("${t("common.more")}: ${task.title}"); tap(t("session.delete")); assertTrue(shows(t("task.deleteSessionTitle"))); read("${lang.code} last session"); tap(t("common.cancel"))

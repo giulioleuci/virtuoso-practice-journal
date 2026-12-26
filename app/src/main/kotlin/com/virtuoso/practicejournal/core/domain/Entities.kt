@@ -441,7 +441,6 @@ data class Profile(
     val metronomeControls: Boolean? = null,
     val metronomePresets: List<MetronomePreset>? = null, val tunerPresets: List<TunerPreset>? = null, val hideSessionSummary: Boolean? = null,
     /** Offer structured scale, arpeggio and cadence fields when adding technique or exercise material. */
-    val structuredTechnique: Boolean? = null,
     val weekStartsOn: Int? = null, @EncodeDefault val onboarded: Boolean = false, val introSeen: Boolean? = null,
     override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null, val createdAt: Long = 0,
     /** Absent = all on. */

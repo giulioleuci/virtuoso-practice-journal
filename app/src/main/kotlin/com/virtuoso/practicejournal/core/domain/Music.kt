@@ -95,12 +95,21 @@ private val MINOR_TYPES = setOf("naturalMinor", "harmonicMinor", "melodicMinor",
 val MAJOR_CIRCLE = listOf(Pitch.C, Pitch.G, Pitch.D, Pitch.A, Pitch.E, Pitch.B, Pitch.Fs, Pitch.Db, Pitch.Ab, Pitch.Eb, Pitch.Bb, Pitch.F)
 val MINOR_CIRCLE = listOf(Pitch.A, Pitch.E, Pitch.B, Pitch.Fs, Pitch.Cs, Pitch.Gs, Pitch.Ds, Pitch.Bb, Pitch.F, Pitch.C, Pitch.G, Pitch.D)
 
-data class KeyInfo(val signature: Int, val relative: Pitch, val one: Pitch, val four: Pitch, val five: Pitch)
+/** The second name of the keys that have two, neither with more than seven accidentals. */
+private val MAJOR_TWINS = mapOf(Pitch.Fs to Pitch.Gb, Pitch.Db to Pitch.Cs)
+private val MINOR_TWINS = mapOf(Pitch.Gs to Pitch.Ab, Pitch.Ds to Pitch.Eb, Pitch.Bb to Pitch.As)
+fun twinOf(tonic: Pitch, minor: Boolean): Pitch? = (if (minor) MINOR_TWINS else MAJOR_TWINS)[tonic]
+/** The twelve keys, by fifths or, `chromatic`, by semitones from C. */
+fun keys(minor: Boolean, chromatic: Boolean): List<Pitch> = (if (minor) MINOR_CIRCLE else MAJOR_CIRCLE).let { if (chromatic) it.sorted() else it }
+
+/** `twin`: the signature under the key's second name. */
+data class KeyInfo(val signature: Int, val twin: Int?, val relative: Pitch, val one: Pitch, val four: Pitch, val five: Pitch)
 
 /** Signature (sharps positive, flats negative), relative key and the I-IV-V chords; null for a tonic off the circle. */
 fun keyInfo(tonic: Pitch, minor: Boolean): KeyInfo? {
     val circle = if (minor) MINOR_CIRCLE else MAJOR_CIRCLE
     val i = circle.indexOf(tonic)
     if (i < 0) return null
-    return KeyInfo(if (i <= 6) i else i - 12, (if (minor) MAJOR_CIRCLE else MINOR_CIRCLE)[i], tonic, circle[(i + 11) % 12], circle[(i + 1) % 12])
+    val signature = if (i <= 6) i else i - 12
+    return KeyInfo(signature, twinOf(tonic, minor)?.let { if (signature > 0) signature - 12 else signature + 12 }, (if (minor) MAJOR_CIRCLE else MINOR_CIRCLE)[i], tonic, circle[(i + 11) % 12], circle[(i + 1) % 12])
 }
