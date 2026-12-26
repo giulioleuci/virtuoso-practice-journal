@@ -180,6 +180,7 @@
   "practice.nextSection": "Próxima secção",
   "assignments.pickDays": "Planear para",
   "rating.mood": "Disposição",
+  "log.confirmBlank": "Confirma que não estudou estas partes?",
   "rating.missingSummary": "Avalie a qualidade de {{count}} secção",
   "rating.missingSummary_plural": "Avalie a qualidade de {{count}} secções",
   "rating.applyToOthers": "Aplicar estes valores às outras secções",

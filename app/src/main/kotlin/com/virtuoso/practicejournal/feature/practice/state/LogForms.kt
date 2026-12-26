@@ -49,6 +49,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
+import com.virtuoso.practicejournal.feature.practice.domain.hasContent
 import com.virtuoso.practicejournal.feature.practice.domain.newSessionErrors
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
@@ -66,6 +67,12 @@ abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: S
     abstract val sections: List<Pair<Int, String>>
     abstract val marks: List<SegmentMark>
     val recall = Recall(library, sessions, profiles, { item?.id }) { marks }
+    /** The sections left blank beside others that were not: taken as not studied, once the musician confirms it. */
+    val blank by live { marks.filter { !it.hasContent }.takeIf { it.size < marks.size }.orEmpty() }
+    val blankNames get() = blank.map { m -> sections.find { it.first == m.segmentId }?.second ?: item?.title ?: "—" }
+    /** Whether that confirmation is being asked. */
+    var confirming by mutableStateOf(false)
+    fun dropBlank() = rate(marks - blank)
     /** What still stands in the way of saving, ready to show. */
     abstract val errors: List<String>
     /** What a section switched on starts from. */
@@ -83,10 +90,12 @@ abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: S
     val done get() = logged != null
     /** The session to sum up, once saved: null when there is nothing to say or the musician does not want it. */
     var summary by mutableStateOf<Logged?>(null); private set
-    /** Answers whether all is finished: not when something is missing, nor when there is a summary to read. `onOpen` opens the saved session, `onPlan` the plan it changed. */
+    /** Answers whether all is finished: not when something is missing, nor when sections left blank are to be confirmed or there is a summary to read. `onOpen` opens the saved session, `onPlan` the plan it changed. */
     fun save(onOpen: (Int) -> Unit, onPlan: () -> Unit): Boolean {
         if (errors.isNotEmpty()) attempts += 1
-        if (errors.isNotEmpty() || done || !feedback.attempt { logged = write() }) return false
+        if (errors.isNotEmpty() || done) return false
+        if (blank.isNotEmpty()) { confirming = true; return false }
+        if (!feedback.attempt { logged = write() }) return false
         forget(); val saved = logged!!
         if (saved.summary.isNotEmpty() && profiles.profile?.hideSessionSummary != true) summary = saved
         else feedback.toast("${t("toast.sessionLogged")}\n${saved.title}", action = t("toast.openSession")) { onOpen(saved.id) }
@@ -122,7 +131,7 @@ class TaskLogForm(
     override val sections by live { orderSubtasks(task.plan, task.scheduledOrder, planned, t.lang.code, history).mapNotNull { e -> e.segmentId?.let { it to (entryLabel(e, planned) ?: "—") } } }
     /** A draft saved before sections were merged or the piece went whole follows the plan as it is now. */
     override val marks by live { alignMarks(task.plan, draft.value.marks) }
-    override val errors by live { newSessionErrors(draft.value.notes, marks, t.current) + listOfNotNull(helpMissing) }
+    override val errors by live { newSessionErrors(draft.value.notes, marks - blank, t.current) + listOfNotNull(helpMissing) }
     override fun seed(sectionId: Int) = marksFromHistory(task.plan, history.associateBy { it.key }).find { it.segmentId == sectionId } ?: SegmentMark(sectionId)
     fun restartFrom(session: Session) = rate(restartFrom(marks, session.marks))
     /** A tempo progression that starts sets the target of its section. */
@@ -166,7 +175,7 @@ class FreeLogForm(
     val earliest by live { shiftDay(calendar.today, -(profiles.profile?.lateRecoveryDays ?: 3)) }
     private val history by live { sessions.lastMarks(null, item?.id, studied.map { it.id }, calendar.today) }
     override val errors by live {
-        newSessionErrors(draft.value.notes, marks, t.current) + listOfNotNull(
+        newSessionErrors(draft.value.notes, marks - blank, t.current) + listOfNotNull(
             t("errors.pickSubject").takeIf { subject == null }, t("session.dateRequired").takeIf { date.isEmpty() }, helpMissing, t("logPage.helpNoItem").takeIf { asks && item == null },
         )
     }

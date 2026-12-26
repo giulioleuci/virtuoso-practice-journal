@@ -146,7 +146,7 @@ private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
         val close = @Composable { Btn(t("schedule.done"), null, Modifier.fillMaxWidth()) { sheet = null } }
         if (sheet == "last" && last != null) Sheet(t("session.lastSession"), { sheet = null }, footer = { close() }) { LastSession(last, task.itemId) { form.restartFrom(last); sheet = null } }
         if (sheet == "tempo") Sheet(t("tempo.title"), { sheet = null }, footer = { close() }) { TempoSuggestions(task, onStart = form::follow) }
-        LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form.recall::of, form::seed)
+        LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, form.blank, problem, form.recall::of, form::seed)
     }
     if (reading) AnswersSheet(task.itemId!!, item?.title ?: task.title) { reading = false }
 }
@@ -175,7 +175,7 @@ private fun FreeLog(form: FreeLogForm) = LogPage(form, t("logPage.free"), { it()
         if (item != null) null else ({ Labeled(t("logPage.titleLabel")) { Input(d.title.orEmpty(), { next -> form.draft.update { it.copy(title = next) } }, t("logPage.titleLabel"), placeholder = t("logPage.free"), max = 160) } }),
     )
     Cells(fields, if (wide) 2 else 1, gap = 16.dp) { it() }
-    Column(Modifier.part()) { LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form.recall::of, form::seed) }
+    Column(Modifier.part()) { LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, form.blank, problem, form.recall::of, form::seed) }
 }
 
 /** What both ways of logging show: the recordings, the details of the whole session and the one way to finish, saving. `back` wraps the way back to where the page came from; `fields` gets what takes the focus of the first answer missing. */
@@ -186,10 +186,11 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
     val leave = { ask { nav.back() } }
     /** Logged: practice may have started from a page of the library, but the rest of the day is on Today. */
     val done = { nav.back(); if (fromPractice) nav.home() }
+    val save = { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) { queue?.offer?.invoke(); done() } }
     // The first answer missing comes into view, so the musician sees which section; other problems show in their list.
     LaunchedEffect(form.attempts) { if (form.attempts > 0) try { problem.requestFocus() } catch (_: IllegalStateException) { list.requestFocus() } }
     LaunchedEffect(draft.gone) { if (draft.gone) nav.back() } // saved from the widget meanwhile
-    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) { queue?.offer?.invoke(); done() } } }) {
+    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done, onClick = save) }) {
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TextLink(t(if (fromPractice) "practice.practiceMode" else "nav.today"), Icons.ChevronLeft, style = T.of(13, 19.5).medium.primary) { back(leave) }
             if (!recorder.on) MenuButton(t("common.more")) { close -> MenuItem(t("draft.leave"), Icons.Bookmark) { close(); leave() }; if (d.hasContent) MenuItem(t("draft.discard"), Icons.Trash) { close(); discarding = true } }
@@ -204,6 +205,7 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
         if (draft.failed || d.hasContent) Txt(t(if (draft.failed) "draft.storageFailed" else "draft.kept"), if (draft.failed) T.xs.destructive else T.xs.muted, Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
     } }
     if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { form.discard().also { if (it) nav.back() } }
+    if (form.confirming) ConfirmDialog(t("rating.notStudied"), "${t("log.confirmBlank")}\n\n${form.blankNames.joinToString("\n")}", { form.confirming = false }, t("common.confirm"), false) { form.dropBlank(); save(); true }
     form.summary?.let { summary ->
         val next = remember(summary) { queue?.next?.invoke() }
         SummarySheet(summary.summary, next, { id -> form.closeSummary(); queue?.start?.invoke(id); done() }, { form.closeSummary(); done() })

@@ -793,6 +793,7 @@
   "readiness.openQuestions": "Abrir preguntas y respuestas",
   "log.other": "Otros",
   "log.partsStudied": "{{done}} de {{total}} partes estudiadas",
+  "log.confirmBlank": "¿Confirmas que no has estudiado estas partes?",
   "log.noteShort": "Nota",
   "logPage.free": "Sesión libre",
   "logPage.titleLabel": "Título de la sesión",

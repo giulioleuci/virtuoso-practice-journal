@@ -793,6 +793,7 @@
   "readiness.openQuestions": "打开问题与回答",
   "log.other": "其他",
   "log.partsStudied": "已练习 {{done}}/{{total}} 个部分",
+  "log.confirmBlank": "确认没有练习以下部分吗？",
   "log.noteShort": "笔记",
   "logPage.free": "自由练习",
   "logPage.titleLabel": "练习标题",

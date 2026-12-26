@@ -512,7 +512,7 @@ You reach the log page with **Log results** in the menu of a task, or with **Log
 
 For each section:
 
-1. Say whether you studied it.
+1. If you did not study it, leave it blank. When you save, the app lists the sections you left blank and asks you to confirm that you did not study them. **Cancel** takes you back to fill them in. You can also switch off **Studied** yourself.
 2. **How did it sound?** Give the quality 1 to 5 stars. This is the only rating the app requires. Use the whole scale: routines and tempo progressions rely on it. See [ratings](#ratings).
 3. Enter the tempo you reached, if there is one.
 4. If you used study methods, say whether the result was played with or without them.

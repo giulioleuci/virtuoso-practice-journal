@@ -121,6 +121,16 @@ class FlowsTest : UiTest() {
         assertEquals(before, journal.sessions.count()); assertFalse(journal.tasks[task.id]!!.done)
     }
 
+    @Test fun `sections left blank are saved as not studied, once confirmed`() {
+        start(); val task = graph.tasks.on(today()).first { !it.done && it.plan.size > 1 }; val before = journal.sessions.count(); val ask = graph.texts("log.confirmBlank")
+        menu(task, "Log results"); tap("Save session"); assertFalse(shows(ask, exact = false), "nothing studied at all is still an oversight")
+        val form = graph.practiceModels.logTask(task.id)!!; val all = form.marks; ui.runOnIdle { form.rate(all.mapIndexed { i, m -> if (i == 0) m.copy(confidence = 4, relaxation = 4, methods = null) else m }) }; ui.waitForIdle()
+        tap("Save session"); assertTrue(shows(ask, exact = false)); assertTrue(shows(form.blankNames.last(), exact = false)); tap("Cancel"); assertEquals(before, journal.sessions.count()); assertEquals(all.size, form.marks.size)
+        ui.runOnIdle { form.rate(form.marks.mapIndexed { i, m -> if (i == 1) m.copy(notes = "Uneven") else m }) }; ui.waitForIdle(); tap("Save session"); assertFalse(shows(ask, exact = false), "a section with something written still needs its rating")
+        ui.runOnIdle { form.rate(form.marks.mapIndexed { i, m -> if (i == 1) m.copy(notes = null) else m }) }; ui.waitForIdle(); tap("Save session"); tap("Confirm")
+        val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(before + 1, journal.sessions.count()); assertEquals(all.first().segmentId, session.marks.single().segmentId); assertEquals(all.size - 1, session.notStudied!!.size)
+    }
+
     @Test fun `a page being left takes no more taps and does not say that its record is gone`() {
         start(Screen.History()); val id = journal.sessions.ids().max(); ui.runOnIdle { nav.go(Screen.Library); nav.go(Screen.OneSession(id)) }; ui.waitForIdle()
         tap("Delete session"); ui.mainClock.autoAdvance = false; tap("Delete"); ui.mainClock.advanceTimeBy(48)

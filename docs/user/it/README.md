@@ -512,7 +512,7 @@ Arrivi alla pagina di registrazione con **Registra i risultati** nel menu di un'
 
 Per ogni sezione:
 
-1. Indica se l'hai studiata.
+1. Se non l'hai studiata, lasciala in bianco. Quando salvi, l'app elenca le sezioni lasciate in bianco e ti chiede di confermare che non le hai studiate. Con **Annulla** torni indietro a compilarle. Puoi anche disattivare **Studiato** a mano.
 2. **Come suonava?** Dai alla qualità da 1 a 5 stelle. È l'unica valutazione obbligatoria. Usa tutta la scala: routine e progressioni del tempo si basano su questo dato. Vedi [le valutazioni](#le-valutazioni).
 3. Scrivi il tempo raggiunto, se ce n'è uno.
 4. Se hai usato metodi di studio, indica se il risultato è stato suonato con o senza.

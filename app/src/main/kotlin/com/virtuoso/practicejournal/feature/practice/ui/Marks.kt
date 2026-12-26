@@ -98,18 +98,18 @@ private fun ApplyRatings(mark: SegmentMark, marks: List<SegmentMark>, onChange: 
     }
 }
 
-/** Logging: a compact card per section, with the confidence in view, the tempo in a row and all that is optional behind another. `problem` takes the focus of the first answer missing. */
+/** Logging: a compact card per section, with the confidence in view, the tempo in a row and all that is optional behind another. `problem` takes the focus of the first answer missing; nothing is missing from the `blank` ones. */
 @Composable
-fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, showErrors: Boolean, problem: FocusRequester, memory: (SegmentMark) -> Boolean?, seed: (Int) -> SegmentMark) = Column {
+fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, showErrors: Boolean, blank: List<SegmentMark>, problem: FocusRequester, memory: (SegmentMark) -> Boolean?, seed: (Int) -> SegmentMark) = Column {
     if (sections.size > 1) Txt(t("log.partsStudied", "done" to sections.count { (id) -> marks.any { it.segmentId == id } }, "total" to sections.size), T.xs.medium.muted)
-    val listed = sections.mapNotNull { (id) -> marks.find { it.segmentId == id } }.ifEmpty { marks }; val unrated = listed.find { missingRatings(it).isNotEmpty() }; val unanswered = if (unrated == null) listed.find { methodsPending(listOf(it)) > 0 } else null
+    val listed = sections.mapNotNull { (id) -> marks.find { it.segmentId == id } }.ifEmpty { marks } - blank; val unrated = listed.find { missingRatings(it).isNotEmpty() }; val unanswered = if (unrated == null) listed.find { methodsPending(listOf(it)) > 0 } else null
     MarkRows(marks, onChange, sections, seed, 4.dp) { m, name, patch ->
-        val titled = @Composable { words: String -> listOfNotNull(name, words).joinToString(" · ") }
-        RatingFields(m, patch, memory(m), showErrors = showErrors, compact = true, part = RatingPart.main, focus = problem.takeIf { m.segmentId == unrated?.segmentId && unrated != null })
+        val titled = @Composable { words: String -> listOfNotNull(name, words).joinToString(" · ") }; val wrong = showErrors && m !in blank
+        RatingFields(m, patch, memory(m), showErrors = wrong, compact = true, part = RatingPart.main, focus = problem.takeIf { m.segmentId == unrated?.segmentId && unrated != null })
         if (options.tempo) EditSection(t("session.bpmReached"), m.bpm?.let { listOfNotNull(tempoLabel(m.noteVal, it), m.targetBpm?.let { target -> targetText(target, m.targetNoteVal) }).joinToString(" · ") } ?: t("session.addTempo"), title = titled(t("session.bpmReached"))) {
             ReachedTempo(m, patch)
         }
-        MethodBoxes(options.methods, m, patch); AssistedChoice(m, showErrors, focus = problem.takeIf { m.segmentId == unanswered?.segmentId && unanswered != null }, onChange = patch)
+        MethodBoxes(options.methods, m, patch); AssistedChoice(m, wrong, focus = problem.takeIf { m.segmentId == unanswered?.segmentId && unanswered != null }, onChange = patch)
         val more = listOf(RatingKey.mood, RatingKey.focus, RatingKey.relaxation).mapNotNull { key -> key.of(m)?.let { "${t("rating.$key")} $it" } } + listOfNotNull(
             m.layers.joinToString { l -> options.layers.find { it.first == l }?.second ?: l }.ifEmpty { null }, m.techniques.mapNotNull { x -> options.techniques.find { it.first == x }?.second }.joinToString().ifEmpty { null },
             m.repetitions?.takeIf { it.isNotEmpty() }?.let { "${t("reps.title")} ${it.size}" }, t("log.noteShort").takeIf { !m.notes.isNullOrEmpty() },
