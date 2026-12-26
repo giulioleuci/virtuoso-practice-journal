@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -208,17 +209,19 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
 
             val player = @Composable { modifier: Modifier ->
                 Column(modifier.fillMaxWidth().paperRaised().padding(if (low) 16.dp else if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
-                    FlowRow(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RecordButton(recorder, mark.segmentId)
-                            if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), look = Look.outline) { asking = true }
-                            NoteButton(model.note) { writing = true }
+                    // On a phone all five stay on one line, however narrow it is: a finger still has 48dp for each.
+                    val small = if (roomy) Modifier else Modifier.size(40.dp); val gap = Arrangement.spacedBy(if (roomy) 8.dp else 4.dp)
+                    Row(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Row(horizontalArrangement = gap) {
+                            RecordButton(recorder, mark.segmentId, small)
+                            if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), small, Look.outline) { asking = true }
+                            NoteButton(model.note, small) { writing = true }
                         }
                         if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = model::toggleSkipTempo)
-                        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        else Row(horizontalArrangement = gap) {
                             ClickOptions(setup, { c -> model.changeClick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { model.change(mark.copy(noteVal = it)) },
-                                model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks) { model.change(mark.copy(subdivisionClicks = it)) }
-                            if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, Modifier.widthIn(min = 96.dp), onClick = model::toggleMetronome)
+                                model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks, small) { model.change(mark.copy(subdivisionClicks = it)) }
+                            if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, if (roomy) Modifier.widthIn(min = 96.dp) else Modifier.height(40.dp).widthIn(min = 80.dp), size = if (roomy) Size.normal else Size.sm, onClick = model::toggleMetronome)
                         }
                     }
                     if (!model.skipTempo) {
@@ -360,8 +363,8 @@ private fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: ()
 }
 /** Opens the note on what is being played; a dot tells that there is one. */
 @Composable
-private fun NoteButton(note: String, onClick: () -> Unit) = Box {
-    IconBtn(Icons.Pencil, listOf(t("log.noteShort"), note).filter { it.isNotBlank() }.joinToString(": "), look = Look.outline, onClick = onClick)
+private fun NoteButton(note: String, modifier: Modifier, onClick: () -> Unit) = Box {
+    IconBtn(Icons.Pencil, listOf(t("log.noteShort"), note).filter { it.isNotBlank() }.joinToString(": "), modifier, Look.outline, onClick = onClick)
     if (note.isNotBlank()) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(C.primary, R4.full))
 }
 /** A note on the section in hand, or on the session when the whole is played, under the last one written; kept as it is typed, while the practice goes on. */

@@ -231,10 +231,10 @@ private fun voiceName(beats: Int?) = if (beats == null) t("metronome.secondVoice
 
 /** One button that names the click setup and opens all that shapes it in a sheet. A change of bar or meter forgets the accents. Without a `note` value to choose, as in the free metronome, there is room to show the setup in words. */
 @Composable
-fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: NoteVal?, onNote: (NoteVal) -> Unit, flash: Boolean, onFlash: (Boolean) -> Unit, clicks: Boolean, onClicks: (Boolean) -> Unit) {
+fun ClickOptions(c: MetronomeConfig, onChange: (MetronomeConfig) -> Unit, note: NoteVal?, onNote: (NoteVal) -> Unit, flash: Boolean, onFlash: (Boolean) -> Unit, clicks: Boolean, modifier: Modifier = Modifier, onClicks: (Boolean) -> Unit) {
     var open by remember { mutableStateOf(false) }; val title = t("practice.clickOptions")
     val setup = "$title: ${listOfNotNull("${c.beatsPerBar}", meterLabel(c.meter, i18n, true), note?.glyph, t("click.${c.click.key}")).joinToString(" · ")}"
-    if (note != null) IconBtn(Icons.SlidersHorizontal, setup, look = Look.outline) { open = true } else Btn(setup, Icons.SlidersHorizontal, Modifier.fillMaxWidth(), Look.outline) { open = true }
+    if (note != null) IconBtn(Icons.SlidersHorizontal, setup, modifier, Look.outline) { open = true } else Btn(setup, Icons.SlidersHorizontal, Modifier.fillMaxWidth(), Look.outline) { open = true }
     if (open) Sheet(title, { open = false }, footer = { Btn(t("common.close"), null, Modifier.fillMaxWidth()) { open = false } }) {
         val group = @Composable { label: String, body: @Composable (String) -> Unit -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Txt(label, T.xs.medium.muted); body(label) } }
         val words = T.of(14, 17.5).medium.center
