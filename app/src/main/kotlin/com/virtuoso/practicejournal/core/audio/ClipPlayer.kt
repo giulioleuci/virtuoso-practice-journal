@@ -10,7 +10,7 @@ import java.io.File
 import java.io.IOException
 
 /** Plays the recordings one at a time: starting one pauses any other, so that two takes can be compared back to back. */
-class ClipPlayer(private val file: (uid: String) -> File) {
+class ClipPlayer(val file: (uid: String) -> File) {
     private var playing by mutableStateOf<Take?>(null)
     /** A recording ready to play, null when its audio is not there; to be closed by whoever opened it. */
     fun open(uid: String): Take? = MediaPlayer().run { try { setDataSource(file(uid).path); prepare(); Take(this) } catch (_: IOException) { release(); null } }

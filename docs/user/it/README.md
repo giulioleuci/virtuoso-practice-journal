@@ -97,6 +97,10 @@ Con le frecce metti le sezioni nell'ordine in cui compaiono nello spartito.
 
 L'icona dell'orologio accanto a una sezione ne apre lo storico, con le registrazioni che ne hai fatto, dalla più recente, ciascuna con la data e il tempo raggiunto in quella sessione. Per un materiale senza sezioni lo stesso elenco è in **Sessioni**.
 
+### Condividere una registrazione
+
+Il pulsante **Condividi** accanto a una registrazione salvata la passa a un'altra app: puoi mandarla al maestro o metterla in un cloud. Lo trovi nella pagina della sessione, in quella del materiale e nello storico di una sezione. Le registrazioni restano solo su questo dispositivo, e se lo cambi vanno perse.
+
 ### Usare un materiale
 
 Tocca un titolo nella libreria per aprire la sua pagina, con panoramica, sezioni, sessioni, grafici e domande per il maestro. **Pianifica** crea un'attività su quel materiale. La stella lo segna come preferito, e il menu con i tre puntini contiene **Modifica**, **Analisi**, **Aggiungi al repertorio** ed **Elimina**.
@@ -656,9 +660,11 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 
 ### Fare un backup del diario
 
-Il diario è solo su questo dispositivo, quindi ogni tanto esporta un backup e conserva il file altrove.
+Il diario sta su questo dispositivo e l'app non lo invia da nessuna parte, quindi ogni tanto esporta un backup e conserva il file altrove.
 
-- **Esporta backup dei dati** crea un file con tutto il diario. Le registrazioni audio non sono incluse.
+Se nel telefono è attivo il backup di Google, Android può conservare una copia del diario nel tuo account e rimetterla quando reinstalli l'app. Non è garantito: esporta comunque un backup ogni tanto.
+
+- **Esporta backup dei dati** crea un file con tutto il diario. Le registrazioni audio non sono incluse, qui come nella copia di Google: quelle che vuoi tenere, [condividile](#condividere-una-registrazione) una per una.
 - **Importa backup** sostituisce tutto ciò che è sul dispositivo con il contenuto del file. Se c'è qualcosa da conservare, esporta prima un backup.
 - **Esporta file CSV** produce tabelle per un foglio di calcolo.
 

@@ -97,6 +97,10 @@ The arrows put the sections in the order they have in the score.
 
 The clock icon beside a section opens its history, with the recordings you made of it, newest first, each with its date and the tempo of that session. For a material without sections, the same list is under **Sessions**.
 
+### Share a recording
+
+The **Share** button beside a saved recording hands it to another app, so you can send it to your teacher or put it in a cloud drive. It is on the page of the session, on the page of the material and in the history of a section. Recordings stay on this device only, and are lost if you change it.
+
 ### Use a material
 
 Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Plan** creates a task on it. The star marks a favorite, and the menu with three dots has **Edit**, **Analysis**, **Add to repertoire** and **Delete**.
@@ -656,9 +660,11 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 
 ### Back up your journal
 
-Your journal is only on this device, so export a backup now and then and keep the file somewhere else.
+Your journal is on this device and the app sends it nowhere, so export a backup now and then and keep the file somewhere else.
 
-- **Export data backup** creates a file with the whole journal. Audio recordings are not included.
+If Google backup is on, Android may keep a copy of your journal in your account and put it back when you reinstall the app. This is not guaranteed: export a backup now and then anyway.
+
+- **Export data backup** creates a file with the whole journal. Audio recordings are not included, here or in Google's copy: [share](#share-a-recording) the ones you want to keep, one at a time.
 - **Import backup** replaces everything on the device with the content of the file. Export a backup first if there is something to keep.
 - **Export CSV files** produces tables for a spreadsheet.
 

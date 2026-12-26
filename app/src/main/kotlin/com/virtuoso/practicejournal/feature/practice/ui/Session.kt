@@ -134,8 +134,8 @@ private fun Results(model: SessionModel, session: Session) {
         if (!session.notStudied.isNullOrEmpty()) Txt("${t("rating.notStudied")}: ${session.notStudied.joinToString { names[it] ?: "—" }}", T.sm.muted, Modifier.padding(top = 12.dp))
     }
     listOf("session.notes" to session.notes, "reflection.improved" to session.improved, "reflection.nextFocus" to session.nextFocus).forEach { (title, text) -> if (!text.isNullOrEmpty()) Column { SectionHeader(t(title)); Txt(text, T.sm, Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp)) } }
-    val recorder = rememberRecorder(model::record); val clips = @Composable { list: List<Recording> -> ClipList(list, sections, model::rename, model::remove) }
-    Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, sections); if (model.recordings.isNotEmpty()) Column(Modifier.padding(top = 16.dp)) { clips(model.recordings) } }
+    val recorder = rememberRecorder(model::record); val clips = @Composable { list: List<Recording> -> ClipList(session.snapshot?.let { it.itemTitle ?: it.taskTitle } ?: model.item?.title, list, sections, model::rename, model::remove) }
+    Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, sections); if (model.recordings.isNotEmpty()) Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) { clips(model.recordings); AudioNotice() } }
     if (model.others.isNotEmpty()) Column { SectionHeader(t("audio.other")); clips(model.others) }
 }
 

@@ -36,6 +36,7 @@ import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.clipFile
 import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.covers
 import com.virtuoso.practicejournal.core.domain.decimal
@@ -50,6 +51,7 @@ import com.virtuoso.practicejournal.core.domain.sessionLabel
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoLabel
 import com.virtuoso.practicejournal.core.ui.BackLink
+import com.virtuoso.practicejournal.core.ui.Beside
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Cells
@@ -74,6 +76,7 @@ import com.virtuoso.practicejournal.core.ui.RatingMeters
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
+import com.virtuoso.practicejournal.core.ui.ShareClip
 import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
@@ -119,7 +122,7 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
         ItemTab.sessions -> {
             SectionHeader(t("item.pathTitle")) { Study(item) }
             // A material with sections lists them in the page of each.
-            if (model.sections.isEmpty()) Clips(model.clips())
+            if (model.sections.isEmpty()) Clips(model, model.clips())
             if (model.sessions.isEmpty()) EmptyState(t("item.noSessions"), t("item.noSessionsHint"), action = t("library.practiceThis"), actionIcon = Icons.ListPlus, onAction = { nav.study(item) }) else SessionRows(model.sessions)
         }
         ItemTab.analysis -> Analysis(model, item)
@@ -211,18 +214,18 @@ fun SectionScreen(itemId: Int, id: Int) = Page {
     BackLink(t("segment.back")) { nav.up(Screen.Item(itemId, ItemTab.segments)) }
     PageHeader(section.label) { Btn(t("library.practiceThis"), Icons.ListPlus) { nav.study(item, id) } }
     bpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(note, it)} · ${t(if (own) "segments.specific" else "segments.inherited")}", T.sm.num.muted, Modifier.padding(bottom = 24.dp)) }
-    Clips(model.clips(id))
+    Clips(model, model.clips(id))
     SectionHistory(itemId, id, bpm, note)
 }
 /** What was recorded, to hear how it sounded then and now; the newest few, the others on request. */
 @Composable
-private fun Clips(clips: List<Clip>) = if (clips.isEmpty()) Unit else Column(Modifier.padding(bottom = 32.dp)) {
+private fun Clips(model: ItemModel, clips: List<Clip>) = if (clips.isEmpty()) Unit else Column(Modifier.padding(bottom = 32.dp)) {
     val lang = i18n.lang
     SectionHeader(t("audio.title"))
     FirstOf(clips, 4) { page -> Ruled(page, Modifier.ruleTop()) { (r, tempo) -> key(r.uid) {
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
             val name = listOfNotNull(formatDate(r.date, lang, DateStyle.medium), tempo?.label, r.title).joinToString(" · ")
-            Txt(name, T.sm.num.medium); ClipBar(r.uid, name)
+            Beside(words = { Txt(name, T.sm.num.medium) }) { ShareClip(r.uid, clipFile(model.item?.title, r.title ?: r.segmentId?.let { model.section(it)?.label }, r.date), name) }; ClipBar(r.uid, name)
         }
     } } }
 }

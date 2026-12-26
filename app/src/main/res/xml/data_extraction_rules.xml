@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Like backup_rules.xml, for Android 12 and later. A section left out would let everything through, so each kind of copy has its own; only exclusions, as an inclusion would leave out the rest. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="clips" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="clips" />
+    </device-transfer>
+    <cross-platform-transfer platform="ios">
+        <exclude domain="file" path="clips" />
+    </cross-platform-transfer>
+</data-extraction-rules>

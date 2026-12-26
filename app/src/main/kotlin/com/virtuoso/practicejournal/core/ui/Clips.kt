@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.audio.ClipPlayer
 import com.virtuoso.practicejournal.core.domain.formatClock
@@ -22,6 +23,12 @@ import kotlinx.coroutines.delay
 /** One for the whole app, so that starting a clip pauses any other. */
 val LocalClips = staticCompositionLocalOf<ClipPlayer> { error("No clip player") }
 
+/** Hands a saved clip to another app, as `file`; nothing when its audio is not on the device. */
+@Composable
+fun ShareClip(uid: String, file: String, label: String) {
+    val context = LocalContext.current; val feedback = LocalFeedback.current; val audio = LocalClips.current.file(uid)
+    if (remember(uid) { audio.exists() }) IconBtn(Icons.Share, "${t("common.share")}: $label") { feedback.attempt { context.share(file, "audio/mp4") { audio.copyTo(it, overwrite = true) } } }
+}
 /** Plays one clip. */
 @Composable
 fun ClipBar(uid: String, label: String) {

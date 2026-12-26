@@ -27,5 +27,8 @@ fun nameTaken(names: List<Pair<Int, String>>, name: String, ownId: Int? = null) 
 /** What an optional field holds: nothing rather than blanks. */
 fun String?.orNull() = if (isNullOrBlank()) null else this
 
+/** The file a recording is shared as: `<material> - <its title, or the section> - <date>.m4a`, without what is missing and what a file name cannot hold. */
+fun clipFile(material: String?, title: String?, date: String) = listOfNotNull(material, title, date).map { it.replace(Regex("""[/\\:*?"<>|\s]+"""), " ").trim().take(60).trim() }.filter { it.isNotEmpty() }.joinToString(" - ") + ".m4a"
+
 fun <X> List<X>.with(i: Int, value: X): List<X> = toMutableList().also { it[i] = value }
 fun <X> List<X>.moved(from: Int, to: Int): List<X> = toMutableList().apply { add(to, removeAt(from)) }

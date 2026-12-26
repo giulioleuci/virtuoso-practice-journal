@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,6 +22,7 @@ import com.virtuoso.practicejournal.core.audio.ClipRecording
 import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.Recording
+import com.virtuoso.practicejournal.core.domain.clipFile
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.ui.Btn
@@ -33,13 +33,13 @@ import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Select
+import com.virtuoso.practicejournal.core.ui.ShareClip
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
-import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberMicrophone
 import com.virtuoso.practicejournal.feature.practice.state.Draft
@@ -92,17 +92,17 @@ fun ClipRecorder(recorder: Recorder, sections: List<Pair<Int, String>>) {
     }
 }
 
-/** Saved clips: play, rename, delete with their audio. */
+/** Saved clips: play, rename, share, delete with their audio. `material`: what they are of. */
 @Composable
-fun ClipList(recordings: List<Recording>, sections: List<Pair<Int, String>>, onRename: (Recording, String) -> Unit, onRemove: (Recording) -> Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
+fun ClipList(material: String?, recordings: List<Recording>, sections: List<Pair<Int, String>>, onRename: (Recording, String) -> Unit, onRemove: (Recording) -> Boolean) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
     var deleting by remember { mutableStateOf<Recording?>(null) }
     recordings.forEach { r ->
         key(r.uid) {
-            var title by remember { mutableStateOf(r.title.orEmpty()) }; val name = listOfNotNull(formatDate(r.date, i18n.lang, DateStyle.medium), sections.find { it.first == r.segmentId }?.second).joinToString(" · ")
+            var title by remember { mutableStateOf(r.title.orEmpty()) }; val section = sections.find { it.first == r.segmentId }?.second; val name = listOfNotNull(formatDate(r.date, i18n.lang, DateStyle.medium), section).joinToString(" · ")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Input(title, { title = it }, t("audio.rename"), Modifier.weight(1f), name, max = 160, onBlur = { onRename(r, title) })
-                    IconBtn(Icons.Trash, t("audio.delete")) { deleting = r }
+                    ShareClip(r.uid, clipFile(material, r.title ?: section, r.date), r.title ?: name); IconBtn(Icons.Trash, t("audio.delete")) { deleting = r }
                 }
                 ClipBar(r.uid, r.title ?: name)
             }

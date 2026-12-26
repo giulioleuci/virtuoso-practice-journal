@@ -93,6 +93,7 @@ object Icons {
     const val Search = '\uE8B6'
     const val SearchX = '\uEA76'
     const val Settings = '\uE8B8'
+    const val Share = '\uE80D'
     const val Shapes = '\uE574'
     const val SlidersHorizontal = '\uE429'
     const val Square = '\uE047'
