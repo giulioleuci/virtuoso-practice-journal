@@ -213,7 +213,7 @@ private fun PlanSeries(head: @Composable (@Composable () -> Unit) -> Unit) {
 }
 @Composable
 private fun SeriesRow(root: Task, model: SeriesModel) {
-    val nav = LocalNav.current; val rule = root.recurrence!!; val edit = { nav.go(Screen.EditTask(root.id)) }; val pauses = model.pauses; val owner = TempoOwner(OwnerKind.recurrence, root.id); val resting = pauses.pauseOf(owner)?.let(pauses::isOn) == true
+    val nav = LocalNav.current; val rule = root.recurrence!!; val edit = { nav.go(Screen.EditSeries(root.id)) }; val pauses = model.pauses; val owner = TempoOwner(OwnerKind.recurrence, root.id); val resting = pauses.pauseOf(owner)?.let(pauses::isOn) == true
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 6.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).press(onClick = edit).padding(vertical = 8.dp).padding(end = 8.dp)) {

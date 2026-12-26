@@ -78,6 +78,7 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Select
+import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.ToggleRow
@@ -201,10 +202,15 @@ private val RecurrenceState.pattern get() = when {
 fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRecurrence? = null, asked: Int = 0, onChange: (RecurrenceState) -> Unit) {
     val models = LocalPlanning.current; val today = today()
     val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today, models::isOff) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
+    val since = rec?.takeIf { saved != null && it.startDate.isNotEmpty() }?.let { formatDate(it.startDate, i18n.lang) }
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
-        WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
+        WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, since?.let { t("tasks.fromDate", "date" to it) }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
-    EditSection(t("recurrence.repeat"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}", asked = asked) {
+    EditSection(t(if (saved == null) "recurrence.repeat" else "routine.when"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}", asked = asked) {
+        // Once begun it cannot begin on another day: the days gone by are written.
+        if (saved != null) SettingRow(t("studyRoutine.startDate")) {
+            if (saved.startDate > today) DateField(state.startDate, { if (it.isNotEmpty()) onChange(state.copy(startDate = it)) }, t("studyRoutine.startDate"), Modifier.width(160.dp), min = today) else Txt(since.orEmpty(), T.sm.num)
+        }
         Txt(t("recurrence.pattern"), T.xs.medium.muted)
         Choices(t("recurrence.pattern"), state.pattern, Pattern.entries.filter { saved == null || it != Pattern.none }.map { Choice(it, t(it.key)) }, { picked ->
             onChange(when (picked) {
@@ -240,12 +246,12 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRe
 
 /** "From when does this edit apply", for a routine or a series. `day`: the day being edited. */
 @Composable
-fun ScopeSection(scope: ApplyScope, day: String, modifier: Modifier = Modifier, onChange: (ApplyScope) -> Unit) {
+fun ScopeSection(scope: ApplyScope, day: String, modifier: Modifier = Modifier, modes: List<ApplyMode> = ApplyMode.entries, onChange: (ApplyScope) -> Unit) {
     @Composable fun show(date: String) = formatDate(date, i18n.lang, DateStyle.medium)
     val range = scope.range(day)
     val reach = if (range.to == null) t("scope.rangeFrom", "from" to show(range.from)) else if (range.to == range.from) t("scope.rangeOnly", "day" to show(range.from)) else t("scope.rangeBetween", "from" to show(range.from), "to" to show(range.to))
     EditSection(t("scope.label"), "${t("scope.${scope.mode}")} · $reach", scope.problem?.let { t("scope.$it") }, modifier, description = t("scope.day", "day" to show(day))) {
-        Choices(t("scope.label"), scope.mode, ApplyMode.entries.map { Choice(it, t("scope.$it")) }, { onChange(scope.copy(mode = it, from = if (it == ApplyMode.custom) scope.from ?: range.from else scope.from)) }, 2)
+        Choices(t("scope.label"), scope.mode, modes.map { Choice(it, t("scope.$it")) }, { onChange(scope.copy(mode = it, from = if (it == ApplyMode.custom) scope.from ?: range.from else scope.from)) }, 2)
         Txt(reach, T.sm.medium)
         if (scope.mode == ApplyMode.custom) {
             Labeled(t("scope.from")) { DateField(scope.from.orEmpty(), { onChange(scope.copy(from = it.orNull())) }, t("scope.from"), min = today()) }

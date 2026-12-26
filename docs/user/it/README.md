@@ -272,20 +272,22 @@ Dopo aver scelto un materiale, tocca **Aggiungi altri** e spunta quelli che vuoi
 
 ### Un'attività ricorrente
 
-Nell'editor dell'attività, **Ripeti** la trasforma in una serie ricorrente: ogni giorno, dal lunedì al venerdì, in giorni specifici o ogni tot giorni. La serie può finire il 30 giugno, alla prossima lezione, in una data o dopo un certo numero di volte. Un piccolo calendario mostra i giorni che riceveranno un'attività.
+Quando crei un'attività, **Ripeti** la trasforma in una serie ricorrente: ogni giorno, dal lunedì al venerdì, in giorni specifici o ogni tot giorni. La serie può finire il 30 giugno, alla prossima lezione, in una data o dopo un certo numero di volte. Un piccolo calendario mostra i giorni che riceveranno un'attività.
 
 Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna attività. Toccalo di nuovo per rimetterlo. **Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Se la serie finisce dopo un certo numero di volte, i giorni lasciati fuori in un modo o nell'altro non contano: la serie prosegue finché non ha tutte le sue attività.
 
-Per cambiare la ripetizione di una serie, apri una qualsiasi delle sue attività e tocca **Ripeti**. Puoi scegliere altri giorni della settimana o un altro schema, spostare la fine ed escludere dei giorni. Una nuova ripetizione parte da domani e vale per tutta la serie, qualunque cosa tu scelga in **Applica la modifica**. L'attività di oggi resta, a meno che tu non escluda oggi nel calendario.
+Per modificare una serie, toccala nella scheda **Serie**, oppure scegli **Apri la serie** nel menu di una delle sue attività. Qui cambi titolo, sezioni, tempo e metodi, note e opzioni avanzate. **Applica la modifica** chiede da quando valgono: dal giorno corrente, cioè da oggi, dai giorni successivi, o in un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Il materiale non si cambia: per passare a un altro brano, termina la serie e creane una nuova.
 
-Quando modifichi un'attività di una serie, **Applica la modifica** chiede per quali giorni vale: i giorni successivi, dal giorno corrente, solo il giorno corrente o un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Quando ne elimini una, scegli tra **Solo questa** e **Intera serie**.
+**Quando** contiene la data di inizio e la ripetizione. Puoi scegliere altri giorni della settimana o un altro schema, spostare la fine ed escludere dei giorni. Una nuova ripetizione parte da domani e vale per tutta la serie, qualunque cosa tu scelga in **Applica la modifica**. L'attività di oggi resta, a meno che tu non escluda oggi nel calendario. La data di inizio si può spostare solo finché la serie non è cominciata.
+
+Se invece modifichi una singola attività di una serie, la modifica vale solo per quella, e da quel momento la serie non la tocca più. **Apri la serie**, in fondo alla pagina, porta alla serie intera. Quando elimini un'attività, scegli tra **Solo questa** e **Intera serie**.
 
 Nella scheda **Serie** trovi tutte le tue serie, con i loro giorni. Con **Sospendi**, nel menu con i tre puntini, ne [fermi una per qualche giorno](#sospendere-una-routine-o-una-serie). Lo stesso menu offre due modi per chiuderla:
 
 - **Termina oggi** toglie le attività da domani in poi e tiene quelle passate. Restano anche le attività successive che hai spostato o modificato a mano, e l'app ti dice quante sono.
 - **Elimina la serie** toglie tutte le sue attività, anche quelle passate senza una sessione. Quelle che hai studiato restano nello storico.
 
-Le serie finite stanno in **Terminate**, in fondo alla scheda. Per riprenderne una, aprila, tocca **Ripeti** e cambia la fine: riparte da oggi.
+Le serie finite stanno in **Terminate**, in fondo alla scheda. Per riprenderne una, aprila, tocca **Quando** e cambia la fine: riparte da oggi.
 
 Usa una serie quando la stessa attività torna in giorni fissi. Usa una routine quando vuoi che sia l'app a scegliere da un insieme di materiali.
 

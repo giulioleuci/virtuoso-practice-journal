@@ -360,6 +360,7 @@
   "series.delete": "Eliminar a série",
   "series.deleteTitle": "Eliminar “{{title}}”?",
   "series.endKept": "Também fica {{count}} tarefa posterior que moveu ou editou.",
+  "series.save": "Guardar série",
   "series.end": "Terminar hoje",
   "series.endKept_plural": "Também ficam {{count}} tarefas posteriores que moveu ou editou.",
   "series.deleteDesc": "Todas as suas tarefas desaparecem, incluindo as passadas sem sessão. As que estudou ficam no histórico. Para apenas a interromper, escolha “Terminar hoje”.",

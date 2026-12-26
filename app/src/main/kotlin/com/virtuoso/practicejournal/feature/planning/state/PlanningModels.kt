@@ -75,7 +75,9 @@ class PlanningModels(
     fun routine(id: Int, event: Int?, subject: Int?, copy: Int? = null) = RoutineForm(id, event, subject, copy, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
     fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from.copy(subject = from.subject ?: tasks.lastSubject()?.takeIf { subjectRepository[it]?.active == true } ?: subjectRepository.active().firstOrNull()?.id), library, subjectRepository, t), from.items.drop(1), from.assignment, lessons, library, profiles, feedback, t)
     /** Null when there is no such task. */
-    fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) }
+    fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, feedback, t) }
+    /** Null when there is no such series. */
+    fun editSeries(id: Int) = tasks[id]?.takeIf { it.recurrence != null }?.let { root -> (tasks.latest(id) ?: root).let { EditSeriesForm(root, it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) } }
 
     /** What to offer on a task about a piece: the methods added last time, and studying together what has been learnt apart. */
     fun offers(taskId: Int) = OffersModel(taskId, tasks, routines, library, sessions, calendar, feedback, t)

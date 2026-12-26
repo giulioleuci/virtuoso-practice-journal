@@ -4,7 +4,10 @@ import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.MethodHint
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.SubtaskOrder
+import com.virtuoso.practicejournal.core.domain.dayOf
 import com.virtuoso.practicejournal.core.domain.difference
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.plan
@@ -16,7 +19,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.TempoAccepted
 import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest
 import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
 import com.virtuoso.practicejournal.feature.planning.domain.days
-import com.virtuoso.practicejournal.feature.planning.domain.occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
@@ -55,11 +57,16 @@ class ScenarioTest {
             SessionTarget(t["id"].to(), t["subjectId"].to(), t["linkType"].to(), t["itemId"].to(), t["collectionId"].to(), t["title"].to(), t["plan"].to()),
             SessionInput(i["date"].to(), i["marks"].to(), i["notes"].to(), i["durationMs"].to(), clips = i["clips"]?.jsonArray.orEmpty().map { AudioDraft(uid = it["uid"].to(), mimeType = it["mimeType"].to(), durationMs = it["durationMs"].to()) }, question = i["helpText"].to()),
         ).js() } }
-        "updateTask" -> { val patch = a["patch"]!!.jsonObject
-            graph.tasks.updateTask(a["id"].to(), SeriesEdit(
+        // There one form changed a task and its series; here each has its own.
+        "updateTask" -> { val patch = a["patch"]!!.jsonObject; val id = a["id"].to<Int>(); val old = journal.tasks[id]!!; val repeat = a["repeat"].to<Boolean>(); val range = a["range"].to<Map<String, String>?>()
+            val traits = setOf("tempoRule", "subtaskOrder", "skipLevels", "skipWindow", "skipRunDays"); val seq = a["seq"].to<List<Int>?>(); val new = old.patched(JsonObject(patch - traits))
+            // An order names sections this task may lack: none of them is an edit.
+            val sorted = old.copy(plan = seq.orEmpty().map { SegmentEntry(it) })
+            if (patch.has("customized") || repeat && range == null) graph.tasks.updateTask(id, repeat) { new }
+            else graph.tasks.updateSeries(old.seriesRootId!!, SeriesEdit(
                 tempo = if (patch.isEmpty() || patch.has("tempoRule")) TempoEdit(patch["tempoRule"].to()) else null,
-                skip = if (patch.has("skipLevels")) journal.tasks[a["id"].to<Int>()]!!.patched(patch) else null, order = patch["subtaskOrder"].to(),
-            ), a["seq"].to(), a["repeat"].to(), a["range"].to<Map<String, String>?>()?.let { DateRange(it.getValue("from"), it["to"]) }) { it.patched(JsonObject(patch - setOf("tempoRule", "subtaskOrder", "skipLevels", "skipWindow", "skipRunDays"))) }; JsonNull }
+                skip = if (patch.has("skipLevels")) old.patched(patch) else null, order = patch["subtaskOrder"].to(),
+            ), DateRange(range?.get("from") ?: old.date, range?.get("to")), if (seq == null) old else sorted.copy(plan = sorted.plan.reversed()), if (seq == null) new else sorted); JsonNull }
         "view" -> graph.tempo.tempoView(a["owner"].to(), a["context"].to()).let { v -> buildJsonObject {
             put("working", v.working.js()); put("initial", v.initial?.sessionId); put("released", v.released); put("evidence", v.evidence?.sessionId); put("state", v.state?.id); put("evaluated", v.evaluation?.evaluated)
             put("tempo", v.evaluation?.suggestion?.tempo.js()); put("click", v.evaluation?.suggestion?.click.js())
@@ -139,6 +146,11 @@ class ScenarioTest {
             journal.tasks.updateAll(journal.tasks.rows().filter { it.drawn != null || it.groups != null }.map { it.id }) { it.copy(drawn = null, groups = null) }
             // There a task moved to another day did not count as edited by hand, and the next draw could erase it: see RoutinesTest.
             if (op == "move") journal.tasks.updateAll(step["args"]!!.jsonArray[0].to()) { t -> t.copy(customized = true.takeIf { "customized" in before.getValue("tasks").getValue("${t.id}") }) }
+            // There a new order of the sections reached the days gone by as well: here they stay as they were.
+            if (op == "updateTask") step["args"]!!["seq"].to<List<Int>?>()?.let { seq ->
+                val root = journal.tasks[step["args"]!!["id"].to<Int>()]!!.seriesRootId; val today = dayOf(app.clock())
+                journal.tasks.updateAll(journal.tasks.rows("(id = ? OR {recurrenceTaskId} = ?) AND {date} < ?", root, root, today).map { it.id }) { t -> t.copy(subtaskOrder = SubtaskOrder.custom, plan = t.plan.sortedBy { e -> seq.indexOf(e.segmentId).takeIf { it >= 0 } ?: seq.size }) }
+            }
             val after = dump(); val expected = step.getValue("changes").jsonObject
             for ((table, rows) in after) for (id in rows.keys + before.getValue(table).keys) {
                 val now = rows[id]; val then = before.getValue(table)[id]; val want = expected[table]?.jsonObject?.get(id)

@@ -45,7 +45,6 @@ import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.splitting
 import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempo
-import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.withRepetitionMethods
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
@@ -64,6 +63,7 @@ import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
+import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.Size
@@ -83,11 +83,14 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.library.ui.LocalLibrary
 import com.virtuoso.practicejournal.feature.library.ui.MaterialFinder
 import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
 import com.virtuoso.practicejournal.feature.library.ui.layerOptions
+import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
+import com.virtuoso.practicejournal.feature.planning.state.EditSeriesForm
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
 import com.virtuoso.practicejournal.feature.planning.state.TaskForm
 import com.virtuoso.practicejournal.feature.planning.state.TaskRow
@@ -133,7 +136,7 @@ fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subje
     } }
 }
 
-// ---------- The two pages ----------
+// ---------- The pages ----------
 
 /** Where a save attempt puts the reader: on the first thing missing, or in the closed row that holds it. */
 private class Problem {
@@ -163,12 +166,12 @@ private fun TitleField(form: TaskForm, problem: Problem) = Small(t("common.title
 @Composable
 private fun SectionPicker(sections: List<Segment>, chosen: List<Int>, label: String, onChange: (List<Int>) -> Unit) { if (sections.isNotEmpty()) MultiPicker(sections.map { it.id to it.label }, chosen, onChange, label, placeholder = t("link.wholeItem")) }
 
-/** What is seldom decided, each in a closed row that says how it stands. `single` false: several materials, each with a tempo and a title of its own. */
+/** What is seldom decided, each in a closed row that says how it stands. `single` false: several materials, each with a tempo and a title of its own. `titled`: the title is one of the rows. */
 @Composable
-private fun DetailRows(form: TaskForm, problem: Problem, single: Boolean = true, plan: @Composable () -> Unit) {
+private fun DetailRows(form: TaskForm, problem: Problem, single: Boolean = true, titled: Boolean = single && !form.free, plan: @Composable () -> Unit) {
     if (single && form.plan.isNotEmpty()) EditSection(t("task.tempoAndMethods"), listOfNotNull(planTempoLabel(form.plan), form.plan.flatMap { it.methods.orEmpty() }.distinct().joinToString().orNull()).joinToString(" · ").ifEmpty { "—" }, asked = problem.asked(TaskRow.tempo)) { plan() }
     EditSection(t("importance.label"), t("importance.${form.importance}")) { Small(t("importance.label")) { ImportanceSelect(form.importance) { form.importance = it } } }
-    if (single && !form.free) EditSection(t("common.title"), form.title.ifBlank { "—" }, asked = problem.asked(TaskRow.title)) { TitleField(form, problem) }
+    if (titled) EditSection(t("common.title"), form.title.ifBlank { "—" }, asked = problem.asked(TaskRow.title)) { TitleField(form, problem) }
     EditSection(t("tasks.executionNotes"), form.notes.trim().ifEmpty { "—" }) { Input(form.notes, { form.notes = it }, t("tasks.executionNotes"), placeholder = t("tasks.executionNotesPlaceholder"), multiline = true, max = 2000) }
 }
 @Composable
@@ -220,7 +223,7 @@ fun EditTaskScreen(id: Int) {
 @Composable
 private fun EditTask(form: EditTaskForm) {
     val nav = LocalNav.current; val task = form.task; val current = form.current; val problem = rememberProblem(task); val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(form.changed, onBack = back)
-    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; if (!task.open) Btn(t("common.save")) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) nav.back(Screen.Plan()) } }) {
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; if (!task.open) Btn(t("common.save")) { if (form.errors.isNotEmpty()) problem.tell(task.culprit) else if (form.save()) nav.back(Screen.Plan()) } }) {
         PageHeader(t("tasks.editTask"))
         FormCard {
             Target(task, problem)
@@ -231,12 +234,37 @@ private fun EditTask(form: EditTaskForm) {
                 PieceHints(current.id, onMethods = task::adoptMethods, onPlan = task::adopt)
             }
             Column(Modifier.ruleBottom()) {
-                DetailRows(task, problem) { PlanEditor(task.plan, task.sections, task.subject, form.order ?: current.scheduledOrder, if (form.inSeries) { { form.order = it } } else null, form::changePlan, form::reorderPlan) }
-                if (form.inSeries && form.repeatable) ScopeSection(form.scope, current.date) { form.scope = it }
-                form.repeats?.let { repeats -> RecurrenceSection(repeats, null, form.rule, problem.asked(TaskRow.repeat)) { form.repeats = it } }
-                if (form.root != null) EditSection(t("schedule.advanced"), ruleSummary(form.tempoRule, form.skip), description = t("tempo.seriesRule"), asked = problem.asked(TaskRow.rules)) {
-                    TempoRuleFields(form.tempoRule, { form.tempoValid = it }, form::setTempoRule); SkipFields(form.skip, onChange = form::setSkip)
+                DetailRows(task, problem) { PlanEditor(task.plan, task.sections, task.subject, current.scheduledOrder, null, { task.plan = it }) }
+                current.seriesRootId?.let { root -> RowButton(t("tasks.partOfSeries"), t("task.openSeries"), icon = Icons.RefreshCw) { leave { nav.go(Screen.EditSeries(root)) } } }
+            }
+            Errors(form.errors, problem)
+        }
+    }
+}
+
+@Composable
+fun EditSeriesScreen(id: Int) {
+    val models = LocalPlanning.current; val form = remember(id) { models.editSeries(id) }
+    if (form?.exists != true) Page { Missing(t("tasks.notFound"), t("nav.plan"), Screen.Plan(PlanTab.series)) } else EditSeries(form)
+}
+@Composable
+private fun EditSeries(form: EditSeriesForm) {
+    val nav = LocalNav.current; val task = form.task; val problem = rememberProblem(task); val back = { nav.back(Screen.Plan(PlanTab.series)) }; val leave = rememberPageLeave(form.changed, onBack = back)
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("series.save"), Icons.Check) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) back() } }) {
+        PageHeader(t("series.editTitle"))
+        FormCard {
+            Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
+                TitleField(task, problem)
+                (task.item?.title ?: task.collection?.name)?.let { Small(t("pick.what")) { Txt(it, T.sm.medium) } }
+                SectionPicker(task.itemSections, task.sectionIds, t("link.segmentsOptional"), task::pickSections)
+            }
+            Column(Modifier.ruleBottom()) {
+                RecurrenceSection(form.repeats, null, form.rule, problem.asked(TaskRow.repeat)) { form.repeats = it }
+                DetailRows(task, problem, titled = false) { PlanEditor(task.plan, task.sections, task.subject, form.order, { form.order = it }, { task.plan = it }, form::reorder) }
+                EditSection(t("schedule.advanced"), ruleSummary(form.tempo, form.skip), description = t("tempo.seriesRule"), asked = problem.asked(TaskRow.rules)) {
+                    TempoRuleFields(form.tempo, { form.tempoValid = it }) { form.tempo = it }; SkipFields(form.skip) { form.skip = it }
                 }
+                ScopeSection(form.scope, today(), modes = ApplyMode.entries - ApplyMode.only) { form.scope = it }
             }
             Errors(form.errors, problem)
         }

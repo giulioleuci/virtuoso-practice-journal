@@ -272,20 +272,22 @@ After choosing a material, tap **Add more** and tick the ones you want. A collec
 
 ### A repeating task
 
-In the task editor, **Repeat** turns a task into a series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
+When you create a task, **Repeat** turns it into a series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
 
 Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. If the series ends after a number of times, days left out in either way do not count: the series goes on until it has all its tasks.
 
-To change the repetition of a series, open any of its tasks and tap **Repeat**. You can choose other weekdays or another pattern, move the end, and exclude days. A new repetition starts tomorrow and applies to the whole series, whatever you choose under **Apply the change**. Today's task stays, unless you exclude today in the calendar.
+To edit a series, tap it in the **Series** tab, or choose **Open the series** in the menu of one of its tasks. Here you change its title, sections, tempo and methods, notes and advanced options. **Apply the change** asks from when they count: from the current day, which is today, from the following days, or in a range. Days already studied, done, edited by hand or in the past stay as they are. The material cannot be changed: to move on to another piece, end the series and create a new one.
 
-When you edit a task in a series, **Apply the change** asks which days it is for: the following days, from the current day, the current day only, or a range. Days already studied, done, edited by hand or in the past stay as they are. When you delete one, you choose between **Just this one** and **Entire series**.
+**When** holds the start date and the repetition. You can choose other weekdays or another pattern, move the end, and exclude days. A new repetition starts tomorrow and applies to the whole series, whatever you choose under **Apply the change**. Today's task stays, unless you exclude today in the calendar. The start date can be moved only until the series has begun.
+
+If you edit a single task of a series instead, the change is for that task only, and from then on the series leaves it alone. **Open the series**, at the bottom of the page, leads to the whole series. When you delete a task, you choose between **Just this one** and **Entire series**.
 
 The **Series** tab lists all your series with their days. **Suspend**, in the menu with three dots, [stops one for some days](#suspend-a-routine-or-a-series). The same menu has two ways to close it:
 
 - **End today** takes away the tasks from tomorrow on and keeps the past ones. Later tasks that you moved or edited by hand stay too, and the app tells you how many there are.
 - **Delete the series** takes away all its tasks, past ones without a session too. The ones you have studied stay in the history.
 
-Series that are over are under **Ended**, at the bottom of the tab. To take one up again, open it, tap **Repeat** and change its end: it starts again from today.
+Series that are over are under **Ended**, at the bottom of the tab. To take one up again, open it, tap **When** and change its end: it starts again from today.
 
 Use a series when the same task comes back on fixed days. Use a routine when you want the app to choose from a pool of materials.
 

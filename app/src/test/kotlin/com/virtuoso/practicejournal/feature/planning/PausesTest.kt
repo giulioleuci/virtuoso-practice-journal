@@ -101,7 +101,7 @@ class PausesTest {
     @Test fun `ten times are ten, pause or not`() {
         val owner = series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY, occurrences = 10)); assertEquals(10, days().size); pause(owner, 2, 4); assertEquals(d(12), days().last()); assertEquals(10, days().size)
         // An edit during the pause does not lose it.
-        assertNotNull(graph.planningModels.editTask(at(d(0)).id)).run { repeats = repeats!!.copy(excluded = listOf(d(6))); assertTrue(save()) }; assertEquals(d(13), days().last()); assertFalse(d(3) in days()); assertEquals(Pause(d(2), d(4)), graph.routines.pauseOf(owner))
+        assertNotNull(graph.planningModels.editSeries(owner.id)).run { repeats = repeats.copy(excluded = listOf(d(6))); assertTrue(save()) }; assertEquals(d(13), days().last()); assertFalse(d(3) in days()); assertEquals(Pause(d(2), d(4)), graph.routines.pauseOf(owner))
     }
     @Test fun `a pause beyond the end leaves the series where it can be taken up again`() {
         val owner = series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 3, startDate = DAY, endDate = d(9))); val before = days(); assertEquals(4, before.size); pause(owner, 0, 30); assertEquals(emptyList(), days())

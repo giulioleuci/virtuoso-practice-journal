@@ -10,14 +10,11 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
-import com.virtuoso.practicejournal.core.domain.Task
-import com.virtuoso.practicejournal.core.domain.TaskImportance
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
-import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.weekday
 
 /** Problems of a task, new or edited. */
@@ -53,29 +50,7 @@ data class RecurrenceState(
 fun linkedTitle(item: LibraryItem, sections: List<Segment>, t: I18n): String =
     if (sections.isEmpty()) item.title else "${item.title} — ${if (sections.size == 1) sections[0].label else t("library.segments", "count" to sections.size)}"
 
-/** What the form of an existing task holds. `segmentIds`: sections picked in the form; `planChanged`: their tempo, layers or repetitions were touched too. */
-data class TaskEdit(
-    val subjectId: Int, val linkType: TaskLinkType, val itemId: Int?, val collectionId: Int?, val title: String, val date: String, val plan: List<SegmentEntry>,
-    val importance: TaskImportance, val executionNotes: String, val segmentIds: List<Int>, val planChanged: Boolean,
-)
 /** Traits belonging to the whole series; only the ones present were edited. */
-data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null, val recurrence: TaskRecurrence? = null) { val any get() = tempo != null || skip != null || order != null || recurrence != null }
+data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null, val recurrence: TaskRecurrence? = null)
 /** A new tempo rule, or none. */
 data class TempoEdit(val rule: TempoProgressionRule?)
-/** The task as edited. */
-data class TaskPatch(val task: Task, val sectionsTouched: Boolean)
-
-/** What saving the edit form writes. Series traits alone leave the activity itself alone; a change kept to this occurrence (`shared` false) marks it as customized, so later changes of its series or routine skip it. */
-fun taskPatch(task: Task, edit: TaskEdit, series: SeriesEdit, shared: Boolean): TaskPatch {
-    val title = edit.title.trim(); val notes = edit.executionNotes.trim()
-    val sectionsTouched = edit.planChanged || edit.segmentIds != task.plan.sectionIds()
-    val ownChange = sectionsTouched || edit.subjectId != task.subjectId || title != task.title || edit.date != task.date || edit.itemId != task.itemId || edit.collectionId != task.collectionId ||
-        notes != task.executionNotes.orEmpty() || edit.importance != (task.importance ?: TaskImportance.medium)
-    val traits = task.copy(subtaskOrder = series.order ?: task.subtaskOrder)
-    if (!ownChange && series.any) return TaskPatch(traits, sectionsTouched = false)
-    val generated = task.studyRoutineId != null || task.seriesRootId != null
-    return TaskPatch(traits.copy(
-        subjectId = edit.subjectId, linkType = edit.linkType, itemId = edit.itemId.takeIf { edit.linkType == TaskLinkType.item }, collectionId = edit.collectionId.takeIf { edit.linkType == TaskLinkType.collection },
-        title = title, date = edit.date, plan = edit.plan, importance = edit.importance, executionNotes = notes.ifEmpty { null }, customized = if (generated && ownChange && !shared) true else task.customized,
-    ), sectionsTouched)
-}

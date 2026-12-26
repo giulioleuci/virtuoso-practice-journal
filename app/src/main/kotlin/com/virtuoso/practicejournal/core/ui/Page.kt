@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.dp
 /** The height of the navigation bar, when it is there. */
 val LocalBarHeight = compositionLocalOf { 72.dp }
 /** Forms and a lesson being taken have the bottom of the screen for themselves. */
-val navGone: Boolean @Composable get() = typing || LocalNav.current.let { nav -> nav.barHidden || nav.screen.let { it is Screen.Log || it is Screen.NewTask || it is Screen.EditTask || it is Screen.LiveLesson || it is Screen.EditItem || it is Screen.EditEvent || it is Screen.EditTeacher } }
+val navGone: Boolean @Composable get() = typing || LocalNav.current.let { nav -> nav.barHidden || nav.screen.let { it is Screen.Log || it is Screen.NewTask || it is Screen.EditTask || it is Screen.EditSeries || it is Screen.LiveLesson || it is Screen.EditItem || it is Screen.EditEvent || it is Screen.EditTeacher } }
 private val typing: Boolean @Composable get() = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 /** What the navigation covers now. */
 private val barHeight: Dp @Composable get() = if (wide || navGone) 0.dp else LocalBarHeight.current

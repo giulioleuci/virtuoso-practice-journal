@@ -29,6 +29,8 @@ sealed interface Screen {
     @Serializable data class Plan(val tab: PlanTab = PlanTab.tasks) : Screen
     @Serializable data class NewTask(val date: String? = null, val prefill: TaskPrefill = TaskPrefill()) : Screen
     @Serializable data class EditTask(val id: Int) : Screen
+    /** By the id of the task that holds the series. */
+    @Serializable data class EditSeries(val id: Int) : Screen
     /** 0 is a new one, for a performance (`event`) and on a subject when they are given, or like another (`copy`). */
     @Serializable data class Routine(val id: Int = 0, val event: Int? = null, val subject: Int? = null, val copy: Int? = null) : Screen
     @Serializable data object Library : Screen

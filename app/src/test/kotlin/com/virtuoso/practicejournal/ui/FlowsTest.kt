@@ -164,7 +164,7 @@ class FlowsTest : UiTest() {
     @Test fun `a series gets other days, and single days are excluded from it and from a routine`() {
         start(); val series = journal.tasks.active("{title} = ?", "Bach — Fugue exposition").first { it.recurrence != null }; val out = shiftDay(today(), 2)
         val label = formatDate(out, Lang.en, DateStyle.weekdayLong); fun calendar() { if (!shows(label)) tap("Next month"); tap(label) }
-        go(Screen.EditTask(series.id)); tap("Repeat"); tap(graph.texts("quick.repeat.daily")); calendar(); assertTrue(shows("$label, excluded")); tap("No tasks on days off"); tap("Done"); tap("Save")
+        go(Screen.EditSeries(series.id)); tap("When"); tap(graph.texts("quick.repeat.daily")); calendar(); assertTrue(shows("$label, excluded")); tap("No tasks on days off"); tap("Done"); tap("Save series")
         val days = journal.tasks.active("{recurrenceTaskId} = ?", series.id).map { it.date }; assertTrue(shiftDay(today(), 1) in days && shiftDay(today(), 3) in days); assertFalse(out in days)
         assertEquals(listOf(out), journal.tasks[series.id]!!.recurrence!!.excluded); assertEquals(true, journal.tasks[series.id]!!.recurrence!!.skipHolidays)
         val routine = graph.routines.active().first { it.name!!.startsWith("Adaptive") }; fun drawn() = journal.tasks.active("{studyRoutineId} = ? AND {date} = ?", routine.id, out).size
