@@ -36,6 +36,7 @@
                 <Chronometer android:id="@+id/running" style="@style/Widget" android:textSize="16sp" />
                 <TextView android:id="@+id/paused" style="@style/Widget.Soft" android:textSize="16sp" />
                 <TextView android:id="@+id/clock" style="@style/Widget.Link" android:layout_marginStart="16dp" />
+                <LinearLayout android:id="@+id/memory_beside" style="@style/Widget.Row" android:layout_width="0dp" android:layout_marginStart="24dp" android:layout_weight="1" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout android:id="@+id/outcome" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
