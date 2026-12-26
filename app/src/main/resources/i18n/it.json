@@ -1400,6 +1400,7 @@
   "reminder.later": "Tra un'ora",
   "widget.add": "Aggiungi il widget alla schermata Home",
   "widget.addHint": "Vedi le attività di oggi, studiale e registra la sessione senza aprire l'app.",
+  "widget.theme": "Tema del widget",
   "widget.toDo": "Oggi · {{count}} da fare",
   "widget.toDo_plural": "Oggi · {{count}} da fare",
   "widget.practice": "Studia",

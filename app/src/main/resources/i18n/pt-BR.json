@@ -1400,6 +1400,7 @@
   "reminder.later": "Em uma hora",
   "widget.add": "Adicionar o widget à tela inicial",
   "widget.addHint": "Veja as tarefas de hoje, estude e registre a sessão sem abrir o app.",
+  "widget.theme": "Tema do widget",
   "widget.toDo": "Hoje · {{count}} pendente",
   "widget.toDo_plural": "Hoje · {{count}} pendentes",
   "widget.practice": "Estudar",

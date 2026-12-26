@@ -1400,6 +1400,7 @@
   "reminder.later": "In an hour",
   "widget.add": "Add the widget to the home screen",
   "widget.addHint": "See today's tasks, practice them and log the session without opening the app.",
+  "widget.theme": "Widget theme",
   "widget.toDo": "Today · {{count}} to do",
   "widget.toDo_plural": "Today · {{count}} to do",
   "widget.practice": "Practice",

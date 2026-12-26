@@ -53,7 +53,7 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
     /** Null once its session was saved or discarded, or its task is gone: from wherever that was done. */
     private val practice by live { opened?.takeIf { !it.draft.gone && tasks[it.task.id]?.let { task -> task.active && task.draftScope == it.draft.scope } == true } }
 
-    val view by live { WidgetView(t.current, appearance.dark, today.list.map { WidgetTask(it.id, it.title, it.done) }, page, practice?.let(::show)) }
+    val view by live { WidgetView(t.current, appearance.widgetDark, today.list.map { WidgetTask(it.id, it.title, it.done) }, page, practice?.let(::show)) }
     private fun show(p: PracticeModel): WidgetPractice {
         val draft = p.draft.value; val mark = p.mark
         return WidgetPractice(

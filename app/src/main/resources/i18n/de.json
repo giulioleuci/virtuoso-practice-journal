@@ -1400,6 +1400,7 @@
   "reminder.later": "In einer Stunde",
   "widget.add": "Widget zum Startbildschirm hinzufügen",
   "widget.addHint": "Die heutigen Aufgaben sehen, üben und die Einheit eintragen, ohne die App zu öffnen.",
+  "widget.theme": "Widget-Design",
   "widget.toDo": "Heute · {{count}} offen",
   "widget.toDo_plural": "Heute · {{count}} offen",
   "widget.practice": "Üben",

@@ -795,7 +795,7 @@ Se nessuna di queste cose è vera, la notifica non arriva. **Avvia** apre la pri
 
 Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più spesso:
 
-- **Tema**, lingua e nome.
+- **Tema**, lingua e nome. **Tema del widget** è a parte: l'app può essere scura e il widget chiaro, o viceversa. All'inizio sono chiari tutti e due.
 - **Promemoria attivi**: vedi [promemoria](#promemoria).
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
 - **Conteggio iniziale**, **Mostra le suddivisioni sul quadrante**, **Clic leggero sulle suddivisioni** e **Comandi del metronomo nelle notifiche**: vedi [Metronomo](#metronomo).

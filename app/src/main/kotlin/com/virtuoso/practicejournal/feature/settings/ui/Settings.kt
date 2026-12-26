@@ -154,6 +154,7 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
     }
     SettingRow(t("onb.lang")) { Select(i18n.lang, Lang.all.map { it to it.title }, { lang -> save { it.copy(lang = lang) } }, t("onb.lang"), Modifier.width(216.dp.grown)) }
     SettingRow(t("onb.theme")) { Box(Modifier.width(216.dp.grown)) { ThemeChoice(profile.theme ?: ThemeMode.light) { theme -> save { it.copy(theme = theme) } } } }
+    SettingRow(t("widget.theme")) { Box(Modifier.width(216.dp.grown)) { ThemeChoice(profile.widgetTheme ?: ThemeMode.light, t("widget.theme")) { theme -> save { it.copy(widgetTheme = theme) } } } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
     if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${if (profile.reminderWeek.size == 7) t("onb.freq.daily") else WEEK.filter { it in profile.reminderWeek }.map { weekdayName(it, i18n.lang) }.joinToString()}", title = t("profile.reminderEnabled")) {
@@ -221,4 +222,4 @@ private fun WipeSheet(onClose: () -> Unit) {
     } }) { Txt(t("profile.typeDelete"), T.sm.muted); Input(typed, { typed = it }, t("profile.typeDelete")) }
 }
 @Composable
-fun ThemeChoice(theme: ThemeMode, onChange: (ThemeMode) -> Unit) = Choices(t("onb.theme"), theme, ThemeMode.entries.map { Choice(it, t("theme.$it")) }, onChange, 2, style = T.control.medium.center)
+fun ThemeChoice(theme: ThemeMode, label: String = t("onb.theme"), onChange: (ThemeMode) -> Unit) = Choices(label, theme, ThemeMode.entries.map { Choice(it, t("theme.$it")) }, onChange, 2, style = T.control.medium.center)

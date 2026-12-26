@@ -279,8 +279,8 @@ class StateTest {
     }
     @Test fun `the theme is light until another is picked, at the first launch or later`() {
         val fresh = Bench().graph; assertFalse(fresh.appearance.dark); val first = fresh.settingsModels.onboarding(); first.paint(ThemeMode.dark); assertTrue(fresh.appearance.dark)
-        first.toggle("Piano", SubjectType.instrument); first.finish("Ada"); assertEquals(ThemeMode.dark, fresh.profiles.profile!!.theme); assertTrue(fresh.appearance.dark); assertTrue(fresh.widget.view.dark)
-        fresh.settingsModels.change { it.copy(theme = ThemeMode.light) }; assertFalse(fresh.appearance.dark)
+        first.toggle("Piano", SubjectType.instrument); first.finish("Ada"); assertEquals(ThemeMode.dark, fresh.profiles.profile!!.theme); assertTrue(fresh.appearance.dark); assertFalse(fresh.widget.view.dark, "the widget has its own")
+        fresh.settingsModels.change { it.copy(theme = ThemeMode.light, widgetTheme = ThemeMode.dark) }; assertFalse(fresh.appearance.dark); assertTrue(fresh.widget.view.dark)
         val importing = Bench().graph; importing.settingsModels.onboarding().paint(ThemeMode.dark); importing.backup.import(fixture()); assertFalse(importing.appearance.dark, "an old backup is light")
     }
     @Test fun `without lessons nothing waits for one, and the one being taken is still there after`() {

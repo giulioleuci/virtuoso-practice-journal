@@ -795,7 +795,7 @@ If none of these is true, no notification comes. **Start** opens the first task,
 
 Open **More**, then **Settings**. The ones you are most likely to want:
 
-- **Theme**, language and name.
+- **Theme**, language and name. **Widget theme** is separate: the app can be dark and the widget light, or the other way round. Both start light.
 - **Reminders**: see [reminders](#reminders).
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
 - **Count-in**, **Show subdivisions on the dial**, **Soft click on subdivisions** and **Metronome controls in the notifications**: see [Metronome](#metronome).

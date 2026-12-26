@@ -85,7 +85,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                         Heading(t("onb.welcome"), T.xl4.serif, Modifier.padding(bottom = 4.dp)); Txt(t("onb.welcome.sub"), T.base.muted, Modifier.padding(bottom = 32.dp))
                         Txt(t("onb.lang").uppercase(), T.sm.medium.muted.spaced, Modifier.padding(bottom = 12.dp))
                         Select(model.language, Lang.all.map { it to it.title }, model::speak, t("onb.lang"), style = T.base)
-                        Txt(t("onb.theme").uppercase(), T.sm.medium.muted.spaced, Modifier.padding(top = 24.dp, bottom = 12.dp)); ThemeChoice(model.theme, model::paint)
+                        Txt(t("onb.theme").uppercase(), T.sm.medium.muted.spaced, Modifier.padding(top = 24.dp, bottom = 12.dp)); ThemeChoice(model.theme, onChange = model::paint)
                     }
                     1 -> {
                         Heading(t("onb.name"), T.xl4.serif, Modifier.padding(bottom = 32.dp))

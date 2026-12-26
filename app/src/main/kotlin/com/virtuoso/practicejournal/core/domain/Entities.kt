@@ -450,8 +450,8 @@ data class Profile(
     val hiddenFeatures: List<Feature>? = null,
     /** Holidays that count like any other day; absent = none. */
     val countedHolidays: List<Holiday>? = null,
-    /** Absent = light, whatever the phone uses. */
-    val theme: ThemeMode? = null,
+    /** Of the app and of the widget, each on its own; absent = light, whatever the phone uses. */
+    val theme: ThemeMode? = null, val widgetTheme: ThemeMode? = null,
 ) : SkipSettings {
     fun shows(feature: Feature) = feature !in hiddenFeatures.orEmpty()
     fun show(feature: Feature, on: Boolean) = copy(hiddenFeatures = (hiddenFeatures.orEmpty() - feature + listOfNotNull(feature.takeIf { !on })).ifEmpty { null })

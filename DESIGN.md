@@ -213,7 +213,7 @@ Warm, low-chroma paper neutrals with one earthy action color and muted state hue
 - **Terracotta, Sage, Gold, Blue, Plum, Coral, Amber, Teal, Indigo, Slate** (`--key-*`): user-assigned color tabs for subjects and lesson recurrences. Data colors, not decoration.
 
 ### Dark
-The same notebook at night: warm browns for paper, cream for ink, a lighter terracotta with dark text on it. Light is the default and dark is picked in the app, never taken from the phone. Surfaces grow lighter as they rise (background, card, popover); shadows and the scrim (60%) are black. Key colors have their own dark values, and a colour typed by hand is blended towards the ink until it reaches 3:1 on the page. Text keeps 4.5:1 on every surface in both themes (`PaletteTest`). PDFs and prints stay on light paper.
+The same notebook at night: warm browns for paper, cream for ink, a lighter terracotta with dark text on it. Light is the default and dark is picked in the app, for the app and for the widget separately, never taken from the phone. Surfaces grow lighter as they rise (background, card, popover); shadows and the scrim (60%) are black. Key colors have their own dark values, and a colour typed by hand is blended towards the ink until it reaches 3:1 on the page. Text keeps 4.5:1 on every surface in both themes (`PaletteTest`). PDFs and prints stay on light paper.
 
 ### Named Rules
 **The One Voice Rule.** Terracotta is the only action color. Success, warning and info hues mark state and never style a button.
