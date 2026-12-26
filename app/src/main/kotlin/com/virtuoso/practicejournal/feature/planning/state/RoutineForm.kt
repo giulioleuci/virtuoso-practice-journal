@@ -24,7 +24,6 @@ import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.tempoRule
-import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.SaveOnce
@@ -52,32 +51,38 @@ import java.util.UUID
 /** The longest name of a routine or of a group. */
 private const val NAME_MAX = 80
 
-/** A routine as its editor holds it: the draft, what it implies and the ways to change it. `id` 0 is a new one, for the performance `event` when there is one, on `subject` or on what most of its pieces are of. */
+/** A routine as its editor holds it: the draft, what it implies and the ways to change it. `id` 0 is a new one, for the performance `event` when there is one, on `subject` or on what most of its pieces are of, or one like the routine `copy`. */
 @Stable
-class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val profiles: ProfileRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
+class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val profiles: ProfileRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
     private val initial = routines.active(id)
     val isNew = initial == null
     /** It was deleted, or never was. */
     val missing = id != 0 && initial == null
+    /** Where the draft starts from: of a copy, with groups of its own, or the tasks of the two would be taken for each other. */
+    private val source = initial ?: routines.active(copy)?.let { from ->
+        val ids = from.groups.associate { it.id to UUID.randomUUID().toString() }
+        from.copy(name = from.name?.let { name -> t("routine.copyName").let { "${name.take(NAME_MAX - it.length - 1)} $it" } }, groups = from.groups.map { it.copy(id = ids.getValue(it.id)) }, matrix = from.matrix.mapValues { (_, counts) -> counts.filterKeys { it in ids }.mapKeys { ids.getValue(it.key) } },
+            startDate = shiftDay(calendar.today, 1), exceptions = null, pauses = null)
+    }
     private val occasion = if (initial == null) performances[event] else null
-    var name by mutableStateOf(initial?.name ?: occasion?.name.orEmpty().take(NAME_MAX))
-    var subjectId by mutableStateOf(initial?.subjectId ?: subjectRepository.active().map { it.id }.let { own ->
+    var name by mutableStateOf(source?.name ?: occasion?.name.orEmpty().take(NAME_MAX))
+    var subjectId by mutableStateOf(source?.subjectId ?: subjectRepository.active().map { it.id }.let { own ->
         val pieces = occasion?.let { performances.programme(it.id) }.orEmpty().groupingBy { it.subjectId }.eachCount()
         listOfNotNull(subject, occasion?.subjectId, pieces.maxByOrNull { it.value }?.key).find { it in own } ?: own.firstOrNull()
     }); private set
-    var groups by mutableStateOf(initial?.groups ?: listOf(if (occasion == null) newGroup(t("routine.groupDaily")) else following(occasion.id, emptyList(), name))); private set
-    private var matrix by mutableStateOf(initial?.matrix.orEmpty())
-    var weeks by mutableIntStateOf(initial?.weeksAhead ?: occasion?.let { weeksUntil(calendar.today, it.date) } ?: 4)
-    private var ownCap by mutableStateOf(initial?.repetitionCap)
-    var order by mutableStateOf(initial?.subtaskOrder ?: SubtaskOrder.library)
-    var adaptivity by mutableStateOf(initial?.draws ?: if (occasion == null) StudyAdaptivity.uniform else StudyAdaptivity.balanced)
-    var apart by mutableStateOf(initial?.avoidBackToBack ?: true)
-    var start by mutableStateOf(initial?.startDate ?: calendar.today)
-    private var exceptions by mutableStateOf(initial?.exceptions.orEmpty())
-    var skipHolidays by mutableStateOf(initial?.skipHolidays == true)
-    var tempo by mutableStateOf(initial?.tempoRule)
+    var groups by mutableStateOf(source?.groups ?: listOf(if (occasion == null) newGroup(t("routine.groupDaily")) else following(occasion.id, emptyList(), name))); private set
+    private var matrix by mutableStateOf(source?.matrix.orEmpty())
+    var weeks by mutableIntStateOf(source?.weeksAhead ?: occasion?.let { weeksUntil(calendar.today, it.date) } ?: 4)
+    private var ownCap by mutableStateOf(source?.repetitionCap)
+    var order by mutableStateOf(source?.subtaskOrder ?: SubtaskOrder.library)
+    var adaptivity by mutableStateOf(source?.draws ?: if (occasion == null) StudyAdaptivity.uniform else StudyAdaptivity.balanced)
+    var apart by mutableStateOf(source?.avoidBackToBack ?: true)
+    var start by mutableStateOf(source?.startDate ?: calendar.today)
+    private var exceptions by mutableStateOf(source?.exceptions.orEmpty())
+    var skipHolidays by mutableStateOf(source?.skipHolidays == true)
+    var tempo by mutableStateOf(source?.tempoRule)
     var tempoValid by mutableStateOf(true)
-    var skip by mutableStateOf(SkipChoice(initial?.skipLevels, initial?.skipWindow, initial?.skipRunDays))
+    var skip by mutableStateOf(SkipChoice(source?.skipLevels, source?.skipWindow, source?.skipRunDays))
     /** From when the edit redraws the days already generated; a new routine has none. */
     var scope by mutableStateOf(ApplyScope())
     private var fillingId by mutableStateOf<String?>(null)
@@ -126,7 +131,7 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, private val r
     val most get() = totals.values.sum()
 
     // Single days.
-    private fun on(date: String) = StudyRoutine(subjectId = 0, matrix = matrix, weeksAhead = weeks, repetitionCap = 1, startDate = start, exceptions = exceptions, skipHolidays = skipHolidays).countsOn(date, profiles::isOff)
+    private fun on(date: String) = StudyRoutine(subjectId = 0, matrix = matrix, weeksAhead = weeks, repetitionCap = 1, startDate = start, exceptions = exceptions, skipHolidays = skipHolidays, pauses = initial?.pauses).countsOn(date, profiles::isOff)
     /** How much each day of the routine asks for. */
     val totals by live { (0 until weeks * 7).map { shiftDay(start, it) }.associateWith { date -> on(date).let { counts -> groups.sumOf { counts[it.id] ?: 0 } } } }
     /** The days that do not go like the week, excluded ones too. */

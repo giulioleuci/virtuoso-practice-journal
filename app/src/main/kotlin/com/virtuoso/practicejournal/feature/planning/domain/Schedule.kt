@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.feature.planning.domain
 
 import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
@@ -16,13 +17,19 @@ import com.virtuoso.practicejournal.core.domain.weekday
 private const val MAX_GENERATED = 200
 private const val HORIZON_DAYS = 365
 
+/** The pause that is not over yet. */
+fun List<Pause>?.pending(today: String): Pause? = this?.find { it.to >= today }
+/** With `next` in place of the pause not over yet, which leaves only its days gone by. */
+fun List<Pause>?.replaced(next: Pause?, today: String): List<Pause>? = (orEmpty().map { it.copy(to = minOf(it.to, shiftDay(today, -1))) }.filter { it.from <= it.to } + listOfNotNull(next)).ifEmpty { null }
+fun List<Pause>?.cover(date: String) = this?.any { date in it } == true
+
 /** The concrete days of a recurrence, a year ahead at most. `isOff`: the days off. */
 fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { false }): List<String> {
     val days = if (rec.kind == RecurrenceKind.weekdays) rec.days.orEmpty().ifEmpty { return emptyList() } else null
     val step = if (days != null) 1 else maxOf(1, rec.everyXDays ?: 1)
     val last = shiftDay(rec.startDate, HORIZON_DAYS).let { if (rec.endDate != null && rec.endDate < it) rec.endDate else it }
     return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }
-        .filterNot { it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED)).toList()
+        .filterNot { rec.pauses.cover(it) || it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED)).toList()
 }
 /** What a series goes on with once edited to `next`: another pattern starts tomorrow, and the times already gone by count among those asked for. */
 fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String, isOff: (String) -> Boolean): TaskRecurrence {

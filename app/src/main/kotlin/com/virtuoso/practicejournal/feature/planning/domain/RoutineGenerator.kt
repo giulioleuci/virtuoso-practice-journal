@@ -84,9 +84,9 @@ val StudyRoutine.adapts get() = draws != StudyAdaptivity.uniform && groups.any {
 /** Weekdays on which the routine draws something. */
 val Matrix.days get() = filterValues { counts -> counts.values.any { it > 0 } }.keys.map { it.toInt() }.sorted()
 
-/** How many entries each group draws on a day: its own amounts, when it has any, before the days off and the week. */
+/** How many entries each group draws on a day: none in a pause, else its own amounts, when it has any, before the days off and the week. */
 fun StudyRoutine.countsOn(date: String, isOff: (String) -> Boolean): Map<String, Int> =
-    exceptions?.find { it.date == date }?.counts ?: if (skipHolidays == true && isOff(date)) emptyMap() else matrix["${weekday(date)}"].orEmpty()
+    if (pauses.cover(date)) emptyMap() else exceptions?.find { it.date == date }?.counts ?: if (skipHolidays == true && isOff(date)) emptyMap() else matrix["${weekday(date)}"].orEmpty()
 
 /** Exclusive last day of a routine. */
 fun routineEnd(routine: StudyRoutine): String = shiftDay(routine.startDate, routine.weeksAhead * 7)

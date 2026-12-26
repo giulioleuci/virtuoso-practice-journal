@@ -32,9 +32,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.OwnerKind
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
@@ -206,26 +208,31 @@ private fun PlanSeries(head: @Composable (@Composable () -> Unit) -> Unit) {
         val kept = remember { model.keptAfterEnd(root) }
         ConfirmDialog(t("series.endTitle", "title" to root.title), listOfNotNull(t("series.endDesc"), if (kept > 0) t("series.endKept", "count" to kept) else null).joinToString(" "), { model.ending = null }, t("series.endConfirm"), destructive = false) { model.end(root) }
     }
+    PauseDialogs(model.pauses) { id -> running.find { it.id == id }?.title.orEmpty() }
     model.deleting?.let { root -> ConfirmDialog(t("series.deleteTitle", "title" to root.title), t("series.deleteDesc"), { model.deleting = null }) { model.delete(root) } }
 }
 @Composable
 private fun SeriesRow(root: Task, model: SeriesModel) {
-    val nav = LocalNav.current; val rule = root.recurrence!!; val edit = { nav.go(Screen.EditTask(root.id)) }
-    Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 6.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).press(onClick = edit).padding(vertical = 8.dp).padding(end = 8.dp)) {
-            Txt(root.title, T.of(16, 22).medium)
-            FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-                SubjectDot(model.subjects.find { it.id == root.subjectId })
-                Txt(t("tasks.fromDate", "date" to formatDate(rule.startDate, i18n.lang)), T.xs.num.muted)
-                if (rule.kind == RecurrenceKind.weekdays) WeekdayDots(rule.days.orEmpty())
-                recurrenceSummary(rule).orNull()?.let { Txt(it, T.xs.num.muted) }
+    val nav = LocalNav.current; val rule = root.recurrence!!; val edit = { nav.go(Screen.EditTask(root.id)) }; val pauses = model.pauses; val owner = TempoOwner(OwnerKind.recurrence, root.id); val resting = pauses.pauseOf(owner)?.let(pauses::isOn) == true
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 6.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).press(onClick = edit).padding(vertical = 8.dp).padding(end = 8.dp)) {
+                Txt(root.title, T.of(16, 22).medium.let { if (resting) it.muted else it })
+                FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+                    SubjectDot(model.subjects.find { it.id == root.subjectId })
+                    Txt(t("tasks.fromDate", "date" to formatDate(rule.startDate, i18n.lang)), T.xs.num.muted)
+                    if (rule.kind == RecurrenceKind.weekdays) WeekdayDots(rule.days.orEmpty())
+                    recurrenceSummary(rule).orNull()?.let { Txt(it, T.xs.num.muted) }
+                }
+            }
+            MenuButton("${t("common.more")}: ${root.title}") { close ->
+                MenuItem(t("common.edit"), Icons.Pencil) { close(); edit() }
+                if (pauses.canPause(owner)) MenuItem(t("pause.suspend"), Icons.Pause) { close(); pauses.ask(owner) }
+                if (model.canEnd(root)) MenuItem(t("series.end"), Icons.Flag) { close(); model.ending = root }
+                MenuRule(); MenuItem(t("series.delete"), Icons.Trash, danger = true) { close(); model.deleting = root }
             }
         }
-        MenuButton("${t("common.more")}: ${root.title}") { close ->
-            MenuItem(t("common.edit"), Icons.Pencil) { close(); edit() }
-            if (model.canEnd(root)) MenuItem(t("series.end"), Icons.Flag) { close(); model.ending = root }
-            MenuRule(); MenuItem(t("series.delete"), Icons.Trash, danger = true) { close(); model.deleting = root }
-        }
+        if (pauses.canPause(owner)) PauseLine(pauses, owner, root.title)
     }
 }
 private val PlanStatus.words get() = when (this) { PlanStatus.all -> "common.all"; PlanStatus.active -> "plan.statusOpen"; PlanStatus.done -> "common.done" }
@@ -274,26 +281,32 @@ private fun PlanRoutines(head: @Composable (@Composable () -> Unit) -> Unit) {
 }
 @Composable
 private fun Routines(model: RoutinesModel) {
-    val nav = LocalNav.current; val context = LocalContext.current; val routines = model.all; val subjects = model.subjects
+    val nav = LocalNav.current; val context = LocalContext.current; val routines = model.all; val subjects = model.subjects; val pauses = model.pauses
     var deleting by remember { mutableStateOf<StudyRoutine?>(null) }
     if (routines.isEmpty()) return EmptyState(t("plan.noRoutines"), t("plan.noRoutinesHint"), action = t("plan.createRoutine"), onAction = { nav.go(Screen.Routine()) })
     Ruled(routines, Modifier.ruleTop()) { r ->
-        val name = model.nameOf(r)
-        Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 16.dp else 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Heading(name, T.of(16, 22, Fonts.serif).medium)
-                FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    SubjectDot(subjects[r.subjectId]); Txt("${r.groups.size} ${t("studyRoutine.groupsLabel", "count" to r.groups.size)}", T.xs.num.muted); WeekdayDots(r.matrix.days)
+        val name = model.nameOf(r); val owner = TempoOwner(OwnerKind.routine, r.id); val resting = pauses.pauseOf(owner)?.let(pauses::isOn) == true
+        Column {
+            Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 16.dp else 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Heading(name, T.of(16, 22, Fonts.serif).medium.let { if (resting) it.muted else it })
+                    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        SubjectDot(subjects[r.subjectId]); Txt("${r.groups.size} ${t("studyRoutine.groupsLabel", "count" to r.groups.size)}", T.xs.num.muted); WeekdayDots(r.matrix.days)
+                    }
+                }
+                IconBtn(Icons.RefreshCw, "${t("studyRoutine.regenerate")}: $name", look = Look.outline) { model.regenerate(r.id) }
+                IconBtn(Icons.Pencil, "${t("common.edit")} $name") { nav.go(Screen.Routine(r.id)) }
+                MenuButton(t("routine.more", "name" to name)) { close ->
+                    if (pauses.canPause(owner)) MenuItem(t("pause.suspend")) { close(); pauses.ask(owner) }
+                    MenuItem(t("presets.duplicate")) { close(); nav.go(Screen.Routine(copy = r.id)) }
+                    MenuItem(t("routine.export")) { close(); model.export(r.id, context::share) }
+                    MenuItem(t("common.delete"), danger = true) { close(); deleting = r }
                 }
             }
-            IconBtn(Icons.RefreshCw, "${t("studyRoutine.regenerate")}: $name", look = Look.outline) { model.regenerate(r.id) }
-            IconBtn(Icons.Pencil, "${t("common.edit")} $name") { nav.go(Screen.Routine(r.id)) }
-            MenuButton(t("routine.more", "name" to name)) { close ->
-                MenuItem(t("routine.export")) { close(); model.export(r.id, context::share) }
-                MenuItem(t("common.delete"), danger = true) { close(); deleting = r }
-            }
+            PauseLine(pauses, owner, name)
         }
     }
+    PauseDialogs(pauses) { id -> routines.find { it.id == id }?.let(model::nameOf).orEmpty() }
     deleting?.let { r -> ConfirmDialog(t("dialog.deleteRoutine"), t("dialog.deleteRoutineDesc"), { deleting = null }) { model.remove(r.id) } }
 }
 /** Brings in a routine from a file or a template, asking for the subject when there are several. */

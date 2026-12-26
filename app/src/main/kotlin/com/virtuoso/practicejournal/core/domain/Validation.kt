@@ -107,6 +107,7 @@ fun Problems.sectionRepetitions(entries: List<SectionRepetitions>?) {
 fun Problems.skips(s: SkipSettings) {
     check(s.skipLevels == null || s.skipLevels!!.size == 3 && s.skipLevels!!.all { it >= 1 }, "skipLevels"); range(s.skipWindow, 0..99, "skipWindow"); range(s.skipRunDays, 1..365, "skipRunDays")
 }
+fun Problems.pauses(all: List<Pause>?) = each("pauses", all) { check(isDay(it.from) && isDay(it.to) && it.from <= it.to, "to") }
 fun Problems.group(g: StudyGroup) {
     text(g.name, 80, "name"); positive(g.repetitionCap, "repetitionCap"); check(g.combine != true || g.perSection != true, "perSection", "A group makes one task or many")
     check(g.mergeInto == null || g.combine == true && g.mergeInto.isNotBlank(), "mergeInto"); max(g.mergeInto, 80, "mergeInto")

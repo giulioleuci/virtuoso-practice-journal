@@ -59,7 +59,7 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Plan -> PlanScreen(screen.tab)
     is Screen.NewTask -> NewTaskScreen(screen.date ?: today(), screen.prefill)
     is Screen.EditTask -> EditTaskScreen(screen.id)
-    is Screen.Routine -> RoutineScreen(screen.id, screen.event, screen.subject)
+    is Screen.Routine -> RoutineScreen(screen.id, screen.event, screen.subject, screen.copy)
     Screen.Library -> LibraryScreen()
     is Screen.Item -> ItemScreen(screen.id, screen.tab)
     is Screen.EditItem -> EditItemScreen(screen.id, screen.kind)

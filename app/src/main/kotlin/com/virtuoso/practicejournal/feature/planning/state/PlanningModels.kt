@@ -43,6 +43,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.filterPlan
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.planning.domain.skipDefaults
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
@@ -52,7 +53,7 @@ private const val PLAN_VIEW = "virtuoso-plan-view"
 @Stable
 class PlanningModels(
     private val tasks: TaskRepository, private val routines: RoutineRepository, private val sharing: RoutineSharing, private val tempo: TempoRepository, private val performances: PerformanceRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
-    private val sessions: SessionRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val storage: Storage, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val sessions: SessionRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val drafts: Drafts, private val storage: Storage, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     fun techniquesOf(subject: Subject?) = live { subject?.let { subjectRepository.techniquesOf(it.id) }.orEmpty() }
     /** When a skipped task is pointed out, unless a series says otherwise. */
@@ -61,16 +62,17 @@ class PlanningModels(
 
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<PlanFilter>) = TaskListModel(view, tasks, subjectRepository, calendar)
-    fun series(view: MutableState<PlanFilter>) = SeriesModel(view, tasks, sessions, subjectRepository, calendar, feedback, t)
+    fun series(view: MutableState<PlanFilter>) = SeriesModel(view, tasks, sessions, subjectRepository, pauses(), calendar, feedback, t)
     private var chosenView by mutableStateOf(PlanView.entries.find { it.name == storage[PLAN_VIEW] } ?: PlanView.list)
     /** How the tasks are looked at where there is no room for both, as it was left on this device. */
     var view: PlanView
         get() = chosenView
         set(next) { chosenView = next; storage[PLAN_VIEW] = next.name }
     fun month(turned: MutableState<String?>, filter: State<PlanFilter>) = MonthModel(turned, filter, tasks, subjectRepository, calendar)
-    fun routines() = RoutinesModel(routines, sharing, subjectRepository, calendar, feedback, t)
-    /** `event`, `subject`: what a new one is for. */
-    fun routine(id: Int, event: Int?, subject: Int?) = RoutineForm(id, event, subject, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
+    fun routines() = RoutinesModel(routines, sharing, subjectRepository, pauses(), calendar, feedback, t)
+    private fun pauses() = PauseModel(routines, drafts, calendar, feedback, t)
+    /** `event`, `subject`: what a new one is for; `copy`: the one it starts from. */
+    fun routine(id: Int, event: Int?, subject: Int?, copy: Int? = null) = RoutineForm(id, event, subject, copy, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
     fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from.copy(subject = from.subject ?: tasks.lastSubject()?.takeIf { subjectRepository[it]?.active == true } ?: subjectRepository.active().firstOrNull()?.id), library, subjectRepository, t), from.items.drop(1), from.assignment, lessons, library, profiles, feedback, t)
     /** Null when there is no such task. */
     fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) }
@@ -106,7 +108,7 @@ class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepos
 
 /** The series, running and ended, and what can be done with one. */
 @Stable
-class SeriesModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val sessions: SessionRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
+class SeriesModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val sessions: SessionRepository, private val subjectRepository: SubjectRepository, val pauses: PauseModel, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
     var filter by view
     val subjects by live { subjectRepository.active() }
     private val found by live { filterPlan(tasks.series(), filter.copy(seriesOnly = true), calendar.today).partition { !tasks.isOver(it) } }
@@ -154,7 +156,7 @@ class MonthModel(private val turned: MutableState<String?>, filter: State<PlanFi
 
 /** The routines, and the ones brought in from a file or a template. */
 @Stable
-class RoutinesModel(private val routines: RoutineRepository, private val sharing: RoutineSharing, private val subjectRepository: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
+class RoutinesModel(private val routines: RoutineRepository, private val sharing: RoutineSharing, private val subjectRepository: SubjectRepository, val pauses: PauseModel, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
     val all by live { routines.active() }
     val subjects by live { subjectRepository.all().associateBy { it.id } }
     val choices by live { subjectRepository.active() }

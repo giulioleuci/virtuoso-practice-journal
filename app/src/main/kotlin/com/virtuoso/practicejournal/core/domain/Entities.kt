@@ -177,6 +177,7 @@ data class TaskRecurrence(
     val excluded: List<String>? = null,
     /** Nothing on the days off of the profile. */
     val skipHolidays: Boolean? = null,
+    val pauses: List<Pause>? = null,
 )
 
 /** Practice order in a day, most urgent first; a task without one counts as "medium". */
@@ -366,6 +367,8 @@ data class StudyGroup(
 
 /** Weekday (0 = Sunday) to group id to how many entries it draws. */
 typealias Matrix = Map<String, Map<String, Int>>
+/** Days without tasks, both included. At most one of a series or routine is not over yet; the past ones still say which days asked for nothing. */
+@Serializable data class Pause(val from: String, val to: String) { operator fun contains(date: String) = date in from..to }
 /** A day of a routine that does not go like its week: how many entries each group draws; with none the day is excluded. */
 @Serializable data class RoutineDay(val date: String, @EncodeDefault val counts: Map<String, Int> = emptyMap())
 
@@ -382,6 +385,7 @@ data class StudyRoutine(
     val exceptions: List<RoutineDay>? = null,
     /** Nothing on the days off of the profile, except those among the `exceptions`. */
     val skipHolidays: Boolean? = null,
+    val pauses: List<Pause>? = null,
     /** Last date (inclusive) whose tasks are written to the DB. */
     val materializedUntil: String? = null,
     val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,

@@ -79,7 +79,7 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val libraryModels = LibraryModels(library, subjects, sessions, questions, profiles, calendar, feedback, texts)
     val performanceModels = PerformanceModels(performances, routines, library, sessions, subjects, questions, profiles, calendar, feedback, texts)
     val lessonModels = LessonModels(lessons, subjects, questions, library, sessions, tasks, liveLesson, profiles, calendar, feedback, texts)
-    val planningModels = PlanningModels(tasks, routines, sharing, tempo, performances, library, subjects, sessions, lessons, profiles, storage, calendar, feedback, texts)
+    val planningModels = PlanningModels(tasks, routines, sharing, tempo, performances, library, subjects, sessions, lessons, profiles, drafts, storage, calendar, feedback, texts)
 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, desk, clock, calendar, feedback, texts)
     val metronomeModels = MetronomeModels(desk, profiles, feedback, texts)

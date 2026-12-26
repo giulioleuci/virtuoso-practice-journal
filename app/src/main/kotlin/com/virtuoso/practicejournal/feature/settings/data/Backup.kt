@@ -27,6 +27,7 @@ import com.virtuoso.practicejournal.core.domain.libraryItem
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.pauses
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.preset
 import com.virtuoso.practicejournal.core.domain.problems
@@ -148,10 +149,10 @@ private class Rows(private val file: BackupFile, journal: Journal) {
             each("subjects", subjects) { text(it.name, 1000, "name"); methods(it.practiceModifiers, "practiceModifiers") }
             each("techniques", techniques) { text(it.name, 1000, "name") }
             each("library", library) { libraryItem(it) }; each("segments", segments) { segment(it) }; each("collections", collections) { collection(it) }; each("collectionItems", links) { collectionLink(it) }
-            each("tasks", tasks) { t -> task(t); skips(t); sectionRepetitions(t.seriesRepetitions); tempoRule(t.tempoRule); positive(t.tempoRuleRevision, "tempoRuleRevision"); check(t.recurrence == null || isDay(t.recurrence.startDate) && t.recurrence.excluded.orEmpty().all(::isDay), "recurrence") }
+            each("tasks", tasks) { t -> task(t); skips(t); sectionRepetitions(t.seriesRepetitions); tempoRule(t.tempoRule); positive(t.tempoRuleRevision, "tempoRuleRevision"); check(t.recurrence == null || isDay(t.recurrence.startDate) && t.recurrence.excluded.orEmpty().all(::isDay), "recurrence"); pauses(t.recurrence?.pauses) }
             each("sessions", sessions) { s -> check(isDay(s.date), "date"); session(null, s.marks, s.durationMs, s.nextFocus); each("snapshot", s.snapshot?.segments) { check(it.id.toIntOrNull() != null, "id"); check((it.barStart == null) == (it.barEnd == null) && (it.barStart ?: 0) >= 0 && (it.barStart ?: 0) <= (it.barEnd ?: 0), "bars") } }
             each("recordings", recordings) { r -> check(runCatching { java.util.UUID.fromString(r.uid) }.isSuccess, "uid"); check(isDay(r.date), "date"); max(r.title, 160, "title"); check(r.mimeType.startsWith("audio/"), "mimeType"); check(r.durationMs >= 0, "durationMs") }
-            each("studyRoutines", routines) { r -> each("groups", r.groups) { group(it) }; check(isDay(r.startDate), "startDate"); check(r.weeksAhead >= 1, "weeksAhead"); check(r.matrix.keys.all { it.singleOrNull() in '0'..'6' }, "matrix"); check(r.exceptions.orEmpty().all { isDay(it.date) }, "exceptions"); skips(r); tempoRule(r.tempoRule); positive(r.tempoRuleRevision, "tempoRuleRevision") }
+            each("studyRoutines", routines) { r -> each("groups", r.groups) { group(it) }; check(isDay(r.startDate), "startDate"); check(r.weeksAhead >= 1, "weeksAhead"); check(r.matrix.keys.all { it.singleOrNull() in '0'..'6' }, "matrix"); check(r.exceptions.orEmpty().all { isDay(it.date) }, "exceptions"); pauses(r.pauses); skips(r); tempoRule(r.tempoRule); positive(r.tempoRuleRevision, "tempoRuleRevision") }
             each("tempoProgressions", progressions) { progression(it) }
             // Only what the app could not open: lessons outlive their teacher.
             each("recurrences", teachers) { r -> check(isDay(r.startDate), "startDate"); each("schedules", r.schedules) { check(it.dayOfWeek in 0..6, "dayOfWeek") } }; each("lessons", lessons) { check(isDay(it.date), "date") }

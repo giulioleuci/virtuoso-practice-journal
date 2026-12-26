@@ -177,7 +177,7 @@ Se continui a saltare un'attività di una serie o di una routine, un avviso ti d
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
-**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
+**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati, e nemmeno i giorni di [pausa](#sospendere-una-routine-o-una-serie) senza attività. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
 
 ### Attività saltate
 
@@ -280,7 +280,7 @@ Per cambiare la ripetizione di una serie, apri una qualsiasi delle sue attività
 
 Quando modifichi un'attività di una serie, **Applica la modifica** chiede per quali giorni vale: i giorni successivi, dal giorno corrente, solo il giorno corrente o un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Quando ne elimini una, scegli tra **Solo questa** e **Intera serie**.
 
-Nella scheda **Serie** trovi tutte le tue serie, con i loro giorni. Il menu con i tre puntini offre due modi per chiuderne una:
+Nella scheda **Serie** trovi tutte le tue serie, con i loro giorni. Con **Sospendi**, nel menu con i tre puntini, ne [fermi una per qualche giorno](#sospendere-una-routine-o-una-serie). Lo stesso menu offre due modi per chiuderla:
 
 - **Termina oggi** toglie le attività da domani in poi e tiene quelle passate. Restano anche le attività successive che hai spostato o modificato a mano, e l'app ti dice quante sono.
 - **Elimina la serie** toglie tutte le sue attività, anche quelle passate senza una sessione. Quelle che hai studiato restano nello storico.
@@ -411,7 +411,23 @@ Nella scheda **Routine** puoi:
 
 - toccare la matita per modificare una routine. **Applica la modifica** chiede da quale giorno vale la nuova versione;
 - toccare **Rigenera attività** per estrarre di nuovo i prossimi giorni;
-- usare il menu per esportare la routine in un file o eliminarla. Se la elimini, le attività future spariscono e quelle passate restano.
+- usare il menu per sospendere la routine, duplicarla, esportarla in un file o eliminarla. Se la elimini, le attività future spariscono e quelle passate restano.
+
+### Duplicare una routine
+
+**Duplica**, nel menu di una routine, apre una copia con gli stessi gruppi, materiali, giorni e opzioni. Cambia quello che ti serve e salva: fino ad allora non esiste. La copia comincia domani. I giorni modificati uno per uno e le pause non vengono copiati, e la progressione del tempo riparte dall'inizio.
+
+### Sospendere una routine o una serie
+
+Se per un periodo non studi, o vuoi fermare una sola cosa mentre il resto continua, usa **Sospendi** nel menu della routine o della serie. Scegli il primo e l'ultimo giorno della pausa, entrambi compresi. Con **Sospendi anche le altre routine e serie** fermi tutto insieme.
+
+Prima di confermare, l'app ti dice quante attività toglie. Restano quelle fatte, studiate, iniziate, spostate o modificate a mano.
+
+Durante la pausa la riga è grigia e mostra fino a quando dura. Dopo l'ultimo giorno tutto riprende da solo. Per tornare prima, tocca **Riprendi**: i giorni rimasti si riempiono di nuovo, oggi compreso. Se hai sospeso più cose, puoi riprendere solo quella o tutte. Una routine che sorteggia può proporre materiali diversi da quelli di prima.
+
+Una routine finisce comunque nel suo ultimo giorno, e così una serie con una data di fine. Una serie che finisce dopo dieci volte ne fa dieci, pausa o no.
+
+I giorni di pausa in cui non è prevista nessuna attività non interrompono **Continuità**. Se invece altre routine o serie vanno avanti, o aggiungi un'attività a mano, quel giorno conta come gli altri.
 
 ### Partire da un modello o da un file
 
@@ -437,7 +453,7 @@ Un programma con brani di materie diverse richiede una routine per materia. Se c
 | Un'unica attività lunga dove ne volevi diverse | Imposta **Un'attività per ogni** su **Brano** o **Sezione** |
 | Diverse attività dove ne volevi una | Impostalo su **Gruppo**, e usa **Unisci in** per unire i gruppi |
 | Una modifica non compare oggi | Le modifiche valgono dal giorno successivo, a meno che tu non scelga **Dal giorno corrente** |
-| Un giorno non ha attività | Può essere escluso nel calendario in **Quando**, oppure essere una festività con **Nessuna attività nei giorni liberi** attivo |
+| Un giorno non ha attività | Può essere escluso nel calendario in **Quando**, oppure essere una festività con **Nessuna attività nei giorni liberi** attivo. Oppure la routine è in pausa |
 | Non arrivano più attività | La routine è arrivata all'ultima settimana. Modificala e aumenta **Settimane da generare** |
 
 ## Modalità pratica

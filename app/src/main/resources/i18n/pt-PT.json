@@ -384,5 +384,8 @@
   "lessons.homeworkIsDone": "Feito",
   "lessonLive.now": "Aula em curso",
   "technique.willMake": "{{count}} material de 12 secções",
-  "technique.willMake_plural": "{{count}} materiais de 12 secções"
+  "technique.willMake_plural": "{{count}} materiais de 12 secções",
+  "pause.kept": "{{count}} fica: começou-a ou alterou-a à mão.",
+  "pause.kept_plural": "{{count}} ficam: começou-as ou alterou-as à mão.",
+  "pause.resumeDesc": "Os dias que restam da pausa são planeados de novo, incluindo hoje."
 }

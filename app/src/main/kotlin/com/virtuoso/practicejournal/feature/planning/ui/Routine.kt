@@ -143,8 +143,8 @@ import com.virtuoso.practicejournal.feature.planning.state.RoutineForm
 private const val MAX_PER_DAY = 10
 
 @Composable
-fun RoutineScreen(id: Int, event: Int?, subject: Int?) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id, event, subject) }; val back = { nav.up(if (event == null) Screen.Plan(PlanTab.routines) else Screen.Event(event)) }
+fun RoutineScreen(id: Int, event: Int?, subject: Int?, copy: Int?) {
+    val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id, event, subject, copy) }; val back = { nav.up(if (event == null) Screen.Plan(PlanTab.routines) else Screen.Event(event)) }
     if (d.missing) return Page { PageHeader(t("routine.editTitle")); Missing(t("tasks.noTasks"), t("nav.plan"), Screen.Plan(PlanTab.routines)) }
     val lang = i18n.lang
     var tried by remember { mutableIntStateOf(0) }; val rows = remember { List(4) { FocusRequester() } }; var evening by remember { mutableStateOf(false) }

@@ -12,8 +12,11 @@ import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
+import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.monthStart
@@ -93,7 +96,9 @@ class ScreensTest : UiTest() {
                 go(Screen.NewTask(prefill = TaskPrefill(graph.library.active().first { it.title.startsWith("Ballade") }))); tap(t("pick.addMore")); read("${lang.code} materials"); tap(t("newMaterial.title")); read("${lang.code} new material"); ui.onAllNodes(hasContentDescription(t("common.close"))).onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); tap(t("schedule.done"))
                 tap(t("task.tempoAndMethods")); read("${lang.code} tempo"); tap(t("schedule.done")); tap(t("common.cancel"))
                 graph.planningModels.view = PlanView.calendar; go(Screen.Plan()); read("${lang.code} calendar"); graph.planningModels.view = PlanView.list
-                go(Screen.Plan(PlanTab.series)); tap("${t("common.more")}: ${graph.tasks.series().first { !graph.tasks.isOver(it) }.title}"); read("${lang.code} series menu"); tap(t("series.end")); read("${lang.code} series end"); tap(t("common.cancel"))
+                go(Screen.Plan(PlanTab.series)); tap("${t("common.more")}: ${graph.tasks.series().first { !graph.tasks.isOver(it) }.title}"); read("${lang.code} series menu"); tap(t("pause.suspend")); read("${lang.code} suspend"); tap(t("common.cancel"))
+                graph.tasks.series().first { !graph.tasks.isOver(it) }.let { root -> val owner = listOf(TempoOwner(OwnerKind.recurrence, root.id)); graph.routines.pause(owner, Pause(shiftDay(today(), 1), shiftDay(today(), 9)), emptySet()); read("${lang.code} paused"); graph.routines.pause(owner, null, emptySet()) }
+                tap("${t("common.more")}: ${graph.tasks.series().first { !graph.tasks.isOver(it) }.title}"); tap(t("series.end")); read("${lang.code} series end"); tap(t("common.cancel"))
                 go(Screen.OneSession(journal.sessions.ids().max())); tap(t("common.edit")); read("${lang.code} session"); tap(t("common.cancel"))
                 go(Screen.Routine(event = journal.performances.rows().first().id)); tap(t("routine.groups")); read("${lang.code} groups"); back()
                 go(Screen.Event(journal.performances.rows().first().id)); tap(t("common.delete")); assertTrue(shows(t("event.routineGoesOn"))); tap(t("event.routineGivesUp")); read("${lang.code} deletion"); tap(t("common.cancel"))

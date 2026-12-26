@@ -4,6 +4,7 @@ import com.virtuoso.practicejournal.core.domain.BPM_MAX
 import com.virtuoso.practicejournal.core.domain.BPM_MIN
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
@@ -19,8 +20,6 @@ import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.weekday
 
-
-
 /** Problems of a task, new or edited. */
 fun taskErrors(subjectId: Int?, linkType: TaskLinkType?, itemId: Int?, collectionId: Int?, title: String, date: String, plan: List<SegmentEntry>, t: I18n): List<String> = listOfNotNull(
     "errors.pickSubject".takeIf { subjectId == null }, "errors.pickItem".takeIf { linkType == TaskLinkType.item && itemId == null }, "errors.pickCollection".takeIf { linkType == TaskLinkType.collection && collectionId == null },
@@ -31,17 +30,17 @@ enum class EndMode { never, nextLesson, date, count }
 /** The "repeat" choices of a task. Numbers are null while their field is empty. */
 data class RecurrenceState(
     val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int>, val everyX: Int = 2, val startDate: String,
-    val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10, val excluded: List<String> = emptyList(), val skipHolidays: Boolean = false,
+    val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10, val excluded: List<String> = emptyList(), val skipHolidays: Boolean = false, val pauses: List<Pause>? = null,
 ) {
     constructor(rule: TaskRecurrence) : this(
         true, rule.kind, rule.days ?: listOf(weekday(rule.startDate)), rule.everyXDays ?: 1, rule.startDate,
         if (rule.occurrences != null) EndMode.count else if (rule.endDate == null || rule.endDate == openEnd(rule.startDate)) EndMode.never else EndMode.date,
-        rule.endDate.orEmpty(), rule.occurrences ?: 10, rule.excluded.orEmpty(), rule.skipHolidays == true,
+        rule.endDate.orEmpty(), rule.occurrences ?: 10, rule.excluded.orEmpty(), rule.skipHolidays == true, rule.pauses,
     )
     fun build(nextLessonDate: String?): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
         kind, days.sorted().takeIf { kind == RecurrenceKind.weekdays }, everyX.takeIf { kind == RecurrenceKind.interval }, startDate,
         when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> startDate.ifEmpty { null }?.let(::openEnd); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
-        excluded.sorted().ifEmpty { null }, true.takeIf { skipHolidays },
+        excluded.sorted().ifEmpty { null }, true.takeIf { skipHolidays }, pauses,
     )
     fun errors(nextLessonDate: String?, t: I18n): List<String> = if (!enabled) emptyList() else listOfNotNull(
         "errors.pickOneDay".takeIf { kind == RecurrenceKind.weekdays && days.isEmpty() }, "errors.intervalRange".takeIf { kind == RecurrenceKind.interval && everyX !in 1..60 },

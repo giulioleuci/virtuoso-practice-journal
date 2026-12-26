@@ -39,5 +39,8 @@ class Drafts(private val storage: Storage) {
     /** Ratings used to be drafted on their own, a key per task: still read once, dropped with the draft. */
     fun oldMarks(taskId: Int): List<SegmentMark>? = read(OLD_MARKS + taskId)
     fun dropOldMarks(taskId: Int) { storage[OLD_MARKS + taskId] = null }
-    fun clear() { (storage.keys(DRAFT).map { it.removePrefix(DRAFT) } + kept.keys).distinct().forEach { this[it] = null }; storage.keys(OLD_MARKS).forEach { storage[it] = null }; inWidget = null }
+    private val scopes get() = (storage.keys(DRAFT).map { it.removePrefix(DRAFT) } + kept.keys).distinct()
+    /** The tasks with a session being written. */
+    fun tasks(): Set<Int> { version; return scopes.mapNotNull { it.toIntOrNull() }.toSet() }
+    fun clear() { scopes.forEach { this[it] = null }; storage.keys(OLD_MARKS).forEach { storage[it] = null }; inWidget = null }
 }

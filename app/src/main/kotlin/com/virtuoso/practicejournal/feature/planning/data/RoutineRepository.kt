@@ -8,13 +8,13 @@ import com.virtuoso.practicejournal.core.domain.EntryRef
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.OwnerKind
+import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.SectionRef
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
-import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
@@ -30,6 +30,7 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.meanConfidence
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.pauses
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
@@ -49,15 +50,17 @@ import com.virtuoso.practicejournal.feature.planning.domain.PoolItem
 import com.virtuoso.practicejournal.feature.planning.domain.PoolStat
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineRun
 import com.virtuoso.practicejournal.feature.planning.domain.adapts
-import com.virtuoso.practicejournal.feature.planning.domain.decayedAverage
 import com.virtuoso.practicejournal.feature.planning.domain.apart
+import com.virtuoso.practicejournal.feature.planning.domain.decayedAverage
 import com.virtuoso.practicejournal.feature.planning.domain.generateRoutineTasks
+import com.virtuoso.practicejournal.feature.planning.domain.joinedBy
 import com.virtuoso.practicejournal.feature.planning.domain.lettingGo
+import com.virtuoso.practicejournal.feature.planning.domain.pending
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.reaching
 import com.virtuoso.practicejournal.feature.planning.domain.ref
+import com.virtuoso.practicejournal.feature.planning.domain.replaced
 import com.virtuoso.practicejournal.feature.planning.domain.routineEnd
-import com.virtuoso.practicejournal.feature.planning.domain.joinedBy
 import com.virtuoso.practicejournal.feature.planning.domain.routineWindowEnd
 import com.virtuoso.practicejournal.feature.planning.domain.studied
 import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
@@ -182,18 +185,45 @@ class RoutineRepository(
         routines.update(id) { it.copy(materializedUntil = maxOf(it.materializedUntil.orEmpty(), shiftDay(until, -1))) }
     }
 
-    /** Draws again the open, untouched tasks of a routine from `from` on. The past is never touched, nor is a day already studied; today only when the edit was aimed at it (`includeToday`). */
-    fun regenerate(id: Int, from: String, to: String? = null, includeToday: Boolean = false) = db.transaction {
+    /** Draws again the open, untouched tasks of a routine from `from` on. The past is never touched, nor is a day already studied; today only when the edit was aimed at it (`includeToday`), and those in `keep` stay. */
+    fun regenerate(id: Int, from: String, to: String? = null, includeToday: Boolean = false, keep: Set<Int> = emptySet()) = db.transaction {
         val routine = routines[id]?.takeIf { it.active } ?: return@transaction
         val start = maxOf(from, if (includeToday) clock.today() else shiftDay(clock.today(), 1))
-        val future = tasks.active("{studyRoutineId} = ? AND {date} >= ?", id, start).filter { !it.done && (to == null || it.date <= to) }
-        val studied = planned.studied(future); val (customized, drawn) = future.partition { it.customized == true }
-        // Customized copies sharing a slot (left by earlier duplicate runs) collapse to one.
-        tasks.deleteAll((drawn + (customized - customized.distinctBy(routine::slotOf).toSet())).map { it.id } - studied)
+        tasks.deleteAll(untouched(routine, start, to, keep))
         val end = routineWindowEnd(routine, clock.today())
         val until = if (to == null) end else minOf(end, shiftDay(to, 1))
         maxOf(start, routine.startDate).let { first -> if (first < until) generate(id, first, until) }
     }
+
+    /** The open tasks of a routine from a day on that nobody studied, edited or began. */
+    private fun untouched(routine: StudyRoutine, from: String, to: String?, keep: Set<Int>): List<Int> {
+        val future = tasks.active("{studyRoutineId} = ? AND {date} >= ?", routine.id, from).filter { !it.done && (to == null || it.date <= to) }
+        val (customized, drawn) = future.partition { it.customized == true }
+        // Customized copies sharing a slot (left by earlier duplicate runs) collapse to one.
+        return (drawn + (customized - customized.distinctBy(routine::slotOf).toSet())).map { it.id } - planned.studied(future) - keep
+    }
+
+    // ---------- Pauses ----------
+
+    /** The series and the routines that go on after today. */
+    fun running(): List<TempoOwner> = planned.series().filter { !planned.isOver(it) }.map { TempoOwner(OwnerKind.recurrence, it.id) } + active().filter { routineEnd(it) > clock.today() }.map { TempoOwner(OwnerKind.routine, it.id) }
+    /** The pause of a series or routine that is not over yet. */
+    fun pauseOf(owner: TempoOwner): Pause? = (if (owner.kind == OwnerKind.routine) routines[owner.id]?.pauses else planned[owner.id]?.recurrence?.pauses).pending(clock.today())
+    /** Suspends series and routines, each in place of the pause it had; null: they go on from today. Tasks in `keep`, those with a session being written, stay. */
+    fun pause(owners: List<TempoOwner>, pause: Pause?, keep: Set<Int>) = db.transaction {
+        requireValid(problems { pauses(listOfNotNull(pause)) }); val today = clock.today(); require(pause == null || pause.from >= today) { "A pause cannot begin in the past" }
+        for (owner in owners) {
+            if (owner.kind == OwnerKind.recurrence) { planned.pause(owner.id, pause, keep); continue }
+            val touched = listOfNotNull(pauseOf(owner), pause).ifEmpty { continue }
+            routines.update(owner.id) { it.copy(pauses = it.pauses.replaced(pause, today)) }
+            regenerate(owner.id, touched.minOf { it.from }, touched.maxOf { it.to }, includeToday = true, keep)
+        }
+    }
+    /** How many tasks that pause would remove, and how many it would leave. */
+    fun pausing(owners: List<TempoOwner>, pause: Pause, keep: Set<Int>): Pair<Int, Int> = owners.map { owner ->
+        if (owner.kind == OwnerKind.recurrence) planned.pausing(owner.id, pause, keep)
+        else untouched(routines[owner.id]!!, pause.from, pause.to, keep).size.let { it to tasks.active("{studyRoutineId} = ? AND {date} >= ? AND {date} <= ?", owner.id, pause.from, pause.to).size - it }
+    }.let { all -> all.sumOf { it.first } to all.sumOf { it.second } }
 
     fun createRoutine(input: StudyRoutine): Int {
         require(input.weeksAhead >= 1) { "Study routine requires at least one week" }
@@ -268,6 +298,6 @@ class RoutineRepository(
 
     fun removeRoutine(id: Int) = db.transaction {
         planned.removeTasks(openTasks(id))
-        routines.update(id) { it.copy(deletedAt = clock.now()) }
+        routines.update(id) { it.copy(deletedAt = clock.now(), pauses = it.pauses.replaced(null, clock.today())) }
     }
 }

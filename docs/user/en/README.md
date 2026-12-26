@@ -177,7 +177,7 @@ If you keep missing a task of a series or a routine, a notice says how many time
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
-**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. [Days off](#days-off) are never missed days. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
+**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. [Days off](#days-off) are never missed days, and neither are the days of a [pause](#suspend-a-routine-or-a-series) with no task. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
 
 ### Skipped tasks
 
@@ -280,7 +280,7 @@ To change the repetition of a series, open any of its tasks and tap **Repeat**. 
 
 When you edit a task in a series, **Apply the change** asks which days it is for: the following days, from the current day, the current day only, or a range. Days already studied, done, edited by hand or in the past stay as they are. When you delete one, you choose between **Just this one** and **Entire series**.
 
-The **Series** tab lists all your series with their days. The menu with three dots has two ways to close one:
+The **Series** tab lists all your series with their days. **Suspend**, in the menu with three dots, [stops one for some days](#suspend-a-routine-or-a-series). The same menu has two ways to close it:
 
 - **End today** takes away the tasks from tomorrow on and keeps the past ones. Later tasks that you moved or edited by hand stay too, and the app tells you how many there are.
 - **Delete the series** takes away all its tasks, past ones without a session too. The ones you have studied stay in the history.
@@ -411,7 +411,23 @@ On the **Routines** tab you can:
 
 - tap the pencil to edit a routine. **Apply the change** then asks from which day the new version counts;
 - tap **Regenerate tasks** to draw the coming days again;
-- use the menu to export the routine as a file or delete it. Deleting it removes its future tasks and keeps the past ones.
+- use the menu to suspend the routine, duplicate it, export it as a file or delete it. Deleting it removes its future tasks and keeps the past ones.
+
+### Duplicate a routine
+
+**Duplicate**, in the menu of a routine, opens a copy with the same groups, materials, days and options. Change what you need and save it: until then it does not exist. The copy starts tomorrow. Days changed one by one and pauses are not copied, and the tempo progression starts again from the beginning.
+
+### Suspend a routine or a series
+
+If you will not practice for a while, or want to stop one thing while the rest goes on, use **Suspend** in the menu of the routine or series. Choose the first and the last day of the pause, both included. **Suspend the other routines and series too** stops everything together.
+
+Before you confirm, the app says how many tasks it will remove. The ones you have done, studied, started, moved or edited by hand stay.
+
+During the pause the row is gray and shows how long it lasts. After the last day everything resumes by itself. To come back earlier, tap **Resume**: the days left are filled again, today included. If you suspended several, you can resume only that one or all of them. A routine that draws may offer other materials than before.
+
+A routine still ends on its last day, and so does a series with an end date. A series that ends after ten times has ten, pause or not.
+
+Days of a pause with no task planned do not break **Continuity**. If other routines or series go on, or you add a task by hand, that day counts like any other.
 
 ### Start from a template or a file
 
@@ -437,7 +453,7 @@ A program with pieces from different subjects needs one routine per subject. If 
 | One long task where you wanted several | Set **One task for each** to **Piece** or **Section** |
 | Several tasks where you wanted one | Set it to **Group**, and use **Merge into** to join groups |
 | A change does not appear today | Changes count from the following day unless you choose **From the current day** |
-| A day has no tasks | It may be excluded in the calendar under **When**, or be a holiday with **No tasks on days off** switched on |
+| A day has no tasks | It may be excluded in the calendar under **When**, or be a holiday with **No tasks on days off** switched on. Or the routine is suspended |
 | No more tasks | The routine has reached its last week. Edit it and raise **Weeks to generate** |
 
 ## Practice mode
