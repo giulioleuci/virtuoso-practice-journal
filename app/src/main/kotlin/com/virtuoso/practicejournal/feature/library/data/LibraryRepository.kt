@@ -14,6 +14,7 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collectionLink
 import com.virtuoso.practicejournal.core.domain.libraryItem
+import com.virtuoso.practicejournal.core.domain.memoryOf
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.requireValid
 import com.virtuoso.practicejournal.core.domain.segment
@@ -44,8 +45,9 @@ class LibraryRepository(
     fun ofSubject(subjectId: Int?): List<LibraryItem> = if (subjectId == null) emptyList() else library.active("{subjectId} = ?", subjectId)
     fun repertoire(): List<LibraryItem> = library.active("{inRepertoire} = 1").filter { it.kind.performable }
     /** What has no tempo has nothing to say about it, and is complete by confidence alone. */
-    fun evidenceOf(item: LibraryItem): PieceEvidence = pieceEvidence(item.targetBpm, sectionsOf(item.id), sessions.ofItem(item.id), item.goal).let { e ->
-        if (item.kind.tempo) e else e.copy(sections = e.sections.map { it.copy(lastTempo = null, lastAssisted = null) }, best = emptyList(), standing = e.standing.copy(attained = null, everywhere = e.lastStudied != null && e.toDo.isEmpty()))
+    fun evidenceOf(item: LibraryItem): PieceEvidence {
+        val sections = sectionsOf(item.id); val all = sessions.ofItem(item.id); val e = pieceEvidence(item.targetBpm, sections, all, item.goal).copy(memory = memoryOf(item, sections, all))
+        return if (item.kind.tempo) e else e.copy(sections = e.sections.map { it.copy(lastTempo = null, lastAssisted = null) }, best = emptyList(), standing = e.standing.copy(attained = null, everywhere = e.lastStudied != null && e.toDo.isEmpty()))
     }
 
     internal fun demandItems(ids: List<Int>, performable: Boolean = false) = library[ids].let { found ->

@@ -75,6 +75,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.ui.TempoSuggestions
 import com.virtuoso.practicejournal.feature.planning.ui.hasTempoOffer
 import com.virtuoso.practicejournal.feature.practice.state.SessionModel
+import kotlin.math.roundToInt
 
 /** One logged session: what it reached, with the context of its day, and its editor. */
 @Composable
@@ -90,11 +91,15 @@ fun SessionScreen(id: Int) {
         PageHeader(snapshot?.taskTitle ?: model.task?.title ?: t("session.sessionTitle")) {
             if (edited == null) { Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = model::edit); IconBtn(Icons.Trash, t("session.delete")) { deleting = true } }
         }
-        Txt(formatDate(session.date, i18n.lang, DateStyle.long), T.sm.num.muted, Modifier.padding(bottom = 24.dp))
+        Txt(listOfNotNull(formatDate(session.date, i18n.lang, DateStyle.long), session.durationMs?.let { (it / 60000.0).roundToInt() }?.takeIf { it > 0 }?.let { t("practice.breakMinutes", "count" to it) }).joinToString(" · "), T.sm.num.muted, Modifier.padding(bottom = 24.dp))
         if (edited != null) FormCard(820.dp) {
-            Labeled(t("common.date"), Modifier.widthIn(max = 320.dp).padding(bottom = 24.dp)) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
-            EditMarks(edited.marks, { marks -> model.change { it.copy(marks = marks) } }, sections, model.options) { SegmentMark(it) }
-            Labeled(t("session.notes"), Modifier.part()) { Input(edited.notes.orEmpty(), { notes -> model.change { it.copy(notes = notes) } }, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = 2000) }
+            Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
+                if (model.named) Labeled(t("logPage.titleLabel")) { Input(edited.snapshot!!.taskTitle, { title -> model.change { it.copy(snapshot = it.snapshot!!.copy(taskTitle = title)) } }, t("logPage.titleLabel"), max = 160) }
+                Labeled(t("common.date"), Modifier.widthIn(max = 320.dp)) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
+                DurationField(edited.durationMs) { ms -> model.change { it.copy(durationMs = ms) } }
+            }
+            EditMarks(edited.marks, { marks -> model.change { it.copy(marks = marks) } }, sections, model.options, model::fromMemory) { SegmentMark(it) }
+            Column(Modifier.part(), Arrangement.spacedBy(16.dp)) { SessionTexts(edited.notes.orEmpty(), { notes -> model.change { it.copy(notes = notes) } }, edited.nextFocus.orEmpty()) { next -> model.change { it.copy(nextFocus = next) } } }
             FormErrors(model.errors, Modifier.padding(top = 24.dp))
         } else {
             WithAside({ Results(model, session) }) {
@@ -123,6 +128,7 @@ private fun Results(model: SessionModel, session: Session) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 m.bpm?.let { Txt(tempoLabel(m.noteVal, it), T.sm.num) }; if (m.assisted == true) Txt(t("methods.assisted"), T.sm.medium); m.targetBpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(m.targetNoteVal, it)}", T.sm.num.muted) }
                 RatingKey.entries.forEach { key -> key.of(m)?.let { Txt(if (key == RatingKey.confidence) "${t("session.confidenceLabel")} ${confidenceLabel(it.toDouble())}" else "${t("rating.$key")} $it", T.sm.num) } }
+                if (m.fromMemory == true && model.showsMemory) Txt(t("memory.result"), T.sm)
             }
             if (!m.methods.isNullOrEmpty()) Txt(t("methods.used", "names" to m.methods.joinToString()), T.xs.muted)
             if (!m.repetitions.isNullOrEmpty()) Ruled(m.repetitions, Modifier.label(t("reps.title"))) { row -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
@@ -133,7 +139,7 @@ private fun Results(model: SessionModel, session: Session) {
         } }
         if (!session.notStudied.isNullOrEmpty()) Txt("${t("rating.notStudied")}: ${session.notStudied.joinToString { names[it] ?: "—" }}", T.sm.muted, Modifier.padding(top = 12.dp))
     }
-    listOf("session.notes" to session.notes, "reflection.improved" to session.improved, "reflection.nextFocus" to session.nextFocus).forEach { (title, text) -> if (!text.isNullOrEmpty()) Column { SectionHeader(t(title)); Txt(text, T.sm, Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp)) } }
+    listOf("session.notes" to session.notes, "reflection.nextFocus" to session.nextFocus).forEach { (title, text) -> if (!text.isNullOrEmpty()) Column { SectionHeader(t(title)); Txt(text, T.sm, Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp)) } }
     val recorder = rememberRecorder(model::record); val clips = @Composable { list: List<Recording> -> ClipList(session.snapshot?.let { it.itemTitle ?: it.taskTitle } ?: model.item?.title, list, sections, model::rename, model::remove) }
     Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, sections); if (model.recordings.isNotEmpty()) Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) { clips(model.recordings); AudioNotice() } }
     if (model.others.isNotEmpty()) Column { SectionHeader(t("audio.other")); clips(model.others) }

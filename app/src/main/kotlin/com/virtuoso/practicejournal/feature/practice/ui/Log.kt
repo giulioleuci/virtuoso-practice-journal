@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.SESSION_NOTES
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SummaryRow
 import com.virtuoso.practicejournal.core.domain.Task
@@ -83,7 +84,6 @@ import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.alpha
 import com.virtuoso.practicejournal.core.ui.destructive
-import com.virtuoso.practicejournal.core.ui.field
 import com.virtuoso.practicejournal.core.ui.focusTarget
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.medium
@@ -127,7 +127,7 @@ fun LogScreen(taskId: Int?, fromPractice: Boolean, queue: Queue) {
 @Composable
 private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
     val nav = LocalNav.current; val models = LocalPractice.current; val task = form.task; val item = form.item; var reading by remember { mutableStateOf(false) }
-    LogPage(form, t("logPage.title"), { if (fromPractice) { models.resuming = task.id; nav.back() } else it() }, fromPractice, queue, head = {
+    LogPage(form, t("rate.logResults"), { if (fromPractice) { models.resuming = task.id; nav.back() } else it() }, fromPractice, queue, head = {
         Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(4.dp)) {
             Txt(task.title, T.base.semibold); if (item != null && item.title != task.title) Txt(item.title, T.sm.muted); task.executionNotes?.let { Txt(it, T.sm.muted) }
         }
@@ -146,7 +146,7 @@ private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
         val close = @Composable { Btn(t("schedule.done"), null, Modifier.fillMaxWidth()) { sheet = null } }
         if (sheet == "last" && last != null) Sheet(t("session.lastSession"), { sheet = null }, footer = { close() }) { LastSession(last, task.itemId) { form.restartFrom(last); sheet = null } }
         if (sheet == "tempo") Sheet(t("tempo.title"), { sheet = null }, footer = { close() }) { TempoSuggestions(task, onStart = form::follow) }
-        LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form::seed)
+        LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form.recall::of, form::seed)
     }
     if (reading) AnswersSheet(task.itemId!!, item?.title ?: task.title) { reading = false }
 }
@@ -175,7 +175,7 @@ private fun FreeLog(form: FreeLogForm) = LogPage(form, t("logPage.free"), { it()
         if (item != null) null else ({ Labeled(t("logPage.titleLabel")) { Input(d.title.orEmpty(), { next -> form.draft.update { it.copy(title = next) } }, t("logPage.titleLabel"), placeholder = t("logPage.free"), max = 160) } }),
     )
     Cells(fields, if (wide) 2 else 1, gap = 16.dp) { it() }
-    Column(Modifier.part()) { LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form::seed) }
+    Column(Modifier.part()) { LogMarks(form.marks, form::rate, form.sections, form.options, form.attempts > 0, problem, form.recall::of, form::seed) }
 }
 
 /** What both ways of logging show: the recordings, the details of the whole session and the one way to finish, saving. `back` wraps the way back to where the page came from; `fields` gets what takes the focus of the first answer missing. */
@@ -206,7 +206,7 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
     if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { form.discard().also { if (it) nav.back() } }
     form.summary?.let { summary ->
         val next = remember(summary) { queue?.next?.invoke() }
-        SummarySheet(summary.summary, next, { id -> form.closeSummary(); queue?.start?.invoke(id); done() }, { form.closeSummary(); done() }, { nav.go(Screen.OneSession(summary.id), replace = true) }) { form.neverSumUp(); queue?.offer?.invoke(); done() }
+        SummarySheet(summary.summary, next, { id -> form.closeSummary(); queue?.start?.invoke(id); done() }, { form.closeSummary(); done() })
     }
 }
 /** Duration, notes and a question for the teacher, each in a row that opens its editor. */
@@ -214,11 +214,8 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
 private fun SessionDetails(draft: Draft, item: LibraryItem?) = Column(Modifier.padding(top = 24.dp)) {
     val d = draft.value
     EditSection(t("session.duration"), d.durationMs?.let { "${(it / 60000.0).roundToInt()}" } ?: "—") { DurationField(d.durationMs) { next -> draft.update { it.copy(durationMs = next) } } }
-    EditSection(t("session.notes"), listOf(d.notes, d.improved, d.nextFocus).find { !it.isNullOrBlank() } ?: "—") {
-        val field = @Composable { label: String, value: String, hint: String, set: (String) -> Unit -> Labeled(label) { Input(value, set, label, placeholder = hint, multiline = true, max = 2000) } }
-        field(t("session.notes"), d.notes, t("session.notesPlaceholder")) { next -> draft.update { it.copy(notes = next) } }
-        field(t("reflection.improved"), d.improved.orEmpty(), "") { next -> draft.update { it.copy(improved = next) } }
-        field(t("reflection.nextFocus"), d.nextFocus.orEmpty(), "") { next -> draft.update { it.copy(nextFocus = next) } }
+    EditSection(t("session.notes"), listOf(d.notes, d.nextFocus).find { !it.isNullOrBlank() } ?: "—") {
+        SessionTexts(d.notes, { next -> draft.update { it.copy(notes = next) } }, d.nextFocus.orEmpty()) { next -> draft.update { it.copy(nextFocus = next) } }
     }
     if (LocalQuestions.current.shown) EditSection(t("session.needHelp"), if (d.needHelp) d.helpText.trim().ifEmpty { t("session.flagLesson") } else "—") {
         ToggleRow(d.needHelp, { on -> draft.update { it.copy(needHelp = on) } }) { Column { Txt(t("session.needHelp"), T.sm.medium); Txt(t("session.flagLesson"), T.xs.muted) } }
@@ -229,10 +226,16 @@ private fun SessionDetails(draft: Draft, item: LibraryItem?) = Column(Modifier.p
         }
     }
 }
+/** How a session went and what comes next, in the musician's words. */
+@Composable
+fun SessionTexts(notes: String, onNotes: (String) -> Unit, next: String, onNext: (String) -> Unit) {
+    Labeled(t("session.notes")) { Input(notes, onNotes, t("session.notes"), placeholder = t("session.notesPlaceholder"), multiline = true, max = SESSION_NOTES) }
+    Labeled(t("reflection.nextFocus")) { Input(next, onNext, t("reflection.nextFocus"), multiline = true, max = 2000) }
+}
 /** What changed since the last time, right after saving. */
 @Composable
-private fun SummarySheet(rows: List<SummaryRow>, next: Task?, onNext: (Int) -> Unit, onClose: () -> Unit, onOpen: () -> Unit, onNever: () -> Unit) = Sheet(t("summary.title"), onClose, footer = {
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) { Btn(t("summary.dontShow"), look = Look.ghost, onClick = onNever); Btn(t("toast.openSession"), look = Look.outline, onClick = onOpen); Btn(t("summary.continue"), look = if (next == null) Look.primary else Look.outline, onClick = onClose); next?.let { Btn(t("queue.next", "task" to it.title), Icons.Play) { onNext(it.id) } } }
+private fun SummarySheet(rows: List<SummaryRow>, next: Task?, onNext: (Int) -> Unit, onClose: () -> Unit) = Sheet(t("summary.title"), onClose, footer = {
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) { Btn(t("common.close"), look = if (next == null) Look.primary else Look.outline, onClick = onClose); next?.let { Btn(t("queue.next", "task" to it.title), Icons.Play) { onNext(it.id) } } }
 }) {
     val grown = remember { Animatable(0f) }; LaunchedEffect(Unit) { grown.animateTo(1f, tween(600, easing = LinearEasing)) }
     Ruled(rows) { row ->

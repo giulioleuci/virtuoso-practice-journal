@@ -163,7 +163,7 @@ fun followUpTasks(task: Task, marks: List<SegmentMark>, tasks: List<Task>): List
     return tasks.filter { c -> c.id != task.id && !c.done && c.skipped != true && c.date > task.date && sameTarget(c) && c.plan.any { marks.entryFor(it) != null } }.sortedBy { it.date }
 }
 
-private val chronological = compareBy<Session>({ it.date }, { it.createdAt })
+internal val chronological = compareBy<Session>({ it.date }, { it.createdAt })
 
 /** Newest clean mark with a tempo per subtask (keyed by `key`) over `sessions`, oldest first; a newer result reached with study methods never hides an older clean one. */
 fun latestMarks(sessions: List<Session>, has: (SegmentMark) -> Boolean = { it.bpm != null && it.isClean }): Map<String, SegmentMark> {

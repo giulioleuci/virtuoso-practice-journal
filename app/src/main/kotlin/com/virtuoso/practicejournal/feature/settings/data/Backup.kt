@@ -1,6 +1,5 @@
 package com.virtuoso.practicejournal.feature.settings.data
 
-import androidx.compose.runtime.getValue
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Journal
 import com.virtuoso.practicejournal.core.data.Table
@@ -18,6 +17,7 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collectionLink
 import com.virtuoso.practicejournal.core.domain.dayOf
+import com.virtuoso.practicejournal.core.domain.dayOfWeek
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.group
 import com.virtuoso.practicejournal.core.domain.isDay
@@ -41,6 +41,7 @@ import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.domain.trimmed
+import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
 import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.scheduleWindowEnd
@@ -58,7 +59,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
-const val BACKUP_VERSION = 6
+const val BACKUP_VERSION = 7
 private val SUPPORTED_VERSIONS = 4..BACKUP_VERSION
 /** Clips named by a restored backup, and how many of them are on this device. */
 data class ImportSummary(val recordings: Int, val available: Int)
@@ -110,14 +111,16 @@ class Backup(private val journal: Journal, private val clips: ClipStore, private
 @Serializable private class BackupFile(val version: Int? = null, val exportedAt: Long? = null, val data: Map<String, List<JsonObject>>)
 
 private class Rows(private val file: BackupFile, journal: Journal) {
+    /** The records as this version has them. */
+    private val data = file.data.mapValues { (table, rows) -> if (table == "sessions" && file.version!! < 7) rows.map { it.withOneText() } else rows }
     val saves = mutableListOf<() -> Unit>()
     private fun <T : Row<T>> Table<T>.parsed(clean: (T) -> T = { it }): List<T> {
-        val rows = parse(file.data[name].orEmpty()).map(clean); val ids = rows.map { it.id }.filter { it != 0 || name != "recordings" }
+        val rows = parse(data[name].orEmpty()).map(clean); val ids = rows.map { it.id }.filter { it != 0 || name != "recordings" }
         require(ids.all { it > 0 } && ids.distinct().size == ids.size) { "Missing or duplicate $name ID" }
         saves += { addAll(rows) }
         return rows
     }
-    val profile = file.data["profile"]?.firstOrNull()?.let { json.decodeFromJsonElement<Profile>(it) }
+    val profile = data["profile"]?.firstOrNull()?.let { json.decodeFromJsonElement<Profile>(it) }
     val subjects = journal.subjects.parsed { if (it.type.aspects.isNotEmpty() && (it.layers == null || file.version == 4 && it.layers.isEmpty())) it.copy(layers = it.type.aspects) else it }
     val techniques = journal.techniques.parsed()
     val library = journal.library.parsed { it.trimmed() }
@@ -146,7 +149,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
             each("techniques", techniques) { text(it.name, 1000, "name") }
             each("library", library) { libraryItem(it) }; each("segments", segments) { segment(it) }; each("collections", collections) { collection(it) }; each("collectionItems", links) { collectionLink(it) }
             each("tasks", tasks) { t -> task(t); skips(t); sectionRepetitions(t.seriesRepetitions); tempoRule(t.tempoRule); positive(t.tempoRuleRevision, "tempoRuleRevision"); check(t.recurrence == null || isDay(t.recurrence.startDate) && t.recurrence.excluded.orEmpty().all(::isDay), "recurrence") }
-            each("sessions", sessions) { s -> check(isDay(s.date), "date"); session(null, s.marks, s.durationMs, s.improved, s.nextFocus); each("snapshot", s.snapshot?.segments) { check(it.id.toIntOrNull() != null, "id"); check((it.barStart == null) == (it.barEnd == null) && (it.barStart ?: 0) >= 0 && (it.barStart ?: 0) <= (it.barEnd ?: 0), "bars") } }
+            each("sessions", sessions) { s -> check(isDay(s.date), "date"); session(null, s.marks, s.durationMs, s.nextFocus); each("snapshot", s.snapshot?.segments) { check(it.id.toIntOrNull() != null, "id"); check((it.barStart == null) == (it.barEnd == null) && (it.barStart ?: 0) >= 0 && (it.barStart ?: 0) <= (it.barEnd ?: 0), "bars") } }
             each("recordings", recordings) { r -> check(runCatching { java.util.UUID.fromString(r.uid) }.isSuccess, "uid"); check(isDay(r.date), "date"); max(r.title, 160, "title"); check(r.mimeType.startsWith("audio/"), "mimeType"); check(r.durationMs >= 0, "durationMs") }
             each("studyRoutines", routines) { r -> each("groups", r.groups) { group(it) }; check(isDay(r.startDate), "startDate"); check(r.weeksAhead >= 1, "weeksAhead"); check(r.matrix.keys.all { it.singleOrNull() in '0'..'6' }, "matrix"); check(r.exceptions.orEmpty().all { isDay(it.date) }, "exceptions"); skips(r); tempoRule(r.tempoRule); positive(r.tempoRuleRevision, "tempoRuleRevision") }
             each("tempoProgressions", progressions) { progression(it) }

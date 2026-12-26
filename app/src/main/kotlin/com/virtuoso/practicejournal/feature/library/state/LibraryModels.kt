@@ -9,6 +9,7 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionItem
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Recording
@@ -21,12 +22,14 @@ import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.collectionLink
 import com.virtuoso.practicejournal.core.domain.covers
+import com.virtuoso.practicejournal.core.domain.knownByDay
 import com.virtuoso.practicejournal.core.domain.latestMarks
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.meanConfidence
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.moved
+import com.virtuoso.practicejournal.core.domain.partsToMemorize
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.standingOf
@@ -65,6 +68,8 @@ class LibraryModels(
     /** Every session that worked on one section, the latest first. */
     fun sectionHistory(itemId: Int, sectionId: Int) = live { sessions.ofItem(itemId).filter { s -> s.marks.any { it.covers(sectionId) } } }
     fun techniqueNames(ids: List<Int>) = live { subjects.techniqueNames(ids) }
+    /** Whether what is played from memory is part of the app. */
+    val showsMemory by live { profiles.shows(Feature.memory) }
 }
 
 /** What the list shows, kept as it was for whoever comes back to it. */
@@ -151,6 +156,8 @@ class ItemModel(private val id: Int, private val library: LibraryRepository, pri
     val hasTopTempo by live { sessions.any { topMark(it.marks) != null } }
     /** The mean confidence of each day practised, oldest first. */
     val confidence by live { sessions.asReversed().mapNotNull { s -> meanConfidence(s.marks)?.let { s.date to it } } }
+    /** The parts to be memorised, and how many were known after each day that said so; null with nothing to draw. */
+    val memory by live { item?.takeIf { profiles.shows(Feature.memory) }?.let { partsToMemorize(it, sections) }?.takeIf { it.size > 1 }?.let { parts -> knownByDay(parts, sessions).map { (day, known) -> day to known.size.toDouble() }.takeIf { it.isNotEmpty() }?.let { parts.size to it } } }
     val weeks by live { weeklySessionCounts(sessions.map { it.date }, 12, profiles.profile.weekStart) }
 }
 

@@ -9,7 +9,7 @@
   "onb.subjects.add.instrument": "Agregar instrumento",
   "onb.subjects.add.theory": "Agregar materia teórica",
   "onb.freq.weekdays": "Días hábiles",
-  "diary.firstHint": "¿Tocaste algo hoy? Regístralo en pocos toques: elige una pieza o escribe un título, califica tu confianza y listo. O planifica una tarea para después.",
+  "diary.firstHint": "¿Tocaste algo hoy? Regístralo en pocos toques: elige una pieza o escribe un título, califica cómo sonaba y listo. O planifica una tarea para después.",
   "diary.moveToToday": "Pasar a hoy",
   "library.add": "Agregar",
   "library.addToLibrary": "Agregar a la biblioteca",
@@ -59,7 +59,6 @@
   "collection.noCandidatesHint": "Cambia los filtros o agrega un material nuevo.",
   "collection.addNamed": "Agregar {{title}} a la colección",
   "event.emptyProgrammeHint": "Edita la presentación para agregar algunos.",
-  "logPage.title": "¿Cómo estuvo la práctica?",
   "rating.applyReplaces": "Reemplaza {{count}} respuesta ya dada",
   "rating.applyReplaces_plural": "Reemplaza {{count}} respuestas ya dadas",
   "skip.hintSeries": "Igual que en Configuración, salvo que lo personalices para esta.",
@@ -72,8 +71,6 @@
   "draft.kept": "El borrador se conserva en este dispositivo. Guarda la sesión para agregar los resultados al historial.",
   "lessonLive.addNote": "Agregar nota",
   "tempo.invalidRule": "Verifica los valores: la ventana debe cubrir los éxitos necesarios y la reducción porcentual debe ser inferior al 100%.",
-  "practice.howDidItGo": "¿Cómo te fue?",
-  "rating.moreDetails": "Agregar ánimo, concentración y una nota (opcionales)",
   "reps.configure": "Agrega los modificadores de la materia en la configuración de estudio.",
   "reps.add": "Agregar un pasaje",
   "reps.addModifier": "Agregar modificador",
@@ -124,5 +121,8 @@
   "lessonLive.homework": "Tareas para la casa",
   "features.lessons": "Lecciones: horario, tareas para la casa y preguntas para el profesor",
   "schedule.skipHolidaysHint": "Los feriados activados en Configuración, en Días libres.",
-  "study.added": "Se agrega: {{sections}}."
+  "study.added": "Se agrega: {{sections}}.",
+  "session.notes": "¿Cómo te fue?",
+  "session.notesPlaceholder": "Qué mejoró, una dificultad, un pensamiento…",
+  "print.notes": "Cómo fue"
 }

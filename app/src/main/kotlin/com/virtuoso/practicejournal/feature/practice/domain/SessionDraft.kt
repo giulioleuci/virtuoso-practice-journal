@@ -18,7 +18,7 @@ data class SessionDraft(
     val section: String? = null,
     /** Read-through: the tempo is left out of the log. */
     val skipTempo: Boolean = false,
-    val improved: String? = null, val nextFocus: String? = null, @EncodeDefault val clips: List<AudioDraft> = emptyList(),
+    val nextFocus: String? = null, @EncodeDefault val clips: List<AudioDraft> = emptyList(),
     @EncodeDefault val needHelp: Boolean = false, @EncodeDefault val helpText: String = "", val helpSegmentId: Int? = null,
     val subjectId: Int? = null, val itemId: Int? = null, val title: String? = null, val date: String? = null,
 ) {
@@ -28,8 +28,8 @@ data class SessionDraft(
     fun clocked(now: Long, on: Boolean) = copy(durationMs = practiced(now), since = now.takeIf { on })
 
     /** Whether anything worth discarding was entered: what the plan filled in does not count. */
-    val hasContent get() = listOf(notes, improved, nextFocus, title).any { !it.isNullOrBlank() } || clips.isNotEmpty() || needHelp ||
+    val hasContent get() = listOf(notes, nextFocus, title).any { !it.isNullOrBlank() } || clips.isNotEmpty() || needHelp ||
         marks.any { it.hasContent }
 }
-/** Whether the musician entered anything on this section. */
-val SegmentMark.hasContent get() = RatingKey.entries.any { key -> key.of(this).let { it != null && it != 0 } } || !notes.isNullOrBlank() || repetitions.orEmpty().any { it.count > 0 || it.targetCount == null }
+/** Whether the musician entered anything on this section: `fromMemory` is null until they do. */
+val SegmentMark.hasContent get() = RatingKey.entries.any { key -> key.of(this).let { it != null && it != 0 } } || !notes.isNullOrBlank() || fromMemory != null || repetitions.orEmpty().any { it.count > 0 || it.targetCount == null }

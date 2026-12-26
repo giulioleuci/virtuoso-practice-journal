@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,64 +57,49 @@ fun StandingRow(s: Standing) { if (s.attained != null || s.confidence != null ||
     Row(Modifier.width(132.dp), Arrangement.SpaceBetween) { RatingMeters(s.confidence, null); RatingMeters(null, s.relaxation) }
 } }
 
-/**
- * One 1-5 rating. The meaning of the chosen symbol (or the scale, before any choice) is spelled out, so state never relies on colour; a visible button clears it.
- * `compact`: a single row, the question, the symbols and the clear button.
- */
+/** One 1-5 rating in symbols alone: what each is worth is up to the musician. A button clears it. */
 @Composable
-private fun RatingScale(label: String, name: String, labels: List<String>, value: Int?, onChange: (Int?) -> Unit, invalid: Boolean, required: Boolean, compact: Boolean, hearts: Boolean, focus: FocusRequester?) {
+private fun RatingScale(label: String, name: String, value: Int?, onChange: (Int?) -> Unit, invalid: Boolean, hearts: Boolean, focus: FocusRequester?) = Column(Modifier.fillMaxWidth()) {
     val clear = "${t("rating.clear")}: $name"
-    val symbols = @Composable {
-        labels.forEachIndexed { i, words ->
-            val filled = value != null && i < value
-            Box(Modifier.size(if (compact) 32.dp else 48.dp, if (compact) 44.dp else 48.dp).clip(R4.md).then(if (invalid && i == 0 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == i + 1, role = Role.RadioButton) { onChange(i + 1) }.label("${i + 1} — $words"), Alignment.Center) {
-                RatingIcon(hearts, if (compact) 20.dp else 24.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Txt(label, T.sm.medium)
+        Row(Modifier.selectableGroup().label(name), verticalAlignment = Alignment.CenterVertically) {
+            for (n in 1..5) {
+                val filled = value != null && n <= value
+                Box(Modifier.size(32.dp, 44.dp).clip(R4.md).then(if (invalid && n == 1 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == n, role = Role.RadioButton) { onChange(n) }.label(t("rating.outOf", "value" to n)), Alignment.Center) {
+                    RatingIcon(hearts, 20.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
+                }
             }
+            Box(Modifier.size(28.dp, 44.dp).then(if (value == null) Modifier else Modifier.press(clear) { onChange(null) }), Alignment.Center) { if (value != null) Ic(Icons.Close, color = C.mutedForeground) }
         }
     }
-    if (compact) return Column(Modifier.fillMaxWidth()) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            Txt(label, T.sm.medium)
-            Row(Modifier.selectableGroup().label(name), verticalAlignment = Alignment.CenterVertically) {
-                symbols()
-                Box(Modifier.size(28.dp, 44.dp).then(if (value == null) Modifier else Modifier.press(clear) { onChange(null) }), Alignment.Center) { if (value != null) Ic(Icons.Close, color = C.mutedForeground) }
-            }
-        }
-        if (invalid) Txt(t("rating.unanswered"), T.xs.medium.destructive)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Txt(label, T.xs.medium)
-        Row(Modifier.selectableGroup().label(label), Arrangement.spacedBy(4.dp)) { symbols() }
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Txt(value?.let { labels[it - 1] } ?: ((if (required) "${t("rating.unanswered")} · " else "") + t("rating.scaleHint", "low" to labels[0], "high" to labels[4])), if (invalid) T.xs.medium.destructive else T.xs.muted, Modifier.weight(1f))
-            if (value != null) Row(Modifier.heightIn(min = 48.dp).press(clear) { onChange(null) }.padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(Icons.Close, 14.dp, C.mutedForeground); Txt(t("rating.clear"), T.xs.medium.muted) }
-        }
-    }
+    if (invalid) Txt(t("rating.unanswered"), T.xs.medium.destructive)
 }
+
+/** Whether a result was played from memory; nothing where it is not asked (null). */
+@Composable
+private fun FromMemory(on: Boolean?, onChange: (Boolean) -> Unit) { if (on != null) ToggleRow(on, onChange) { Txt(t("memory.played"), T.sm.medium) } }
 
 enum class RatingPart { all, main, extras }
 /**
- * The four ratings and the note of one section. Confidence is required for a new session, relaxation only when the section's progression counts it.
- * `compact` is practice mode and the log card: single rows, the optional ones folded or (`part`) shown elsewhere.
+ * The four ratings, whether it was from memory (`memory`, null where it is not asked) and the note of one section. The quality is required for a new session, relaxation only when the section's progression counts it.
+ * `compact` is practice mode, which has a button of its own for the note, and the log card: the optional ones are folded or (`part`) shown elsewhere.
  */
 @Composable
-fun RatingFields(mark: SegmentMark, onChange: (SegmentMark) -> Unit, required: Boolean = true, showErrors: Boolean = false, compact: Boolean = false, part: RatingPart = RatingPart.all, focus: FocusRequester? = null, between: @Composable () -> Unit = {}) {
+fun RatingFields(mark: SegmentMark, onChange: (SegmentMark) -> Unit, memory: Boolean?, required: Boolean = true, showErrors: Boolean = false, compact: Boolean = false, part: RatingPart = RatingPart.all, focus: FocusRequester? = null, between: @Composable () -> Unit = {}) {
     val scale = @Composable { key: RatingKey ->
         val needed = required && (key == RatingKey.confidence || key == RatingKey.relaxation && mark.progression?.minRelaxation != null)
-        val name = if (key == RatingKey.confidence) t("session.confidenceLabel") else t("rating.$key")
-        val value = key.of(mark)?.takeIf { it in 1..5 }
-        RatingScale(if (compact && key == RatingKey.confidence) t("practice.howDidItGo") else if (compact && key == RatingKey.relaxation) t("practice.howRelaxed") else name, name, (1..5).map { t("rating.$key.$it") }, value,
-            { onChange(key.set(mark, it)) }, needed && showErrors && value == null, needed, compact, key == RatingKey.relaxation, focus)
+        val name = if (key == RatingKey.confidence) t("session.confidenceLabel") else t("rating.$key"); val value = key.of(mark)?.takeIf { it in 1..5 }
+        RatingScale(when (key) { RatingKey.confidence -> t("practice.howDidItSound"); RatingKey.relaxation -> t("practice.howRelaxed"); else -> name }, name, value, { onChange(key.set(mark, it)) }, needed && showErrors && value == null, key == RatingKey.relaxation, focus)
     }
     val note = @Composable { hint: String -> Input(mark.notes.orEmpty(), { onChange(mark.copy(notes = it.ifEmpty { null })) }, t("rating.sectionNote"), placeholder = hint, multiline = true, max = 2000) }
+    val main = @Composable { scale(RatingKey.confidence); scale(RatingKey.relaxation); FromMemory(memory) { onChange(mark.copy(fromMemory = it)) } }; val extras = @Composable { scale(RatingKey.mood); scale(RatingKey.focus) }
     if (compact) Column(verticalArrangement = Arrangement.spacedBy(if (part == RatingPart.extras) 4.dp else 0.dp)) {
-        if (part != RatingPart.extras) { scale(RatingKey.confidence); scale(RatingKey.relaxation) } else { scale(RatingKey.mood); scale(RatingKey.focus); note(t("rating.sectionNote")) }
-        if (part == RatingPart.all) Details(t("rating.moreDetails"), Modifier.ruleTop(), listOfNotNull(mark.mood, mark.focus, mark.notes).isNotEmpty(), minHeight = if (wide) 44.dp else 32.dp) {
-            Column(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) { scale(RatingKey.mood); scale(RatingKey.focus); note(t("rating.sectionNote")) }
-        }
+        if (part != RatingPart.extras) main() else { extras(); note(t("rating.sectionNote")) }
+        if (part == RatingPart.all) Details(t("rating.optionalContext"), Modifier.ruleTop(), mark.mood != null || mark.focus != null, minHeight = if (wide) 44.dp else 32.dp) { Column(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) { extras() } }
     } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        scale(RatingKey.confidence); scale(RatingKey.relaxation); between()
-        Details(t("rating.optionalContext"), Modifier.ruleTop().padding(top = 12.dp)) { Cells(listOf(RatingKey.mood, RatingKey.focus), if (wide) 2 else 1, Modifier.padding(top = 12.dp), 16.dp) { scale(it) } }
+        Column { main() }; between()
+        Details(t("rating.optionalContext"), Modifier.ruleTop().padding(top = 12.dp)) { Column { extras() } }
         Details(t("rating.sectionNote"), Modifier.ruleTop().padding(top = 12.dp), !mark.notes.isNullOrEmpty()) { note(t("session.notesPlaceholder")) }
     }
 }

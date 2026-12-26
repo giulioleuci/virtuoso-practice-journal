@@ -59,12 +59,13 @@ class Logged(val id: Int, val title: String, val summary: List<SummaryRow>)
 
 /** What both ways of logging share: the draft that survives leaving and the one way to finish, saving. */
 @Stable
-abstract class LogForm(val draft: Draft, private val profiles: ProfileRepository, protected val feedback: Feedback, protected val t: Texts) {
+abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: SessionRepository, private val profiles: ProfileRepository, protected val feedback: Feedback, protected val t: Texts) {
     abstract val item: LibraryItem?
     abstract val options: MarkOptions
     /** Id and name of what can be rated on its own; none for a whole. */
     abstract val sections: List<Pair<Int, String>>
     abstract val marks: List<SegmentMark>
+    val recall = Recall(library, sessions, profiles, { item?.id }) { marks }
     /** What still stands in the way of saving, ready to show. */
     abstract val errors: List<String>
     /** What a section switched on starts from. */
@@ -93,14 +94,13 @@ abstract class LogForm(val draft: Draft, private val profiles: ProfileRepository
         return summary == null
     }
     fun closeSummary() { summary = null }
-    fun neverSumUp() { closeSummary(); feedback.attempt { profiles.update { it.copy(hideSessionSummary = true) } } }
     fun discard() = feedback.attempt { draft.discardClips(); forget() }
     protected val asksTeachers get() = profiles.shows(Feature.lessons)
     /** One left in the draft by lessons switched off since is not asked, nor in the way. */
     protected val asks get() = draft.value.needHelp && asksTeachers
     protected val helpMissing get() = t("session.helpDescribe").takeIf { asks && draft.value.helpText.isBlank() }
     protected fun input(date: String, marks: List<SegmentMark>, canAsk: Boolean = true) = draft.value.let { d ->
-        SessionInput(date, marks, d.notes, d.durationMs, d.improved, d.nextFocus, d.clips, d.helpText.trim().takeIf { asks && canAsk }, d.helpSegmentId)
+        SessionInput(date, recall.answered(marks), d.notes, d.durationMs, d.nextFocus, d.clips, d.helpText.trim().takeIf { asks && canAsk }, d.helpSegmentId)
     }
 }
 
@@ -109,7 +109,7 @@ abstract class LogForm(val draft: Draft, private val profiles: ProfileRepository
 class TaskLogForm(
     private val opened: Task, draft: Draft, private val drafts: Drafts, private val log: SessionLog, private val tasks: TaskRepository, private val routines: RoutineRepository, private val sessions: SessionRepository,
     private val library: LibraryRepository, subjects: SubjectRepository, questions: QuestionRepository, profiles: ProfileRepository, calendar: Calendar, feedback: Feedback, t: Texts,
-) : LogForm(draft, profiles, feedback, t) {
+) : LogForm(draft, library, sessions, profiles, feedback, t) {
     val task by live { tasks[opened.id] ?: opened }
     override val item by live { library[task.itemId] }
     override val options by live { markOptions(subjects[task.subjectId], item, subjects, t.current) }
@@ -152,7 +152,7 @@ class TaskLogForm(
 class FreeLogForm(
     draft: Draft, private val log: SessionLog, private val sessions: SessionRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
     profiles: ProfileRepository, private val calendar: Calendar, feedback: Feedback, t: Texts,
-) : LogForm(draft, profiles, feedback, t) {
+) : LogForm(draft, library, sessions, profiles, feedback, t) {
     val subjects by live { subjectRepository.active() }
     val subject by live { subjects.find { it.id == draft.value.subjectId } ?: subjects.firstOrNull() }
     val pieces by live { subject?.let { library.ofSubject(it.id) }.orEmpty().sortedBy { it.title.lowercase() } }

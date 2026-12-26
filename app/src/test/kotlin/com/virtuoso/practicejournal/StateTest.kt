@@ -42,6 +42,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
+import com.virtuoso.practicejournal.feature.practice.state.Recall
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.today.state.DayView
@@ -176,6 +177,26 @@ class StateTest {
         form.save({}, {}); form.save({}, {}); assertTrue(form.done); assertEquals(before + 1, graph.sessions.count()); assertTrue(graph.tasks[task.id]!!.done)
         assertNull(graph.practiceModels.logTask(task.id)!!.marks.first().confidence, "and goes with the save")
     }
+    @Test fun `what is played from memory starts from the last answer, and is saved as it is shown`() {
+        val task = graph.tasks.on(app.today).first { it.title == "Ballade — first theme (slow, voicing)" }; val before = graph.sessions.count()
+        fun form() = graph.practiceModels.logTask(task.id)!!
+        fun save(answer: Boolean?) = form().run { rate(marks.map { it.copy(confidence = 4, relaxation = 4, methods = null, fromMemory = answer) }); save({}, {}); graph.sessions[app.journal.sessions.ids().max()]!!.marks.single().fromMemory }
+        assertEquals(false, form().run { recall.of(marks.single()) }); assertEquals(false, save(null)); assertEquals(true, save(true)); assertEquals(true, form().run { recall.of(marks.single()) }); assertEquals(true, save(null)); assertEquals(before + 3, graph.sessions.count())
+        val model = graph.practiceModels.practice(task); assertEquals(true, model.recall.of(model.mark)); assertFalse(model.draft.value.hasContent, "what the app fills in is not content"); model.change(model.mark.copy(fromMemory = false)); assertTrue(model.draft.value.hasContent); model.draft.clear()
+        val piece = graph.library[task.itemId]!!; assertEquals(1, graph.library.evidenceOf(piece).memory!!.known); val chart = graph.libraryModels.item(piece.id); assertEquals(4, chart.memory!!.first)
+        graph.profiles.update { it.copy(hiddenFeatures = listOf(Feature.memory)) }; assertNull(form().run { recall.of(marks.single()) }); assertNull(save(null)); assertNull(chart.memory); assertFalse(graph.performanceModels.showsMemory)
+    }
+    @Test fun `sections to be read from the score are not asked`() {
+        val task = graph.tasks.on(app.today).first { it.title == "Ballade — first theme (slow, voicing)" }; val piece = graph.library[task.itemId]!!; val form = graph.practiceModels.logTask(task.id)!!; val section = form.marks.single().segmentId
+        graph.library.saveItem(piece, graph.library.sectionsOf(piece.id).map { if (it.id == section) it.copy(toMemorize = false) else it }); assertNull(form.recall.of(form.marks.single()))
+        assertEquals(false, Recall(graph.library, graph.sessions, graph.profiles, { piece.id }) { listOf(SegmentMark()) }.of(SegmentMark()), "the whole piece still is")
+    }
+    @Test fun `a free session is renamed, and never left without a title`() {
+        val form = graph.practiceModels.logFree(); form.draft.update { it.copy(title = "Sight-reading") }; form.rate(form.marks.map { it.copy(confidence = 3) }); form.save({}, {})
+        val model = graph.practiceModels.session(graph.sessions.freeOn(app.today).last().id); assertTrue(model.named); model.edit(); model.change { it.copy(snapshot = it.snapshot!!.copy(taskTitle = " ")) }; assertEquals(1, model.errors.size)
+        model.change { it.copy(snapshot = it.snapshot!!.copy(taskTitle = " Duets "), durationMs = 600_000) }; model.save(); assertEquals("Duets" to 600_000L, model.session!!.let { it.snapshot!!.taskTitle to it.durationMs })
+    }
+
     @Test fun `the history grows towards its end and starts over when filtered`() {
         val history = graph.progressModels.history(mutableStateOf(HistoryView()), mutableStateOf(1)); assertEquals(graph.sessions.count(), history.count); assertTrue(history.hasMore)
         val first = history.groups; history.more(); assertEquals(first, history.groups.take(first.size)); assertTrue(history.groups[first.size].key < first.last().key); assertNotNull(history.titleOf(history.groups.flatMap { it.sessions }.last { it.taskId != null }))
@@ -277,6 +298,11 @@ class StateTest {
         assertFalse(graph.performanceModels.showsEvents); assertEquals(events, app.journal.performances.count())
         val copy = Bench().apply { graph.backup.import(app.graph.backup.export()) }; assertFalse(copy.graph.profiles.shows(Feature.performances)); assertEquals(events, copy.journal.performances.count())
         graph.settingsModels.change { it.show(Feature.performances, true) }; assertTrue(graph.performanceModels.showsEvents); assertNull(assertNotNull(graph.profiles.profile).hiddenFeatures)
+    }
+    @Test fun `the widget asks what is played from memory, and saves what it shows`() {
+        val task = graph.tasks.on(app.today).first { it.title == "Ballade — first theme (slow, voicing)" }; val widget = graph.widget; widget.act(WidgetTap.practice, task.id)
+        assertEquals(false, widget.view.practice!!.memory); widget.act(WidgetTap.memory, 1); assertEquals(true, widget.view.practice!!.memory)
+        widget.act(WidgetTap.confidence, 4); widget.act(WidgetTap.save, 0); assertNull(widget.view.practice); assertEquals(true, graph.sessions.ofTask(task.id).last().marks.single().fromMemory)
     }
     @Test fun `the widget ticks study methods and says whether the last run used them`() {
         val widget = graph.widget; val task = graph.todayModels.list.first { !it.done }

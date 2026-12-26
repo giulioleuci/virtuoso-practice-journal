@@ -13,7 +13,7 @@
   "recurrence.endSchoolYear": "End of school year (30 Jun)",
   "segments.placeholder": "e.g. bb. 1–16, exposition…",
   "library.mastery.analytical.hint": "Recognising on the page",
-  "studyRoutine.adaptivityDesc": "How strongly the draw favours what you feel least sure about",
+  "studyRoutine.adaptivityDesc": "How strongly the draw favours what sounds worst",
   "subjects.colorLabel": "Colour",
   "subjects.customColor": "Custom colour",
   "homework.textPlaceholder": "Practise this passage at 80 BPM…",
@@ -52,11 +52,11 @@
   "filters.favoritesOnly": "Favourites only",
   "tempo.excludedCustomized": "Customised",
   "tempo.releaseClickHint": "Off: the metronome stays, at the target tempo or the logged one if faster. You can still practise without it in any session.",
-  "wholeHint.text": "Every section has reached its target tempo with confidence {{stars}} or higher. Practise the whole piece instead of sections?",
+  "wholeHint.text": "Every section has reached its target tempo with quality {{stars}} or higher. Practise the whole piece instead of sections?",
   "wholeHint.applied": "This task and the following ones now practise the whole piece.",
   "tasks.joinNextLabel": "Practise {{a}} and {{b}} together",
   "tasks.splitGroupLabel": "Practise {{label}} section by section",
-  "mergeHint.text": "Each holds its target tempo with confidence {{stars}} or higher. Practise them together from here on?",
+  "mergeHint.text": "Each holds its target tempo with quality {{stars}} or higher. Practise them together from here on?",
   "mergeHint.applied": "From this task on, {{names}} are practised together.",
   "mergeHint.appliedNext": "From the next task on, {{names}} are practised together.",
   "tasks.joinHint": "The link icon on a section joins it with the one before, to practise them together.",
@@ -78,5 +78,6 @@
   "holidays.newYearsDay": "1 January, New Year's Day",
   "study.title": "What are you practising?",
   "study.practice": "Practise",
-  "study.now": "Practise now"
+  "study.now": "Practise now",
+  "memory.aim": "To be memorised"
 }

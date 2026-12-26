@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import com.virtuoso.practicejournal.core.domain.ClickLevel
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.EntryRef
 import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.SESSION_NOTES
 import com.virtuoso.practicejournal.core.domain.SLIDER_BPM_MAX
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
@@ -75,7 +77,6 @@ import com.virtuoso.practicejournal.core.domain.snapshotLabel
 import com.virtuoso.practicejournal.core.domain.tap
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.task
-import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.ui.ActionBar
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
@@ -84,6 +85,7 @@ import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.LocalListening
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.LocalWindow
@@ -160,7 +162,7 @@ val LocalPractice = staticCompositionLocalOf<PracticeModels> { error("No practic
 fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShowAnswers: (() -> Unit)?) {
     val models = LocalPractice.current; val context = LocalContext.current; val model = remember { models.practice(opened) }; val metronome = rememberMetronome(model.player)
     val task = model.task; val item = model.item; val draft = model.draft; val sections = model.sections; val marks = model.marks; val at = model.at; val mark = model.mark; val name = model.name; val setup = model.setup; val bpm = model.bpm
-    var about by remember { mutableStateOf(false) }; var asking by remember { mutableStateOf(false) }; var runs by remember { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }; var asking by remember { mutableStateOf(false) }; var runs by remember { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }; var writing by remember { mutableStateOf(false) }
     val recorder = rememberRecorder(draft::addClip)
     KeepAwake(true)
 
@@ -206,10 +208,11 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
 
             val player = @Composable { modifier: Modifier ->
                 Column(modifier.fillMaxWidth().paperRaised().padding(if (low) 16.dp else if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
-                    Row(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    FlowRow(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecordButton(recorder, mark.segmentId)
                             if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), look = Look.outline) { asking = true }
+                            NoteButton(model.note) { writing = true }
                         }
                         if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = model::toggleSkipTempo)
                         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,11 +230,11 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                             val tap = @Composable { Pendulum(metronome, bpm, setup.beatsPerBar, setup.meter, model.flash, Modifier.size(if (roomy) 64.dp else 36.dp)); Txt(t("metronome.tap"), T.of(11, 16.5).muted) }
                             val press = Modifier.clip(R4.sm).press(t("metronome.tapTempo")) { tapTempo() }.heightIn(min = 44.dp)
                             if (roomy) Column(press, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) { tap() } else Row(press, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { tap() }
-                            // Where the section stands: target, last tempo, last safety.
+                            // Where the section stands: target, last tempo, last quality.
                             FlowRow(Modifier.weight(1f), Arrangement.spacedBy(6.dp, Alignment.End), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                                 mark.targetBpm?.let { target -> val note = (mark.targetNoteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.Target, "$note $target", t("diary.targetBpm", "note" to note, "bpm" to target)) }
                                 model.last?.bpm?.let { was -> val note = (model.last?.noteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.History, "$note $was", "${t("practice.lastBpm", "note" to note, "bpm" to was)}. ${t("methods.lastRuns")}") { runs = true } }
-                                model.last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastSafety", "stars" to it), true) }
+                                model.last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastQuality", "stars" to it), true) }
                             }
                         }
                         model.offer?.let { TempoOffer(it, model.offerWords.orEmpty()) { model.accept(it) } }
@@ -249,7 +252,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                         if (!model.onOutcome) RepetitionsEditor(mark.repetitions.orEmpty(), model.methods, mark.noteVal ?: mark.targetNoteVal, RepsMode.practice, model::changeRepetitions)
                         else Column(verticalArrangement = Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
                             AssistedChoice(mark, compact = true, onChange = model::change)
-                            RatingFields(mark, model::change, compact = true)
+                            RatingFields(mark, model::change, model.recall.of(mark), compact = true)
                             if (draft.value.clips.isNotEmpty()) Column(Modifier.ruleTop().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) { Heading(t("audio.title"), T.sm.medium); ClipDrafts(draft, sections.map { it.id to it.label }) }
                         }
                     }
@@ -264,6 +267,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
         PedalKeys(model::pedalStep, model::pedalToggle)
         if (runs) RecentRuns(mark, task.itemId, name) { runs = false }
         if (asking && item != null) QuestionsSheet(item.id, item.title, mark.segmentId) { asking = false }
+        if (writing) NoteSheet(model, { writing = false }) { writing = false; reading = true }
         if (reading) Sheet(t("practice.notesHistory"), { reading = false }, scrolls = false) { NotesHistory(model.noted) }
     } }
 }
@@ -352,6 +356,23 @@ private fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: ()
             Txt(formatDate(session.date, i18n.lang, DateStyle.weekdayShort), T.sm.num.medium, Modifier.press(role = null) { nav.go(Screen.OneSession(session.id)) })
             marks.forEach { m -> Column(Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp)) { MarkResult(m, { if (m.key != entry.key) snapshotLabel(m, session.snapshot?.segments)?.let { Txt(it, T.xs.medium) } }) } }
         }
+    }
+}
+/** Opens the note on what is being played; a dot tells that there is one. */
+@Composable
+private fun NoteButton(note: String, onClick: () -> Unit) = Box {
+    IconBtn(Icons.Pencil, listOf(t("log.noteShort"), note).filter { it.isNotBlank() }.joinToString(": "), look = Look.outline, onClick = onClick)
+    if (note.isNotBlank()) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(C.primary, R4.full))
+}
+/** A note on the section in hand, or on the session when the whole is played, under the last one written; kept as it is typed, while the practice goes on. */
+@Composable
+private fun NoteSheet(model: PracticeModel, onClose: () -> Unit, onAll: () -> Unit) {
+    val about = if (model.mark.segmentId != null) t("log.noteShort") else t("session.notes")
+    Sheet(listOfNotNull(about, model.name.takeIf { model.mark.segmentId != null }).joinToString(" · "), onClose, footer = {
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) { if (model.noted.isNotEmpty()) Btn(t("practice.allNotes"), look = Look.ghost, onClick = onAll); Btn(t("schedule.done"), onClick = onClose) }
+    }) {
+        model.lastNote?.let { (day, words) -> Txt("${formatDate(day, i18n.lang, DateStyle.dayMonth)}: $words", T.sm.muted, lines = 3) }
+        Input(model.note, model::writeNote, about, placeholder = t("session.notesPlaceholder"), multiline = true, max = if (model.mark.segmentId != null) 2000 else SESSION_NOTES, autoFocus = true)
     }
 }
 /** The notes of past sessions and of their sections, newest first. */

@@ -100,12 +100,12 @@ private fun ApplyRatings(mark: SegmentMark, marks: List<SegmentMark>, onChange: 
 
 /** Logging: a compact card per section, with the confidence in view, the tempo in a row and all that is optional behind another. `problem` takes the focus of the first answer missing. */
 @Composable
-fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, showErrors: Boolean, problem: FocusRequester, seed: (Int) -> SegmentMark) = Column {
+fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, showErrors: Boolean, problem: FocusRequester, memory: (SegmentMark) -> Boolean?, seed: (Int) -> SegmentMark) = Column {
     if (sections.size > 1) Txt(t("log.partsStudied", "done" to sections.count { (id) -> marks.any { it.segmentId == id } }, "total" to sections.size), T.xs.medium.muted)
     val listed = sections.mapNotNull { (id) -> marks.find { it.segmentId == id } }.ifEmpty { marks }; val unrated = listed.find { missingRatings(it).isNotEmpty() }; val unanswered = if (unrated == null) listed.find { methodsPending(listOf(it)) > 0 } else null
     MarkRows(marks, onChange, sections, seed, 4.dp) { m, name, patch ->
         val titled = @Composable { words: String -> listOfNotNull(name, words).joinToString(" · ") }
-        RatingFields(m, patch, showErrors = showErrors, compact = true, part = RatingPart.main, focus = problem.takeIf { m.segmentId == unrated?.segmentId && unrated != null })
+        RatingFields(m, patch, memory(m), showErrors = showErrors, compact = true, part = RatingPart.main, focus = problem.takeIf { m.segmentId == unrated?.segmentId && unrated != null })
         if (options.tempo) EditSection(t("session.bpmReached"), m.bpm?.let { listOfNotNull(tempoLabel(m.noteVal, it), m.targetBpm?.let { target -> targetText(target, m.targetNoteVal) }).joinToString(" · ") } ?: t("session.addTempo"), title = titled(t("session.bpmReached"))) {
             ReachedTempo(m, patch)
         }
@@ -115,14 +115,14 @@ fun LogMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, se
             m.repetitions?.takeIf { it.isNotEmpty() }?.let { "${t("reps.title")} ${it.size}" }, t("log.noteShort").takeIf { !m.notes.isNullOrEmpty() },
         )
         EditSection(t("log.other"), more.joinToString(" · ").ifEmpty { "—" }, title = titled(t("log.other"))) {
-            RatingFields(m, patch, compact = true, part = RatingPart.extras); Repetitions(m, options, patch); WorkedOn(m, options, patch); ApplyRatings(m, marks, onChange)
+            RatingFields(m, patch, null, compact = true, part = RatingPart.extras); Repetitions(m, options, patch); WorkedOn(m, options, patch); ApplyRatings(m, marks, onChange)
         }
     }
 }
 /** Editing a saved session: everything on the page, nothing required. */
 @Composable
-fun EditMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, seed: (Int) -> SegmentMark) = MarkRows(marks, onChange, sections, seed, 20.dp) { m, _, patch ->
-    RatingFields(m, patch, required = false) {
+fun EditMarks(marks: List<SegmentMark>, onChange: (List<SegmentMark>) -> Unit, sections: List<Pair<Int, String>>, options: MarkOptions, memory: (SegmentMark) -> Boolean?, seed: (Int) -> SegmentMark) = MarkRows(marks, onChange, sections, seed, 20.dp) { m, _, patch ->
+    RatingFields(m, patch, memory(m), required = false) {
         if (options.tempo) Details(t(if (m.bpm == null && m.targetBpm == null) "session.addTempo" else "session.bpmReached"), Modifier.ruleTop(), m.bpm != null || m.targetBpm != null, T.sm.medium) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ReachedTempo(m, patch) }
         }

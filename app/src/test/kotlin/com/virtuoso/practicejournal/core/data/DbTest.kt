@@ -3,14 +3,19 @@ package com.virtuoso.practicejournal.core.data
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.json
+import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.settings.data.Backup
+import com.virtuoso.practicejournal.fixture
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
@@ -18,6 +23,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -57,6 +65,25 @@ class DbTest {
         assertEquals(listOf(9 to "Cello", 10 to "Piano"), journal.subjects.rows().map { it.id to it.name })
         assertEquals(listOf(4), journal.sessions.holding("tempoSegmentIds", listOf(7)).map { it.id })
         assertEquals(13, journal.subjects.add(piano))
+    }
+
+    @Test fun `the two texts of a session become one the first time an old journal is opened`() {
+        val file = folder.root.resolve("one.db"); val backup = Backup(open(file), ClipStore(folder.root), Clock()).apply { import(fixture()) }
+        fun <R> raw(body: SQLiteConnection.() -> R) = BundledSQLiteDriver().open(file.path).run { body().also { close() } }
+        fun SQLiteConnection.all(source: String) = prepare(source).run { buildList { while (step()) add((0 until getColumnCount()).joinToString("|") { if (isNull(it)) "" else getText(it) }) }.also { close() } }
+        val derived = listOf("sessions_results", "sessions_tempoSegmentIds", "sessions_tempoProgressionIds").map { "SELECT * FROM $it" }
+        val texts = backup.export().let { json.parseToJsonElement(it).jsonObject.getValue("data").jsonObject.getValue("sessions").jsonArray.map { s -> s.jsonObject["notes"]?.jsonPrimitive?.content } }
+        raw { execSQL("PRAGMA user_version = 1"); execSQL("UPDATE sessions SET data = json_set(data, '$.improved', 'Better ' || id || char(10) || '🎹') WHERE id % 2 = 0") }
+        val before = raw { derived.map { all(it).sorted() } }; val old = raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") }
+
+        // A failure halfway leaves the file as it was.
+        val broken = Db(file.path, steps = listOf(Step("sessions", "{improved} IS NOT NULL") { it.withOneText().also { s -> check("Better 1" !in "${s["notes"]}") } })).apply { table<Session>("sessions") }
+        assertFailsWith<IllegalStateException> { broken.tables.first().count() }; assertEquals(listOf("1"), raw { all("PRAGMA user_version") }); assertEquals(old, raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") })
+
+        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("2"), raw { all("PRAGMA user_version") })
+        sessions.forEachIndexed { i, s -> val better = "Better ${s.id}\n🎹".takeIf { s.id % 2 == 0 }; assertEquals(listOfNotNull(texts[i], better).joinToString("\n\n").ifEmpty { null }, s.notes) }
+        assertEquals(before, raw { derived.map { all(it).sorted() } })
+        assertEquals(emptyList(), raw { all("SELECT id FROM sessions WHERE data ->> '$.improved' IS NOT NULL") })
     }
 
     @Test fun `a transaction is saved whole or not at all`() {

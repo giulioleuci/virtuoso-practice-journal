@@ -44,6 +44,8 @@ class PerformanceModels(
 ) {
     /** Whether the events are part of the app, or only the repertoire is. */
     val showsEvents by live { profiles.shows(Feature.performances) }
+    /** Whether what is played from memory is part of the app. */
+    val showsMemory by live { profiles.shows(Feature.memory) }
     fun repertoire() = RepertoireModel(library, feedback, t)
     fun events() = EventsModel(performances, calendar)
     fun event(id: Int) = EventModel(id, performances, routines, library, subjects, calendar, feedback, t)

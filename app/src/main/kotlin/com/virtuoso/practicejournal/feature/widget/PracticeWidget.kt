@@ -114,7 +114,7 @@ private fun RemoteViews.day(context: Context, view: WidgetView, paint: Paint, he
 }
 
 private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPractice, paint: Paint, height: Int) {
-    val t = view.t; val scale = context.textScale; val whole = height >= WHOLE + 80 * (scale - 1); val outcome = !p.choosing && (whole || p.outcome)
+    val t = view.t; val scale = context.textScale; val whole = height >= WHOLE + (if (p.memory == null) 0 else 40) + 80 * (scale - 1); val outcome = !p.choosing && (whole || p.outcome)
     /** Buttons that share a row; the one `on` stands out. */
     fun buttons(row: Int, vararg all: Pair<String, PendingIntent>, on: Int? = null, label: (Int) -> String = { all[it].first }) {
         removeAllViews(row)
@@ -155,11 +155,12 @@ private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPr
         val needed = p.missing.any { it.name == action.name }
         words(name, if (needed) "$label *" else label, label = listOfNotNull(label, given, t("rating.unanswered").takeIf { needed }).joinToString(": ")); removeAllViews(row)
         for (n in 1..5) addView(row, RemoteViews(context.packageName, R.layout.widget_rating).apply {
-            val on = n <= (given ?: 0); setImageViewResource(R.id.choice, if (on) full else empty); setInt(R.id.choice, "setColorFilter", if (on) color else paint.soft); setContentDescription(R.id.choice, "$label: $n — ${t("rating.$action.$n")}"); setOnClickPendingIntent(R.id.choice, tap(action, n))
+            val on = n <= (given ?: 0); setImageViewResource(R.id.choice, if (on) full else empty); setInt(R.id.choice, "setColorFilter", if (on) color else paint.soft); setContentDescription(R.id.choice, "$label: ${t("rating.outOf", "value" to n)}"); setOnClickPendingIntent(R.id.choice, tap(action, n))
         })
     }
     rating(WidgetTap.confidence, R.id.confidence_name, R.id.confidence, t("session.confidenceLabel"), p.confidence, paint.star, R.drawable.widget_star, R.drawable.widget_star_outline)
     rating(WidgetTap.relaxation, R.id.relaxation_name, R.id.relaxation, t("rating.relaxation"), p.relaxation, paint.heart, R.drawable.widget_heart, R.drawable.widget_heart_outline)
+    show(R.id.memory, p.memory != null); p.memory?.let { on -> buttons(R.id.memory, t("memory.played") to tap(WidgetTap.memory, if (on) 0 else 1), on = 0.takeIf { on }) { t("memory.played") + if (on) ", ${t("common.selected", "count" to 1)}" else "" } }
     show(R.id.methods, p.asksMethods); if (p.asksMethods) buttons(R.id.methods, t("methods.without") to tap(WidgetTap.methods, 0), t("methods.with") to tap(WidgetTap.methods, 1), on = p.assisted?.let { if (it) 1 else 0 })
     show(R.id.note, !p.choosing)
     if (!p.choosing) words(R.id.note, p.problem ?: t("log.partsStudied", "done" to p.studied, "total" to p.count).takeIf { p.count > 1 && outcome }); ink(if (p.problem != null) paint.wrong else paint.soft, R.id.note)

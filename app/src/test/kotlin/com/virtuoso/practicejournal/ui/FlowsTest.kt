@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.ui
 
+import android.app.Application
 import android.net.Uri
 import android.view.KeyEvent
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
@@ -46,8 +48,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
@@ -72,7 +72,7 @@ class FlowsTest : UiTest() {
         tap("Practice: $piece"); assertTrue(shows("Finish & log session")); assertEquals(before + 1, graph.tasks.on(today()).size)
         tap("Close practice mode"); assertEquals(Screen.Library, nav.screen); assertEquals(before, graph.tasks.on(today()).size)
         tap("Practice: $piece"); tap("Finish & log session"); tap("Practice mode"); assertTrue(shows("Finish & log session"), "back to it, over the library"); assertEquals(Screen.Library, nav.screen)
-        tap("Finish & log session"); tap("4 — Secure"); tap("Save session"); tap("Continue"); assertEquals(Tab.today, nav.tab); assertTrue(nav.screen is Screen.Today); assertTrue(graph.tasks.on(today()).single { it.title == piece }.done)
+        tap("Finish & log session"); tap("4 of 5"); tap("Save session"); tap("Close"); assertEquals(Tab.today, nav.tab); assertTrue(nav.screen is Screen.Today); assertTrue(graph.tasks.on(today()).single { it.title == piece }.done)
     }
 
     @Test fun `the name of a task opens its detail, and practice from there`() {
@@ -99,23 +99,23 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `after a log from practice the next task is one tap away`() {
-        start(); val task = theme(); tap("Start practice: ${task.title}"); tap("Finish & log session"); tap("4 — Secure"); tap("Save session")
+        start(); val task = theme(); tap("Start practice: ${task.title}"); tap("Finish & log session"); tap("4 of 5"); tap("Save session")
         val next = next(task); tap("Next: ${next.title}"); assertTrue(shows("Finish & log session")); assertTrue(shows(next.title))
     }
 
     @Test fun `with the summary off, Today offers the next task`() {
         start(); graph.profiles.update { it.copy(hideSessionSummary = true) }; val task = theme()
-        tap("Start practice: ${task.title}"); tap("Finish & log session"); tap("4 — Secure"); tap("Save session")
+        tap("Start practice: ${task.title}"); tap("Finish & log session"); tap("4 of 5"); tap("Save session")
         assertEquals(Screen.Today(), nav.screen); tap("Next: ${next(task).title}"); assertTrue(shows("Finish & log session"))
     }
 
     @Test fun `a task is logged, and its session deleted`() {
         start(); val task = theme(); val before = journal.sessions.count()
         menu(task, "Log results"); tap("Save session"); assertEquals(before, journal.sessions.count(), "saved without an answer")
-        tap("4 — Secure"); tap("Save session")
+        tap("4 of 5"); tap("Save session")
         assertTrue(shows("Session saved")); assertEquals(before + 1, journal.sessions.count()); assertTrue(journal.tasks[task.id]!!.done)
         val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(4, session.marks.single().confidence); assertEquals(task.id, session.taskId)
-        tap("Open session"); tap("Delete session"); tap("Delete")
+        tap("Close"); menu(task, "Open session"); tap("Delete session"); tap("Delete")
         assertEquals(before, journal.sessions.count()); assertFalse(journal.tasks[task.id]!!.done)
     }
 
@@ -129,20 +129,34 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `a sheet goes at once with the page it belongs to`() {
-        start(); menu(theme(), "Log results"); tap("4 — Secure"); tap("Save session"); assertTrue(shows("Session saved"))
-        ui.mainClock.autoAdvance = false; tap("Open session"); ui.mainClock.advanceTimeBy(48); assertFalse(shows("Session saved")); assertTrue(nav.screen is Screen.OneSession)
+        start(); tap("Start practice: ${theme().title}"); tap("Last sessions", exact = false); assertTrue(shows("Last sessions", exact = false))
+        val last = formatDate(graph.practiceModels.recentRuns(theme().itemId, theme().plan.first()).value.first().first.date, Lang.en, DateStyle.weekdayShort)
+        ui.mainClock.autoAdvance = false; tap(last); ui.mainClock.advanceTimeBy(48); assertFalse(shows("Last sessions", exact = false)); assertTrue(nav.screen is Screen.OneSession)
     }
 
     @Test fun `what was typed in the log is still there after leaving it`() {
         start(); val task = theme()
-        menu(task, "Log results"); tap("2 — Hardly secure"); ui.runOnIdle { nav.back() }; ui.waitForIdle()
-         menu(task, "Log results"); tap("Save session")
+        menu(task, "Log results"); tap("2 of 5"); ui.runOnIdle { nav.back() }; ui.waitForIdle()
+        menu(task, "Log results"); tap("Save session")
         assertEquals(2, journal.sessions[journal.sessions.ids().max()]!!.marks.single().confidence)
+    }
+
+    @Test fun `a note is written while practicing, on the section in hand`() {
+        start(); val task = theme(); tap("Start practice: ${task.title}"); tap("Note"); write("Note", "Thumb too early"); tap("Done")
+        assertTrue(shows("Note: Thumb too early")); assertEquals("Thumb too early", graph.practiceModels.practice(task).mark.notes)
+        tap("Note: Thumb too early"); tap("All notes"); assertTrue(shows("How it went before"))
+    }
+
+    @Test fun `a saved session takes another length, words and answers`() {
+        start(); val task = theme(); menu(task, "Log results"); tap("4 of 5"); tap("Save session"); tap("Close"); menu(task, "Open session"); tap("Edit")
+        write("Practice time (minutes)", "25"); write("How did it go?", "Even at last"); write("What will you work on next time?", "The coda"); tap("From memory"); tap("Save")
+        val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(listOf(1_500_000L, "Even at last", "The coda", true), listOf(session.durationMs, session.notes, session.nextFocus, session.marks.single().fromMemory))
+        assertTrue(shows("25 min", exact = false)); assertTrue(shows("from memory"))
     }
 
     @Test fun `practice mode ends in a session`() {
         start(); val task = theme(); tap("Start practice: ${task.title}"); assertTrue(shows("Close practice mode"))
-        tap("Outcome"); tap("5 — Very secure"); tap("Finish & log session"); assertEquals(Screen.Log(task.id, true), nav.screen)
+        tap("Outcome"); tap("5 of 5"); tap("Finish & log session"); assertEquals(Screen.Log(task.id, true), nav.screen)
         tap("Save session"); assertEquals(5, journal.sessions[journal.sessions.ids().max()]!!.marks.single().confidence)
     }
 

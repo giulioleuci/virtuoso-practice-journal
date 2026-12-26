@@ -91,6 +91,7 @@ Splitting a piece into sections lets you plan, practice and rate each passage se
 
 - its first and last bar;
 - its target tempo, inherited from the material or specific to the section;
+- whether it is to be memorized, when it differs from the piece;
 - notes, work aspects and techniques.
 
 The arrows put the sections in the order they have in the score.
@@ -156,7 +157,7 @@ The menu changes with the task:
 | **Delete session** | Deletes the latest session with its recordings, after telling you what goes with it. If the sessions left do not cover the task, it is to do again |
 | **Delete task** | Deletes the task. For a series it asks whether to delete just this one or all of it |
 
-The bar under a title shows how much of the target tempo you have reached. The stars are your average confidence and the hearts your average relaxation.
+The bar under a title shows how much of the target tempo you have reached. The stars are your average quality and the hearts your average relaxation.
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
@@ -359,7 +360,7 @@ Two warnings may appear:
 
 The adaptive draw has four levels. **Uniform** gives every material the same chance. **Balanced** brings back a bit more often what you are less sure of. **Insistent** does so strongly, and **Obsessive** picks almost nothing else.
 
-A material becomes more likely when your recent confidence in it is low, when you have not practiced it for days (the effect grows for two weeks), and when you are far from its target tempo. A material you have never practiced has a high chance too. The draw needs ratings to work with, so log your confidence.
+A material becomes more likely when its recent quality is low, when you have not practiced it for days (the effect grows for two weeks), and when you are far from its target tempo. A material you have never practiced has a high chance too. The draw needs ratings to work with, so log the quality.
 
 ### Two more examples
 
@@ -412,11 +413,13 @@ A program with pieces from different subjects needs one routine per subject. If 
 
 Tap the triangle on a task. The clock at the top starts by itself. Tap it to pause.
 
-The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. The button with the sliders opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last confidence; tap the last tempo to see your last three sessions on that section.
+The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. The button with the sliders opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last quality; tap the last tempo to see your last three sessions on that section.
 
 If a task has several sections, move between them with the arrows or by tapping their names. Each keeps its own tempo and results.
 
 The microphone records a clip, which is saved with the session. The question mark saves a question for the teacher.
+
+The pencil opens a **Note** on the section you are playing, under the last one you wrote. Clock and metronome go on, and the text is saved as you type. A dot on the pencil means that there is a note already. When you practice the whole piece, this is where you write how the session went. **All notes** opens the earlier ones.
 
 Below are two tabs:
 
@@ -440,7 +443,7 @@ The keys do nothing while you are typing in a field.
 
 ### Study methods
 
-<img src="../../../landing-page/shots/en/methods-practice.webp" alt="The Outcome tab, with a study method ticked and the confidence rated" width="260">
+<img src="../../../landing-page/shots/en/methods-practice.webp" alt="The Outcome tab, with a study method ticked and the quality rated" width="260">
 
 Study methods are aids such as hands apart, slowing down or rhythm variations. Tick the ones you use while practicing. Under **Outcome**, the app then asks whether the result you are rating was played **Without methods** or **With methods**.
 
@@ -450,7 +453,7 @@ If you add a method while practicing, the next task on the same material offers 
 
 ### Practicing sections together
 
-When neighboring sections all hold their target tempo with high confidence, the app suggests practicing them as one. **Together from here on** joins them in this task and the following ones.
+When neighboring sections all hold their target tempo with high quality, the app suggests practicing them as one. **Together from here on** joins them in this task and the following ones.
 
 ## Log a session
 
@@ -459,15 +462,44 @@ You reach the log page with **Log results** in the menu of a task, or with **Log
 For each section:
 
 1. Say whether you studied it.
-2. Rate your confidence from 1 to 5. This is the only rating the app requires. Rate how secure the passage was, and use the whole scale: routines and tempo progressions rely on it.
+2. **How did it sound?** Give the quality 1 to 5 stars. This is the only rating the app requires. Use the whole scale: routines and tempo progressions rely on it. See [ratings](#ratings).
 3. Enter the tempo you reached, if there is one.
 4. If you used study methods, say whether the result was played with or without them.
+5. If the material is to be memorized, say whether you played **From memory**. See [playing from memory](#playing-from-memory).
 
 Relaxation, mood, focus, aspects, techniques and notes are optional. Mood and focus are only for you: they never change plans or routines.
 
-You can also write what improved and what you will work on next time, correct the practice time, add recordings and ask the teacher something. **Start from these values** fills in the last session's results. If you leave halfway, the draft waits for you.
+You can also write how it went and what you will work on next time, correct the practice time, add recordings and ask the teacher something. **Start from these values** fills in the last session's results. If you leave halfway, the draft waits for you.
 
-After **Save session** a summary compares the result with the last one and with your target. When you come from practice mode, **Next:** with the title of a task takes you straight into practicing the first task still open today, and **Continue** takes you back. If you switched the summary off, the same choice appears at the bottom of Today. From the page of a saved session you can edit or delete it, and use its results to update the next task or create a new one.
+After **Save session** a summary compares the result with the last one and with your target. When you come from practice mode, **Next:** with the title of a task takes you straight into practicing the first task still open today; **Close** takes you back to Today. If you would rather not see the summary, switch off **Show a summary after saving** in **Settings**: the next task will then appear at the bottom of Today.
+
+On the page of a saved session, **Edit** corrects date, practice time, results, methods and texts. A session of no task and no material can also take another title. From the same page you can delete it and use its results to update the next task or create a new one.
+
+### Ratings
+
+The app shows symbols only. What each value means is up to you, on your own or with your teacher, as long as it stays the same. If you are not sure where to start, you can use these scales:
+
+| | Quality ★ | Relaxation ♥ | Mood | Focus |
+|---|---|---|---|---|
+| 1 | It stops or gets lost | Very tense | Very negative | Very low |
+| 2 | Evident mistakes | Tense | Negative | Low |
+| 3 | It holds, with imprecisions | Somewhat loose | Neutral | Medium |
+| 4 | Good, small blemishes | Relaxed | Positive | High |
+| 5 | Ready for an audience | Completely relaxed | Very positive | Very high |
+
+Quality is about the tempo you played at: a slow, clean passage can deserve a 5.
+
+Up to version 0.6 the stars were called "confidence". The ratings you already gave stay, and count as quality.
+
+### Playing from memory
+
+Pieces are to be memorized, other materials are not. You can change this for each material when you edit it, with **To be memorized**, and for a single section with **From memory**: **Like the piece**, **Yes** or **No**.
+
+Whatever is to be memorized has **From memory** under the stars and hearts. It starts from your last answer, so you only touch it when something changes. The latest answer on each section counts, and a result on the whole piece answers for all its sections.
+
+The app uses these answers to tell you how many sections you know from memory in the repertoire and in the readiness of a performance, where it also lists the ones you still play with the score. The **Analysis** tab of a piece has a chart of the sections known from memory over time. Routines and tempo progressions ignore them.
+
+If you do not need it, switch off **Playing from memory** under **Parts of the app** in **Settings**. The answers you gave stay.
 
 ## Tempo progression
 
@@ -477,13 +509,13 @@ A progression suggests when to raise the tempo and by how much. It is off until 
 |---|---|---|
 | **Required successes** | How many good sessions before an increase | 3 |
 | **Session window** | Counts the successes within the last sessions. If empty, they must be consecutive | Empty |
-| **Minimum confidence** | The lowest confidence that counts as a success | 4 |
+| **Minimum quality** | The lowest quality that counts as a success | 4 |
 | **Minimum relaxation** | The same for relaxation. If you set it, rate relaxation every time | Empty |
 | **Increase** | A fixed step, or a percentage of the target, of the tempo reached or of what is missing | 2 BPM |
 | **Optional decrease** | Lowers the tempo after some failures in a row | Off |
 | **Wean off the metronome at target** | At the target tempo, suggests fewer clicks | Off |
 
-A session is a success when you reach the working tempo without study methods and with the confidence you asked for. The tempo never goes past the target.
+A session is a success when you reach the working tempo without study methods and with the quality you asked for. The tempo never goes past the target.
 
 The app never changes a tempo by itself. When the rule is met, **Review update** shows the new tempo and the tasks it would change, and you confirm. In practice mode the same suggestion appears as **Try** followed by the new tempo.
 
@@ -511,7 +543,7 @@ You can write a question from the library, from practice mode or while logging, 
 
 Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library.
 
-**Readiness** shows each piece of the program with tempo reached, confidence and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
+**Readiness** shows each piece of the program with tempo reached, quality and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
 
 The repertoire is the list of pieces and studies you keep ready to play. Add them from the menu of a material in the library, and find them under **Repertoire** at the top of the library.
 
@@ -519,7 +551,7 @@ The repertoire is the list of pieces and studies you keep ready to play. Add the
 
 **More**, then **Progress**, has two tabs.
 
-**Analytics** shows sessions, days and minutes of practice, how your time is split between subjects or pieces, and the weekly trend of confidence, mood, focus and relaxation. Choose a library item in the filters to see its tempo week by week. **PDF** exports the page.
+**Analytics** shows sessions, days and minutes of practice, how your time is split between subjects or pieces, and the weekly trend of quality, mood, focus and relaxation. Choose a library item in the filters to see its tempo week by week. **PDF** exports the page.
 
 **History** lists every session, by day, task, item or section. Tap one to open it.
 
@@ -672,7 +704,7 @@ The rhythm editor is in Settings. It composes rhythm notation that you can copy 
 
 <img src="../../../landing-page/shots/en/widget.webp" alt="The widget while practicing a section" width="260">
 
-In Settings, tap **Add the widget to the home screen**. The widget lists today's tasks and lets you practice and log them without opening the app, one section at a time, with metronome and clock. The widget asks for the same ratings as the log page: confidence always, relaxation only when the [tempo progression](#tempo-progression) of the task has a minimum for it. An asterisk after the name of a rating, as in **Confidence \***, means you still have to give it.
+In Settings, tap **Add the widget to the home screen**. The widget lists today's tasks and lets you practice and log them without opening the app, one section at a time, with metronome and clock. The widget asks for the same ratings as the log page: quality always, relaxation only when the [tempo progression](#tempo-progression) of the task has a minimum for it. An asterisk after the name of a rating, as in **Quality \***, means you still have to give it. Whatever is to be memorized also has **From memory**, on or off.
 
 To record [study methods](#study-methods), tap **Methods** at the top and pick the ones you used on the section; **Back** returns to practice. If they don't all fit, **More ›** shows the next ones. Once a method is ticked, **Without methods** and **With methods** appear under the ratings: say how you played the result you are logging.
 
@@ -689,7 +721,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
 - **Grace day for streak**: whether **Continuity** survives a single missed day.
 - **Count-in**, **Show subdivisions on the dial**, **Soft click on subdivisions** and **Metronome controls in the notifications**: see [Metronome](#metronome).
-- **Parts of the app**: hides performances or lessons. Their data stays.
+- **Parts of the app**: hides performances, lessons or playing from memory. Their data stays.
 
 ### Back up your journal
 

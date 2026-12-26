@@ -5,9 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ClipStore
+import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Recording
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.active
@@ -41,7 +44,7 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 @Stable
 class SessionModel(
     private val id: Int, private val log: SessionLog, private val sessions: SessionRepository, private val tasks: TaskRepository, private val library: LibraryRepository, private val subjects: SubjectRepository,
-    private val clips: ClipStore, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val clips: ClipStore, profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     val session by live { sessions[id] }
     /** Its task, while there is one. */
@@ -60,13 +63,19 @@ class SessionModel(
 
     /** The session as it is being edited, null when it is not. */
     var edited by mutableStateOf<Session?>(null); private set
-    val errors by live { edited?.let { editedSessionErrors(it.date, it.notes.orEmpty(), it.marks, t.current) }.orEmpty() }
+    val showsMemory by live { profiles.shows(Feature.memory) }
+    private val recall = Recall(library, sessions, profiles, { session?.itemId }) { edited?.marks.orEmpty() }
+    /** Whether a result was played from memory, null where it is not asked; what was never said is not made up. */
+    fun fromMemory(mark: SegmentMark) = recall.of(mark)?.let { mark.fromMemory == true }
+    /** A session of no task and no material is called as the musician says. */
+    val named by live { session?.let { it.taskId == null && it.itemId == null && it.snapshot != null } == true }
+    val errors by live { edited?.let { editedSessionErrors(it.date, it.notes.orEmpty(), it.marks, t.current) + listOfNotNull(t("errors.titleRequired").takeIf { _ -> named && it.snapshot?.taskTitle.isNullOrBlank() }) }.orEmpty() }
     fun edit() { edited = session }
     fun change(change: (Session) -> Session) { edited = edited?.let(change) }
     fun cancel() { edited = null }
     fun save() {
         val next = edited ?: return; val planned = if (next.taskId == null) emptyList() else sections.map { it.first }
-        val saved = feedback.attempt(done = t("toast.sessionUpdated")) { log.updateSession(id) { it.copy(date = next.date, notes = next.notes?.trim()?.orNull(), marks = next.marks, notStudied = notStudiedIds(planned, next.marks)) } }
+        val saved = feedback.attempt(done = t("toast.sessionUpdated")) { log.updateSession(id) { it.copy(date = next.date, durationMs = next.durationMs, notes = next.notes?.trim()?.orNull(), nextFocus = next.nextFocus?.trim()?.orNull(), snapshot = next.snapshot?.let { s -> s.copy(taskTitle = s.taskTitle.trim()) }, marks = next.marks, notStudied = notStudiedIds(planned, next.marks)) } }
         if (saved) cancel()
     }
     fun delete() = feedback.attempt(done = t("toast.sessionDeleted")) { log.deleteSession(id) }

@@ -6,7 +6,11 @@ import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.json
+import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.practice.domain.SessionDraft
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 
 /** The scope of a session of no task. */
 const val FREE = "free"
@@ -20,8 +24,8 @@ class Drafts(private val storage: Storage) {
     /** The ones written since the launch, also when the device refused to store them. */
     private val kept = mutableMapOf<String, SessionDraft>()
     private val ends = mutableMapOf<String, Int>()
-    private inline fun <reified T> read(key: String): T? = try { storage[key]?.let { json.decodeFromString<T>(it) } } catch (_: IllegalArgumentException) { null }
-    operator fun get(scope: String): SessionDraft? { version; return kept[scope] ?: read(DRAFT + scope) }
+    private inline fun <reified T> read(key: String, change: (JsonElement) -> JsonElement = { it }): T? = try { storage[key]?.let { json.decodeFromJsonElement<T>(change(json.parseToJsonElement(it))) } } catch (_: IllegalArgumentException) { null }
+    operator fun get(scope: String): SessionDraft? { version; return kept[scope] ?: read(DRAFT + scope) { it.jsonObject.withOneText() } }
     operator fun set(scope: String, draft: SessionDraft?) {
         if (draft != null) kept[scope] = draft else { kept -= scope; ends[scope] = ended(scope) + 1 }
         version++; storage[DRAFT + scope] = draft?.let { json.encodeToString(it) }

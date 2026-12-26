@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Segment
@@ -43,6 +44,8 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
     val techniques by live { subjectRepository.techniquesOf(draft.subjectId) }
     /** Whether the material may be a scale, an arpeggio or a cadence in a key. */
     val structured by live { profiles.profile?.structuredTechnique == true && draft.kind.structured }
+    /** Whether it can be said what is played from memory. */
+    val asksMemory by live { profiles.shows(Feature.memory) }
     private val result by live { if (structured) draft else draft.copy(technique = null) }
     val errors by live { libraryItemErrors(result.trimmed(), sections.map { it.trimmed() }, t.current) }
 

@@ -179,12 +179,12 @@ private fun Sections(model: ItemModel, item: LibraryItem, onEdit: () -> Unit, on
 }
 @Composable
 private fun SessionRows(sessions: List<Session>) = Column(Modifier.ruleTop()) {
-    val nav = LocalNav.current; val lang = i18n.lang
+    val models = LocalLibrary.current; val nav = LocalNav.current; val lang = i18n.lang
     sessions.forEach { s ->
         Row(Modifier.fillMaxWidth().ruleBottom().press { nav.go(Screen.OneSession(s.id)) }.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
             Txt(meanConfidence(s.marks)?.let(::decimal) ?: "—", T.of(20, 24, Fonts.serif).num.center, Modifier.width(40.dp))
             Column(Modifier.weight(1f)) {
-                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(formatDate(s.date, lang, DateStyle.weekdayShort), T.sm.medium); Txt(sessionLabel(s.marks), T.xs.num.muted) }
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(formatDate(s.date, lang, DateStyle.weekdayShort), T.sm.medium); Txt(sessionLabel(s.marks) + if (models.showsMemory && s.marks.isNotEmpty() && s.marks.all { it.fromMemory == true }) " · ${t("memory.result")}" else "", T.xs.num.muted) }
                 s.notes?.let { Txt(it, T.xs.muted, lines = 2) }
             }
         }
@@ -198,6 +198,7 @@ private fun Analysis(model: ItemModel, item: LibraryItem) {
     val charts = listOfNotNull<@Composable () -> Unit>(
         if (item.kind.tempo && model.hasTempo) ({ title(t("analysis.bpmTrend")); TempoTimeline(model.sessions, item.targetBpm, item.noteVal) }) else null,
         if (confidence.isNotEmpty()) ({ t("analysis.confidenceTrend").let { title(it); DatedChart(it, confidence, domain = 1.0..5.0, color = C.key.getValue(ColorKey.plum)) } }) else null,
+        model.memory?.let { (total, days) -> { t("memory.chart").let { title(it); DatedChart(it, days, domain = 0.0..total.toDouble(), color = C.success) } } },
         if (weeks.size > 1) ({ t("analysis.sessionsPerWeek").let { name -> title(name); DatedChart(name, weeks.map { (week, count) -> week to count.toDouble() }, bars = true, color = C.sage) } }) else null,
     )
     Cells(charts, if (LocalWindow.current.width >= 900.dp) 2 else 1, gap = 32.dp, rowGap = 24.dp) { chart -> Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) { chart() } }
@@ -253,8 +254,9 @@ fun SectionHistory(itemId: Int, id: Int, bpm: Int?, note: NoteVal?) = Column(ver
 /** What one session recorded for a section: tempo, ratings, methods, techniques, notes. `lead` opens the first row, `after` follows it. */
 @Composable
 fun MarkResult(m: SegmentMark, lead: @Composable () -> Unit, after: @Composable () -> Unit = {}) = Column {
+    val models = LocalLibrary.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        lead(); m.bpm?.let { Txt(tempoLabel(m.noteVal, it), T.sm.num.medium) }
+        lead(); m.bpm?.let { Txt(tempoLabel(m.noteVal, it), T.sm.num.medium) }; if (m.fromMemory == true && models.showsMemory) Txt(t("memory.result"), T.xs.medium)
         if (m.assisted == true) Txt(t("methods.assisted"), T.xs.medium)
         m.click?.takeIf { it != ClickLevel.all }?.let { Txt(t("click.${it.key}"), T.xs.muted) }
         listOf(RatingKey.mood, RatingKey.focus).forEach { key -> key.of(m)?.let { Txt("${t("rating.$key")} $it", T.xs.num.muted) } }
@@ -263,7 +265,7 @@ fun MarkResult(m: SegmentMark, lead: @Composable () -> Unit, after: @Composable 
     after()
     m.targetBpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(m.targetNoteVal, it)}", T.xs.muted) }
     if (!m.methods.isNullOrEmpty()) Txt(t("methods.used", "names" to m.methods.joinToString()), T.xs.muted)
-    val models = LocalLibrary.current; val names by remember(m.techniques) { models.techniqueNames(m.techniques) }
+    val names by remember(m.techniques) { models.techniqueNames(m.techniques) }
     if (m.layers.isNotEmpty() || names.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp)) { (m.layers + names).forEach { Txt(it, T.xs.muted) } }
     m.notes?.let { Txt(it, T.xs.muted, Modifier.padding(top = 4.dp)) }
 }

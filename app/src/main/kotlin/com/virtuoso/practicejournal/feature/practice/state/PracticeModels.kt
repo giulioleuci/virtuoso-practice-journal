@@ -75,7 +75,7 @@ class PracticeModels(
     /** A session of no task. */
     fun logFree() = FreeLogForm(Draft(FREE, drafts, clips) { SessionDraft(marksFromPlan(emptyList()), title = "", date = calendar.today) }, log, sessions, library, subjects, profiles, calendar, feedback, t)
 
-    fun session(id: Int) = SessionModel(id, log, sessions, tasks, library, subjects, clips, calendar, feedback, t)
+    fun session(id: Int) = SessionModel(id, log, sessions, tasks, library, subjects, clips, profiles, calendar, feedback, t)
     /** `next`: the task to carry the results of `session` into. */
     fun carryOver(session: Session, next: Task) = CarryOver(session, next, tasks, tempo, feedback, t)
 }

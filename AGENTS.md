@@ -59,7 +59,7 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 
 ### Optional features
 
-`Feature` (`Entities.kt`) lists the parts that the first launch and Settings can switch off: performances, and lessons with the questions for the teacher; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it.
+`Feature` (`Entities.kt`) lists the parts that the first launch and Settings can switch off: performances, lessons with the questions for the teacher, and what is played from memory; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it.
 
 ### Data
 
@@ -67,8 +67,8 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 - Ids are `Int`; 0 is a record not saved yet.
 - Everything is **synchronous and on the main thread**: `db.transaction { }` commits all of its body or none, and joins one already open. Never catch an error inside a transaction and carry on: what was written before it would be kept.
 - `tasks` and `sessions` grow for years: read them by date range, id or item, never whole. Reads block the screen. Ten years of practice (11,000 sessions) must stay fluid.
-- Changing the schema: raise `user_version` in `Db.open` and add the step for databases of the version before. New optional fields need nothing. The files are where the React Native app had them (`files/SQLite/`): keep reading them.
-- `Backup.kt` checks a whole file (versions 4 to 6) before replacing anything. A new field that names another record needs its check there.
+- Changing the schema: add a `Step` at the end of `STEPS` in `Journal.kt`: `Db.open` runs the ones a file has not had yet, each with its `user_version` in one transaction. What a step does to a record is a function on its JSON in `core/domain/Conversions.kt`, which the import of older backups and the drafts call too. New optional fields need nothing. The files are where the React Native app had them (`files/SQLite/`): keep reading them.
+- `Backup.kt` checks a whole file (versions 4 to `BACKUP_VERSION`) before replacing anything. A new field that names another record needs its check there.
 
 | Table | Purpose |
 |---|---|
@@ -84,10 +84,11 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 | `performances`, `performanceItems` | Events and their programmes |
 
 Patterns to know:
-- `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten.
+- `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten, except for the title of a session of no task and no material (`SessionModel.named`).
 - Study methods: `methods` in plans and marks; `assisted` true means the result was reached with them. Readiness and tempo progression read only clean results (`isClean`). Methods added on the fly are offered as the default next time (`Offers.kt`).
 - Skips are counted per `Occurrence` (`StudyRoutine.occurrence`), not per title: a group with one task is the same task whatever it draws, sections with a task of their own are each their own. `Task.groups` names the groups a task is the one task of, so that renaming or merging them keeps the count; tasks older than that field are known by their title, and `updateRoutine` names them before it changes. The tasks a day had before their groups were merged count as one.
 - `Skips.kt` makes one `SkipNotice` per task, and one per subtask in practice mode. Each thing drawn says one thing: the symbol how it was skipped (`SkipShape`), the dots how many times in a row (`level`), the colour whether it concerns today (`SkipStand`: amber planned today, blue not planned today, grey made up for). How much was left out never counts. A part is what practice mode gives a tab; a piece without sections is one, as `-itemId`.
+- What is played from memory (`Memory.kt`): `SegmentMark.fromMemory` is null where it was not asked, `toMemorize` of an item or a section is null when it follows its kind or its item. `Recall` says for a form whether to ask and what the last answer was; a form saves what it shows (`answered`).
 - Days off (`Holiday`, `holidayOn`) are never skipped or missed: whatever counts skips, the streak or missed days asks `Profile.isOff(date)`. The profile keeps the ones to count anyway (`countedHolidays`, absent = none).
 - `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation. Groups that make one task each and share a `mergeInto` make one together, called like it; each still draws its own amount.
 - A group with an `eventId` follows a performance: `PerformanceRepository.save` and `remove` tell `RoutineRepository.follow` in the same transaction, which adjusts pools and weeks and draws the days ahead again; it stops the day before. `Following.kt` holds the rules. Only the days after today are drawn again, never tasks done or edited by hand.

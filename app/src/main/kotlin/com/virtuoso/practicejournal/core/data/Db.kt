@@ -13,6 +13,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.serializer
 
 /** Spells `{field}` as the indexes do, or SQLite skips them, and lets `IN ?` take a list. */
@@ -33,9 +34,9 @@ private fun openFile(path: String): SQLiteConnection { File(path).parentFile?.mk
  * between the steps of a transaction, and a screen has its data on its first draw. Every read observes its table, so a Compose state
  * derived from reads follows the commits that touch them. It knows nothing of what the tables hold: that is the [Journal]'s.
  *
- * `extras`: what the schema has besides its tables (constraints, triggers).
+ * `extras`: what the schema has besides its tables (constraints, triggers). `steps`: what the records went through since version 1, one step per version.
  */
-class Db(private val path: String, private val extras: List<String> = emptyList()) {
+class Db(private val path: String, private val extras: List<String> = emptyList(), private val steps: List<Step> = emptyList()) {
     /** Told of every write the device refused, so that none is lost in silence. */
     var onFailure: (Throwable) -> Unit = {}
     val tables = mutableListOf<Table<*>>()
@@ -55,11 +56,13 @@ class Db(private val path: String, private val extras: List<String> = emptyList(
         execSQL("PRAGMA journal_mode = WAL")
         // FULL: a save is on the disk, not in a cache, by the time it returns.
         execSQL("PRAGMA synchronous = FULL")
-        if (query("PRAGMA user_version", emptyArray()) { it.getInt(0) }.first() < 1) atomically {
+        val version = query("PRAGMA user_version", emptyArray()) { it.getInt(0) }.first()
+        if (version < 1) atomically {
             (single.map { it.schema } + tables.flatMap { it.schema } + extras.map(::sql)).forEach { execSQL(it) }
             adoptRows()
             execSQL("PRAGMA user_version = 1")
         }
+        steps.withIndex().drop(maxOf(0, version - 1)).forEach { (i, step) -> atomically { convert(step); execSQL("PRAGMA user_version = ${i + 2}") } }
     }
 
     internal fun <R> read(table: String, source: String, vararg args: Any?, row: (SQLiteStatement) -> R): List<R> { versions.getValue(table).intValue; return connection.query(source, args, row) }
@@ -92,6 +95,15 @@ private fun <T> SQLiteConnection.atomically(run: (() -> Unit) -> Unit = { it() }
 internal fun triggers(table: String, links: String, add: String, drop: String) = listOf(
     "CREATE TRIGGER ${links}_insert AFTER INSERT ON $table BEGIN $add END", "CREATE TRIGGER ${links}_update AFTER UPDATE ON $table BEGIN $drop $add END", "CREATE TRIGGER ${links}_delete AFTER DELETE ON $table BEGIN $drop END",
 )
+
+/** Brings a database to its next version: rewrites the records of `table` that match `where`. */
+class Step(val table: String, val where: String, val change: (JsonObject) -> JsonObject)
+private fun SQLiteConnection.convert(step: Step) {
+    val rows = query("SELECT id, data FROM ${step.table} WHERE ${step.where}", emptyArray()) { it.getText(0) to it.getText(1) }
+    prepare("UPDATE ${step.table} SET data = ? WHERE id = ?").use { update ->
+        for ((id, data) in rows) { update.reset(); update.bindText(1, step.change(json.parseToJsonElement(data).jsonObject).toString()); update.bindText(2, id); update.step() }
+    }
+}
 
 /** Until version 1 all records shared one table, `rows`, with the last id of each kind in `meta`. */
 private fun SQLiteConnection.adoptRows() {

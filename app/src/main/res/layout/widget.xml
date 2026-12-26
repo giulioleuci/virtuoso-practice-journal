@@ -47,6 +47,7 @@
                 <TextView android:id="@+id/relaxation_name" style="@style/Widget.Soft" android:layout_width="wrap_content" android:minWidth="96dp" android:layout_marginEnd="4dp" />
                 <LinearLayout android:id="@+id/relaxation" style="@style/Widget.Row" />
             </LinearLayout>
+            <LinearLayout android:id="@+id/memory" style="@style/Widget.Row" />
             <LinearLayout android:id="@+id/methods" style="@style/Widget.Row" />
         </LinearLayout>
         <TextView android:id="@+id/note" style="@style/Widget.Soft" android:maxLines="2" android:paddingVertical="2dp" />

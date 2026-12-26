@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -105,6 +106,14 @@ val LocalPerformances = staticCompositionLocalOf<PerformanceModels> { error("No 
 @Composable
 fun coverage(e: PieceEvidence) = "${if (e.total > 0) t("evidence.rated", "rated" to e.rated, "total" to e.total) else t("evidence.whole")} · ${e.lastStudied?.let { t("evidence.lastStudied", "date" to formatDate(it, i18n.lang, DateStyle.dayMonth)) } ?: t("evidence.never")}"
 
+/** How much of a piece is known from memory and, `inFull`, what is not yet. */
+@Composable
+private fun Memorized(e: PieceEvidence, inFull: Boolean = true) {
+    val memory = e.memory?.takeIf { LocalPerformances.current.showsMemory } ?: return
+    Txt(t("memory.count", "known" to memory.known, "total" to memory.total), T.sm.num)
+    if (inFull && memory.others.isNotEmpty()) Txt(t("memory.score", "list" to memory.others.joinToString()), T.sm.muted)
+}
+
 /** The pieces kept ready to play. */
 @Composable
 fun RepertoireScreen() = Page {
@@ -123,7 +132,7 @@ fun RepertoireScreen() = Page {
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PlanOrStudy({ nav.plan(item) }, Size.sm) { study(item, null) } }
                 Txt(coverage(evidence) + if (evidence.toDo.isEmpty()) "" else " · ${t("evidence.programmeToDo", "count" to evidence.toDo.size)}", T.xs.num.muted)
-                StandingRow(evidence.standing)
+                StandingRow(evidence.standing); Memorized(evidence, inFull = false)
             }
         } }
     }
@@ -197,7 +206,7 @@ fun EventScreen(id: Int) = Page {
                     Txt(coverage(e), T.sm.num)
                     if (e.toDo.isNotEmpty()) Txt(t("evidence.toDo", "list" to e.toDo.joinToString()), T.sm.muted)
                     if (e.lowConfidence.isNotEmpty()) Txt(t("evidence.lowConfidence", "list" to e.lowConfidence.map { it.ifEmpty { t("evidence.whole") } }.joinToString()), T.sm.medium.destructive)
-                    StudiedBy(model, item, id)
+                    Memorized(e); StudiedBy(model, item, id)
                 }
             }
             if (LocalWindow.current.width >= 900.dp) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(24.dp)) { words(Modifier.weight(1.3f)); state(Modifier.weight(2f)) }
@@ -230,7 +239,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
     if (item == null || e == null) return@Page Missing(t("readiness.notFound"), t("event.back"), Screen.Performances)
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
-    PageHeader(t("readiness.title", "title" to item.title)) { PlanOrStudy({ nav.plan(item) }) { study(item, null) } }; StandingRow(e.standing); Txt(coverage(e), T.sm.num.muted, Modifier.padding(top = 8.dp, bottom = 32.dp))
+    PageHeader(t("readiness.title", "title" to item.title)) { PlanOrStudy({ nav.plan(item) }) { study(item, null) } }; StandingRow(e.standing); Txt(coverage(e), T.sm.num.muted, Modifier.padding(top = 8.dp)); Memorized(e); Box(Modifier.height(32.dp))
     val none = @Composable { words: String -> Txt(words, T.sm.muted, Modifier.fillMaxWidth().ruleTop().padding(vertical = 16.dp)) }
     Column(verticalArrangement = Arrangement.spacedBy(40.dp)) {
         if (item.kind.tempo) Column { SectionHeader(t("drilldown.timeline")); TempoTimeline(sessions, item.targetBpm, item.noteVal) }

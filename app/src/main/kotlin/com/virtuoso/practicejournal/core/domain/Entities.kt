@@ -39,9 +39,9 @@ val Deletable.active get() = deletedAt == null
     val group get() = if (this in offered) this else offered.last()
     companion object { val offered = entries.filter { it.presets.isNotEmpty() } }
 }
-/** Kinds of material, told apart as [SubjectType] is. `startTempo`: it has a tempo to start from; `structured`: it can be described as a scale, an arpeggio or a cadence. */
-@Serializable enum class LibraryKind(val performable: Boolean = false, val tempo: Boolean = true, val startTempo: Boolean = false, val structured: Boolean = false) {
-    piece(performable = true), study(performable = true), technique(startTempo = true, structured = true), exercise(structured = true), theory(tempo = false)
+/** Kinds of material, told apart as [SubjectType] is. `startTempo`: it has a tempo to start from; `structured`: it can be described as a scale, an arpeggio or a cadence; `memorized`: it is to be played from memory, unless it says otherwise. */
+@Serializable enum class LibraryKind(val performable: Boolean = false, val tempo: Boolean = true, val startTempo: Boolean = false, val structured: Boolean = false, val memorized: Boolean = false) {
+    piece(performable = true, memorized = true), study(performable = true, memorized = true), technique(startTempo = true, structured = true), exercise(structured = true), theory(tempo = false)
 }
 @Serializable enum class CollectionKind { manual, collection }
 @Serializable enum class ColorKey { terracotta, sage, gold, blue, plum, coral, amber, teal, indigo, slate }
@@ -104,6 +104,8 @@ data class SegmentMark(
     /** The tempo and confidence were reached with `methods`. Absent or false: a clean result, even with `methods` listed. */
     val assisted: Boolean? = null,
     val confidence: Int? = null, val mood: Int? = null, val focus: Int? = null, val relaxation: Int? = null,
+    /** Played without the score; absent: not said. */
+    val fromMemory: Boolean? = null,
     val notes: String? = null, val targetBpm: Int? = null, val targetNoteVal: NoteVal? = null,
     val beatsPerBar: Int? = null, val meter: Meter? = null,
     /** Loudness per beat of the bar; absent or a different length = strong downbeat, weak beats. */
@@ -147,18 +149,21 @@ data class LibraryItem(
     val wholeHintDismissed: Boolean? = null,
     /** Pairs of subtasks (`entryKey|entryKey`) the musician chose not to merge. */
     val mergeHintsDismissed: List<String>? = null,
+    /** Whether it is to be played from memory; absent: as its kind is. */
+    val toMemorize: Boolean? = null,
     val createdAt: Long, override val deletedAt: Long? = null,
 ) : Row<LibraryItem>, Deletable {
     override fun withId(id: Int) = copy(id = id)
     /** The target tempo stored on the material, when complete. */
     val goal get() = tempoOf(targetBpm, noteVal)
+    val memorized get() = toMemorize ?: kind.memorized
 }
 
 @Serializable
 data class Segment(
     override val id: Int = 0, val itemId: Int = 0, val label: String, val position: Int, val barStart: Int? = null, val barEnd: Int? = null,
     val notes: String? = null, val targetBpm: Int? = null, val noteVal: NoteVal? = null, @EncodeDefault val layers: List<String> = emptyList(),
-    val techniqueIds: List<Int>? = null, val createdAt: Long = 0, override val deletedAt: Long? = null,
+    val techniqueIds: List<Int>? = null, /** Whether it is to be played from memory; absent: as its material is. */ val toMemorize: Boolean? = null, val createdAt: Long = 0, override val deletedAt: Long? = null,
 ) : Row<Segment>, Deletable {
     override fun withId(id: Int) = copy(id = id)
     val goal get() = tempoOf(targetBpm, noteVal)
@@ -252,7 +257,7 @@ data class Session(
     val linkType: TaskLinkType? = null, val itemId: Int? = null, val collectionId: Int? = null, val date: String, val notes: String? = null,
     /** Time actually spent practicing, from the practice clock or edited by hand. */
     val durationMs: Long? = null,
-    val improved: String? = null, val nextFocus: String? = null,
+    val nextFocus: String? = null,
     /** One entry per studied section, or a single whole-scope entry. */
     @EncodeDefault val marks: List<SegmentMark> = emptyList(),
     /** Sections of the task's plan declared not studied in this session. */
@@ -406,7 +411,7 @@ data class MetronomePreset(
 @Serializable enum class ReminderPreset { gentle, motivational, playful, minimal, custom }
 
 /** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. */
-@Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons }
+@Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons, /** What is played without the score. */ memory }
 
 /** Days off: what goes unpracticed on them is not skipped, unless the musician wants it counted. `holidayOn` says when they fall. */
 @Serializable enum class Holiday { christmasEve, christmas, stStephen, newYearsEve, newYearsDay, easter, easterMonday, assumption }

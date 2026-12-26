@@ -137,6 +137,8 @@ fun EditItemScreen(id: Int, kind: LibraryKind) {
                 TempoField(draft.targetBpm, draft.noteVal, t("library.targetTempo")) { bpm, note -> draft = draft.copy(targetBpm = bpm, noteVal = note) }
                 Btn(t("library.clearTempo"), look = Look.ghost, size = Size.sm, enabled = draft.targetBpm != null || draft.noteVal != null) { draft = draft.copy(targetBpm = null, noteVal = null) }
             }
+            // As its kind is when nothing is said, so that a change of kind still counts.
+            if (form.asksMemory) ToggleRow(draft.memorized, { on -> draft = draft.copy(toMemorize = on.takeIf { it != draft.kind.memorized }) }) { Txt(t("memory.aim"), T.sm.medium) }
             MultiPicker(techniques, draft.techniqueIds.orEmpty(), { draft = draft.copy(techniqueIds = it) }, t("library.techniquesCovered"), t("library.addTechniquesHint2"), summary = true)
             Column {
                 MultiPicker(form.collections.map { it.id to it.name }, form.collectionIds, { form.collectionIds = it }, t("library.collections"), t("collections.empty"), t("link.assignToCollections"), summary = true)
@@ -200,6 +202,7 @@ private fun SectionsEditor(form: ItemForm, layers: List<Pair<String, String>>, t
                         }
                         if (own) TempoField(s.targetBpm, s.noteVal, t("segments.targetLabel")) { bpm, note -> update(s.copy(targetBpm = bpm, noteVal = note)) }
                         else Txt(item.targetBpm?.let { tempoLabel(item.noteVal, it) } ?: t("segments.noInheritedTempo"), T.sm.muted)
+                        if (form.asksMemory) Small(t("memory.played")) { Select(s.toMemorize, listOf(null to t("memory.likePiece"), true to t("memory.yes"), false to t("memory.no")), { update(s.copy(toMemorize = it)) }, t("memory.played")) }
                         Small(t("segments.notes")) { Input(s.notes.orEmpty(), { update(s.copy(notes = it.orNull())) }, t("segments.notes"), multiline = true, max = 2000) }
                         MultiPicker(layers, s.layers, { update(s.copy(layers = it)) }, t("tasks.layers"), t("tasks.defineLayersHint"))
                         MultiPicker(techniques, s.techniqueIds.orEmpty(), { update(s.copy(techniqueIds = it)) }, t("tasks.techniques"), t("library.addTechniquesHint2"), summary = true)

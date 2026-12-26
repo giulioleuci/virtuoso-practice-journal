@@ -80,6 +80,8 @@ class ScreensTest : UiTest() {
                     tap("${t("common.more")}: ${task.title}"); read("${lang.code} menu"); tap(t("task.details")); assertTrue(shows(t("task.toStudy"))); read("${lang.code} detail"); tap(t("common.close"))
                     tap("${t("common.more")}: ${task.title}"); tap(t("session.delete")); assertTrue(shows(t("task.deleteSessionTitle"))); read("${lang.code} last session"); tap(t("common.cancel"))
                 }
+                go(Screen.Today(practice = graph.tasks.on(today()).first { it.title.startsWith("Ballade — first theme") }.id)); tap(t("log.noteShort")); assertTrue(shows(t("practice.allNotes"))); read("${lang.code} note"); tap(t("schedule.done")); tap(t("practice.close"))
+                go(Screen.OneSession(journal.sessions.ids().max())); tap(t("common.edit")); read("${lang.code} session"); tap(t("common.cancel"))
                 go(Screen.Routine(event = journal.performances.rows().first().id)); tap(t("routine.groups")); read("${lang.code} groups"); back()
                 go(Screen.Event(journal.performances.rows().first().id)); tap(t("common.delete")); assertTrue(shows(t("event.routineGoesOn"))); tap(t("event.routineGivesUp")); read("${lang.code} deletion"); tap(t("common.cancel"))
                 graph.settingsModels.updates?.let { updates ->

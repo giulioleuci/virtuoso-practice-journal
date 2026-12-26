@@ -28,7 +28,7 @@ fun practiceCsv(sessions: List<Session>): Pair<String, String> {
         picked, "session_id" to { it.id }, "task_id" to { it.taskId }, "date" to { it.date }, "subject_id" to { it.subjectId }, "subject" to { it.snapshot?.subjectName },
         "content_type" to { it.linkType?.name }, "item_id" to { it.itemId }, "collection_id" to { it.collectionId }, "title" to { it.snapshot?.taskTitle },
         "item_title" to { it.snapshot?.itemTitle }, "collection" to { it.snapshot?.collectionName }, "not_studied_segment_ids" to { it.notStudied }, "notes" to { it.notes },
-        "duration_min" to { s -> s.durationMs?.let { Math.round(it / 60000.0) } }, "improved" to { it.improved }, "next_focus" to { it.nextFocus },
+        "duration_min" to { s -> s.durationMs?.let { Math.round(it / 60000.0) } }, /* Now part of the notes: the column stays, so that no sheet shifts. */ "improved" to { null }, "next_focus" to { it.nextFocus },
     ) to csv(
         picked.flatMap { s -> s.marks.map { s to it } }, "session_id" to { it.first.id }, "scope" to { if (it.second.segmentId == null) "whole" else "segment" }, "segment_id" to { it.second.segmentId },
         "segment_label" to { snapshotLabel(it.second, it.first.snapshot?.segments) }, "bpm" to { it.second.bpm }, "note_value" to { if (it.second.bpm != null) it.second.noteVal?.key else null },

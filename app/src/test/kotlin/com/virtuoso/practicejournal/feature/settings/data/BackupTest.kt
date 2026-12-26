@@ -59,7 +59,8 @@ class BackupTest {
             if (absent.jsonPrimitive.boolean || value == JsonObject(emptyMap()) || "$path" in listOf("""["tasks",0,"plan"]""", """["profile",0,"id"]""", """["studyRoutines",0,"groups",0,"pool",1,"id"]""")) return@mapNotNull null
             try { db.graph.backup.import(edited(base, path.jsonArray.map { it.jsonPrimitive }, value).fileText()); "$path = ${"$value".take(20)}" } catch (_: Exception) { null }
         }
-        assertEquals(listOf("""["recordings",0,"id"] = 0"""), accepted) // written by early versions
+        // An id written by early versions; and what improved, now part of a text with more room.
+        assertEquals(listOf("""["sessions",0,"improved"] = "zzzzzzzzzzzzzzzzzzz""", """["sessions",0,"improved"] = 5""", """["recordings",0,"id"] = 0"""), accepted)
         // Whatever was refused, the last good data is still there.
         assertEquals(1, db.journal.library.count())
     }
@@ -72,11 +73,17 @@ class BackupTest {
     }
 
     @Test fun `older versions import and unknown ones do not`() {
-        for (version in listOf(4, 5, 6)) db().graph.backup.import(base.fileText(version))
-        for (version in listOf(1, 3, 7)) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(base.fileText(version)) }
+        for (version in 4..BACKUP_VERSION) db().graph.backup.import(base.fileText(version))
+        for (version in listOf(1, 3, BACKUP_VERSION + 1)) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(base.fileText(version)) }
         for (text in listOf("", "not json", "{}", """{"version":6,"data":{"nonsense":[]}}""")) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(text) }
         val theory = db().apply { graph.backup.import("""{"version":4,"data":{"subjects":[{"id":1,"name":"Harmony","type":"theory","layers":[],"createdAt":1}]}}""") }
         assertEquals(SubjectType.theory.aspects, theory.journal.subjects[1]!!.layers)
+    }
+
+    @Test fun `what a session told in two texts is one after an import, unless the file already had one`() {
+        val sessions = """{"subjects":[{"id":1,"name":"Piano","type":"instrument","createdAt":1}],"sessions":[{"id":1,"date":"2026-01-01","notes":"Slow","improved":"The bridge","marks":[],"createdAt":1}]}"""
+        fun notes(version: Int) = db().apply { graph.backup.import("""{"version":$version,"data":$sessions}""") }.journal.sessions[1]!!.notes
+        for (version in 4..6) assertEquals("Slow\n\nThe bridge", notes(version)); assertEquals("Slow", notes(7))
     }
 
     @Test fun `a session on several pieces survives a backup`() {

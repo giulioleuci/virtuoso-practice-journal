@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.library.domain
 
+import com.virtuoso.practicejournal.core.domain.Memory
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
@@ -40,6 +41,8 @@ data class PieceEvidence(
     val best: List<DatedTempo>, val targetBpm: Int?,
     /** Of the latest clean results of its current sections. */
     val standing: Standing,
+    /** How much of it is known from memory; null when none of it is to be. */
+    val memory: Memory? = null,
 )
 
 fun pieceEvidence(targetBpm: Int?, segments: List<Segment>, sessions: List<Session>, goal: Tempo? = null): PieceEvidence {

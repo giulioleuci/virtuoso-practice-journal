@@ -110,7 +110,7 @@ private fun TaskSheet(detail: TaskDetail, onClose: () -> Unit, onPractice: (Int)
         val part = @Composable { title: String, content: @Composable () -> Unit -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { Txt(title, T.xs.medium.muted); content() } }
         if (detail.lines.isNotEmpty()) part(t("task.toStudy")) { detail.lines.forEach { line -> Beside(words = { Txt(line.name, T.sm) }) { line.tempo?.let { Txt(it, T.sm.num.muted) } } } }
         if (detail.methods.isNotEmpty()) part(t("methods.title")) { Txt(detail.methods.joinToString(), T.sm) }
-        task.executionNotes?.let { part(t("session.notes")) { Txt(it, T.sm) } }
+        task.executionNotes?.let { part(t("task.notes")) { Txt(it, T.sm) } }
         last?.let { s -> val day = nearDate(s.date, i18n.lang, today()).replaceFirstChar(Char::uppercase); val results = sessionLabel(s.marks)
             if (task.done) part(day) { Txt(results.ifEmpty { "—" }, T.sm.num) } else part(t("task.lastTime")) { Txt(listOf(day, results).filter { it.isNotEmpty() }.joinToString(" · "), T.sm.num) } }
     }

@@ -28,7 +28,7 @@ import kotlinx.serialization.json.add
 
 /** What the musician typed and rated for one session. */
 data class SessionInput(
-    val date: String, val marks: List<SegmentMark>, val notes: String? = null, val durationMs: Long? = null, val improved: String? = null, val nextFocus: String? = null,
+    val date: String, val marks: List<SegmentMark>, val notes: String? = null, val durationMs: Long? = null, val nextFocus: String? = null,
     val clips: List<AudioDraft> = emptyList(), val question: String? = null, val questionSegmentId: Int? = null,
 )
 
@@ -49,13 +49,13 @@ class SessionLog(
 
     /** Saves what was studied. A target with a `taskId` is the task the session was opened from; without one the session is free. */
     fun logSession(target: SessionTarget, input: SessionInput): Int {
-        problems { newSession(input.notes, input.marks, input.durationMs, input.improved, input.nextFocus) }.firstOrNull()?.let { throw IllegalArgumentException("Invalid session: $it") }
+        problems { newSession(input.notes, input.marks, input.durationMs, input.nextFocus) }.firstOrNull()?.let { throw IllegalArgumentException("Invalid session: $it") }
         val at = clock.now()
         return db.transaction {
             tempo.checkReferences(input.marks)
             val id = sessions.add(Session(
                 taskId = target.taskId, subjectId = target.subjectId, linkType = target.scope, itemId = target.itemId, collectionId = target.collectionId,
-                date = input.date, notes = input.notes.filled(), durationMs = input.durationMs, improved = input.improved.filled(), nextFocus = input.nextFocus.filled(),
+                date = input.date, notes = input.notes.filled(), durationMs = input.durationMs, nextFocus = input.nextFocus.filled(),
                 // Labels of planned and studied sections alike.
                 notStudied = if (target.taskId == null) null else notStudiedIds(target.plan.sectionIds(), input.marks), snapshot = snapshot(target, target.plan + input.marks), createdAt = at,
             ).withMarks(input.marks), input.clips)

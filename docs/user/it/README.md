@@ -91,6 +91,7 @@ Se dividi un brano in sezioni, puoi pianificare, studiare e valutare ogni passag
 
 - la prima e l'ultima battuta;
 - il tempo obiettivo, ereditato dal materiale o specifico della sezione;
+- se è da studiare a memoria, quando differisce dal brano;
 - note, aspetti di lavoro e tecniche.
 
 Con le frecce metti le sezioni nell'ordine in cui compaiono nello spartito.
@@ -156,7 +157,7 @@ Il menu cambia con l'attività:
 | **Elimina sessione** | Elimina l'ultima sessione con le sue registrazioni, dopo averti detto che cosa va perso. Se le sessioni rimaste non coprono l'attività, questa torna da fare |
 | **Elimina attività** | Elimina l'attività. Per una serie chiede se eliminare solo questa o tutta la serie |
 
-La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. Le stelle sono la sicurezza media, i cuori la rilassatezza media.
+La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. Le stelle sono la qualità media, i cuori la rilassatezza media.
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
@@ -359,7 +360,7 @@ Possono comparire due avvisi:
 
 L'adattamento ha quattro livelli. **Uniforme** dà a tutti i materiali la stessa probabilità. **Equilibrato** ripropone un po' più spesso quelli di cui sei meno sicuro. **Insistente** lo fa con decisione, e **Ossessivo** sceglie quasi soltanto quelli.
 
-Un materiale diventa più probabile quando la sicurezza recente è bassa, quando non lo studi da giorni (l'effetto cresce per due settimane) e quando sei lontano dal tempo obiettivo. Anche un materiale mai studiato ha una probabilità alta. Il sorteggio si basa sulle valutazioni, quindi registra la sicurezza.
+Un materiale diventa più probabile quando la qualità recente è bassa, quando non lo studi da giorni (l'effetto cresce per due settimane) e quando sei lontano dal tempo obiettivo. Anche un materiale mai studiato ha una probabilità alta. Il sorteggio si basa sulle valutazioni, quindi registra la qualità.
 
 ### Altri due esempi
 
@@ -412,11 +413,13 @@ Un programma con brani di materie diverse richiede una routine per materia. Se c
 
 Tocca il triangolo di un'attività. Il cronometro in alto parte da solo. Toccalo per metterlo in pausa.
 
-Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. Il pulsante con i cursori apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima sicurezza; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
+Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. Il pulsante con i cursori apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima qualità; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
 
 Se l'attività ha più sezioni, passa dall'una all'altra con le frecce o toccandone il nome. Ognuna conserva il proprio tempo e i propri risultati.
 
 Il microfono registra una clip, che viene salvata con la sessione. Il punto interrogativo salva una domanda per il maestro.
+
+La matita apre una **Nota** sulla sezione che stai suonando, sotto l'ultima che hai scritto. Il cronometro e il metronomo continuano, e il testo si salva mentre scrivi. Un puntino sulla matita indica che una nota c'è già. Se studi il brano intero, scrivi lì com'è andata la sessione. **Tutte le note** apre quelle passate.
 
 Sotto ci sono due schede:
 
@@ -440,7 +443,7 @@ Mentre scrivi in un campo i tasti non fanno nulla.
 
 ### Metodi di studio
 
-<img src="../../../landing-page/shots/it/methods-practice.webp" alt="La scheda Esito, con un metodo di studio attivo e la sicurezza valutata" width="260">
+<img src="../../../landing-page/shots/it/methods-practice.webp" alt="La scheda Esito, con un metodo di studio attivo e la qualità valutata" width="260">
 
 I metodi di studio sono aiuti come le mani separate, il rallentamento o le varianti ritmiche. Attiva quelli che usi mentre studi. In **Esito** l'app ti chiede allora se il risultato che stai valutando è stato suonato **Senza metodi** o **Con metodi**.
 
@@ -450,7 +453,7 @@ Se aggiungi un metodo mentre studi, la successiva attività sullo stesso materia
 
 ### Studiare più sezioni insieme
 
-Quando alcune sezioni vicine tengono tutte il tempo obiettivo con una sicurezza alta, l'app propone di studiarle come una sola. **Insieme da qui in poi** le unisce in questa attività e nelle successive.
+Quando alcune sezioni vicine tengono tutte il tempo obiettivo con una qualità alta, l'app propone di studiarle come una sola. **Insieme da qui in poi** le unisce in questa attività e nelle successive.
 
 ## Registrare una sessione
 
@@ -459,15 +462,44 @@ Arrivi alla pagina di registrazione con **Registra i risultati** nel menu di un'
 Per ogni sezione:
 
 1. Indica se l'hai studiata.
-2. Valuta la sicurezza da 1 a 5. È l'unica valutazione obbligatoria. Giudica quanto era sicuro il passaggio e usa tutta la scala: routine e progressioni del tempo si basano su questo dato.
+2. **Come suonava?** Dai alla qualità da 1 a 5 stelle. È l'unica valutazione obbligatoria. Usa tutta la scala: routine e progressioni del tempo si basano su questo dato. Vedi [le valutazioni](#le-valutazioni).
 3. Scrivi il tempo raggiunto, se ce n'è uno.
 4. Se hai usato metodi di studio, indica se il risultato è stato suonato con o senza.
+5. Se il materiale è da studiare a memoria, indica se hai suonato **A memoria**. Vedi [suonare a memoria](#suonare-a-memoria).
 
 Rilassatezza, umore, concentrazione, aspetti, tecniche e note sono facoltativi. Umore e concentrazione servono solo a te: non cambiano mai piani o routine.
 
-Puoi anche scrivere che cosa è migliorato e su che cosa lavorerai la prossima volta, correggere il tempo di studio, aggiungere registrazioni e fare una domanda al maestro. **Riparti da questi valori** riporta i risultati dell'ultima sessione. Se esci a metà, ritrovi la bozza.
+Puoi anche scrivere com'è andata e su che cosa lavorerai la prossima volta, correggere il tempo di studio, aggiungere registrazioni e fare una domanda al maestro. **Riparti da questi valori** riporta i risultati dell'ultima sessione. Se esci a metà, ritrovi la bozza.
 
-Dopo **Salva sessione** un riepilogo confronta il risultato con l'ultimo e con l'obiettivo. Se arrivi dalla modalità pratica, **Prossima:** seguito dal titolo di un'attività apre subito lo studio della prima ancora da fare oggi, e **Continua** ti riporta indietro. Con il riepilogo disattivato, la stessa scelta compare in fondo a Oggi. Dalla pagina di una sessione salvata puoi modificarla o eliminarla, e usare i suoi risultati per aggiornare la prossima attività o crearne una nuova.
+Dopo **Salva sessione** un riepilogo confronta il risultato con l'ultimo e con l'obiettivo. Se arrivi dalla modalità pratica, **Prossima:** seguito dal titolo di un'attività apre subito lo studio della prima ancora da fare oggi; **Chiudi** ti riporta a Oggi. Per non vedere più il riepilogo disattiva **Mostra un riepilogo dopo il salvataggio** nelle **Impostazioni**: la prossima attività comparirà in fondo a Oggi.
+
+Dalla pagina di una sessione salvata, **Modifica** corregge data, tempo di studio, risultati, metodi e testi. Di una sessione senza attività e senza materiale puoi cambiare anche il titolo. Dalla stessa pagina puoi eliminarla e usare i suoi risultati per aggiornare la prossima attività o crearne una nuova.
+
+### Le valutazioni
+
+L'app mostra soltanto i simboli. Il significato di ogni valore lo decidi tu, da solo o con l'insegnante; conta che resti sempre lo stesso. Se non sai da dove partire, puoi usare queste scale:
+
+| | Qualità ★ | Rilassatezza ♥ | Umore | Concentrazione |
+|---|---|---|---|---|
+| 1 | Si ferma o si perde | Molto teso | Molto negativo | Molto bassa |
+| 2 | Errori evidenti | Teso | Negativo | Bassa |
+| 3 | Regge, con imprecisioni | Abbastanza sciolto | Neutro | Media |
+| 4 | Buono, piccole sbavature | Rilassato | Positivo | Alta |
+| 5 | Pronto per un pubblico | Completamente rilassato | Molto positivo | Molto alta |
+
+La qualità riguarda il tempo a cui hai suonato: un passaggio lento e pulito può meritare 5.
+
+Fino alla versione 0.6 le stelle si chiamavano "sicurezza". Le valutazioni già date restano e valgono come qualità.
+
+### Suonare a memoria
+
+I brani sono da studiare a memoria, gli altri materiali no. Puoi cambiarlo per ogni materiale quando lo modifichi, con **Da studiare a memoria**, e per una singola sezione con **A memoria**: **Come il brano**, **Sì** o **No**.
+
+Per ciò che è da studiare a memoria, sotto le stelle e i cuori trovi **A memoria**. All'inizio riporta la tua ultima risposta, quindi lo tocchi solo quando qualcosa cambia. Per ogni sezione conta la risposta più recente; un risultato sul brano intero vale per tutte le sue sezioni.
+
+L'app usa le risposte per dirti quante sezioni sai a memoria nel repertorio e nella preparazione di un'esibizione, dove elenca anche quelle ancora con lo spartito. La scheda **Analisi** di un brano ha un grafico con le sezioni a memoria nel tempo. Le routine e le progressioni del tempo non ne tengono conto.
+
+Se non ti serve, disattiva **Studio a memoria** in **Parti dell'app**, nelle **Impostazioni**. Le risposte già date restano.
 
 ## Progressione del tempo
 
@@ -477,13 +509,13 @@ Una progressione propone quando alzare il tempo e di quanto. È disattivata finc
 |---|---|---|
 | **Successi necessari** | Quante sessioni riuscite servono per un aumento | 3 |
 | **Finestra di sessioni** | Conta i successi nelle ultime sessioni. Se è vuota, devono essere consecutivi | Vuota |
-| **Sicurezza minima** | La sicurezza più bassa che vale come successo | 4 |
+| **Qualità minima** | La qualità più bassa che vale come successo | 4 |
 | **Rilassatezza minima** | Lo stesso per la rilassatezza. Se la imposti, valuta la rilassatezza ogni volta | Vuota |
 | **Aumento** | Un passo fisso, o una percentuale dell'obiettivo, del tempo raggiunto o di quanto manca | 2 BPM |
 | **Riduzione facoltativa** | Abbassa il tempo dopo alcuni insuccessi di fila | Disattivata |
 | **Svincolo dal metronomo al tempo obiettivo** | Al tempo obiettivo, propone meno click | Disattivato |
 
-Una sessione è un successo quando raggiungi il tempo di lavoro senza metodi di studio e con la sicurezza richiesta. Il tempo non supera mai l'obiettivo.
+Una sessione è un successo quando raggiungi il tempo di lavoro senza metodi di studio e con la qualità richiesta. Il tempo non supera mai l'obiettivo.
 
 L'app non cambia mai un tempo da sola. Quando la regola è soddisfatta, **Rivedi aggiornamento** mostra il nuovo tempo e le attività che cambierebbero, e sei tu a confermare. In modalità pratica la stessa proposta compare come **Prova** seguito dal nuovo tempo.
 
@@ -511,7 +543,7 @@ Puoi scrivere una domanda dalla libreria, dalla modalità pratica o durante la r
 
 Apri **Altro**, poi **Esibizioni**, e tocca **Nuova esibizione**. Inserisci nome, tipo (concerto, esame o audizione), data e luogo, e spunta il programma. Può contenere qualsiasi materiale della libreria.
 
-**Preparazione** mostra per ogni brano del programma il tempo raggiunto, la sicurezza e la rilassatezza, le sezioni ancora da affrontare e le routine che lo studiano. Tocca un brano per vedere da dove vengono questi dati. Da qui puoi anche aggiungere a una routine un brano che non è in nessuna.
+**Preparazione** mostra per ogni brano del programma il tempo raggiunto, la qualità e la rilassatezza, le sezioni ancora da affrontare e le routine che lo studiano. Tocca un brano per vedere da dove vengono questi dati. Da qui puoi anche aggiungere a una routine un brano che non è in nessuna.
 
 Il repertorio è l'elenco dei brani e degli studi che tieni pronti da suonare. Li aggiungi dal menu di un materiale nella libreria e li ritrovi in **Repertorio**, in cima alla libreria.
 
@@ -519,7 +551,7 @@ Il repertorio è l'elenco dei brani e degli studi che tieni pronti da suonare. L
 
 **Altro**, poi **Progressi**, ha due schede.
 
-**Analisi** mostra sessioni, giorni e minuti di studio, come si divide il tempo tra materie o brani, e l'andamento settimanale di sicurezza, umore, concentrazione e rilassatezza. Scegli un elemento della libreria nei filtri per vederne il tempo settimana per settimana. **PDF** esporta la pagina.
+**Analisi** mostra sessioni, giorni e minuti di studio, come si divide il tempo tra materie o brani, e l'andamento settimanale di qualità, umore, concentrazione e rilassatezza. Scegli un elemento della libreria nei filtri per vederne il tempo settimana per settimana. **PDF** esporta la pagina.
 
 **Storico** elenca tutte le sessioni, per giorno, attività, elemento o sezione. Toccane una per aprirla.
 
@@ -672,7 +704,7 @@ L'editor di ritmi è nelle Impostazioni. Compone notazione ritmica da copiare e 
 
 <img src="../../../landing-page/shots/it/widget.webp" alt="Il widget durante lo studio di una sezione" width="260">
 
-Nelle Impostazioni tocca **Aggiungi il widget alla schermata Home**. Il widget elenca le attività di oggi e ti permette di studiarle e registrarle senza aprire l'app, una sezione alla volta, con metronomo e cronometro. Il widget chiede le stesse valutazioni della pagina di registrazione: la sicurezza sempre, la rilassatezza solo quando la [progressione del tempo](#progressione-del-tempo) dell'attività ne fissa un minimo. Un asterisco dopo il nome di una valutazione, come in **Sicurezza \***, indica che devi ancora darla.
+Nelle Impostazioni tocca **Aggiungi il widget alla schermata Home**. Il widget elenca le attività di oggi e ti permette di studiarle e registrarle senza aprire l'app, una sezione alla volta, con metronomo e cronometro. Il widget chiede le stesse valutazioni della pagina di registrazione: la qualità sempre, la rilassatezza solo quando la [progressione del tempo](#progressione-del-tempo) dell'attività ne fissa un minimo. Un asterisco dopo il nome di una valutazione, come in **Qualità \***, indica che devi ancora darla. Per ciò che è da studiare a memoria c'è anche **A memoria**, acceso o spento.
 
 Per segnare i [metodi di studio](#metodi-di-studio) tocca **Metodi** in alto e scegli quelli che hai usato nella sezione; **Indietro** torna allo studio. Se i metodi non ci stanno tutti, **Altri ›** mostra i successivi. Con almeno un metodo spuntato, sotto le valutazioni compaiono **Senza metodi** e **Con metodi**: indica come hai suonato il risultato che registri.
 
@@ -689,7 +721,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
 - **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.
 - **Conteggio iniziale**, **Mostra le suddivisioni sul quadrante**, **Clic leggero sulle suddivisioni** e **Comandi del metronomo nelle notifiche**: vedi [Metronomo](#metronomo).
-- **Parti dell'app**: nasconde esibizioni o lezioni. I dati restano.
+- **Parti dell'app**: nasconde esibizioni, lezioni o studio a memoria. I dati restano.
 
 ### Fare un backup del diario
 

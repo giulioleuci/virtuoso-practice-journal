@@ -58,14 +58,16 @@ fun Problems.marks(marks: List<SegmentMark>) {
     check(marks.all { it.assisted != true || !it.methods.isNullOrEmpty() }, "marks", "Assisted results need methods")
 }
 
+/** Room for the two texts of 2000 characters a session had until 0.6. */
+const val SESSION_NOTES = 5000
 /** Edits of stored sessions: historical marks may lack ratings. */
-fun Problems.session(notes: String?, marks: List<SegmentMark>, durationMs: Long? = null, improved: String? = null, nextFocus: String? = null) {
-    max(notes, 2000, "notes"); max(improved, 2000, "improved"); max(nextFocus, 2000, "nextFocus")
+fun Problems.session(notes: String?, marks: List<SegmentMark>, durationMs: Long? = null, nextFocus: String? = null) {
+    max(notes, SESSION_NOTES, "notes"); max(nextFocus, 2000, "nextFocus")
     check(durationMs == null || durationMs in 0..86_400_000, "durationMs", "Between 0 and 24 hours"); marks(marks)
 }
 /** New sessions: at least one studied entry, each with a confidence rating; mood and focus are optional, relaxation only when the progression rule uses it. */
-fun Problems.newSession(notes: String?, marks: List<SegmentMark>, durationMs: Long? = null, improved: String? = null, nextFocus: String? = null) {
-    session(notes, marks, durationMs, improved, nextFocus)
+fun Problems.newSession(notes: String?, marks: List<SegmentMark>, durationMs: Long? = null, nextFocus: String? = null) {
+    session(notes, marks, durationMs, nextFocus)
     check(marks.isNotEmpty(), "marks", "At least one is needed"); check(marks.all { it.confidence != null }, "marks", "Confidence is required")
     check(marks.all { RatingKey.relaxation !in missingRatings(it) }, "marks", "Relaxation is required")
 }
