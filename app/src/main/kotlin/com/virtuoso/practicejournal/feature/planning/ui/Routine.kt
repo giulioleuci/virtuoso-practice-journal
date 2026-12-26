@@ -168,7 +168,7 @@ fun RoutineScreen(id: Int, event: Int?, subject: Int?, copy: Int?) {
                 RowButton(t("routine.materials"), t("routine.previewPool", "count" to d.groups.flatMap { it.pool }.distinctBy { it.poolKey }.size), d.noMaterials.hint(), Modifier.focusRequester(rows[1])) { picking = true }
                 val amounts = if (d.days.isEmpty()) "—" else "${d.days.joinToString { weekdayName(it, lang) }} · ${if (d.uneven.isEmpty()) t("routine.perDayFixed", "n" to d.total(d.days[0])) else t("routine.irregularWeek")}"
                 EditSection(t("routine.when"), amounts, d.noDays.hint() ?: t("routine.warningsTitle").takeIf { d.warnings.isNotEmpty() }, Modifier.focusRequester(rows[2])) { WhenEditor(d) { evening = true } }
-                EditSection(t("schedule.advanced"), listOfNotNull(t("routine.optionsSummary", "weeks" to d.weeks, "cap" to d.cap), t(d.adaptivity.words), t("tempo.title").takeIf { d.tempo?.enabled == true }).joinToString(" · "), title = t("routine.options")) { OptionsEditor(d) }
+                EditSection(t("schedule.advanced"), listOfNotNull(t("routine.optionsSummary", "weeks" to d.weeks, "cap" to d.cap), t(d.adaptivity.words), t("tempo.title").takeIf { d.rules.tempo?.enabled == true }).joinToString(" · "), title = t("routine.options")) { OptionsEditor(d) }
                 if (!d.isNew) ScopeSection(d.scope, today(), Modifier.focusRequester(rows[3])) { d.scope = it }
             }
             Txt(t("routine.previewMax", "n" to d.most, "weeks" to d.weeks), T.sm.num, Modifier.padding(top = 16.dp)); Txt(t("routine.previewNote"), T.xs.muted, Modifier.padding(top = 4.dp))
@@ -288,8 +288,7 @@ private fun OptionsEditor(d: RoutineForm) {
         SettingRow(t("studyRoutine.adaptivity"), t("${d.adaptivity.words}Desc")) { Select(d.adaptivity, StudyAdaptivity.entries.map { it to t(it.words) }, { d.adaptivity = it }, t("studyRoutine.adaptivity"), Modifier.width(160.dp)) }
         SettingRow(t("studyRoutine.avoidBackToBack"), t("studyRoutine.avoidBackToBackDesc")) { Toggle(d.apart, { d.apart = it }, t("studyRoutine.avoidBackToBack")) }
     }
-    TempoRuleFields(d.tempo, { d.tempoValid = it }) { d.tempo = it }
-    SkipFields(d.skip) { d.skip = it }
+    RuleFields(d.rules)
 }
 
 // ---------- Materials ----------

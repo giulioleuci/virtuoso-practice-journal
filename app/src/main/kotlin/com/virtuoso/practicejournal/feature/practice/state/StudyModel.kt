@@ -24,6 +24,7 @@ import com.virtuoso.practicejournal.feature.library.domain.SectionEvidence
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
+import com.virtuoso.practicejournal.feature.planning.domain.byHand
 import com.virtuoso.practicejournal.feature.planning.state.TaskForm
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.domain.SectionChanges
@@ -87,7 +88,7 @@ class StudyModel(
     /** The answer to [change]: today's task plans the sections chosen, this once. */
     fun changeTask() { change?.let { asked -> change = null; feedback.attempt {
         val form = TaskForm(asked.task, TaskPrefill(), library, subjects, t).apply { pickSections((asked.chosen + kept(asked.task).filterNotNull()).distinct()) }
-        tasks.updateTask(asked.task.id) { it.copy(plan = form.plan, customized = if (it.studyRoutineId != null || it.seriesRootId != null) true else it.customized) }; open(asked.task.id, asked.section)
+        tasks.updateTask(asked.task.id) { it.copy(plan = form.plan).byHand() }; open(asked.task.id, asked.section)
     } } }
     /** The other answer. */
     fun makeAnother() { change?.let { change = null; make(it.item, it.chosen) } }

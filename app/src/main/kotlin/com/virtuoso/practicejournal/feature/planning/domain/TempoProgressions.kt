@@ -69,6 +69,7 @@ fun resolveTempoContext(taskItemId: Int?, entry: Entry, segments: List<Segment>)
     return TempoContext(itemId, entry.segmentId, entry.with?.ifEmpty { null }, entry.layers, entry.techniques)
 }
 
+/** The series or routine a task comes from. */
 val Task.tempoOwner get() = studyRoutineId?.let { TempoOwner(OwnerKind.routine, it) } ?: seriesRootId?.takeIf { it != 0 }?.let { TempoOwner(OwnerKind.recurrence, it) }
 
 /** Confident enough and, when the rule counts relaxation, loose enough. */

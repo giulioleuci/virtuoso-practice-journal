@@ -10,6 +10,7 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
+import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
@@ -54,3 +55,7 @@ fun linkedTitle(item: LibraryItem, sections: List<Segment>, t: I18n): String =
 data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null, val recurrence: TaskRecurrence? = null)
 /** A new tempo rule, or none. */
 data class TempoEdit(val rule: TempoProgressionRule?)
+
+/** Edited for its day alone: later changes of its series or routine leave it as it is. */
+fun Task.byHand() = if (tempoOwner != null) copy(customized = true) else this
+fun Task.with(skip: SkipSettings) = copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays)

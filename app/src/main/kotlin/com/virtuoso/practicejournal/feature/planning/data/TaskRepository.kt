@@ -63,6 +63,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.domain.wholeParts
 import com.virtuoso.practicejournal.feature.planning.domain.windowedRecurrenceDates
+import com.virtuoso.practicejournal.feature.planning.domain.with
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
@@ -280,7 +281,7 @@ class TaskRepository(
         // First, so that a series that begins again has the days to edit.
         traits.recurrence?.let { reschedule(rootId, it) }
         traits.tempo?.let { tempo.configureTempo(TempoOwner(OwnerKind.recurrence, rootId), it.rule) }
-        traits.skip?.let { s -> tasks.update(rootId) { it.copy(skipLevels = s.skipLevels, skipWindow = s.skipWindow, skipRunDays = s.skipRunDays) } }
+        traits.skip?.let { skip -> tasks.update(rootId) { it.with(skip) } }
         traits.order?.let { order ->
             val rank = to.plan.sectionIds().withIndex().associate { (index, section) -> section to index }
             tasks.update(rootId) { it.copy(subtaskOrder = order) }
@@ -305,8 +306,7 @@ class TaskRepository(
         fun Task.sameTarget() = subjectId == current.subjectId && itemId == current.itemId && collectionId == current.collectionId
         check(tasks[root]?.sameTarget() == true && next.sameTarget()) { "Series target changed" }
         val config = keepRepetitions(root, next.plan)
-        val future = tasks.active("{recurrenceTaskId} = ?", root).filter { it.id != current.id && it.date >= clock.today() && it.date > current.date && !it.done && it.customized != true && it.sameTarget() }
-        tasks.putAll(unstudied(future).map { t -> t.copy(plan = next.plan.map { t.plan.entryFor(it) ?: it }.repeating(config)) })
+        tasks.putAll(untouched(root, maxOf(clock.today(), shiftDay(current.date, 1)), setOf(current.id)).filter { it.sameTarget() }.map { t -> t.copy(plan = next.plan.map { t.plan.entryFor(it) ?: it }.repeating(config)) })
     }
 
     /** Open, unstudied tasks on the item of `task`: itself and those from its date on, not in the past. */

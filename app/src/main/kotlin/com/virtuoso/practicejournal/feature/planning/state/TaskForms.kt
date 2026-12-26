@@ -46,10 +46,12 @@ import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
 import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
 import com.virtuoso.practicejournal.feature.planning.domain.bulkTasks
+import com.virtuoso.practicejournal.feature.planning.domain.byHand
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.linkedTitle
 import com.virtuoso.practicejournal.feature.planning.domain.taskErrors
+import com.virtuoso.practicejournal.feature.planning.domain.with
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
 /** What both task forms hold. The plan has one entry per chosen section and follows every change of what the task is linked to. */
@@ -119,6 +121,14 @@ class TaskForm(task: Task?, from: TaskPrefill, private val library: LibraryRepos
 /** What is wrong with a task, by the row of the form that mends it. */
 enum class TaskRow { title, tempo, repeat, rules }
 
+/** What a series or a routine goes by besides its days: the progression of the tempo and when a skipped task is told. */
+@Stable
+class Rules(tempo: TempoProgressionRule? = null, skip: SkipSettings? = null) {
+    var tempo by mutableStateOf(tempo)
+    var valid by mutableStateOf(true)
+    var skip by mutableStateOf(SkipChoice(skip?.skipLevels, skip?.skipWindow, skip?.skipRunDays))
+}
+
 /** A task being written, once or repeated; with several materials, one for each. */
 @Stable
 class NewTaskForm(date: String, val task: TaskForm, more: List<Picked>, private val assignment: Int?, private val lessons: LessonRepository, private val library: LibraryRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts) {
@@ -138,9 +148,7 @@ class NewTaskForm(date: String, val task: TaskForm, more: List<Picked>, private 
 
     var repeats by mutableStateOf(RecurrenceState(days = listOf(weekday(date)), startDate = date))
     var order by mutableStateOf(SubtaskOrder.library)
-    var tempo by mutableStateOf<TempoProgressionRule?>(null)
-    var tempoValid by mutableStateOf(true)
-    var skip by mutableStateOf(SkipChoice())
+    val rules = Rules()
     /** The next lesson of the subject, where a repetition may end. */
     val nextLesson by live { task.subjectId?.let { lessons.nextLesson(it, repeats.startDate.orNull()) } }
     /** Tasks, not materials: every material lands on every day. */
@@ -148,18 +156,16 @@ class NewTaskForm(date: String, val task: TaskForm, more: List<Picked>, private 
     private val repeatErrors by live { repeats.errors(nextLesson, t.current).ifEmpty { listOfNotNull("bulk.noDates".takeIf { several && count == 0 }, "bulk.tooMany".takeIf { several && count > MAX_BULK_TASKS }).map { t(it) } } }
     val errors by live { task.errors(repeats.startDate) + repeatErrors }
     /** The closed row to open, for something missing in it. */
-    val culprit by live { if (repeatErrors.isNotEmpty()) TaskRow.repeat else task.culprit ?: TaskRow.rules.takeIf { repeats.enabled && !tempoValid } }
-    val valid by live { errors.isEmpty() && (!repeats.enabled || tempoValid) }
+    val culprit by live { if (repeatErrors.isNotEmpty()) TaskRow.repeat else task.culprit ?: TaskRow.rules.takeIf { repeats.enabled && !rules.valid } }
+    val valid by live { errors.isEmpty() && (!repeats.enabled || rules.valid) }
 
-    private val own by changes { listOf(this.more, repeats, order, tempo, skip) }
+    private val own by changes { listOf(this.more, repeats, order, rules.tempo, rules.skip) }
     val changed get() = own || task.changed
     private val once = SaveOnce(feedback)
     fun save(): Boolean {
         val recurrence = repeats.build(nextLesson)
-        val all = if (several) items.map { it.first }.let { items -> bulkTasks(items, library.sections(picked.flatMap { it.sections }).sortedBy { it.position }, picked.flatMap { it.sections }, repeats.startDate, recurrence, order) } else listOf(Task(
-            date = repeats.startDate, subjectId = task.subjectId!!, linkType = task.linkType, itemId = task.itemId, collectionId = task.collectionId, title = task.title.trim(), plan = task.plan, recurrence = recurrence, subtaskOrder = order.takeIf { recurrence != null },
-        ))
-        val made = all.map { it.copy(importance = task.importance, executionNotes = task.notes.trim().orNull()) }.map { if (recurrence == null) it else it.copy(tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) }
+        val all = if (several) items.map { it.first }.let { items -> bulkTasks(items, library.sections(picked.flatMap { it.sections }).sortedBy { it.position }, picked.flatMap { it.sections }, repeats.startDate, recurrence, order) } else listOf(task.on(Task(date = repeats.startDate, subjectId = task.subjectId!!, title = "", plan = task.plan, recurrence = recurrence, subtaskOrder = order.takeIf { recurrence != null })))
+        val made = all.map { it.copy(importance = task.importance, executionNotes = task.notes.trim().orNull()) }.map { if (recurrence == null) it else it.copy(tempoRule = rules.tempo).with(rules.skip) }
         return once(if (several) t("bulk.done", "count" to count) else t(if (recurrence != null) "toast.recurringTaskCreated" else "toast.taskAdded")) { lessons.createTasks(made, assignment) }
     }
 }
@@ -176,7 +182,7 @@ class EditTaskForm(private val opened: Task, val task: TaskForm, private val tas
     val changed get() = date != opened.date || task.changed
     private val once = SaveOnce(feedback)
     /** Edited by hand, it is left alone by later changes of its series or routine. */
-    fun save() = once(t("toast.taskUpdated")) { tasks.updateTask(opened.id) { old -> task.on(old).copy(date = date).let { if (it != old.copy(linkType = it.linkType) && (old.studyRoutineId != null || old.seriesRootId != null)) it.copy(customized = true) else it } } }
+    fun save() = once(t("toast.taskUpdated")) { tasks.updateTask(opened.id) { old -> task.on(old).copy(date = date).let { if (it != old.copy(linkType = it.linkType)) it.byHand() else it } } }
 }
 
 /** A series being changed, from a day on. `root` holds it, `latest` says what it goes on with. */
@@ -191,20 +197,18 @@ class EditSeriesForm(private val root: Task, private val latest: Task, val task:
     var order by mutableStateOf(root.scheduledOrder)
     private var reordered = false
     fun reorder(plan: List<SegmentEntry>) { reordered = true; task.plan = plan }
-    var tempo by mutableStateOf(root.tempoRule)
-    var tempoValid by mutableStateOf(true)
-    var skip by mutableStateOf<SkipSettings>(root)
+    val rules = Rules(root.tempoRule, root)
     var scope by mutableStateOf(ApplyScope(ApplyMode.current))
 
     private val repeatErrors by live { if (rescheduled) repeats.errors(null, t.current) else emptyList() }
-    val culprit by live { task.culprit ?: TaskRow.repeat.takeIf { repeatErrors.isNotEmpty() } ?: TaskRow.rules.takeIf { !tempoValid } }
+    val culprit by live { task.culprit ?: TaskRow.repeat.takeIf { repeatErrors.isNotEmpty() } ?: TaskRow.rules.takeIf { !rules.valid } }
     val errors by live { task.errors(root.date) + listOfNotNull(scope.problem?.let { t("scope.$it") }) + repeatErrors }
-    val valid by live { errors.isEmpty() && tempoValid }
-    private val own by changes { listOf(repeats, order, tempo, skip) }
+    val valid by live { errors.isEmpty() && rules.valid }
+    private val own by changes { listOf(repeats, order, rules.tempo, rules.skip) }
     val changed get() = own || task.changed
     private val once = SaveOnce(feedback)
     fun save() = once(t("toast.seriesUpdated")) {
-        val traits = SeriesEdit(TempoEdit(tempo).takeIf { tempo != root.tempoRule }, skip.takeIf { it != root }, order.takeIf { reordered || it != root.scheduledOrder }, if (rescheduled) rule.changedTo(repeats.build(null)!!, calendar.today, profiles::isOff) else null)
+        val traits = SeriesEdit(TempoEdit(rules.tempo).takeIf { it.rule != root.tempoRule }, rules.skip, order.takeIf { reordered || it != root.scheduledOrder }, if (rescheduled) rule.changedTo(repeats.build(null)!!, calendar.today, profiles::isOff) else null)
         tasks.updateSeries(root.id, traits, scope.range(calendar.today), latest, task.on(latest))
     }
 }

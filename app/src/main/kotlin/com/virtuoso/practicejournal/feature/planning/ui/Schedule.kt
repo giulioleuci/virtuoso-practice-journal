@@ -110,6 +110,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
+import com.virtuoso.practicejournal.feature.planning.state.Rules
 
 // ---------- Rows of an editor ----------
 
@@ -271,6 +272,9 @@ fun DayField(date: String, label: String, onChange: (String) -> Unit) = Labeled(
 
 // ---------- Rules of a series or a routine ----------
 
+@Composable
+fun RuleFields(rules: Rules) { TempoRuleFields(rules.tempo, { rules.valid = it }) { rules.tempo = it }; SkipFields(rules.skip) { rules.skip = it } }
+
 /** Whether it has thresholds of its own, in place of the ones of the settings. */
 val SkipSettings.isSet get() = skipLevels != null || skipWindow != null || skipRunDays != null
 
@@ -314,7 +318,7 @@ private data class StepDraft(val kind: StepKind, val value: String, val note: No
 }
 /** The tempo progression of a series or a routine. `onChange` gets every complete rule, `onValid` whether what is typed is one. */
 @Composable
-fun TempoRuleFields(value: TempoProgressionRule?, onValid: (Boolean) -> Unit, onChange: (TempoProgressionRule?) -> Unit) = Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
+private fun TempoRuleFields(value: TempoProgressionRule?, onValid: (Boolean) -> Unit, onChange: (TempoProgressionRule?) -> Unit) = Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
     var on by remember { mutableStateOf(value?.enabled == true) }; var draft by remember { mutableStateOf(RuleDraft(value)) }
     val change = { next: RuleDraft -> draft = next; next.rule?.let(onChange); onValid(next.rule != null) }
     // A sheet closed on an unfinished rule keeps the last complete one.

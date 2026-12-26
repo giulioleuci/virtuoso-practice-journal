@@ -21,12 +21,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
-import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.TaskImportance
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
-import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.allLike
 import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.collection
@@ -92,6 +90,7 @@ import com.virtuoso.practicejournal.feature.library.ui.layerOptions
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.state.EditSeriesForm
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
+import com.virtuoso.practicejournal.feature.planning.state.Rules
 import com.virtuoso.practicejournal.feature.planning.state.TaskForm
 import com.virtuoso.practicejournal.feature.planning.state.TaskRow
 
@@ -177,7 +176,7 @@ private fun DetailRows(form: TaskForm, problem: Problem, single: Boolean = true,
 @Composable
 private fun Errors(errors: List<String>, problem: Problem) { if (problem.shown && errors.isNotEmpty()) FormErrors(errors, Modifier.padding(top = 24.dp).focusTarget(problem.list)) }
 @Composable
-private fun ruleSummary(tempo: TempoProgressionRule?, skip: SkipSettings) = listOfNotNull(t("tempo.title").takeIf { tempo?.enabled == true }, t("skip.title").takeIf { skip.isSet }).joinToString(" · ").ifEmpty { t("schedule.defaults") }
+private fun ruleSummary(rules: Rules) = listOfNotNull(t("tempo.title").takeIf { rules.tempo?.enabled == true }, t("skip.title").takeIf { rules.skip.isSet }).joinToString(" · ").ifEmpty { t("schedule.defaults") }
 
 @Composable
 fun NewTaskScreen(date: String, prefill: TaskPrefill) {
@@ -203,9 +202,9 @@ fun NewTaskScreen(date: String, prefill: TaskPrefill) {
             }
             Column(Modifier.ruleBottom()) {
                 RecurrenceSection(rec, form.nextLesson, asked = problem.asked(TaskRow.repeat)) { form.repeats = it }
-                if (rec.enabled) EditSection(t("schedule.advanced"), ruleSummary(form.tempo, form.skip), asked = problem.asked(TaskRow.rules)) {
+                if (rec.enabled) EditSection(t("schedule.advanced"), ruleSummary(form.rules), asked = problem.asked(TaskRow.rules)) {
                     if (form.several) OrderSelect(form.order) { form.order = it }
-                    TempoRuleFields(form.tempo, { form.tempoValid = it }) { form.tempo = it }; SkipFields(form.skip) { form.skip = it }
+                    RuleFields(form.rules)
                 }
                 DetailRows(task, problem, !form.several) { PlanEditor(task.plan, task.sections, task.subject, form.order.takeIf { rec.enabled }, { form.order = it }, { task.plan = it }) }
             }
@@ -261,8 +260,8 @@ private fun EditSeries(form: EditSeriesForm) {
             Column(Modifier.ruleBottom()) {
                 RecurrenceSection(form.repeats, null, form.rule, problem.asked(TaskRow.repeat)) { form.repeats = it }
                 DetailRows(task, problem, titled = false) { PlanEditor(task.plan, task.sections, task.subject, form.order, { form.order = it }, { task.plan = it }, form::reorder) }
-                EditSection(t("schedule.advanced"), ruleSummary(form.tempo, form.skip), description = t("tempo.seriesRule"), asked = problem.asked(TaskRow.rules)) {
-                    TempoRuleFields(form.tempo, { form.tempoValid = it }) { form.tempo = it }; SkipFields(form.skip) { form.skip = it }
+                EditSection(t("schedule.advanced"), ruleSummary(form.rules), description = t("tempo.seriesRule"), asked = problem.asked(TaskRow.rules)) {
+                    RuleFields(form.rules)
                 }
                 ScopeSection(form.scope, today(), modes = ApplyMode.entries - ApplyMode.only) { form.scope = it }
             }

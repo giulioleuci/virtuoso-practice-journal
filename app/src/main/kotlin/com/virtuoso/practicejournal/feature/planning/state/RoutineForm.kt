@@ -12,7 +12,6 @@ import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.RoutineDay
 import com.virtuoso.practicejournal.core.domain.Segment
-import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
@@ -80,9 +79,7 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, p
     var start by mutableStateOf(source?.startDate ?: calendar.today)
     private var exceptions by mutableStateOf(source?.exceptions.orEmpty())
     var skipHolidays by mutableStateOf(source?.skipHolidays == true)
-    var tempo by mutableStateOf(source?.tempoRule)
-    var tempoValid by mutableStateOf(true)
-    var skip by mutableStateOf(SkipChoice(source?.skipLevels, source?.skipWindow, source?.skipRunDays))
+    val rules = Rules(source?.tempoRule, source)
     /** From when the edit redraws the days already generated; a new routine has none. */
     var scope by mutableStateOf(ApplyScope())
     private var fillingId by mutableStateOf<String?>(null)
@@ -147,14 +144,14 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, p
     val noGroups get() = listOfNotNull(t("studyRoutine.errorNoGroups").takeIf { groups.isEmpty() }, t("routine.errorGroupName").takeIf { groups.any { it.name.isBlank() } })
     val noMaterials get() = groups.withIndex().filter { it.value.pool.isEmpty() && it.value.eventId == null }.map { (i, g) -> t("routine.errorGroupEmpty", "group" to g.name.ifBlank { t("routine.groupName", "n" to i + 1) }) }
     val noDays get() = listOfNotNull(t("studyRoutine.errorNoDays").takeIf { days.isEmpty() })
-    val valid get() = subjectId != null && noGroups.isEmpty() && noMaterials.isEmpty() && noDays.isEmpty() && (initial == null || scope.problem == null) && tempoValid
+    val valid get() = subjectId != null && noGroups.isEmpty() && noMaterials.isEmpty() && noDays.isEmpty() && (initial == null || scope.problem == null) && rules.valid
 
-    val changed by changes { listOf(name, subjectId, groups, matrix, weeks, ownCap, order, adaptivity, apart, start, exceptions, skipHolidays, tempo, skip, scope) }
+    val changed by changes { listOf(name, subjectId, groups, matrix, weeks, ownCap, order, adaptivity, apart, start, exceptions, skipHolidays, rules.tempo, rules.skip, scope) }
     private val once = SaveOnce(feedback)
     fun save() = once(t(if (isNew) "toast.routineCreated" else "toast.routineUpdated")) {
         val change = { r: StudyRoutine -> r.copy(
             name = name.trim().ifEmpty { suggestedName }, subjectId = subjectId!!, groups = groups.map { it.copy(mergeInto = it.mergeInto?.trim()) }, matrix = days.associate { "$it" to row(it) }, weeksAhead = weeks, repetitionCap = cap, subtaskOrder = order, adaptivity = adaptivity, avoidBackToBack = apart,
-            startDate = start, exceptions = exceptions.sortedBy { it.date }.ifEmpty { null }, skipHolidays = true.takeIf { skipHolidays }, tempoRule = tempo, skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays,
+            startDate = start, exceptions = exceptions.sortedBy { it.date }.ifEmpty { null }, skipHolidays = true.takeIf { skipHolidays }, tempoRule = rules.tempo, skipLevels = rules.skip.skipLevels, skipWindow = rules.skip.skipWindow, skipRunDays = rules.skip.skipRunDays,
         ) }
         if (initial != null) routines.updateRoutine(initial.id, scope.range(calendar.today), change) else routines.createRoutine(change(StudyRoutine(subjectId = subjectId!!, weeksAhead = weeks, repetitionCap = cap, startDate = start)))
     }
