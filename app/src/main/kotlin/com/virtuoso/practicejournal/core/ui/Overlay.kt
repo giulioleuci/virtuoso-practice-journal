@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -169,7 +170,7 @@ fun Sheet(title: String, onClose: () -> Unit, description: String? = null, foote
     val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded), remember { { to -> (to != SheetValue.Hidden || !asking).also { if (!it) close() } } })
     ModalBottomSheet(
         { close() }, Modifier.statusBarsPadding().padding(top = 16.dp).semantics { paneTitle = title }, state, 760.dp, shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp), containerColor = C.background, contentColor = C.foreground, tonalElevation = 0.dp, scrimColor = C.scrim,
-        dragHandle = { Box(Modifier.padding(top = 16.dp).size(100.dp, 8.dp).background(C.muted, R4.full)) }, contentWindowInsets = { WindowInsets(0) }, properties = ModalBottomSheetProperties(isAppearanceLightStatusBars = false, isAppearanceLightNavigationBars = !C.dark),
+        dragHandle = { Box(Modifier.padding(top = 16.dp).size(100.dp, 8.dp).background(C.muted, R4.full)) }, contentWindowInsets = { WindowInsets.ime }, properties = ModalBottomSheetProperties(isAppearanceLightStatusBars = false, isAppearanceLightNavigationBars = !C.dark),
     ) {
         // Over another dialog Android would dim it once more.
         val window = dialogWindow; LaunchedEffect(window) { window?.setDimAmount(0f) }
