@@ -83,15 +83,18 @@ Auf dem Tablet bleibt das Menü an der Seite, und die Seiten nutzen die ganze Br
 
 ## Was die App macht
 
-- **Tagebuch und tägliche Aufgaben.** Plane Übungsaufgaben für einen bestimmten Tag, gruppiere sie nach Fach, ordne sie neu, verschiebe unerledigtes Arbeit und markiere Erledigtes. Aufgaben können freier Text sein oder mit Material aus der Bibliothek und bestimmten Abschnitten verknüpft werden.
-- **Übungsmodus.** Führe eine Sitzung mit eingebautem Metronom aus und erfasse BPM, Notenwert, Bewertungen, Notizen und Ergebnisse pro Abschnitt. Sitzungen lassen sich auch ohne Aufgabe protokollieren.
+- **Tagebuch und tägliche Aufgaben.** Plane Übungsaufgaben für einen bestimmten Tag, gruppiere sie nach Fach, ordne sie neu, verschiebe unerledigte Arbeit und markiere Erledigtes. Aufgaben können freier Text sein oder mit Material aus der Bibliothek und bestimmten Abschnitten verknüpft werden.
+- **Übungsmodus.** Führe eine Sitzung mit eingebautem Metronom aus und erfasse BPM, Notenwert, Bewertungen, Notizen und Ergebnisse pro Abschnitt. Starte ihn von einer Aufgabe oder direkt von einem Stück der Bibliothek; Notizen, Aufnahmen und Fragen an die Lehrkraft sind einen Fingertipp entfernt. Sitzungen lassen sich auch ohne Aufgabe protokollieren.
 - **Übungsmethoden.** Wähle beim Üben die Hilfen, die du nutzt (getrennte Hände, rhythmische Varianten, Akzente …), plane sie in Aufgaben, Routinen und Wiederholungen und halte fest, ob jedes Ergebnis mit oder ohne sie gespielt wurde. Die Bereitschaft zählt nur Ergebnisse ohne Methoden. Unterwegs hinzugefügte Methoden werden beim nächsten Mal als Standard vorgeschlagen, und der Chip des letzten Tempos öffnet die letzten drei Sitzungen dieses Abschnitts.
+- **Auswendig spielen.** Halte fest, ob du einen Abschnitt auswendig gespielt hast, und sieh, wie viel du von einem Stück oder Programm auswendig kannst.
+- **Routinen und Serien.** Eine Routine zieht Aufgaben aus Materialgruppen; eine Serie wiederholt eine Aufgabe bis zu einem Tag oder eine bestimmte Anzahl von Malen. Setze sie aus, wenn du weg bist, und nimm sie später wieder auf: Die Tage dazwischen gelten nicht als ausgelassen.
 - **Bibliothek.** Bewahre Stücke, Etüden, Technikarbeit, Übungen und Theoriematerial an einem Ort auf. Jeder Eintrag kann Abschnitte, Zieltempo, Tags, Techniken, Favoriten und Repertoire-Status haben.
 - **Sammlungen und Repertoire.** Ordne Material in Sammlungen und markiere aufführbare Einträge als Teil deines Repertoires.
 - **Auftritte.** Sammle Konzerte, Prüfungen und Vorspiele auf einer eigenen Seite, mit einem Programm aus beliebigem Material, und lass Routinen ihm bis zum Vortag folgen.
-- **Unterricht.** Plane wiederkehrende Unterrichtsstunden, halte Notizen fest, nutze die Live-Unterrichtsansicht, bereite eine Zusammenfassung für die Lehrkraft vor und mache Aufgaben aus dem Unterricht zu Übungsaufgaben.
+- **Unterricht.** Plane wiederkehrende Unterrichtsstunden und bereite jede auf einer Seite vor, die Geübtes, Hausaufgaben und deine Fragen sammelt. Halte während der Stunde Notizen und Antworten fest, verknüpfe Hausaufgaben mit ihren Stücken und mache daraus Übungsaufgaben.
 - **Werkzeuge.** Enthält ein Stimmgerät, eine eigene Metronom-Seite, Sitzungsverlauf, Auswertungen und eine druckbare Wochenübersicht.
-- **Backup und Übertragbarkeit.** Exportiere und importiere JSON-Backups. Die App unterstützt außerdem CSV-Export und die im Projekt verwendeten lokalen Dateiabläufe.
+- **Eine Erinnerung am Tag.** Zu deiner Uhrzeit, mit dem, was in dem Moment stimmt: offene Aufgaben, ein leerer Tag oder die Tage, die du ausgelassen hast.
+- **Backup und Übertragbarkeit.** Exportiere und importiere JSON-Backups. CSV-Export gibt es auch. Audioaufnahmen sind in keinem Backup: Teile die, die du behalten willst.
 - **Standardmäßig lokal.** Daten werden auf dem Gerät gespeichert (SQLite). In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
 - **Android.** Eine native App für Telefone und Tablets.
 

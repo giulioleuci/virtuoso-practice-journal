@@ -279,6 +279,13 @@ def homework():
     shot("homework")
 
 
+def prepare_lesson():
+    launch()
+    tap(f"^{t('nav.lessons')}$")
+    tap(f"^{t('lessons.prepare')}$")
+    shot("prepare-lesson")
+
+
 def tuner():
     adb("shell", "pm", "grant", APP, "android.permission.RECORD_AUDIO")
     launch()
@@ -326,7 +333,7 @@ def practice():
     back()
     tap(f"^{t('practice.outcome')}")
     tap(f"^{t('methods.with')}$")
-    tap("^3 — ")
+    tap(f"^{TEXTS[language]['rating.outOf'].replace('{{value}}', '3')}$")  # of the quality, the first
     clock()
     shot("methods-practice")
     clock()
@@ -343,6 +350,7 @@ def merge():
     time.sleep(6)
     clock()
     shot("merge-done")
+    clock()  # the widget shows it too, and would never be still
 
 
 def tablet():
@@ -387,7 +395,7 @@ def widget():
     tap(f"{t('widget.tasks')}$")
 
 
-SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, tuner, teacher_questions, teacher_answers, repertoire, practice, merge, widget, tablet]
+SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, practice, merge, widget, tablet]
 
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}

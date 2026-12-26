@@ -20,7 +20,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.progress.domain.ProgressFilter
-import java.io.File
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertTrue
@@ -121,7 +120,8 @@ class ScenarioTest {
 
     @Test fun `weeks of recorded use leave the same data behind`() {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-        val fixture = File("../docs/readme-screenshots/fixture.json").readText(); val start = json.parseToJsonElement(fixture)["exportedAt"].to<Long>()
+        // The journal the use was recorded on: the one of the screenshots goes on changing.
+        val fixture = GZIPInputStream(javaClass.getResourceAsStream("/scenario-journal.json.gz")!!).bufferedReader().readText(); val start = json.parseToJsonElement(fixture)["exportedAt"].to<Long>()
         app.clock = { start }; app.random = mulberry32(99)
         graph.backup.import(fixture)
         val steps = GZIPInputStream(javaClass.getResourceAsStream("/scenario.jsonl.gz")!!).bufferedReader().readLines().map { json.parseToJsonElement(it).jsonObject }

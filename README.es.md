@@ -84,14 +84,17 @@ En una tableta el menú queda a un lado y las páginas usan todo el ancho: puede
 ## Qué hace la aplicación
 
 - **Diario y tareas diarias.** Planifica tareas de estudio para un día concreto, agrúpalas por materia, reordénalas, traslada el trabajo pendiente y marca lo completado. Las tareas pueden ser texto libre o estar vinculadas a material de la biblioteca y a secciones específicas.
-- **Modo de práctica.** Ejecuta una sesión con metrónomo integrado, registra BPM, valor de nota, valoraciones, notas y resultados por sección. También se pueden registrar sesiones sin una tarea.
+- **Modo de práctica.** Ejecuta una sesión con metrónomo integrado, registra BPM, valor de nota, valoraciones, notas y resultados por sección. Se inicia desde una tarea o directamente desde una pieza de la biblioteca; notas, grabaciones y preguntas para el profesor están a un toque. También se pueden registrar sesiones sin una tarea.
 - **Métodos de estudio.** Marca las ayudas que usas (manos separadas, variaciones rítmicas, acentos…) mientras practicas, planifícalas en tareas, rutinas y recurrencias y registra si cada resultado se tocó con o sin ellas. La preparación solo cuenta los resultados sin métodos. Los métodos añadidos sobre la marcha se proponen por defecto la próxima vez, y el chip del último tempo abre las tres últimas sesiones de esa sección.
+- **De memoria.** Indica si tocaste una sección de memoria y mira cuánto sabes de memoria de una pieza o de un programa.
+- **Rutinas y series.** Una rutina elige tareas de grupos de material; una serie repite una tarea hasta un día o un número de veces. Suspéndelas mientras estás fuera y reanúdalas después: los días intermedios no cuentan como saltados.
 - **Biblioteca.** Guarda piezas, estudios, trabajo técnico, ejercicios y material teórico en un solo lugar. Cada elemento puede tener secciones, tempo objetivo, etiquetas, técnicas, favoritos y estado de repertorio.
 - **Colecciones y repertorio.** Organiza el material en colecciones y marca los elementos interpretables como parte de tu repertorio.
 - **Actuaciones.** Reúne conciertos, exámenes y audiciones en una página propia, con un programa de cualquier material, y haz que las rutinas lo sigan hasta el día anterior.
-- **Clases.** Programa clases recurrentes, registra notas, usa la vista de clase en vivo, prepara el resumen para el profesor y convierte las tareas asignadas en tareas de estudio.
+- **Clases.** Programa clases recurrentes y prepara cada una en una página que reúne lo que has estudiado, los deberes y tus preguntas. Escribe notas y respuestas durante la clase, vincula los deberes a sus piezas y conviértelos en tareas de estudio.
 - **Herramientas.** Incluye afinador, una página de metrónomo independiente, historial de sesiones, analíticas y un resumen semanal imprimible.
-- **Copia de seguridad y portabilidad.** Exporta e importa copias de seguridad JSON. La aplicación también admite exportación CSV y los flujos de archivos locales usados por el proyecto.
+- **Un recordatorio al día.** A la hora que elijas, con lo que es cierto cuando suena: las tareas pendientes, un día vacío o los días que te has saltado.
+- **Copia de seguridad y portabilidad.** Exporta e importa copias de seguridad JSON. También hay exportación CSV. Las grabaciones de audio no están en ninguna copia: comparte las que quieras conservar.
 - **Local por defecto.** Los datos se guardan en el dispositivo (SQLite). En este repositorio no hay cuentas ni base de datos en servidor.
 - **Android.** Una app nativa para teléfonos y tabletas.
 

@@ -225,8 +225,8 @@ class StateTest {
         val task = graph.tasks.on(app.today).first { it.title == "Ballade — first theme (slow, voicing)" }; val before = graph.sessions.count()
         fun form() = graph.practiceModels.logTask(task.id)!!
         fun save(answer: Boolean?) = form().run { rate(marks.map { it.copy(confidence = 4, relaxation = 4, methods = null, fromMemory = answer) }); save({}, {}); graph.sessions[app.journal.sessions.ids().max()]!!.marks.single().fromMemory }
-        assertEquals(false, form().run { recall.of(marks.single()) }); assertEquals(false, save(null)); assertEquals(true, save(true)); assertEquals(true, form().run { recall.of(marks.single()) }); assertEquals(true, save(null)); assertEquals(before + 3, graph.sessions.count())
-        val model = graph.practiceModels.practice(task); assertEquals(true, model.recall.of(model.mark)); assertFalse(model.draft.value.hasContent, "what the app fills in is not content"); model.change(model.mark.copy(fromMemory = false)); assertTrue(model.draft.value.hasContent); model.draft.clear()
+        assertEquals(true, form().run { recall.of(marks.single()) }); assertEquals(true, save(null)); assertEquals(false, save(false)); assertEquals(false, form().run { recall.of(marks.single()) }); assertEquals(false, save(null)); assertEquals(before + 3, graph.sessions.count())
+        val model = graph.practiceModels.practice(task); assertEquals(false, model.recall.of(model.mark)); assertFalse(model.draft.value.hasContent, "what the app fills in is not content"); model.change(model.mark.copy(fromMemory = true)); assertTrue(model.draft.value.hasContent); model.draft.clear()
         val piece = graph.library[task.itemId]!!; assertEquals(1, graph.library.evidenceOf(piece).memory!!.known); val chart = graph.libraryModels.item(piece.id); assertEquals(4, chart.memory!!.first)
         graph.profiles.update { it.copy(hiddenFeatures = listOf(Feature.memory)) }; assertNull(form().run { recall.of(marks.single()) }); assertNull(save(null)); assertNull(chart.memory); assertFalse(graph.performanceModels.showsMemory)
     }
@@ -344,8 +344,8 @@ class StateTest {
     }
     @Test fun `the widget asks what is played from memory, and saves what it shows`() {
         val task = graph.tasks.on(app.today).first { it.title == "Ballade — first theme (slow, voicing)" }; val widget = graph.widget; widget.act(WidgetTap.practice, task.id)
-        assertEquals(false, widget.view.practice!!.memory); widget.act(WidgetTap.memory, 1); assertEquals(true, widget.view.practice!!.memory)
-        widget.act(WidgetTap.confidence, 4); widget.act(WidgetTap.save, 0); assertNull(widget.view.practice); assertEquals(true, graph.sessions.ofTask(task.id).last().marks.single().fromMemory)
+        assertEquals(true, widget.view.practice!!.memory); widget.act(WidgetTap.memory, 0); assertEquals(false, widget.view.practice!!.memory)
+        widget.act(WidgetTap.confidence, 4); widget.act(WidgetTap.save, 0); assertNull(widget.view.practice); assertEquals(false, graph.sessions.ofTask(task.id).last().marks.single().fromMemory)
     }
     @Test fun `the widget ticks study methods and says whether the last run used them`() {
         val widget = graph.widget; val task = graph.todayModels.list.first { !it.done }

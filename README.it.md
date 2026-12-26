@@ -86,14 +86,17 @@ Sul tablet il menu resta di lato e le pagine usano tutta la larghezza: puoi tene
 ## Cosa fa l'app
 
 - **Diario e compiti quotidiani.** Pianifica compiti di studio per un giorno specifico, raggruppali per materia, riordinali, rimanda il lavoro non completato e segnalo come fatto. I compiti possono essere testo libero oppure collegati a materiale della libreria e a sezioni specifiche.
-- **Modalità pratica.** Esegui una sessione con metronomo integrato, registra BPM, valore di nota, valutazioni, note e risultati per sezione. Le sessioni si possono registrare anche senza un compito.
+- **Modalità pratica.** Esegui una sessione con metronomo integrato, registra BPM, valore di nota, valutazioni, note e risultati per sezione. Si avvia da un'attività o direttamente da un brano della libreria; appunti, registrazioni e domande per l'insegnante sono a un tocco. Le sessioni si possono registrare anche senza un'attività.
 - **Metodi di studio.** Seleziona gli aiuti che usi (mani separate, variazioni ritmiche, accentazioni…) mentre studi, pianificali in task, routine e ricorrenze e registra se ogni risultato è stato suonato con o senza. La prontezza conta solo i risultati senza metodi. I metodi aggiunti in corsa vengono proposti come predefiniti la volta dopo, e il chip dell'ultimo tempo apre le ultime tre sessioni di quella sezione.
+- **Studio a memoria.** Indica se hai suonato una sezione a memoria e guarda quanto sai a memoria di un brano o di un programma.
+- **Routine e serie.** Una routine estrae le attività da gruppi di materiali; una serie ripete un'attività fino a un giorno o per un certo numero di volte. Quando sei via le sospendi e poi le riprendi: i giorni in mezzo non contano come saltati.
 - **Libreria.** Conserva in un unico posto brani, studi, lavoro tecnico, esercizi e materiale teorico. Ogni elemento può avere sezioni, tempo obiettivo, tag, tecniche, preferiti e stato di repertorio.
 - **Collezioni e repertorio.** Organizza il materiale in collezioni e segna gli elementi eseguibili come parte del tuo repertorio.
 - **Esibizioni.** Raccogli concerti, esami e audizioni in una pagina dedicata, con un programma di qualsiasi materiale, e fai seguire il programma alle routine fino al giorno prima.
-- **Lezioni.** Programma lezioni ricorrenti, registra appunti, usa la vista lezione dal vivo, prepara il riepilogo per l'insegnante e trasforma gli assegnamenti in compiti di studio.
+- **Lezioni.** Programma lezioni ricorrenti e prepara ognuna in una pagina che raccoglie ciò che hai studiato, i compiti e le tue domande. Scrivi appunti e risposte durante la lezione, collega i compiti ai brani di cui parlano e trasformali in attività di studio.
 - **Strumenti.** Include accordatore, una pagina metronomo dedicata, cronologia delle sessioni, analisi e un riepilogo settimanale stampabile.
-- **Backup e portabilità.** Esporta e importa backup JSON. L'app supporta anche esportazione CSV e i flussi di file locali usati dal progetto.
+- **Un promemoria al giorno.** All'ora che scegli, con quello che è vero quando suona: le attività ancora aperte, una giornata vuota o i giorni che hai saltato.
+- **Backup e portabilità.** Esporta e importa backup JSON. C'è anche l'esportazione CSV. Le registrazioni audio non sono in nessun backup: condividi quelle che vuoi tenere.
 - **Locale per impostazione predefinita.** I dati sono salvati sul dispositivo (SQLite). In questo repository non ci sono account né database lato server.
 - **Android.** Un'app nativa per telefoni e tablet.
 

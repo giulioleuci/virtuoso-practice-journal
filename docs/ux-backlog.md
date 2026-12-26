@@ -6,18 +6,18 @@ Written on 2026-12-26 against version 0.6.4, from reading the code. Nothing was 
 
 ## Status
 
-Steps 1 and 2 are done (2026-12-26, 67 questions). All answers and the design of every package are in one file: [`superpowers/specs/2026-12-26-ux-backlog-design.md`](superpowers/specs/2026-12-26-ux-backlog-design.md). Where the text below differs, the design wins. Nothing is built yet.
+Steps 1 and 2 are done (2026-12-26, 67 questions). All answers and the design of every package are in one file: [`superpowers/specs/2026-12-26-ux-backlog-design.md`](superpowers/specs/2026-12-26-ux-backlog-design.md). Where the text below differs, the design wins. Everything decided is built, and ships with 0.7.0.
 
 | Package, in order of work | Decided | Dropped | Built |
 |---|---|---|---|
-| A. Data safety | 1 | | no |
-| B. Today and study | 8, 2 | | no |
-| C. Notes and sessions | 15, 12, 14, 17, 13 | | no |
-| D. Plan | 21, 18, 22, 19 | 20 (tasks and series keep their own tabs) | no |
-| G. Lessons and questions | 35, 33 | | no |
-| F. Library | 27, 29 | | no |
-| E. Routines | 23, 24 | | no |
-| H. Reminders and settings | 47, 49, 50, 51 | | no |
+| A. Data safety | 1 | | yes |
+| B. Today and study | 8, 2 | | yes |
+| C. Notes and sessions | 15, 12, 14, 17, 13 | | yes |
+| D. Plan | 21, 18, 22, 19 | 20 (tasks and series keep their own tabs) | yes |
+| G. Lessons and questions | 35, 33 | | yes |
+| F. Library | 27, 29 | | yes |
+| E. Routines | 23, 24 | | yes |
+| H. Reminders and settings | 47, 49, 50, 51 | | yes |
 
 Added on the way: stars measure quality instead of confidence (C), a series can be ended today (D).
 

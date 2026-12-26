@@ -86,14 +86,17 @@ On a tablet the menu stays at the side and the pages use the whole width, so the
 ## What the app does
 
 - **Daily diary and tasks.** Plan practice tasks for a specific day, group them by subject, reorder them, carry unfinished work forward, and mark completion. Tasks can be free text or linked to library material and specific sections.
-- **Practice mode.** Run a timed session with a built-in metronome, record BPM, note value, ratings, notes, and per-section results. Sessions can also be logged without a task.
+- **Practice mode.** Run a timed session with a built-in metronome, record BPM, note value, ratings, notes, and per-section results. Start it from a task or straight from a piece in the library; notes, recordings and questions for the teacher are one tap away. Sessions can also be logged without a task.
 - **Study methods.** Tick the study aids you use (hands apart, rhythmic variations, accents…) while practicing, plan them in tasks, routines and recurrences, and record whether each result was played with or without them. Readiness counts only results played without methods. Methods added on the fly are offered as the default next time, and the last tempo chip opens the last three sessions of that section.
+- **Playing from memory.** Say whether you played a section from memory, and see how much of a piece or of a programme you know by heart.
+- **Routines and series.** Let a routine draw tasks from groups of material, or repeat a task until a day or for a number of times. Suspend them while you are away and resume them later: the days in between are not counted as skipped.
 - **Library.** Keep pieces, studies, technique work, exercises, and theory items in one place. Each item can have sections, target tempo, tags, techniques, favorites, and repertoire status.
 - **Collections and repertoire.** Organize material into collections and mark performable items as part of your repertoire.
 - **Performances.** Put concerts, exams and auditions in a page of their own, with a programme of any material, and let routines follow it until the day before.
-- **Lessons.** Schedule recurring lessons, record lesson notes, run a live lesson view, prepare teacher recap material, and turn lesson assignments into practice tasks.
+- **Lessons.** Schedule recurring lessons and prepare each one on a page that gathers what you practiced, the homework and your questions. Take notes and answers while the lesson runs, tie homework to the pieces it is about, and turn it into practice tasks.
 - **Tools.** Includes a tuner, a standalone metronome page, session history, analytics, and a printable weekly summary.
-- **Backup and portability.** Export and import JSON backups. The app also supports CSV export and local file workflows used by the project.
+- **One reminder a day.** At your time, with what is true when it rings: the tasks still open, an empty day, or the days you have skipped.
+- **Backup and portability.** Export and import JSON backups. CSV export too. Audio recordings are in no backup: share the ones you want to keep.
 - **Local-first by default.** Data is stored on the device (SQLite). There is no account and no server-side database in this repository.
 - **Android.** A native app for phones and tablets.
 

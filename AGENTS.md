@@ -67,7 +67,7 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 - Ids are `Int`; 0 is a record not saved yet.
 - Everything is **synchronous and on the main thread**: `db.transaction { }` commits all of its body or none, and joins one already open. Never catch an error inside a transaction and carry on: what was written before it would be kept.
 - `tasks` and `sessions` grow for years: read them by date range, id or item, never whole. Reads block the screen. Ten years of practice (11,000 sessions) must stay fluid.
-- Changing the schema: add a `Step` at the end of `STEPS` in `Journal.kt`: `Db.open` runs the ones a file has not had yet, each with its `user_version` in one transaction. What a step does to a record is a function on its JSON in `core/domain/Conversions.kt`, which the import of older backups and the drafts call too. New optional fields need nothing. The files are where the React Native app had them (`files/SQLite/`): keep reading them.
+- Changing the schema: add a `Step` at the end of `STEPS` in `Journal.kt`: `Db.open` runs the ones a file has not had yet, each with its `user_version` in one transaction. What a step does to a record is a function on its JSON in `core/domain/Conversions.kt`, which the import of older backups and the drafts call too. New optional fields need nothing. So far: 1 to 2 made `improved` part of the notes of a session, 2 to 3 made one reminder of the alerts in the profile; `BACKUP_VERSION` (now 8) goes up with every step, or an older app would import what it cannot read. The files are where the React Native app had them (`files/SQLite/`): keep reading them.
 - `Backup.kt` checks a whole file (versions 4 to `BACKUP_VERSION`) before replacing anything. A new field that names another record needs its check there.
 
 | Table | Purpose |
@@ -102,7 +102,7 @@ Patterns to know:
 
 ### Screens
 
-- `Nav.kt` lists the screens, `Screens.kt` draws them, `Shell.kt` holds the navigation, `Page.kt` the pages and the pinned bar. A screen's root is `Page(...)`, or `LazyPage(...)` when it holds a list that grows with the journal: only its rows in sight are composed, so give each a key (`rows(items, type, key) { }`). Going back returns to where the page was left.
+- `Nav.kt` lists the screens (the calendar is a view of the tasks in the plan, not a tab; `Screen.PrepareLesson` prepares a lesson and leads to it), `Screens.kt` draws them, `Shell.kt` holds the navigation, `Page.kt` the pages and the pinned bar. A screen's root is `Page(...)`, or `LazyPage(...)` when it holds a list that grows with the journal: only its rows in sight are composed, so give each a key (`rows(items, type, key) { }`). Going back returns to where the page was left.
 - Every `Tab` of the bar and of the sidebar has its own stack of pages in `Nav`, kept while another is shown: `go` opens a page on the current one, `show(tab)` changes tab and, on the one shown, returns to its root. Back from the root of a tab leads to Today.
 - What takes more than a few fields is a page of its own (`EditItem`, `EditEvent`, `EditTeacher`, the routine): id 0 makes a new record. A page with unsaved edits calls `rememberPageLeave`, a sheet passes `asks`: every way out then asks first.
 - While pages change (`turn` in `Shell.kt`) both are drawn: the one being left takes no taps and `LocalLeaving` is true in it. A page whose record is gone shows `Missing(...)`, which stays blank there.
@@ -141,7 +141,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 
 ## Testing
 
-- `ParityTest`, `ScenarioTest` and `BackupTest` replay results recorded from the TypeScript app this one was ported from (`app/src/test/resources/*.gz`). A failure means behaviour changed: when that is the aim, take the case out of the comparison in the test and say why.
+- `ParityTest`, `ScenarioTest` and `BackupTest` replay results recorded from the TypeScript app this one was ported from (`app/src/test/resources/*.gz`; `scenario-journal.json.gz` is the journal the scenario starts from, and is never replaced). A failure means behaviour changed: when that is the aim, take the case out of the comparison in the test and say why.
 - `ui/ScreensTest` opens every screen on a phone, a tablet and in landscape, in all languages: add new screens to it. Its two `readable` tests lay the texts out for real and fail on a word cut in two or squeezed away. `ui/FlowsTest` walks the main flows. Both extend `UiTest` and start from the README journal.
 - `StateTest` uses state holders without a screen: the place for what a screen shows and does.
 - The clock and the draw of the routines are parameters of `AppGraph`; `Bench` lets a test change them.
@@ -170,6 +170,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `teacher-questions.webp`, `teacher-answers.webp` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
 | `repertoire.webp`, `events.webp` | Repertoire (from the Library) and Performances (from "More") | `Performances.kt` |
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
+| `prepare-lesson.webp` | "Prepare the lesson", from Lessons | `Prepare.kt` |
 | `widget.webp` | The widget, cut out of the home screen, practicing "Ballade — first theme (slow, voicing)" | `PracticeWidget.kt`, `widget*.xml` |
 | `tablet.webp` | Today on a tablet (1920x1200) | `Today.kt`, `Shell.kt` |
 
@@ -181,7 +182,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 ## User manual
 
-`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.6.4**.
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.7.0**.
 
 - A change that alters what a user sees or does (a screen, a label, a default, a limit, a rule of the routines) updates both languages in the same change, with the screenshots it touches.
 - Texts of the app are quoted in bold exactly as in `i18n/en.json` and `i18n/it.json`: when you rename a label, search for it in the manual too.

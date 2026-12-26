@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.6.4 per telefoni e tablet Android. [Read it in English](../en/README.md).
+Questo manuale descrive Virtuoso 0.7.0 per telefoni e tablet Android. [Read it in English](../en/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -177,7 +177,7 @@ Se continui a saltare un'attività di una serie o di una routine, un avviso ti d
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
-**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati, e nemmeno i giorni di [pausa](#sospendere-una-routine-o-una-serie) senza attività. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
+**Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe il conteggio, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati, e nemmeno i giorni di [pausa](#sospendere-una-routine-o-una-serie) senza attività. Se vuoi che ogni giorno saltato lo interrompa, disattiva **Giorno di grazia per la continuità** nelle Impostazioni, in **Avanzate**.
 
 ### Attività saltate
 
@@ -575,6 +575,8 @@ L'app non cambia mai un tempo da sola. Quando la regola è soddisfatta, **Rivedi
 Apri **Lezioni** e tocca **Aggiungi un insegnante**. Scegli la materia, il giorno, l'ora e se le lezioni sono settimanali, bisettimanali (una ogni due settimane) o mensili. Puoi aggiungere più di un giorno.
 
 ### Preparare la lezione
+
+<img src="../../../landing-page/shots/it/prepare-lesson.webp" alt="Prepara la lezione: ciò che hai studiato dall'ultima, con sessioni, tempi e stelle" width="260">
 
 La pagina **Lezioni** mostra la prossima lezione di ogni insegnante. Tocca **Prepara la lezione**, che il giorno stesso trovi anche in Oggi. La pagina raccoglie quello che serve per arrivare pronti:
 

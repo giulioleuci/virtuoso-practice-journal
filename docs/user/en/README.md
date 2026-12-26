@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.6.4 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
+This manual describes Virtuoso 0.7.0 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -177,7 +177,7 @@ If you keep missing a task of a series or a routine, a notice says how many time
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
-**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. [Days off](#days-off) are never missed days, and neither are the days of a [pause](#suspend-a-routine-or-a-series) with no task. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
+**Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. [Days off](#days-off) are never missed days, and neither are the days of a [pause](#suspend-a-routine-or-a-series) with no task. If you want every missed day to break it, switch off **Grace day for continuity** in Settings, under **Advanced**.
 
 ### Skipped tasks
 
@@ -575,6 +575,8 @@ The app never changes a tempo by itself. When the rule is met, **Review update**
 Open **Lessons** and tap **Add a teacher**. Choose the subject, the day, the time and whether lessons are weekly, bi-weekly or monthly. You can add more than one day.
 
 ### Preparing the lesson
+
+<img src="../../../landing-page/shots/en/prepare-lesson.webp" alt="Prepare the lesson: what was practiced since the last one, with sessions, tempos and stars" width="260">
 
 The **Lessons** page shows the next lesson of each teacher. Tap **Prepare the lesson**, which on the day itself is on Today too. The page gathers what you need:
 

@@ -149,10 +149,10 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `a saved session takes another length, words and answers`() {
-        start(); val task = theme(); menu(task, "Log results"); tap("4 of 5"); tap("Save session"); tap("Close"); menu(task, "Open session"); tap("Edit")
+        start(); val task = theme(); menu(task, "Log results"); tap("4 of 5"); tap("Save session"); tap("Close"); menu(task, "Open session"); assertTrue(shows("from memory")); tap("Edit")
         write("Practice time (minutes)", "25"); write("How did it go?", "Even at last"); write("What will you work on next time?", "The coda"); tap("From memory"); tap("Save")
-        val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(listOf(1_500_000L, "Even at last", "The coda", true), listOf(session.durationMs, session.notes, session.nextFocus, session.marks.single().fromMemory))
-        assertTrue(shows("25 min", exact = false)); assertTrue(shows("from memory"))
+        val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(listOf(1_500_000L, "Even at last", "The coda", false), listOf(session.durationMs, session.notes, session.nextFocus, session.marks.single().fromMemory))
+        assertTrue(shows("25 min", exact = false)); assertFalse(shows("from memory"))
     }
 
     @Test fun `practice mode ends in a session`() {

@@ -310,6 +310,12 @@ Save/cancel bar fixed above the bottom navigation, the system bar or the keyboar
 ### Sheets and dialogs
 A sheet is for a short task over the page: filters, a choice, a few fields. It is Android's own bottom sheet on phones, with a handle and dragged down to close, and a dialog on larger screens. What has more fields (a piece, an event, a teacher, a routine) is a page with the floating action bar. Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Whatever way it is closed, unsaved edits are asked about first. Failed saves retain edits and explain retry. Every overlay has 10px corners, a dark scrim and a 44px close button.
 
+### Task rows
+Two round buttons, play and tick, stay beside the title; everything else is behind the ⋮ or on the detail a tap on the row opens. In the plan, series and routines keep their actions behind the same ⋮, with Resume in sight while they are suspended.
+
+### Ratings
+Stars and hearts under a question in words ("How did it sound?"), never with a word beside the value: the number is in the accessible label.
+
 ### Tabs
 Underline tabs share the width on phones and wrap between words; when large text or a very narrow window leaves too little room, they continue on a second row, so none is hidden.
 
