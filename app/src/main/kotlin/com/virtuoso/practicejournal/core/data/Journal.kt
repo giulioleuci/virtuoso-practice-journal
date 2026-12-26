@@ -32,7 +32,7 @@ class Journal(path: String) {
     val tempoProgressions = db.table<TempoProgression>("tempoProgressions", "owner.id")
 }
 
-private val STEPS = listOf(Step("sessions", "{improved} IS NOT NULL", JsonObject::withOneText))
+private val STEPS = listOf(Step("sessions", "{improved} IS NOT NULL", JsonObject::withOneText), Step("profile", "true", JsonObject::withOneReminder))
 
 private val CONSTRAINTS = listOf(
     """CREATE UNIQUE INDEX "recordings.uid" ON recordings ({uid})""", """CREATE UNIQUE INDEX "tempoProgressions.context" ON tempoProgressions ({owner.kind}, {owner.id}, {contextKey})""",

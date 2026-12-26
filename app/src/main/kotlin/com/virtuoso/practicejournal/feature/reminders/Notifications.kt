@@ -13,18 +13,20 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.virtuoso.practicejournal.R
-import com.virtuoso.practicejournal.feature.reminders.data.ALERTS
-import com.virtuoso.practicejournal.feature.reminders.data.LATER
-import com.virtuoso.practicejournal.feature.reminders.data.MAX_ALERTS
-import com.virtuoso.practicejournal.feature.reminders.data.REMINDER
-import com.virtuoso.practicejournal.feature.reminders.domain.Notice
+import com.virtuoso.practicejournal.feature.reminders.domain.Reminder
 import com.virtuoso.practicejournal.feature.widget.awaitNewDay
 import com.virtuoso.practicejournal.graph
 import com.virtuoso.practicejournal.opening
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 private const val CHANNEL = "practice"
+private const val REMINDER = 1000
+/** The reminder put off for an hour; planning the next one leaves it alone. */
+private const val LATER = 1001
 private const val BLOCK_END = 3000
+/** The alerts on tasks of the versions before 0.7, still waiting in a phone just updated. */
+private val OLD_ALERTS = 2000 until 2100
 private const val POSTPONE = "postpone"
 
 private fun Context.pending(id: Int, flags: Int, title: String = "", body: String = ""): PendingIntent? =
@@ -34,18 +36,17 @@ private fun Context.arm(id: Int, at: Long, title: String, body: String) {
     val alarms = getSystemService(AlarmManager::class.java); val intent = pending(id, PendingIntent.FLAG_UPDATE_CURRENT, title, body)!!
     if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
 }
-/** Replaces every reminder and alert waiting with `notices`. */
-fun Context.arm(notices: List<Notice>) {
-    val ids = notices.map { it.id }.toSet()
-    (listOf(REMINDER) + (ALERTS until ALERTS + MAX_ALERTS)).filter { it !in ids }.forEach(::disarm)
-    notices.forEach { arm(it.id, it.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), it.title, it.body) }
+/** Sets the next reminder in place of the one waiting; null: none. What it says is found when it rings. */
+fun Context.arm(next: LocalDateTime?) {
+    OLD_ALERTS.forEach(::disarm)
+    if (next == null) disarm(REMINDER) else arm(REMINDER, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), "", "")
 }
 /** The one notice of a timed block that ends while the app is hidden; without a time it is taken back. */
 fun Context.noticeBlockEnd(at: Long?, title: String = "", body: String = "") = if (at == null) disarm(BLOCK_END) else arm(BLOCK_END, at, title, body)
 
 val Context.mayNotify get() = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-/** Shows a notice when its time comes and plans the next ones; alarms do not outlive a restart, an update or a change of the clock, so it plans them again after those too. */
+/** Shows a notice when its time comes, if there still is something to say, and plans the next one; alarms do not outlive a restart, an update or a change of the clock, so it plans them again after those too. */
 @SuppressLint("UnsafeProtectedBroadcastReceiver")
 class NoticeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -55,19 +56,18 @@ class NoticeReceiver : BroadcastReceiver() {
         graph.calendar.follow(); context.awaitNewDay()
         if (intent.action == POSTPONE) { manager.cancel(REMINDER); return context.arm(LATER, graph.clock.now() + 3_600_000, "", "") }
         // Reminders switched off within the hour are off for the one put off too.
-        if (id != 0 && context.mayNotify && !(id == LATER && profile?.reminderEnabled == false)) {
+        val said = if (reminder && profile?.reminderEnabled != false) graph.reminders.message(graph.todayModels.list) else if (id == BLOCK_END) Reminder(intent.getStringExtra("title").orEmpty(), intent.getStringExtra("body").orEmpty(), null) else null
+        if (said != null && context.mayNotify) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, "Practice", NotificationManager.IMPORTANCE_DEFAULT))
-            val (title, body) = if (reminder && profile != null) graph.reminders.reminderText(profile) else intent.getStringExtra("title") to intent.getStringExtra("body")
-            val open = if (reminder) graph.todayModels.list.filter { !it.done } else emptyList()
-            val notice = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_icon).setContentTitle(title).setContentText(body).setAutoCancel(true)
-                .setStyle(Notification.BigTextStyle().bigText((listOf(body) + open.map { "• ${it.title}" }).joinToString("\n"))).setContentIntent(context.opening())
-            if (open.isNotEmpty()) {
+            val notice = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_icon).setContentTitle(said.title).setContentText(said.body).setAutoCancel(true)
+                .setStyle(Notification.BigTextStyle().bigText(said.body)).setContentIntent(context.opening())
+            if (said.start != null) {
                 val later = PendingIntent.getBroadcast(context, 0, Intent(context, NoticeReceiver::class.java).setAction(POSTPONE), PendingIntent.FLAG_IMMUTABLE)
-                notice.addAction(Notification.Action.Builder(null, graph.texts("practice.start"), context.opening(open.first().id)).build()).addAction(Notification.Action.Builder(null, graph.texts("reminder.later"), later).build())
+                notice.addAction(Notification.Action.Builder(null, graph.texts("practice.start"), context.opening(said.start)).build()).addAction(Notification.Action.Builder(null, graph.texts("reminder.later"), later).build())
             }
             manager.notify(if (reminder) REMINDER else id, notice.build())
         }
-        if (id != BLOCK_END) context.arm(graph.reminders.notices())
+        if (id != BLOCK_END) context.arm(graph.reminders.next())
     }
 }
 

@@ -84,6 +84,8 @@ class BackupTest {
         val sessions = """{"subjects":[{"id":1,"name":"Piano","type":"instrument","createdAt":1}],"sessions":[{"id":1,"date":"2026-01-01","notes":"Slow","improved":"The bridge","marks":[],"createdAt":1}]}"""
         fun notes(version: Int) = db().apply { graph.backup.import("""{"version":$version,"data":$sessions}""") }.journal.sessions[1]!!.notes
         for (version in 4..6) assertEquals("Slow\n\nThe bridge", notes(version)); assertEquals("Slow", notes(7))
+        fun reminds(version: Int) = db().apply { graph.backup.import("""{"version":$version,"data":{"profile":[{"id":"me","name":"A","lang":"en","onboarded":true,"reminderEnabled":false,"missedAlertEnabled":true}]}}""") }.journal.profile.value!!.reminderEnabled
+        for (version in 4..7) assertEquals(true, reminds(version)); assertEquals(false, reminds(8), "one off in the new way stays off")
     }
 
     @Test fun `a session on several pieces survives a backup`() {

@@ -775,20 +775,36 @@ In Settings, tap **Add the widget to the home screen**. The widget lists today's
 
 To record [study methods](#study-methods), tap **Methods** at the top and pick the ones you used on the section; **Back** returns to practice. If they don't all fit, **More ›** shows the next ones. Once a method is ticked, **Without methods** and **With methods** appear under the ratings: say how you played the result you are logging.
 
-In Settings you can also set a daily reminder: its time, its days and its wording. It lists the tasks still open and can be put off for an hour. Two more alerts, off at first, tell you about recurring tasks due today and about planned practice days missed in a row.
+### Reminders
+
+Switch on **Reminders** in Settings and tap **Reminder** below it. You get at most one notification a day, at the time and on the days you choose. What it says is worked out when it rings, so it never lists something you have already done.
+
+Under **Remind me when** you decide what is worth a notification:
+
+- **there are tasks to do** names up to five of today's open tasks. On at first.
+- **nothing is planned** tells you that today is empty. On at first. It stays quiet on days off and during a pause.
+- **I skip 3 planned practice days** gives the date you last practiced and the two tasks you have left out the most times in a row. Off at first. During a pause it stays quiet too. **How many in a row** changes the number.
+
+If none of these is true, no notification comes. **Start** opens the first task, and **In an hour** brings the reminder back with the text brought up to date.
+
+**Text of the message** replaces the first line. With **Add the days of continuity** the last line says how many days in a row you have practiced.
 
 ## Settings, backups and updates
 
 Open **More**, then **Settings**. The ones you are most likely to want:
 
 - **Theme**, language and name.
-- **Late recovery (days)**: how far back you can log an unplanned session.
-- **Carry over uncompleted (days)**: how many past days **Unfinished** covers.
-- **Skipped-task notice**: after how many skips each dot lights up. See [skipped tasks](#skipped-tasks).
+- **Reminders**: see [reminders](#reminders).
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
-- **Grace day for streak**: whether **Continuity** survives a single missed day.
 - **Count-in**, **Show subdivisions on the dial**, **Soft click on subdivisions** and **Metronome controls in the notifications**: see [Metronome](#metronome).
 - **Parts of the app**: hides performances, lessons or playing from memory. Their data stays.
+
+**Advanced**, at the end of **Practice preferences**, holds the settings that change how things are counted:
+
+- **Skipped-task notice**: after how many skips each dot lights up. See [skipped tasks](#skipped-tasks).
+- **Grace day for continuity**: whether **Continuity** survives a single missed day.
+- **Carry over uncompleted (days)**: how many past days **Unfinished** covers.
+- **Late recovery (days)**: how far back you can log an unplanned session.
 
 ### Back up your journal
 
@@ -809,6 +825,10 @@ When a new version is out, the app tells you at launch. **Download** opens the f
 ### Delete everything
 
 **Delete all data** erases the journal and the recordings after you type DELETE. It cannot be undone.
+
+### Sample data
+
+To see the app with a full journal, tap **About** at the end of Settings, then **Load sample data…**. The sample replaces everything you have, recordings included, so the app asks twice and offers to export a backup first.
 
 ## Common questions
 

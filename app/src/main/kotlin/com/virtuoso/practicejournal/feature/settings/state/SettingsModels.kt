@@ -47,6 +47,8 @@ class SettingsModels(
     } }
     /** Replaces the journal with the one of a file; what is wrong in it throws, and nothing changes. */
     fun import(text: String) { val s = backup.import(text); forget(); feedback.toast(if (s.recordings > 0) t("toast.importedClips", "available" to s.available, "missing" to s.recordings - s.available) else t("toast.imported")) }
+    /** Whether there is nothing a backup would keep. */
+    val isEmpty by live { backup.isEmpty }
     fun loadSample(sample: Sample) = feedback.attempt(t("profile.sampleFailed"), t("toast.sampleDataCreated")) { backup.loadSample(sample); forget() }
     /** What is being written names records of the journal replaced, others in the new one. The practice of a task knows its own. */
     private fun forget() { drafts[FREE] = null; liveLesson.clear() }

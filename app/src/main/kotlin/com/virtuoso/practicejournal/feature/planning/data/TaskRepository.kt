@@ -46,6 +46,7 @@ import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.Occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
+import com.virtuoso.practicejournal.feature.planning.domain.SkipStand
 import com.virtuoso.practicejournal.feature.planning.domain.TaskSkips
 import com.virtuoso.practicejournal.feature.planning.domain.cover
 import com.virtuoso.practicejournal.feature.planning.domain.days
@@ -137,12 +138,18 @@ class TaskRepository(
         task.id to taskProgress(task, sessions.newestFor(task), library[task.itemId]?.takeIf { it.active }, library.sectionsOf(task.itemId))
     }
 
-    /** Per open task of `date` in a series or routine: what its earlier days left out. */
-    fun skips(date: String): Map<Int, TaskSkips> {
+    /** The tasks in a series or routine left undone the most times in a row, with how many: those open today, and those of the days since `from`. */
+    fun behind(from: String): List<Pair<String, Int>> {
+        val today = clock.today(); val missed = tasks.active("{date} >= ? AND {date} < ?", from, today, order = "{date} DESC, id DESC").filter { !it.done && it.tempoOwner != null }
+        val open = (openTasksOn(today) + missed).filter { it.skipped != true }.distinctBy(repeats()); val skips = skips(today, open)
+        return open.mapNotNull { task -> skips[task.id]?.notice?.takeIf { it.stand == SkipStand.open }?.let { task.title to it.count } }.sortedByDescending { it.second }
+    }
+    /** Per open task of `date` in a series or routine, or per each of `tasks`: what its earlier days left out. */
+    fun skips(date: String, tasks: List<Task> = openTasksOn(date)): Map<Int, TaskSkips> {
         class Row(val task: Task, val since: String?, val runSince: String, val days: Int, val levels: List<Int>) { val from = minOf(since ?: runSince, runSince) }
         val settings = profiles.profile; val usual = skipDefaults(settings)
-        val open = openTasksOn(date).map { task ->
-            val own: SkipSettings? = if (task.studyRoutineId != null) routines[task.studyRoutineId] else tasks[task.seriesRootId]
+        val open = tasks.map { task ->
+            val own: SkipSettings? = if (task.studyRoutineId != null) routines[task.studyRoutineId] else this.tasks[task.seriesRootId]
             val days = own?.skipWindow ?: usual.skipWindow!!
             Row(task, if (days > 0) shiftDay(date, -days) else null, shiftDay(date, -(own?.skipRunDays ?: usual.skipRunDays!!)), days, own?.skipLevels ?: usual.skipLevels!!)
         }.ifEmpty { return emptyMap() }

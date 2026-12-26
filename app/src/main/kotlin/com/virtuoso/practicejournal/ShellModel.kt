@@ -18,8 +18,8 @@ class ShellModel(private val profiles: ProfileRepository, private val routines: 
     val isOnboarded by live { profiles.profile?.onboarded == true }
     val name by live { profiles.profile?.name.orEmpty() }
     val hiddenFeatures by live { profiles.profile?.hiddenFeatures.orEmpty() }
-    /** What the phone should remind of. */
-    val notices by live { reminders.notices() }
+    /** When the phone is to remind next. */
+    val reminder by live { reminders.next() }
     /** The screen asked for from outside the app. */
     var asked by mutableStateOf<Screen?>(null)
     fun follow() = calendar.follow()

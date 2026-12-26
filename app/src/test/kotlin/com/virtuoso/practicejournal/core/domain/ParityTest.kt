@@ -46,13 +46,11 @@ import com.virtuoso.practicejournal.feature.progress.domain.streakOf
 import com.virtuoso.practicejournal.feature.progress.domain.summaryPeriod
 import com.virtuoso.practicejournal.feature.progress.domain.weeklyProgress
 import com.virtuoso.practicejournal.feature.progress.domain.weeklySessionCounts
-import com.virtuoso.practicejournal.feature.reminders.domain.planAlerts
 import com.virtuoso.practicejournal.feature.settings.domain.practiceCsv
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
 import com.virtuoso.practicejournal.feature.today.domain.diaryTaskGroups
 import com.virtuoso.practicejournal.it
 import com.virtuoso.practicejournal.mulberry32
-import java.time.LocalDateTime
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 import kotlin.math.abs
@@ -168,7 +166,6 @@ class ParityTest {
         "csv" -> any(practiceCsv(a.at(0)))
         "diaryGroups" -> any(diaryTaskGroups(a.at(0), a.at(1), DiaryOrder.valueOf(a.at(2)), "it").map { (subject, tasks) -> listOf(subject) + tasks.map { it.id } })
         "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["seriesOnly"]!!.to(), f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today) }.map { it.id }.js()
-        "alerts" -> any(planAlerts(a.at(0), a.at(1), a.at<List<String>>(2).toSet(), LocalDateTime.of(2026, 10, 14, 10, 30)).map { list(it.at.toLocalDate().toString(), it.at.hour, it.recurring, it.count) })
         "sortLibrary" -> sortLibrary(a.at(0), LibrarySort.valueOf(a.at(1)), "it", a.at(2), a.at(3)).map { it.id }.js()
         "generate" -> a.at<StudyRoutine>(0).let { r -> generateRoutineTasks(r, a[1].jsonObject.mapValues { g -> g.value.jsonArray.map(::poolItem) }, RoutineRun(a.at(3), 77, stats = a[2].jsonObject.mapValues { (_, s) -> s.jsonObject.let { PoolStat(it["confidence"]?.to(), it["tempoShortfall"]?.to(), it["lastPracticed"]?.to()) } },
             lastUsed = mapOf("segment:1" to shiftDay(today, -1)), seedCounters = mapOf("segment:3" to 1), weekStartsOn = a.at(4), rng = mulberry32(a.at(5)),
@@ -213,6 +210,8 @@ class ParityTest {
                 .filterNot { it["f"]!!.jsonPrimitive.content in listOf("lessonDates", "nextLesson", "agenda") && "monthly" in "${it["a"]}" }
                 // Of sections studied together the TypeScript app called all but the first not studied: see StateTest.
                 .filterNot { it["f"]!!.jsonPrimitive.content == "notStudied" && "\"with\"" in "${it["a"]}" }
+                // One reminder a day, worked out when it rings, took the place of the planned alerts: see NoticesTest.
+                .filterNot { it["f"]!!.jsonPrimitive.content == "alerts" }
             val wrong = cases.mapNotNull { case ->
                 val f = case["f"]!!.jsonPrimitive.content
                 val got = runCatching { run(f, case["a"]!!.jsonArray) }.getOrElse { JsonPrimitive("$it at ${it.stackTrace.firstOrNull { s -> "domain" in s.className }}") }

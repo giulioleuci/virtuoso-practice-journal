@@ -106,11 +106,11 @@ import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
 import com.virtuoso.practicejournal.feature.performances.ui.LocalPerformances
 import com.virtuoso.practicejournal.feature.reminders.arm
-import com.virtuoso.practicejournal.feature.reminders.domain.Notice
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
 import com.virtuoso.practicejournal.feature.settings.ui.LocalSettings
 import com.virtuoso.practicejournal.feature.settings.ui.Onboarding
 import com.virtuoso.practicejournal.feature.settings.ui.UpdateScreen
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,7 +136,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     LaunchedEffect(Unit) { while (true) { delay(60_000); shell.follow() } }
     LaunchedEffect(shell.asked) { shell.asked?.let { nav.leave { nav.open(it) }; shell.asked = null } }
     LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }
-    Notices(shell.notices)
+    KeepReminder(shell.reminder)
     // The answer about a new version comes seconds after the launch: it shows only over the first page as it was, with nothing open on it.
     LocalSettings.current.updates?.let { updates ->
         val free = nav.tab == Tab.today && nav.visits.singleOrNull() == Visit(Screen.Today()) && LocalWindowInfo.current.isWindowFocused
@@ -165,13 +165,13 @@ private fun turn(side: Int) = slideInHorizontally(tween(200)) { side * it / 12 }
 /** Takes no more taps: a second one on a page already left would save or go back twice. */
 private fun Modifier.deaf() = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }
 
-/** Keeps the phone's reminders and alerts in step with the journal; asks to show them once there is one to show. */
+/** Keeps the phone's reminder in step with the settings; asks to show it once there is one to show. */
 @Composable
-private fun Notices(notices: List<Notice>) {
+private fun KeepReminder(next: LocalDateTime?) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(notices) { withContext(Dispatchers.Default) { context.arm(notices) } }
-    LaunchedEffect(notices.isEmpty()) { if (notices.isNotEmpty() && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    LaunchedEffect(next) { withContext(Dispatchers.Default) { context.arm(next) } }
+    LaunchedEffect(next == null) { if (next != null && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }
 
 @Composable

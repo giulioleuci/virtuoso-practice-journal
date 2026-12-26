@@ -42,6 +42,7 @@ import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.domain.trimmed
+import com.virtuoso.practicejournal.core.domain.withOneReminder
 import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
 import com.virtuoso.practicejournal.feature.planning.domain.ref
@@ -60,7 +61,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
-const val BACKUP_VERSION = 7
+const val BACKUP_VERSION = 8
 private val SUPPORTED_VERSIONS = 4..BACKUP_VERSION
 /** Clips named by a restored backup, and how many of them are on this device. */
 data class ImportSummary(val recordings: Int, val available: Int)
@@ -85,8 +86,10 @@ class Backup(private val journal: Journal, private val clips: ClipStore, private
         }
         return ImportSummary(rows.recordings.size, rows.recordings.count { clips.file(it.uid).exists() })
     }
-    /** Replaces everything with an example journal. */
-    fun loadSample(sample: Sample) { import(shiftBackup(text("samples/$sample.json"), clock.today())) }
+    /** Whether nothing but the subjects would be lost. */
+    val isEmpty get() = journal.db.tables.all { it.name == journal.subjects.name || it.name == journal.techniques.name || it.count() == 0 }
+    /** Replaces everything with an example journal, recordings included. */
+    fun loadSample(sample: Sample) { import(shiftBackup(text("samples/$sample.json"), clock.today())); clips.clear() }
     /** Erases every record and recording. */
     fun wipe() { journal.db.clear(); clips.clear() }
 
@@ -113,7 +116,7 @@ class Backup(private val journal: Journal, private val clips: ClipStore, private
 
 private class Rows(private val file: BackupFile, journal: Journal) {
     /** The records as this version has them. */
-    private val data = file.data.mapValues { (table, rows) -> if (table == "sessions" && file.version!! < 7) rows.map { it.withOneText() } else rows }
+    private val data = file.data.mapValues { (table, rows) -> if (table == "sessions" && file.version!! < 7) rows.map { it.withOneText() } else if (table == "profile" && file.version!! < 8) rows.map { it.withOneReminder() } else rows }
     val saves = mutableListOf<() -> Unit>()
     private fun <T : Row<T>> Table<T>.parsed(clean: (T) -> T = { it }): List<T> {
         val rows = parse(data[name].orEmpty()).map(clean); val ids = rows.map { it.id }.filter { it != 0 || name != "recordings" }

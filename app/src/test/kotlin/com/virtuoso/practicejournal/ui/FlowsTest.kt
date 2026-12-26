@@ -281,6 +281,15 @@ class FlowsTest : UiTest() {
         assumeFalse(BuildConfig.STORE); start(); go(Screen.Library); launch(); assertFalse(shows(offer)); nav.show(Tab.today); ui.waitForIdle(); assertFalse(shows(offer))
         launch(); assertTrue(shows(offer))
     }
+    @Test fun `sample data ask twice before they replace the journal`() {
+        start(Screen.Settings()); val before = graph.backup.export().substringAfter("data"); assertFalse(shows("Developer", false)); fun choose() { tap("About"); tap("Load sample data…"); tap("Library only — guitar") }
+        choose(); assertTrue(shows("recordings included", false)); tap("Export a backup first"); assertTrue(shows("Continue")); tap("Continue"); assertTrue(shows("This cannot be undone.")); assertEquals(before, graph.backup.export().substringAfter("data"))
+        tap("Replace the whole journal"); assertTrue(graph.tasks.on(graph.calendar.today).isEmpty()); assertEquals(Screen.Today(), nav.screen)
+        graph.settingsModels.wipe(); assertTrue(graph.settingsModels.isEmpty)
+    }
+    @Test fun `what changes the counts is under Advanced`() {
+        start(Screen.Settings()); assertFalse(shows("Grace day for continuity")); tap("Advanced"); for (label in listOf("Skipped-task notice", "Grace day for continuity", "Carry over uncompleted (days)", "Late recovery (days)")) assertTrue(shows(label), label)
+    }
     @Test fun `an app from a store does not speak of updates`() { assumeTrue(BuildConfig.STORE); start(Screen.Settings()); assertTrue(shows("Data")); assertFalse(shows("Updates")); assertFalse(shows("Check now")) }
 
     @Test fun `a routine is made from a performance and goes with it`() {

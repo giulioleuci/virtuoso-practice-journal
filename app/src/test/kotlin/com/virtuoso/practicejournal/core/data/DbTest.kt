@@ -73,17 +73,18 @@ class DbTest {
         fun SQLiteConnection.all(source: String) = prepare(source).run { buildList { while (step()) add((0 until getColumnCount()).joinToString("|") { if (isNull(it)) "" else getText(it) }) }.also { close() } }
         val derived = listOf("sessions_results", "sessions_tempoSegmentIds", "sessions_tempoProgressionIds").map { "SELECT * FROM $it" }
         val texts = backup.export().let { json.parseToJsonElement(it).jsonObject.getValue("data").jsonObject.getValue("sessions").jsonArray.map { s -> s.jsonObject["notes"]?.jsonPrimitive?.content } }
-        raw { execSQL("PRAGMA user_version = 1"); execSQL("UPDATE sessions SET data = json_set(data, '$.improved', 'Better ' || id || char(10) || '🎹') WHERE id % 2 = 0") }
+        raw { execSQL("PRAGMA user_version = 1"); execSQL("UPDATE profile SET data = json_set(data, '$.reminderEnabled', json('false'), '$.recurringAlertEnabled', json('true'), '$.alertTime', '07:30')"); execSQL("UPDATE sessions SET data = json_set(data, '$.improved', 'Better ' || id || char(10) || '🎹') WHERE id % 2 = 0") }
         val before = raw { derived.map { all(it).sorted() } }; val old = raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") }
 
         // A failure halfway leaves the file as it was.
         val broken = Db(file.path, steps = listOf(Step("sessions", "{improved} IS NOT NULL") { it.withOneText().also { s -> check("Better 1" !in "${s["notes"]}") } })).apply { table<Session>("sessions") }
         assertFailsWith<IllegalStateException> { broken.tables.first().count() }; assertEquals(listOf("1"), raw { all("PRAGMA user_version") }); assertEquals(old, raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") })
 
-        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("2"), raw { all("PRAGMA user_version") })
+        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("3"), raw { all("PRAGMA user_version") })
         sessions.forEachIndexed { i, s -> val better = "Better ${s.id}\n🎹".takeIf { s.id % 2 == 0 }; assertEquals(listOfNotNull(texts[i], better).joinToString("\n\n").ifEmpty { null }, s.notes) }
         assertEquals(before, raw { derived.map { all(it).sorted() } })
         assertEquals(emptyList(), raw { all("SELECT id FROM sessions WHERE data ->> '$.improved' IS NOT NULL") })
+        open(file).profile.value!!.let { assertEquals(listOf(true, "07:30", false), listOf(it.reminderEnabled, it.reminderTime, it.reminderEmptyDays)) }
     }
 
     @Test fun `a transaction is saved whole or not at all`() {

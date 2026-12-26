@@ -33,19 +33,20 @@ import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
-import com.virtuoso.practicejournal.core.domain.ReminderPreset
 import com.virtuoso.practicejournal.core.domain.ThemeMode
-import com.virtuoso.practicejournal.core.domain.WORKDAYS
+import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.weekStart
+import com.virtuoso.practicejournal.core.domain.weekdayName
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.CenterDialog
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
+import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.FilterDates
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -59,6 +60,7 @@ import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.Sheet
+import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.TimeField
@@ -78,14 +80,12 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.RowButton
 import com.virtuoso.practicejournal.feature.planning.ui.SkipFields
 import com.virtuoso.practicejournal.feature.planning.ui.WeekdayPicker
 import com.virtuoso.practicejournal.feature.practice.ui.AudioNotice
-import com.virtuoso.practicejournal.feature.reminders.domain.DEFAULT_ALERT_TIME
 import com.virtuoso.practicejournal.feature.reminders.domain.DEFAULT_MISSED_AFTER
 import com.virtuoso.practicejournal.feature.reminders.mayNotify
 import com.virtuoso.practicejournal.feature.settings.domain.Sample
@@ -110,15 +110,19 @@ fun SettingsScreen(section: String?) = Page {
         part("practice", t("profile.settings"), false) {
             val context = LocalContext.current; if (context.offersWidgets) RowButton(t("widget.add"), t("widget.addHint"), icon = Icons.Plus) { context.addWidget() }
             RowButton(t("rhythms.open"), t("rhythms.openHint"), icon = Icons.ChevronRight) { nav.go(Screen.Rhythms) }
-            number("profile.lateRecovery", profile.lateRecoveryDays, 0..14) { copy(lateRecoveryDays = it) }; number("profile.carryover", profile.carryoverDays ?: 2, 0..14) { copy(carryoverDays = it) }
-            EditSection(t("skip.title"), (profile.skipLevels ?: DEFAULT_SKIP_LEVELS).joinToString(" · ")) { SkipFields(profile, inherit = false) { skip -> save { it.copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) } } }
             EditSection(t("holidays.title"), "${Holiday.entries.count(profile::isOff)}/${Holiday.entries.size}", description = t("holidays.hint")) { Holiday.entries.forEach { holiday -> switch("holidays.$holiday", profile.isOff(holiday)) { setOff(holiday, it) } } }
             val pick = @Composable { key: String, value: Int, options: List<Pair<Int, String>>, change: Profile.(Int) -> Profile -> SettingRow(t(key)) { Select(value, options, { v -> save { it.change(v) } }, t(key), Modifier.width(144.dp.grown)) } }
             pick("profile.weekStartsOn", profile.weekStart, (0..6).map { it to t("weekday.$it") }) { copy(weekStartsOn = it) }; pick("profile.countIn", profile.metronomeCountIn ?: 1, (0..2).map { it to if (it == 0) t("profile.countInOff") else t("profile.countInBars", "count" to it) }) { copy(metronomeCountIn = it) }
-            switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }; switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }
+            switch("profile.hideHeroQuote", profile.hideHeroQuote == true) { copy(hideHeroQuote = it) }
             switch("practice.subdivisionPulse", profile.metronomeSubdivisionPulse == true) { copy(metronomeSubdivisionPulse = it) }; switch("practice.subdivisionClicks", profile.metronomeSubdivisionClicks == true) { copy(metronomeSubdivisionClicks = it) }
             switch("profile.metronomeControls", profile.metronomeControls != false) { copy(metronomeControls = it) }
             switch("profile.showSummary", profile.hideSessionSummary != true) { copy(hideSessionSummary = !it) }
+            // What changes the counts.
+            Details(t("schedule.advanced"), Modifier.ruleTop().padding(vertical = 6.dp), style = T.sm.medium) {
+                EditSection(t("skip.title"), (profile.skipLevels ?: DEFAULT_SKIP_LEVELS).joinToString(" · ")) { SkipFields(profile, inherit = false) { skip -> save { it.copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays) } } }
+                switch("profile.graceDay", profile.graceDay) { copy(graceDay = it) }
+                number("profile.carryover", profile.carryoverDays ?: 2, 0..14) { copy(carryoverDays = it) }; number("profile.lateRecovery", profile.lateRecoveryDays, 0..14) { copy(lateRecoveryDays = it) }
+            }
         }
         part("features", t("features.title"), false) {
             Txt(t("features.hint"), T.xs.muted, Modifier.padding(vertical = 12.dp))
@@ -127,24 +131,22 @@ fun SettingsScreen(section: String?) = Page {
         models.updates?.let { part("updates", t("update.section"), false) { Updates(it) } }
         part("data", t("profile.data"), false) { Data() }
         var samples by remember { mutableStateOf(false) }; var wiping by remember { mutableStateOf(false) }; var about by remember { mutableStateOf(false) }
-        part("advanced", t("profile.dev"), false) { RowButton(t("profile.createSampleData"), t("profile.devDesc"), icon = Icons.BookMarked) { samples = true } }
         part("danger", t("profile.wipe"), true) { RowButton(t("profile.wipe"), icon = Icons.Trash, danger = true) { wiping = true } }
         TextLink(t("profile.about"), Icons.Info, style = T.xs.muted) { about = true }
         // Always in English, for whoever cannot read the language picked by mistake.
         Btn("${Lang.default.flag}  Switch interface to English", null, Modifier.padding(top = 16.dp), Look.outline, label = "Switch interface to English") { save { it.copy(lang = Lang.default) } }
-        if (samples) CenterDialog(t("profile.sampleDataChoose"), { samples = false }, footer = { Btn(t("common.cancel"), look = Look.ghost) { samples = false } }) {
-            var chosen by remember { mutableStateOf<Sample?>(null) }
-            listOf(Sample.piano to "Full", Sample.guitar to "Guitar").forEach { (sample, name) -> Column(Modifier.fillMaxWidth().paperCard().press { chosen = sample }.padding(12.dp)) { Txt(t("profile.sampleDataSet$name"), T.sm.medium); Txt(t("profile.sampleDataSet${name}Desc"), T.xs.muted, Modifier.padding(top = 2.dp)) } }
-            chosen?.let { ConfirmDialog(t("profile.createSampleData"), t("profile.sampleDataWarning"), { chosen = null }, t("profile.createSampleData")) { models.loadSample(it).also { done -> if (done) nav.go(Screen.Today()) } } }
-        }
+        if (samples) Samples { samples = false }
         if (wiping) WipeSheet { wiping = false }
-        if (about) CenterDialog(t("app.name"), { about = false }, footer = { Btn(t("common.close"), look = Look.ghost) { about = false } }) { Txt(t("app.tagline"), T.sm.muted); Txt(t("profile.aboutDescription"), T.sm); Txt("${t("profile.version")} ${BuildConfig.VERSION_NAME}", T.xs.num.muted) }
+        if (about) CenterDialog(t("app.name"), { about = false }, footer = { Btn(t("common.close"), look = Look.ghost) { about = false } }) {
+            Txt(t("app.tagline"), T.sm.muted); Txt(t("profile.aboutDescription"), T.sm); Txt("${t("profile.version")} ${BuildConfig.VERSION_NAME}", T.xs.num.muted)
+            TextLink(t("profile.sampleData"), style = T.xs.muted) { about = false; samples = true }
+        }
     }
 }
 
 @Composable
 private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, switch: @Composable (String, Boolean, Profile.(Boolean) -> Profile) -> Unit, number: @Composable (String, Int, IntRange, Profile.(Int) -> Profile) -> Unit) {
-    val context = LocalContext.current; val models = LocalSettings.current; var naming by remember { mutableStateOf(false) }; val columns = if (wide) 3 else 2; val reminding = profile.reminderEnabled != false
+    val context = LocalContext.current; val models = LocalSettings.current; var naming by remember { mutableStateOf(false) }; val reminding = profile.reminderEnabled != false
     RowButton(t("common.name"), profile.name.orNull() ?: t("common.unnamed")) { naming = true }
     if (naming) {
         var name by remember { mutableStateOf(profile.name) }; val keep = { if (models.rename(name)) naming = false }
@@ -154,28 +156,35 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
     SettingRow(t("onb.theme")) { Box(Modifier.width(216.dp.grown)) { ThemeChoice(profile.theme ?: ThemeMode.light) { theme -> save { it.copy(theme = theme) } } } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
-    val time = @Composable { key: String, value: String, change: Profile.(String) -> Profile -> SettingRow(t(key)) { TimeField(value, { v -> save { it.change(v) } }, t(key), Modifier.width(128.dp)) } }
-    if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${t("onb.freq.${profile.reminderFreq}")}", title = t("profile.reminderEnabled")) {
-        val freq = profile.reminderFreq; val tone = profile.reminderPreset ?: ReminderPreset.gentle; val days = profile.reminderDays
-        time("profile.reminder", profile.reminderTime) { copy(reminderTime = it) }
-        Choices(t("profile.reminder"), freq, ReminderFreq.entries.map { Choice(it, t("onb.freq.$it")) }, { f -> save { it.copy(reminderFreq = f, reminderDays = when (f) { ReminderFreq.custom -> days.ifEmpty { WORKDAYS }; ReminderFreq.weekdays -> WORKDAYS; ReminderFreq.daily -> (0..6).toList() }) } }, columns)
-        if (freq == ReminderFreq.custom) DaysPicker(days, t("onb.freq.custom")) { next -> save { it.copy(reminderDays = next) } }
-        Column(Modifier.ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
-            Txt(t("profile.reminderMessages"), T.sm.medium); Choices(t("profile.reminderMessages"), tone, ReminderPreset.entries.map { Choice(it, t("profile.reminderPresets.$it.label")) }, { p -> save { it.copy(reminderPreset = p) } }, columns)
-            if (tone == ReminderPreset.custom) {
-                // Typed here first: a field bound to the saved profile alone would lose fast typing to its writes.
-                var title by remember { mutableStateOf(profile.reminderCustomTitle.orEmpty()) }; var body by remember { mutableStateOf(profile.reminderCustomBody.orEmpty()) }
-                Input(title, { title = it; save { p -> p.copy(reminderCustomTitle = it) } }, t("profile.reminderCustomTitle.ph"), placeholder = t("profile.reminderCustomTitle.ph")); Input(body, { body = it; save { p -> p.copy(reminderCustomBody = it) } }, t("profile.reminderCustomBody.ph"), placeholder = t("profile.reminderCustomBody.ph"))
-            } else Txt(t("profile.reminderPresets.$tone.0"), T.xs.muted)
-            ToggleRow(profile.reminderIncludeContext == true, { on -> save { it.copy(reminderIncludeContext = on) } }) { Txt(t("profile.reminderIncludeContext"), T.sm) }
+    if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${if (profile.reminderWeek.size == 7) t("onb.freq.daily") else WEEK.filter { it in profile.reminderWeek }.map { weekdayName(it, i18n.lang) }.joinToString()}", title = t("profile.reminderEnabled")) {
+        SettingRow(t("profile.reminderTime")) { TimeField(profile.reminderTime, { v -> save { it.copy(reminderTime = v) } }, t("profile.reminderTime"), Modifier.width(128.dp)) }
+        DaysPicker(profile.reminderWeek, t("profile.reminderDays")) { next -> save { it.copy(reminderFreq = if (next.size == 7) ReminderFreq.daily else ReminderFreq.custom, reminderDays = next) } }
+        val after = profile.missedAlertAfter ?: DEFAULT_MISSED_AFTER; val missed = profile.missedAlertEnabled == true
+        Column {
+            Txt(t("reminder.when"), T.sm.muted, Modifier.padding(vertical = 8.dp))
+            switch("reminder.whenTasks", profile.reminderTasks != false) { copy(reminderTasks = it) }; switch("reminder.whenEmpty", profile.reminderEmptyDays != false) { copy(reminderEmptyDays = it) }
+            t("reminder.whenMissed", "count" to after).let { words -> SettingRow(words) { Toggle(missed, { on -> save { it.copy(missedAlertEnabled = on) } }, words) } }
+            if (missed) number("reminder.missedAfter", after, 1..30) { copy(missedAlertAfter = it) }
         }
+        // Typed here first: a field bound to the saved profile alone would lose fast typing to its writes.
+        var title by remember { mutableStateOf(profile.reminderCustomTitle.orEmpty()) }
+        Small(t("reminder.text")) { Input(title, { title = it; save { p -> p.copy(reminderCustomTitle = it.orNull()) } }, t("reminder.text"), placeholder = t("profile.reminderBody"), max = 100); Txt(t("reminder.textHint"), T.xs.muted) }
+        ToggleRow(profile.reminderIncludeContext == true, { on -> save { it.copy(reminderIncludeContext = on) } }) { Txt(t("profile.reminderIncludeContext"), T.sm) }
     }
-    val series = profile.recurringAlertEnabled == true; val missed = profile.missedAlertEnabled == true
-    EditSection(t("alerts.title"), listOfNotNull(t("alerts.recurringEnabled").takeIf { series }, t("alerts.missedEnabled").takeIf { missed }).joinToString(" · ").ifEmpty { "—" }) {
-        val days = profile.recurringAlertDays.orEmpty().ifEmpty { (0..6).toList() }; switch("alerts.recurringEnabled", series) { copy(recurringAlertEnabled = it) }
-        if (series) DaysPicker(days, t("alerts.recurringEnabled")) { next -> save { it.copy(recurringAlertDays = next) } }
-        switch("alerts.missedEnabled", missed) { copy(missedAlertEnabled = it) }; if (missed) number("alerts.missedAfter", profile.missedAlertAfter ?: DEFAULT_MISSED_AFTER, 1..30) { copy(missedAlertAfter = it) }
-        if (series || missed) time("alerts.time", profile.alertTime ?: DEFAULT_ALERT_TIME) { copy(alertTime = it) }
+}
+
+/** An example journal in place of this one: which, and two questions before. */
+@Composable
+private fun Samples(onClose: () -> Unit) {
+    val models = LocalSettings.current; val nav = LocalNav.current; val context = LocalContext.current; var chosen by remember { mutableStateOf<Sample?>(null) }; var sure by remember { mutableStateOf(false) }
+    CenterDialog(t("profile.sampleDataChoose"), onClose, footer = { Btn(t("common.cancel"), look = Look.ghost, onClick = onClose) }) {
+        listOf(Sample.piano to "Full", Sample.guitar to "Guitar").forEach { (sample, name) -> Column(Modifier.fillMaxWidth().paperCard().press { chosen = sample }.padding(12.dp)) { Txt(t("profile.sampleDataSet$name"), T.sm.medium); Txt(t("profile.sampleDataSet${name}Desc"), T.xs.muted, Modifier.padding(top = 2.dp)) } }
+    }
+    chosen?.let { sample ->
+        if (!sure) ConfirmDialog(t("profile.sampleDataTitle"), t("profile.sampleDataWarning"), { chosen = null }, t("common.continue"), content = {
+            if (!models.isEmpty) Btn(t("profile.backupFirst"), Icons.Download, Modifier.fillMaxWidth(), Look.outline) { models.export(context::share) }
+        }) { sure = true; false }
+        else ConfirmDialog(t("profile.sampleDataReplace"), t("tasks.cannotBeUndone"), { chosen = null; sure = false }, t("profile.sampleDataReplace")) { models.loadSample(sample).also { if (it) { onClose(); nav.go(Screen.Today()) } } }
     }
 }
 

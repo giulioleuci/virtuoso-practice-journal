@@ -8,7 +8,6 @@
   "onb.subjects.sub": "Elige las materias que practicas. Puedes agregar más después.",
   "onb.subjects.add.instrument": "Agregar instrumento",
   "onb.subjects.add.theory": "Agregar materia teórica",
-  "onb.freq.weekdays": "Días hábiles",
   "diary.firstHint": "¿Tocaste algo hoy? Regístralo en pocos toques: elige una pieza o escribe un título, califica cómo sonaba y listo. O planifica una tarea para después.",
   "diary.moveToToday": "Pasar a hoy",
   "library.add": "Agregar",
@@ -17,9 +16,6 @@
   "tasks.defineLayersHint": "Agrega aspectos de trabajo para esta materia en Materias de estudio.",
   "tasks.addTechniquesHint": "Agrega técnicas para esta materia en Materias de estudio.",
   "profile.reminderPermissionDenied": "Permiso de notificaciones denegado. Actívalo en la configuración del sistema para recibir recordatorios.",
-  "profile.reminderPresets.motivational.1": "Preséntate. Dale play. Practica.",
-  "profile.reminderPresets.playful.0": "Tu instrumento te extraña 🎵",
-  "profile.devDesc": "Reemplaza tus datos por ejemplos de piano o guitarra. Exporta primero una copia de seguridad para conservar tus datos actuales.",
   "profile.sampleDataSetFullDesc": "Estudiante de piano y armonía con tareas, sesiones, clases y tareas para la casa.",
   "subjects.addLayer": "Agregar aspecto…",
   "subjects.addTechnique": "Agregar técnica…",
@@ -122,5 +118,6 @@
   "lessons.addQuestion": "Agregar una pregunta",
   "lessons.homeworkDone": "{{done}} hechas de {{count}}",
   "lessons.homeworkIsDone": "Hecha",
-  "collection.addNext": "Agregar y seguir"
+  "collection.addNext": "Agregar y seguir",
+  "profile.reminderIncludeContext": "Agregar los días de continuidad"
 }

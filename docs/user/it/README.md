@@ -775,20 +775,36 @@ Nelle Impostazioni tocca **Aggiungi il widget alla schermata Home**. Il widget e
 
 Per segnare i [metodi di studio](#metodi-di-studio) tocca **Metodi** in alto e scegli quelli che hai usato nella sezione; **Indietro** torna allo studio. Se i metodi non ci stanno tutti, **Altri ›** mostra i successivi. Con almeno un metodo spuntato, sotto le valutazioni compaiono **Senza metodi** e **Con metodi**: indica come hai suonato il risultato che registri.
 
-Nelle Impostazioni puoi anche regolare un promemoria quotidiano: ora, giorni e testo. Elenca le attività ancora aperte e si può rimandare di un'ora. Altri due avvisi, all'inizio disattivati, segnalano le attività ricorrenti di oggi e i giorni di studio previsti che hai saltato di fila.
+### Promemoria
+
+Attiva **Promemoria attivi** nelle Impostazioni e tocca **Promemoria** subito sotto. Ricevi al massimo una notifica al giorno, all'ora e nei giorni che scegli. Il testo viene preparato quando suona, quindi non elenca mai qualcosa che hai già fatto.
+
+In **Avvisami quando** decidi che cosa merita una notifica:
+
+- **ci sono attività da fare** nomina fino a cinque attività di oggi ancora aperte. All'inizio è attivo.
+- **non c'è nulla in programma** ti dice che oggi è vuoto. All'inizio è attivo. Nei giorni liberi e durante una pausa tace.
+- **salto 3 giorni di studio previsti** riporta la data dell'ultimo studio e le due attività che hai saltato più volte di fila. All'inizio è disattivato. Anche questo tace durante una pausa. **Quanti di fila** cambia il numero.
+
+Se nessuna di queste cose è vera, la notifica non arriva. **Avvia** apre la prima attività, **Tra un'ora** ripropone il promemoria con il testo aggiornato.
+
+**Testo del messaggio** sostituisce la prima riga. Con **Aggiungi i giorni di continuità** l'ultima riga dice da quanti giorni di fila studi.
 
 ## Impostazioni, backup e aggiornamenti
 
 Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più spesso:
 
 - **Tema**, lingua e nome.
-- **Recupero tardivo (giorni)**: fino a quanti giorni prima puoi registrare una sessione non pianificata.
-- **Riporta non completate (giorni)**: quanti giorni passati copre **Non completate**.
-- **Avviso attività saltate**: dopo quanti salti si accende ogni puntino. Vedi [attività saltate](#attività-saltate).
+- **Promemoria attivi**: vedi [promemoria](#promemoria).
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
-- **Giorno di grazia per la serie**: se **Continuità** resiste a un solo giorno saltato.
 - **Conteggio iniziale**, **Mostra le suddivisioni sul quadrante**, **Clic leggero sulle suddivisioni** e **Comandi del metronomo nelle notifiche**: vedi [Metronomo](#metronomo).
 - **Parti dell'app**: nasconde esibizioni, lezioni o studio a memoria. I dati restano.
+
+**Avanzate**, in fondo a **Preferenze di studio**, raccoglie le impostazioni che cambiano i conteggi:
+
+- **Avviso attività saltate**: dopo quanti salti si accende ogni puntino. Vedi [attività saltate](#attività-saltate).
+- **Giorno di grazia per la continuità**: se **Continuità** resiste a un solo giorno saltato.
+- **Riporta non completate (giorni)**: quanti giorni passati copre **Non completate**.
+- **Recupero tardivo (giorni)**: fino a quanti giorni prima puoi registrare una sessione non pianificata.
 
 ### Fare un backup del diario
 
@@ -809,6 +825,10 @@ Quando esce una nuova versione, l'app te lo dice all'avvio. **Scarica** apre il 
 ### Eliminare tutto
 
 **Elimina tutti i dati** cancella diario e registrazioni dopo che hai digitato DELETE. L'operazione non si può annullare.
+
+### Dati di esempio
+
+Per vedere l'app con un diario pieno tocca **Informazioni su Virtuoso** in fondo alle Impostazioni, poi **Carica dati di esempio…**. L'esempio sostituisce tutto quello che hai, registrazioni comprese, quindi l'app chiede conferma due volte e propone di esportare prima un backup.
 
 ## Domande frequenti
 

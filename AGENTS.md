@@ -124,7 +124,7 @@ The metronome writes its own samples on an audio thread (`Sound.kt`), so clicks 
 - `feature/widget`: `WidgetModel` says what the widget shows and what a tap does, without Android and tested; `PracticeWidget.kt` draws it with `RemoteViews`, which know only a few views and no fonts of the app: its stars and hearts are the glyphs of the icon font as drawables (`widget_star*.xml`, `widget_heart*.xml`). A new button is an entry of `WidgetTap`.
 - A session in progress is one `SessionDraft`, kept by `Drafts`: practice mode, the log page and the widget each hold a `Draft` of it and follow the changes of the others. `gone` tells that it was saved or discarded elsewhere.
 - Without a screen nothing sends the changes of the state: `App.sendChanges` does, for the widget and the service.
-- The daily reminder lists the open tasks and can be put off for an hour (its own alarm, `LATER`, which does not outlive a restart of the phone).
+- There is one reminder a day. The alarm carries no words: `Reminders.message` works them out when it rings (`reminderOf`, pure), null = nothing to say, and the receiver plans the next one either way. It can be put off for an hour (its own alarm, `LATER`, which does not outlive a restart of the phone).
 
 ### Texts
 

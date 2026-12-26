@@ -413,7 +413,6 @@ data class MetronomePreset(
 /** A concert pitch the musician saved for the tuner: the hertz of its A4. */
 @Serializable data class TunerPreset(val name: String, val hz: Int)
 
-@Serializable enum class ReminderPreset { gentle, motivational, playful, minimal, custom }
 
 /** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. */
 @Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons, /** What is played without the score. */ memory }
@@ -427,14 +426,14 @@ data class MetronomePreset(
 @Serializable
 data class Profile(
     @EncodeDefault val id: String = "me", val name: String, val lang: Lang, @EncodeDefault val reminderTime: String = "18:00", @EncodeDefault val reminderFreq: ReminderFreq = ReminderFreq.daily, @EncodeDefault val reminderDays: List<Int> = emptyList(),
-    val reminderEnabled: Boolean? = null, val reminderPreset: ReminderPreset? = null, val reminderCustomTitle: String? = null, val reminderCustomBody: String? = null,
+    val reminderEnabled: Boolean? = null,
+    /** The first words of the reminder; absent = the usual ones. */
+    val reminderCustomTitle: String? = null,
+    /** Adds the days of continuity to the reminder. */
     val reminderIncludeContext: Boolean? = null,
-    /** Task alerts: "HH:MM" for both kinds, default 09:00. */
-    val alertTime: String? = null,
-    val recurringAlertEnabled: Boolean? = null,
-    /** Weekdays 0..6 (0 = Sun) for recurring-task alerts; empty or missing = every day. */
-    val recurringAlertDays: List<Int>? = null,
-    /** Alert after `missedAlertAfter` planned practice days in a row without practice. */
+    /** What it tells: the tasks to do, and that nothing is planned. Absent = on. */
+    val reminderTasks: Boolean? = null, val reminderEmptyDays: Boolean? = null,
+    /** And that `missedAlertAfter` planned practice days in a row went without practice. */
     val missedAlertEnabled: Boolean? = null, val missedAlertAfter: Int? = null,
     @EncodeDefault val lateRecoveryDays: Int = 3, val carryoverDays: Int? = null, @EncodeDefault val graceDay: Boolean = true, val hideHeroQuote: Boolean? = null,
     /** Metronome defaults; a section practiced with its own choice keeps it. */
@@ -456,6 +455,8 @@ data class Profile(
 ) : SkipSettings {
     fun shows(feature: Feature) = feature !in hiddenFeatures.orEmpty()
     fun show(feature: Feature, on: Boolean) = copy(hiddenFeatures = (hiddenFeatures.orEmpty() - feature + listOfNotNull(feature.takeIf { !on })).ifEmpty { null })
+    /** The weekdays of the reminder. */
+    val reminderWeek get() = when (reminderFreq) { ReminderFreq.daily -> WEEK; ReminderFreq.weekdays -> WORKDAYS; ReminderFreq.custom -> reminderDays.ifEmpty { WEEK } }
     fun isOff(holiday: Holiday) = holiday !in countedHolidays.orEmpty()
     fun isOff(date: String) = holidayOn(date)?.let(::isOff) == true
     fun setOff(holiday: Holiday, on: Boolean) = copy(countedHolidays = (countedHolidays.orEmpty() - holiday + listOfNotNull(holiday.takeIf { !on })).ifEmpty { null })
