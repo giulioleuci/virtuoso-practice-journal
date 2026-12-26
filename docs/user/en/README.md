@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.7.1 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
+This manual describes Virtuoso 0.7.2 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 

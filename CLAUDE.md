@@ -14,7 +14,7 @@ Whatever is built for Play or F-Droid takes `-PStore` (`BuildConfig.STORE`): a s
 
 ## User manual
 
-`docs/user/en` and `docs/user/it` hold the manual for users, which refers to version **0.7.1**. Update both languages whenever a change alters what a user sees or does, and the version at every release. Use the `humanizer` skill for its text. Details in `AGENTS.md`, under "User manual".
+`docs/user/en` and `docs/user/it` hold the manual for users, which refers to version **0.7.2**. Update both languages whenever a change alters what a user sees or does, and the version at every release. Use the `humanizer` skill for its text. Details in `AGENTS.md`, under "User manual".
 
 ## Codebase Analysis via codebase-memory-mcp (MANDATORY)
 

@@ -186,7 +186,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 ## User manual
 
-`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.7.1**.
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.7.2**.
 
 - A change that alters what a user sees or does (a screen, a label, a default, a limit, a rule of the routines) updates both languages in the same change, with the screenshots it touches.
 - Texts of the app are quoted in bold exactly as in `i18n/en.json` and `i18n/it.json`: when you rename a label, search for it in the manual too.
