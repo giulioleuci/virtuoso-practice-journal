@@ -1515,6 +1515,8 @@
   "widget.tasks": "任务",
   "widget.previousTasks": "上一页任务",
   "widget.nextTasks": "更多任务",
+  "widget.methods": "方法",
+  "widget.moreMethods": "更多",
   "widget.pause": "暂停",
   "widget.resume": "继续",
   "onb.holidays": "哪些节日休息？",

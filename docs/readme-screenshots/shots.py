@@ -370,13 +370,19 @@ def widget():
         adb("shell", "input", "tap", "985", str(box[1] + 100))
         tap("^Add to home screen$")  # the launcher speaks the language of the phone
         adb("shell", "input", "keyevent", "3")
+    # The clock cannot be dumped while it runs: Pause is tapped by where it is from the middle of the widget, with or without the row of the methods.
+    box = max((box for words, box in nodes() if words == "Virtuoso"), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
     tap(task)
     time.sleep(2)
-    adb("shell", "input", "tap", "290", "713")  # pauses the clock, as in clock()
+    adb("shell", "input", "tap", "290", str((box[1] + box[3]) // 2 + 26))
     time.sleep(1)
+    if not find(f"^{t('widget.methods')} · ", 0):
+        tap(f"^{t('widget.methods')}$")
+        tap(f"^{t('Hands apart')}$")
+        tap(f"^{t('common.back')}$")
+    tap(f"^{t('methods.without')}$")
     tap(f"^{t('session.confidenceLabel')}: 4 ")
     tap(f"^{t('rating.relaxation')}: 3 ")
-    box = max((box for words, box in nodes() if words == "Virtuoso"), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
     shot("widget", box, None, 76)
     tap(f"{t('widget.tasks')}$")
 

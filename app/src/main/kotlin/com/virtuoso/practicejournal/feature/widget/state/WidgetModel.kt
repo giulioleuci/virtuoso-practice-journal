@@ -12,8 +12,10 @@ import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.clampBpm
+import com.virtuoso.practicejournal.core.domain.entryFor
 import com.virtuoso.practicejournal.core.domain.missingRatings
 import com.virtuoso.practicejournal.core.domain.tempoOf
+import com.virtuoso.practicejournal.core.domain.using
 import com.virtuoso.practicejournal.core.state.Appearance
 import com.virtuoso.practicejournal.core.state.MetronomeDesk
 import com.virtuoso.practicejournal.core.state.Texts
@@ -27,13 +29,13 @@ import com.virtuoso.practicejournal.feature.practice.state.draftScope
 import com.virtuoso.practicejournal.feature.today.state.TodayModels
 
 /** What can be tapped in the widget; some come with a number: a task, a step, a rating. */
-enum class WidgetTap { practice, leave, section, tempo, click, offer, clock, confidence, relaxation, methods, save, page, part }
+enum class WidgetTap { practice, leave, section, tempo, click, offer, clock, confidence, relaxation, methods, choose, method, save, page, part }
 
 data class WidgetTask(val id: Int, val title: String, val done: Boolean)
 /** One section of the task in hand. `clock`: what the clock reads while it is stopped, the instant it started from zero while it is `running`. `outcome`: a small widget shows how it went in place of the metronome. */
 data class WidgetPractice(
     val task: Int, val title: String, val section: String?, val at: Int, val count: Int, val studied: Int, val tempo: Tempo?, val clicks: Boolean, val last: Tempo?, val offer: String?, val offerNote: NoteVal?, val on: Boolean,
-    val running: Boolean, val clock: Long, val confidence: Int?, val relaxation: Int?, /** The ratings the section still needs to be saved: those the log page asks for. */ val missing: List<RatingKey>, val asksMethods: Boolean, val assisted: Boolean?, val outcome: Boolean, val problem: String?,
+    val running: Boolean, val clock: Long, val confidence: Int?, val relaxation: Int?, /** The ratings the section still needs to be saved: those the log page asks for. */ val missing: List<RatingKey>, val asksMethods: Boolean, val assisted: Boolean?, /** The study methods that can be ticked, and whether each is; `choosing`: their list is shown. */ val methods: List<Pair<String, Boolean>>, val choosing: Boolean, val outcome: Boolean, val problem: String?,
 )
 /** All the widget says: the day, and the practice in its place when there is one. */
 data class WidgetView(val t: I18n, val dark: Boolean, val tasks: List<WidgetTask>, val page: Int, val practice: WidgetPractice?)
@@ -45,6 +47,7 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
     var placed by mutableStateOf(false)
     private var page by mutableIntStateOf(0)
     private var outcome by mutableStateOf(false)
+    private var choosing by mutableStateOf(false)
     private var problem by mutableStateOf<String?>(null)
     private var opened by mutableStateOf<PracticeModel?>(null)
     /** Null once its session was saved or discarded, or its task is gone: from wherever that was done. */
@@ -56,9 +59,11 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
         return WidgetPractice(
             p.task.id, p.task.title, p.name, p.at, p.marks.size, p.marks.count { it.hasContent }, Tempo(p.bpm, mark.noteVal ?: NoteVal.quarter).takeIf { !p.skipTempo }, p.setup.click != ClickLevel.none, p.last?.let { tempoOf(it.bpm, it.noteVal ?: NoteVal.quarter) },
             p.offerWords.takeIf { !p.skipTempo }, p.offer?.tempo?.noteVal, desk.plays(p.player.key), p.running, (draft.durationMs ?: 0).let { read -> draft.since?.let { it - read } ?: read },
-            mark.confidence, mark.relaxation, missingRatings(mark), !mark.methods.isNullOrEmpty(), mark.assisted, outcome, problem,
+            mark.confidence, mark.relaxation, missingRatings(mark), !mark.methods.isNullOrEmpty(), mark.assisted, methodsOf(p), choosing, outcome, problem,
         )
     }
+    /** Those planned on the section, the others of its subject and any ticked besides. */
+    private fun methodsOf(p: PracticeModel) = p.mark.methods.orEmpty().let { on -> (p.task.plan.entryFor(p.mark)?.methods.orEmpty() + p.methods + on).distinct().map { it to (it in on) } }
 
     /** Takes up the practice left in the widget when the phone ended the app. */
     fun restore() { if (opened == null) drafts.inWidget?.let { tasks[it] }?.takeIf { it.active && drafts[it.draftScope] != null }?.let { opened = models.practice(it).apply { seed() } } }
@@ -67,7 +72,7 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
         leave(); drafts.inWidget = id; outcome = false
         opened = models.practice(task).apply { seed(); desk.take(player); count(true) }
     }
-    private fun leave() { opened?.let { it.count(false); desk.release(it.player) }; opened = null; drafts.inWidget = null; problem = null }
+    private fun leave() { opened?.let { it.count(false); desk.release(it.player) }; opened = null; drafts.inWidget = null; problem = null; if (choosing) page = 0; choosing = false }
 
     fun act(tap: WidgetTap, n: Int) {
         if (tap == WidgetTap.page) { page = n; return }
@@ -86,6 +91,8 @@ class WidgetModel(private val models: PracticeModels, private val today: TodayMo
             WidgetTap.confidence -> p.change(p.mark.copy(confidence = n))
             WidgetTap.relaxation -> p.change(p.mark.copy(relaxation = n))
             WidgetTap.methods -> p.change(p.mark.copy(assisted = n == 1))
+            WidgetTap.choose -> { choosing = n == 1; page = 0 }
+            WidgetTap.method -> methodsOf(p).let { all -> all.getOrNull(n)?.let { (name, on) -> val ticked = p.mark.methods.orEmpty(); p.change(p.mark.using(if (on) ticked - name else ticked + name)) } }
             WidgetTap.part -> outcome = n == 1
             WidgetTap.save -> save(p)
             WidgetTap.practice, WidgetTap.page -> {}

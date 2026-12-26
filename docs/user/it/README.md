@@ -637,6 +637,8 @@ L'editor di ritmi è nelle Impostazioni. Compone notazione ritmica da copiare e 
 
 Nelle Impostazioni tocca **Aggiungi il widget alla schermata Home**. Il widget elenca le attività di oggi e ti permette di studiarle e registrarle senza aprire l'app, una sezione alla volta, con metronomo e cronometro. Il widget chiede le stesse valutazioni della pagina di registrazione: la sicurezza sempre, la rilassatezza solo quando la [progressione del tempo](#progressione-del-tempo) dell'attività ne fissa un minimo. Un asterisco dopo il nome di una valutazione, come in **Sicurezza \***, indica che devi ancora darla.
 
+Per segnare i [metodi di studio](#metodi-di-studio) tocca **Metodi** in alto e scegli quelli che hai usato nella sezione; **Indietro** torna allo studio. Se i metodi non ci stanno tutti, **Altri ›** mostra i successivi. Con almeno un metodo spuntato, sotto le valutazioni compaiono **Senza metodi** e **Con metodi**: indica come hai suonato il risultato che registri.
+
 Nelle Impostazioni puoi anche regolare un promemoria quotidiano: ora, giorni e testo. Elenca le attività ancora aperte e si può rimandare di un'ora. Altri due avvisi, all'inizio disattivati, segnalano le attività ricorrenti di oggi e i giorni di studio previsti che hai saltato di fila.
 
 ## Impostazioni, backup e aggiornamenti

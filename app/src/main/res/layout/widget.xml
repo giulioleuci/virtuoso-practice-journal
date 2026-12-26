@@ -13,6 +13,7 @@
     <LinearLayout android:id="@+id/practice" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:visibility="gone">
         <LinearLayout style="@style/Widget.Row">
             <TextView android:id="@+id/leave" style="@style/Widget.Link" android:layout_width="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/choose" style="@style/Widget.Link" android:layout_marginEnd="16dp" />
             <TextView android:id="@+id/app" style="@style/Widget.Link" />
         </LinearLayout>
         <LinearLayout style="@style/Widget.Row">
@@ -23,6 +24,7 @@
             <TextView android:id="@+id/previous" style="@style/Widget.Link" android:gravity="center" android:text="@string/before" android:textSize="22sp" />
             <TextView android:id="@+id/next" style="@style/Widget.Link" android:gravity="center" android:text="@string/after" android:textSize="22sp" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         <LinearLayout android:id="@+id/play" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:id="@+id/tempos" style="@style/Widget.Row">
                 <TextView android:id="@+id/tempo" style="@style/Widget" android:textSize="20sp" android:textStyle="bold" />
@@ -38,11 +40,11 @@
         </LinearLayout>
         <LinearLayout android:id="@+id/outcome" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout style="@style/Widget.Row">
-                <TextView android:id="@+id/confidence_name" style="@style/Widget.Soft" android:layout_width="96dp" />
+                <TextView android:id="@+id/confidence_name" style="@style/Widget.Soft" android:layout_width="wrap_content" android:minWidth="96dp" android:layout_marginEnd="4dp" />
                 <LinearLayout android:id="@+id/confidence" style="@style/Widget.Row" />
             </LinearLayout>
             <LinearLayout style="@style/Widget.Row">
-                <TextView android:id="@+id/relaxation_name" style="@style/Widget.Soft" android:layout_width="96dp" />
+                <TextView android:id="@+id/relaxation_name" style="@style/Widget.Soft" android:layout_width="wrap_content" android:minWidth="96dp" android:layout_marginEnd="4dp" />
                 <LinearLayout android:id="@+id/relaxation" style="@style/Widget.Row" />
             </LinearLayout>
             <LinearLayout android:id="@+id/methods" style="@style/Widget.Row" />

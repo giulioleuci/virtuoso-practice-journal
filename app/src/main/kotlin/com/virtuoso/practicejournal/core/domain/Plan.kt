@@ -193,6 +193,9 @@ fun planCovered(plan: List<SegmentEntry>, sessions: List<Session>) =
 fun withRepetitionMethods(methods: List<String>?, repetitions: List<PracticeRepetition>, options: List<String> = emptyList()): List<String>? =
     union(methods, repetitions.flatMap { it.modifiers }.mapNotNull { m -> options.find { it.lowercase() == m.lowercase() } }).ifEmpty { null }
 
+/** The mark with these methods ticked; with none, there is no "with or without" to answer. */
+fun SegmentMark.using(next: List<String>) = copy(methods = next.ifEmpty { null }, assisted = assisted.takeIf { next.isNotEmpty() })
+
 /** Marks with study methods whose "played with or without methods" answer is still missing: it has no default, so readiness never grows by distraction. */
 fun methodsPending(marks: List<SegmentMark>) = marks.count { !it.methods.isNullOrEmpty() && it.assisted == null }
 

@@ -1515,6 +1515,8 @@
   "widget.tasks": "Tasks",
   "widget.previousTasks": "Previous tasks",
   "widget.nextTasks": "More tasks",
+  "widget.methods": "Methods",
+  "widget.moreMethods": "More",
   "widget.pause": "Pause",
   "widget.resume": "Resume",
   "onb.holidays": "Which holidays are days off?",

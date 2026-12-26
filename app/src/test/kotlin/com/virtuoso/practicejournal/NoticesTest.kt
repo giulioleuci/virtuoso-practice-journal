@@ -66,6 +66,9 @@ class NoticesTest {
         assertTrue(words().containsAll(listOf(open.title, "Practice", "Open")), "${words()}"); height(100); assertTrue(words().count { it == "Open" } == 1); tap("page", 1); assertFalse(open.title in words())
         height(420); tap("practice", open.id); assertTrue(words().containsAll(listOf(open.title, "Start", "Confidence *", "Relaxation", "Save session", "Pause", "Open app")), "${words()}")
         height(250); assertFalse("Confidence *" in words()); tap("part", 1); assertTrue("Confidence *" in words()); assertFalse("Start" in words()); tap("save"); assertTrue(words().any { it.startsWith("Rate the") || it.startsWith("Pick") }, "${words()}")
+        graph.subjects.setPracticeModifiers(open.subjectId, (1..9).map { "Method $it" }); shadowOf(android.os.Looper.getMainLooper()).idle()
+        tap("choose", 1); assertTrue(words().containsAll(listOf("Methods", "Back")), "${words()}"); assertFalse("Save session" in words()); assertTrue("Method 9" !in words()); tap("page", 1); assertTrue("Method 9" in words() || "More ›" in words(), "${words()}"); tap("page", 0)
+        tap("method", 0); assertTrue("✓  Method 1" in words(), "${words()}"); tap("choose", 0); assertTrue("Methods · 1" in words(), "${words()}")
         graph.profiles.update { it.copy(lang = Lang.it) }; shadowOf(android.os.Looper.getMainLooper()).idle(); assertTrue("Salva sessione" in words(), "it follows the language of the app: ${words()}"); tap("leave"); assertTrue(open.title in words() || "Oggi" in words().first())
     }
     @Test fun `days to the next lesson read naturally`() {

@@ -35,6 +35,7 @@ import com.virtuoso.practicejournal.core.domain.PracticeRepetition
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.methods
 import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.using
 import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
@@ -68,7 +69,6 @@ import java.util.UUID
 
 /** The subject's methods, then any chosen name since removed from its list, which stays visible while chosen. */
 private fun withChosen(options: List<String>, chosen: List<String>) = options + chosen.filter { name -> options.none { it.equals(name, ignoreCase = true) } }
-private fun SegmentMark.using(next: List<String>) = copy(methods = next.ifEmpty { null }, assisted = assisted.takeIf { next.isNotEmpty() })
 private fun <X> List<X>.toggled(x: X) = if (x in this) this - x else this + x
 
 /** A dropdown for planning, where the list can be long and nothing is toggled mid-play. */

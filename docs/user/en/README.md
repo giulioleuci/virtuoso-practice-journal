@@ -637,6 +637,8 @@ The rhythm editor is in Settings. It composes rhythm notation that you can copy 
 
 In Settings, tap **Add the widget to the home screen**. The widget lists today's tasks and lets you practice and log them without opening the app, one section at a time, with metronome and clock. The widget asks for the same ratings as the log page: confidence always, relaxation only when the [tempo progression](#tempo-progression) of the task has a minimum for it. An asterisk after the name of a rating, as in **Confidence \***, means you still have to give it.
 
+To record [study methods](#study-methods), tap **Methods** at the top and pick the ones you used on the section; **Back** returns to practice. If they don't all fit, **More ›** shows the next ones. Once a method is ticked, **Without methods** and **With methods** appear under the ratings: say how you played the result you are logging.
+
 In Settings you can also set a daily reminder: its time, its days and its wording. It lists the tasks still open and can be put off for an hour. Two more alerts, off at first, tell you about recurring tasks due today and about planned practice days missed in a row.
 
 ## Settings, backups and updates

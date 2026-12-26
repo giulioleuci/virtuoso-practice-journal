@@ -30,7 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private const val NEW_DAY = "day"
-/** Heights in dp: of the whole practice, below which its outcome takes the place of the metronome, and of the day's title and of one task. */
+/** Heights in dp at the usual text size: of the whole practice, below which its outcome takes the place of the metronome, of the day's title and of one task. */
 private const val WHOLE = 400
 private const val HEAD = 56
 private const val TASK = 44
@@ -85,7 +85,7 @@ private fun RemoteViews.paper(id: Int, drawable: Int) = setInt(id, "setBackgroun
 private fun Context.drawn(view: WidgetView, height: Int) = RemoteViews(packageName, R.layout.widget).apply {
     val paint = Paint(this@drawn, view.dark); paper(android.R.id.background, paint.card); paper(R.id.offer, paint.button(false))
     ink(paint.ink, R.id.title, R.id.piece, R.id.tempo, R.id.running); ink(paint.soft, R.id.empty, R.id.section, R.id.last, R.id.paused, R.id.confidence_name, R.id.relaxation_name)
-    ink(paint.primary, R.id.before, R.id.after, R.id.leave, R.id.app, R.id.previous, R.id.next, R.id.offer, R.id.clock)
+    ink(paint.primary, R.id.before, R.id.after, R.id.leave, R.id.choose, R.id.app, R.id.previous, R.id.next, R.id.offer, R.id.clock)
     show(R.id.day, view.practice == null); show(R.id.practice, view.practice != null)
     if (view.practice == null) day(this@drawn, view, paint, height) else practice(this@drawn, view, view.practice, paint, height)
 }
@@ -94,8 +94,11 @@ private fun RemoteViews.words(id: Int, text: String?, tap: PendingIntent? = null
 /** An arrow already in the layout. */
 private fun RemoteViews.arrow(id: Int, on: Boolean, label: String, tap: PendingIntent) { setViewVisibility(id, if (on) View.VISIBLE else View.INVISIBLE); setContentDescription(id, label); setOnClickPendingIntent(id, tap) }
 
+/** How much the phone enlarges text: the rows grow with it, so less fits. */
+private val Context.textScale get() = maxOf(1f, resources.configuration.fontScale)
+
 private fun RemoteViews.day(context: Context, view: WidgetView, paint: Paint, height: Int) {
-    val t = view.t; val pages = view.tasks.chunked(maxOf(1, (height - HEAD) / TASK)); val page = view.page.coerceIn(0, maxOf(0, pages.lastIndex)); val open = view.tasks.count { !it.done }
+    val t = view.t; val pages = view.tasks.chunked(maxOf(1, (height - HEAD) / (TASK * context.textScale).toInt())); val page = view.page.coerceIn(0, maxOf(0, pages.lastIndex)); val open = view.tasks.count { !it.done }
     words(R.id.title, if (view.tasks.isEmpty()) t("nav.today") else t("widget.toDo", "count" to open), context.opening())
     arrow(R.id.before, page > 0, t("widget.previousTasks"), context.tapping("${WidgetTap.page}", page - 1)); arrow(R.id.after, page < pages.lastIndex, t("widget.nextTasks"), context.tapping("${WidgetTap.page}", page + 1))
     words(R.id.empty, t("diary.empty").takeIf { view.tasks.isEmpty() }, context.opening())
@@ -111,7 +114,7 @@ private fun RemoteViews.day(context: Context, view: WidgetView, paint: Paint, he
 }
 
 private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPractice, paint: Paint, height: Int) {
-    val t = view.t; val whole = height >= WHOLE; val outcome = whole || p.outcome
+    val t = view.t; val scale = context.textScale; val whole = height >= WHOLE + 80 * (scale - 1); val outcome = !p.choosing && (whole || p.outcome)
     /** Buttons that share a row; the one `on` stands out. */
     fun buttons(row: Int, vararg all: Pair<String, PendingIntent>, on: Int? = null, label: (Int) -> String = { all[it].first }) {
         removeAllViews(row)
@@ -124,7 +127,17 @@ private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPr
     words(R.id.piece, p.title); words(R.id.section, listOfNotNull(p.section, "${p.at + 1}/${p.count}".takeIf { p.count > 1 }).joinToString(" · ").ifEmpty { null })
     arrow(R.id.previous, p.at > 0, t("practice.prevSection"), tap(WidgetTap.section, -1)); arrow(R.id.next, p.at < p.count - 1, t("practice.nextSection"), tap(WidgetTap.section, 1))
 
-    show(R.id.play, whole || !p.outcome); show(R.id.tempos, p.tempo != null); show(R.id.steps, p.tempo != null)
+    words(R.id.choose, p.methods.count { it.second }.let { n -> if (n > 0) "${t("widget.methods")} · $n" else t("widget.methods") }.takeIf { p.methods.isNotEmpty() }, tap(WidgetTap.choose, if (p.choosing) 0 else 1))
+    // The methods to tick take the place of the rest, a page of them at a time.
+    val pages = p.methods.withIndex().chunked(maxOf(1, ((height - 96 - 40 * scale) / 40).toInt())); val page = view.page.coerceIn(0, maxOf(0, pages.lastIndex))
+    show(R.id.list, p.choosing); removeAllViews(R.id.list)
+    if (p.choosing) pages.getOrNull(page)?.forEach { (i, method) ->
+        val (name, on) = method
+        addView(R.id.list, RemoteViews(context.packageName, R.layout.widget_method).apply {
+            words(R.id.choice, if (on) "✓  $name" else name, tap(WidgetTap.method, i), if (on) "$name, ${t("common.selected", "count" to 1)}" else name); paper(R.id.choice, paint.button(on)); ink(if (on) paint.onPrimary else paint.ink, R.id.choice)
+        })
+    }
+    show(R.id.play, !p.choosing && (whole || !p.outcome)); show(R.id.tempos, p.tempo != null); show(R.id.steps, p.tempo != null)
     words(R.id.tempo, p.tempo?.let { t.tempo(it.noteVal, it.bpm) }); words(R.id.last, p.last?.let { "${t("session.lastSession")} ${t.tempo(it.noteVal, it.bpm)}" }.orEmpty())
     words(R.id.offer, p.offerNote?.let { p.offer?.replace(it.glyph, t.sign(it)) }, tap(WidgetTap.offer))
     val steps = listOf(-5, -1, 0, 1, 5).filter { it != 0 || p.clicks }
@@ -148,7 +161,11 @@ private fun RemoteViews.practice(context: Context, view: WidgetView, p: WidgetPr
     rating(WidgetTap.confidence, R.id.confidence_name, R.id.confidence, t("session.confidenceLabel"), p.confidence, paint.star, R.drawable.widget_star, R.drawable.widget_star_outline)
     rating(WidgetTap.relaxation, R.id.relaxation_name, R.id.relaxation, t("rating.relaxation"), p.relaxation, paint.heart, R.drawable.widget_heart, R.drawable.widget_heart_outline)
     show(R.id.methods, p.asksMethods); if (p.asksMethods) buttons(R.id.methods, t("methods.without") to tap(WidgetTap.methods, 0), t("methods.with") to tap(WidgetTap.methods, 1), on = p.assisted?.let { if (it) 1 else 0 })
-    words(R.id.note, p.problem ?: t("log.partsStudied", "done" to p.studied, "total" to p.count).takeIf { p.count > 1 && outcome }); ink(if (p.problem != null) paint.wrong else paint.soft, R.id.note)
+    show(R.id.note, !p.choosing)
+    if (!p.choosing) words(R.id.note, p.problem ?: t("log.partsStudied", "done" to p.studied, "total" to p.count).takeIf { p.count > 1 && outcome }); ink(if (p.problem != null) paint.wrong else paint.soft, R.id.note)
     val save = t("session.saveSession") to tap(WidgetTap.save)
-    if (whole) buttons(R.id.bar, save, on = 0) else buttons(R.id.bar, t(if (p.outcome) "practice.metronome" else "practice.outcome") to tap(WidgetTap.part, if (p.outcome) 0 else 1), save, on = 1)
+    if (p.choosing) {
+        val back = t("common.back") to tap(WidgetTap.choose, 0)
+        if (pages.size < 2) buttons(R.id.bar, back, on = 0) else buttons(R.id.bar, back, "${t("widget.moreMethods")} ›" to tap(WidgetTap.page, (page + 1) % pages.size), on = 0)
+    } else if (whole) buttons(R.id.bar, save, on = 0) else buttons(R.id.bar, t(if (p.outcome) "practice.metronome" else "practice.outcome") to tap(WidgetTap.part, if (p.outcome) 0 else 1), save, on = 1)
 }

@@ -167,6 +167,17 @@ class StateTest {
         val copy = Bench().apply { graph.backup.import(app.graph.backup.export()) }; assertFalse(copy.graph.profiles.shows(Feature.performances)); assertEquals(events, copy.journal.performances.count())
         graph.settingsModels.change { it.show(Feature.performances, true) }; assertTrue(graph.performanceModels.showsEvents); assertNull(assertNotNull(graph.profiles.profile).hiddenFeatures)
     }
+    @Test fun `the widget ticks study methods and says whether the last run used them`() {
+        val widget = graph.widget; val task = graph.todayModels.list.first { !it.done }
+        graph.subjects.setPracticeModifiers(task.subjectId, listOf("Dotted rhythm"))
+        widget.act(WidgetTap.practice, task.id); fun shown() = widget.view.practice!!
+        val at = shown().methods.indexOfFirst { it.first == "Dotted rhythm" }; assertFalse(shown().methods[at].second); assertFalse(shown().asksMethods)
+        widget.act(WidgetTap.choose, 1); assertTrue(shown().choosing)
+        widget.act(WidgetTap.method, at); assertTrue(shown().methods[at].second); assertTrue(shown().asksMethods)
+        widget.act(WidgetTap.methods, 1); assertEquals(true, shown().assisted)
+        widget.act(WidgetTap.method, at); assertFalse(shown().asksMethods); assertNull(shown().assisted)
+        widget.act(WidgetTap.choose, 0); assertFalse(shown().choosing)
+    }
     @Test fun `a practice begun in the widget goes on in the app, and either one saves it`() {
         var now = System.currentTimeMillis(); app.clock = { now }; val widget = graph.widget; val before = graph.sessions.count()
         val task = graph.todayModels.list.first { !it.done && it.plan.size < 2 }; assertEquals(graph.todayModels.list.map { it.id }, widget.view.tasks.map { it.id }); assertTrue(widget.view.tasks.map { it.done }.let { it == it.sorted() })

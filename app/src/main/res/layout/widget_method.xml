@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A study method to tick, one to a line. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/choice" style="@style/Widget" android:layout_width="match_parent" android:minHeight="40dp" android:gravity="center" android:paddingHorizontal="12dp" />
