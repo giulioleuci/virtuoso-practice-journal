@@ -27,7 +27,8 @@ enum class PlanTab { tasks, series, routines }
 sealed interface Screen {
     @Serializable data class Today(val date: String? = null, val practice: Int? = null) : Screen
     @Serializable data class Plan(val tab: PlanTab = PlanTab.tasks) : Screen
-    @Serializable data class NewTask(val date: String? = null, val prefill: TaskPrefill = TaskPrefill()) : Screen
+    /** `repeats`: a series, unless it is changed there. */
+    @Serializable data class NewTask(val date: String? = null, val prefill: TaskPrefill = TaskPrefill(), val repeats: Boolean = false) : Screen
     @Serializable data class EditTask(val id: Int) : Screen
     /** By the id of the task that holds the series. */
     @Serializable data class EditSeries(val id: Int) : Screen

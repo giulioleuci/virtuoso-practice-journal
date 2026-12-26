@@ -58,7 +58,7 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Settings -> SettingsScreen(screen.section)
     is Screen.StudySetup -> StudySetupScreen(screen.subject)
     is Screen.Plan -> PlanScreen(screen.tab)
-    is Screen.NewTask -> NewTaskScreen(screen.date ?: today(), screen.prefill)
+    is Screen.NewTask -> NewTaskScreen(screen.date ?: today(), screen.prefill, screen.repeats)
     is Screen.EditTask -> EditTaskScreen(screen.id)
     is Screen.EditSeries -> EditSeriesScreen(screen.id)
     is Screen.Routine -> RoutineScreen(screen.id, screen.event, screen.subject, screen.copy)

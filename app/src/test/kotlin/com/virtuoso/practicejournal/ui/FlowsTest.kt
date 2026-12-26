@@ -35,6 +35,7 @@ import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
+import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
@@ -180,6 +181,10 @@ class FlowsTest : UiTest() {
         tap("Mark complete"); assertTrue(journal.tasks[open.id]!!.done)
     }
 
+    @Test fun `a series is made from its tab`() {
+        start(Screen.Plan(PlanTab.series)); tap("New series"); tap("Free task"); write("Title", "Sight-reading"); tap("Save")
+        val rule = journal.tasks.active("{title} = ?", "Sight-reading").mapNotNull { it.recurrence }.single(); assertEquals(listOf(RecurrenceKind.interval, 1, today()), listOf(rule.kind, rule.everyXDays, rule.startDate))
+    }
     @Test fun `a material that is not in the library is made from the new task`() {
         start(Screen.NewTask()); write("Title, author or collection", "Clair de lune"); tap("Create “Clair de lune” in the library"); assertTrue(shows("Clair de lune")); write("Author", "Debussy"); tap("More details"); assertTrue(shows("Debussy"))
         ui.onAllNodesWithText("Add").onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); val made = journal.library.rows().single { it.title == "Clair de lune" }; assertEquals("Debussy", made.composer)

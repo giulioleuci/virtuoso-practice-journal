@@ -272,7 +272,7 @@ Dopo aver scelto un materiale, tocca **Aggiungi altri** e spunta quelli che vuoi
 
 ### Un'attività ricorrente
 
-Quando crei un'attività, **Ripeti** la trasforma in una serie ricorrente: ogni giorno, dal lunedì al venerdì, in giorni specifici o ogni tot giorni. La serie può finire il 30 giugno, alla prossima lezione, in una data o dopo un certo numero di volte. Un piccolo calendario mostra i giorni che riceveranno un'attività.
+Nella scheda **Serie** di **Piano**, tocca **Nuova serie**: è la pagina di una nuova attività con la ripetizione già attiva, ogni giorno. Anche quando parti da **Nuova attività**, **Ripeti** la trasforma in una serie ricorrente: ogni giorno, dal lunedì al venerdì, in giorni specifici o ogni tot giorni. La serie può finire il 30 giugno, alla prossima lezione, in una data o dopo un certo numero di volte. Un piccolo calendario mostra i giorni che riceveranno un'attività.
 
 Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna attività. Toccalo di nuovo per rimetterlo. **Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Se la serie finisce dopo un certo numero di volte, i giorni lasciati fuori in un modo o nell'altro non contano: la serie prosegue finché non ha tutte le sue attività.
 
@@ -433,7 +433,7 @@ I giorni di pausa in cui non è prevista nessuna attività non interrompono **Co
 
 ### Partire da un modello o da un file
 
-**Importa**, nella scheda **Routine**, offre due routine pronte, **Tecnica quotidiana** e **Lettura e ritmo**, e **Da file…** per una routine che ti ha mandato qualcun altro. I materiali vengono riconosciuti da titolo e compositore, e quelli che mancano si aggiungono alla tua libreria. Il file non contiene la progressione del tempo né le ripetizioni previste.
+**Importa**, sotto l'elenco nella scheda **Routine**, offre due routine pronte, **Tecnica quotidiana** e **Lettura e ritmo**, e **Da file…** per una routine che ti ha mandato qualcun altro. I materiali vengono riconosciuti da titolo e compositore, e quelli che mancano si aggiungono alla tua libreria. Il file non contiene la progressione del tempo né le ripetizioni previste.
 
 ### Routine per un'esibizione
 

@@ -179,14 +179,14 @@ private fun Errors(errors: List<String>, problem: Problem) { if (problem.shown &
 private fun ruleSummary(rules: Rules) = listOfNotNull(t("tempo.title").takeIf { rules.tempo?.enabled == true }, t("skip.title").takeIf { rules.skip.isSet }).joinToString(" · ").ifEmpty { t("schedule.defaults") }
 
 @Composable
-fun NewTaskScreen(date: String, prefill: TaskPrefill) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill) }; val task = form.task; val rec = form.repeats; val problem = rememberProblem(task); val back = { nav.back() }; val leave = rememberPageLeave(form.changed, onBack = back)
+fun NewTaskScreen(date: String, prefill: TaskPrefill, repeats: Boolean) {
+    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill, repeats) }; val task = form.task; val rec = form.repeats; val problem = rememberProblem(task); val back = { nav.back() }; val leave = rememberPageLeave(form.changed, onBack = back)
     val library = LocalLibrary.current; val search = remember { library.search() }; var adding by remember { mutableStateOf(false) }; val items = form.items
     Page(narrow = true, bar = {
         Btn(t("common.cancel"), look = Look.ghost) { leave(back) }
         if (!task.open) Btn(if (form.several) t("bulk.addN", "count" to form.count) else t("common.save")) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) nav.back() }
     }) {
-        PageHeader(t("tasks.newTask"))
+        PageHeader(t(if (rec.enabled) "plan.newSeries" else "tasks.newTask"))
         FormCard {
             Target(task, problem) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

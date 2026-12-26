@@ -1477,6 +1477,7 @@
   "plan.view.list": "Lista",
   "plan.view.calendar": "Calendario",
   "plan.repeats": "Se repite",
+  "plan.newSeries": "Nueva serie",
   "plan.noSeries": "Ninguna serie",
   "plan.noSeriesHint": "Una tarea que se repite se convierte en una serie: elige los días en «Repetir».",
   "task.toToday": "Pasar a hoy",

@@ -1477,6 +1477,7 @@
   "plan.view.list": "Liste",
   "plan.view.calendar": "Kalender",
   "plan.repeats": "Wiederholt sich",
+  "plan.newSeries": "Neue Serie",
   "plan.noSeries": "Keine Serien",
   "plan.noSeriesHint": "Eine Aufgabe, die sich wiederholt, wird zur Serie: Wähle die Tage unter „Wiederholen“.",
   "task.toToday": "Auf heute verschieben",

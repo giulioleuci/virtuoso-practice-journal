@@ -272,7 +272,7 @@ After choosing a material, tap **Add more** and tick the ones you want. A collec
 
 ### A repeating task
 
-When you create a task, **Repeat** turns it into a series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
+In the **Series** tab of **Plan**, tap **New series**: it is the page of a new task with the repetition already on, every day. When you start from **New task**, **Repeat** turns it into a series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
 
 Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. If the series ends after a number of times, days left out in either way do not count: the series goes on until it has all its tasks.
 
@@ -433,7 +433,7 @@ Days of a pause with no task planned do not break **Continuity**. If other routi
 
 ### Start from a template or a file
 
-**Import** on the **Routines** tab offers two ready-made routines, **Daily technique** and **Reading and rhythm**, and **From file…** for a routine that someone sent you. Materials are matched by title and composer, and missing ones are added to your library. A shared file does not contain the tempo progression or the planned repetitions.
+**Import**, under the list on the **Routines** tab, offers two ready-made routines, **Daily technique** and **Reading and rhythm**, and **From file…** for a routine that someone sent you. Materials are matched by title and composer, and missing ones are added to your library. A shared file does not contain the tempo progression or the planned repetitions.
 
 ### Routines for a performance
 

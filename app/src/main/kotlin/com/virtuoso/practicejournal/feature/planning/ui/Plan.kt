@@ -132,7 +132,7 @@ fun PlanScreen(first: PlanTab) {
     when (tab) { PlanTab.tasks -> PlanTasks(head); PlanTab.series -> PlanSeries(head); PlanTab.routines -> PlanRoutines(head) }
 }
 @Composable
-private fun NewTaskButton(day: String? = null) { val nav = LocalNav.current; Btn(t("tasks.newTask"), Icons.Plus) { nav.go(Screen.NewTask(day)) } }
+private fun NewTaskButton(day: String?) { val nav = LocalNav.current; Btn(t("tasks.newTask"), Icons.Plus) { nav.go(Screen.NewTask(day)) } }
 
 /** The tasks as a list and as a calendar: beside each other where there is room, else one at a time. */
 @Composable
@@ -191,15 +191,16 @@ private fun ViewSwitch(value: PlanView, onChange: (PlanView) -> Unit) = Row(Modi
 @Composable
 private fun PlanSeries(head: @Composable (@Composable () -> Unit) -> Unit) {
     val models = LocalPlanning.current; val view = rememberSerializable { mutableStateOf(PlanFilter()) }; val model = remember { models.series(view) }; val filter = model.filter; val subjects = model.subjects; val running = model.running; val ended = model.ended
+    val nav = LocalNav.current; val create = { nav.go(Screen.NewTask(repeats = true)) }
     LazyPage(filter) {
         item {
-            head { NewTaskButton() }
+            head { Btn(t("plan.newSeries"), Icons.Plus, onClick = create) }
             FilterPanel(filter.query, { model.filter = filter.copy(query = it) }, t("tasks.searchByTitle"), listOfNotNull(
                 filter.subjectId?.let { id -> ActiveFilter("${t("common.subject")}: ${subjects.find { it.id == id }?.name ?: "—"}") { model.filter = filter.copy(subjectId = null) } },
             ), model::clearFilters, running.size + ended.size) {
                 FilterSelect(t("common.subject"), filter.subjectId, listOf(null to t("library.allSubjects")) + subjects.map { it.id to it.name }) { model.filter = filter.copy(subjectId = it) }
             }
-            if (running.isEmpty()) if (filter == PlanFilter()) EmptyState(t("plan.noSeries"), t("plan.noSeriesHint")) else EmptyState(t("plan.noMatch"), t("plan.noMatchHint"), Icons.SearchX)
+            if (running.isEmpty()) if (filter == PlanFilter()) EmptyState(t("plan.noSeries"), t("plan.noSeriesHint"), action = t("plan.newSeries"), onAction = create) else EmptyState(t("plan.noMatch"), t("plan.noMatchHint"), Icons.SearchX)
         }
         rows(running, "series", { it.id }) { SeriesRow(it, model) }
         if (ended.isNotEmpty()) item { Box(Modifier.padding(top = 24.dp)) { Fold(t("series.ended"), ended.size) { Ruled(ended, Modifier.ruleTop()) { SeriesRow(it, model) } } } }
@@ -277,7 +278,7 @@ private fun Calendar(model: MonthModel, chosen: String?, compact: Boolean, onTod
 @Composable
 private fun PlanRoutines(head: @Composable (@Composable () -> Unit) -> Unit) {
     val nav = LocalNav.current; val models = LocalPlanning.current; val routines = remember { models.routines() }
-    Page { head { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { RoutineImporter(routines); Btn(t("plan.newRoutine"), Icons.Plus) { nav.go(Screen.Routine()) } } }; Routines(routines) }
+    Page { head { Btn(t("plan.newRoutine"), Icons.Plus) { nav.go(Screen.Routine()) } }; Routines(routines); Box(Modifier.padding(top = 16.dp)) { RoutineImporter(routines) } }
 }
 @Composable
 private fun Routines(model: RoutinesModel) {

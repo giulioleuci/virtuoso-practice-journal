@@ -73,7 +73,7 @@ class PlanningModels(
     private fun pauses() = PauseModel(routines, drafts, calendar, feedback, t)
     /** `event`, `subject`: what a new one is for; `copy`: the one it starts from. */
     fun routine(id: Int, event: Int?, subject: Int?, copy: Int? = null) = RoutineForm(id, event, subject, copy, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
-    fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from.copy(subject = from.subject ?: tasks.lastSubject()?.takeIf { subjectRepository[it]?.active == true } ?: subjectRepository.active().firstOrNull()?.id), library, subjectRepository, t), from.items.drop(1), from.assignment, lessons, library, profiles, feedback, t)
+    fun newTask(date: String, from: TaskPrefill, repeats: Boolean = false) = NewTaskForm(date, repeats, TaskForm(null, from.copy(subject = from.subject ?: tasks.lastSubject()?.takeIf { subjectRepository[it]?.active == true } ?: subjectRepository.active().firstOrNull()?.id), library, subjectRepository, t), from.items.drop(1), from.assignment, lessons, library, profiles, feedback, t)
     /** Null when there is no such task. */
     fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, feedback, t) }
     /** Null when there is no such series. */

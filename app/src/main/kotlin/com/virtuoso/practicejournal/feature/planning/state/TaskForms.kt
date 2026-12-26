@@ -9,6 +9,7 @@ import com.virtuoso.practicejournal.core.domain.BPM_MAX
 import com.virtuoso.practicejournal.core.domain.BPM_MIN
 import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.SkipSettings
@@ -131,7 +132,7 @@ class Rules(tempo: TempoProgressionRule? = null, skip: SkipSettings? = null) {
 
 /** A task being written, once or repeated; with several materials, one for each. */
 @Stable
-class NewTaskForm(date: String, val task: TaskForm, more: List<Picked>, private val assignment: Int?, private val lessons: LessonRepository, private val library: LibraryRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts) {
+class NewTaskForm(date: String, series: Boolean, val task: TaskForm, more: List<Picked>, private val assignment: Int?, private val lessons: LessonRepository, private val library: LibraryRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts) {
     /** The materials after the one of `task`. */
     private var more by mutableStateOf(more)
     val picked by live { listOfNotNull(task.itemId?.let { Picked(it, task.sectionIds) }) + this.more }
@@ -146,7 +147,7 @@ class NewTaskForm(date: String, val task: TaskForm, more: List<Picked>, private 
         if (first.item != task.itemId) task.pickItem(first.item); if (first.sections != task.sectionIds) task.pickSections(first.sections)
     }
 
-    var repeats by mutableStateOf(RecurrenceState(days = listOf(weekday(date)), startDate = date))
+    var repeats by mutableStateOf(RecurrenceState(days = listOf(weekday(date)), startDate = date).let { if (series) it.copy(enabled = true, kind = RecurrenceKind.interval, everyX = 1) else it })
     var order by mutableStateOf(SubtaskOrder.library)
     val rules = Rules()
     /** The next lesson of the subject, where a repetition may end. */

@@ -1477,6 +1477,7 @@
   "plan.view.list": "列表",
   "plan.view.calendar": "日历",
   "plan.repeats": "重复",
+  "plan.newSeries": "新建系列",
   "plan.noSeries": "没有系列",
   "plan.noSeriesHint": "重复的任务会成为系列：在“重复”中选择日期。",
   "task.toToday": "移到今天",
