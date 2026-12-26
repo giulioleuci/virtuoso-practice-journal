@@ -17,7 +17,7 @@ class QuestionRepository(private val questions: Table<HelpRequest>, private val 
     /** The ones about the materials of a subject. */
     fun on(subjectId: Int): List<HelpRequest> = questionsOn(subjectId, all(), library.active())
     fun countOpen(): Int = questions.count("COALESCE({resolved}, 0) = 0")
-    fun countOpen(itemId: Int): Int = questions.count("{itemId} = ? AND {resolved} = 0", itemId)
+    fun countOpen(itemId: Int): Int = questions.count("{itemId} = ? AND COALESCE({resolved}, 0) = 0", itemId)
     /** The materials the teacher answered something about. */
     fun answered(): Set<Int> = questions.rows("{answer} IS NOT NULL AND {itemId} IS NOT NULL").mapNotNull { q -> q.itemId.takeIf { !q.answer.isNullOrEmpty() } }.toSet()
 

@@ -267,7 +267,7 @@ fun loggedSections(session: Session, label: (SnapshotSegment) -> String): List<P
 }
 
 /** Planned sections `marks` leave out; null when none, or when nothing was planned (a free session). */
-fun notStudiedIds(planned: List<Int>, marks: List<SegmentMark>): List<Int>? = planned.filter { id -> marks.none { it.segmentId == id } }.ifEmpty { null }
+fun notStudiedIds(planned: List<Int>, marks: List<SegmentMark>): List<Int>? = planned.filter { id -> marks.none { it.covers(id) } }.ifEmpty { null }
 
 // ---------- Editing a plan ----------
 

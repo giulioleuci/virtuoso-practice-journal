@@ -39,6 +39,7 @@ import com.virtuoso.practicejournal.core.domain.confidenceLabel
 import com.virtuoso.practicejournal.core.domain.daysAgoLabel
 import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.label
+import com.virtuoso.practicejournal.core.domain.loggedSections
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.meanConfidence
 import com.virtuoso.practicejournal.core.domain.named
@@ -154,11 +155,11 @@ private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
 private fun LastSession(last: Session, itemId: Int?, onRestart: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val nav = LocalNav.current; meanConfidence(last.marks)?.let { Txt(confidenceLabel(it), T.sm.num.muted) }
     TextLink(t("logPage.restartFrom"), style = T.of(13, 19.5).medium.primary, onClick = onRestart)
-    val rows = last.snapshot?.segments.orEmpty().mapNotNull { s -> last.marks.find { it.segmentId.toString() == s.id }?.let { s to it } }
+    val words = i18n; val rows = loggedSections(last) { it.named(words) }.mapNotNull { (id, name) -> last.marks.find { it.segmentId == id }?.let { name to it } }
     if (rows.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 4.dp).ruleTop(C.border.alpha(0.4f)).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
-        rows.forEach { (s, m) ->
+        rows.forEach { (name, m) ->
             Row(Modifier.fillMaxWidth().press(t("session.segmentHistory"), itemId != null) { nav.go(Screen.Section(itemId!!, m.segmentId!!)) }.heightIn(min = 44.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Txt(s.named(i18n), T.xs, Modifier.weight(1f), 1); Txt(listOfNotNull(m.bpm?.let { tempoLabel(m.noteVal, it) }, m.confidence?.let { confidenceLabel(it.toDouble()) }).joinToString(" "), T.xs.num.muted)
+                Txt(name, T.xs, Modifier.weight(1f), 1); Txt(listOfNotNull(m.bpm?.let { tempoLabel(m.noteVal, it) }, m.confidence?.let { confidenceLabel(it.toDouble()) }).joinToString(" "), T.xs.num.muted)
             }
         }
     }

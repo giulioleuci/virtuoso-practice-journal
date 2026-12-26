@@ -186,10 +186,10 @@ class RoutineRepository(
     fun regenerate(id: Int, from: String, to: String? = null, includeToday: Boolean = false) = db.transaction {
         val routine = routines[id]?.takeIf { it.active } ?: return@transaction
         val start = maxOf(from, if (includeToday) clock.today() else shiftDay(clock.today(), 1))
-        val future = tasks.rows("{studyRoutineId} = ? AND {date} >= ?", id, start).filter { !it.done && (to == null || it.date <= to) }
+        val future = tasks.active("{studyRoutineId} = ? AND {date} >= ?", id, start).filter { !it.done && (to == null || it.date <= to) }
         val studied = planned.studied(future); val (customized, drawn) = future.partition { it.customized == true }
         // Customized copies sharing a slot (left by earlier duplicate runs) collapse to one.
-        tasks.deleteAll((drawn.filter { it.id !in studied } + (customized - customized.distinctBy(routine::slotOf).toSet())).map { it.id })
+        tasks.deleteAll((drawn + (customized - customized.distinctBy(routine::slotOf).toSet())).map { it.id } - studied)
         val end = routineWindowEnd(routine, clock.today())
         val until = if (to == null) end else minOf(end, shiftDay(to, 1))
         maxOf(start, routine.startDate).let { first -> if (first < until) generate(id, first, until) }

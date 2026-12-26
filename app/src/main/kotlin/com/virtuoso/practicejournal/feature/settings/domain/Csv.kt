@@ -20,7 +20,7 @@ fun csvCell(value: Any?): String {
 private fun <R> csv(rows: List<R>, vararg columns: Pair<String, (R) -> Any?>) =
     "\uFEFF" + (listOf(columns.joinToString(",") { it.first }) + rows.map { row -> columns.joinToString(",") { csvCell(it.second(row)) } }).joinToString("\r\n") + "\r\n"
 
-/** `sessioni.csv` (one row per session) and `risultati.csv` (one row per studied section). */
+/** One row per session, and one row per studied section. */
 fun practiceCsv(sessions: List<Session>): Pair<String, String> {
     val picked = sessions.sortedWith(compareBy({ it.date }, { it.id }))
     fun Pair<Session, SegmentMark>.bars() = first.snapshot?.segments?.find { it.id == second.segmentId?.toString() }

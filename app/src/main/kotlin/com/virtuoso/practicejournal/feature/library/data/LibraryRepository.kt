@@ -145,8 +145,9 @@ class LibraryRepository(
         linksOf(id).also { links.deleteAll(it.map { link -> link.id }); collections.update(id) { c -> c.copy(deletedAt = clock.now(), updatedAt = clock.now()) } }
     }
     fun restoreCollection(collection: Collection, held: List<CollectionItem>) = db.transaction {
-        demandItems(held.map { it.itemId })
-        collections.put(collection.copy(deletedAt = null, updatedAt = clock.now())); links.putAll(held)
+        // Archived materials keep their place; one erased meanwhile has none to go back to.
+        val there = library[held.map { it.itemId }].map { it.id }.toSet()
+        collections.put(collection.copy(deletedAt = null, updatedAt = clock.now())); links.putAll(held.filter { it.itemId in there })
     }
     fun addToCollection(collectionId: Int, itemIds: List<Int>) = db.transaction {
         demand(collections[collectionId]?.active == true, "collection.error.missing"); demandItems(itemIds)

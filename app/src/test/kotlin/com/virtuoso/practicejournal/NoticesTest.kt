@@ -41,6 +41,7 @@ class NoticesTest {
         val plain: Profile.() -> Profile = { copy(reminderEnabled = true, reminderTime = "18:30", recurringAlertEnabled = false, missedAlertEnabled = false, reminderFreq = ReminderFreq.daily) }
         assertEquals(listOf("2026-12-25T18:30"), next(plain)); assertEquals(listOf("2026-12-24T19:30"), next { plain().copy(reminderTime = "19:30") })
         assertEquals(listOf("2026-12-30T18:30"), next { plain().copy(reminderFreq = ReminderFreq.custom, reminderDays = listOf(3)) }); assertEquals(emptyList(), next { plain().copy(reminderEnabled = false) })
+        assertEquals(emptyList(), next { plain().copy(reminderFreq = ReminderFreq.custom, reminderDays = listOf(9)) }, "a day there is not, from a damaged backup")
     }
     @Test fun `alarms follow the journal and show what they announce`() {
         val alarms = shadowOf(context.getSystemService(AlarmManager::class.java)); context.arm(graph.reminders.notices()); assertEquals(graph.reminders.notices().size, alarms.scheduledAlarms.size); assertTrue(alarms.scheduledAlarms.isNotEmpty())

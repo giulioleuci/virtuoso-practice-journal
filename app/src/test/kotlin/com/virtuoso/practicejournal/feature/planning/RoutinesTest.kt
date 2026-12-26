@@ -108,6 +108,15 @@ class RoutinesTest {
         bench.journal.tasks.updateAll(after.map { it.id }) { it.copy(done = false, customized = true) }; graph.routines.regenerate(id, day)
         assertEquals(after.map { it.id }.toSet(), tasks(id).filter { it.date == day }.map { it.id }.toSet())
     }
+    @Test fun `drawing again never erases what was studied or moved by hand`() {
+        bench.on(DAY); val id = routine(StudyGroup("g", "G", listOf(whole(piece("One", "A", "B")))), perDay = 1); val (first, second, third) = tasks(id).filter { it.date > DAY }
+        // Two edited copies of a piece on one day, the second studied in part.
+        bench.journal.tasks.updateAll(listOf(first.id, second.id)) { it.copy(customized = true, date = first.date) }
+        graph.log.logSession(SessionTarget(second.id, subject, itemId = second.itemId, title = "One", plan = second.plan), SessionInput(DAY, listOf(SegmentMark(graph.library.sectionIds(second.itemId!!)[0], confidence = 3))))
+        graph.tasks.moveTasks(listOf(third.id), shiftDay(third.date, 1))
+        graph.routines.regenerate(id, shiftDay(DAY, 1)); val left = tasks(id).map { it.id }
+        assertTrue(second.id in left, "studied"); assertTrue(third.id in left, "moved")
+    }
     @Test fun `a group by piece and one by section in the same routine`() {
         val a = piece("One", "A", "B"); val b = piece("Two", "C", "D"); val (a1, a2) = graph.library.sectionIds(a); val (b1, b2) = graph.library.sectionIds(b)
         val id = routine(StudyGroup("g", "G", listOf(part(a1), part(a2))), StudyGroup("h", "H", listOf(part(b1), part(b2)), perSection = true)); val day = shiftDay(DAY, 1)

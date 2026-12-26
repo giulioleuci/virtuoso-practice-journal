@@ -288,7 +288,8 @@ class TaskRepository(
     fun setDone(ids: List<Int>, done: Boolean) { tasks.updateAll(ids) { it.copy(done = done) } }
     fun setSkipped(ids: List<Int>, skipped: Boolean) { tasks.updateAll(ids) { it.copy(skipped = skipped) } }
     fun carryOver(ids: List<Int>, toDate: String) = db.transaction { ids.forEach { carryOver(it, toDate) } }
-    fun moveTasks(ids: List<Int>, date: String) = db.transaction { ids.forEach { id -> updateTask(id) { it.copy(date = date) } } }
+    /** A task of a routine counts as edited by hand from then on, or the next draw would erase it. */
+    fun moveTasks(ids: List<Int>, date: String) = db.transaction { ids.forEach { id -> updateTask(id) { it.copy(date = date, customized = if (it.studyRoutineId != null) true else it.customized) } } }
 
     /** Copies a missed task to another day and marks it skipped on its own. */
     fun carryOver(id: Int, toDate: String): Int = db.transaction {

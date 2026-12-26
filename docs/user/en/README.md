@@ -297,7 +297,7 @@ Below, a calendar shows the days that will get tasks. Tap a day, from today to t
 - The amounts of each group can be higher or lower than usual, also on a day that is normally for rest. The weekly limit in **Advanced** still applies.
 - **Same as the week** removes the change.
 
-Excluded days are crossed out and changed ones have a dot. When you save, these days are updated whatever you choose under **Apply the change**, today included. Tasks you have studied, completed or edited by hand stay.
+Excluded days are crossed out and changed ones have a dot. When you save, these days are updated whatever you choose under **Apply the change**, today included. Tasks you have studied, completed, moved or edited by hand stay.
 
 **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. To study on one of them, tap it in the calendar and give it amounts of its own.
 
@@ -334,7 +334,7 @@ A routine for difficult passages: one group, "Trouble spots", where you tick sin
 
 The routine writes about two weeks of tasks and adds more each time you open the app, until its last week.
 
-If the draw is adaptive, logging a session redraws the days ahead with your new ratings. Only the days after today change. Tasks that you have studied, completed or edited by hand are kept.
+If the draw is adaptive, logging a session redraws the days ahead with your new ratings. Only the days after today change. Tasks that you have studied, completed, moved or edited by hand are kept.
 
 On the **Routines** tab you can:
 

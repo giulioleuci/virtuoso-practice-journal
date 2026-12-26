@@ -137,6 +137,8 @@ class ScenarioTest {
             if (op !in silent) difference(compared(step["result"]), compared(result))?.let { throw AssertionError("step $n $op result$it\n${step["args"].toString().take(1000)}") }
             // The TypeScript app did not know what a task was drawn from, nor by which groups, and counted a piece written with its sections as never drawn: forgotten, its tasks count as they did there.
             journal.tasks.updateAll(journal.tasks.rows().filter { it.drawn != null || it.groups != null }.map { it.id }) { it.copy(drawn = null, groups = null) }
+            // There a task moved to another day did not count as edited by hand, and the next draw could erase it: see RoutinesTest.
+            if (op == "move") journal.tasks.updateAll(step["args"]!!.jsonArray[0].to()) { t -> t.copy(customized = true.takeIf { "customized" in before.getValue("tasks").getValue("${t.id}") }) }
             val after = dump(); val expected = step.getValue("changes").jsonObject
             for ((table, rows) in after) for (id in rows.keys + before.getValue(table).keys) {
                 val now = rows[id]; val then = before.getValue(table)[id]; val want = expected[table]?.jsonObject?.get(id)

@@ -31,6 +31,7 @@ import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
+import com.virtuoso.practicejournal.feature.practice.data.FREE
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.practice.domain.SessionDraft
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
@@ -61,7 +62,7 @@ class PracticeModels(
         TaskLogForm(task, draft, drafts, log, tasks, routines, sessions, library, subjects, questions, profiles, calendar, feedback, t)
     }
     /** A session of no task. */
-    fun logFree() = FreeLogForm(Draft("free", drafts, clips) { SessionDraft(marksFromPlan(emptyList()), title = "", date = calendar.today) }, log, sessions, library, subjects, profiles, calendar, feedback, t)
+    fun logFree() = FreeLogForm(Draft(FREE, drafts, clips) { SessionDraft(marksFromPlan(emptyList()), title = "", date = calendar.today) }, log, sessions, library, subjects, profiles, calendar, feedback, t)
 
     fun session(id: Int) = SessionModel(id, log, sessions, tasks, library, subjects, clips, calendar, feedback, t)
     /** `next`: the task to carry the results of `session` into. */

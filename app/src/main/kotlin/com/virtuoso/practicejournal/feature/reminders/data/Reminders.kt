@@ -46,7 +46,7 @@ class Reminders(private val profiles: ProfileRepository, private val tasks: Task
         val profile = profiles.profile?.takeIf { it.onboarded } ?: return emptyList(); val day = at.toLocalDate()
         val days = when (profile.reminderFreq) { ReminderFreq.daily -> WEEK; ReminderFreq.weekdays -> WORKDAYS; ReminderFreq.custom -> profile.reminderDays.ifEmpty { WEEK } }
         val time = runCatching { LocalTime.parse(profile.reminderTime) }.getOrNull()
-        val reminder = if (time == null || profile.reminderEnabled == false) null else (0L..7L).map { day.plusDays(it).atTime(time) }.first { it > at && weekday("${it.toLocalDate()}") in days }
+        val reminder = if (time == null || profile.reminderEnabled == false) null else (0L..7L).map { day.plusDays(it).atTime(time) }.firstOrNull { it > at && weekday("${it.toLocalDate()}") in days }
         val from = shiftDay("$day", -ALERT_LOOKBACK_DAYS)
         val alerts = if (profile.recurringAlertEnabled != true && profile.missedAlertEnabled != true) emptyList()
         else planAlerts(profile, tasks.between(from, shiftDay("$day", ALERT_AHEAD_DAYS + 1)), sessions.practiceDays(from).toSet(), at)

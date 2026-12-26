@@ -1,5 +1,9 @@
 package com.virtuoso.practicejournal
 
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.PracticeRepetition
 import com.virtuoso.practicejournal.core.domain.AudioDraft
@@ -101,6 +105,33 @@ class StateTest {
     @Test fun `a studied piece is archived at once and can be taken back`() {
         val list = graph.libraryModels.list(mutableStateOf(LibraryView())); val piece = list.rows.map { it.item }.first { graph.library.isStudied(it.id) }
         list.delete(piece); assertTrue(list.rows.none { it.item.id == piece.id }); graph.feedback.toasts.last().onAction(); assertTrue(list.rows.any { it.item.id == piece.id })
+    }
+    @Test fun `a collection comes back with its archived pieces`() {
+        val piece = graph.library.active().first { graph.library.isStudied(it.id) }; val id = graph.library.saveCollection(Collection(kind = CollectionKind.entries[0], name = "Kept")); graph.library.addToCollection(id, listOf(piece.id))
+        graph.library.removeItem(piece.id); val list = graph.libraryModels.collections(mutableStateOf(CollectionKind.entries[0]))
+        list.remove(graph.library.collection(id)!!); graph.feedback.toasts.last().onAction()
+        assertTrue(list.list.found.any { it.id == id }); assertEquals(listOf(piece.id), graph.library.linksOf(id).map { it.itemId })
+    }
+    @Test fun `sections studied together are all studied`() {
+        val (a, b) = graph.library.sections().groupBy { it.itemId }.values.first { it.size > 1 }; val item = graph.library[a.itemId]!!; val plan = listOf(SegmentEntry(a.id, listOf(b.id)))
+        val task = graph.tasks.createTask(Task(date = app.today, subjectId = item.subjectId, linkType = TaskLinkType.item, itemId = item.id, title = "Both", plan = plan))
+        val id = graph.log.logSession(SessionTarget(task, item.subjectId, itemId = item.id, title = "Both", plan = plan), SessionInput(app.today, listOf(SegmentMark(a.id, listOf(b.id), confidence = 4))))
+        assertNull(graph.sessions[id]!!.notStudied); assertTrue(graph.tasks[task]!!.done)
+    }
+    @Test fun `what was being written for one journal does not end up in another`() {
+        val form = graph.practiceModels.logFree(); form.draft.update { it.copy(title = "Old") }; graph.lessonModels.take(LessonAddress(subject = graph.subjects.active()[0].id, date = app.today)).follow()
+        assertNotNull(graph.lessonModels.open); graph.settingsModels.import(fixture())
+        assertNull(graph.lessonModels.open); assertEquals("", graph.practiceModels.logFree().draft.value.title)
+    }
+    @Test fun `the calendar turns with the day unless another is picked`() {
+        val month = graph.planningModels.month(mutableStateOf(null)); val before = app.today; assertEquals(before, month.chosen)
+        month.chosen = shiftDay(before, 3); month.chosen = before
+        val now = app.clock(); app.clock = { now + 86_400_000 }; graph.calendar.follow()
+        assertEquals(app.today, month.chosen); month.chosen = before; assertEquals(before, month.chosen)
+    }
+    @Test fun `progress from a day still to come is empty`() {
+        val activity = graph.progressModels.analysis(mutableStateOf(Period(from = shiftDay(app.today, 1)))).activity
+        assertEquals(0, activity.total); assertTrue(activity.recent.isNotEmpty(), "the chart needs a day to draw")
     }
     @Test fun `the theme is light until another is picked, at the first launch or later`() {
         val fresh = Bench().graph; assertFalse(fresh.appearance.dark); val first = fresh.settingsModels.onboarding(); first.paint(ThemeMode.dark); assertTrue(fresh.appearance.dark)

@@ -41,7 +41,7 @@ class RoutineSharing(private val db: Db, private val routines: RoutineRepository
         val column = routine.groups.withIndex().associate { (i, g) -> g.id to "$i" }
         val file = RoutineFile(ROUTINE_KIND, 1, SharedRoutine(
             routine.name, subjects[routine.subjectId]?.name.orEmpty(), routine.groups.map { g -> SharedGroup(g.name, g.repetitionCap, g.combine, g.importance, g.pool.mapNotNull(::entry), g.perSection, g.rotate, g.mergeInto) },
-            routine.matrix.mapValues { (_, counts) -> counts.filterKeys { it in column }.mapKeys { column.getValue(it.key) } }, routine.weeksAhead, routine.repetitionCap, routine.subtaskOrder, routine.adaptivity, routine.avoidBackToBack,
+            routine.matrix.mapValues { (_, counts) -> counts.filterKeys { it in column }.mapKeys { column.getValue(it.key) } }, routine.weeksAhead, routine.repetitionCap, routine.subtaskOrder, routine.draws, routine.avoidBackToBack,
         ))
         val slug = (routine.name ?: file.routine.subjectName).lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "routine" }
         return "$slug.routine.json" to pretty.encodeToString(file)

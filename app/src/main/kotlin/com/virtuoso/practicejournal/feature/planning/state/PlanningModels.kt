@@ -67,8 +67,8 @@ class PlanningModels(
 
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<PlanFilter>) = TaskListModel(view, tasks, sessions, subjectRepository, calendar, feedback, t)
-    /** `chosen`: the day whose tasks are listed. */
-    fun month(chosen: MutableState<String>) = MonthModel(chosen, tasks, subjectRepository)
+    /** `picked`: the day whose tasks are listed, null for today. */
+    fun month(picked: MutableState<String?>) = MonthModel(picked, tasks, subjectRepository, calendar)
     fun routines() = RoutinesModel(routines, sharing, subjectRepository, calendar, feedback, t)
     /** `event`, `subject`: what a new one is for. */
     fun routine(id: Int, event: Int?, subject: Int?) = RoutineForm(id, event, subject, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
@@ -121,8 +121,11 @@ class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepos
 
 /** A month of tasks, day by day. */
 @Stable
-class MonthModel(chosen: MutableState<String>, private val tasks: TaskRepository, private val subjectRepository: SubjectRepository) {
-    var chosen by chosen
+class MonthModel(private val picked: MutableState<String?>, private val tasks: TaskRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar) {
+    /** Today is not a day picked, so that it follows the clock. */
+    var chosen: String
+        get() = picked.value ?: calendar.today
+        set(day) { picked.value = day.takeIf { it != calendar.today } }
     /** Its first day. */
     val month by live { monthStart(this.chosen) }
     val subjects by live { subjectRepository.active().associateBy { it.id } }

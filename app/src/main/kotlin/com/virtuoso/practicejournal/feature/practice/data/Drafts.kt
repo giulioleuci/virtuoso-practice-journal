@@ -8,6 +8,8 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.feature.practice.domain.SessionDraft
 
+/** The scope of a session of no task. */
+const val FREE = "free"
 private const val DRAFT = "virtuoso-session-"
 private const val OLD_MARKS = "virtuoso-marks-"
 private const val WIDGET = "virtuoso-widget-task"

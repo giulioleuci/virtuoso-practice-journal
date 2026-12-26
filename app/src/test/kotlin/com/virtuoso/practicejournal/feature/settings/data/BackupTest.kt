@@ -130,6 +130,16 @@ class BackupTest {
         graph.library.saveItem(graph.library[a]!!, graph.library.sectionsOf(a).take(1))
     }
 
+    @Test fun `lessons and routines the app could not open are refused`() {
+        val db = db().apply { graph.backup.import(fixture()) }; val file = json.parseToJsonElement(db.graph.backup.export()).jsonObject.getValue("data"); val before = db.graph.backup.export().substringAfter("data")
+        fun path(vararg at: Any) = at.map { if (it is Int) JsonPrimitive(it) else JsonPrimitive("$it") }
+        val day = JsonPrimitive("someday")
+        for ((at, value) in listOf(
+            path("recurrences", 0, "schedules", 0, "dayOfWeek") to JsonPrimitive(9), path("recurrences", 0, "startDate") to day, path("lessons", 0, "date") to day,
+            path("studyRoutines", 0, "startDate") to day, path("studyRoutines", 0, "weeksAhead") to JsonPrimitive(0), path("studyRoutines", 0, "matrix") to buildJsonObject { putJsonObject("Monday") { put("g", 1) } },
+        )) assertFailsWith<IllegalArgumentException>("$at") { db.graph.backup.import(edited(file, at, value).fileText()) }
+        assertEquals(before, db.graph.backup.export().substringAfter("data"))
+    }
     @Test fun `the example journals load on today`() {
         for (sample in Sample.entries) db().apply { graph.backup.loadSample(sample) }.let { db ->
             assertTrue(db.journal.library.count() > 10 && db.journal.subjects.count() > 0)

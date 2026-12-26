@@ -195,7 +195,7 @@ private fun DeleteTask(task: Task, model: TaskListModel, onClose: () -> Unit) {
 /** Month grid with the chosen day's tasks listed underneath. */
 @Composable
 private fun Calendar() {
-    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPlanning.current; val today = today(); val saved = rememberSaveable { mutableStateOf(today) }; val model = remember { models.month(saved) }
+    val nav = LocalNav.current; val lang = i18n.lang; val models = LocalPlanning.current; val today = today(); val saved = rememberSaveable { mutableStateOf<String?>(null) }; val model = remember { models.month(saved) }
     var chosen by model::chosen; val month = model.month; val subjects = model.subjects; val byDay = model.byDay
     Beside(Modifier.padding(bottom = 12.dp), words = { Heading(monthTitle(month), T.of(28, 35, Fonts.serif).semibold) }) { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         IconBtn(Icons.ChevronLeft, t("calendar.prevMonth"), look = Look.outline) { model.turn(-1) }

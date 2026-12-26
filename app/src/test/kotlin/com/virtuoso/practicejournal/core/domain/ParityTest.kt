@@ -211,6 +211,8 @@ class ParityTest {
                 .filterNot { it["f"]!!.jsonPrimitive.content == "skip" }
                 // The TypeScript app announced a monthly lesson every week, on days its own timetable had none: see StateTest.
                 .filterNot { it["f"]!!.jsonPrimitive.content in listOf("lessonDates", "nextLesson", "agenda") && "monthly" in "${it["a"]}" }
+                // Of sections studied together the TypeScript app called all but the first not studied: see StateTest.
+                .filterNot { it["f"]!!.jsonPrimitive.content == "notStudied" && "\"with\"" in "${it["a"]}" }
             val wrong = cases.mapNotNull { case ->
                 val f = case["f"]!!.jsonPrimitive.content
                 val got = runCatching { run(f, case["a"]!!.jsonArray) }.getOrElse { JsonPrimitive("$it at ${it.stackTrace.firstOrNull { s -> "domain" in s.className }}") }

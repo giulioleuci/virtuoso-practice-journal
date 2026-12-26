@@ -78,7 +78,7 @@ fun sessionActivity(days: List<String>, from: String?, to: String?, today: Strin
     val hasRange = from != null || to != null
     val selected = days.filter { (from == null || it >= from) && (to == null || it <= to) }
     val counts = selected.groupingBy { it }.eachCount()
-    val end = to ?: today; val oldest = shiftDay(end, if (hasRange) -89 else -83); val start = if (from != null && from > oldest) from else oldest
+    val end = to ?: maxOf(today, from.orEmpty()); val oldest = shiftDay(end, if (hasRange) -89 else -83); val start = if (from != null && from > oldest) from else oldest
     val daily = generateSequence(start) { shiftDay(it, 1) }.takeWhile { it <= end }.map { DayCount(it, if (it > today) -1 else counts[it] ?: 0) }.toList()
     val padded = List<DayCount?>((weekday(start) + 6) % 7) { null } + daily
     return Activity(daily, if (hasRange) daily else daily.takeLast(14), padded.chunked(7), selected.count { it >= weekKey(today) && it <= today }, selected.size, start, end)

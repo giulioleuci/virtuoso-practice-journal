@@ -297,7 +297,7 @@ Più in basso, un calendario mostra i giorni che riceveranno attività. Tocca un
 - Le quantità di ogni gruppo possono essere maggiori o minori del solito, anche in un giorno normalmente di riposo. Il limite settimanale in **Avanzate** vale comunque.
 - **Come nella settimana** toglie la modifica.
 
-I giorni esclusi sono barrati, quelli modificati hanno un puntino. Quando salvi, questi giorni vengono aggiornati qualunque cosa tu scelga in **Applica la modifica**, oggi compreso. Le attività che hai studiato, completato o modificato a mano restano.
+I giorni esclusi sono barrati, quelli modificati hanno un puntino. Quando salvi, questi giorni vengono aggiornati qualunque cosa tu scelga in **Applica la modifica**, oggi compreso. Le attività che hai studiato, completato, spostato o modificato a mano restano.
 
 **Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Per studiare in una di queste, toccala nel calendario e dalle delle quantità proprie.
 
@@ -334,7 +334,7 @@ Una routine per i passaggi difficili: un solo gruppo, "Punti critici", in cui sp
 
 La routine scrive circa due settimane di attività e ne aggiunge altre ogni volta che apri l'app, fino alla sua ultima settimana.
 
-Se il sorteggio è adattivo, quando registri una sessione i giorni seguenti vengono estratti di nuovo con le nuove valutazioni. Cambiano solo i giorni dopo oggi. Le attività che hai studiato, completato o modificato a mano restano.
+Se il sorteggio è adattivo, quando registri una sessione i giorni seguenti vengono estratti di nuovo con le nuove valutazioni. Cambiano solo i giorni dopo oggi. Le attività che hai studiato, completato, spostato o modificato a mano restano.
 
 Nella scheda **Routine** puoi:
 
