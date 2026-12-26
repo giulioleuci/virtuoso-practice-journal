@@ -4,9 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.Storage
+import com.virtuoso.practicejournal.core.data.migrations.withOneText
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.json
-import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.practice.domain.SessionDraft
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement

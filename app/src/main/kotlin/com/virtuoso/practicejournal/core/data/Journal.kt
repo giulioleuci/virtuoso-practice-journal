@@ -1,8 +1,8 @@
 package com.virtuoso.practicejournal.core.data
 
+import com.virtuoso.practicejournal.core.data.migrations.STEPS
 import com.virtuoso.practicejournal.core.domain.*
 import com.virtuoso.practicejournal.core.domain.Collection
-import kotlinx.serialization.json.JsonObject
 
 /**
  * What the journal is made of: every table of the app, in the schema of the React Native app (`user_version` 1), whose file this one opens in place and brings up to date (`STEPS`).
@@ -17,7 +17,8 @@ class Journal(path: String) {
     val techniques = db.table<Technique>("techniques", "subjectId")
     val library = db.table<LibraryItem>("library", "subjectId", "kind")
     val segments = db.table<Segment>("segments", "itemId")
-    val tasks = db.table<Task>("tasks", "date", "itemId", "studyRoutineId", "recurrenceTaskId", "recurrence.kind")
+    val tasks = db.table<Task>("tasks", "date", "itemId", "studyRoutineId", "seriesId")
+    val series = db.table<Series>("series")
     val sessions = db.table<Session>("sessions", "taskId", "date", "itemId", "*tempoProgressionIds", "*tempoSegmentIds")
     val recordings = db.table<Recording>("recordings", "sessionId")
     val helpRequests = db.table<HelpRequest>("helpRequests", "itemId")
@@ -31,8 +32,6 @@ class Journal(path: String) {
     val performanceItems = db.table<PerformanceItem>("performanceItems", "eventId", "itemId")
     val tempoProgressions = db.table<TempoProgression>("tempoProgressions", "owner.id")
 }
-
-private val STEPS = listOf(Step("sessions", "{improved} IS NOT NULL", JsonObject::withOneText), Step("profile", "true", JsonObject::withOneReminder))
 
 private val CONSTRAINTS = listOf(
     """CREATE UNIQUE INDEX "recordings.uid" ON recordings ({uid})""", """CREATE UNIQUE INDEX "tempoProgressions.context" ON tempoProgressions ({owner.kind}, {owner.id}, {contextKey})""",

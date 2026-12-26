@@ -8,6 +8,7 @@ import com.virtuoso.practicejournal.core.domain.ClickLevel
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.OwnerKind
 import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Task
@@ -40,6 +41,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.evaluateInitialProgr
 import com.virtuoso.practicejournal.feature.planning.domain.evaluateTempoProgression
 import com.virtuoso.practicejournal.feature.planning.domain.inheritTempoProgressions
 import com.virtuoso.practicejournal.feature.planning.domain.initialTempo
+import com.virtuoso.practicejournal.feature.planning.domain.on
 import com.virtuoso.practicejournal.feature.planning.domain.planTempoUpdates
 import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
@@ -50,7 +52,7 @@ import kotlinx.serialization.json.put
 
 /** The tempo ladders of series and routines: what each one stands at, what it suggests, and the plans it moves. */
 class TempoRepository(
-    private val db: Db, private val tasks: Table<Task>, private val routines: Table<StudyRoutine>, private val progressions: Table<TempoProgression>,
+    private val db: Db, private val tasks: Table<Task>, private val series: Table<Series>, private val routines: Table<StudyRoutine>, private val progressions: Table<TempoProgression>,
     private val library: LibraryRepository, private val sessions: SessionRepository, private val clock: Clock,
 ) {
     private fun observations(sessions: List<Session>, tasks: List<Task>): List<TempoObservation> {
@@ -64,14 +66,14 @@ class TempoRepository(
 
     fun tempoData(owner: TempoOwner): TempoOwnerData {
         val routine = if (owner.kind == OwnerKind.routine) routines[owner.id] else null
-        val root = if (owner.kind == OwnerKind.recurrence) tasks[owner.id]?.takeIf { it.recurrence != null && it.recurrenceTaskId == null } else null
-        check(routine != null || root != null) { "Tempo progression owner is missing" }
+        val repeated = if (owner.kind == OwnerKind.recurrence) series[owner.id] else null
+        check(routine != null || repeated != null) { "Tempo progression owner is missing" }
         val states = progressions.rows("{owner.id} = ? AND {owner.kind} = ?", owner.id, owner.kind)
-        val all = if (root != null) listOf(root) + tasks.rows("{recurrenceTaskId} = ?", owner.id) else tasks.rows("{studyRoutineId} = ?", owner.id)
+        val all = tasks.rows(if (repeated != null) "{seriesId} = ?" else "{studyRoutineId} = ?", owner.id)
         val logged = (sessions.underProgressions(states.map { it.id }) + sessions.ofTasks(all.map { it.id })).distinctBy { it.id }
         val sections = library.sections(all.flatMap { it.plan.sectionIds() } + states.flatMap { it.context.members })
         val items = library[all.mapNotNull { it.itemId } + sections.map { it.itemId } + states.map { it.context.itemId }]
-        return TempoOwnerData(owner, routine?.tempoRule ?: root?.tempoRule, routine?.tempoRuleRevision ?: root?.tempoRuleRevision ?: 0, states, all, sections, items, observations(logged, all))
+        return TempoOwnerData(owner, routine?.tempoRule ?: repeated?.tempoRule, routine?.tempoRuleRevision ?: repeated?.tempoRuleRevision ?: 0, states, all, sections, items, observations(logged, all))
     }
 
     /** The newest result of each subtask on an item, for each rating and way of studying: all a starting tempo can come from. A merged subtask or the whole piece starts from its sections' results. */
@@ -91,7 +93,7 @@ class TempoRepository(
             if (data.rule == rule) return@transaction
             val revision = data.ruleRevision + 1
             if (owner.kind == OwnerKind.routine) routines.update(owner.id) { it.copy(tempoRule = rule, tempoRuleRevision = revision) }
-            else tasks.update(owner.id) { it.copy(tempoRule = rule, tempoRuleRevision = revision) }
+            else series.update(owner.id) { it.copy(tempoRule = rule, tempoRuleRevision = revision) }
             val at = clock.now()
             for (state in data.states) {
                 val next = state.copy(click = state.click.takeIf { rule?.releaseClick == true }, cycle = state.cycle + 1, startedAt = at, ruleRevision = revision)
@@ -99,8 +101,11 @@ class TempoRepository(
                 // Read again: the progressions before this one may have moved the same tasks.
                 if (rule?.enabled == true) savePlans(tempoData(owner).updates(next, clock.today()).first)
             }
+            follow(owner)
         }
     }
+    /** The days a series has still to write take the tempo of its progressions too. */
+    private fun follow(owner: TempoOwner) { if (owner.kind == OwnerKind.recurrence) series.update(owner.id) { it.copy(plan = withTempoHistory(it.on(clock.today())).plan) } }
     private fun savePlans(updates: List<TempoPlanUpdate>) = updates.forEach { u -> check(tasks.update(u.taskId) { it.copy(plan = u.plan) }) { "Task disappeared" } }
 
     fun tempoView(owner: TempoOwner, context: TempoContext): TempoView = tempoView(tempoData(owner), context)
@@ -141,6 +146,7 @@ class TempoRepository(
         val next = TempoProgression(previous?.id ?: 0, owner, context, context.contextKey, preview.proposed, preview.proposedClick, (previous?.cycle ?: 0) + 1, clock.now(), data.ruleRevision)
         val state = next.copy(id = progressions.put(next))
         savePlans(data.updates(state, clock.today(), preview.request.sourceTaskId.takeIf { preview.current != null }).first)
+        follow(owner)
         TempoAccepted.Applied(state, data.reference(state))
     }
 

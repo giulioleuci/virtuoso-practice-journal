@@ -6,14 +6,19 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.virtuoso.practicejournal.core.data.migrations.Step
+import com.virtuoso.practicejournal.core.data.migrations.adoptRows
 import com.virtuoso.practicejournal.core.domain.Row
+import com.virtuoso.practicejournal.core.domain.dayOf
 import com.virtuoso.practicejournal.core.domain.json
 import java.io.File
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 
 /** Spells `{field}` as the indexes do, or SQLite skips them, and lets `IN ?` take a list. */
@@ -24,7 +29,7 @@ private fun SQLiteStatement.bind(args: Array<out Any?>) = args.forEachIndexed { 
     when (arg) { null -> bindNull(i + 1); is Int -> bindLong(i + 1, arg.toLong()); is kotlin.collections.Collection<*> -> bindText(i + 1, arg.joinToString(",", "[", "]") { if (it is String) json.encodeToString(it) else "$it" }); else -> bindText(i + 1, "$arg") }
 }
 
-private fun <R> SQLiteConnection.query(source: String, args: Array<out Any?>, row: (SQLiteStatement) -> R): List<R> =
+internal fun <R> SQLiteConnection.query(source: String, args: Array<out Any?>, row: (SQLiteStatement) -> R): List<R> =
     prepare(sql(source)).use { statement -> statement.bind(args); buildList { while (statement.step()) add(row(statement)) } }
 
 private fun openFile(path: String): SQLiteConnection { File(path).parentFile?.mkdirs(); return BundledSQLiteDriver().open(path) }
@@ -96,24 +101,12 @@ internal fun triggers(table: String, links: String, add: String, drop: String) =
     "CREATE TRIGGER ${links}_insert AFTER INSERT ON $table BEGIN $add END", "CREATE TRIGGER ${links}_update AFTER UPDATE ON $table BEGIN $drop $add END", "CREATE TRIGGER ${links}_delete AFTER DELETE ON $table BEGIN $drop END",
 )
 
-/** Brings a database to its next version: rewrites the records of `table` that match `where`. */
-class Step(val table: String, val where: String, val change: (JsonObject) -> JsonObject)
 private fun SQLiteConnection.convert(step: Step) {
-    val rows = query("SELECT id, data FROM ${step.table} WHERE ${step.where}", emptyArray()) { it.getText(0) to it.getText(1) }
-    prepare("UPDATE ${step.table} SET data = ? WHERE id = ?").use { update ->
-        for ((id, data) in rows) { update.reset(); update.bindText(1, step.change(json.parseToJsonElement(data).jsonObject).toString()); update.bindText(2, id); update.step() }
+    step.schema.forEach { execSQL(sql(it)) }
+    val changed = step.change(dayOf(System.currentTimeMillis())) { table, where -> query("SELECT id, data FROM $table WHERE $where", emptyArray()) { row -> JsonObject(json.parseToJsonElement(row.getText(1)).jsonObject + ("id" to row.getText(0).let { id -> id.toIntOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(id) })) } }
+    for ((table, records) in changed) prepare("INSERT INTO $table (id, data) VALUES (?, ?) $SAVE").use { save ->
+        for (record in records) { save.reset(); save.bindText(1, record.getValue("id").jsonPrimitive.content); save.bindText(2, JsonObject(record - "id").toString()); save.step() }
     }
-}
-
-/** Until version 1 all records shared one table, `rows`, with the last id of each kind in `meta`. */
-private fun SQLiteConnection.adoptRows() {
-    if (query("SELECT 1 FROM sqlite_schema WHERE name = 'rows'", emptyArray()) {}.isEmpty()) return
-    for (table in query("SELECT name FROM sqlite_schema WHERE type = 'table' AND sql LIKE '%data TEXT NOT NULL%'", emptyArray()) { it.getText(0) }) {
-        execSQL("INSERT INTO $table (id, data) SELECT key ->> '$', json_remove(value, '$.id') FROM rows WHERE store = '$table'")
-        execSQL("DELETE FROM sqlite_sequence WHERE name = '$table'")
-        execSQL("INSERT INTO sqlite_sequence (name, seq) SELECT '$table', CAST(value AS INTEGER) FROM meta WHERE name = 'next:$table'")
-    }
-    execSQL("DROP TABLE rows"); execSQL("DROP TABLE meta")
 }
 
 /** One kind of record. In the conditions `{field}` is a field of the record and `IN ?` takes a list. `indexes`: the fields searched by; a `*` marks a list, found by any of its values with [holding]. */

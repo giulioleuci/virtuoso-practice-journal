@@ -17,6 +17,7 @@ import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.lessons.ui.inDays
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPeriod
 import com.virtuoso.practicejournal.feature.progress.ui.html
 import com.virtuoso.practicejournal.feature.reminders.NoticeReceiver
@@ -69,7 +70,7 @@ class NoticesTest {
     @Test fun `the reminder finds in the journal who is furthest behind`() {
         val bench = Bench().apply { graph.subjects.initialize(profile.copy(onboarded = true, missedAlertEnabled = true, reminderTasks = false, countedHolidays = Holiday.entries), emptyList()) }; val own = bench.graph
         fun on(day: String) { val at = LocalDateTime.parse("${day}T18:00").atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(); bench.clock = { at }; own.calendar.follow() }
-        on("2026-12-07"); val subject = own.subjects.createSubject("Piano", SubjectType.instrument); fun series(title: String, vararg days: Int) = own.tasks.createTask(Task(date = "2026-12-07", subjectId = subject, title = title, recurrence = TaskRecurrence(RecurrenceKind.weekdays, days.toList(), startDate = "2026-12-07")))
+        on("2026-12-07"); val subject = own.subjects.createSubject("Piano", SubjectType.instrument); fun series(title: String, vararg days: Int) = own.tasks.createSeries(Task(date = "2026-12-07", subjectId = subject, title = title).repeated(TaskRecurrence(RecurrenceKind.weekdays, days.toList(), startDate = "2026-12-07")))
         fun log(day: String) = bench.journal.sessions.add(Session(date = day, subjectId = subject, marks = emptyList(), createdAt = 0))
         fun said(day: String): String? { on(day); return own.reminders.message(own.todayModels.list)?.body }
         val scales = series("Scales", 1, 3, 5); series("Bach", 2, 3); series("Reading", 6); log("2026-12-07"); own.tasks.setDone(listOf(scales), true)

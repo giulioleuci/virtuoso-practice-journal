@@ -17,7 +17,7 @@ fun taskMenu(task: Task, studied: Boolean, answered: Boolean): List<List<TaskAct
 fun planMenu(task: Task, today: String, studied: Boolean, answered: Boolean, routine: Boolean): List<List<TaskAction>> = if (task.done) taskMenu(task, studied, answered) else listOf(
     listOfNotNull(
         TaskAction.details, if (task.date == today) TaskAction.log else TaskAction.moveToday, TaskAction.edit,
-        TaskAction.openSeries.takeIf { task.seriesRootId != null }, TaskAction.openRoutine.takeIf { routine },
+        TaskAction.openSeries.takeIf { task.seriesId != null }, TaskAction.openRoutine.takeIf { routine },
     ),
     listOfNotNull(TaskAction.openPiece.takeIf { task.itemId != null }), listOf(TaskAction.delete),
 ).filter { it.isNotEmpty() }

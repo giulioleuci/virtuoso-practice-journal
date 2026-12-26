@@ -11,7 +11,7 @@ import com.virtuoso.practicejournal.core.domain.LessonSnapshot
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.Segment
-import com.virtuoso.practicejournal.core.domain.SubtaskOrder
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.TASK_NOTES
 import com.virtuoso.practicejournal.core.domain.TASK_TITLE
 import com.virtuoso.practicejournal.core.domain.Task
@@ -52,8 +52,13 @@ class LessonRepository(
     /** Homework to go over with a teacher on a day, each with its tasks: what the lesson before gave, done or not, and what is still open from the earlier ones. */
     fun homeworkBefore(teacher: LessonRecurrence, date: String): List<Pair<Assignment, List<Task>>> {
         val held = lessons.rows().filter { it.recurrenceId == teacher.id && it.subjectId == teacher.subjectId && it.date < date }; val last = held.maxByOrNull { it.date }?.id
-        val given = assignmentsOf(held.map { it.id }).filter { it.ignored != true }; val planned = tasks.active(given.flatMap { it.taskIds }).associateBy { it.id }
-        return given.filter { it.lessonId == last || isOpenAssignment(it, planned) }.sortedBy { it.createdAt }.map { a -> a to a.taskIds.mapNotNull(planned::get) }
+        val given = assignmentsOf(held.map { it.id }).filter { it.ignored != true }.sortedBy { it.createdAt }
+        return withTasks(given).filter { (a, tasks) -> a.lessonId == last || isOpenAssignment(a, tasks) }
+    }
+    /** Each homework with the tasks planned for it, one deleted no longer counting; of a series, its first day. */
+    fun withTasks(all: List<Assignment>): List<Pair<Assignment, List<Task>>> {
+        val single = tasks.active(all.flatMap { it.taskIds }).associateBy { it.id }; val first = tasks.firstOf(all.flatMap { it.seriesIds.orEmpty() }).associateBy { it.seriesId }
+        return all.map { a -> a to a.taskIds.mapNotNull(single::get) + a.seriesIds.orEmpty().mapNotNull(first::get) }
     }
     /** What a homework is about, without what the library no longer has. */
     fun materialsOf(about: List<Picked>): List<Pair<LibraryItem, List<Segment>>> = about.mapNotNull { p -> library[p.item]?.takeIf { it.active }?.let { item -> item to library.sections(p.sections).filter { it.active } } }
@@ -88,18 +93,19 @@ class LessonRepository(
     fun ignoreAssignment(id: Int, ignored: Boolean) { assignments.update(id) { it.copy(ignored = ignored) } }
     fun linkTask(assignmentId: Int, taskId: Int) { assignments.update(assignmentId) { it.copy(taskIds = (it.taskIds + taskId).distinct()) } }
     /** Creates tasks, for a homework when there is one. */
-    fun createTasks(all: List<Task>, assignmentId: Int?) = db.transaction { all.forEach { task -> val id = tasks.createTask(task); assignmentId?.let { linkTask(it, id) } } }
+    fun createTasks(all: List<Task>, assignmentId: Int?) = db.transaction { all.map(tasks::createTask).let { made -> if (assignmentId != null) assignments.update(assignmentId) { it.copy(taskIds = it.taskIds + made) } } }
+    fun createSeries(all: List<Series>, assignmentId: Int?) = db.transaction { all.map(tasks::createSeries).let { made -> if (assignmentId != null) assignments.update(assignmentId) { it.copy(seriesIds = it.seriesIds.orEmpty() + made) } } }
     /** Creates a task for the homework on each of `dates`, for each material it is about: what to do is then in the notes. */
     fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction {
         val about = materialsOf(a.about.orEmpty()); val sections = about.flatMap { it.second }
         createTasks(dates.flatMap { date ->
             if (about.isEmpty()) listOf(Task(date = date, subjectId = subjectId, linkType = TaskLinkType.free, title = a.text.take(TASK_TITLE)))
-            else bulkTasks(about.map { it.first }, sections, sections.map { it.id }, date, null, SubtaskOrder.library).map { it.copy(executionNotes = a.text.take(TASK_NOTES)) }
+            else bulkTasks(about.map { it.first }, sections, sections.map { it.id }, date, null).map { it.copy(executionNotes = a.text.take(TASK_NOTES)) }
         }, a.id)
     }
 
     /** Homework no task was planned for yet. A deleted task no longer counts. */
-    fun homeworkToPlan(): List<Assignment> = assignments.rows().filter { it.ignored != true }.let { all -> val planned = tasks.active(all.flatMap { it.taskIds }).map { it.id }.toSet(); all.filter { a -> a.taskIds.none { it in planned } } }
+    fun homeworkToPlan(): List<Assignment> = assignments.rows().filter { it.ignored != true }.let(::withTasks).filter { (_, tasks) -> tasks.isEmpty() }.map { it.first }
     fun deleteAssignment(id: Int) = assignments.delete(id)
     /** Puts back a homework just deleted. */
     fun restoreAssignment(assignment: Assignment) { assignments.put(assignment) }

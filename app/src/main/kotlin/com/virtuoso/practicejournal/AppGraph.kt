@@ -60,8 +60,8 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val library = LibraryRepository(db, journal.library, journal.segments, journal.collections, journal.collectionItems, subjects, sessions, clock) { listOf(tasks, questions, performances, lessons) }
     val questions: QuestionRepository = QuestionRepository(journal.helpRequests, library, clock)
     val performances: PerformanceRepository = PerformanceRepository(db, journal.performances, journal.performanceItems, library, clock) { routines.follow(it) }
-    val tempo = TempoRepository(db, journal.tasks, journal.studyRoutines, journal.tempoProgressions, library, sessions, clock)
-    val tasks: TaskRepository = TaskRepository(db, journal.tasks, journal.studyRoutines, journal.tempoProgressions, library, sessions, profiles, tempo, clock)
+    val tempo = TempoRepository(db, journal.tasks, journal.series, journal.studyRoutines, journal.tempoProgressions, library, sessions, clock)
+    val tasks: TaskRepository = TaskRepository(db, journal.tasks, journal.series, journal.studyRoutines, journal.tempoProgressions, library, sessions, profiles, tempo, clock)
     val routines: RoutineRepository = RoutineRepository(db, journal.studyRoutines, journal.tasks, journal.tempoProgressions, library, sessions, profiles, tempo, tasks, performances, clock, random)
     val sharing = RoutineSharing(db, routines, library, subjects, clock)
     val lessons: LessonRepository = LessonRepository(db, journal.recurrences, journal.lessons, journal.assignments, subjects, library, tasks, clock)

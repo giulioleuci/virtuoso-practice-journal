@@ -12,7 +12,7 @@ class ArchitectureTest {
     private class Source(val path: String, val text: String) {
         /** `core.data`, `feature.today.ui`, or empty for the files that put the app together. */
         val home = path.substringBeforeLast('/', "").replace('/', '.')
-        val layer = home.substringAfterLast('.')
+        val layer = home.split('.').getOrElse(if (home.startsWith("core")) 1 else 2) { "" }
         /** What it names of the app, imported or in full. */
         val uses = Regex(Regex.escape(ROOT) + "([\\w.]+)").findAll(text.substringAfter('\n')).map { it.groupValues[1] }.toSet()
         val libraries = Regex("^import ((?:android|androidx)\\.[\\w.]+)", RegexOption.MULTILINE).findAll(text).map { it.groupValues[1] }.toSet()

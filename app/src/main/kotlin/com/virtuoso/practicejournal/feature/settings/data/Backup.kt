@@ -2,6 +2,8 @@ package com.virtuoso.practicejournal.feature.settings.data
 
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Journal
+import com.virtuoso.practicejournal.core.data.migrations.BACKUP_VERSION
+import com.virtuoso.practicejournal.core.data.migrations.upToDate
 import com.virtuoso.practicejournal.core.data.Table
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Entry
@@ -33,7 +35,6 @@ import com.virtuoso.practicejournal.core.domain.preset
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.progression
 import com.virtuoso.practicejournal.core.domain.requireValid
-import com.virtuoso.practicejournal.core.domain.sectionRepetitions
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.domain.session
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -42,9 +43,8 @@ import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.domain.trimmed
-import com.virtuoso.practicejournal.core.domain.withOneReminder
-import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.planning.domain.contextKey
+import com.virtuoso.practicejournal.feature.planning.domain.on
 import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.scheduleWindowEnd
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
@@ -61,7 +61,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
-const val BACKUP_VERSION = 8
 private val SUPPORTED_VERSIONS = 4..BACKUP_VERSION
 /** Clips named by a restored backup, and how many of them are on this device. */
 data class ImportSummary(val recordings: Int, val available: Int)
@@ -76,7 +75,7 @@ class Backup(private val journal: Journal, private val clips: ClipStore, private
         val file = json.decodeFromString<BackupFile>(text)
         require(file.version in SUPPORTED_VERSIONS) { "Unsupported backup version: ${file.version}" }
         (file.data.keys - journal.db.tables.map { it.name }.toSet() - "profile").firstOrNull()?.let { throw IllegalArgumentException("Unknown backup table: $it") }
-        val rows = Rows(file, journal)
+        val rows = Rows(file, journal, clock.today())
         rows.check()
         journal.db.transaction {
             journal.db.clear()
@@ -95,28 +94,28 @@ class Backup(private val journal: Journal, private val clips: ClipStore, private
 
     /** Deletes untouched routine and series rows written beyond the rolling window (data from before it existed) and stamps `materializedUntil` on every series, so the top-up at launch continues from the window. */
     private fun pruneSchedule(today: String) {
-        val all = journal.tasks.rows(); val routines = journal.studyRoutines.rows(); val roots = all.filter { it.recurrence != null }
-        val starts = routines.associate { TempoOwner(OwnerKind.routine, it.id) to it.startDate } + roots.associate { TempoOwner(OwnerKind.recurrence, it.id) to it.recurrence!!.startDate }
+        val all = journal.tasks.rows(); val routines = journal.studyRoutines.rows(); val series = journal.series.rows()
+        val starts = routines.associate { TempoOwner(OwnerKind.routine, it.id) to it.startDate } + series.associate { TempoOwner(OwnerKind.recurrence, it.id) to it.rule.startDate }
         val used = journal.sessions.ints("taskId") + journal.assignments.rows().flatMap { it.taskIds }
         val gone = all.filter { t ->
             val start = starts[t.tempoOwner]
-            start != null && t.date > scheduleWindowEnd(start, today) && t.recurrence == null && !t.done && t.skipped != true && t.customized != true && t.executionNotes.isNullOrEmpty() && t.id !in used
+            start != null && t.date > scheduleWindowEnd(start, today) && !t.done && t.skipped != true && t.customized != true && t.executionNotes.isNullOrEmpty() && t.id !in used
         }.map { it.id }.toSet()
         journal.tasks.deleteAll(gone.toList())
         journal.studyRoutines.putAll(routines.map { it.copy(materializedUntil = scheduleWindowEnd(it.startDate, today)) })
-        journal.tasks.putAll(roots.map { root ->
-            val end = scheduleWindowEnd(root.recurrence!!.startDate, today)
+        journal.series.putAll(series.map { own ->
+            val end = scheduleWindowEnd(own.rule.startDate, today)
             // Protected rows past the window must not move the stamp, or the gap before them would never be filled.
-            root.copy(materializedUntil = all.filter { it.id !in gone && it.active && (it.id == root.id || it.recurrenceTaskId == root.id) && it.date <= end }.maxOfOrNull { it.date } ?: end)
+            own.copy(materializedUntil = all.filter { it.id !in gone && it.active && it.seriesId == own.id && it.date <= end }.maxOfOrNull { it.date } ?: end)
         })
     }
 }
 
 @Serializable private class BackupFile(val version: Int? = null, val exportedAt: Long? = null, val data: Map<String, List<JsonObject>>)
 
-private class Rows(private val file: BackupFile, journal: Journal) {
+private class Rows(file: BackupFile, journal: Journal, today: String) {
     /** The records as this version has them. */
-    private val data = file.data.mapValues { (table, rows) -> if (table == "sessions" && file.version!! < 7) rows.map { it.withOneText() } else if (table == "profile" && file.version!! < 8) rows.map { it.withOneReminder() } else rows }
+    private val data = file.data.upToDate(file.version!!, today)
     val saves = mutableListOf<() -> Unit>()
     private fun <T : Row<T>> Table<T>.parsed(clean: (T) -> T = { it }): List<T> {
         val rows = parse(data[name].orEmpty()).map(clean); val ids = rows.map { it.id }.filter { it != 0 || name != "recordings" }
@@ -125,7 +124,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
         return rows
     }
     val profile = data["profile"]?.firstOrNull()?.let { json.decodeFromJsonElement<Profile>(it) }
-    val subjects = journal.subjects.parsed { if (it.type.aspects.isNotEmpty() && (it.layers == null || file.version == 4 && it.layers.isEmpty())) it.copy(layers = it.type.aspects) else it }
+    val subjects = journal.subjects.parsed { if (it.type.aspects.isNotEmpty() && it.layers == null) it.copy(layers = it.type.aspects) else it }
     val techniques = journal.techniques.parsed()
     val library = journal.library.parsed { it.trimmed() }
     val segments = journal.segments.parsed { it.trimmed() }
@@ -134,6 +133,9 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     val links = journal.collectionItems.parsed()
     // Earlier versions could plan the same row twice, in tasks combining several pieces.
     val tasks = journal.tasks.parsed { t -> t.copy(plan = t.plan.distinctBy { it.key }) }
+    val series = journal.series.parsed { s -> s.copy(plan = s.plan.distinctBy { it.key }) }
+    /** What both plan. */
+    private val planned = tasks + series.map { it.on(it.rule.startDate) }
     val sessions = journal.sessions.parsed { it.withMarks(it.marks) }
     val recordings = journal.recordings.parsed()
     val questions = journal.helpRequests.parsed()
@@ -144,7 +146,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     val programme = journal.performanceItems.parsed()
     val teachers = journal.recurrences.parsed()
     val lessons = journal.lessons.parsed()
-    val homework = journal.assignments.parsed()
+    // One that was deleted leaves its number to a series made later.
+    val homework = journal.assignments.parsed { a -> a.copy(seriesIds = a.seriesIds?.filter { id -> series.any { it.id == id } }) }
 
     fun check() {
         requireValid(problems {
@@ -152,7 +155,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
             each("subjects", subjects) { text(it.name, 1000, "name"); methods(it.practiceModifiers, "practiceModifiers") }
             each("techniques", techniques) { text(it.name, 1000, "name") }
             each("library", library) { libraryItem(it) }; each("segments", segments) { segment(it) }; each("collections", collections) { collection(it) }; each("collectionItems", links) { collectionLink(it) }
-            each("tasks", tasks) { t -> task(t); skips(t); sectionRepetitions(t.seriesRepetitions); tempoRule(t.tempoRule); positive(t.tempoRuleRevision, "tempoRuleRevision"); check(t.recurrence == null || isDay(t.recurrence.startDate) && t.recurrence.excluded.orEmpty().all(::isDay), "recurrence"); pauses(t.recurrence?.pauses) }
+            each("tasks", tasks) { task(it) }
+            each("series", series) { s -> task(s.on(s.rule.startDate)); skips(s); tempoRule(s.tempoRule); positive(s.tempoRuleRevision, "tempoRuleRevision"); check(isDay(s.rule.startDate) && s.rule.excluded.orEmpty().all(::isDay), "rule"); pauses(s.rule.pauses) }
             each("sessions", sessions) { s -> check(isDay(s.date), "date"); session(null, s.marks, s.durationMs, s.nextFocus); each("snapshot", s.snapshot?.segments) { check(it.id.toIntOrNull() != null, "id"); check((it.barStart == null) == (it.barEnd == null) && (it.barStart ?: 0) >= 0 && (it.barStart ?: 0) <= (it.barEnd ?: 0), "bars") } }
             each("recordings", recordings) { r -> check(runCatching { java.util.UUID.fromString(r.uid) }.isSuccess, "uid"); check(isDay(r.date), "date"); max(r.title, 160, "title"); check(r.mimeType.startsWith("audio/"), "mimeType"); check(r.durationMs >= 0, "durationMs") }
             each("studyRoutines", routines) { r -> each("groups", r.groups) { group(it) }; check(isDay(r.startDate), "startDate"); check(r.weeksAhead >= 1, "weeksAhead"); check(r.matrix.keys.all { it.singleOrNull() in '0'..'6' }, "matrix"); check(r.exceptions.orEmpty().all { isDay(it.date) }, "exceptions"); pauses(r.pauses); skips(r); tempoRule(r.tempoRule); positive(r.tempoRuleRevision, "tempoRuleRevision") }
@@ -194,7 +198,7 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     }
     private fun checkPractice() {
         val taskIds = tasks.map { it.id }.toSet(); val byId = sessions.associateBy { it.id }
-        tasks.forEach { checkTarget(it.subjectId, it.itemId, it.collectionId, it.linkType, it.plan) }
+        planned.forEach { checkTarget(it.subjectId, it.itemId, it.collectionId, it.linkType, it.plan) }
         for (s in sessions) {
             checkTarget(s.subjectId, s.itemId, s.collectionId, s.linkType, s.marks); refer(s.taskId == null || s.taskId in taskIds, "session task")
             for (id in s.notStudied.orEmpty() + s.snapshot?.segments.orEmpty().map { it.id.toInt() }) refer(id in sections && (s.itemId == null || itemOf(id) == s.itemId), "session segment")
@@ -218,9 +222,9 @@ private class Rows(private val file: BackupFile, journal: Journal) {
     }
 
     private fun checkProgressions() {
-        val roots = tasks.filter { it.recurrence != null && it.recurrenceTaskId == null }.associateBy { it.id }; val routineById = routines.associateBy { it.id }; val byId = progressions.associateBy { it.id }
+        val seriesById = series.associateBy { it.id }; val routineById = routines.associateBy { it.id }; val byId = progressions.associateBy { it.id }
         for (p in progressions) {
-            val revision = if (p.owner.kind == OwnerKind.routine) routineById[p.owner.id]?.let { it.tempoRuleRevision ?: 0 } else roots[p.owner.id]?.let { it.tempoRuleRevision ?: 0 }
+            val revision = if (p.owner.kind == OwnerKind.routine) routineById[p.owner.id]?.let { it.tempoRuleRevision ?: 0 } else seriesById[p.owner.id]?.let { it.tempoRuleRevision ?: 0 }
             refer(revision != null && p.ruleRevision <= revision, "progression owner/revision"); refer(p.context.itemId in items, "progression material")
             refer(p.context.members.all { itemOf(it) == p.context.itemId }, "progression section"); checkTechniques(p.context.techniques)
             refer(p.contextKey == p.context.contextKey, "progression context key")
@@ -230,10 +234,8 @@ private class Rows(private val file: BackupFile, journal: Journal) {
             val state = byId[ref.id]
             refer(state != null && (task == null || task.tempoOwner == state.owner) && ref.cycle <= state.cycle && (if (entry.segmentId == null) itemId else itemOf(entry.segmentId)) == state.context.itemId && entry.key == state.context.key, "progression reference")
         } }
-        for (t in tasks) {
-            checkEntries(t.itemId, t.plan, t)
-            refer(t.tempoRule == null || t.recurrence != null && t.recurrenceTaskId == null && t.tempoRuleRevision != null, "rule on recurrence root"); refer(t.recurrenceTaskId == null || t.recurrenceTaskId in roots, "recurrence root")
-        }
+        planned.forEach { checkEntries(it.itemId, it.plan, it) }
+        tasks.forEach { refer(it.seriesId == null || it.seriesId in seriesById, "series of a task") }; series.forEach { refer(it.tempoRule == null || it.tempoRuleRevision != null, "rule of a series") }
         sessions.forEach { checkEntries(it.itemId, it.marks) }
     }
 }

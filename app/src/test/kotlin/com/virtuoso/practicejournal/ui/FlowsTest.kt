@@ -163,11 +163,11 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `a series gets other days, and single days are excluded from it and from a routine`() {
-        start(); val series = journal.tasks.active("{title} = ?", "Bach — Fugue exposition").first { it.recurrence != null }; val out = shiftDay(today(), 2)
+        start(); val series = journal.series.active("{title} = ?", "Bach — Fugue exposition").first(); val out = shiftDay(today(), 2)
         val label = formatDate(out, Lang.en, DateStyle.weekdayLong); fun calendar() { if (!shows(label)) tap("Next month"); tap(label) }
         go(Screen.EditSeries(series.id)); tap("When"); tap(graph.texts("quick.repeat.daily")); calendar(); assertTrue(shows("$label, excluded")); tap("No tasks on days off"); tap("Done"); tap("Save series")
-        val days = journal.tasks.active("{recurrenceTaskId} = ?", series.id).map { it.date }; assertTrue(shiftDay(today(), 1) in days && shiftDay(today(), 3) in days); assertFalse(out in days)
-        assertEquals(listOf(out), journal.tasks[series.id]!!.recurrence!!.excluded); assertEquals(true, journal.tasks[series.id]!!.recurrence!!.skipHolidays)
+        val days = journal.tasks.active("{seriesId} = ?", series.id).map { it.date }; assertTrue(shiftDay(today(), 1) in days && shiftDay(today(), 3) in days); assertFalse(out in days)
+        assertEquals(listOf(out), journal.series[series.id]!!.rule.excluded); assertEquals(true, journal.series[series.id]!!.rule.skipHolidays)
         val routine = graph.routines.active().first { it.name!!.startsWith("Adaptive") }; fun drawn() = journal.tasks.active("{studyRoutineId} = ? AND {date} = ?", routine.id, out).size
         assertTrue(drawn() > 0); go(Screen.Routine(routine.id)); tap("When"); calendar(); tap("Exclude this day"); tap("Done"); tap(graph.texts("routine.save")); assertEquals(0, drawn())
     }
@@ -183,7 +183,7 @@ class FlowsTest : UiTest() {
 
     @Test fun `a series is made from its tab`() {
         start(Screen.Plan(PlanTab.series)); tap("New series"); tap("Free task"); write("Title", "Sight-reading"); tap("Save")
-        val rule = journal.tasks.active("{title} = ?", "Sight-reading").mapNotNull { it.recurrence }.single(); assertEquals(listOf(RecurrenceKind.interval, 1, today()), listOf(rule.kind, rule.everyXDays, rule.startDate))
+        val rule = journal.series.active("{title} = ?", "Sight-reading").single().rule; assertEquals(listOf(RecurrenceKind.interval, 1, today()), listOf(rule.kind, rule.everyXDays, rule.startDate))
     }
     @Test fun `a material that is not in the library is made from the new task`() {
         start(Screen.NewTask()); write("Title, author or collection", "Clair de lune"); tap("Create “Clair de lune” in the library"); assertTrue(shows("Clair de lune")); write("Author", "Debussy"); tap("More details"); assertTrue(shows("Debussy"))
@@ -192,7 +192,7 @@ class FlowsTest : UiTest() {
     }
     @Test fun `a series is ended from the plan, and its rule stays among the ended ones`() {
         start(Screen.Plan(PlanTab.series)); val root = graph.tasks.series().first { !graph.tasks.isOver(it) }; tap("More: ${root.title}"); tap("End today"); tap("End")
-        assertTrue(graph.tasks.isOver(graph.tasks[root.id]!!)); assertFalse(shows("More: ${root.title}")); tap("Ended"); assertTrue(shows("More: ${root.title}"))
+        assertTrue(graph.tasks.isOver(graph.tasks.series(root.id)!!)); assertFalse(shows("More: ${root.title}")); tap("Ended"); assertTrue(shows("More: ${root.title}"))
     }
 
     @Test fun `a changed form asks before it is left, an untouched one closes at once`() {

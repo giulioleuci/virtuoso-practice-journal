@@ -208,7 +208,7 @@ class RoutineRepository(
     /** The series and the routines that go on after today. */
     fun running(): List<TempoOwner> = planned.series().filter { !planned.isOver(it) }.map { TempoOwner(OwnerKind.recurrence, it.id) } + active().filter { routineEnd(it) > clock.today() }.map { TempoOwner(OwnerKind.routine, it.id) }
     /** The pause of a series or routine that is not over yet. */
-    fun pauseOf(owner: TempoOwner): Pause? = (if (owner.kind == OwnerKind.routine) routines[owner.id]?.pauses else planned[owner.id]?.recurrence?.pauses).pending(clock.today())
+    fun pauseOf(owner: TempoOwner): Pause? = (if (owner.kind == OwnerKind.routine) routines[owner.id]?.pauses else planned.series(owner.id)?.rule?.pauses).pending(clock.today())
     /** Suspends series and routines, each in place of the pause it had; null: they go on from today. Tasks in `keep`, those with a session being written, stay. */
     fun pause(owners: List<TempoOwner>, pause: Pause?, keep: Set<Int>) = db.transaction {
         requireValid(problems { pauses(listOfNotNull(pause)) }); val today = clock.today(); require(pause == null || pause.from >= today) { "A pause cannot begin in the past" }

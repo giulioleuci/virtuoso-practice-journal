@@ -165,7 +165,7 @@ class ParityTest {
         "pieceReport" -> any(pieceReport(a.at(0), a.at(1), a.at(2), a.at(3), "?").map { p -> obj(*row(p.piece).toList().toTypedArray(), "composer" to p.composer, "fragments" to p.fragments.map { obj(*row(it).toList().toTypedArray()) }) })
         "csv" -> any(practiceCsv(a.at(0)))
         "diaryGroups" -> any(diaryTaskGroups(a.at(0), a.at(1), DiaryOrder.valueOf(a.at(2)), "it").map { (subject, tasks) -> listOf(subject) + tasks.map { it.id } })
-        "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["seriesOnly"]!!.to(), f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today) }.map { it.id }.js()
+        "filterPlan" -> a[1].jsonObject.let { f -> filterPlan(a.at(0), PlanFilter(f["upcomingOnly"]!!.to(), PlanStatus.valueOf(f["status"]!!.to()), f["subjectId"]?.to(), f["query"]!!.to()), today) }.map { it.id }.js()
         "sortLibrary" -> sortLibrary(a.at(0), LibrarySort.valueOf(a.at(1)), "it", a.at(2), a.at(3)).map { it.id }.js()
         "generate" -> a.at<StudyRoutine>(0).let { r -> generateRoutineTasks(r, a[1].jsonObject.mapValues { g -> g.value.jsonArray.map(::poolItem) }, RoutineRun(a.at(3), 77, stats = a[2].jsonObject.mapValues { (_, s) -> s.jsonObject.let { PoolStat(it["confidence"]?.to(), it["tempoShortfall"]?.to(), it["lastPracticed"]?.to()) } },
             lastUsed = mapOf("segment:1" to shiftDay(today, -1)), seedCounters = mapOf("segment:3" to 1), weekStartsOn = a.at(4), rng = mulberry32(a.at(5)),
@@ -198,12 +198,21 @@ class ParityTest {
     /** The TypeScript app called a section a segment too: its wording is compared as it is said here. */
     private fun renamed(result: JsonElement) = json.parseToJsonElement("$result".replace("Nessun segmento", "Nessuna sezione").replace("No segment", "No section").replace(Regex("(\\d) segment"), "$1 section"))
 
+    /** There a task of a series named the first one, which held it. */
+    private fun named(e: JsonElement): JsonElement = when (e) {
+        is JsonArray -> JsonArray(e.map(::named))
+        is JsonObject -> (e["recurrenceTaskId"] ?: e["id"].takeIf { e["recurrence"] is JsonObject && "date" in e }).let { series -> JsonObject((if (series == null) e else e - "recurrenceTaskId" + ("seriesId" to series)).mapValues { named(it.value) }) }
+        else -> e
+    }
+
     /** Where two results first differ, or null; null and absent mean the same, numbers compare by value. */
     @Test fun `every recorded result is reproduced`() {
         val zone = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
-            val cases = GZIPInputStream(javaClass.getResourceAsStream("/parity.jsonl.gz")!!).bufferedReader().readLines().map { json.parseToJsonElement(it).jsonObject }
+            val cases = GZIPInputStream(javaClass.getResourceAsStream("/parity.jsonl.gz")!!).bufferedReader().readLines().map { named(json.parseToJsonElement(it)).jsonObject }
+                // The series have a table of their own, and none is a task that "from today" must not hide.
+                .filterNot { it["f"]!!.jsonPrimitive.content == "filterPlan" && ("\"seriesOnly\":true" in "${it["a"]}" || "\"recurrence\"" in "${it["a"]}") }
                 // Notices of skipped tasks have rules of their own here: see SkipsTest.
                 .filterNot { it["f"]!!.jsonPrimitive.content == "skip" }
                 // The TypeScript app announced a monthly lesson every week, on days its own timetable had none: see StateTest.

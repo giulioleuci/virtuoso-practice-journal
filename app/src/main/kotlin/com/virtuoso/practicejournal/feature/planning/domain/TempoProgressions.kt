@@ -70,7 +70,7 @@ fun resolveTempoContext(taskItemId: Int?, entry: Entry, segments: List<Segment>)
 }
 
 /** The series or routine a task comes from. */
-val Task.tempoOwner get() = studyRoutineId?.let { TempoOwner(OwnerKind.routine, it) } ?: seriesRootId?.takeIf { it != 0 }?.let { TempoOwner(OwnerKind.recurrence, it) }
+val Task.tempoOwner get() = studyRoutineId?.let { TempoOwner(OwnerKind.routine, it) } ?: seriesId?.let { TempoOwner(OwnerKind.recurrence, it) }
 
 /** Confident enough and, when the rule counts relaxation, loose enough. */
 private data class Bar(val minConfidence: Int, val minRelaxation: Int? = null) {

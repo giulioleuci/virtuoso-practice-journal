@@ -6,14 +6,18 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.virtuoso.practicejournal.core.data.migrations.rewrite
+import com.virtuoso.practicejournal.core.data.migrations.withOneText
+import com.virtuoso.practicejournal.core.data.migrations.withSeries
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.SubjectType
+import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.json
-import com.virtuoso.practicejournal.core.domain.withOneText
 import com.virtuoso.practicejournal.feature.settings.data.Backup
 import com.virtuoso.practicejournal.fixture
 import java.io.File
@@ -23,6 +27,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -77,14 +82,45 @@ class DbTest {
         val before = raw { derived.map { all(it).sorted() } }; val old = raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") }
 
         // A failure halfway leaves the file as it was.
-        val broken = Db(file.path, steps = listOf(Step("sessions", "{improved} IS NOT NULL") { it.withOneText().also { s -> check("Better 1" !in "${s["notes"]}") } })).apply { table<Session>("sessions") }
+        val broken = Db(file.path, steps = listOf(rewrite("sessions", "{improved} IS NOT NULL") { it.withOneText().also { s -> check("Better 1" !in "${s["notes"]}") } })).apply { table<Session>("sessions") }
         assertFailsWith<IllegalStateException> { broken.tables.first().count() }; assertEquals(listOf("1"), raw { all("PRAGMA user_version") }); assertEquals(old, raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") })
 
-        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("3"), raw { all("PRAGMA user_version") })
+        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("4"), raw { all("PRAGMA user_version") })
         sessions.forEachIndexed { i, s -> val better = "Better ${s.id}\n🎹".takeIf { s.id % 2 == 0 }; assertEquals(listOfNotNull(texts[i], better).joinToString("\n\n").ifEmpty { null }, s.notes) }
         assertEquals(before, raw { derived.map { all(it).sorted() } })
         assertEquals(emptyList(), raw { all("SELECT id FROM sessions WHERE data ->> '$.improved' IS NOT NULL") })
         open(file).profile.value!!.let { assertEquals(listOf(true, "07:30", false), listOf(it.reminderEnabled, it.reminderTime, it.reminderEmptyDays)) }
+    }
+
+    @Test fun `a series held by its first task gets a record of its own`() {
+        fun task(id: Int, date: String, more: String = "") = """{"id":$id,"date":"$date","subjectId":1,"linkType":"free","title":"Scales","plan":[{"bpm":60,"layers":[],"techniques":[]}],"done":false,"createdAt":1$more}"""
+        fun held(more: String = "") = ""","recurrence":{"kind":"interval","everyXDays":1,"startDate":"2026-01-01"$more},"materializedUntil":"2026-01-03""""
+        fun converted(vararg tasks: String) = withSeries(tasks.map { json.parseToJsonElement(it).jsonObject }, emptyList(), "2026-01-02").let { all -> all.getValue("tasks").map { json.decodeFromJsonElement<Task>(it) } to all.getValue("series").map { json.decodeFromJsonElement<Series>(it) } }
+        val gone = ""","deletedAt":5"""; val of7 = ""","recurrenceTaskId":7"""
+
+        val (tasks, series) = converted(
+            task(7, "2026-01-01", held() + ""","tempoRuleRevision":2,"skipWindow":9,"seriesRepetitions":[{"methods":["slow"]}]"""), task(8, "2026-01-02", of7).replace("Scales", "Thirds").replace("60", "72"),
+            task(9, "2026-01-03", """$of7,"customized":true""").replace("Scales", "By hand"), task(10, "2026-01-02"),
+        )
+        assertEquals(listOf(7, 7, 7, null), tasks.map { it.seriesId }); assertEquals(listOf("Scales", "Thirds", "By hand", "Scales"), tasks.map { it.title })
+        // It goes on as its last day not edited by hand, with the methods chosen for the days to come.
+        series.single().run { assertEquals(listOf<Any?>(7, "Thirds", 72, listOf("slow"), 2, 9, "2026-01-03", "2026-01-01", null), listOf(id, title, plan.single().bpm, plan.single().methods, tempoRuleRevision, skipWindow, materializedUntil, rule.startDate, deletedAt)) }
+
+        // The first task deleted: alive with a day ahead or in a pause, over with only days gone by, deleted with none.
+        fun state(vararg tasks: String) = converted(*tasks).second.single().run { rule.endDate to deletedAt }
+        assertEquals(null to null, state(task(7, "2026-01-01", held() + gone), task(8, "2026-01-03", of7)))
+        assertEquals(null to null, state(task(7, "2026-01-01", held(""","pauses":[{"from":"2026-01-01","to":"2026-02-01"}]""") + gone)))
+        assertEquals("2026-01-01" to null, state(task(7, "2025-12-31", held() + gone), task(8, "2026-01-01", of7)))
+        assertEquals(null to 5L, state(task(7, "2026-01-01", held() + gone), task(8, "2026-01-03", of7 + gone)))
+    }
+
+    @Test fun `an old journal opens with its series`() {
+        val file = folder.root.resolve("series.db"); open(file).db.tables.first().count()
+        fun raw(vararg sql: String) = BundledSQLiteDriver().open(file.path).run { sql.forEach { execSQL(it) }; close() }
+        raw("DROP TABLE series", """DROP INDEX "tasks.seriesId"""", """CREATE INDEX "tasks.recurrenceTaskId" ON tasks (data ->> '$.recurrenceTaskId')""",
+            """INSERT INTO tasks VALUES (3, '{"date":"2026-01-01","subjectId":1,"title":"A","plan":[],"recurrence":{"kind":"interval","everyXDays":1,"startDate":"2026-01-01"},"materializedUntil":"2026-01-02"}'), (4, '{"date":"2026-01-02","subjectId":1,"title":"A","plan":[],"recurrenceTaskId":3}'), (5, '{"date":"2026-01-02","subjectId":1,"title":"B","plan":[]}')""", "INSERT INTO assignments VALUES (1, '{\"lessonId\":1,\"text\":\"A\",\"taskIds\":[3,5],\"createdAt\":1}')", "PRAGMA user_version = 3")
+        val journal = open(file); assertEquals(listOf(3 to "A"), journal.series.active().map { it.id to it.title }); assertEquals(listOf(3, 3, null), journal.tasks.rows().map { it.seriesId }); assertEquals(listOf(3, 4), journal.tasks.ids("{seriesId} = ?", 3))
+        assertEquals(listOf(5) to listOf(3), journal.assignments[1]!!.run { taskIds to seriesIds })
     }
 
     @Test fun `a transaction is saved whole or not at all`() {

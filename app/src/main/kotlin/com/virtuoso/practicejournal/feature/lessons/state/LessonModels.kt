@@ -48,7 +48,7 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import kotlinx.serialization.json.Json
 
 /** Homework with the tasks planned for it. */
-data class Given(val assignment: Assignment, val tasks: List<Task>) { val done get() = !isOpenAssignment(assignment, tasks.associateBy { it.id }) }
+data class Given(val assignment: Assignment, val tasks: List<Task>) { val done get() = !isOpenAssignment(assignment, tasks) }
 
 /** The teachers, their lessons and the homework, for the screens that show them. */
 @Stable
@@ -79,10 +79,7 @@ class LessonModels(
         TaskPrefill(subject = subjectId, items = about, title = a.text.takeIf { about.isEmpty() }, notes = a.text.takeIf { about.isNotEmpty() }?.take(TASK_NOTES), assignment = a.id)
     }
     /** The homework given in a lesson. */
-    fun givenIn(lessonId: Int) = live {
-        val given = lessons.assignmentsOf(listOf(lessonId)); val planned = tasks.active(given.flatMap { it.taskIds })
-        given.map { a -> Given(a, planned.filter { it.id in a.taskIds }) }
-    }
+    fun givenIn(lessonId: Int) = live { lessons.withTasks(lessons.assignmentsOf(listOf(lessonId))).map { (a, tasks) -> Given(a, tasks) } }
     /** The tasks of a subject still to do from today on. */
     fun openTasks(subjectId: Int?) = live { tasks.from(calendar.today).filter { it.subjectId == subjectId && !it.done && it.skipped != true } }
 

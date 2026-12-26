@@ -36,6 +36,7 @@ fun SnapshotSegment.named(t: I18n) = listOfNotNull(label, barStart?.let { t("seg
 
 /** Order of a task's subtasks: its own choice, else the order of the piece. */
 val Task.scheduledOrder get() = subtaskOrder ?: SubtaskOrder.library
+val Series.scheduledOrder get() = subtaskOrder ?: SubtaskOrder.library
 
 /** Subtasks sorted by `order`; "furthest" puts the largest gap to the target first (never played counts as furthest), ties in library order. */
 fun <E : EntryRef> orderSubtasks(entries: List<E>, order: SubtaskOrder?, sections: List<Segment>, locale: String, latest: List<SegmentMark> = emptyList()): List<E> {

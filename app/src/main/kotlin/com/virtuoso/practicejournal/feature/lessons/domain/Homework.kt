@@ -10,12 +10,8 @@ import com.virtuoso.practicejournal.core.domain.plain
 
 // ---------- Homework ----------
 
-/** Homework still to do: unplanned, or planned with at least one linked task not yet done or skipped. */
-fun isOpenAssignment(a: Assignment, activeTasks: Map<Int, Task>): Boolean {
-    if (a.ignored == true) return false
-    val linked = a.taskIds.mapNotNull { activeTasks[it] }
-    return linked.isEmpty() || linked.any { !it.done && it.skipped != true }
-}
+/** Homework still to do: unplanned, or with at least one of its `tasks` not yet done or skipped. */
+fun isOpenAssignment(a: Assignment, tasks: List<Task>): Boolean = a.ignored != true && (tasks.isEmpty() || tasks.any { !it.done && it.skipped != true })
 
 private const val PROPOSED = 3
 private val SPEED = Regex("\\d+\\s*bpm")

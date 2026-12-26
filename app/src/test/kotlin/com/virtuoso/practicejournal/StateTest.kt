@@ -102,7 +102,7 @@ class StateTest {
     }
     @Test fun `the menu of the plan leads to what a task comes from`() {
         val actions = graph.todayModels.actions(); fun menu(task: Task) = actions.menu(task, planning = true).flatten()
-        val series = graph.tasks.from(app.today).first { it.seriesRootId != null && !it.done && it.date > app.today }
+        val series = graph.tasks.from(app.today).first { it.seriesId != null && !it.done && it.date > app.today }
         assertTrue(TaskAction.openSeries in menu(series)); assertTrue(TaskAction.moveToday in menu(series)); assertFalse(TaskAction.log in menu(series))
         actions.moveToday(series); assertEquals(app.today, graph.tasks[series.id]!!.date); assertTrue(TaskAction.log in menu(graph.tasks[series.id]!!))
         val drawn = graph.tasks.on(app.today).first { it.studyRoutineId != null && !it.done }; assertTrue(TaskAction.openRoutine in menu(drawn)); graph.routines.removeRoutine(drawn.studyRoutineId!!); assertFalse(TaskAction.openRoutine in menu(drawn))
@@ -128,7 +128,7 @@ class StateTest {
         val pieces = graph.library.active().filter { graph.library.sectionsOf(it.id).isNotEmpty() }.take(3); val section = graph.library.sectionsOf(pieces[0].id).first().id; val day = shiftDay(app.today, 40)
         val form = graph.planningModels.newTask(day, TaskPrefill(items = listOf(Picked(pieces[0].id, listOf(section)), Picked(pieces[1].id)))); form.pick(listOf(pieces[2].id, pieces[1].id), true); assertEquals(3, form.picked.size)
         form.task.importance = TaskImportance.high; form.repeats = form.repeats.copy(enabled = true, kind = RecurrenceKind.interval, everyX = 1, endMode = EndMode.count, occurrences = 4); assertEquals(12, form.count); assertTrue(form.save())
-        val made = graph.tasks.on(day).filter { it.recurrence != null && it.importance == TaskImportance.high }; assertEquals(pieces.map { it.id }.toSet(), made.map { it.itemId }.toSet()); assertEquals(listOf(section), made.first { it.itemId == pieces[0].id }.plan.sectionIds())
+        val made = graph.tasks.on(day).filter { it.seriesId != null && it.importance == TaskImportance.high }; assertEquals(pieces.map { it.id }.toSet(), made.map { it.itemId }.toSet()); assertEquals(listOf(section), made.first { it.itemId == pieces[0].id }.plan.sectionIds())
         graph.planningModels.newTask(day, TaskPrefill(items = pieces.map { Picked(it.id) })).run { pick(listOf(pieces[0].id), false); assertEquals(pieces[1].id, task.itemId); pick(pieces.map { it.id }, false); assertTrue(task.open) }
     }
     @Test fun `a title that is already there is pointed out, whatever its accents`() {

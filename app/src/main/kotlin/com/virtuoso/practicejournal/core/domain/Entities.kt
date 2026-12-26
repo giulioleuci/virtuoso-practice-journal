@@ -185,7 +185,7 @@ data class TaskRecurrence(
 @Serializable enum class TaskLinkType { free, item, collection }
 @Serializable enum class SubtaskOrder { library, furthest, alphabetical, custom }
 
-/** What a whole series repeats on one section. */
+/** What an entry of a routine repeats on one section. */
 @Serializable
 data class SectionRepetitions(override val segmentId: Int? = null, val repetitions: List<PracticeRepetition>? = null, val methods: List<String>? = null) : EntryRef { override val with: List<Int>? get() = null }
 
@@ -198,23 +198,29 @@ data class Task(
     val subtaskOrder: SubtaskOrder? = null, @EncodeDefault val done: Boolean = false,
     /** Edited by hand after a routine generated it; regeneration keeps it. */
     val customized: Boolean? = null,
-    val skipped: Boolean? = null, val executionNotes: String? = null, val recurrenceTaskId: Int? = null, val recurrence: TaskRecurrence? = null,
-    val seriesRepetitions: List<SectionRepetitions>? = null,
-    /** Recurrence root only: last date written to the DB. */
-    val materializedUntil: String? = null,
+    val skipped: Boolean? = null, val executionNotes: String? = null,
+    /** The series it is a day of. */
+    val seriesId: Int? = null,
     val studyRoutineId: Int? = null,
     /** What its routine drew it from, by the keys of the pool; only where the plan alone would say something else. */
     val drawn: List<String>? = null,
     /** The groups of its routine it is the one task of, by id: they stay the same when renamed or merged. */
     val groups: List<String>? = null,
+    val createdAt: Long = 0, override val deletedAt: Long? = null,
+) : Row<Task>, Deletable { override fun withId(id: Int) = copy(id = id) }
+
+/** What is studied again and again, and when: its tasks are written a stretch ahead, each as the series is then. */
+@Serializable
+data class Series(
+    override val id: Int = 0, val subjectId: Int, val linkType: TaskLinkType? = null, val itemId: Int? = null, val collectionId: Int? = null, val title: String, val importance: TaskImportance? = null,
+    @EncodeDefault val plan: List<SegmentEntry> = emptyList(), val subtaskOrder: SubtaskOrder? = null, val executionNotes: String? = null,
+    val rule: TaskRecurrence,
+    /** Last date written to the DB. */
+    val materializedUntil: String? = null,
     val tempoRule: TempoProgressionRule? = null, val tempoRuleRevision: Int? = null,
     override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null,
     val createdAt: Long = 0, override val deletedAt: Long? = null,
-) : Row<Task>, Deletable, SkipSettings {
-    override fun withId(id: Int) = copy(id = id)
-    /** The task holding the series this one belongs to, itself included; null for a one-off. */
-    val seriesRootId get() = recurrenceTaskId ?: if (recurrence != null) id else null
-}
+) : Row<Series>, Deletable, SkipSettings { override fun withId(id: Int) = copy(id = id) }
 
 @Serializable data class TempoDecrease(val failures: Int, val step: TempoStep)
 @Serializable
@@ -311,10 +317,10 @@ data class Lesson(
     val piecesPlayed: List<Int>? = null, val piecesPlayedTitles: List<String>? = null, val snapshot: LessonSnapshot? = null, val createdAt: Long,
 ) : Row<Lesson> { override fun withId(id: Int) = copy(id = id) }
 
-/** Homework of a lesson. `taskIds`: tasks planned from it; open while empty and not ignored. */
+/** Homework of a lesson. `taskIds`, `seriesIds`: what was planned for it. */
 @Serializable
 data class Assignment(
-    override val id: Int = 0, val lessonId: Int, val text: String, @EncodeDefault val taskIds: List<Int> = emptyList(), val ignored: Boolean? = null,
+    override val id: Int = 0, val lessonId: Int, val text: String, @EncodeDefault val taskIds: List<Int> = emptyList(), val seriesIds: List<Int>? = null, val ignored: Boolean? = null,
     /** The materials it is about, each once with its sections. */ val about: List<Picked>? = null, val createdAt: Long,
 ) : Row<Assignment> { override fun withId(id: Int) = copy(id = id) }
 

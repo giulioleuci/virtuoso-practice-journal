@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.feature.settings.data
 
 import com.virtuoso.practicejournal.Bench
+import com.virtuoso.practicejournal.core.data.migrations.BACKUP_VERSION
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
@@ -29,6 +30,7 @@ import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.marksFromPlan
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
 import com.virtuoso.practicejournal.feature.planning.domain.TempoChangeRequest
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.settings.domain.Sample
 import com.virtuoso.practicejournal.fixture
@@ -73,7 +75,7 @@ class BackupTest {
     }
 
     @Test fun `older versions import and unknown ones do not`() {
-        for (version in 4..BACKUP_VERSION) db().graph.backup.import(base.fileText(version))
+        for (version in 4..8) db().graph.backup.import(base.fileText(version))
         for (version in listOf(1, 3, BACKUP_VERSION + 1)) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(base.fileText(version)) }
         for (text in listOf("", "not json", "{}", """{"version":6,"data":{"nonsense":[]}}""")) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(text) }
         val theory = db().apply { graph.backup.import("""{"version":4,"data":{"subjects":[{"id":1,"name":"Harmony","type":"theory","layers":[],"createdAt":1}]}}""") }
@@ -111,6 +113,14 @@ class BackupTest {
         val lesson = graph.lessons.ensureLesson(subject, null, today)
         graph.lessons.planHomework(graph.lessons.let { it.addAssignment(lesson, "Slowly, hands apart. ".repeat(10)); it.assignments().single() }, subject, listOf(today))
     }
+    @Test fun `homework planned as a series comes back with it, and without one that was deleted`() {
+        val db = db().apply { graph.subjects.initialize(Profile(name = "A", lang = Lang.default, onboarded = true), emptyList()) }; val subject = db.graph.subjects.createSubject("Piano", SubjectType.instrument)
+        val homework = db.graph.lessons.run { addAssignment(ensureLesson(subject, null, db.today), "Scales") }
+        repeat(2) { db.graph.lessons.createSeries(listOf(Task(date = db.today, subjectId = subject, title = "Scales").repeated(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = db.today, occurrences = 3))), homework) }
+        val (kept, gone) = db.graph.tasks.series().map { it.id }; db.graph.tasks.removeSeries(gone)
+        val copy = db().apply { graph.backup.import(db.graph.backup.export()) }
+        assertEquals(listOf(kept), copy.journal.assignments[homework]!!.seriesIds); assertEquals(listOf(kept), copy.graph.tasks.series().map { it.id })
+    }
     @Test fun `a material deleted from under a task on several pieces survives a backup`() = restores { subject, piece ->
         val a = piece("One"); val b = piece("Two")
         routine(subject, true, StudyPoolEntry(PoolType.item, a), StudyPoolEntry(PoolType.item, b))
@@ -133,9 +143,9 @@ class BackupTest {
     }
     @Test fun `a section deleted out of a group whose tempo progresses survives a backup`() = restores { subject, piece ->
         val a = piece("One"); val ids = graph.library.sectionIds(a); val rule = TempoProgressionRule(true, successes = 2, minConfidence = 4, increase = TempoStep(StepKind.fixed, 4.0, NoteVal.quarter))
-        val task = graph.tasks.createTask(Task(date = today, subjectId = subject, linkType = TaskLinkType.item, itemId = a, title = "One", plan = listOf(SegmentEntry(ids[0], listOf(ids[1]))), tempoRule = rule, recurrence = TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = today)))
+        val task = graph.tasks.createSeries(Task(date = today, subjectId = subject, linkType = TaskLinkType.item, itemId = a, title = "One", plan = listOf(SegmentEntry(ids[0], listOf(ids[1])))).repeated(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = today)).copy(tempoRule = rule))
         graph.tempo.acceptTempo(graph.tempo.previewTempo(TempoChangeRequest(TempoOwner(OwnerKind.recurrence, task), TempoContext(a, ids[0], listOf(ids[1])), Tempo(60, NoteVal.quarter)))!!)
-        assertTrue(graph.tasks[task]!!.plan[0].progression != null)
+        assertTrue(graph.tasks.on(today).single().plan[0].progression != null); assertTrue(graph.tasks.series(task)!!.plan[0].progression != null)
         graph.library.saveItem(graph.library[a]!!, graph.library.sectionsOf(a).take(1))
     }
 

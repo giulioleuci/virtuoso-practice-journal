@@ -8,12 +8,11 @@ import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.SkipSettings
-import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
-import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.weekday
@@ -51,11 +50,11 @@ data class RecurrenceState(
 fun linkedTitle(item: LibraryItem, sections: List<Segment>, t: I18n): String =
     if (sections.isEmpty()) item.title else "${item.title} — ${if (sections.size == 1) sections[0].label else t("library.segments", "count" to sections.size)}"
 
-/** Traits belonging to the whole series; only the ones present were edited. */
-data class SeriesEdit(val tempo: TempoEdit? = null, val skip: SkipSettings? = null, val order: SubtaskOrder? = null, val recurrence: TaskRecurrence? = null)
-/** A new tempo rule, or none. */
-data class TempoEdit(val rule: TempoProgressionRule?)
-
+/** What `task` plans, again and again. */
+fun Task.repeated(rule: TaskRecurrence) = Series(subjectId = subjectId, linkType = linkType, itemId = itemId, collectionId = collectionId, title = title, importance = importance, plan = plan, subtaskOrder = subtaskOrder, executionNotes = executionNotes, rule = rule)
+/** The task of one day. */
+fun Series.on(date: String, now: Long = 0) = Task(date = date, subjectId = subjectId, linkType = linkType, itemId = itemId, collectionId = collectionId, title = title, importance = importance, plan = plan, subtaskOrder = subtaskOrder, executionNotes = executionNotes, seriesId = id.takeIf { it != 0 }, createdAt = now)
+fun Series.with(task: Task) = copy(title = task.title, importance = task.importance, plan = task.plan, executionNotes = task.executionNotes)
 /** Edited for its day alone: later changes of its series or routine leave it as it is. */
 fun Task.byHand() = if (tempoOwner != null) copy(customized = true) else this
-fun Task.with(skip: SkipSettings) = copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays)
+fun Series.with(skip: SkipSettings) = copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays)

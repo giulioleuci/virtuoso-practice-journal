@@ -11,6 +11,7 @@ import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
@@ -44,13 +45,13 @@ import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.MAX_BULK_TASKS
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
-import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
-import com.virtuoso.practicejournal.feature.planning.domain.TempoEdit
 import com.virtuoso.practicejournal.feature.planning.domain.bulkTasks
 import com.virtuoso.practicejournal.feature.planning.domain.byHand
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.linkedTitle
+import com.virtuoso.practicejournal.feature.planning.domain.on
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.planning.domain.taskErrors
 import com.virtuoso.practicejournal.feature.planning.domain.with
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
@@ -164,10 +165,12 @@ class NewTaskForm(date: String, series: Boolean, val task: TaskForm, more: List<
     val changed get() = own || task.changed
     private val once = SaveOnce(feedback)
     fun save(): Boolean {
-        val recurrence = repeats.build(nextLesson)
-        val all = if (several) items.map { it.first }.let { items -> bulkTasks(items, library.sections(picked.flatMap { it.sections }).sortedBy { it.position }, picked.flatMap { it.sections }, repeats.startDate, recurrence, order) } else listOf(task.on(Task(date = repeats.startDate, subjectId = task.subjectId!!, title = "", plan = task.plan, recurrence = recurrence, subtaskOrder = order.takeIf { recurrence != null })))
-        val made = all.map { it.copy(importance = task.importance, executionNotes = task.notes.trim().orNull()) }.map { if (recurrence == null) it else it.copy(tempoRule = rules.tempo).with(rules.skip) }
-        return once(if (several) t("bulk.done", "count" to count) else t(if (recurrence != null) "toast.recurringTaskCreated" else "toast.taskAdded")) { lessons.createTasks(made, assignment) }
+        val rule = repeats.build(nextLesson); val order = order.takeIf { rule != null }
+        val all = if (several) items.map { it.first }.let { items -> bulkTasks(items, library.sections(picked.flatMap { it.sections }).sortedBy { it.position }, picked.flatMap { it.sections }, repeats.startDate, order) } else listOf(task.on(Task(date = repeats.startDate, subjectId = task.subjectId!!, title = "", plan = task.plan, subtaskOrder = order)))
+        val made = all.map { it.copy(importance = task.importance, executionNotes = task.notes.trim().orNull()) }
+        return once(if (several) t("bulk.done", "count" to count) else t(if (rule != null) "toast.recurringTaskCreated" else "toast.taskAdded")) {
+            if (rule == null) lessons.createTasks(made, assignment) else lessons.createSeries(made.map { it.repeated(rule).copy(tempoRule = rules.tempo).with(rules.skip) }, assignment)
+        }
     }
 }
 
@@ -186,30 +189,29 @@ class EditTaskForm(private val opened: Task, val task: TaskForm, private val tas
     fun save() = once(t("toast.taskUpdated")) { tasks.updateTask(opened.id) { old -> task.on(old).copy(date = date).let { if (it != old.copy(linkType = it.linkType)) it.byHand() else it } } }
 }
 
-/** A series being changed, from a day on. `root` holds it, `latest` says what it goes on with. */
+/** A series being changed, from a day on. */
 @Stable
-class EditSeriesForm(private val root: Task, private val latest: Task, val task: TaskForm, private val tasks: TaskRepository, private val profiles: ProfileRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
-    val exists by live { tasks[root.id] != null }
+class EditSeriesForm(private val opened: Series, val task: TaskForm, private val tasks: TaskRepository, private val profiles: ProfileRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
+    val exists by live { tasks.series(opened.id)?.active == true }
     /** The recurrence as it was. */
-    val rule = root.recurrence!!
+    val rule = opened.rule
     /** One that is over would begin again today. */
-    var repeats by mutableStateOf(RecurrenceState(rule).let { if (tasks.isOver(root)) it.copy(startDate = calendar.today) else it })
+    var repeats by mutableStateOf(RecurrenceState(rule).let { if (tasks.isOver(opened)) it.copy(startDate = calendar.today) else it })
     private val rescheduled by changes { listOf(repeats) }
-    var order by mutableStateOf(root.scheduledOrder)
-    private var reordered = false
-    fun reorder(plan: List<SegmentEntry>) { reordered = true; task.plan = plan }
-    val rules = Rules(root.tempoRule, root)
+    var order by mutableStateOf(opened.scheduledOrder)
+    val rules = Rules(opened.tempoRule, opened)
     var scope by mutableStateOf(ApplyScope(ApplyMode.current))
 
     private val repeatErrors by live { if (rescheduled) repeats.errors(null, t.current) else emptyList() }
     val culprit by live { task.culprit ?: TaskRow.repeat.takeIf { repeatErrors.isNotEmpty() } ?: TaskRow.rules.takeIf { !rules.valid } }
-    val errors by live { task.errors(root.date) + listOfNotNull(scope.problem?.let { t("scope.$it") }) + repeatErrors }
+    val errors by live { task.errors(rule.startDate) + listOfNotNull(scope.problem?.let { t("scope.$it") }) + repeatErrors }
     val valid by live { errors.isEmpty() && rules.valid }
     private val own by changes { listOf(repeats, order, rules.tempo, rules.skip) }
     val changed get() = own || task.changed
     private val once = SaveOnce(feedback)
     fun save() = once(t("toast.seriesUpdated")) {
-        val traits = SeriesEdit(TempoEdit(rules.tempo).takeIf { it.rule != root.tempoRule }, rules.skip, order.takeIf { reordered || it != root.scheduledOrder }, if (rescheduled) rule.changedTo(repeats.build(null)!!, calendar.today, profiles::isOff) else null)
-        tasks.updateSeries(root.id, traits, scope.range(calendar.today), latest, task.on(latest))
+        tasks.updateSeries(opened.id, scope.range(calendar.today)) { it.with(task.on(it.on(rule.startDate))).with(rules.skip).copy(
+            rule = if (rescheduled) rule.changedTo(repeats.build(null)!!, calendar.today, profiles::isOff) else it.rule, tempoRule = rules.tempo, subtaskOrder = order.takeIf { o -> o != it.scheduledOrder } ?: it.subtaskOrder,
+        ) }
     }
 }

@@ -73,7 +73,7 @@ fun TaskMenu(task: Task, actions: TaskActions, planning: Boolean = false) = Menu
                 TaskAction.openSession -> actions.latest(task)?.let { nav.go(Screen.OneSession(it.id)) }
                 TaskAction.moveToday -> actions.moveToday(task)
                 TaskAction.edit -> nav.go(Screen.EditTask(task.id))
-                TaskAction.openSeries -> nav.go(Screen.EditSeries(task.seriesRootId!!))
+                TaskAction.openSeries -> nav.go(Screen.EditSeries(task.seriesId!!))
                 TaskAction.openRoutine -> nav.go(Screen.Routine(task.studyRoutineId!!))
                 TaskAction.move -> actions.move(task)
                 TaskAction.unignore -> actions.unignore(task)

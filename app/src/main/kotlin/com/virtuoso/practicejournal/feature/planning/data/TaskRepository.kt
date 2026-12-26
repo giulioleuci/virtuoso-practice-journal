@@ -11,8 +11,8 @@ import com.virtuoso.practicejournal.core.domain.OwnerKind
 import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Refused
-import com.virtuoso.practicejournal.core.domain.SectionRepetitions
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.Standing
@@ -46,7 +46,6 @@ import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.Occurrence
-import com.virtuoso.practicejournal.feature.planning.domain.SeriesEdit
 import com.virtuoso.practicejournal.feature.planning.domain.SkipStand
 import com.virtuoso.practicejournal.feature.planning.domain.TaskSkips
 import com.virtuoso.practicejournal.feature.planning.domain.cover
@@ -54,6 +53,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.lastStudied
 import com.virtuoso.practicejournal.feature.planning.domain.occurrence
+import com.virtuoso.practicejournal.feature.planning.domain.on
 import com.virtuoso.practicejournal.feature.planning.domain.parts
 import com.virtuoso.practicejournal.feature.planning.domain.pending
 import com.virtuoso.practicejournal.feature.planning.domain.replaced
@@ -71,16 +71,9 @@ import kotlinx.serialization.json.put
 /** How far back a method hint looks for the last studied occurrence. */
 private const val HINT_DAYS = 90
 
-/** A copy for another day of the series starting at `root`: the series' own traits stay on the root. */
-private fun Task.occurrence(date: String, root: Int?, now: Long) = copy(
-    id = 0, date = date, done = false, skipped = null, recurrence = null, recurrenceTaskId = root, seriesRepetitions = null, materializedUntil = null, tempoRule = null, tempoRuleRevision = null,
-    skipLevels = null, skipWindow = null, skipRunDays = null, deletedAt = null, createdAt = now,
-)
-private fun List<SegmentEntry>.repeating(config: List<SectionRepetitions>) = map { e -> config.entryFor(e)?.let { e.copy(repetitions = it.repetitions, methods = it.methods) } ?: e }
-
 /** What is planned: single tasks and the recurring series, which are written a stretch ahead. */
 class TaskRepository(
-    private val db: Db, private val tasks: Table<Task>, private val routines: Table<StudyRoutine>, private val progressions: Table<TempoProgression>,
+    private val db: Db, private val tasks: Table<Task>, private val series: Table<Series>, private val routines: Table<StudyRoutine>, private val progressions: Table<TempoProgression>,
     private val library: LibraryRepository, private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val clock: Clock,
 ) : MaterialUser {
     // ---------- Reads ----------
@@ -110,27 +103,25 @@ class TaskRepository(
     fun planned(from: String?): List<Task> = if (from == null) tasks.active() else from(from)
     /** The subject of the last task made. */
     fun lastSubject(): Int? = tasks.rows(order = "id DESC LIMIT 1").firstOrNull()?.subjectId
-    /** The tasks that hold a series, called as it is now: also one deleted, as long as others of its series are there or a pause of it is not over. */
-    fun series(): List<Task> = tasks.rows("{recurrence.kind} IS NOT NULL").let { roots ->
-        val alive = tasks.active("{recurrenceTaskId} IN ?", roots.filter { !it.active }.map { it.id }).map { it.recurrenceTaskId }.toSet()
-        roots.filter { it.active || it.id in alive || it.recurrence!!.pauses.pending(clock.today()) != null }.map { it.copy(title = latest(it.id)?.title ?: it.title) }
-    }
-    /** What a series goes on with: its last task as planned, not edited by hand. */
-    fun latest(rootId: Int): Task? = tasks.active("(id = ? OR {recurrenceTaskId} = ?) AND {customized} IS NOT 1", rootId, rootId, order = "{date} DESC, id DESC LIMIT 1").firstOrNull()
+    /** Every series, over or not. */
+    fun series(): List<Series> = series.active()
+    /** A deleted one too, for the tasks that stay of it. */
+    fun series(id: Int): Series? = series[id]
+    /** The first day there is of each of these series. */
+    fun firstOf(ids: List<Int>): List<Task> = tasks.active("{seriesId} IN ?", ids, order = "{date}, id").distinctBy { it.seriesId }
+    private fun tasksOf(series: Int) = tasks.active("{seriesId} = ?", series)
     /** Whether a series has no day after today left, even without its pause. */
-    fun isOver(root: Task): Boolean = clock.today().let { today -> val rule = root.recurrence!!
-        expandTaskRecurrence(rule.copy(pauses = rule.pauses.replaced(null, today)), profiles::isOff).none { it > today } || !root.active && rule.pauses.pending(today) == null && series(root.id).none { it.active && it.date >= today }
-    }
+    fun isOver(series: Series): Boolean = clock.today().let { today -> expandTaskRecurrence(series.rule.copy(pauses = series.rule.pauses.replaced(null, today)), profiles::isOff).none { it > today } }
     /** The days up to today in a pause of a series or routine, for which nothing was planned: practicing was not expected. */
     fun restDays(): Set<String> {
-        val paused = (routines.rows().map { it.pauses } + tasks.rows("{recurrence.kind} IS NOT NULL").map { it.recurrence!!.pauses }).flatMap { it.orEmpty() }.distinct()
+        val paused = (routines.rows().map { it.pauses } + series.rows().map { it.rule.pauses }).flatMap { it.orEmpty() }.distinct()
             .flatMap { p -> generateSequence(p.from) { shiftDay(it, 1) }.takeWhile { it <= minOf(p.to, clock.today()) } }.toSet()
         return if (paused.isEmpty()) paused else paused - tasks.texts("date", "{date} IN ? AND {deletedAt} IS NULL", paused.toList()).toSet()
     }
     /** The later tasks of a series that ending it today would leave: those moved, edited or studied. */
-    fun keptAfterEnd(rootId: Int): Int {
-        val today = clock.today(); val days = expandTaskRecurrence(tasks[rootId]!!.recurrence!!, profiles::isOff).toSet()
-        val later = series(rootId).filter { it.active && !it.done && it.date > today }
+    fun keptAfterEnd(id: Int): Int {
+        val today = clock.today(); val days = expandTaskRecurrence(series[id]!!.rule, profiles::isOff).toSet()
+        val later = tasksOf(id).filter { !it.done && it.date > today }
         return later.size - unstudied(later.filter { it.customized != true && it.date in days }).size
     }
 
@@ -153,7 +144,7 @@ class TaskRepository(
         class Row(val task: Task, val since: String?, val runSince: String, val days: Int, val levels: List<Int>) { val from = minOf(since ?: runSince, runSince) }
         val settings = profiles.profile; val usual = skipDefaults(settings)
         val open = tasks.map { task ->
-            val own: SkipSettings? = if (task.studyRoutineId != null) routines[task.studyRoutineId] else this.tasks[task.seriesRootId]
+            val own: SkipSettings? = if (task.studyRoutineId != null) routines[task.studyRoutineId] else series[task.seriesId]
             val days = own?.skipWindow ?: usual.skipWindow!!
             Row(task, if (days > 0) shiftDay(date, -days) else null, shiftDay(date, -(own?.skipRunDays ?: usual.skipRunDays!!)), days, own?.skipLevels ?: usual.skipLevels!!)
         }.ifEmpty { return emptyMap() }
@@ -185,81 +176,68 @@ class TaskRepository(
     private fun unstudied(tasks: List<Task>): List<Task> = studied(tasks).let { ids -> tasks.filter { it.id !in ids } }
     internal fun studied(tasks: List<Task>): Set<Int> = sessions.studied(tasks.map { it.id })
 
-    /** Deletes tasks; the ones history, a series or a tempo progression still points at only softly. Returns how many of these. */
-    fun removeTasks(ids: List<Int>): Int = db.transaction {
-        if (ids.isEmpty()) return@transaction 0
-        val withSessions = sessions.studied(ids)
-        val protectedRoots = tasks.rows("{recurrenceTaskId} IN ?", ids).filter { it.id !in ids || it.id in withSessions }.map { it.recurrenceTaskId }.toSet()
-        val owners = progressions.rows("{owner.id} IN ? AND {owner.kind} = ?", ids, OwnerKind.recurrence).map { it.owner.id }.toSet()
-        val (soft, hard) = ids.partition { it in withSessions || it in protectedRoots || it in owners }
-        val at = clock.now()
+    /** Deletes tasks; the ones already studied only softly. Returns how many of these. */
+    private fun erase(ids: List<Int>): Int {
+        val (soft, hard) = ids.partition(sessions.studied(ids)::contains); val at = clock.now()
         tasks.updateAll(soft) { it.copy(deletedAt = at) }
         tasks.deleteAll(hard)
-        soft.size
+        return soft.size
     }
-    fun removeSeries(rootId: Int): Int = db.transaction {
-        tasks.update(rootId) { it.copy(recurrence = it.recurrence?.run { copy(pauses = pauses.replaced(null, clock.today())) }) }
-        removeTasks(listOf(rootId) + tasks.ids("{recurrenceTaskId} = ?", rootId))
+    /** Softly while a task or a tempo progression still points at it. */
+    private fun bury(id: Int) {
+        if (tasks.count("{seriesId} = ?", id) == 0 && progressions.count("{owner.id} = ? AND {owner.kind} = ?", id, OwnerKind.recurrence) == 0) series.delete(id)
+        else series.update(id) { it.copy(rule = it.rule.copy(pauses = it.rule.pauses.replaced(null, clock.today())), deletedAt = clock.now()) }
     }
+    /** Deletes tasks by hand, and with the last of a series the series, unless it is only suspended. */
+    fun removeTasks(ids: List<Int>): Int = db.transaction {
+        val owners = tasks[ids].mapNotNull { it.seriesId }.distinct()
+        erase(ids).also { owners.filter { tasksOf(it).isEmpty() && series[it]?.rule?.pauses.pending(clock.today()) == null }.forEach(::bury) }
+    }
+    fun removeSeries(id: Int): Int = db.transaction { erase(tasks.ids("{seriesId} = ?", id)).also { bury(id) } }
 
-    /** Every task of a series, the one it started from included. */
-    private fun series(root: Int) = tasks.rows("id = ? OR {recurrenceTaskId} = ?", root, root)
-
-    fun createTasks(inputs: List<Task>) = db.transaction { inputs.forEach(::createTask) }
-    /** Saves a new task, or the first stretch of a series when it has a `recurrence`; returns the id of the first. */
+    /** Saves a new task and returns its id. */
     fun createTask(input: Task): Int = db.transaction {
-        val task = input.copy(id = 0, done = false, createdAt = clock.now())
-        val rule = task.recurrence
-        requireValid(problems { plan(task.plan); tempoRule(task.tempoRule) })
-        require(task.tempoRule == null || rule != null) { "Tempo rule requires recurrence" }
-        if (rule == null) return@transaction tasks.add(if (task.tempoOwner == null || task.customized == true) task else tempo.withTempoHistory(task))
-        val dates = windowedRecurrenceDates(rule, null, clock.today(), profiles::isOff)
-        require(dates.isNotEmpty()) { "Recurrence produced no dates" }
-        val root = tasks.add(task.copy(date = dates[0], materializedUntil = dates.last(), tempoRuleRevision = task.tempoRule?.let { 1 }))
-        tasks.addAll(dates.drop(1).map { task.occurrence(it, root, task.createdAt) })
-        root
+        requireValid(problems { plan(input.plan) }); val task = input.copy(id = 0, done = false, createdAt = clock.now())
+        tasks.add(if (task.tempoOwner == null || task.customized == true) task else tempo.withTempoHistory(task))
     }
-    /** Writes the next stretch of one recurring series; idempotent per `materializedUntil`. `written`, for a series just edited: days that had their task already, wherever it is now. */
-    private fun extendSeries(rootId: Int, today: String, written: Set<String>? = null) = db.transaction {
-        val root = tasks[rootId] ?: return@transaction
-        val live = series(rootId).filter { it.active }.sortedBy { it.date }
-        if (written == null && !root.active && live.none { it.date >= today }) return@transaction
-        val dates = windowedRecurrenceDates(root.recurrence ?: return@transaction, root.materializedUntil ?: live.lastOrNull()?.date, today, profiles::isOff).ifEmpty { return@transaction }
-        val source = live.lastOrNull { it.customized != true } ?: live.lastOrNull() ?: root
-        val template = source.occurrence(root.date, rootId, clock.now()).copy(customized = null, subtaskOrder = root.subtaskOrder).let { t ->
-            if (root.seriesRepetitions != null && t.subjectId == root.subjectId && t.itemId == root.itemId && t.collectionId == root.collectionId) t.copy(plan = t.plan.repeating(root.seriesRepetitions)) else t
-        }.let(tempo::withTempoHistory)
-        val have = live.map { it.date }.toSet() + written.orEmpty() // a touched row left past the window must not be doubled
-        tasks.addAll(dates.filter { it !in have }.map { template.copy(date = it) })
-        tasks.update(rootId) { it.copy(materializedUntil = dates.last()) }
+    /** Saves a new series with its first stretch, and returns its id. */
+    fun createSeries(input: Series): Int = db.transaction {
+        requireValid(problems { plan(input.plan); tempoRule(input.tempoRule) })
+        val new = input.copy(id = 0, materializedUntil = null, tempoRuleRevision = input.tempoRule?.let { 1 }, createdAt = clock.now())
+        val id = series.add(new); extend(new.copy(id = id), clock.today())
+        require(tasksOf(id).isNotEmpty()) { "Recurrence produced no dates" }
+        id
     }
+    /** Writes the next stretch of a series; idempotent per `materializedUntil`. `written`: days that had their task already, wherever it is now. */
+    private fun extend(own: Series, today: String, written: Set<String> = emptySet()) = db.transaction {
+        val dates = windowedRecurrenceDates(own.rule, own.materializedUntil, today, profiles::isOff).ifEmpty { return@transaction }
+        val task = tempo.withTempoHistory(own.on(today, clock.now()))
+        val have = tasksOf(own.id).map { it.date }.toSet() + written // a touched row left past the window must not be doubled
+        tasks.addAll(dates.filter { it !in have }.map { task.copy(date = it) })
+        series.update(own.id) { it.copy(materializedUntil = dates.last()) }
+    }
+    /** Tops every series up to the rolling window. */
+    internal fun extendAllSeries(today: String) = series().forEach { extend(it, today) }
     /** Gives a series another recurrence from tomorrow on; today changes only when it was itself left out or put back, or the series begins again. The open, untouched tasks of the days it loses go, and those moved or deleted by hand stay so, and the ones in `keep` too. */
-    private fun reschedule(rootId: Int, rule: TaskRecurrence, keep: Set<Int> = emptySet()) {
-        val root = tasks[rootId]; val old = root?.recurrence ?: return; val today = clock.today()
+    private fun reschedule(own: Series, rule: TaskRecurrence, keep: Set<Int> = emptySet()) {
+        val old = own.rule; val today = clock.today()
         val before = expandTaskRecurrence(old, profiles::isOff).toSet(); val after = expandTaskRecurrence(rule, profiles::isOff).toSet()
         val from = if ((today in old.excluded.orEmpty()) != (today in rule.excluded.orEmpty()) || old.pauses.cover(today) != rule.pauses.cover(today) || today !in before && today in after) today else shiftDay(today, 1)
-        tasks.update(rootId) { it.copy(recurrence = rule, materializedUntil = shiftDay(from, -1)) }
-        extendSeries(rootId, today, before.filter { it <= root.materializedUntil.orEmpty() }.toSet())
-        val (gone, left) = untouched(rootId, from, keep).partition { it.date in before && it.date !in after }
-        // The task that holds the series takes the place of the next one instead of going.
-        val heir = left.firstOrNull()?.takeIf { gone.any { it.id == rootId } }
-        // With no next one it goes softly, or the series would go with it.
-        if (heir != null || gone.any { it.id == rootId }) tasks.update(rootId) { if (heir != null) it.copy(date = heir.date) else it.copy(deletedAt = clock.now()) }
-        removeTasks(gone.map { it.id }.filter { it != rootId } + listOfNotNull(heir?.id))
+        val next = own.copy(rule = rule, materializedUntil = shiftDay(from, -1)); series.put(next)
+        extend(next, today, before.filter { it <= own.materializedUntil.orEmpty() }.toSet())
+        erase(untouched(own.id, from, keep).filter { it.date in before && it.date !in after }.map { it.id })
     }
     /** The open tasks of a series from a day on that nobody studied, edited or began. */
-    private fun untouched(rootId: Int, from: String, keep: Set<Int>) = unstudied(series(rootId).filter { it.active && !it.done && it.customized != true && it.date >= from && it.id !in keep }).sortedBy { it.date }
+    private fun untouched(id: Int, from: String, keep: Set<Int>) = unstudied(tasksOf(id).filter { !it.done && it.customized != true && it.date >= from && it.id !in keep }).sortedBy { it.date }
     /** Suspends a series, in place of the pause it had; null: it goes on from today. */
-    internal fun pause(rootId: Int, pause: Pause?, keep: Set<Int>) { tasks[rootId]?.recurrence?.let { reschedule(rootId, it.copy(pauses = it.pauses.replaced(pause, clock.today())), keep) } }
+    internal fun pause(id: Int, pause: Pause?, keep: Set<Int>) { series[id]?.let { reschedule(it, it.rule.copy(pauses = it.rule.pauses.replaced(pause, clock.today())), keep) } }
     /** How many tasks of a series a pause from today on would remove, and how many it would leave. */
-    internal fun pausing(rootId: Int, pause: Pause, keep: Set<Int>): Pair<Int, Int> {
-        val days = expandTaskRecurrence(tasks[rootId]!!.recurrence!!, profiles::isOff).toSet(); val gone = untouched(rootId, pause.from, keep).count { it.date in pause && it.date in days }
-        return gone to series(rootId).count { it.active && it.date in pause } - gone
+    internal fun pausing(id: Int, pause: Pause, keep: Set<Int>): Pair<Int, Int> {
+        val days = expandTaskRecurrence(series[id]!!.rule, profiles::isOff).toSet(); val gone = untouched(id, pause.from, keep).count { it.date in pause && it.date in days }
+        return gone to tasksOf(id).count { it.date in pause } - gone
     }
     /** Today is the last day of a series. */
-    fun endSeries(rootId: Int) = db.transaction { tasks[rootId]?.recurrence?.let { reschedule(rootId, it.copy(endDate = clock.today(), occurrences = null)) } }
-    /** Tops every live recurring series up to the rolling window. */
-    internal fun extendAllSeries(today: String) = tasks.ids("{recurrence.kind} IS NOT NULL").forEach { extendSeries(it, today) }
+    fun endSeries(id: Int) = db.transaction { series[id]?.let { reschedule(it, it.rule.copy(endDate = clock.today(), occurrences = null)) } }
 
     /** Edits task `id`, and with `repeatInSeries` the sections of the later days of its series and their repetitions. */
     fun updateTask(id: Int, repeatInSeries: Boolean = false, edit: (Task) -> Task) = db.transaction {
@@ -267,46 +245,45 @@ class TaskRepository(
         val next = edit(current)
         requireValid(problems { plan(next.plan) })
         tasks.update(id) { next }
-        if (repeatInSeries) current.seriesRootId?.let { repeatPlan(current, next, it) }
+        if (repeatInSeries) current.seriesId?.let { repeatPlan(current, next, it) }
         // Sections added to an already logged plan need their own coverage.
         if (next.plan != current.plan) sessions.ofTask(id).let { logged -> if (logged.isNotEmpty()) tasks.update(id) { it.copy(done = planCovered(next.plan, logged)) } }
     }
     /**
-     * Edits a series: `traits` for all of it, and what `to` changes of `from` (title, notes, importance, sections) on its open, unstudied, untouched days in `range`.
+     * Edits a series. Its days, tempo rule, skips and order change for all of it; title, notes, importance and sections on its open, unstudied, untouched days in `range`, and on those still to be written when it has no end.
      * Days gone by stay as they are. A section left as it was keeps the targets of each day.
      */
-    fun updateSeries(rootId: Int, traits: SeriesEdit, range: DateRange, from: Task, to: Task) = db.transaction {
-        val today = clock.today()
-        requireValid(problems { plan(to.plan) })
+    fun updateSeries(id: Int, range: DateRange, edit: (Series) -> Series) = db.transaction {
+        val old = series[id] ?: return@transaction; val next = edit(old); val today = clock.today()
+        requireValid(problems { plan(next.plan) })
         // First, so that a series that begins again has the days to edit.
-        traits.recurrence?.let { reschedule(rootId, it) }
-        traits.tempo?.let { tempo.configureTempo(TempoOwner(OwnerKind.recurrence, rootId), it.rule) }
-        traits.skip?.let { skip -> tasks.update(rootId) { it.with(skip) } }
-        traits.order?.let { order ->
-            val rank = to.plan.sectionIds().withIndex().associate { (index, section) -> section to index }
-            tasks.update(rootId) { it.copy(subtaskOrder = order) }
-            tasks.putAll(series(rootId).filter { it.date >= today }.map { t -> t.copy(subtaskOrder = order, plan = if (order == SubtaskOrder.custom) t.plan.sortedBy { rank[it.segmentId] ?: rank.size } else t.plan) })
+        if (next.rule != old.rule) reschedule(old, next.rule)
+        tempo.configureTempo(TempoOwner(OwnerKind.recurrence, id), next.tempoRule)
+        series.update(id) { it.with(next as SkipSettings) }
+        val rank = next.plan.sectionIds().withIndex().associate { (index, section) -> section to index }
+        fun List<SegmentEntry>.sorted() = if (next.subtaskOrder == SubtaskOrder.custom) sortedBy { rank[it.segmentId] ?: rank.size } else this
+        if (next.subtaskOrder != old.subtaskOrder || old.plan.sorted() != old.plan) {
+            series.update(id) { it.copy(subtaskOrder = next.subtaskOrder, plan = it.plan.sorted()) }
+            tasks.putAll(tasks.rows("{seriesId} = ? AND {date} >= ?", id, today).map { it.copy(subtaskOrder = next.subtaskOrder, plan = it.plan.sorted()) })
         }
-        val title = to.title != from.title; val notes = to.executionNotes != from.executionNotes; val importance = to.importance != from.importance; val sections = to.plan.toSet() != from.plan.toSet()
-        if (!title && !notes && !importance && !sections) return@transaction
-        val reached = untouched(rootId, today, emptySet()).filter { it.date in range }.ifEmpty { throw Refused("scope.empty") }
-        if (sections && range.to == null) keepRepetitions(rootId, to.plan)
-        tasks.putAll(reached.map { t -> t.copy(
-            title = if (title) to.title else t.title, executionNotes = if (notes) to.executionNotes else t.executionNotes, importance = if (importance) to.importance else t.importance,
-            plan = if (sections) to.plan.map { e -> t.plan.entryFor(e).takeIf { e == from.plan.entryFor(e) } ?: e } else t.plan,
-        ) })
+        val sections = next.plan.toSet() != old.plan.toSet()
+        if (!sections && next.title == old.title && next.executionNotes == old.executionNotes && next.importance == old.importance) return@transaction
+        val reached = untouched(id, today, emptySet()).filter { it.date in range }.ifEmpty { throw Refused("scope.empty") }
+        fun edited(task: Task) = task.copy(
+            title = if (next.title != old.title) next.title else task.title, executionNotes = if (next.executionNotes != old.executionNotes) next.executionNotes else task.executionNotes, importance = if (next.importance != old.importance) next.importance else task.importance,
+            plan = if (sections) next.plan.map { e -> task.plan.entryFor(e).takeIf { e == old.plan.entryFor(e) } ?: e } else task.plan,
+        )
+        tasks.putAll(reached.map(::edited))
+        if (range.to == null) series.update(id) { it.with(edited(it.on(today))) }
     }
 
-    /** Later days still to be written follow the series. */
-    private fun keepRepetitions(root: Int, plan: List<SegmentEntry>) = plan.map { SectionRepetitions(it.segmentId, it.repetitions, it.methods) }.also { config ->
-        tasks.update(root) { owner -> owner.copy(seriesRepetitions = owner.seriesRepetitions.orEmpty().filter { config.entryFor(it) == null } + config) }
-    }
-    /** The edited sections of one occurrence become the series' sections: kept ones keep each occurrence's own targets, new ones take the edit. */
-    private fun repeatPlan(current: Task, next: Task, root: Int) {
+    /** The edited sections of one occurrence become the series' sections: kept ones keep each day's own targets, new ones take the edit. */
+    private fun repeatPlan(current: Task, next: Task, id: Int) {
         fun Task.sameTarget() = subjectId == current.subjectId && itemId == current.itemId && collectionId == current.collectionId
-        check(tasks[root]?.sameTarget() == true && next.sameTarget()) { "Series target changed" }
-        val config = keepRepetitions(root, next.plan)
-        tasks.putAll(untouched(root, maxOf(clock.today(), shiftDay(current.date, 1)), setOf(current.id)).filter { it.sameTarget() }.map { t -> t.copy(plan = next.plan.map { t.plan.entryFor(it) ?: it }.repeating(config)) })
+        check(series[id]?.on(current.date)?.sameTarget() == true && next.sameTarget()) { "Series target changed" }
+        fun List<SegmentEntry>.repeating() = next.plan.map { e -> (entryFor(e) ?: e).copy(repetitions = e.repetitions, methods = e.methods) }
+        tasks.putAll(untouched(id, maxOf(clock.today(), shiftDay(current.date, 1)), setOf(current.id)).filter { it.sameTarget() }.map { it.copy(plan = it.plan.repeating()) })
+        series.update(id) { it.copy(plan = it.plan.repeating()) }
     }
 
     /** Open, unstudied tasks on the item of `task`: itself and those from its date on, not in the past. */
@@ -318,10 +295,11 @@ class TaskRepository(
         val task = tasks[id]; val item = checkNotNull(library[task?.itemId]) { "Task has no library item" }
         val open = tasks.active("{itemId} = ?", item.id).filter { !it.done && it.plan.sectionIds().isNotEmpty() && (it.id == id || it.date >= task!!.date && it.date >= clock.today()) }
         // Sections of one item drawn on the same day of the same series or routine collapse into one whole-item task.
-        val slots = unstudied(open.sortedWith(compareByDescending<Task> { it.id == id }.thenBy { it.date })).groupBy { Triple(it.date, it.seriesRootId, it.studyRoutineId) }.values
+        val slots = unstudied(open.sortedWith(compareByDescending<Task> { it.id == id }.thenBy { it.date })).groupBy { Triple(it.date, it.seriesId, it.studyRoutineId) }.values
         val whole = slots.map { tempo.withTempoHistory(it[0].copy(plan = syncPlan(emptyList(), emptyList(), item))) }
         tasks.putAll(whole)
-        removeTasks(slots.flatMap { it.drop(1) }.map { it.id })
+        erase(slots.flatMap { it.drop(1) }.map { it.id })
+        series.updateAll(whole.mapNotNull { it.seriesId }.distinct()) { if (it.itemId == item.id) it.copy(plan = syncPlan(emptyList(), emptyList(), item)) else it }
         val sections = library.sectionIds(item.id).toSet()
         // ponytail: a group asking for more entries a day than its pool holds still splits the item into sections; lower its count if that happens.
         routines.updateAll(open.mapNotNull { it.studyRoutineId }.distinct()) { routine -> routine.copy(groups = routine.groups.map { group ->
@@ -335,11 +313,11 @@ class TaskRepository(
      *  alone (their pools draw sections one by one). Returns the new plan of `id`, if it changed. */
     fun mergeSubtasks(id: Int, keys: List<String>): List<SegmentEntry>? = db.transaction {
         val task = checkNotNull(tasks[id]?.takeIf { it.itemId != null }) { "Task has no library item" }
-        val merged = openFrom(task).filter { t -> t.studyRoutineId == null && keys.all { key -> t.plan.any { it.key == key } } }.map { t ->
-            val parts = keys.map { key -> t.plan.first { it.key == key } }
-            tempo.withTempoHistory(t.copy(plan = t.plan.flatMap { if (it === parts[0]) listOf(parts.reduce(::mergeEntries)) else if (it in parts) emptyList() else listOf(it) }))
-        }
+        fun List<SegmentEntry>.holds() = keys.all { key -> any { it.key == key } }
+        fun List<SegmentEntry>.merged(): List<SegmentEntry> { val parts = keys.map { key -> first { it.key == key } }; return flatMap { if (it === parts[0]) listOf(parts.reduce(::mergeEntries)) else if (it in parts) emptyList() else listOf(it) } }
+        val merged = openFrom(task).filter { it.studyRoutineId == null && it.plan.holds() }.map { tempo.withTempoHistory(it.copy(plan = it.plan.merged())) }
         tasks.putAll(merged)
+        series.updateAll(merged.mapNotNull { it.seriesId }.distinct()) { if (it.plan.holds()) it.copy(plan = it.plan.merged()) else it }
         merged.find { it.id == id }?.plan
     }
 
@@ -353,7 +331,7 @@ class TaskRepository(
     fun carryOver(id: Int, toDate: String): Int = db.transaction {
         val current = checkNotNull(tasks[id]) { "Task disappeared" }
         val source = if (current.customized == true) current else tempo.withTempoHistory(current)
-        val copy = tasks.add(source.occurrence(toDate, source.seriesRootId, clock.now()).copy(skipLevels = source.skipLevels, skipWindow = source.skipWindow, skipRunDays = source.skipRunDays, materializedUntil = source.materializedUntil))
+        val copy = tasks.add(source.copy(id = 0, date = toDate, done = false, skipped = null, deletedAt = null, createdAt = clock.now()))
         setSkipped(listOf(id), true)
         copy
     }
@@ -371,18 +349,22 @@ class TaskRepository(
         library.sectionIds(itemId).toSet().let { own -> tasks.rows("{itemId} IS NULL AND {plan} LIKE '%segmentId%'").any { t -> t.plan.sectionIds().any { it in own } } }
     /** Open tasks from today on drop the sections, and a plan left empty studies the whole item. */
     override fun sectionsRemoved(item: LibraryItem, segmentIds: Set<Int>) {
-        val open = tasks.active("{itemId} = ?", item.id).filter { t -> !t.done && t.date >= clock.today() && t.plan.sectionIds().any { it in segmentIds } }
-        tasks.putAll(unstudied(open).map { t -> t.copy(plan = t.plan.mapNotNull { e ->
+        fun List<SegmentEntry>.named() = sectionIds().any { it in segmentIds }
+        fun List<SegmentEntry>.without() = mapNotNull { e ->
             // A group loses only the removed sections; what is left is another subtask, with a tempo progression of its own.
             val left = e.members.filter { it !in segmentIds }
             if (left == e.members) e else if (left.isEmpty()) null else e.copy(segmentId = left[0], with = left.drop(1).ifEmpty { null }, progression = null)
-        }.ifEmpty { syncPlan(emptyList(), emptyList(), item) }) })
+        }.ifEmpty { syncPlan(emptyList(), emptyList(), item) }
+        tasks.putAll(unstudied(tasks.active("{itemId} = ?", item.id).filter { !it.done && it.date >= clock.today() && it.plan.named() }).map { it.copy(plan = it.plan.without()) })
+        series.putAll(series.rows("{itemId} = ?", item.id).filter { it.plan.named() }.map { it.copy(plan = it.plan.without()) })
     }
     override fun forget(itemId: Int, segmentIds: Set<Int>): () -> Unit {
         fun StudyPoolEntry.here() = type == PoolType.item && id == itemId || type == PoolType.segment && id in segmentIds
         val drawing = routines.rows().filter { r -> r.groups.any { g -> g.pool.any { it.here() } } }
         routines.putAll(drawing.map { r -> r.copy(groups = r.groups.map { g -> g.copy(pool = g.pool.filterNot { it.here() }) }) })
-        val planned = tasks.take("{itemId} = ?", itemId); val ladders = progressions.take("{context.itemId} = ?", itemId)
-        return { planned(); ladders(); routines.putAll(drawing) }
+        // A day of its series given another material by hand stays, on its own.
+        val apart = tasks.rows("{seriesId} IN ? AND {itemId} IS NOT ?", series.ids("{itemId} = ?", itemId), itemId); tasks.putAll(apart.map { it.copy(seriesId = null) })
+        val repeated = series.take("{itemId} = ?", itemId); val planned = tasks.take("{itemId} = ?", itemId); val ladders = progressions.take("{context.itemId} = ?", itemId)
+        return { repeated(); planned(); tasks.putAll(apart); ladders(); routines.putAll(drawing) }
     }
 }

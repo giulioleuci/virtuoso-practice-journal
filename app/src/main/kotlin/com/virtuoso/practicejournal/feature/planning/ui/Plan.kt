@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.OwnerKind
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
-import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
@@ -174,7 +174,7 @@ private fun PlanTasks(head: @Composable (@Composable () -> Unit) -> Unit) {
                         if (task.done) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.Check, 14.dp, C.primary); Txt(t("plan.done"), T.xs.num.primary) }
                         if (day == null) Txt(formatDate(task.date, lang, DateStyle.medium), T.xs.num.muted)
                         planTempoLabel(task.plan)?.let { Txt(it, T.xs.num.muted) }
-                        if (task.seriesRootId != null || task.studyRoutineId != null) Ic(Icons.RefreshCw, 12.dp, C.mutedForeground, label = t("plan.repeats"))
+                        if (task.seriesId != null || task.studyRoutineId != null) Ic(Icons.RefreshCw, 12.dp, C.mutedForeground, label = t("plan.repeats"))
                     }
                 }
                 TaskMenu(task, actions, planning = true)
@@ -205,35 +205,35 @@ private fun PlanSeries(head: @Composable (@Composable () -> Unit) -> Unit) {
         rows(running, "series", { it.id }) { SeriesRow(it, model) }
         if (ended.isNotEmpty()) item { Box(Modifier.padding(top = 24.dp)) { Fold(t("series.ended"), ended.size) { Ruled(ended, Modifier.ruleTop()) { SeriesRow(it, model) } } } }
     }
-    model.ending?.let { root ->
-        val kept = remember { model.keptAfterEnd(root) }
-        ConfirmDialog(t("series.endTitle", "title" to root.title), listOfNotNull(t("series.endDesc"), if (kept > 0) t("series.endKept", "count" to kept) else null).joinToString(" "), { model.ending = null }, t("series.endConfirm"), destructive = false) { model.end(root) }
+    model.ending?.let { series ->
+        val kept = remember { model.keptAfterEnd(series) }
+        ConfirmDialog(t("series.endTitle", "title" to series.title), listOfNotNull(t("series.endDesc"), if (kept > 0) t("series.endKept", "count" to kept) else null).joinToString(" "), { model.ending = null }, t("series.endConfirm"), destructive = false) { model.end(series) }
     }
     PauseDialogs(model.pauses) { id -> running.find { it.id == id }?.title.orEmpty() }
-    model.deleting?.let { root -> ConfirmDialog(t("series.deleteTitle", "title" to root.title), t("series.deleteDesc"), { model.deleting = null }) { model.delete(root) } }
+    model.deleting?.let { series -> ConfirmDialog(t("series.deleteTitle", "title" to series.title), t("series.deleteDesc"), { model.deleting = null }) { model.delete(series) } }
 }
 @Composable
-private fun SeriesRow(root: Task, model: SeriesModel) {
-    val nav = LocalNav.current; val rule = root.recurrence!!; val edit = { nav.go(Screen.EditSeries(root.id)) }; val pauses = model.pauses; val owner = TempoOwner(OwnerKind.recurrence, root.id); val resting = pauses.pauseOf(owner)?.let(pauses::isOn) == true
+private fun SeriesRow(series: Series, model: SeriesModel) {
+    val nav = LocalNav.current; val rule = series.rule; val edit = { nav.go(Screen.EditSeries(series.id)) }; val pauses = model.pauses; val owner = TempoOwner(OwnerKind.recurrence, series.id); val resting = pauses.pauseOf(owner)?.let(pauses::isOn) == true
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = if (wide) 6.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).press(onClick = edit).padding(vertical = 8.dp).padding(end = 8.dp)) {
-                Txt(root.title, T.of(16, 22).medium.let { if (resting) it.muted else it })
+                Txt(series.title, T.of(16, 22).medium.let { if (resting) it.muted else it })
                 FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-                    SubjectDot(model.subjects.find { it.id == root.subjectId })
+                    SubjectDot(model.subjects.find { it.id == series.subjectId })
                     Txt(t("tasks.fromDate", "date" to formatDate(rule.startDate, i18n.lang)), T.xs.num.muted)
                     if (rule.kind == RecurrenceKind.weekdays) WeekdayDots(rule.days.orEmpty())
                     recurrenceSummary(rule).orNull()?.let { Txt(it, T.xs.num.muted) }
                 }
             }
-            MenuButton("${t("common.more")}: ${root.title}") { close ->
+            MenuButton("${t("common.more")}: ${series.title}") { close ->
                 MenuItem(t("common.edit"), Icons.Pencil) { close(); edit() }
                 if (pauses.canPause(owner)) MenuItem(t("pause.suspend"), Icons.Pause) { close(); pauses.ask(owner) }
-                if (model.canEnd(root)) MenuItem(t("series.end"), Icons.Flag) { close(); model.ending = root }
-                MenuRule(); MenuItem(t("series.delete"), Icons.Trash, danger = true) { close(); model.deleting = root }
+                if (model.canEnd(series)) MenuItem(t("series.end"), Icons.Flag) { close(); model.ending = series }
+                MenuRule(); MenuItem(t("series.delete"), Icons.Trash, danger = true) { close(); model.deleting = series }
             }
         }
-        if (pauses.canPause(owner)) PauseLine(pauses, owner, root.title)
+        if (pauses.canPause(owner)) PauseLine(pauses, owner, series.title)
     }
 }
 private val PlanStatus.words get() = when (this) { PlanStatus.all -> "common.all"; PlanStatus.active -> "plan.statusOpen"; PlanStatus.done -> "common.done" }
@@ -243,7 +243,7 @@ fun TextStyle.struck(on: Boolean) = if (on) muted.copy(textDecoration = TextDeco
 /** Asks before deleting a task of a series, or one already studied. */
 @Composable
 fun DeleteTask(deletion: TaskDeletion) {
-    val task = deletion.asked ?: return; val root = task.seriesRootId; var all by remember { mutableStateOf(false) }
+    val task = deletion.asked ?: return; val root = task.seriesId; var all by remember { mutableStateOf(false) }
     ConfirmDialog(t("dialog.deleteTask"), t(if (root != null) "tasks.partOfSeries" else "tasks.cannotBeUndone"), { deletion.asked = null }, content = {
         if (root != null) Choices(t("tasks.partOfSeries"), all, listOf(Choice(false, t("tasks.justThisOne")), Choice(true, t("tasks.entireSeries"))), { all = it }, 2, style = T.xs.center)
     }) { deletion.confirm(task, all) }

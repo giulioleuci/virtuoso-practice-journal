@@ -47,7 +47,7 @@ class TextsTest {
     }
     @Test fun `the code asks for no text that is missing`() {
         val families = english.keys.map { it.substringBefore('.') }.toSet()
-        val others = setOf("rhythms.json", "recurrence.kind", "tempo.bpm", "dropout.on") // a file and fields
+        val others = setOf("rhythms.json", "recurrence.kind", "tempo.bpm", "dropout.on", "tasks.recurrenceTaskId", "tasks.recurrence.kind", "tasks.seriesId") // a file, fields and indexes
         assertEquals(emptyList(), used.filter { '$' !in it && it !in others && it.substringBefore('.') in families && it !in english })
     }
     @Test fun `no text is left unused`() =

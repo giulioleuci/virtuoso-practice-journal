@@ -9,22 +9,28 @@ import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.RoutineDay
+import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.TaskImportance
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.WORKDAYS
+import com.virtuoso.practicejournal.core.domain.key
+import com.virtuoso.practicejournal.core.domain.members
+import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.planning.state.EditSeriesForm
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
 import java.time.LocalDate
@@ -49,11 +55,11 @@ class SingleDaysTest {
     private val subject = graph.subjects.createSubject("Piano", SubjectType.instrument)
 
     private fun on(bench: Bench, day: String) { val at = LocalDate.parse(day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); bench.clock = { at } }
-    private fun series(rule: TaskRecurrence) = graph.tasks.createTask(Task(date = rule.startDate, subjectId = subject, linkType = TaskLinkType.free, title = "Scales", recurrence = rule))
+    private fun series(rule: TaskRecurrence) = graph.tasks.createSeries(Task(date = rule.startDate, subjectId = subject, linkType = TaskLinkType.free, title = "Scales").repeated(rule))
     private fun weekly(vararg days: Int, start: String = DAY) = TaskRecurrence(RecurrenceKind.weekdays, days.toList(), startDate = start)
     private fun days() = graph.tasks.from("2026-01-01").map { it.date }
     private fun at(day: String) = graph.tasks.on(day).single()
-    private fun edit(task: Task, change: EditSeriesForm.() -> Unit) = assertNotNull(graph.planningModels.editSeries(task.seriesRootId!!)).run { change(); assertEquals(emptyList(), errors); assertTrue(save()) }
+    private fun edit(task: Task, change: EditSeriesForm.() -> Unit) = assertNotNull(graph.planningModels.editSeries(task.seriesId!!)).run { change(); assertEquals(emptyList(), errors); assertTrue(save()) }
 
     private fun edit(task: Int, change: EditTaskForm.() -> Unit) = assertNotNull(graph.planningModels.editTask(task)).run { change(); assertEquals(emptyList(), errors); assertTrue(save()) }
 
@@ -61,7 +67,7 @@ class SingleDaysTest {
         val root = series(weekly(1, 3)); val before = days(); assertEquals(listOf(DAY, "2026-12-23", "2026-12-28", "2026-12-30", "2027-01-04"), before)
         edit(at("2026-12-23")) { repeats = repeats.copy(days = listOf(2)) }
         assertEquals(listOf(DAY, "2026-12-22", "2026-12-29"), days().filter { it <= "2027-01-04" }, "today stays")
-        on(bench, "2027-01-10"); graph.routines.extendSchedule(); assertTrue(days().drop(1).all { weekday(it) == 2 }); assertTrue(days().last() >= "2027-01-19"); assertEquals(root, at(DAY).id)
+        on(bench, "2027-01-10"); graph.routines.extendSchedule(); assertTrue(days().drop(1).all { weekday(it) == 2 }); assertTrue(days().last() >= "2027-01-19"); assertEquals(root, at(DAY).seriesId)
     }
     @Test fun `what was moved, deleted, done or edited by hand is left alone when the weekdays change`() {
         series(weekly(1, 3, 5)); graph.tasks.moveTasks(listOf(at("2026-12-23").id), "2026-12-24"); graph.tasks.removeTasks(listOf(at("2026-12-25").id))
@@ -71,7 +77,7 @@ class SingleDaysTest {
     }
     @Test fun `a series not begun yet outlives its first day`() {
         val root = series(weekly(1, start = "2026-12-28")); edit(at("2026-12-28")) { repeats = repeats.copy(days = listOf(2)) }
-        assertEquals("2026-12-29", graph.tasks[root]!!.date); assertNull(graph.tasks[root]!!.deletedAt); assertEquals(days().distinct(), days()); assertTrue(days().all { weekday(it) == 2 })
+        assertEquals("2026-12-29", days().first()); assertNull(graph.tasks.series(root)!!.deletedAt); assertEquals(days().distinct(), days()); assertTrue(days().all { weekday(it) == 2 })
     }
     @Test fun `days of a series are excluded and put back, today too`() {
         series(weekly(1, 3)); val before = days(); val (first, second) = listOf(DAY, "2026-12-28")
@@ -100,33 +106,34 @@ class SingleDaysTest {
     @Test fun `days off are made up for too, except those that had their task`() {
         val root = series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY, occurrences = 12)); assertEquals("2027-01-01", days().last()); on(bench, "2026-12-27")
         edit(at("2026-12-27")) { repeats = repeats.copy(skipHolidays = true) }
-        assertEquals(12, days().size); assertEquals(listOf("2026-12-30", "2027-01-02", "2027-01-03"), days().takeLast(3)); val rule = graph.tasks[root]!!.recurrence
-        edit(at("2026-12-28")) { task.name("Other") }; assertEquals(rule, graph.tasks[root]!!.recurrence); assertEquals(12, days().size)
+        assertEquals(12, days().size); assertEquals(listOf("2026-12-30", "2027-01-02", "2027-01-03"), days().takeLast(3)); val rule = graph.tasks.series(root)!!.rule
+        edit(at("2026-12-28")) { task.name("Other") }; assertEquals(rule, graph.tasks.series(root)!!.rule); assertEquals(12, days().size)
     }
     @Test fun `a series ended today keeps its past, and what was moved or edited by hand`() {
         val root = series(weekly(1, 3, 5)); on(bench, "2026-12-23"); graph.tasks.moveTasks(listOf(at("2026-12-25").id), "2026-12-26"); bench.journal.tasks.update(at("2026-12-28").id) { it.copy(customized = true) }
         assertEquals(2, graph.tasks.keptAfterEnd(root)); graph.tasks.endSeries(root); assertEquals(listOf(DAY, "2026-12-23", "2026-12-26", "2026-12-28"), days())
-        assertTrue(graph.tasks.isOver(graph.tasks[root]!!)); assertEquals(listOf(root), graph.tasks.series().map { it.id }); on(bench, "2027-01-10"); graph.routines.extendSchedule(); assertEquals(4, days().size)
+        assertTrue(graph.tasks.isOver(graph.tasks.series(root)!!)); assertEquals(listOf(root), graph.tasks.series().map { it.id }); on(bench, "2027-01-10"); graph.routines.extendSchedule(); assertEquals(4, days().size)
     }
     @Test fun `an ended series begins again today when its end is taken away`() {
         val root = series(weekly(1, 3)); on(bench, "2026-12-23"); graph.tasks.endSeries(root); on(bench, "2027-01-11"); graph.routines.extendSchedule(); assertEquals(listOf(DAY, "2026-12-23"), days())
-        edit(graph.tasks[root]!!) { assertEquals("2027-01-11", repeats.startDate); repeats = repeats.copy(endMode = EndMode.never) }
-        assertEquals(listOf(DAY, "2026-12-23", "2027-01-11", "2027-01-13"), days().take(4)); assertFalse(graph.tasks.isOver(graph.tasks[root]!!))
+        edit(graph.tasks.from(DAY).first { it.seriesId == root }) { assertEquals("2027-01-11", repeats.startDate); repeats = repeats.copy(endMode = EndMode.never) }
+        assertEquals(listOf(DAY, "2026-12-23", "2027-01-11", "2027-01-13"), days().take(4)); assertFalse(graph.tasks.isOver(graph.tasks.series(root)!!))
     }
-    @Test fun `a series whose first task was moved ahead is not lost when it ends, and can begin again`() {
-        val root = series(weekly(1, 3)); val studied = at("2026-12-23").id; edit(at(DAY)) { repeats = repeats.copy(excluded = listOf(DAY)) }
-        assertEquals("2026-12-23", graph.tasks[root]!!.date); assertFalse(studied == root); graph.tasks.endSeries(root); assertEquals(emptyList(), days()); assertNotNull(graph.tasks[root])
+    @Test fun `a series left without a day when it ends is not lost, and can begin again`() {
+        val root = series(weekly(1, 3)); edit(at(DAY)) { repeats = repeats.copy(excluded = listOf(DAY)) }
+        assertEquals("2026-12-23", days().first()); graph.tasks.endSeries(root); assertEquals(emptyList(), days())
+        assertEquals(listOf(root), graph.tasks.series().map { it.id }); assertNotNull(graph.planningModels.editSeries(root)).run { repeats = repeats.copy(endMode = EndMode.never, excluded = emptyList()); assertTrue(save()) }; assertEquals(DAY, days().first())
     }
     @Test fun `a series is edited from today on, and its past stays as it was`() {
         val root = series(weekly(1, 3).copy(skipHolidays = true)); val first = at(DAY); on(bench, "2027-01-10"); graph.routines.extendSchedule(); val edited = at("2027-01-13"); edit(edited.id) { task.name("By hand") }
         edit(first) { assertEquals("2027-01-11", scope.range("2027-01-11").from); task.name("Arpeggios"); task.notes = "Slowly" }
-        assertEquals(first.title, graph.tasks[root]!!.title); assertNull(graph.tasks[root]!!.executionNotes); assertEquals("By hand", at("2027-01-13").title)
+        assertEquals(first.title, at(DAY).title); assertNull(at(DAY).executionNotes); assertEquals("By hand", at("2027-01-13").title)
         assertEquals("Arpeggios" to "Slowly", at("2027-01-11").run { title to executionNotes }); assertEquals("Arpeggios", graph.tasks.series().single().title, "it is called as it goes on")
         on(bench, "2027-02-10"); graph.routines.extendSchedule(); assertEquals("Arpeggios" to "Slowly", graph.tasks.from("2027-02-11").first().run { title to executionNotes }, "written later")
     }
     @Test fun `an edit from the next days on leaves today, and one that reaches no day is refused`() {
         series(weekly(1, 3)); edit(at(DAY)) { scope = ApplyScope(ApplyMode.next); task.name("Arpeggios") }; assertEquals(listOf("Scales", "Arpeggios"), listOf(DAY, "2026-12-23").map { at(it).title })
-        assertNotNull(graph.planningModels.editSeries(at(DAY).id)).run { scope = ApplyScope(ApplyMode.custom, "2027-05-01"); task.name("Thirds"); assertFalse(save()) }; assertFalse("Thirds" in graph.tasks.from(DAY).map { it.title })
+        assertNotNull(graph.planningModels.editSeries(at(DAY).seriesId!!)).run { scope = ApplyScope(ApplyMode.custom, "2027-05-01"); task.name("Thirds"); assertFalse(save()) }; assertFalse("Thirds" in graph.tasks.from(DAY).map { it.title })
     }
     @Test fun `an ended series that begins again takes the edit, its old days do not`() {
         val root = series(weekly(1, 3)); graph.tasks.endSeries(root); on(bench, "2027-01-11"); edit(at(DAY)) { repeats = repeats.copy(endMode = EndMode.never); task.name("Arpeggios") }
@@ -134,11 +141,32 @@ class SingleDaysTest {
     }
     @Test fun `the tempo of a section changes on every day, and the rest keeps the one of each`() {
         val item = graph.library.saveItem(LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = "Piece", createdAt = 0))
-        val root = graph.tasks.createTask(Task(date = DAY, subjectId = subject, linkType = TaskLinkType.item, itemId = item, title = "Piece", plan = listOf(SegmentEntry(bpm = 60)), recurrence = weekly(1, 3)))
-        edit(graph.tasks[root]!!) { task.plan = task.plan.map { it.copy(bpm = 72) } }; assertEquals(setOf<Int?>(72), graph.tasks.from(DAY).map { it.plan.single().bpm }.toSet())
+        val root = graph.tasks.createSeries(Task(date = DAY, subjectId = subject, linkType = TaskLinkType.item, itemId = item, title = "Piece", plan = listOf(SegmentEntry(bpm = 60))).repeated(weekly(1, 3)))
+        edit(graph.tasks.from(DAY).first { it.seriesId == root }) { task.plan = task.plan.map { it.copy(bpm = 72) } }; assertEquals(setOf<Int?>(72), graph.tasks.from(DAY).map { it.plan.single().bpm }.toSet())
+    }
+    @Test fun `a new order of the sections holds from today on, on the days still to be written too`() {
+        val item = graph.library.saveItem(LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = "Piece", createdAt = 0), listOf(Segment(label = "A", position = 0), Segment(label = "B", position = 1))); val (a, b) = graph.library.sectionIds(item)
+        graph.tasks.createSeries(Task(date = DAY, subjectId = subject, linkType = TaskLinkType.item, itemId = item, title = "Piece", plan = listOf(SegmentEntry(a), SegmentEntry(b))).repeated(weekly(1, 3))); on(bench, "2026-12-23")
+        edit(at(DAY)) { order = SubtaskOrder.custom; task.plan = task.plan.reversed() }; on(bench, "2027-01-20"); graph.routines.extendSchedule()
+        assertEquals(listOf(listOf(a, b)) + List(days().size - 1) { listOf(b, a) }, graph.tasks.from(DAY).map { it.plan.sectionIds() })
+    }
+    @Test fun `what is done to the sections of a series reaches the days still to be written`() {
+        val item = graph.library.saveItem(LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = "Piece", createdAt = 0), List(3) { Segment(label = "S$it", position = it) }); val (a, b, c) = graph.library.sectionIds(item)
+        val id = graph.tasks.createSeries(Task(date = DAY, subjectId = subject, linkType = TaskLinkType.item, itemId = item, title = "Piece", plan = listOf(a, b, c).map { SegmentEntry(it) }).repeated(weekly(1, 3))); fun plan() = graph.tasks.series(id)!!.plan
+        graph.tasks.mergeSubtasks(at(DAY).id, listOf(a, b).map { SegmentEntry(it).key }); assertEquals(listOf(listOf(a, b), listOf(c)), plan().map { it.members })
+        graph.library.saveItem(graph.library[item]!!, graph.library.sectionsOf(item).filter { it.id != c }); assertEquals(listOf(listOf(a, b)), plan().map { it.members })
+        graph.tasks.studyWhole(at(DAY).id); assertEquals(listOf(emptyList<Int>()), plan().map { it.members })
+        val back = graph.library.removeItem(item)!!; assertNull(graph.tasks.series(id)); assertEquals(emptyList(), days()); back(); assertNotNull(graph.tasks.series(id)); assertEquals(DAY, days().first())
+    }
+    @Test fun `a homework is planned as long as its series has a day`() {
+        val lesson = graph.lessons.ensureLesson(subject, null, DAY); val homework = graph.lessons.addAssignment(lesson, "Scales"); graph.lessons.createSeries(listOf(Task(date = DAY, subjectId = subject, title = "Scales").repeated(weekly(1, 3))), homework)
+        fun tasks() = graph.lessons.withTasks(graph.lessons.assignments()).single().second.map { it.date }
+        assertEquals(listOf(DAY), tasks()); assertEquals(emptyList(), graph.lessons.homeworkToPlan())
+        edit(at(DAY)) { repeats = repeats.copy(excluded = listOf(DAY)) }; assertEquals(listOf("2026-12-23"), tasks())
+        graph.tasks.removeSeries(graph.tasks.series().single().id); assertEquals(homework, graph.lessons.homeworkToPlan().single().id)
     }
     @Test fun `a series not begun takes another first day`() {
-        val root = series(weekly(1, 3, start = "2026-12-28")); edit(graph.tasks[root]!!) { repeats = repeats.copy(startDate = "2027-01-04") }; assertEquals("2027-01-04", days().first()); assertEquals(days().distinct(), days())
+        val root = series(weekly(1, 3, start = "2026-12-28")); edit(graph.tasks.from(DAY).first { it.seriesId == root }) { repeats = repeats.copy(startDate = "2027-01-04") }; assertEquals("2027-01-04", days().first()); assertEquals(days().distinct(), days())
     }
     @Test fun `a task of a series is edited alone`() {
         series(weekly(1, 3)); edit(at(DAY).id) { task.name("Thirds"); task.importance = TaskImportance.high }

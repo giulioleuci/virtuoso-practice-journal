@@ -1,4 +1,4 @@
-package com.virtuoso.practicejournal.core.domain
+package com.virtuoso.practicejournal.core.data.migrations
 
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.JsonArray
@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 
-class ConversionsTest {
+class MigrationsTest {
     private fun merged(notes: String?, improved: String?) = JsonObject(mapOf("id" to JsonPrimitive(1), "notes" to JsonPrimitive(notes), "improved" to JsonPrimitive(improved)).filterValues { it != JsonNull }).withOneText()
 
     @Test fun `two texts of a session become one, and lose nothing`() {

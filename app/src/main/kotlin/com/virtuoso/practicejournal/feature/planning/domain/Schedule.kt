@@ -66,10 +66,10 @@ internal fun openEnd(startDate: String) = schoolYearEnd(startDate).takeIf { it >
 const val MAX_BULK_TASKS = 400
 
 /** One task per material, planned on its picked sections (`sectionIds`, in picking order); a "custom" series studies them in that order, else in library order. */
-fun bulkTasks(items: List<LibraryItem>, segments: List<Segment>, sectionIds: List<Int>, date: String, recurrence: TaskRecurrence?, order: SubtaskOrder): List<Task> = items.map { item ->
-    val picked = segments.filter { it.itemId == item.id && it.id in sectionIds }.let { all -> if (recurrence != null && order == SubtaskOrder.custom) all.sortedBy { sectionIds.indexOf(it.id) } else all }
+fun bulkTasks(items: List<LibraryItem>, segments: List<Segment>, sectionIds: List<Int>, date: String, order: SubtaskOrder?): List<Task> = items.map { item ->
+    val picked = segments.filter { it.itemId == item.id && it.id in sectionIds }.let { all -> if (order == SubtaskOrder.custom) all.sortedBy { sectionIds.indexOf(it.id) } else all }
     Task(date = date, subjectId = item.subjectId, linkType = TaskLinkType.item, itemId = item.id, title = if (picked.size == 1) "${item.title} — ${picked[0].label}" else item.title,
-        plan = syncPlan(emptyList(), picked, item), recurrence = recurrence, subtaskOrder = order.takeIf { recurrence != null })
+        plan = syncPlan(emptyList(), picked, item), subtaskOrder = order)
 }
 
 /** From when an edit to a routine or a recurring series applies. */

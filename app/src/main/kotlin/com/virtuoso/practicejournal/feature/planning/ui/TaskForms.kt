@@ -109,7 +109,7 @@ fun MoveButtons(name: String, index: Int, count: Int, look: Look = Look.ghost, o
 
 /** What the plan holds on each chosen section: tempo, aspects, techniques, methods and repetitions. */
 @Composable
-fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subject?, order: SubtaskOrder?, onOrder: ((SubtaskOrder) -> Unit)?, onChange: (List<SegmentEntry>) -> Unit, onReorder: (List<SegmentEntry>) -> Unit = onChange) = Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subject?, order: SubtaskOrder?, onOrder: ((SubtaskOrder) -> Unit)?, onChange: (List<SegmentEntry>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
     val models = LocalPlanning.current; val known by remember(subject?.id) { models.techniquesOf(subject) }; val techniques = known.map { it.id to it.name }
     val methods = subject?.practiceModifiers.orEmpty(); val ordered = orderSubtasks(plan, order, sections, i18n.lang.locale)
     fun name(e: SegmentEntry) = entryLabel(e, sections) ?: "—"
@@ -123,7 +123,7 @@ fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subje
                 Heading(name(e), T.lg.serif.semibold, Modifier.weight(1f))
                 if (!e.with.isNullOrEmpty()) IconBtn(Icons.Unlink, t("tasks.splitGroupLabel", "label" to name(e)), tint = C.mutedForeground) { onChange(plan.splitting(e)) }
                 if (previous?.segmentId != null) IconBtn(Icons.Link, t("tasks.joinNextLabel", "a" to name(previous), "b" to name(e)), tint = C.mutedForeground) { onChange(plan.joining(previous, e)) }
-                if (order == SubtaskOrder.custom && plan.size > 1 && onOrder != null) MoveButtons(name(e), i, plan.size) { onReorder(plan.moved(i, it)) }
+                if (order == SubtaskOrder.custom && plan.size > 1 && onOrder != null) MoveButtons(name(e), i, plan.size) { onChange(plan.moved(i, it)) }
             }
             Labeled(t("tasks.blockMinutes")) { NumberInput(e.minutes, { patch(e.copy(minutes = it?.coerceIn(1, 180))) }, t("tasks.blockMinutes"), Modifier.width(112.dp), max = 3, style = T.control.num) }
             TempoField(e.bpm, e.noteVal, t("tasks.targetTempo")) { bpm, note -> patch(e.copy(bpm = bpm, noteVal = note)) }
@@ -234,7 +234,7 @@ private fun EditTask(form: EditTaskForm) {
             }
             Column(Modifier.ruleBottom()) {
                 DetailRows(task, problem) { PlanEditor(task.plan, task.sections, task.subject, current.scheduledOrder, null, { task.plan = it }) }
-                current.seriesRootId?.let { root -> RowButton(t("tasks.partOfSeries"), t("task.openSeries"), icon = Icons.RefreshCw) { leave { nav.go(Screen.EditSeries(root)) } } }
+                current.seriesId?.let { series -> RowButton(t("tasks.partOfSeries"), t("task.openSeries"), icon = Icons.RefreshCw) { leave { nav.go(Screen.EditSeries(series)) } } }
             }
             Errors(form.errors, problem)
         }
@@ -259,7 +259,7 @@ private fun EditSeries(form: EditSeriesForm) {
             }
             Column(Modifier.ruleBottom()) {
                 RecurrenceSection(form.repeats, null, form.rule, problem.asked(TaskRow.repeat)) { form.repeats = it }
-                DetailRows(task, problem, titled = false) { PlanEditor(task.plan, task.sections, task.subject, form.order, { form.order = it }, { task.plan = it }, form::reorder) }
+                DetailRows(task, problem, titled = false) { PlanEditor(task.plan, task.sections, task.subject, form.order, { form.order = it }, { task.plan = it }) }
                 EditSection(t("schedule.advanced"), ruleSummary(form.rules), description = t("tempo.seriesRule"), asked = problem.asked(TaskRow.rules)) {
                     RuleFields(form.rules)
                 }

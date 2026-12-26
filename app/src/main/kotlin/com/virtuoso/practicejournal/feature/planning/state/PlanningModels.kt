@@ -11,6 +11,7 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Entry
 import com.virtuoso.practicejournal.core.domain.MethodHint
+import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Subject
@@ -40,6 +41,7 @@ import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.filterPlan
+import com.virtuoso.practicejournal.feature.planning.domain.on
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.planning.domain.skipDefaults
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
@@ -77,7 +79,7 @@ class PlanningModels(
     /** Null when there is no such task. */
     fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, feedback, t) }
     /** Null when there is no such series. */
-    fun editSeries(id: Int) = tasks[id]?.takeIf { it.recurrence != null }?.let { root -> (tasks.latest(id) ?: root).let { EditSeriesForm(root, it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) } }
+    fun editSeries(id: Int) = tasks.series(id)?.let { EditSeriesForm(it, TaskForm(it.on(it.rule.startDate), TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) }
 
     /** What to offer on a task about a piece: the methods added last time, and studying together what has been learnt apart. */
     fun offers(taskId: Int) = OffersModel(taskId, tasks, routines, library, sessions, calendar, feedback, t)
@@ -113,17 +115,17 @@ class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepos
 class SeriesModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val sessions: SessionRepository, private val subjectRepository: SubjectRepository, val pauses: PauseModel, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
     var filter by view
     val subjects by live { subjectRepository.active() }
-    private val found by live { filterPlan(tasks.series(), filter.copy(seriesOnly = true), calendar.today).partition { !tasks.isOver(it) } }
+    private val found by live { tasks.series().filter { filter.finds(it.subjectId, it.title) }.sortedBy { it.rule.startDate }.partition { !tasks.isOver(it) } }
     val running by live { found.first }
     val ended by live { found.second }
     /** Waiting for a yes. */
-    var ending by mutableStateOf<Task?>(null)
-    var deleting by mutableStateOf<Task?>(null)
+    var ending by mutableStateOf<Series?>(null)
+    var deleting by mutableStateOf<Series?>(null)
     /** One that has not begun is deleted instead. */
-    fun canEnd(root: Task) = root.recurrence!!.startDate <= calendar.today && !tasks.isOver(root)
-    fun keptAfterEnd(root: Task) = tasks.keptAfterEnd(root.id)
-    fun end(root: Task) = feedback.attempt(done = t("toast.seriesEnded")) { tasks.endSeries(root.id) }
-    fun delete(root: Task) = TaskDeletion(tasks, sessions, feedback, t).confirm(root, true)
+    fun canEnd(series: Series) = series.rule.startDate <= calendar.today && !tasks.isOver(series)
+    fun keptAfterEnd(series: Series) = tasks.keptAfterEnd(series.id)
+    fun end(series: Series) = feedback.attempt(done = t("toast.seriesEnded")) { tasks.endSeries(series.id) }
+    fun delete(series: Series) = TaskDeletion(tasks, sessions, feedback, t).deleteSeries(series.id)
     fun clearFilters() { filter = PlanFilter() }
 }
 
@@ -134,14 +136,12 @@ class TaskDeletion(private val tasks: TaskRepository, private val sessions: Sess
     var asked by mutableStateOf<Task?>(null)
     /** Asks when there is something to say about it; else deletes at once, with a way back. */
     fun delete(task: Task) {
-        if (task.seriesRootId != null || sessions.ofTask(task.id).isNotEmpty()) asked = task
+        if (task.seriesId != null || sessions.ofTask(task.id).isNotEmpty()) asked = task
         else feedback.undoable(t("toast.taskDeleted"), { tasks.removeTasks(listOf(task.id)) }) { tasks.restore(task) }
     }
     /** `series`: all of it, not only this one. */
-    fun confirm(task: Task, series: Boolean) = feedback.attempt {
-        val kept = if (series) tasks.removeSeries(task.seriesRootId!!) else tasks.removeTasks(listOf(task.id))
-        feedback.toast(if (series) (if (kept > 0) t("toast.seriesRemoved", "count" to kept) else t("toast.seriesDeleted")) else t(if (kept > 0) "toast.taskArchived" else "toast.taskDeleted"))
-    }
+    fun confirm(task: Task, series: Boolean) = if (series) deleteSeries(task.seriesId!!) else feedback.attempt { feedback.toast(t(if (tasks.removeTasks(listOf(task.id)) > 0) "toast.taskArchived" else "toast.taskDeleted")) }
+    fun deleteSeries(id: Int) = feedback.attempt { val kept = tasks.removeSeries(id); feedback.toast(if (kept > 0) t("toast.seriesRemoved", "count" to kept) else t("toast.seriesDeleted")) }
 }
 
 enum class PlanView { list, calendar }

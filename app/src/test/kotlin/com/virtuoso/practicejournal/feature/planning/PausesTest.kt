@@ -27,6 +27,7 @@ import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.TempoStep
 import com.virtuoso.practicejournal.core.domain.pauses
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import com.virtuoso.practicejournal.graph
@@ -55,7 +56,7 @@ class PausesTest {
     private val subject = graph.subjects.createSubject("Piano", SubjectType.instrument)
 
     private fun on(bench: Bench, day: String) { val at = LocalDate.parse(day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); bench.clock = { at } }
-    private fun series(rule: TaskRecurrence = TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY)) = TempoOwner(OwnerKind.recurrence, graph.tasks.createTask(Task(date = rule.startDate, subjectId = subject, linkType = TaskLinkType.free, title = "Scales", recurrence = rule)))
+    private fun series(rule: TaskRecurrence = TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY)) = TempoOwner(OwnerKind.recurrence, graph.tasks.createSeries(Task(date = rule.startDate, subjectId = subject, linkType = TaskLinkType.free, title = "Scales").repeated(rule)))
     private fun routine(change: (StudyRoutine) -> StudyRoutine = { it }): TempoOwner {
         val pool = List(4) { StudyPoolEntry(PoolType.item, graph.library.saveItem(LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = "Piece $it", createdAt = 0))) }
         return TempoOwner(OwnerKind.routine, graph.routines.createRoutine(change(StudyRoutine(name = "Daily", subjectId = subject, groups = listOf(StudyGroup("g", "G", pool, rotate = true)), matrix = (0..6).associate { "$it" to mapOf("g" to 1) }, weeksAhead = 6, repetitionCap = 9, startDate = DAY))))
@@ -79,7 +80,7 @@ class PausesTest {
     @Test fun `one to come leaves the days before it, and is moved or called off`() = listOf(series(), routine()).forEach { owner ->
         fun own() = graph.tasks.from("2026-01-01").filter { it.tempoOwner == owner }.map { it.date }
         val before = own(); pauseOnly(owner, 3, 5); assertEquals(before - setOf(d(3), d(4), d(5)), own()); pauseOnly(owner, 5, 6); assertEquals(before - setOf(d(5), d(6)), own()); resume(owner); assertEquals(before, own())
-        assertNull(if (owner.kind == OwnerKind.routine) graph.routines[owner.id]!!.pauses else graph.tasks[owner.id]!!.recurrence!!.pauses)
+        assertNull(if (owner.kind == OwnerKind.routine) graph.routines[owner.id]!!.pauses else graph.tasks.series(owner.id)!!.rule.pauses)
     }
     private fun pauseOnly(owner: TempoOwner, from: Int, to: Int) = graph.routines.pause(listOf(owner), Pause(d(from), d(to)), emptySet())
     @Test fun `what was done, studied, begun or changed by hand stays`() = listOf(series(), routine()).forEach { owner ->
@@ -106,10 +107,10 @@ class PausesTest {
     @Test fun `a pause beyond the end leaves the series where it can be taken up again`() {
         val owner = series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 3, startDate = DAY, endDate = d(9))); val before = days(); assertEquals(4, before.size); pause(owner, 0, 30); assertEquals(emptyList(), days())
         assertEquals(listOf(owner.id), graph.tasks.series().map { it.id }); assertTrue(owner in graph.routines.running()); resume(owner); assertEquals(before, days())
-        pause(owner, 0, 30); on(bench, d(9)); assertTrue(graph.tasks.isOver(graph.tasks[owner.id]!!)); assertFalse(owner in graph.routines.running())
+        pause(owner, 0, 30); on(bench, d(9)); assertTrue(graph.tasks.isOver(graph.tasks.series(owner.id)!!)); assertFalse(owner in graph.routines.running())
     }
     @Test fun `a series ended or deleted during a pause is over`() {
-        val owner = series(); on(bench, d(1)); log(at(d(0)).id); pause(owner, 2, 9); graph.tasks.endSeries(owner.id); assertTrue(graph.tasks.isOver(graph.tasks[owner.id]!!))
+        val owner = series(); on(bench, d(1)); log(at(d(0)).id); pause(owner, 2, 9); graph.tasks.endSeries(owner.id); assertTrue(graph.tasks.isOver(graph.tasks.series(owner.id)!!))
         val other = series(); log(graph.tasks.on(d(0)).last().id); pause(other, 2, 9); graph.tasks.removeSeries(other.id); assertFalse(other.id in graph.tasks.series().map { it.id })
     }
     @Test fun `with the app closed for the whole pause it goes on by itself`() = listOf(series(), routine()).forEach { owner ->
