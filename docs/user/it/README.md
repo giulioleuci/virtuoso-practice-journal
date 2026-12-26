@@ -103,13 +103,29 @@ Il pulsante **Condividi** accanto a una registrazione salvata la passa a un'altr
 
 ### Usare un materiale
 
-Tocca un titolo nella libreria per aprire la sua pagina, con panoramica, sezioni, sessioni, grafici e domande per il maestro. **Pianifica** crea un'attività su quel materiale. La stella lo segna come preferito, e il menu con i tre puntini contiene **Modifica**, **Analisi**, **Aggiungi al repertorio** ed **Elimina**.
+Tocca un titolo nella libreria per aprire la sua pagina, con panoramica, sezioni, sessioni, grafici e domande per il maestro. **Studia ora** [parte subito](#studiare-subito), **Pianifica** crea un'attività per il giorno che scegli. Nell'elenco, **Studia** fa la stessa cosa di **Studia ora**. La stella segna il materiale come preferito, e il menu con i tre puntini contiene **Pianifica**, **Modifica**, **Analisi**, **Aggiungi al repertorio** ed **Elimina**.
 
 Ogni riga della libreria mostra anche come va il materiale, come in Oggi: la barra verso il tempo obiettivo, le stelle e i cuori. I dati vengono dalle sessioni delle ultime otto settimane, quindi un materiale che non tocchi da allora non ne ha. Sul telefono le etichette e le tecniche lasciano la riga per fare spazio. La ricerca le trova comunque e la pagina del materiale le elenca.
 
+### Studiare subito
+
+**Studia** nella libreria e **Studia ora** nella pagina di un materiale, di una sezione o di un brano che prepari per un'esibizione aprono la modalità pratica senza pianificare nulla prima. Il triangolo accanto a una sezione fa lo stesso per quella sezione.
+
+Se il materiale ha delle sezioni, l'app chiede **Che cosa studi?** Scegli **Brano intero** o **Alcune sezioni**. Trovi già spuntate le sezioni dell'ultima sessione, oppure tutte se non hai mai studiato quel materiale.
+
+Lo studio diventa un'attività di oggi, quindi compare in Oggi e nello storico come le altre. Se chiudi la modalità pratica senza aver inserito nulla e con meno di un minuto sul cronometro, quell'attività sparisce. Se hai scritto, valutato, contato o registrato qualcosa, o hai fatto una domanda al maestro, resta.
+
+Quando oggi c'è già un'attività su quel materiale, l'app usa quella:
+
+- Con le stesse sezioni apre l'attività, e una sessione già iniziata riprende da dove era.
+- Con altre sezioni chiede **Modificare l'attività di oggi?** **Sì, modificala** dà all'attività di oggi le sezioni che hai scelto e non tocca il resto della serie o della routine. Una sezione che oggi hai già registrato o valutato ci rimane. **No, creane un'altra** lascia l'attività com'è e ne crea una seconda.
+- Da una singola sezione, apre qualunque attività di oggi che la contiene.
+
+Quando chiudi la modalità pratica torni alla pagina da cui eri partito. Dopo aver registrato la sessione, l'app mostra Oggi con la prossima attività.
+
 ### Manuali e raccolte
 
-Un manuale o una raccolta è un elenco ordinato di materiali: un libro di studi, un programma d'esame, le scale del trimestre. Per ogni voce puoi indicare anche il numero stampato e le pagine. Lo stesso materiale può stare in più elenchi e conserva un solo storico. Apri **Manuali e raccolte** in cima alla libreria, crea un elenco e aggiungi i materiali dalla parte bassa della sua pagina. **Studia la raccolta** pianifica un'attività sull'elenco intero.
+Un manuale o una raccolta è un elenco ordinato di materiali: un libro di studi, un programma d'esame, le scale del trimestre. Per ogni voce puoi indicare anche il numero stampato e le pagine. Lo stesso materiale può stare in più elenchi e conserva un solo storico. Apri **Manuali e raccolte** in cima alla libreria, crea un elenco e aggiungi i materiali dalla parte bassa della sua pagina. **Pianifica la raccolta** pianifica un'attività sull'elenco intero.
 
 ## Oggi
 
@@ -117,19 +133,36 @@ Un manuale o una raccolta è un elenco ordinato di materiali: un libro di studi,
 
 La schermata Oggi mostra la settimana, le attività del giorno scelto divise per materia e ciò che richiede attenzione. I pulsanti in alto servono a registrare una sessione, aprire il metronomo e aprire l'accordatore.
 
-Ogni attività ha tre pulsanti a sinistra:
+Su ogni attività puoi usare:
 
-- Il triangolo avvia la [modalità pratica](#modalità-pratica).
-- Il cerchio segna l'attività come fatta con un tocco. Per cinque secondi compare una barra con **Disfai**, **Registra i risultati** e **Domanda per il maestro**. Se non aggiungi una valutazione, l'app non ne registra nessuna.
-- Il quaderno apre la [pagina di registrazione](#registrare-una-sessione), per lo studio che hai già svolto.
+- Il triangolo, che avvia la [modalità pratica](#modalità-pratica).
+- Il cerchio, che segna l'attività come fatta con un tocco. Per cinque secondi compare una barra con **Disfai**, **Registra i risultati** e **Domanda per il maestro**. Se non aggiungi una valutazione, l'app non ne registra nessuna.
+- Il titolo, che apre il dettaglio: le sezioni da studiare con l'ultimo tempo raggiunto e l'obiettivo, i metodi, le note e l'ultima sessione sullo stesso materiale. Da lì puoi iniziare a studiare.
+- Il menu con i tre puntini, per tutto il resto.
+
+Il menu cambia con l'attività:
+
+| Voce | Che cosa fa |
+|---|---|
+| **Dettaglio** | Apre il dettaglio, come il titolo |
+| **Registra i risultati** | Apre la [pagina di registrazione](#registrare-una-sessione), per lo studio che hai già svolto |
+| **Apri sessione** | Mostra l'ultima sessione registrata sull'attività |
+| **Registra un'altra sessione** | Aggiunge una sessione a un'attività già fatta |
+| **Modifica** | Cambia l'attività. Non c'è su un'attività già fatta |
+| **Sposta a domani** | La sposta al giorno dopo oggi, qualunque giorno tu stia guardando. **Disfai** la rimette dov'era |
+| **Ignora** | Lascia fuori l'attività: non ti viene proposta come prossima. **Ripristina** la riporta |
+| **Apri il brano** | Apre la pagina del materiale |
+| **Risposte del maestro** | Mostra ciò che il maestro ha risposto su quel materiale |
+| **Elimina sessione** | Elimina l'ultima sessione con le sue registrazioni, dopo averti detto che cosa va perso. Se le sessioni rimaste non coprono l'attività, questa torna da fare |
+| **Elimina attività** | Elimina l'attività. Per una serie chiede se eliminare solo questa o tutta la serie |
 
 La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. Le stelle sono la sicurezza media, i cuori la rilassatezza media.
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
-**Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le accantona o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue l'importanza: preparazione alla sessione, riscaldamento, tecnica, alta, media, bassa.
+**Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le ignora o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue l'importanza: preparazione alla sessione, riscaldamento, tecnica, alta, media, bassa.
 
-Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Puoi spostare quelle attività a oggi o ignorarle. Quelle ignorate si ripristinano dall'elenco che segue.
+Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
 **Continuità**, in fondo alla pagina, conta i giorni di studio di fila e mostra il tuo record. Un solo giorno saltato non interrompe la serie, anche se non viene contato; due giorni saltati di fila sì. I [giorni liberi](#giorni-liberi) non sono mai giorni saltati. Se vuoi che ogni giorno saltato la interrompa, disattiva **Giorno di grazia per la serie** nelle Impostazioni.
 
@@ -421,7 +454,7 @@ Quando alcune sezioni vicine tengono tutte il tempo obiettivo con una sicurezza 
 
 ## Registrare una sessione
 
-Arrivi alla pagina di registrazione dal quaderno di un'attività, oppure con **Registra sessione** in Oggi per qualcosa che non avevi pianificato. In questo caso scegli un materiale o scrivi un titolo, e una data fino a tre giorni prima.
+Arrivi alla pagina di registrazione con **Registra i risultati** nel menu di un'attività, oppure con **Registra sessione** in Oggi per qualcosa che non avevi pianificato. In questo caso scegli un materiale o scrivi un titolo, e una data fino a tre giorni prima.
 
 Per ogni sezione:
 

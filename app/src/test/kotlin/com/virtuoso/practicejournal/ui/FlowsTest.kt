@@ -1,9 +1,7 @@
 package com.virtuoso.practicejournal.ui
 
-import org.robolectric.shadows.ShadowDialog
-import android.view.KeyEvent
-import android.app.Application
 import android.net.Uri
+import android.view.KeyEvent
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -20,7 +18,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
-import androidx.test.core.app.ApplicationProvider
 import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
@@ -32,8 +29,8 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.formatDate
-import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.marks
+import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Tab
@@ -49,11 +46,15 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** What a musician does every day, tapped through on the real screens. */
 class FlowsTest : UiTest() {
+    private fun menu(task: Task, entry: String) { tap("More: ${task.title}"); tap(entry) }
     private fun theme() = journal.tasks.active("{date} = ?", today()).first { it.title.startsWith("Ballade — first theme") }
 
     @Test fun `a new user is welcomed, then sees an empty day`() {
@@ -64,6 +65,20 @@ class FlowsTest : UiTest() {
         tap("Piano"); write("New theory subject…", "Counterpoint"); tap("Add theory subject"); tap("Begin")
         assertTrue(shows("Hello, Ada")); assertEquals(listOf("Counterpoint", "Piano"), journal.subjects.active().map { it.name }.sorted()); assertEquals("Ada", journal.profile.value!!.name)
         assertEquals(listOf(Feature.performances), journal.profile.value!!.hiddenFeatures); assertEquals(listOf(Holiday.easterMonday), journal.profile.value!!.countedHolidays); assertTrue(shows("Lessons"))
+    }
+
+    @Test fun `practice from the library comes and goes without a trace, or ends on Today`() {
+        start(Screen.Library); val piece = "Nocturne in E♭ major, Op. 9 No. 2"; val before = graph.tasks.on(today()).size
+        tap("Practice: $piece"); assertTrue(shows("Finish & log session")); assertEquals(before + 1, graph.tasks.on(today()).size)
+        tap("Close practice mode"); assertEquals(Screen.Library, nav.screen); assertEquals(before, graph.tasks.on(today()).size)
+        tap("Practice: $piece"); tap("Finish & log session"); tap("Practice mode"); assertTrue(shows("Finish & log session"), "back to it, over the library"); assertEquals(Screen.Library, nav.screen)
+        tap("Finish & log session"); tap("4 — Secure"); tap("Save session"); tap("Continue"); assertEquals(Tab.today, nav.tab); assertTrue(nav.screen is Screen.Today); assertTrue(graph.tasks.on(today()).single { it.title == piece }.done)
+    }
+
+    @Test fun `the name of a task opens its detail, and practice from there`() {
+        start(); val task = theme(); tap(task.title); assertTrue(shows("To study")); tap("Practice"); assertTrue(shows("Finish & log session")); tap("Close practice mode")
+        menu(task, "Move to tomorrow"); assertFalse(shows(task.title)); tap("Undo"); assertTrue(shows(task.title))
+        tap("Select"); tap(task.title); assertTrue(shows("1 selected"))
     }
 
     @Test fun `a click taken away in practice can be given back`() {
@@ -96,7 +111,7 @@ class FlowsTest : UiTest() {
 
     @Test fun `a task is logged, and its session deleted`() {
         start(); val task = theme(); val before = journal.sessions.count()
-        tap("Log: ${task.title}"); tap("Save session"); assertEquals(before, journal.sessions.count(), "saved without an answer")
+        menu(task, "Log results"); tap("Save session"); assertEquals(before, journal.sessions.count(), "saved without an answer")
         tap("4 — Secure"); tap("Save session")
         assertTrue(shows("Session saved")); assertEquals(before + 1, journal.sessions.count()); assertTrue(journal.tasks[task.id]!!.done)
         val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(4, session.marks.single().confidence); assertEquals(task.id, session.taskId)
@@ -114,14 +129,14 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `a sheet goes at once with the page it belongs to`() {
-        start(); tap("Log: ${theme().title}"); tap("4 — Secure"); tap("Save session"); assertTrue(shows("Session saved"))
+        start(); menu(theme(), "Log results"); tap("4 — Secure"); tap("Save session"); assertTrue(shows("Session saved"))
         ui.mainClock.autoAdvance = false; tap("Open session"); ui.mainClock.advanceTimeBy(48); assertFalse(shows("Session saved")); assertTrue(nav.screen is Screen.OneSession)
     }
 
     @Test fun `what was typed in the log is still there after leaving it`() {
         start(); val task = theme()
-        tap("Log: ${task.title}"); tap("2 — Hardly secure"); ui.runOnIdle { nav.back() }; ui.waitForIdle()
-        assertTrue(shows("Log: ${task.title}")); tap("Log: ${task.title}"); tap("Save session")
+        menu(task, "Log results"); tap("2 — Hardly secure"); ui.runOnIdle { nav.back() }; ui.waitForIdle()
+         menu(task, "Log results"); tap("Save session")
         assertEquals(2, journal.sessions[journal.sessions.ids().max()]!!.marks.single().confidence)
     }
 
@@ -291,10 +306,10 @@ class FlowsTest : UiTest() {
     }
 
     @Test fun `Today follows the day when it turns with the app open`() {
-        start(); val title = journal.tasks.active("{date} = ?", today()).first { !it.done }.title; assertTrue(shows("Log: $title"))
+        start(); val title = journal.tasks.active("{date} = ?", today()).first { !it.done }.title; assertTrue(shows("More: $title"))
         val tomorrow = System.currentTimeMillis() + 86_400_000; app.clock = { tomorrow }
         journal.tasks.deleteWhere("{date} = ?", today()); journal.tasks.add(Task(subjectId = journal.subjects.ids().first(), title = "Only tomorrow", date = today(), createdAt = now()))
         ui.mainClock.advanceTimeBy(61_000); ui.waitForIdle()
-        assertTrue(shows("Log: Only tomorrow")); assertFalse(shows("Log: $title"))
+        assertTrue(shows("More: Only tomorrow")); assertFalse(shows("More: $title"))
     }
 }

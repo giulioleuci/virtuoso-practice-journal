@@ -106,6 +106,8 @@ import com.virtuoso.practicejournal.feature.library.state.LibraryListModel
 import com.virtuoso.practicejournal.feature.library.state.LibraryModels
 import com.virtuoso.practicejournal.feature.library.state.LibraryRow
 import com.virtuoso.practicejournal.feature.library.state.LibraryView
+import com.virtuoso.practicejournal.feature.library.ui.plan
+import com.virtuoso.practicejournal.feature.practice.ui.rememberStudy
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
 import kotlin.math.max
@@ -115,7 +117,7 @@ import kotlinx.serialization.json.add
 val LocalLibrary = staticCompositionLocalOf<LibraryModels> { error("No library") }
 
 /** Opens the form for a task on this material, or on some of its sections. */
-fun Nav.study(item: LibraryItem, vararg sections: Int) = go(Screen.NewTask(prefill = TaskPrefill(item.subjectId, item.id, sections.toList())))
+fun Nav.plan(item: LibraryItem, vararg sections: Int) = go(Screen.NewTask(prefill = TaskPrefill(item.subjectId, item.id, sections.toList())))
 /** Short facts on one or more lines. */
 @Composable
 fun Facts(vararg facts: String?) = FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { facts.forEach { if (it != null) Txt(it, T.xs.num.muted) } }
@@ -126,7 +128,7 @@ fun LibraryScreen() {
     val model = remember { models.list(saved) }; val view = model.view; val filter = model.filter; val rows = model.rows
     /** The editor: null closed, an unsaved item for a new one. */
     val add = { nav.go(Screen.EditItem(kind = view.kind)) }
-    var asking by remember { mutableStateOf<LibraryItem?>(null) }
+    var asking by remember { mutableStateOf<LibraryItem?>(null) }; val study = rememberStudy()
     val groups = if (view.grouped) model.groups else emptyList(); val best = if (wide) model.best else emptyMap()
     LazyPage(view, filter) {
     item {
@@ -167,7 +169,7 @@ fun LibraryScreen() {
     }
     }
     // The same material may stand in several collections.
-    fun list(shown: List<LibraryRow>, of: Int? = null) = rows(shown, "item", { "$of/${it.item.id}" }) { row -> ItemRow(row, best[row.item.id], model, { nav.go(Screen.EditItem(row.item.id, row.item.kind)) }) { asking = row.item } }
+    fun list(shown: List<LibraryRow>, of: Int? = null) = rows(shown, "item", { "$of/${it.item.id}" }) { row -> ItemRow(row, best[row.item.id], model, { study(row.item, null) }, { nav.go(Screen.EditItem(row.item.id, row.item.kind)) }) { asking = row.item } }
     if (model.isEmpty) item { EmptyState(hint = t("library.empty"), quote = remember(lang) { pickQuote(QuotePool.library, lang) }, action = t("library.addToLibrary"), onAction = add) }
     else if (rows.isEmpty()) item { EmptyState(t("library.noItemsMatch"), icon = Icons.SearchX) }
     else if (!view.grouped) list(rows)
@@ -185,7 +187,7 @@ fun LibraryScreen() {
 
 /** A material in the library's list; on wide screens with its best tempo week by week. */
 @Composable
-private fun ItemRow(row: LibraryRow, best: List<Double>?, model: LibraryListModel, onEdit: () -> Unit, onAsk: () -> Unit) {
+private fun ItemRow(row: LibraryRow, best: List<Double>?, model: LibraryListModel, onStudy: () -> Unit, onEdit: () -> Unit, onAsk: () -> Unit) {
     val nav = LocalNav.current; val item = row.item
     Entry({
         Column {
@@ -203,7 +205,7 @@ private fun ItemRow(row: LibraryRow, best: List<Double>?, model: LibraryListMode
     }) {
         if (wide) best?.takeIf { item.kind.tempo }?.let { Sparkline(it) }
         Row(if (wide) Modifier else Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            Btn(t("library.plan"), Icons.ListPlus, look = Look.outline, size = Size.sm, label = "${t("library.practiceThis")}: ${item.title}") { nav.study(item) }
+            Btn(t("study.practice"), Icons.Play, look = Look.outline, size = Size.sm, label = "${t("study.practice")}: ${item.title}", onClick = onStudy)
             if (!wide) Box(Modifier.weight(1f))
             val star = item.isFavorite == true
             Btn({ model.toggleFavorite(item) }, look = Look.ghost, size = Size.icon, label = "${t(if (star) "library.removeFavorite" else "library.addFavorite")}: ${item.title}") { Ic(Icons.Star, color = if (star) C.primary else C.mutedForeground, filled = star) }
@@ -212,6 +214,7 @@ private fun ItemRow(row: LibraryRow, best: List<Double>?, model: LibraryListMode
                 if (row.questions > 0) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).defaultMinSize(14.dp, 14.dp).background(if (row.waiting) C.primary else C.muted, R4.full).padding(horizontal = 4.dp).clearAndSetSemantics { }, Alignment.Center) { Txt("${row.questions}", T.of(10, 12).num.copy(color = if (row.waiting) C.onPrimary else C.mutedForeground)) }
             }
             MenuButton("${t("common.more")}: ${item.title}") { close ->
+                MenuItem(t("library.plan"), Icons.ListPlus) { close(); nav.plan(item) }
                 MenuItem(t("common.edit"), Icons.Pencil) { close(); onEdit() }
                 MenuItem(t("library.analysis.menu"), Icons.LineChart) { close(); nav.go(Screen.Item(item.id, ItemTab.analysis)) }
                 if (item.kind.performable) MenuItem(t(if (item.inRepertoire == true) "repertoire.remove" else "repertoire.add"), Icons.BookmarkCheck) { close(); model.toggleRepertoire(item) }
@@ -286,7 +289,7 @@ fun CollectionScreen(id: Int) {
     item {
     BackLink(t("collection.all")) { nav.up(Screen.Collections(collection.kind)) }
     PageHeader(collection.name) { Btn(t("collections.editCollection"), Icons.Pencil, look = Look.outline) { editing = true } }
-    SectionHeader(t("collection.items")) { if (inside.isNotEmpty()) Btn(t("collection.study"), Icons.ListPlus) { nav.go(Screen.NewTask(prefill = TaskPrefill(collection.defaultSubjectId ?: inside[0].item.subjectId, collection = id))) } }
+    SectionHeader(t("collection.items")) { if (inside.isNotEmpty()) Btn(t("collection.plan"), Icons.ListPlus) { nav.go(Screen.NewTask(prefill = TaskPrefill(collection.defaultSubjectId ?: inside[0].item.subjectId, collection = id))) } }
     if (inside.isEmpty()) Txt(t("collection.emptyItems"), T.sm.muted, Modifier.fillMaxWidth().ruleTop().padding(vertical = 24.dp))
     }
     rows(inside, "placed", { "in ${it.link.id}" }) { placed ->

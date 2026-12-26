@@ -101,6 +101,9 @@ import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.tempoPoints
 import com.virtuoso.practicejournal.feature.library.state.Clip
 import com.virtuoso.practicejournal.feature.library.state.ItemModel
+import com.virtuoso.practicejournal.feature.library.ui.plan
+import com.virtuoso.practicejournal.feature.practice.ui.PlanOrStudy
+import com.virtuoso.practicejournal.feature.practice.ui.rememberStudy
 import com.virtuoso.practicejournal.feature.questions.ui.ItemQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import kotlin.math.ceil
@@ -109,7 +112,7 @@ import kotlin.math.roundToInt
 /** One material: overview, sections, sessions, analysis and questions. */
 @Composable
 fun ItemScreen(id: Int, first: ItemTab) = Page {
-    val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var picked by rememberSaveable { mutableStateOf(first) }
+    val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var picked by rememberSaveable { mutableStateOf(first) }; val study = rememberStudy()
     val item = model.item ?: return@Page Missing(t("item.notFound"), t("item.back"), Screen.Library); val edit = { nav.go(Screen.EditItem(id, item.kind)) }
     Row(Modifier.fillMaxWidth().ruleBottom().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { TextLink(t("item.back"), Icons.ChevronLeft) { nav.up(Screen.Library) }; Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = edit) }
     Box(Modifier.height(20.dp)); PageHeader(item.title)
@@ -117,28 +120,25 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
     val counts = mapOf(ItemTab.segments to model.sections.size, ItemTab.sessions to model.sessions.size, ItemTab.questions to model.openQuestions)
     Tabs(tab, tabs.map { it to t("item.tab.$it") }, { picked = it }, Modifier.label(item.title)) { of -> counts[of]?.takeIf { it > 0 }?.let { { Txt("$it", T.xs.num) } } }
     when (tab) {
-        ItemTab.overview -> Overview(model, item) { picked = it }
-        ItemTab.segments -> Sections(model, item, edit)
+        ItemTab.overview -> Overview(model, item, { study(item, null) }) { picked = it }
+        ItemTab.segments -> Sections(model, item, edit) { study(item, it) }
         ItemTab.sessions -> {
-            SectionHeader(t("item.pathTitle")) { Study(item) }
+            SectionHeader(t("item.pathTitle")) { PlanOrStudy({ nav.plan(item) }) { study(item, null) } }
             // A material with sections lists them in the page of each.
             if (model.sections.isEmpty()) Clips(model, model.clips())
-            if (model.sessions.isEmpty()) EmptyState(t("item.noSessions"), t("item.noSessionsHint"), action = t("library.practiceThis"), actionIcon = Icons.ListPlus, onAction = { nav.study(item) }) else SessionRows(model.sessions)
+            if (model.sessions.isEmpty()) EmptyState(t("item.noSessions"), t("item.noSessionsHint"), action = t("study.now"), actionIcon = Icons.Play, onAction = { study(item, null) }) else SessionRows(model.sessions)
         }
         ItemTab.analysis -> Analysis(model, item)
         ItemTab.questions -> ItemQuestions(id)
     }
 }
 @Composable
-private fun Study(item: LibraryItem) { val nav = LocalNav.current; Btn(t("library.practiceThis"), Icons.ListPlus) { nav.study(item) } }
-
-@Composable
-private fun Overview(model: ItemModel, item: LibraryItem, show: (ItemTab) -> Unit) {
+private fun Overview(model: ItemModel, item: LibraryItem, onStudy: () -> Unit, show: (ItemTab) -> Unit) {
     val nav = LocalNav.current; val lang = i18n.lang; val sessions = model.sessions; val timed = item.kind.tempo
     val link = @Composable { words: String, to: ItemTab -> TextLink(t(words), style = T.of(13, 19.5, Fonts.control).medium.primary) { show(to) } }
     WithAside({
         Column {
-            SectionHeader(t("item.studyTitle")) { Study(item) }
+            SectionHeader(t("item.studyTitle")) { PlanOrStudy({ nav.plan(item) }, onStudy = onStudy) }
             val stats = listOfNotNull(
                 t("item.sessionsStat") to "${sessions.size}",
                 if (!timed) null else t("item.lastTempo") to (model.lastPlayed?.let { marks -> sessionLabel(marks.map { it.copy(confidence = null) }) } ?: "—"),
@@ -159,7 +159,7 @@ private fun Overview(model: ItemModel, item: LibraryItem, show: (ItemTab) -> Uni
     }
 }
 @Composable
-private fun Sections(model: ItemModel, item: LibraryItem, onEdit: () -> Unit) {
+private fun Sections(model: ItemModel, item: LibraryItem, onEdit: () -> Unit, onStudy: (Int) -> Unit) {
     val nav = LocalNav.current; val sections = model.sections
     SectionHeader(t("item.segmentsTitle")) { Btn(t("item.manageSegments"), Icons.Pencil, look = Look.outline, onClick = onEdit) }
     if (sections.isEmpty()) EmptyState(t("item.noSegments"), t("item.noSegmentsHint"), action = t("item.manageSegments"), actionIcon = Icons.Pencil, onAction = onEdit)
@@ -171,7 +171,8 @@ private fun Sections(model: ItemModel, item: LibraryItem, onEdit: () -> Unit) {
                     Facts((s.targetBpm ?: item.targetBpm)?.let { "${tempoLabel(if (s.targetBpm != null) s.noteVal else item.noteVal, it)} · ${t(if (s.targetBpm != null) "segments.specific" else "segments.inherited")}" }, s.notes, *s.layers.toTypedArray(), *model.techniqueNames(s.techniqueIds).toTypedArray())
                 }
                 IconBtn(Icons.History, "${t("item.segmentHistory")}: ${s.label}") { nav.go(Screen.Section(item.id, s.id)) }
-                IconBtn(Icons.ListPlus, "${t("library.practiceThis")}: ${s.label}", look = Look.outline) { nav.study(item, s.id) }
+                IconBtn(Icons.ListPlus, "${t("library.practiceThis")}: ${s.label}", look = Look.outline) { nav.plan(item, s.id) }
+                IconBtn(Icons.Play, "${t("study.now")}: ${s.label}", look = Look.outline) { onStudy(s.id) }
             }
         }
     }
@@ -208,11 +209,11 @@ fun Stat(name: String, value: String) = Column { Txt(name, T.xs.muted); Txt(valu
 /** The history of one section. */
 @Composable
 fun SectionScreen(itemId: Int, id: Int) = Page {
-    val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(itemId) { models.item(itemId) }; val item = model.item; val section = model.section(id)
+    val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(itemId) { models.item(itemId) }; val item = model.item; val section = model.section(id); val study = rememberStudy()
     if (item == null || section == null) return@Page Missing(t("segment.notFound"), t("item.back"), Screen.Library)
     val own = section.targetBpm != null; val note = if (own) section.noteVal else item.noteVal; val bpm = section.targetBpm ?: item.targetBpm
     BackLink(t("segment.back")) { nav.up(Screen.Item(itemId, ItemTab.segments)) }
-    PageHeader(section.label) { Btn(t("library.practiceThis"), Icons.ListPlus) { nav.study(item, id) } }
+    PageHeader(section.label) { PlanOrStudy({ nav.plan(item, id) }) { study(item, id) } }
     bpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(note, it)} · ${t(if (own) "segments.specific" else "segments.inherited")}", T.sm.num.muted, Modifier.padding(bottom = 24.dp)) }
     Clips(model, model.clips(id))
     SectionHistory(itemId, id, bpm, note)

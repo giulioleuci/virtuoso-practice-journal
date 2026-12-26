@@ -31,7 +31,6 @@
   "diary.beginTask": "Planear uma tarefa",
   "diary.firstTitle": "Registe a sua primeira sessão",
   "diary.firstHint": "Tocou algo hoje? Registe-o em poucos toques: escolha uma peça ou escreva um título, avalie a sua confiança e pronto. Ou planeie uma tarefa para mais tarde.",
-  "diary.logResults": "Registar",
   "diary.unfinished": "Por concluir",
   "diary.homework": "{{count}} trabalho de casa por planear",
   "diary.homework_plural": "{{count}} trabalhos de casa por planear",
@@ -369,5 +368,11 @@
   "holidays.newYearsEve": "31 de dezembro, véspera de Ano Novo",
   "schedule.skipHolidaysHint": "Os feriados ativados nas Definições, em Dias livres.",
   "recurrence.excludeHint": "Toque num dia para o excluir. Toque de novo para o repor.",
-  "routine.singleDayHint": "Toque num dia para o excluir ou mudar as quantidades. Os dias excluídos ficam riscados e os alterados têm um ponto."
+  "routine.singleDayHint": "Toque num dia para o excluir ou mudar as quantidades. Os dias excluídos ficam riscados e os alterados têm um ponto.",
+  "study.title": "O que vai praticar?",
+  "study.some": "Algumas secções",
+  "collection.plan": "Planear a coleção",
+  "task.logAnother": "Registar outra sessão",
+  "task.delete": "Eliminar tarefa",
+  "task.deleteSessionTitle": "Eliminar a última sessão?"
 }

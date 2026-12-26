@@ -75,5 +75,8 @@
   "holidays.stStephen": "26 December, Boxing Day",
   "holidays.assumption": "15 August, Assumption Day",
   "holidays.newYearsEve": "31 December, New Year's Eve",
-  "holidays.newYearsDay": "1 January, New Year's Day"
+  "holidays.newYearsDay": "1 January, New Year's Day",
+  "study.title": "What are you practising?",
+  "study.practice": "Practise",
+  "study.now": "Practise now"
 }

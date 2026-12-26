@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
+import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
@@ -33,11 +34,12 @@ import kotlinx.serialization.Serializable
 /** The day at hand, for whatever shows it. */
 @Stable
 class TodayModels(
-    private val tasks: TaskRepository, private val sessions: SessionRepository, private val log: SessionLog, private val subjects: SubjectRepository, private val routines: RoutineRepository, private val questions: QuestionRepository,
+    private val tasks: TaskRepository, private val sessions: SessionRepository, private val log: SessionLog, private val library: LibraryRepository, private val subjects: SubjectRepository, private val routines: RoutineRepository, private val questions: QuestionRepository,
     private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** `view` outlives the visit's absence from the screen: whoever draws the day keeps it. */
     fun day(view: MutableState<DayView>) = DayModel(view, tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, t)
+    fun actions() = TaskActions(tasks, sessions, log, library, subjects, routines, questions, profiles, calendar, feedback, t)
     /** Today's tasks in the order of the page, the ones done last. */
     val list by live { sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale) }
     // ---------- The queue: from one practice to the next ----------
@@ -92,7 +94,6 @@ class DayModel(
     fun subjectName(id: Int) = bySubject[id]?.name ?: "$id"
     fun routineOf(task: Task) = activeRoutines.find { it.id == task.studyRoutineId }?.name.orNull()
     private val logged by live { sessions.byTask(all) }
-    fun lastSession(task: Task) = logged[task.id]?.lastOrNull()
     private val progress by live { tasks.dayProgress(date) }
     fun progressOf(task: Task) = progress[task.id]?.takeIf { it.attained != null || it.confidence != null || it.relaxation != null }
     private val skips by live { tasks.skips(date) }
@@ -149,6 +150,5 @@ class MissedModel(private val tasks: TaskRepository, private val subjects: Subje
     fun movePicked() = together("toast.movedToToday") { tasks.carryOver(it, calendar.today) }
     fun ignorePicked() = together("toast.ignored") { tasks.setSkipped(it, true) }
     fun move(task: Task) = feedback.attempt(done = t("toast.movedToToday")) { tasks.carryOver(task.id, calendar.today) }
-    fun ignore(task: Task) = feedback.attempt(done = t("toast.ignored")) { tasks.setSkipped(listOf(task.id), true) }
     fun restore(task: Task) = feedback.attempt(done = t("toast.restored")) { tasks.setSkipped(listOf(task.id), false) }
 }

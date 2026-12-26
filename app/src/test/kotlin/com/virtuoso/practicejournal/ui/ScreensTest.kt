@@ -1,7 +1,11 @@
 package com.virtuoso.practicejournal.ui
 
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
@@ -68,6 +72,14 @@ class ScreensTest : UiTest() {
             if (only == null) { ui.runOnIdle { nav.go(Screen.Today()) }; tap(I18n.of(lang)("nav.more")); read("${lang.code} more"); tap(I18n.of(lang)("nav.performances")) }
             // What opens over a page or inside it.
             if (only == null) I18n.of(lang).let { t ->
+                go(Screen.Today()); graph.library.active().first { it.title.startsWith("Ballade") }.let { piece ->
+                    go(Screen.Library); tap("${t("study.practice")}: ${piece.title}"); assertTrue(shows(t("study.planned"))); read("${lang.code} sections"); tap(t("study.whole")); ui.onAllNodes(hasText(t("study.practice")) and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle()
+                    assertTrue(shows(t("study.changeTitle"))); read("${lang.code} change"); tap(t("study.another")); tap(t("practice.close"))
+                }
+                go(Screen.Today()); graph.tasks.on(today()).first { it.title.startsWith("Ballade — introduction done") }.let { task ->
+                    tap("${t("common.more")}: ${task.title}"); read("${lang.code} menu"); tap(t("task.details")); assertTrue(shows(t("task.toStudy"))); read("${lang.code} detail"); tap(t("common.close"))
+                    tap("${t("common.more")}: ${task.title}"); tap(t("session.delete")); assertTrue(shows(t("task.deleteSessionTitle"))); read("${lang.code} last session"); tap(t("common.cancel"))
+                }
                 go(Screen.Routine(event = journal.performances.rows().first().id)); tap(t("routine.groups")); read("${lang.code} groups"); back()
                 go(Screen.Event(journal.performances.rows().first().id)); tap(t("common.delete")); assertTrue(shows(t("event.routineGoesOn"))); tap(t("event.routineGivesUp")); read("${lang.code} deletion"); tap(t("common.cancel"))
                 graph.settingsModels.updates?.let { updates ->

@@ -1,6 +1,10 @@
 package com.virtuoso.practicejournal.feature.practice.state
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.audio.ClipPlayer
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.ProfileRepository
@@ -47,13 +51,20 @@ class PracticeModels(
     val player = ClipPlayer(clips::file)
     fun recorder(record: Record, ask: () -> Unit, onClip: (AudioDraft) -> Unit) = Recorder(clips, feedback, t, record, ask, onClip)
 
+    private fun draftOf(task: Task) = Draft(task.draftScope, drafts, clips) { SessionDraft(blankMarks(task.plan)) }
     /** The session under way on the task, or a new one: practice mode and the widget each hold a model of the same. */
     fun practice(task: Task) =
-        PracticeModel(task, desk, Draft(task.draftScope, drafts, clips) { SessionDraft(blankMarks(task.plan)) }.also { settle(task, it) }, tasks, routines, sessions, library, subjects, tempo, profiles, clock, calendar, feedback, t)
+        PracticeModel(task, desk, draftOf(task).also { settle(task, it) }, tasks, routines, sessions, library, subjects, tempo, profiles, clock, calendar, feedback, t)
     /** A clock left running by an app that was ended is not practice; the one of the widget, which runs without the app, is. */
     private fun settle(task: Task, draft: Draft, stop: Boolean = false) { if (draft.value.since != null && (stop || drafts.inWidget != task.id)) draft.update { if (drafts.inWidget == task.id) it.clocked(clock.now(), false) else it.copy(since = null) } }
     /** The last sessions that studied a subtask. One merged since shows the results of its sections, a section later studied in a group those of the group. */
     fun recentRuns(itemId: Int?, entry: EntryRef) = live { recentRuns(sessions.studying(itemId, entry.members), entry) }
+
+    private val made = mutableSetOf<Int>()
+    /** To practice a material at once; `practicing`: see [StudyModel]. */
+    fun study(practicing: MutableState<Int?>) = StudyModel(practicing, made, drafts, ::draftOf, sessions, tasks, routines, library, subjects, questions, clock, calendar, feedback, t)
+    /** The task to go back to practicing, on the page its log was opened from. */
+    var resuming by mutableStateOf<Int?>(null)
 
     /** Null when there is no such task. The log is written after playing: its page stops the clock and the metronome of the task. */
     fun logTask(id: Int, stop: Boolean = true) = tasks[id]?.takeIf { it.active }?.let { task ->

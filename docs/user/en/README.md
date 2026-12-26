@@ -103,13 +103,29 @@ The **Share** button beside a saved recording hands it to another app, so you ca
 
 ### Use a material
 
-Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Plan** creates a task on it. The star marks a favorite, and the menu with three dots has **Edit**, **Analysis**, **Add to repertoire** and **Delete**.
+Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Practice now** [starts at once](#practice-at-once), **Plan** creates a task for a day you choose. In the list, **Practice** does the same as **Practice now**. The star marks a favorite, and the menu with three dots has **Plan**, **Edit**, **Analysis**, **Add to repertoire** and **Delete**.
 
 Each row of the library also shows how the material is doing, as on Today: the bar toward the target tempo, the stars and the hearts. The figures come from the sessions of the last eight weeks, so a material you have not touched since then has none. On a phone, tags and techniques are left out of the row to make room. Search still finds them, and the page of the material lists them.
 
+### Practice at once
+
+**Practice** in the library and **Practice now** on the page of a material, of a section or of a piece you are preparing for a performance start practice mode without planning anything first. The triangle beside a section does the same for that section.
+
+If the material has sections, the app asks **What are you practicing?** Choose **The whole piece** or **Some sections**. The sections of your last session are already ticked, or all of them if you have never practiced the material.
+
+The practice becomes a task of today, so it appears in Today and in your history like the others. If you close practice mode with nothing entered and less than a minute on the clock, that task disappears. If you wrote, rated, counted or recorded something, or asked the teacher a question, it stays.
+
+When today already has a task on the material, the app uses that one:
+
+- With the same sections it opens the task, and a session you had begun goes on from where it was.
+- With other sections it asks **Change today's task?** **Yes, change it** gives today's task the sections you chose and leaves the rest of its series or routine alone. A section you had already logged or rated today stays in it. **No, make another** leaves the task as it is and creates a second one.
+- From a single section, it opens any task of today that has that section.
+
+When you close practice mode you are back on the page you started from. After you log the session, the app shows Today with the next task.
+
 ### Manuals and collections
 
-A manual or collection is an ordered list of materials: a book of studies, an exam program, the scales of the term. A manual entry can also carry its printed number and pages. The same material can be in several lists while keeping one history. Open **Manuals and collections** at the top of the library, create a list, then add materials from the bottom of its page. **Study the collection** plans a task on the whole list.
+A manual or collection is an ordered list of materials: a book of studies, an exam program, the scales of the term. A manual entry can also carry its printed number and pages. The same material can be in several lists while keeping one history. Open **Manuals and collections** at the top of the library, create a list, then add materials from the bottom of its page. **Plan the collection** plans a task on the whole list.
 
 ## Today
 
@@ -117,19 +133,36 @@ A manual or collection is an ordered list of materials: a book of studies, an ex
 
 Today shows the week, the tasks of the chosen day grouped by subject, and what needs your attention. The buttons at the top log a session, open the metronome and open the tuner.
 
-Each task has three buttons on its left:
+On each task you can use:
 
-- The triangle starts [practice mode](#practice-mode).
-- The circle marks the task as done in one tap. A bar appears for five seconds with **Undo**, **Log results** and **Question for the teacher**. No rating is recorded unless you add one.
-- The notebook opens the [log page](#log-a-session), for practice you have already done.
+- The triangle, which starts [practice mode](#practice-mode).
+- The circle, which marks the task as done in one tap. A bar appears for five seconds with **Undo**, **Log results** and **Question for the teacher**. No rating is recorded unless you add one.
+- The title, which opens the detail: the sections to study with the last tempo you reached and the target, the methods, the notes and the last session on the same material. You can start practicing from there.
+- The menu with three dots, for everything else.
+
+The menu changes with the task:
+
+| Entry | What it does |
+|---|---|
+| **Details** | Opens the detail, like the title |
+| **Log results** | Opens the [log page](#log-a-session), for practice you have already done |
+| **Open session** | Shows the latest session logged on the task |
+| **Log another session** | Adds a session to a task already done |
+| **Edit** | Changes the task. Not offered on a task already done |
+| **Move to tomorrow** | Moves it to the day after today, whatever day you are looking at. **Undo** puts it back |
+| **Ignore** | Leaves the task out: practice does not offer it next. **Unignore** brings it back |
+| **Open the piece** | Opens the page of the material |
+| **Teacher's answers** | Shows what the teacher answered about the material |
+| **Delete session** | Deletes the latest session with its recordings, after telling you what goes with it. If the sessions left do not cover the task, it is to do again |
+| **Delete task** | Deletes the task. For a series it asks whether to delete just this one or all of it |
 
 The bar under a title shows how much of the target tempo you have reached. The stars are your average confidence and the hearts your average relaxation.
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
-**Select** works on several tasks at once: complete them, move them to tomorrow, set them aside or delete them. The two buttons beside it filter and sort the list. The usual order is by importance: session prep, warm-up, technique, high, medium, low.
+**Select** works on several tasks at once: complete them, move them to tomorrow, ignore them or delete them. The two buttons beside it filter and sort the list. The usual order is by importance: session prep, warm-up, technique, high, medium, low.
 
-Under the tasks, **Unfinished** lists what was left over from the last two days. Move those tasks to today or ignore them. Ignored tasks can be restored from the list below.
+Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
 **Continuity**, at the bottom of the page, counts the days you have practiced in a row and shows your best run. A single missed day does not break it, though it is not counted; two missed days in a row do. [Days off](#days-off) are never missed days. If you want every missed day to break it, switch off **Grace day for streak** in Settings.
 
@@ -421,7 +454,7 @@ When neighboring sections all hold their target tempo with high confidence, the 
 
 ## Log a session
 
-You reach the log page from the notebook on a task, or with **Log session** on Today for something you had not planned. In that case choose a material or type a title, and a date up to three days back.
+You reach the log page with **Log results** in the menu of a task, or with **Log session** on Today for something you had not planned. In that case choose a material or type a title, and a date up to three days back.
 
 For each section:
 

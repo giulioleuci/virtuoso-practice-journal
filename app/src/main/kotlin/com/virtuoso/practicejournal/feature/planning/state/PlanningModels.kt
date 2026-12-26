@@ -100,20 +100,25 @@ class PlanningModels(
 @Stable
 class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val sessions: SessionRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
     var filter by view
-    /** Waiting for a yes: of a series one or all are deleted, and a studied task is only archived. */
-    var deleting by mutableStateOf<Task?>(null)
+    val deletion = TaskDeletion(tasks, sessions, feedback, t)
     val subjects by live { subjectRepository.active() }
     private val planned by live { tasks.plannedTasks(filter.seriesOnly, if (filter.upcomingOnly && !filter.seriesOnly) calendar.today else null) }
     val found by live { filterPlan(planned, filter, calendar.today) }
     fun clearFilters() { filter = PlanFilter(filter.seriesOnly, upcomingOnly = false) }
+}
 
+/** Deleting a task, wherever it is listed. */
+@Stable
+class TaskDeletion(private val tasks: TaskRepository, private val sessions: SessionRepository, private val feedback: Feedback, private val t: Texts) {
+    /** Waiting for a yes: of a series one or all are deleted, and a studied task is only archived. */
+    var asked by mutableStateOf<Task?>(null)
     /** Asks when there is something to say about it; else deletes at once, with a way back. */
     fun delete(task: Task) {
-        if (task.seriesRootId != null || sessions.ofTask(task.id).isNotEmpty()) deleting = task
+        if (task.seriesRootId != null || sessions.ofTask(task.id).isNotEmpty()) asked = task
         else feedback.undoable(t("toast.taskDeleted"), { tasks.removeTasks(listOf(task.id)) }) { tasks.restore(task) }
     }
     /** `series`: all of it, not only this one. */
-    fun confirmDelete(task: Task, series: Boolean) = feedback.attempt {
+    fun confirm(task: Task, series: Boolean) = feedback.attempt {
         val kept = if (series) tasks.removeSeries(task.seriesRootId!!) else tasks.removeTasks(listOf(task.id))
         feedback.toast(if (series) (if (kept > 0) t("toast.seriesRemoved", "count" to kept) else t("toast.seriesDeleted")) else t(if (kept > 0) "toast.taskArchived" else "toast.taskDeleted"))
     }

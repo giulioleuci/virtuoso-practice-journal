@@ -123,5 +123,6 @@
   "lessons.noOpenHomework": "No hay tareas para la casa pendientes.",
   "lessonLive.homework": "Tareas para la casa",
   "features.lessons": "Lecciones: horario, tareas para la casa y preguntas para el profesor",
-  "schedule.skipHolidaysHint": "Los feriados activados en Configuración, en Días libres."
+  "schedule.skipHolidaysHint": "Los feriados activados en Configuración, en Días libres.",
+  "study.added": "Se agrega: {{sections}}."
 }

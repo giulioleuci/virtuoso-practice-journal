@@ -1,17 +1,9 @@
 package com.virtuoso.practicejournal
 
-import com.virtuoso.practicejournal.feature.practice.data.SessionInput
-import com.virtuoso.practicejournal.core.domain.TaskLinkType
-import com.virtuoso.practicejournal.core.domain.SessionTarget
-import com.virtuoso.practicejournal.core.domain.Collection
-import com.virtuoso.practicejournal.core.domain.tempo
-import com.virtuoso.practicejournal.core.domain.PracticeRepetition
-import com.virtuoso.practicejournal.core.domain.AudioDraft
-import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
-import com.virtuoso.practicejournal.core.domain.SegmentEntry
-import com.virtuoso.practicejournal.core.domain.RatingKey
 import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
+import com.virtuoso.practicejournal.core.domain.AudioDraft
+import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.Feature
@@ -21,17 +13,26 @@ import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.PracticeRepetition
+import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.Tempo
+import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
 import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.meanStanding
+import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.target
+import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonAgenda
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
@@ -40,6 +41,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.today.state.DayView
@@ -70,6 +72,84 @@ class StateTest {
         assertTrue(rows.any { it.standing?.attained != null }); val recent = graph.sessions.between(shiftDay(graph.clock.today(), -55), null).mapNotNull { it.itemId }.toSet()
         assertTrue(rows.all { (it.standing != null) == (it.item.id in recent) })
     }
+    // ---------- What can be done with a task ----------
+
+    private val todays get() = graph.tasks.on(app.today)
+    private fun task(title: String) = todays.first { it.title.startsWith(title) }
+    private fun log(task: Task, clips: List<AudioDraft> = emptyList(), marks: List<SegmentMark> = task.plan.map { SegmentMark(it.segmentId, confidence = 3) }) = graph.log.logSession(task.target, SessionInput(app.today, marks, clips = clips))
+    /** Taps what the last message offers. */
+    private fun undo() = graph.feedback.toasts.last().onAction()
+
+    @Test fun `the menu of a task follows its state`() {
+        val actions = graph.todayModels.actions(); fun menu(task: Task) = actions.menu(graph.tasks[task.id]!!).map { part -> part.map { it.name } }
+        val open = task("Ballade — first theme"); assertEquals(listOf(listOf("details", "log"), listOf("edit", "move", "ignore"), listOf("openPiece"), listOf("delete")), menu(open).map { it - "answers" })
+        assertEquals(listOf("details", "log", "openSession"), menu(task("Ballade — introduction done"))[0], "one section was logged, the rest is to do")
+        graph.tasks.setDone(listOf(open.id), true); assertEquals(listOf("details", "log"), menu(open)[0]); assertEquals(3, menu(open).size, "a done task is not edited")
+        log(open); assertEquals(listOf("details", "openSession", "logAnother"), menu(open)[0]); assertEquals(listOf("deleteSession", "delete"), menu(open).last())
+        val free = task("Breathing"); assertEquals(listOf(listOf("details", "log"), listOf("edit", "move", "ignore"), listOf("delete")), menu(free)); actions.ignore(free); assertTrue("unignore" in menu(free)[1]); undo(); assertTrue("ignore" in menu(free)[1])
+        val asked = todays.first { graph.questionModels.answers(it.itemId ?: 0).value.isNotEmpty() }; assertTrue(menu(asked).any { "answers" in it })
+        graph.profiles.update { it.copy(hiddenFeatures = listOf(Feature.lessons)) }; assertTrue(menu(asked).none { "answers" in it })
+    }
+    @Test fun `a task moved to tomorrow comes back exactly as it was`() {
+        val task = todays.first { it.studyRoutineId != null && it.customized != true }; graph.todayModels.actions().move(task)
+        graph.tasks[task.id]!!.let { assertEquals(shiftDay(app.today, 1), it.date); assertEquals(true, it.customized) }; undo(); assertEquals(task, graph.tasks[task.id])
+    }
+    @Test fun `deleting the last session says what goes with it`() {
+        val actions = graph.todayModels.actions(); fun ask(task: Task) = actions.askSession(graph.tasks[task.id]!!).let { actions.deletingSession!! }
+        val open = ask(task("Ballade — introduction done")); assertEquals(graph.sessions.recordings(open.session.id).size, open.clips); assertFalse(open.reopens, "it is to do already")
+        val task = task("Ballade — first theme"); log(task); log(task, listOf(AudioDraft("one", "audio/mp4", 1000.0))); assertEquals(1, ask(task).clips); assertFalse(ask(task).reopens, "the other session is enough")
+        actions.deleteSession(); assertTrue(graph.tasks[task.id]!!.done); assertTrue(ask(task).reopens); actions.deleteSession(); assertFalse(graph.tasks[task.id]!!.done)
+        val ticked = task("Ballade — Intro"); log(ticked, marks = listOf(SegmentMark(ticked.plan[0].segmentId, confidence = 2))); graph.tasks.setDone(listOf(ticked.id), true); assertTrue(ask(ticked).reopens, "the sessions decide, also of a task ticked by hand")
+    }
+    @Test fun `the detail of a task says what to study and what was reached`() {
+        val actions = graph.todayModels.actions(); actions.reading = task("Ballade — Intro").id; val detail = actions.detail!!
+        assertEquals(2, detail.lines.size); assertTrue(detail.lines.any { "→" in it.tempo.orEmpty() }, "${detail.lines}"); assertEquals("Piano", detail.subject); assertNotNull(detail.last)
+        val theory = task("Aural drill"); actions.reading = theory.id; assertEquals(listOf(null), actions.detail!!.lines.map { it.tempo })
+    }
+
+    // ---------- Practicing at once ----------
+
+    private fun study() = graph.practiceModels.study(mutableStateOf(null))
+    private fun material(title: String) = graph.library.active().first { it.title.startsWith(title) }
+    private fun section(item: LibraryItem, index: Int) = graph.library.sectionsOf(item.id)[index].id
+
+    @Test fun `a material without sections starts at once, and leaves no trace when nothing came of it`() {
+        val item = material("Nocturne in E♭"); val before = todays; val start = System.currentTimeMillis(); app.clock = { start }
+        fun open() = study().apply { start(item) }
+        val first = open(); val task = first.task!!; assertEquals(item.title, task.title); assertEquals(app.today, task.date); val page = graph.practiceModels.practice(task).apply { count(true) }
+        app.clock = { start + 59_000 }; page.leave(); first.close(); assertNull(first.task); assertEquals(before, todays); assertTrue(page.draft.gone)
+        val second = open(); graph.practiceModels.practice(second.task!!).run { count(true); app.clock = { start + 119_000 }; leave() }; second.close(); assertEquals(before.size + 1, todays.size, "a minute is practice")
+        val again = open(); assertEquals(before.size + 1, todays.size, "today's task is taken up"); again.close(); assertEquals(before.size + 1, todays.size, "and never goes")
+        graph.tasks.removeTasks(todays.map { it.id } - before.map { it.id }.toSet()); val third = open(); graph.practiceModels.practice(third.task!!).draft.update { it.copy(notes = "Better") }; third.close(); assertEquals(before.size + 1, todays.size, "a note is enough")
+        graph.tasks.removeTasks(todays.map { it.id } - before.map { it.id }.toSet()); val fourth = open(); graph.questions.ask(item.id, "Why?"); fourth.close(); assertEquals(before.size + 1, todays.size, "and so is a question")
+    }
+    @Test fun `the sections offered are today's, else the last ones studied`() {
+        val item = material("Ballade"); val study = study(); study.start(item); val planned = study.choice!!.planned!!; assertEquals(planned.plan.sectionIds().toSet(), study.choice!!.picked.toSet())
+        study.confirm(); assertEquals(planned.id, study.task!!.id, "the same sections open it"); study.close()
+        val other = todays.last { it.itemId == item.id && !it.done && it.id != planned.id }; graph.practiceModels.practice(other).draft.update { it.copy(notes = "…") }; study.start(item); assertEquals(other.id, study.choice!!.planned!!.id, "the one begun comes first")
+        graph.tasks.removeTasks(todays.filter { it.itemId == item.id }.map { it.id }); graph.log.logSession(SessionTarget(subjectId = item.subjectId, itemId = item.id, title = item.title), SessionInput(app.today, listOf(SegmentMark(section(item, 1), confidence = 4))))
+        study.start(item); assertNull(study.choice!!.planned); assertEquals(listOf(section(item, 1)), study.choice!!.picked); study.choice!!.pick(section(item, 1), false); assertFalse(study.choice!!.valid); study.choice!!.whole = true; assertTrue(study.choice!!.valid)
+        study.confirm(); assertEquals(listOf(null), study.task!!.plan.map { it.segmentId })
+        val fresh = material("24 scales"); graph.tasks.removeTasks(todays.filter { it.itemId == fresh.id }.map { it.id }); graph.sessions.ofItem(fresh.id).forEach { graph.log.deleteSession(it.id) }; study.start(fresh); assertEquals(24, study.choice!!.picked.size, "never practiced: all of them")
+    }
+    @Test fun `other sections change today's task, or make another`() {
+        val item = material("WTC I — Prelude & Fugue in C#"); val prelude = section(item, 0); val fugue = section(item, 1); val task = todays.first { it.itemId == item.id }; graph.tasks.removeTasks(todays.filter { it.itemId == item.id && it.id != task.id }.map { it.id })
+        val study = study(); fun choose(vararg sections: Int) { study.start(item); study.choice!!.run { picked.forEach { pick(it, false) }; sections.forEach { pick(it, true) } }; study.confirm() }
+        choose(prelude); assertEquals(listOf<Int?>(prelude), study.change!!.changes.added); assertEquals(listOf<Int?>(fugue), study.change!!.changes.removed)
+        study.makeAnother(); assertEquals(listOf(prelude), study.task!!.plan.sectionIds()); assertEquals(task, graph.tasks[task.id]); study.close(); assertEquals(1, todays.count { it.itemId == item.id })
+        graph.practiceModels.practice(task).draft.update { d -> d.copy(marks = listOf(SegmentMark(fugue, confidence = 2))) }
+        choose(prelude); study.changeTask(); val changed = graph.tasks[task.id]!!; assertEquals(task.id, study.task!!.id); assertEquals(setOf(prelude, fugue), changed.plan.sectionIds().toSet(), "what was rated stays"); assertEquals(true, changed.customized); assertEquals(task.title, changed.title)
+        study.close(); assertNotNull(graph.tasks[task.id], "a task that was planned never goes")
+        study.start(item); study.choice!!.whole = true; study.confirm(); assertNull(study.change, "ratings of a section cannot pass to the whole piece"); assertTrue(study.task!!.id != task.id)
+    }
+    @Test fun `a section opens the task that plans it, whatever it is linked to`() {
+        val item = material("Ballade"); val coda = section(item, 3); graph.tasks.removeTasks(todays.filter { it.itemId == item.id }.map { it.id })
+        val joined = graph.tasks.createTask(Task(date = app.today, subjectId = item.subjectId, linkType = TaskLinkType.free, title = "Hard spots", plan = listOf(SegmentEntry(section(item, 0)), SegmentEntry(coda)), createdAt = 0))
+        val study = study(); study.start(item, coda); assertEquals(joined, study.task!!.id); assertEquals(coda, graph.practiceModels.practice(study.task!!).mark.segmentId); study.close()
+        graph.tasks.removeTasks(listOf(joined)); study.start(item, coda); assertEquals(listOf(coda), study.task!!.plan.sectionIds()); graph.practiceModels.practice(study.task!!).draft.update { it.copy(notes = "…") }; study.close()
+        study.start(item, section(item, 1)); assertEquals(listOf<Int?>(section(item, 1)), study.change!!.changes.added); assertTrue(study.change!!.changes.removed.isEmpty())
+    }
+
     @Test fun `the pedal counts the passage in hand, else raises the tempo`() {
         val task = graph.todayModels.list.first { !it.done && it.plan.size < 2 }; val page = graph.practiceModels.practice(task).apply { seed() }
         page.changeRepetitions(emptyList()); val bpm = page.bpm; page.pedalStep(); assertEquals(bpm + 1, page.bpm)

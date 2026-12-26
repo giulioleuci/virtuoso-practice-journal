@@ -112,7 +112,7 @@ import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionSection
 import kotlin.math.roundToInt
 
-/** What comes after logging a practice, as Today knows it: the task `next` in line, to `start` at once, or to `offer` there later. */
+/** What comes after logging a practice, on Today: the task `next` in line, to `start` at once, or to `offer` there later. */
 class Queue(val next: () -> Task?, val start: (Int) -> Unit, val offer: () -> Unit)
 
 /** Logs a session: of the planned task `taskId`, or a free one. */
@@ -126,8 +126,8 @@ fun LogScreen(taskId: Int?, fromPractice: Boolean, queue: Queue) {
 
 @Composable
 private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
-    val nav = LocalNav.current; val task = form.task; val item = form.item; var reading by remember { mutableStateOf(false) }
-    LogPage(form, t("logPage.title"), { if (fromPractice) nav.go(Screen.Today(practice = task.id)) else it() }, fromPractice, queue, head = {
+    val nav = LocalNav.current; val models = LocalPractice.current; val task = form.task; val item = form.item; var reading by remember { mutableStateOf(false) }
+    LogPage(form, t("logPage.title"), { if (fromPractice) { models.resuming = task.id; nav.back() } else it() }, fromPractice, queue, head = {
         Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(4.dp)) {
             Txt(task.title, T.base.semibold); if (item != null && item.title != task.title) Txt(item.title, T.sm.muted); task.executionNotes?.let { Txt(it, T.sm.muted) }
         }
@@ -184,10 +184,12 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
     val nav = LocalNav.current; val draft = form.draft; val d = draft.value; val problem = remember { FocusRequester() }; val list = remember { FocusRequester() }
     var discarding by remember { mutableStateOf(false) }; val recorder = rememberRecorder(draft::addClip); val ask = rememberPageLeave(draft.failed, t("draft.leaveWarning")) { nav.back() }
     val leave = { ask { nav.back() } }
+    /** Logged: practice may have started from a page of the library, but the rest of the day is on Today. */
+    val done = { nav.back(); if (fromPractice) nav.home() }
     // The first answer missing comes into view, so the musician sees which section; other problems show in their list.
     LaunchedEffect(form.attempts) { if (form.attempts > 0) try { problem.requestFocus() } catch (_: IllegalStateException) { list.requestFocus() } }
     LaunchedEffect(draft.gone) { if (draft.gone) nav.back() } // saved from the widget meanwhile
-    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) { queue?.offer?.invoke(); nav.back() } } }) {
+    CompositionLocalProvider(LocalListening provides recorder.on) { Page(bar = { Btn(t("session.saveSession"), null, Modifier.weight(1f), enabled = !recorder.on && !form.done) { if (form.save({ nav.go(Screen.OneSession(it)) }) { nav.go(Screen.Plan(PlanTab.routines)) }) { queue?.offer?.invoke(); done() } } }) {
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TextLink(t(if (fromPractice) "practice.practiceMode" else "nav.today"), Icons.ChevronLeft, style = T.of(13, 19.5).medium.primary) { back(leave) }
             if (!recorder.on) MenuButton(t("common.more")) { close -> MenuItem(t("draft.leave"), Icons.Bookmark) { close(); leave() }; if (d.hasContent) MenuItem(t("draft.discard"), Icons.Trash) { close(); discarding = true } }
@@ -202,9 +204,9 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
         if (draft.failed || d.hasContent) Txt(t(if (draft.failed) "draft.storageFailed" else "draft.kept"), if (draft.failed) T.xs.destructive else T.xs.muted, Modifier.padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
     } }
     if (discarding) ConfirmDialog(t("draft.discard"), t("draft.discardDescription"), { discarding = false }, t("draft.discard"), false) { form.discard().also { if (it) nav.back() } }
-    form.summary?.let { done ->
-        val next = remember(done) { queue?.next?.invoke() }
-        SummarySheet(done.summary, next, { id -> form.closeSummary(); queue?.start?.invoke(id); nav.back() }, { form.closeSummary(); nav.back() }, { nav.go(Screen.OneSession(done.id), replace = true) }) { form.neverSumUp(); queue?.offer?.invoke(); nav.back() }
+    form.summary?.let { summary ->
+        val next = remember(summary) { queue?.next?.invoke() }
+        SummarySheet(summary.summary, next, { id -> form.closeSummary(); queue?.start?.invoke(id); done() }, { form.closeSummary(); done() }, { nav.go(Screen.OneSession(summary.id), replace = true) }) { form.neverSumUp(); queue?.offer?.invoke(); done() }
     }
 }
 /** Duration, notes and a question for the teacher, each in a row that opens its editor. */

@@ -35,7 +35,6 @@ import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
-import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
@@ -120,6 +119,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
 import com.virtuoso.practicejournal.feature.planning.state.RoutinesModel
+import com.virtuoso.practicejournal.feature.planning.state.TaskDeletion
 import com.virtuoso.practicejournal.feature.planning.state.TaskListModel
 
 val LocalPlanning = staticCompositionLocalOf<PlanningModels> { error("No planning") }
@@ -140,7 +140,7 @@ fun PlanScreen(first: PlanTab) {
         }
         listed()
     }
-    tasks?.run { deleting?.let { task -> DeleteTask(task, this) { deleting = null } } }
+    tasks?.let { DeleteTask(it.deletion) }
 }
 
 /** The tasks on the plan, with their filters above. */
@@ -174,7 +174,7 @@ private fun taskList(model: TaskListModel, lang: Lang, nav: Nav): LazyListScope.
                 }
             }
             IconBtn(Icons.Pencil, t("plan.editTask", "title" to task.title)) { nav.go(Screen.EditTask(task.id)) }
-            IconBtn(Icons.Trash, t("plan.deleteTask", "title" to task.title)) { model.delete(task) }
+            IconBtn(Icons.Trash, t("plan.deleteTask", "title" to task.title)) { model.deletion.delete(task) }
         }
     }
     }
@@ -185,11 +185,11 @@ fun TextStyle.struck(on: Boolean) = if (on) muted.copy(textDecoration = TextDeco
 
 /** Asks before deleting a task of a series, or one already studied. */
 @Composable
-private fun DeleteTask(task: Task, model: TaskListModel, onClose: () -> Unit) {
-    val root = task.seriesRootId; var all by remember { mutableStateOf(false) }
-    ConfirmDialog(t("dialog.deleteTask"), t(if (root != null) "tasks.partOfSeries" else "tasks.cannotBeUndone"), onClose, content = {
+fun DeleteTask(deletion: TaskDeletion) {
+    val task = deletion.asked ?: return; val root = task.seriesRootId; var all by remember { mutableStateOf(false) }
+    ConfirmDialog(t("dialog.deleteTask"), t(if (root != null) "tasks.partOfSeries" else "tasks.cannotBeUndone"), { deletion.asked = null }, content = {
         if (root != null) Choices(t("tasks.partOfSeries"), all, listOf(Choice(false, t("tasks.justThisOne")), Choice(true, t("tasks.entireSeries"))), { all = it }, 2, style = T.xs.center)
-    }) { model.confirmDelete(task, all) }
+    }) { deletion.confirm(task, all) }
 }
 
 /** Month grid with the chosen day's tasks listed underneath. */

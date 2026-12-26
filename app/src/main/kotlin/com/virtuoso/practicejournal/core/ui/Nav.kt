@@ -97,6 +97,8 @@ class Nav(private val stacks: Map<Tab, MutableList<NavKey>>, tab: MutableState<T
     }
     /** From outside the app. Today starts anew, without the pages that were over it. */
     fun open(to: Screen) { if (to !is Screen.Today) return go(to); val visit = visit(to); tab = Tab.today; visits.clear(); visits += visit }
+    /** To today's tasks, over what was left open there. */
+    fun home() { tab = Tab.today; if (screen !is Screen.Today) go(Screen.Today()) }
     /** To a screen above this one: back when it is where the visit came from. */
     fun up(to: Screen) { if ((visits.getOrNull(visits.size - 2) as Visit?)?.screen?.place == to.place) back() else go(to) }
     /** Forgets the visits to what has been switched off. */

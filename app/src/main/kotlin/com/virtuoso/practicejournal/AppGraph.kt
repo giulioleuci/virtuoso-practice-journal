@@ -83,7 +83,7 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, desk, clock, calendar, feedback, texts)
     val metronomeModels = MetronomeModels(desk, profiles, feedback, texts)
-    val todayModels = TodayModels(tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, texts)
+    val todayModels = TodayModels(tasks, sessions, log, library, subjects, routines, questions, lessons, profiles, calendar, feedback, texts)
     val widget = WidgetModel(practiceModels, todayModels, drafts, tasks, desk, appearance, texts)
     val progressModels = ProgressModels(progress, sessions, tasks, library, subjects, lessons, profiles, calendar, feedback, texts)
     /** The one gate of the builds for a store, which forbids or repeats an app that offers its own updates. */
