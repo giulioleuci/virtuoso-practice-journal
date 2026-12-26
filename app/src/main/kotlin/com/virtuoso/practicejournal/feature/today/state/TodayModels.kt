@@ -128,7 +128,6 @@ class DayModel(
     private fun together(items: List<Task>, message: String, write: (List<Int>) -> Unit) = feedback.attempt(t("diary.batchError"), message) { write(items.map { it.id }) }.also { if (it) pickAll(false) }
     fun completePicked() = pickedOpen.let { items -> together(items, t("toast.tasksBulkDone", "count" to items.size)) { tasks.setDone(it, true) } }
     fun movePicked() = pickedOpen.let { items -> together(items, t("diary.bulkMoved", "count" to items.size)) { tasks.moveTasks(it, shiftDay(today, 1)) } }
-    fun ignorePicked() = picked.let { items -> together(items, t("toast.ignored", "count" to items.size)) { tasks.setSkipped(it, true) } }
     fun removePicked() = picked.let { items -> together(items, t("diary.bulkRemoved", "count" to items.size)) { tasks.removeTasks(it) } }
 }
 

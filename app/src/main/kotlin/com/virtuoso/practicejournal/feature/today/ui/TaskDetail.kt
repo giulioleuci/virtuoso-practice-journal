@@ -52,7 +52,6 @@ private val TaskAction.look: Pair<String, Char> get() = when (this) {
     TaskAction.openSeries -> "task.openSeries" to Icons.RefreshCw
     TaskAction.openRoutine -> "task.openRoutine" to Icons.Layers
     TaskAction.move -> "task.toTomorrow" to Icons.ArrowRightCircle
-    TaskAction.ignore -> "common.ignore" to Icons.EyeOff
     TaskAction.unignore -> "diary.unignore" to Icons.RotateCcw
     TaskAction.openPiece -> "task.openPiece" to Icons.BookMarked
     TaskAction.answers -> "teacherAnswers.openLabel" to Icons.MessageSquareQuote
@@ -77,7 +76,6 @@ fun TaskMenu(task: Task, actions: TaskActions, planning: Boolean = false) = Menu
                 TaskAction.openSeries -> nav.go(Screen.EditTask(task.seriesRootId!!))
                 TaskAction.openRoutine -> nav.go(Screen.Routine(task.studyRoutineId!!))
                 TaskAction.move -> actions.move(task)
-                TaskAction.ignore -> actions.ignore(task)
                 TaskAction.unignore -> actions.unignore(task)
                 TaskAction.openPiece -> nav.go(Screen.Item(task.itemId!!))
                 TaskAction.answers -> actions.answers = task

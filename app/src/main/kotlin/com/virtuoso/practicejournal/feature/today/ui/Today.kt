@@ -174,7 +174,6 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Btn(t("diary.bulkComplete"), Icons.Check, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { day.completePicked() }
                 Btn(t("diary.bulkTomorrow"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, enabled = pickedOpen.isNotEmpty()) { day.movePicked() }
-                Btn(t("common.ignore"), Icons.EyeOff, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { day.ignorePicked() }
                 Btn({ deleting = true }, look = Look.outline, size = Size.sm, enabled = picked.isNotEmpty()) { Ic(Icons.Trash, color = C.destructive); Txt(t("common.delete"), LocalTextStyle.current.destructive) }
             }
         }

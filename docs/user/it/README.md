@@ -163,7 +163,7 @@ Il menu cambia con l'attività:
 | **Registra un'altra sessione** | Aggiunge una sessione a un'attività già fatta |
 | **Modifica** | Cambia l'attività. Non c'è su un'attività già fatta |
 | **Sposta a domani** | La sposta al giorno dopo oggi, qualunque giorno tu stia guardando. **Disfai** la rimette dov'era |
-| **Ignora** | Lascia fuori l'attività: non ti viene proposta come prossima. **Ripristina** la riporta |
+| **Ripristina** | Riporta un'attività che avevi ignorato. Compare solo per quelle |
 | **Apri il brano** | Apre la pagina del materiale |
 | **Risposte del maestro** | Mostra ciò che il maestro ha risposto su quel materiale |
 | **Elimina sessione** | Elimina l'ultima sessione con le sue registrazioni, dopo averti detto che cosa va perso. Se le sessioni rimaste non coprono l'attività, questa torna da fare |
@@ -173,7 +173,7 @@ La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. 
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
-**Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le ignora o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine.
+**Seleziona** agisce su più attività insieme: le completa, le sposta a domani o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine.
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 

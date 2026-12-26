@@ -163,7 +163,7 @@ The menu changes with the task:
 | **Log another session** | Adds a session to a task already done |
 | **Edit** | Changes the task. Not offered on a task already done |
 | **Move to tomorrow** | Moves it to the day after today, whatever day you are looking at. **Undo** puts it back |
-| **Ignore** | Leaves the task out: practice does not offer it next. **Unignore** brings it back |
+| **Unignore** | Brings back a task you ignored. It is there only for those |
 | **Open the piece** | Opens the page of the material |
 | **Teacher's answers** | Shows what the teacher answered about the material |
 | **Delete session** | Deletes the latest session with its recordings, after telling you what goes with it. If the sessions left do not cover the task, it is to do again |
@@ -173,7 +173,7 @@ The bar under a title shows how much of the target tempo you have reached. The s
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
-**Select** works on several tasks at once: complete them, move them to tomorrow, ignore them or delete them. The two buttons beside it filter and sort the list. The usual order follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end.
+**Select** works on several tasks at once: complete them, move them to tomorrow or delete them. The two buttons beside it filter and sort the list. The usual order follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end.
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
