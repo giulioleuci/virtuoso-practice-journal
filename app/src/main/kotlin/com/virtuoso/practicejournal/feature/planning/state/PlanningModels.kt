@@ -2,18 +2,18 @@ package com.virtuoso.practicejournal.feature.planning.state
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Entry
 import com.virtuoso.practicejournal.core.domain.MethodHint
-import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Subject
-import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.TempoContext
@@ -21,7 +21,6 @@ import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.marks
-import com.virtuoso.practicejournal.core.domain.matchesSearch
 import com.virtuoso.practicejournal.core.domain.monthStart
 import com.virtuoso.practicejournal.core.domain.orderSubtasks
 import com.virtuoso.practicejournal.core.domain.plan
@@ -29,9 +28,7 @@ import com.virtuoso.practicejournal.core.domain.scheduledOrder
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
-import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
-import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
@@ -40,25 +37,22 @@ import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineSharing
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
-import com.virtuoso.practicejournal.feature.planning.domain.MAX_BULK_TASKS
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
-import com.virtuoso.practicejournal.feature.planning.domain.RepeatPreset
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineFile
-import com.virtuoso.practicejournal.feature.planning.domain.When
-import com.virtuoso.practicejournal.feature.planning.domain.bulkTasks
 import com.virtuoso.practicejournal.feature.planning.domain.filterPlan
-import com.virtuoso.practicejournal.feature.planning.domain.presetDates
 import com.virtuoso.practicejournal.feature.planning.domain.resolveTempoContext
 import com.virtuoso.practicejournal.feature.planning.domain.skipDefaults
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
+private const val PLAN_VIEW = "virtuoso-plan-view"
+
 /** The tasks, their series and the routines, for whatever plans them. */
 @Stable
 class PlanningModels(
     private val tasks: TaskRepository, private val routines: RoutineRepository, private val sharing: RoutineSharing, private val tempo: TempoRepository, private val performances: PerformanceRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
-    private val sessions: SessionRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val sessions: SessionRepository, private val lessons: LessonRepository, private val profiles: ProfileRepository, private val storage: Storage, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     fun techniquesOf(subject: Subject?) = live { subject?.let { subjectRepository.techniquesOf(it.id) }.orEmpty() }
     /** When a skipped task is pointed out, unless a series says otherwise. */
@@ -66,14 +60,18 @@ class PlanningModels(
     fun isOff(date: String) = profiles.isOff(date)
 
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
-    fun list(view: MutableState<PlanFilter>) = TaskListModel(view, tasks, sessions, subjectRepository, calendar, feedback, t)
-    /** `picked`: the day whose tasks are listed, null for today. */
-    fun month(picked: MutableState<String?>) = MonthModel(picked, tasks, subjectRepository, calendar)
+    fun list(view: MutableState<PlanFilter>) = TaskListModel(view, tasks, subjectRepository, calendar)
+    fun series(view: MutableState<PlanFilter>) = SeriesModel(view, tasks, sessions, subjectRepository, calendar, feedback, t)
+    private var chosenView by mutableStateOf(PlanView.entries.find { it.name == storage[PLAN_VIEW] } ?: PlanView.list)
+    /** How the tasks are looked at where there is no room for both, as it was left on this device. */
+    var view: PlanView
+        get() = chosenView
+        set(next) { chosenView = next; storage[PLAN_VIEW] = next.name }
+    fun month(turned: MutableState<String?>, filter: State<PlanFilter>) = MonthModel(turned, filter, tasks, subjectRepository, calendar)
     fun routines() = RoutinesModel(routines, sharing, subjectRepository, calendar, feedback, t)
     /** `event`, `subject`: what a new one is for. */
     fun routine(id: Int, event: Int?, subject: Int?) = RoutineForm(id, event, subject, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
-    fun bulk(subjectId: Int?) = BulkForm(subjectId, tasks, library, subjectRepository, calendar, feedback, t)
-    fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from, library, subjectRepository, t), from.assignment, lessons, calendar, feedback, t)
+    fun newTask(date: String, from: TaskPrefill) = NewTaskForm(date, TaskForm(null, from.copy(subject = from.subject ?: tasks.lastSubject()?.takeIf { subjectRepository[it]?.active == true } ?: subjectRepository.active().firstOrNull()?.id), library, subjectRepository, t), from.items.drop(1), from.assignment, lessons, library, profiles, feedback, t)
     /** Null when there is no such task. */
     fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) }
 
@@ -96,15 +94,33 @@ class PlanningModels(
     fun tempoStep(owner: TempoOwner, context: TempoContext, sourceTaskId: Int?) = TempoStepModel(owner, context, sourceTaskId, tempo, library, feedback, t)
 }
 
-/** The tasks on the plan, or only the series. */
+/** The tasks on the plan. */
 @Stable
-class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val sessions: SessionRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
+class TaskListModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar) {
     var filter by view
-    val deletion = TaskDeletion(tasks, sessions, feedback, t)
     val subjects by live { subjectRepository.active() }
-    private val planned by live { tasks.plannedTasks(filter.seriesOnly, if (filter.upcomingOnly && !filter.seriesOnly) calendar.today else null) }
-    val found by live { filterPlan(planned, filter, calendar.today) }
-    fun clearFilters() { filter = PlanFilter(filter.seriesOnly, upcomingOnly = false) }
+    /** `day`: only that one, however long ago. */
+    fun found(day: String?) = live { val f = filter; if (day != null) filterPlan(tasks.on(day), f.copy(upcomingOnly = false), day) else filterPlan(tasks.planned(calendar.today.takeIf { f.upcomingOnly }), f, calendar.today) }
+    fun clearFilters() { filter = PlanFilter(upcomingOnly = false) }
+}
+
+/** The series, running and ended, and what can be done with one. */
+@Stable
+class SeriesModel(view: MutableState<PlanFilter>, private val tasks: TaskRepository, private val sessions: SessionRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
+    var filter by view
+    val subjects by live { subjectRepository.active() }
+    private val found by live { filterPlan(tasks.series(), filter.copy(seriesOnly = true), calendar.today).partition { !tasks.isOver(it) } }
+    val running by live { found.first }
+    val ended by live { found.second }
+    /** Waiting for a yes. */
+    var ending by mutableStateOf<Task?>(null)
+    var deleting by mutableStateOf<Task?>(null)
+    /** One that has not begun is deleted instead. */
+    fun canEnd(root: Task) = root.recurrence!!.startDate <= calendar.today && !tasks.isOver(root)
+    fun keptAfterEnd(root: Task) = tasks.keptAfterEnd(root.id)
+    fun end(root: Task) = feedback.attempt(done = t("toast.seriesEnded")) { tasks.endSeries(root.id) }
+    fun delete(root: Task) = TaskDeletion(tasks, sessions, feedback, t).confirm(root, true)
+    fun clearFilters() { filter = PlanFilter() }
 }
 
 /** Deleting a task, wherever it is listed. */
@@ -124,18 +140,16 @@ class TaskDeletion(private val tasks: TaskRepository, private val sessions: Sess
     }
 }
 
-/** A month of tasks, day by day. */
+enum class PlanView { list, calendar }
+
+/** A month of the tasks that pass the filter, day by day. `turned`: its first day once turned to another, null for the month of today. */
 @Stable
-class MonthModel(private val picked: MutableState<String?>, private val tasks: TaskRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar) {
-    /** Today is not a day picked, so that it follows the clock. */
-    var chosen: String
-        get() = picked.value ?: calendar.today
-        set(day) { picked.value = day.takeIf { it != calendar.today } }
-    /** Its first day. */
-    val month by live { monthStart(this.chosen) }
+class MonthModel(private val turned: MutableState<String?>, filter: State<PlanFilter>, private val tasks: TaskRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar) {
+    val month by live { turned.value ?: monthStart(calendar.today) }
     val subjects by live { subjectRepository.active().associateBy { it.id } }
-    val byDay by live { tasks.between(month, monthStart(month, 1)).groupBy { it.date } }
-    fun turn(months: Int) { chosen = monthStart(month, months) }
+    val byDay by live { filterPlan(tasks.between(month, monthStart(month, 1)), filter.value.copy(upcomingOnly = false), calendar.today).groupBy { it.date } }
+    fun turn(months: Int) { turned.value = monthStart(month, months) }
+    fun back() { turned.value = null }
 }
 
 /** The routines, and the ones brought in from a file or a template. */
@@ -165,48 +179,5 @@ class RoutinesModel(private val routines: RoutineRepository, private val sharing
         var id: Int? = null
         feedback.attempt { sharing.importRoutine(file, subjectId, calendar.today).let { feedback.toast(t("routine.imported", "created" to it.created, "skipped" to it.skipped)); id = it.routineId } }
         return id
-    }
-}
-
-/** Many library materials put on the plan at once: whole kinds, whole collections or single sections. */
-@Stable
-class BulkForm(subjectId: Int?, private val tasks: TaskRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts) {
-    val subjects by live { subjectRepository.active() }
-    private var picked by mutableStateOf(subjectId)
-    val subjectId by live { picked ?: subjects.firstOrNull()?.id }
-    var repertoireOnly by mutableStateOf(false)
-    var search by mutableStateOf("")
-    /** In picking order: a custom series studies its sections that way. */
-    var chosen by mutableStateOf(emptyList<Int>()); private set
-    var parts by mutableStateOf(emptyList<Int>()); private set
-    var at by mutableStateOf(When.today)
-    var customDay by mutableStateOf(calendar.today)
-    var repeat by mutableStateOf(RepeatPreset.none)
-    var order by mutableStateOf(SubtaskOrder.library)
-
-    val items by live { library.ofSubject(this.subjectId).filter { (!repertoireOnly || it.inRepertoire == true) && matchesSearch(search, it.title, it.composer) } }
-    val sections by live { library.sections().groupBy { it.itemId } }
-    /** The collections that hold some of these materials, with which. */
-    val collections by live { val links = library.links().groupBy({ it.collectionId }, { it.itemId }); library.collections().map { c -> c to links[c.id].orEmpty().toSet().let { ids -> items.map { it.id }.filter { it in ids } } }.filter { it.second.isNotEmpty() } }
-    private val selected by live { items.filter { it.id in chosen } }
-    private val date by live { at.day(customDay, calendar.today) }
-    private val dates by live { presetDates(date, repeat) }
-    /** Tasks, not materials: every material lands on every chosen day. */
-    val count by live { selected.size * dates.size }
-    val hasSelection by live { selected.isNotEmpty() }
-
-    fun pickSubject(id: Int?) { picked = id; chosen = emptyList(); parts = emptyList() }
-    fun pick(ids: List<Int>, on: Boolean) { chosen = if (on) (chosen + ids).distinct() else chosen - ids.toSet() }
-    fun pickAll(on: Boolean) = pick(items.map { it.id }, on)
-    fun pickSection(section: Segment, on: Boolean) { parts = if (on) parts + section.id else parts - section.id; if (on) pick(listOf(section.itemId), true) }
-    fun clearFilters() { search = ""; repertoireOnly = false }
-
-    val changed by changes { listOf(chosen, parts, at, customDay, repeat, order) }
-    private val once = SaveOnce(feedback)
-    /** Answers with the first day of the tasks; null when they were not saved. */
-    fun save(): String? {
-        if (dates.isEmpty()) feedback.toast(t("bulk.noDates")) else if (count > MAX_BULK_TASKS) feedback.toast(t("bulk.tooMany"))
-        else if (once(t("bulk.done", "count" to count)) { tasks.createTasks(bulkTasks(selected, sections.values.flatten(), parts, date, repeat.from(date), order)) }) return dates[0]
-        return null
     }
 }

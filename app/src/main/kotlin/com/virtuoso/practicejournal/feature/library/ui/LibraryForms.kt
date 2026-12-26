@@ -113,41 +113,43 @@ fun layerOptions(subject: Subject?) = layersOf(subject).map { it to layerLabel(s
 @Composable
 fun EditItemScreen(id: Int, kind: LibraryKind) {
     val nav = LocalNav.current; val models = LocalLibrary.current; val form = remember { models.itemForm(id, kind) } ?: return Page { Missing(t("item.notFound"), t("item.back"), Screen.Library) }
-    var draft by form::draft; var newCollection by remember { mutableStateOf(false) }; val errors = form.errors; val techniques = form.techniques.map { it.id to it.name }
+    val errors = form.errors
     val back = { nav.back(Screen.Library) }; val leave = rememberPageLeave(form.changed, onBack = back)
     Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.isNew) "library.saveToLibrary" else "collections.saveChanges"), Icons.Check, enabled = errors.isEmpty()) { if (form.save()) back() } }) {
         PageHeader(t(if (form.isNew) "library.add" else "library.editItem"))
-        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Txt(t("library.captureHint"), T.sm.muted)
-            Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
-            Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
-            Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, style = T.of(18, 28, Fonts.control), autoFocus = true) }
-            Details(t("library.optionalDetails"), style = T.sm.medium) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
-                        if (it == 0) Small(t("library.authorComposer")) { Input(draft.composer.orEmpty(), { typed -> draft = draft.copy(composer = typed.orNull()) }, t("library.authorComposer"), max = 120) }
-                        else Small(t("library.catalog")) { Input(draft.catalog.orEmpty(), { typed -> draft = draft.copy(catalog = typed.orNull()) }, t("library.catalog"), max = 60) }
-                    }
-                    Small(t("library.stableNotes")) { Input(draft.notes.orEmpty(), { draft = draft.copy(notes = it.orNull()) }, t("library.stableNotes"), multiline = true, max = 2000) }
-                }
-            }
-            if (form.structured) TechniqueFields(draft.technique, form.subject?.practiceModifiers.orEmpty(), form::setTechnique)
-            if (draft.kind.tempo) {
-                if (draft.kind.startTempo) Small(t("library.startingTempo")) { NumberInput(draft.startBpm, { draft = draft.copy(startBpm = it) }, t("library.startingTempo")) }
-                TempoField(draft.targetBpm, draft.noteVal, t("library.targetTempo")) { bpm, note -> draft = draft.copy(targetBpm = bpm, noteVal = note) }
-                Btn(t("library.clearTempo"), look = Look.ghost, size = Size.sm, enabled = draft.targetBpm != null || draft.noteVal != null) { draft = draft.copy(targetBpm = null, noteVal = null) }
-            }
-            // As its kind is when nothing is said, so that a change of kind still counts.
-            if (form.asksMemory) ToggleRow(draft.memorized, { on -> draft = draft.copy(toMemorize = on.takeIf { it != draft.kind.memorized }) }) { Txt(t("memory.aim"), T.sm.medium) }
-            MultiPicker(techniques, draft.techniqueIds.orEmpty(), { draft = draft.copy(techniqueIds = it) }, t("library.techniquesCovered"), t("library.addTechniquesHint2"), summary = true)
-            Column {
-                MultiPicker(form.collections.map { it.id to it.name }, form.collectionIds, { form.collectionIds = it }, t("library.collections"), t("collections.empty"), t("link.assignToCollections"), summary = true)
-                TextLink(t("library.newCollectionBtn"), style = T.xs.primary) { newCollection = true }
-            }
-            SectionsEditor(form, layerOptions(form.subject), techniques)
-            FormErrors(errors)
-        } }
+        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Txt(t("library.captureHint"), T.sm.muted); ItemFields(form); FormErrors(errors) } }
     }
+}
+/** All there is to say of a material. */
+@Composable
+fun ItemFields(form: ItemForm) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var draft by form::draft; var newCollection by remember { mutableStateOf(false) }; val techniques = form.techniques.map { it.id to it.name }
+    Small(t("library.materialType")) { Select(draft.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { draft = draft.copy(kind = it) }, t("library.materialType")) }
+    Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it!!) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
+    Small(t("common.title")) { Input(draft.title, { draft = draft.copy(title = it) }, t("common.title"), placeholder = t("library.placeholder.${draft.kind}"), max = 140, style = T.of(18, 28, Fonts.control), autoFocus = true) }
+    Details(t("library.optionalDetails"), startOpen = form.isNew && draft.composer != null, style = T.sm.medium) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Cells(listOf(0, 1), if (wide) 2 else 1, gap = 16.dp) {
+                if (it == 0) Small(t("library.authorComposer")) { Input(draft.composer.orEmpty(), { typed -> draft = draft.copy(composer = typed.orNull()) }, t("library.authorComposer"), max = 120) }
+                else Small(t("library.catalog")) { Input(draft.catalog.orEmpty(), { typed -> draft = draft.copy(catalog = typed.orNull()) }, t("library.catalog"), max = 60) }
+            }
+            Small(t("library.stableNotes")) { Input(draft.notes.orEmpty(), { draft = draft.copy(notes = it.orNull()) }, t("library.stableNotes"), multiline = true, max = 2000) }
+        }
+    }
+    if (form.structured) TechniqueFields(draft.technique, form.subject?.practiceModifiers.orEmpty(), form::setTechnique)
+    if (draft.kind.tempo) {
+        if (draft.kind.startTempo) Small(t("library.startingTempo")) { NumberInput(draft.startBpm, { draft = draft.copy(startBpm = it) }, t("library.startingTempo")) }
+        TempoField(draft.targetBpm, draft.noteVal, t("library.targetTempo")) { bpm, note -> draft = draft.copy(targetBpm = bpm, noteVal = note) }
+        Btn(t("library.clearTempo"), look = Look.ghost, size = Size.sm, enabled = draft.targetBpm != null || draft.noteVal != null) { draft = draft.copy(targetBpm = null, noteVal = null) }
+    }
+    // As its kind is when nothing is said, so that a change of kind still counts.
+    if (form.asksMemory) ToggleRow(draft.memorized, { on -> draft = draft.copy(toMemorize = on.takeIf { it != draft.kind.memorized }) }) { Txt(t("memory.aim"), T.sm.medium) }
+    MultiPicker(techniques, draft.techniqueIds.orEmpty(), { draft = draft.copy(techniqueIds = it) }, t("library.techniquesCovered"), t("library.addTechniquesHint2"), summary = true)
+    Column {
+        MultiPicker(form.collections.map { it.id to it.name }, form.collectionIds, { form.collectionIds = it }, t("library.collections"), t("collections.empty"), t("link.assignToCollections"), summary = true)
+        TextLink(t("library.newCollectionBtn"), style = T.xs.primary) { newCollection = true }
+    }
+    SectionsEditor(form, layerOptions(form.subject), techniques)
     if (newCollection) CollectionSheet(CollectionKind.collection, null, { newCollection = false }) { form.collectionIds += it }
 }
 

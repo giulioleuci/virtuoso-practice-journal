@@ -117,7 +117,7 @@ import kotlinx.serialization.json.add
 val LocalLibrary = staticCompositionLocalOf<LibraryModels> { error("No library") }
 
 /** Opens the form for a task on this material, or on some of its sections. */
-fun Nav.plan(item: LibraryItem, vararg sections: Int) = go(Screen.NewTask(prefill = TaskPrefill(item.subjectId, item.id, sections.toList())))
+fun Nav.plan(item: LibraryItem, vararg sections: Int) = go(Screen.NewTask(prefill = TaskPrefill(item, sections.toList())))
 /** Short facts on one or more lines. */
 @Composable
 fun Facts(vararg facts: String?) = FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { facts.forEach { if (it != null) Txt(it, T.xs.num.muted) } }

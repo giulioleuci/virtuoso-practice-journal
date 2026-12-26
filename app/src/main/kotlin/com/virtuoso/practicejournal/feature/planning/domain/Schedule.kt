@@ -26,7 +26,8 @@ fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { fal
 }
 /** What a series goes on with once edited to `next`: another pattern starts tomorrow, and the times already gone by count among those asked for. */
 fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String, isOff: (String) -> Boolean): TaskRecurrence {
-    if (startDate > today) return next
+    // Not begun, or begun again after its end.
+    if (startDate > today || next.startDate != startDate) return next
     fun TaskRecurrence.times(until: String) = expandTaskRecurrence(this, isOff).count { it <= until }
     val same = kind == next.kind && days?.toSet() == next.days?.toSet() && everyXDays == next.everyXDays; val left = copy(excluded = next.excluded)
     // Days off gone by had their task: leaving them out from now on must not add another at the end.
@@ -54,21 +55,7 @@ fun windowedRecurrenceDates(rec: TaskRecurrence, after: String?, today: String, 
 /** Runs until the end of the school year. Jul/Aug start dates fall after June 30: the end stays open (capped by the generator). */
 internal fun openEnd(startDate: String) = schoolYearEnd(startDate).takeIf { it >= startDate }
 
-/** Shared "how often" choices for quick add, bulk add and the full editor. */
-enum class RepeatPreset(private val rule: TaskRecurrence? = null) {
-    none, daily(TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = "")), weekdays(TaskRecurrence(RecurrenceKind.weekdays, listOf(1, 2, 3, 4, 5), startDate = "")),
-    mwf(TaskRecurrence(RecurrenceKind.weekdays, listOf(1, 3, 5), startDate = "")), every2(TaskRecurrence(RecurrenceKind.interval, everyXDays = 2, startDate = ""));
-
-    fun from(startDate: String): TaskRecurrence? = rule?.copy(startDate = startDate, endDate = openEnd(startDate))
-}
-enum class When { today, tomorrow, custom;
-    /** `day`: today. */
-    fun day(custom: String, day: String): String = when (this) { today -> day; tomorrow -> shiftDay(day, 1); When.custom -> custom.ifEmpty { day } }
-}
-/** Every day a "when + repeat" choice creates a task on. */
-fun presetDates(date: String, repeat: RepeatPreset): List<String> = repeat.from(date)?.let(::expandTaskRecurrence) ?: listOf(date)
-
-/** Most tasks one bulk add may create. */
+/** Most tasks that several materials may make at once. */
 const val MAX_BULK_TASKS = 400
 
 /** One task per material, planned on its picked sections (`sectionIds`, in picking order); a "custom" series studies them in that order, else in library order. */

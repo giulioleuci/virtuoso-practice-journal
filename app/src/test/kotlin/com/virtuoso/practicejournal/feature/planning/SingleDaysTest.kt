@@ -23,7 +23,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
-import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
 import java.time.LocalDate
 import java.time.ZoneId
@@ -98,6 +97,20 @@ class SingleDaysTest {
         edit(at("2026-12-27")) { repeats = repeats!!.copy(skipHolidays = true) }
         assertEquals(12, days().size); assertEquals(listOf("2026-12-30", "2027-01-02", "2027-01-03"), days().takeLast(3)); val rule = graph.tasks[root]!!.recurrence
         edit(at("2026-12-28")) { task.name("Other") }; assertEquals(rule, graph.tasks[root]!!.recurrence); assertEquals(12, days().size)
+    }
+    @Test fun `a series ended today keeps its past, and what was moved or edited by hand`() {
+        val root = series(weekly(1, 3, 5)); on(bench, "2026-12-23"); graph.tasks.moveTasks(listOf(at("2026-12-25").id), "2026-12-26"); bench.journal.tasks.update(at("2026-12-28").id) { it.copy(customized = true) }
+        assertEquals(2, graph.tasks.keptAfterEnd(root)); graph.tasks.endSeries(root); assertEquals(listOf(DAY, "2026-12-23", "2026-12-26", "2026-12-28"), days())
+        assertTrue(graph.tasks.isOver(graph.tasks[root]!!)); assertEquals(listOf(root), graph.tasks.series().map { it.id }); on(bench, "2027-01-10"); graph.routines.extendSchedule(); assertEquals(4, days().size)
+    }
+    @Test fun `an ended series begins again today when its end is taken away`() {
+        val root = series(weekly(1, 3)); on(bench, "2026-12-23"); graph.tasks.endSeries(root); on(bench, "2027-01-11"); graph.routines.extendSchedule(); assertEquals(listOf(DAY, "2026-12-23"), days())
+        edit(graph.tasks[root]!!) { assertEquals("2027-01-11", repeats!!.startDate); repeats = repeats!!.copy(endMode = EndMode.never) }
+        assertEquals(listOf(DAY, "2026-12-23", "2027-01-11", "2027-01-13"), days().take(4)); assertFalse(graph.tasks.isOver(graph.tasks[root]!!))
+    }
+    @Test fun `a series whose first task was moved ahead is not lost when it ends, and can begin again`() {
+        val root = series(weekly(1, 3)); val studied = at("2026-12-23").id; edit(at(DAY)) { repeats = repeats!!.copy(excluded = listOf(DAY)) }
+        assertEquals("2026-12-23", graph.tasks[root]!!.date); assertFalse(studied == root); graph.tasks.endSeries(root); assertEquals(emptyList(), days()); assertNotNull(graph.tasks[root])
     }
     @Test fun `opening a series and saving it leaves its days as they are`() {
         series(weekly(1, 3).copy(endDate = "2026-12-30")); val before = days(); edit(at("2026-12-23")) { assertEquals(EndMode.date, repeats!!.endMode); task.name("Arpeggios") }; assertEquals(before, days())

@@ -21,6 +21,9 @@ fun natural(locale: String): Comparator<String> {
 /** Whether the typed text appears in the given fields, ignoring case. An empty search matches everything. */
 fun matchesSearch(query: String, vararg fields: String?) = query.trim().lowercase() in fields.filter { !it.isNullOrEmpty() }.joinToString(" ").lowercase()
 
+/** A text without its case, its accents and the spaces around it, to tell two titles alike. */
+fun plain(text: String) = java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+
 /** Whether another entry already has this name, ignoring case. */
 fun nameTaken(names: List<Pair<Int, String>>, name: String, ownId: Int? = null) = names.any { it.first != ownId && it.second.equals(name, ignoreCase = true) }
 

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,12 +53,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /** The height of the navigation bar, when it is there. */
 val LocalBarHeight = compositionLocalOf { 72.dp }
 /** Forms and a lesson being taken have the bottom of the screen for themselves. */
-val navGone: Boolean @Composable get() = typing || LocalNav.current.let { nav -> nav.barHidden || nav.screen.let { it is Screen.Log || it is Screen.NewTask || it is Screen.EditTask || it is Screen.BulkTasks || it is Screen.LiveLesson || it is Screen.EditItem || it is Screen.EditEvent || it is Screen.EditTeacher } }
+val navGone: Boolean @Composable get() = typing || LocalNav.current.let { nav -> nav.barHidden || nav.screen.let { it is Screen.Log || it is Screen.NewTask || it is Screen.EditTask || it is Screen.LiveLesson || it is Screen.EditItem || it is Screen.EditEvent || it is Screen.EditTeacher } }
 private val typing: Boolean @Composable get() = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 /** What the navigation covers now. */
 private val barHeight: Dp @Composable get() = if (wide || navGone) 0.dp else LocalBarHeight.current
@@ -94,13 +98,19 @@ fun rememberListState(vararg asked: Any?): LazyListState {
 }
 /**
  * A [Page] around a list that grows for years: only the rows on screen are drawn. What stands above the list is its first items. A row off screen is forgotten, except for its `rememberSaveable`s.
- * A change of what is `asked` of the list, as its search and filters, goes back to the top.
+ * A change of what is `asked` of the list, as its search and filters, goes back to the top. `aside`: a column beside the list that does not scroll with it, both under `head`.
  */
 @Composable
-fun LazyPage(vararg asked: Any?, narrow: Boolean = false, bar: (@Composable RowScope.() -> Unit)? = null, content: LazyListScope.() -> Unit) {
+fun LazyPage(vararg asked: Any?, narrow: Boolean = false, bar: (@Composable RowScope.() -> Unit)? = null, head: @Composable ColumnScope.() -> Unit = {}, aside: (@Composable ColumnScope.() -> Unit)? = null, content: LazyListScope.() -> Unit) {
     val list = rememberListState(*asked)
     // The rows above are not measured: a step to another row counts as a long way.
-    Frame(narrow, bar, null, { list.firstVisibleItemIndex * 1_000_000L + list.firstVisibleItemScrollOffset }) { width, room -> LazyColumn(width.fillMaxHeight(), list, room, content = content) }
+    Frame(narrow, bar, null, { list.firstVisibleItemIndex * 1_000_000L + list.firstVisibleItemScrollOffset }) { width, room ->
+        if (aside == null) LazyColumn(width.fillMaxHeight(), list, room, content = content)
+        else Column(width.fillMaxHeight().padding(room.calculateStartPadding(LayoutDirection.Ltr), room.calculateTopPadding(), room.calculateEndPadding(LayoutDirection.Ltr))) {
+            head()
+            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { Column(Modifier.width(312.dp).verticalScroll(rememberScrollState()), content = aside); LazyColumn(Modifier.weight(1f).fillMaxHeight(), list, PaddingValues(bottom = room.calculateBottomPadding()), content = content) }
+        }
+    }
 }
 /** The rows of a [LazyPage], between rules. `type`: the rows drawn alike, which take each other's place while scrolling. */
 fun <X> LazyListScope.rows(items: List<X>, type: String, key: (X) -> Any, row: @Composable (X) -> Unit) =

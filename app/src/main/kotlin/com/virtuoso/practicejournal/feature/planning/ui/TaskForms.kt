@@ -1,31 +1,30 @@
 package com.virtuoso.practicejournal.feature.planning.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
-import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.TaskImportance
-import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.allLike
@@ -39,6 +38,7 @@ import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.orderSubtasks
 import com.virtuoso.practicejournal.core.domain.plan
+import com.virtuoso.practicejournal.core.domain.planTempoLabel
 import com.virtuoso.practicejournal.core.domain.replacing
 import com.virtuoso.practicejournal.core.domain.scheduledOrder
 import com.virtuoso.practicejournal.core.domain.sectionIds
@@ -47,15 +47,9 @@ import com.virtuoso.practicejournal.core.domain.task
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.core.domain.withRepetitionMethods
-import com.virtuoso.practicejournal.core.ui.ActiveFilter
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
-import com.virtuoso.practicejournal.core.ui.Cells
-import com.virtuoso.practicejournal.core.ui.Choice
-import com.virtuoso.practicejournal.core.ui.Choices
-import com.virtuoso.practicejournal.core.ui.DateField
-import com.virtuoso.practicejournal.core.ui.FilterPanel
-import com.virtuoso.practicejournal.core.ui.FilterSelect
+import com.virtuoso.practicejournal.core.ui.Chip
 import com.virtuoso.practicejournal.core.ui.FormCard
 import com.virtuoso.practicejournal.core.ui.FormErrors
 import com.virtuoso.practicejournal.core.ui.Heading
@@ -83,20 +77,20 @@ import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.part
 import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.wide
-import com.virtuoso.practicejournal.feature.library.domain.LibrarySort
+import com.virtuoso.practicejournal.feature.library.ui.LocalLibrary
+import com.virtuoso.practicejournal.feature.library.ui.MaterialFinder
+import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
 import com.virtuoso.practicejournal.feature.library.ui.TempoField
 import com.virtuoso.practicejournal.feature.library.ui.layerOptions
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
-import com.virtuoso.practicejournal.feature.planning.state.ItemPicker
 import com.virtuoso.practicejournal.feature.planning.state.TaskForm
+import com.virtuoso.practicejournal.feature.planning.state.TaskRow
 
 // ---------- What a task practises ----------
 
@@ -110,7 +104,6 @@ fun MoveButtons(name: String, index: Int, count: Int, look: Look = Look.ghost, o
     IconBtn(Icons.ArrowUp, "${t("segments.moveUp")}: $name", look = look, enabled = index > 0) { onMove(index - 1) }
     IconBtn(Icons.ArrowDown, "${t("segments.moveDown")}: $name", look = look, enabled = index < count - 1) { onMove(index + 1) }
 }
-private fun titled(title: String, composer: String?) = if (composer.isNullOrEmpty()) title else "$title — $composer"
 
 /** What the plan holds on each chosen section: tempo, aspects, techniques, methods and repetitions. */
 @Composable
@@ -140,59 +133,43 @@ fun PlanEditor(plan: List<SegmentEntry>, sections: List<Segment>, subject: Subje
     } }
 }
 
-@Composable
-private fun LinkFields(form: TaskForm) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    val collections = form.collections; val sections = form.itemSections
-    Labeled(t("link.linkTo"), gap = 8.dp) {
-        Choices(t("link.linkTo"), form.linkType, listOf(Choice(TaskLinkType.free, t("link.freeTask")), Choice(TaskLinkType.item, t("link.item")), Choice(TaskLinkType.collection, t("link.collection"))), form::pickLink, 3)
-    }
-    if (form.linkType == TaskLinkType.item) ItemPicker(form, form.picker)
-    if (form.linkType == TaskLinkType.item && sections.isNotEmpty()) MultiPicker(sections.map { it.id to it.label }, form.sectionIds, form::pickSections, t("link.segmentsOptional"), placeholder = t("link.wholeItem"))
-    if (form.linkType == TaskLinkType.collection) Labeled(t("link.collection"), gap = 8.dp) {
-        Select(form.collectionId, collections.map { it.id to titled(it.name, it.composer) }, form::pickCollection, t("link.collection"), placeholder = t("link.pickCollection"))
-        if (collections.isEmpty()) Txt(t("link.noCollections"), T.sm.muted)
-    }
-}
-@Composable
-private fun ItemPicker(form: TaskForm, picker: ItemPicker) = Column {
-    val filter = picker.filter; val collections = form.collections
-    FilterPanel(picker.search, { picker.search = it }, t("library.searchTitleComposer"), listOfNotNull(
-        filter.kind?.let { ActiveFilter(t("library.kind.$it")) { picker.filter = filter.copy(kind = null) } }, if (filter.repertoireOnly) ActiveFilter(t("repertoire.title")) { picker.filter = filter.copy(repertoireOnly = false) } else null,
-        filter.collectionId?.let { id -> ActiveFilter(collections.find { it.id == id }?.name ?: "$id") { picker.filter = filter.copy(collectionId = null) } },
-    ), picker::clearFilters, picker.found.size, sorting = {
-        FilterSelect(t("link.sortBy"), picker.sort, listOf(LibrarySort.title to t("common.title"), LibrarySort.composer to t("link.sortByComposerAuthor"))) { picker.sort = it }
-    }) {
-        // One list: any kind, the repertoire, or one kind.
-        FilterSelect(t("link.filterByKind"), if (filter.repertoireOnly) "repertoire" else filter.kind?.name ?: "all", listOf("all" to t("common.all"), "repertoire" to t("repertoire.title")) + LibraryKind.entries.map { it.name to t("library.kind.$it") }) { picked ->
-            picker.filter = filter.copy(repertoireOnly = picked == "repertoire", kind = LibraryKind.entries.find { it.name == picked })
-        }
-        if (collections.isNotEmpty()) FilterSelect(t("link.filterByCollection"), filter.collectionId, listOf(null to t("link.allCollections")) + collections.map { it.id to it.name }) { picker.filter = filter.copy(collectionId = it) }
-    }
-    Labeled(t("link.item"), gap = 8.dp) {
-        Select(form.itemId, picker.shown.map { it.id to titled(it.title, it.composer) }, form::pickItem, t("link.item"), placeholder = t(if (form.subjectId == null) "link.pickSubjectFirst" else "link.pickItem"), enabled = form.subjectId != null)
-        if (form.subjectId != null && picker.found.isEmpty()) Txt(t("link.noItems"), T.sm.muted)
-    }
-}
-
 // ---------- The two pages ----------
 
-/** Where a save attempt puts the reader: on the first thing missing. */
-private class Problem { val subject = FocusRequester(); val title = FocusRequester(); val list = FocusRequester(); var attempts by mutableIntStateOf(0); val shown get() = attempts > 0 }
+/** Where a save attempt puts the reader: on the first thing missing, or in the closed row that holds it. */
+private class Problem {
+    val subject = FocusRequester(); val title = FocusRequester(); val list = FocusRequester(); var attempts by mutableIntStateOf(0); private var row by mutableStateOf<TaskRow?>(null); val shown get() = attempts > 0
+    fun tell(culprit: TaskRow?) { row = culprit; attempts += 1 }
+    fun asked(of: TaskRow) = if (row == of) attempts else 0
+}
 @Composable
-private fun rememberProblem(form: TaskForm): Problem = remember { Problem() }.also { p -> LaunchedEffect(p.attempts) { if (p.shown) (if (form.subjectId == null) p.subject else if (form.title.isBlank()) p.title else p.list).requestFocus() } }
+private fun rememberProblem(form: TaskForm): Problem = remember { Problem() }.also { p -> LaunchedEffect(p.attempts) { if (p.shown) (if (form.subjectId == null && form.free) p.subject else if (form.title.isBlank() && form.free) p.title else p.list).requestFocus() } }
 
+/** What is practiced: the search until something is picked, then what was. `more`: what stands beside the pick. */
 @Composable
-private fun SubjectField(form: TaskForm, problem: Problem) = Small(t("common.subject")) {
-    SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = problem.shown && form.subjectId == null)
+private fun Target(form: TaskForm, problem: Problem, onPick: (Int) -> Unit = form::pickItem, picked: @Composable () -> Unit = { Chip((form.item?.title ?: form.collection?.name).takeIf { !form.free } ?: t("link.freeTask"), form::unpick) }) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val library = LocalLibrary.current; val search = remember { library.search() }
+    Txt(t("pick.what"), T.xs.medium)
+    if (form.open) return@Column MaterialFinder(search, { onPick(it); search.clear() }, { form.pickCollection(it); search.clear() }) { form.pickFree(it); search.clear() }
+    picked()
+    if (form.free) {
+        if (form.subjects.size > 1 || form.subjectId == null) Small(t("common.subject")) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = problem.shown && form.subjectId == null) }
+        TitleField(form, problem)
+    }
 }
 @Composable
-private fun TitleField(form: TaskForm, problem: Problem, onSubmit: () -> Unit) = Small(t("common.title")) {
-    Input(form.title, form::name, t("common.title"), placeholder = t("tasks.taskTitle"), max = 140, invalid = t("errors.titleRequired").takeIf { problem.shown && form.title.isBlank() }, focus = problem.title, onSubmit = onSubmit)
+private fun TitleField(form: TaskForm, problem: Problem) = Small(t("common.title")) {
+    Input(form.title, form::name, t("common.title"), placeholder = t("tasks.taskTitle"), max = 140, invalid = t("errors.titleRequired").takeIf { problem.shown && form.title.isBlank() }, focus = problem.title)
 }
 @Composable
-private fun DetailFields(form: TaskForm, first: Modifier = Modifier.part()) = Column {
-    Small(t("importance.label"), first) { ImportanceSelect(form.importance) { form.importance = it } }
-    Small(t("tasks.executionNotes"), Modifier.part()) { Input(form.notes, { form.notes = it }, t("tasks.executionNotes"), placeholder = t("tasks.executionNotesPlaceholder"), multiline = true, max = 2000) }
+private fun SectionPicker(sections: List<Segment>, chosen: List<Int>, label: String, onChange: (List<Int>) -> Unit) { if (sections.isNotEmpty()) MultiPicker(sections.map { it.id to it.label }, chosen, onChange, label, placeholder = t("link.wholeItem")) }
+
+/** What is seldom decided, each in a closed row that says how it stands. `single` false: several materials, each with a tempo and a title of its own. */
+@Composable
+private fun DetailRows(form: TaskForm, problem: Problem, single: Boolean = true, plan: @Composable () -> Unit) {
+    if (single && form.plan.isNotEmpty()) EditSection(t("task.tempoAndMethods"), listOfNotNull(planTempoLabel(form.plan), form.plan.flatMap { it.methods.orEmpty() }.distinct().joinToString().orNull()).joinToString(" · ").ifEmpty { "—" }, asked = problem.asked(TaskRow.tempo)) { plan() }
+    EditSection(t("importance.label"), t("importance.${form.importance}")) { Small(t("importance.label")) { ImportanceSelect(form.importance) { form.importance = it } } }
+    if (single && !form.free) EditSection(t("common.title"), form.title.ifBlank { "—" }, asked = problem.asked(TaskRow.title)) { TitleField(form, problem) }
+    EditSection(t("tasks.executionNotes"), form.notes.trim().ifEmpty { "—" }) { Input(form.notes, { form.notes = it }, t("tasks.executionNotes"), placeholder = t("tasks.executionNotesPlaceholder"), multiline = true, max = 2000) }
 }
 @Composable
 private fun Errors(errors: List<String>, problem: Problem) { if (problem.shown && errors.isNotEmpty()) FormErrors(errors, Modifier.padding(top = 24.dp).focusTarget(problem.list)) }
@@ -202,25 +179,37 @@ private fun ruleSummary(tempo: TempoProgressionRule?, skip: SkipSettings) = list
 @Composable
 fun NewTaskScreen(date: String, prefill: TaskPrefill) {
     val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill) }; val task = form.task; val rec = form.repeats; val problem = rememberProblem(task); val back = { nav.back() }; val leave = rememberPageLeave(form.changed, onBack = back)
-    val submit: () -> Unit = { if (!form.valid) problem.attempts += 1 else if (form.save()) nav.back() }
-    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("tasks.addTask"), onClick = submit) }) {
+    val library = LocalLibrary.current; val search = remember { library.search() }; var adding by remember { mutableStateOf(false) }; val items = form.items
+    Page(narrow = true, bar = {
+        Btn(t("common.cancel"), look = Look.ghost) { leave(back) }
+        if (!task.open) Btn(if (form.several) t("bulk.addN", "count" to form.count) else t("common.save")) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) nav.back() }
+    }) {
         PageHeader(t("tasks.newTask"))
         FormCard {
-            Box(Modifier.fillMaxWidth(if (wide) 0.5f else 1f)) { SubjectField(task, problem) }
-            Box(Modifier.part()) { LinkFields(task) }
-            Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.part(), 16.dp) {
-                if (it == 0) TitleField(task, problem, submit)
-                else t(if (rec.enabled) "teacher.startDate" else "common.date").let { label -> Small(label) { DateField(rec.startDate, { v -> form.repeats = rec.copy(startDate = v) }, label) } }
+            Target(task, problem) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items.forEach { (item, _) -> Chip(item.title) { form.pick(listOf(item.id), false) } }
+                    if (items.isEmpty()) Chip(task.collection?.name ?: t("link.freeTask"), task::unpick) else Btn(t("pick.addMore"), Icons.Plus, look = Look.outline, size = Size.sm) { adding = true }
+                }
             }
-            if (task.plan.isNotEmpty()) Box(Modifier.part()) { PlanEditor(task.plan, task.sections, task.subject, form.order.takeIf { rec.enabled }, { form.order = it }, { task.plan = it }) }
-            DetailFields(task)
-            Column(Modifier.padding(top = 24.dp).ruleBottom()) {
-                RecurrenceSection(rec, form.nextLesson) { form.repeats = it }
-                if (rec.enabled) EditSection(t("schedule.advanced"), ruleSummary(form.tempo, form.skip)) { TempoRuleFields(form.tempo, { form.tempoValid = it }) { form.tempo = it }; SkipFields(form.skip) { form.skip = it } }
+            if (task.open) return@FormCard
+            Column(Modifier.padding(vertical = 24.dp), Arrangement.spacedBy(16.dp)) {
+                if (form.several) Txt("${t("pick.materials", "count" to items.size)}, ${t("pick.tasks", "count" to form.count)}", T.sm.num.muted)
+                items.forEach { (item, picked) -> key(item.id) { SectionPicker(form.sectionsOf(item.id), picked.sections, if (form.several) item.title else t("link.segmentsOptional")) { form.pickSections(item.id, it) } } }
+                DayField(rec.startDate, t(if (rec.enabled) "teacher.startDate" else "task.day")) { form.repeats = rec.copy(startDate = it) }
+            }
+            Column(Modifier.ruleBottom()) {
+                RecurrenceSection(rec, form.nextLesson, asked = problem.asked(TaskRow.repeat)) { form.repeats = it }
+                if (rec.enabled) EditSection(t("schedule.advanced"), ruleSummary(form.tempo, form.skip), asked = problem.asked(TaskRow.rules)) {
+                    if (form.several) OrderSelect(form.order) { form.order = it }
+                    TempoRuleFields(form.tempo, { form.tempoValid = it }) { form.tempo = it }; SkipFields(form.skip) { form.skip = it }
+                }
+                DetailRows(task, problem, !form.several) { PlanEditor(task.plan, task.sections, task.subject, form.order.takeIf { rec.enabled }, { form.order = it }, { task.plan = it }) }
             }
             Errors(form.errors, problem)
         }
     }
+    if (adding) MaterialsSheet(search, items.map { it.first.id }.toSet(), { adding = false; search.clear() }, form::pick)
 }
 
 @Composable
@@ -231,36 +220,23 @@ fun EditTaskScreen(id: Int) {
 @Composable
 private fun EditTask(form: EditTaskForm) {
     val nav = LocalNav.current; val task = form.task; val current = form.current; val problem = rememberProblem(task); val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(form.changed, onBack = back)
-    val submit: () -> Unit = { if (!form.valid) problem.attempts += 1 else if (form.save()) nav.back(Screen.Plan()) }
-    val hints = @Composable { PieceHints(current.id, Modifier.padding(top = 24.dp), task::adoptMethods, task::adopt) }
-    val plan = @Composable { PlanEditor(task.plan, task.sections, task.subject, form.order ?: current.scheduledOrder, if (form.inSeries) { { form.order = it } } else null, form::changePlan, form::reorderPlan) }
-    Page(bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), onClick = submit) }) {
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; if (!task.open) Btn(t("common.save")) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) nav.back(Screen.Plan()) } }) {
         PageHeader(t("tasks.editTask"))
         FormCard {
-            Cells(listOf(0, 1), if (wide) 2 else 1, Modifier.padding(bottom = 16.dp), 16.dp) {
-                if (it == 0) Small(t("common.date")) { DateField(form.date, { v -> form.date = v }, t("common.date")) } else SubjectField(task, problem)
+            Target(task, problem)
+            if (task.open) return@FormCard
+            Column(Modifier.padding(vertical = 24.dp), Arrangement.spacedBy(16.dp)) {
+                SectionPicker(task.itemSections, task.sectionIds, t("link.segmentsOptional"), task::pickSections)
+                DayField(form.date, t("task.day")) { form.date = it }
+                PieceHints(current.id, onMethods = task::adoptMethods, onPlan = task::adopt)
             }
-            TitleField(task, problem, submit)
-            if (form.inSeries) Column(Modifier.padding(top = 24.dp).ruleBottom()) {
-                val (target, missing) = when (task.linkType) {
-                    TaskLinkType.item -> task.item?.title to "errors.pickItem".takeIf { task.itemId == null }
-                    TaskLinkType.collection -> task.collection?.name to "errors.pickCollection".takeIf { task.collectionId == null }
-                    TaskLinkType.free -> t("link.freeTask") to null
-                }
-                EditSection(t("link.linkTo"), target ?: "—", missing?.let { t(it) }) { LinkFields(task) }
-                hints()
-                if (task.plan.isNotEmpty()) EditSection(t("practice.segmentsLabel"), task.plan.joinToString { entryLabel(it, task.sections) ?: task.item?.title ?: "—" }) { plan() }
-                EditSection(t("importance.label"), listOfNotNull(t("importance.${task.importance}"), task.notes.trim().orNull()).joinToString(" · ")) { DetailFields(task, Modifier) }
-                if (form.repeatable) ScopeSection(form.scope, current.date) { form.scope = it }
-                form.repeats?.let { repeats -> RecurrenceSection(repeats, null, form.rule) { form.repeats = it } }
-                if (form.root != null) EditSection(t("schedule.advanced"), ruleSummary(form.tempoRule, form.skip), description = t("tempo.seriesRule")) {
+            Column(Modifier.ruleBottom()) {
+                DetailRows(task, problem) { PlanEditor(task.plan, task.sections, task.subject, form.order ?: current.scheduledOrder, if (form.inSeries) { { form.order = it } } else null, form::changePlan, form::reorderPlan) }
+                if (form.inSeries && form.repeatable) ScopeSection(form.scope, current.date) { form.scope = it }
+                form.repeats?.let { repeats -> RecurrenceSection(repeats, null, form.rule, problem.asked(TaskRow.repeat)) { form.repeats = it } }
+                if (form.root != null) EditSection(t("schedule.advanced"), ruleSummary(form.tempoRule, form.skip), description = t("tempo.seriesRule"), asked = problem.asked(TaskRow.rules)) {
                     TempoRuleFields(form.tempoRule, { form.tempoValid = it }, form::setTempoRule); SkipFields(form.skip, onChange = form::setSkip)
                 }
-            } else {
-                Box(Modifier.part()) { LinkFields(task) }
-                hints()
-                if (task.plan.isNotEmpty()) Box(Modifier.part()) { plan() }
-                DetailFields(task)
             }
             Errors(form.errors, problem)
         }

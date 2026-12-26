@@ -45,7 +45,7 @@ The bar at the bottom has five entries. On a tablet the same entries are in a co
 
 | Entry | What it holds |
 |---|---|
-| **Plan** | Tasks, recurring series, routines and the calendar |
+| **Plan** | Tasks, as a list or in the calendar, series and routines |
 | **Lessons** | Teachers, timetable, homework |
 | **Today** | What to practice today. The app opens here |
 | **Library** | Pieces, studies, technique, exercises and theory |
@@ -161,7 +161,7 @@ The bar under a title shows how much of the target tempo you have reached. The s
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
-**Select** works on several tasks at once: complete them, move them to tomorrow, ignore them or delete them. The two buttons beside it filter and sort the list. The usual order is by importance: session prep, warm-up, technique, high, medium, low.
+**Select** works on several tasks at once: complete them, move them to tomorrow, ignore them or delete them. The two buttons beside it filter and sort the list. The usual order follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end.
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
@@ -228,31 +228,52 @@ The first launch asks about each of the eight days, and all of them start as day
 
 ## Plan single and repeating tasks
 
+### The Plan page
+
+**Plan** has three tabs: **Tasks**, **Series** and **Routines**.
+
+**Tasks** shows what there is to do from today on. The two buttons at the end of the search row choose between a list and a calendar, and the phone remembers the last one you used. In the calendar, tap a day to see its tasks underneath. On a tablet the calendar and the list are side by side: tap a day to narrow the list to it, and tap it again to see everything. Search and filters work on both.
+
+Tap a task to read its detail. The menu with three dots lets you edit it, move it to today, open the piece, the series or the routine it comes from, or delete it. The small circular arrow marks what repeats.
+
 ### A single task
 
-Open **Plan** and tap **New task**.
+Open **Plan** and tap **New task**. If you have chosen a day in the calendar, the task starts from that day.
 
-1. Choose the subject and what to link the task to: **Material**, **Manual or collection**, or **Free task** if you only need a title.
-2. For a material, choose the sections to work on. With none selected, the task is on the whole item.
-3. Choose the date.
-4. For each section you can plan minutes, target tempo, work aspects, techniques, study methods and repetitions. **Copy the first section to all** saves typing. The link icon joins a section to the one before, so that you practice them as one.
-5. Set the importance and any execution notes, then save.
+1. Under **What are you going to practice?** search by title, author or collection, across all your subjects. Before you type, you see the materials you practiced lately. Tap what you want to practice, and the subject follows from it.
+2. If the material is not there, tap **Create “…” in the library**. Title, author, type and subject are enough. The rest is under **More details**. If the subject already has a material with the same title, the app shows it and you can use that one.
+3. If you only need a title, tap **Use “…” as a free task**.
+4. Choose the sections to work on. With none selected, the task is on the whole item.
+5. Choose the day, then save.
+
+The rows below show how the rest is set, and open to change it:
+
+- **Tempo and methods**: minutes, target tempo, work aspects, techniques, study methods and repetitions, for each section. **Copy the first section to all** saves typing. The link icon joins a section to the one before, so that you practice them as one.
+- **When in the session**: the place of the task in the order of Today, which is session prep, warm-up, technique, before the others, normal, at the end.
+- **Title** and **Execution notes**.
 
 If you plan minutes, practice mode counts them down and moves you on to the next section.
 
 ### Several tasks at once
 
-**From library** on the Plan page lets you tick many materials, sections or collections, choose a day and a simple repetition, and create all the tasks together.
+After choosing a material, tap **Add more** and tick the ones you want. A collection ticks all its materials. The app makes one task for each material, with the same day, repetition and notes, and the target tempo of each. Sections are chosen material by material. The button at the bottom says how many tasks it will create.
 
 ### A repeating task
 
-In the task editor, **Repeat** turns a task into a recurring series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
+In the task editor, **Repeat** turns a task into a series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
 
 Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. If the series ends after a number of times, days left out in either way do not count: the series goes on until it has all its tasks.
 
 To change the repetition of a series, open any of its tasks and tap **Repeat**. You can choose other weekdays or another pattern, move the end, and exclude days. A new repetition starts tomorrow and applies to the whole series, whatever you choose under **Apply the change**. Today's task stays, unless you exclude today in the calendar.
 
 When you edit a task in a series, **Apply the change** asks which days it is for: the following days, from the current day, the current day only, or a range. Days already studied, done, edited by hand or in the past stay as they are. When you delete one, you choose between **Just this one** and **Entire series**.
+
+The **Series** tab lists all your series with their days. The menu with three dots has two ways to close one:
+
+- **End today** takes away the tasks from tomorrow on and keeps the past ones. Later tasks that you moved or edited by hand stay too, and the app tells you how many there are.
+- **Delete the series** takes away all its tasks, past ones without a session too. The ones you have studied stay in the history.
+
+Series that are over are under **Ended**, at the bottom of the tab. To take one up again, open it, tap **Repeat** and change its end: it starts again from today.
 
 Use a series when the same task comes back on fixed days. Use a routine when you want the app to choose from a pool of materials.
 
@@ -276,7 +297,7 @@ This example is a piano routine for Monday to Friday, with two scales and one pi
 1. Open **Plan**, choose the **Routines** tab and tap **New routine**.
 2. Type a name, or leave it empty to get "Piano routine". Check the **Subject**.
 3. Open **Groups**. There is already one, "Piece of the day". Rename it "Repertoire" and leave **One task for each** on **Piece** and **Materials chosen** on **By draw**.
-4. Tap **Add group** and call it "Scales". Set its importance to **Warm-up**, **One task for each** to **Group**, and **Materials chosen** to **In rotation**. Move it to the top with the arrow, then tap **Done**.
+4. Tap **Add group** and call it "Scales". Set **When in the session** to **Warm-up**, **One task for each** to **Group**, and **Materials chosen** to **In rotation**. Move it to the top with the arrow, then tap **Done**.
 5. Open **Materials**. With "Scales" selected at the top, tick your scales. Select "Repertoire" and tick your pieces. Tap **Done**.
 6. Open **When** and tap **Mon–Fri**. Every group gets one material a day. Under **Customize the week**, with Monday selected, raise "Scales" to 2 and tap **Copy to Mon–Fri**. Tap **Done**.
 7. Open **Advanced** and choose how many weeks to generate. Leave the rest as it is.
@@ -292,7 +313,7 @@ Each row of the editor opens a panel. **Done** closes the panel and keeps your c
 
 <img src="../../../landing-page/shots/en/routine-groups.webp" alt="The Groups panel with the settings of one group" width="260">
 
-The order of the groups is the order of their tasks on Today among tasks of the same importance. Change it with the arrows.
+The order of the groups is the order of their tasks on Today among tasks with the same **When in the session**. Change it with the arrows.
 
 **One task for each** decides how what was picked becomes tasks:
 

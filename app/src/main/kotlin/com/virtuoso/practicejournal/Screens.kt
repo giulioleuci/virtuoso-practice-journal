@@ -23,7 +23,6 @@ import com.virtuoso.practicejournal.feature.performances.ui.EventScreen
 import com.virtuoso.practicejournal.feature.performances.ui.PerformancesScreen
 import com.virtuoso.practicejournal.feature.performances.ui.ReadinessScreen
 import com.virtuoso.practicejournal.feature.performances.ui.RepertoireScreen
-import com.virtuoso.practicejournal.feature.planning.ui.BulkScreen
 import com.virtuoso.practicejournal.feature.planning.ui.EditTaskScreen
 import com.virtuoso.practicejournal.feature.planning.ui.NewTaskScreen
 import com.virtuoso.practicejournal.feature.planning.ui.PlanScreen
@@ -57,7 +56,6 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.StudySetup -> StudySetupScreen(screen.subject)
     is Screen.Plan -> PlanScreen(screen.tab)
     is Screen.NewTask -> NewTaskScreen(screen.date ?: today(), screen.prefill)
-    is Screen.BulkTasks -> BulkScreen(screen.subject)
     is Screen.EditTask -> EditTaskScreen(screen.id)
     is Screen.Routine -> RoutineScreen(screen.id, screen.event, screen.subject)
     Screen.Library -> LibraryScreen()

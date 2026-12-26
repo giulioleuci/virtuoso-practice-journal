@@ -278,6 +278,11 @@ fun List<SegmentEntry>.replacing(e: SegmentEntry) = map { if (it.key == e.key) e
 fun List<SegmentEntry>.joining(a: SegmentEntry, b: SegmentEntry) = mapNotNull { if (it.key == a.key) mergeEntries(a, b) else if (it.key == b.key) null else it }
 fun List<SegmentEntry>.splitting(e: SegmentEntry) = flatMap { if (it.key == e.key) splitEntry(e) else listOf(it) }
 
-/** What a new task starts from. `assignment`: the homework it is planned for. */
+/** A material to study, or some of its sections. */
 @Serializable
-data class TaskPrefill(val subject: Int? = null, val item: Int? = null, val sections: List<Int> = emptyList(), val collection: Int? = null, val title: String? = null, val assignment: Int? = null)
+data class Picked(val item: Int, val sections: List<Int> = emptyList())
+/** What a new task starts from: `items` make a task each, a `title` alone a free one. `assignment`: the homework it is planned for. */
+@Serializable
+data class TaskPrefill(val subject: Int? = null, val items: List<Picked> = emptyList(), val collection: Int? = null, val title: String? = null, val assignment: Int? = null) {
+    constructor(item: LibraryItem, sections: List<Int> = emptyList()) : this(item.subjectId, listOf(Picked(item.id, sections)))
+}

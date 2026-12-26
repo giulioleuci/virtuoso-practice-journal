@@ -1,22 +1,30 @@
 package com.virtuoso.practicejournal.ui
 
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.ThemeMode
+import com.virtuoso.practicejournal.core.domain.formatDate
+import com.virtuoso.practicejournal.core.domain.monthStart
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.en
+import com.virtuoso.practicejournal.feature.planning.state.PlanView
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -33,7 +41,7 @@ class ScreensTest : UiTest() {
         val theory = d.library.active().first { it.kind == LibraryKind.theory }.id; graph.performances.save(event, graph.performances.programmeIds(event.id) + theory)
         d.studyRoutines.active().last().let { r -> d.studyRoutines.put(r.copy(groups = r.groups.map { if (it.name == "Repertoire review") it.copy(eventId = event.id) else it })) }
         return listOf(Screen.Today()) + PlanTab.entries.map { Screen.Plan(it) } + ItemTab.entries.map { Screen.Item(item.id, it) } + listOf(
-            Screen.NewTask(), Screen.NewTask(today(), TaskPrefill(item.subjectId, item.id, listOf(section.id))), Screen.BulkTasks(), Screen.BulkTasks(item.subjectId), Screen.EditTask(task.id), Screen.Routine(), Screen.Routine(d.studyRoutines.active().first().id),
+            Screen.NewTask(), Screen.NewTask(today(), TaskPrefill(item, listOf(section.id))), Screen.NewTask(today(), TaskPrefill(items = listOf(Picked(item.id), Picked(theory)))), Screen.NewTask(prefill = TaskPrefill(title = "Ear training")), Screen.EditTask(task.id), Screen.Routine(), Screen.Routine(d.studyRoutines.active().first().id),
             Screen.Library, Screen.Section(item.id, section.id), Screen.Collections(), Screen.OneCollection(d.collections.active().first().id), Screen.Repertoire, Screen.Performances, Screen.Event(event.id), Screen.Routine(event = event.id), Screen.Routine(d.studyRoutines.active().last().id),
             Screen.Readiness(event.id, theory), Screen.Readiness(event.id, d.performanceItems.rows("{eventId} = ?", event.id).first().itemId), Screen.Lessons, Screen.LiveLesson(lesson = d.lessons.active().first().id), Screen.LiveLesson(recurrence = recurrence.id, date = today()), Screen.Homework,
             Screen.Metronome, Screen.Rhythms, Screen.Progress, Screen.History(), Screen.Log(), Screen.Log(task.id), Screen.OneSession(d.sessions.ids().last()), Screen.Print(), Screen.Settings(), Screen.Settings("preferences"), Screen.StudySetup(), Screen.StudySetup(item.subjectId), Screen.Today(practice = task.id), Screen.Today(shiftDay(today(), 1)),
@@ -81,6 +89,10 @@ class ScreensTest : UiTest() {
                     tap("${t("common.more")}: ${task.title}"); tap(t("session.delete")); assertTrue(shows(t("task.deleteSessionTitle"))); read("${lang.code} last session"); tap(t("common.cancel"))
                 }
                 go(Screen.Today(practice = graph.tasks.on(today()).first { it.title.startsWith("Ballade — first theme") }.id)); tap(t("log.noteShort")); assertTrue(shows(t("practice.allNotes"))); read("${lang.code} note"); tap(t("schedule.done")); tap(t("practice.close"))
+                go(Screen.NewTask(prefill = TaskPrefill(graph.library.active().first { it.title.startsWith("Ballade") }))); tap(t("pick.addMore")); read("${lang.code} materials"); tap(t("newMaterial.title")); read("${lang.code} new material"); ui.onAllNodes(hasContentDescription(t("common.close"))).onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); tap(t("schedule.done"))
+                tap(t("task.tempoAndMethods")); read("${lang.code} tempo"); tap(t("schedule.done")); tap(t("common.cancel"))
+                graph.planningModels.view = PlanView.calendar; go(Screen.Plan()); read("${lang.code} calendar"); graph.planningModels.view = PlanView.list
+                go(Screen.Plan(PlanTab.series)); tap("${t("common.more")}: ${graph.tasks.series().first { !graph.tasks.isOver(it) }.title}"); read("${lang.code} series menu"); tap(t("series.end")); read("${lang.code} series end"); tap(t("common.cancel"))
                 go(Screen.OneSession(journal.sessions.ids().max())); tap(t("common.edit")); read("${lang.code} session"); tap(t("common.cancel"))
                 go(Screen.Routine(event = journal.performances.rows().first().id)); tap(t("routine.groups")); read("${lang.code} groups"); back()
                 go(Screen.Event(journal.performances.rows().first().id)); tap(t("common.delete")); assertTrue(shows(t("event.routineGoesOn"))); tap(t("event.routineGivesUp")); read("${lang.code} deletion"); tap(t("common.cancel"))
@@ -95,5 +107,12 @@ class ScreensTest : UiTest() {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w360dp-h780dp-xhdpi") fun `readable in large text`() = readable(1.3f)
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w320dp-h700dp-xhdpi") fun `readable on a narrow screen`() = readable(1f)
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w840dp-h1280dp-xhdpi") fun `readable in the sidebar`() = readable(1.3f, Screen.Today())
+    @Test @Config(qualifiers = "w899dp-h900dp-mdpi") fun `the plan has its two views one at a time`() { start(Screen.Plan()); assertFalse(shows("Next month")); tap("Calendar"); assertTrue(shows("Next month")); tap("List"); assertFalse(shows("Next month")) }
+    @Test @Config(qualifiers = "w900dp-h900dp-mdpi") fun `the plan has its two views side by side`() {
+        start(Screen.Plan()); assertTrue(shows("Next month")); assertFalse(shows("Calendar")); val day = shiftDay(today(), 1)
+        val label = formatDate(day, Lang.en, DateStyle.long); if (monthStart(day) != monthStart(today())) tap("Next month")
+        tap(label, exact = false); assertTrue(shows("Remove ${formatDate(day, Lang.en, DateStyle.medium)}")); tap("New task"); assertEquals(day, (nav.screen as Screen.NewTask).date); back()
+        tap(label, exact = false); assertFalse(shows("Remove ${formatDate(day, Lang.en, DateStyle.medium)}"))
+    }
     @Test fun `in every language`() { start(); for (lang in Lang.all) { graph.profiles.update { it.copy(lang = lang) }; for (screen in listOf(Screen.Library, Screen.Progress, Screen.Settings(), Screen.Today())) { ui.runOnIdle { nav.go(screen) }; ui.waitForIdle() }; assertTrue(shows(I18n.of(lang)("nav.today")), "$lang") } }
 }

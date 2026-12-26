@@ -59,6 +59,10 @@ class LibraryModels(
 ) {
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<LibraryView>) = LibraryListModel(view, library, subjects, sessions, questions, calendar, feedback, t)
+    fun search() = MaterialSearch(library, subjects, sessions, calendar, t)
+    fun sectionsOf(itemId: Int) = live { library.sectionsOf(itemId) }
+    /** A new material, called as it was searched for. */
+    fun newMaterial(title: String, subjectId: Int?) = ItemForm(LibraryKind.piece, null, library, subjects, profiles, feedback, t, title, subjectId)
     fun item(id: Int) = ItemModel(id, library, subjects, sessions, questions, profiles)
     /** Of a new material of `kind`, with 0; null when it is gone. */
     fun itemForm(id: Int, kind: LibraryKind): ItemForm? { val item = library[id]?.takeIf { it.deletedAt == null }; return if (id != 0 && item == null) null else ItemForm(kind, item, library, subjects, profiles, feedback, t) }

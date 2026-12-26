@@ -92,7 +92,7 @@ class StudyModel(
     /** The other answer. */
     fun makeAnother() { change?.let { change = null; make(it.item, it.chosen) } }
     private fun make(item: LibraryItem, sections: List<Int>) { feedback.attempt {
-        val form = TaskForm(null, TaskPrefill(item.subjectId, item.id, sections), library, subjects, t)
+        val form = TaskForm(null, TaskPrefill(item, sections), library, subjects, t)
         val id = tasks.createTask(Task(date = calendar.today, subjectId = item.subjectId, linkType = TaskLinkType.item, itemId = item.id, title = form.title, plan = form.plan, createdAt = 0)); made += id; open(id)
     } }
     private fun open(id: Int, section: Int? = null) {

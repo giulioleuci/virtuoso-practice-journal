@@ -93,6 +93,8 @@ Patterns to know:
 - `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation. Groups that make one task each and share a `mergeInto` make one together, called like it; each still draws its own amount.
 - A group with an `eventId` follows a performance: `PerformanceRepository.save` and `remove` tell `RoutineRepository.follow` in the same transaction, which adjusts pools and weeks and draws the days ahead again; it stops the day before. `Following.kt` holds the rules. Only the days after today are drawn again, never tasks done or edited by hand.
 - `TaskRecurrence.excluded` and `StudyRoutine.exceptions` (a `RoutineDay` without counts is an excluded day) hold the days changed one by one; `skipHolidays` keeps both off `Profile.isOff` days, but an exception wins. An edited recurrence goes through `reschedule`, which compares the days before and after: a task moved or deleted by hand is not in the difference, so it stays so. `updateRoutine` draws changed exceptions again even outside its range.
+- The rule of a series lives in its first task, which moves to the next day when its own goes and is deleted softly when none is left: list series with `TaskRepository.series()`, never by `active()` alone. `isOver` tells the ended ones.
+- Whatever picks a material uses `MaterialFinder`, `MaterialsSheet` or `NewMaterialSheet` (`feature/library/ui/Pick.kt`) over one `MaterialSearch`.
 - Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
 
 ### Screens

@@ -13,8 +13,10 @@ import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.PracticeRepetition
 import com.virtuoso.practicejournal.core.domain.RatingKey
+import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
@@ -23,28 +25,35 @@ import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskImportance
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
 import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.meanStanding
+import com.virtuoso.practicejournal.core.domain.monthStart
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonAgenda
+import com.virtuoso.practicejournal.feature.library.domain.LibraryFilter
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
 import com.virtuoso.practicejournal.feature.library.state.LibraryView
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
+import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.taskProgress
+import com.virtuoso.practicejournal.feature.planning.state.PlanView
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.practice.state.Recall
 import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
+import com.virtuoso.practicejournal.feature.today.domain.TaskAction
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import com.virtuoso.practicejournal.feature.widget.state.WidgetTap
 import kotlin.test.assertEquals
@@ -90,6 +99,41 @@ class StateTest {
         val free = task("Breathing"); assertEquals(listOf(listOf("details", "log"), listOf("edit", "move", "ignore"), listOf("delete")), menu(free)); actions.ignore(free); assertTrue("unignore" in menu(free)[1]); undo(); assertTrue("ignore" in menu(free)[1])
         val asked = todays.first { graph.questionModels.answers(it.itemId ?: 0).value.isNotEmpty() }; assertTrue(menu(asked).any { "answers" in it })
         graph.profiles.update { it.copy(hiddenFeatures = listOf(Feature.lessons)) }; assertTrue(menu(asked).none { "answers" in it })
+    }
+    @Test fun `the menu of the plan leads to what a task comes from`() {
+        val actions = graph.todayModels.actions(); fun menu(task: Task) = actions.menu(task, planning = true).flatten()
+        val series = graph.tasks.from(app.today).first { it.seriesRootId != null && !it.done && it.date > app.today }
+        assertTrue(TaskAction.openSeries in menu(series)); assertTrue(TaskAction.moveToday in menu(series)); assertFalse(TaskAction.log in menu(series))
+        actions.moveToday(series); assertEquals(app.today, graph.tasks[series.id]!!.date); assertTrue(TaskAction.log in menu(graph.tasks[series.id]!!))
+        val drawn = graph.tasks.on(app.today).first { it.studyRoutineId != null && !it.done }; assertTrue(TaskAction.openRoutine in menu(drawn)); graph.routines.removeRoutine(drawn.studyRoutineId!!); assertFalse(TaskAction.openRoutine in menu(drawn))
+    }
+    @Test fun `the plan shows one day with the same filters, however long ago, and remembers its view`() {
+        val view = mutableStateOf(PlanFilter()); val list = graph.planningModels.list(view); val month = graph.planningModels.month(mutableStateOf<String?>(null), view); val past = shiftDay(app.today, -1)
+        val all = list.found(app.today).value; assertEquals(graph.tasks.on(app.today).map { it.id }.toSet(), all.map { it.id }.toSet()); assertTrue(list.found(null).value.all { it.date >= app.today }); assertEquals(graph.tasks.on(past).size, list.found(past).value.size)
+        list.filter = PlanFilter(query = "ballade", subjectId = all.first { it.title.startsWith("Ballade") }.subjectId); assertTrue(list.found(app.today).value.let { it.isNotEmpty() && it.all { task -> "Ballade" in task.title } }); assertEquals(list.found(app.today).value.size, month.byDay[app.today]!!.size)
+        graph.planningModels.view = PlanView.calendar; assertEquals(PlanView.calendar, graph.planningModels.view)
+        val file = java.io.File.createTempFile("storage", null); assertEquals(PlanView.list, Bench(storage = file.path).graph.planningModels.view); Bench(storage = file.path).graph.planningModels.view = PlanView.calendar; assertEquals(PlanView.calendar, Bench(storage = file.path).graph.planningModels.view); file.delete()
+    }
+    @Test fun `one search finds the materials and the collections of every subject`() {
+        val search = graph.libraryModels.search(); assertTrue(search.offered.size == 8 && search.offered.first().id in graph.sessions.between(shiftDay(app.today, -7), null).map { it.itemId }); val other = graph.subjects.createSubject("Voice", SubjectType.instrument)
+        val song = graph.library.saveItem(LibraryItem(subjectId = other, kind = LibraryKind.piece, title = "Ballade of the sea", createdAt = 0)); search.query = "ballade"; assertTrue(search.items.map { it.subjectId }.toSet().size == 2 && song in search.items.map { it.id })
+        val collection = graph.library.collections().first { graph.library.linksOf(it.id).isNotEmpty() }; search.query = collection.name; assertEquals(collection.id, search.collections.first().first.id); search.filter = LibraryFilter(repertoireOnly = true); assertEquals(emptyList(), search.collections)
+    }
+    @Test fun `a new task takes its subject from what is picked, and a free one from the last`() {
+        val other = graph.subjects.createSubject("Voice", SubjectType.instrument); val song = graph.library.saveItem(LibraryItem(subjectId = other, kind = LibraryKind.piece, title = "Song", createdAt = 0))
+        val form = graph.planningModels.newTask(app.today, TaskPrefill()); assertTrue(form.task.open); form.task.pickItem(song); assertEquals(other, form.task.subjectId); assertEquals("Song", form.task.title); assertTrue(form.save())
+        graph.planningModels.newTask(app.today, TaskPrefill()).task.run { pickFree("Sing"); assertEquals(other, subjectId); assertEquals("Sing", title); unpick(); assertTrue(open); assertEquals("", title) }
+    }
+    @Test fun `several materials make a task each on every day, with their own sections`() {
+        val pieces = graph.library.active().filter { graph.library.sectionsOf(it.id).isNotEmpty() }.take(3); val section = graph.library.sectionsOf(pieces[0].id).first().id; val day = shiftDay(app.today, 40)
+        val form = graph.planningModels.newTask(day, TaskPrefill(items = listOf(Picked(pieces[0].id, listOf(section)), Picked(pieces[1].id)))); form.pick(listOf(pieces[2].id, pieces[1].id), true); assertEquals(3, form.picked.size)
+        form.task.importance = TaskImportance.high; form.repeats = form.repeats.copy(enabled = true, kind = RecurrenceKind.interval, everyX = 1, endMode = EndMode.count, occurrences = 4); assertEquals(12, form.count); assertTrue(form.save())
+        val made = graph.tasks.on(day).filter { it.recurrence != null && it.importance == TaskImportance.high }; assertEquals(pieces.map { it.id }.toSet(), made.map { it.itemId }.toSet()); assertEquals(listOf(section), made.first { it.itemId == pieces[0].id }.plan.sectionIds())
+        graph.planningModels.newTask(day, TaskPrefill(items = pieces.map { Picked(it.id) })).run { pick(listOf(pieces[0].id), false); assertEquals(pieces[1].id, task.itemId); pick(pieces.map { it.id }, false); assertTrue(task.open) }
+    }
+    @Test fun `a title that is already there is pointed out, whatever its accents`() {
+        val piece = graph.library.saveItem(LibraryItem(subjectId = graph.subjects.active()[0].id, kind = LibraryKind.piece, title = "Études", createdAt = 0)); val form = graph.libraryModels.newMaterial(" etudes", graph.subjects.active()[0].id); assertEquals(piece, form.twin?.id); assertFalse(form.changed)
+        assertTrue(form.save()); assertEquals("etudes", graph.library[form.savedId]!!.title)
     }
     @Test fun `a task moved to tomorrow comes back exactly as it was`() {
         val task = todays.first { it.studyRoutineId != null && it.customized != true }; graph.todayModels.actions().move(task)
@@ -224,11 +268,10 @@ class StateTest {
         assertNotNull(graph.lessonModels.open); graph.settingsModels.import(fixture())
         assertNull(graph.lessonModels.open); assertEquals("", graph.practiceModels.logFree().draft.value.title)
     }
-    @Test fun `the calendar turns with the day unless another is picked`() {
-        val month = graph.planningModels.month(mutableStateOf(null)); val before = app.today; assertEquals(before, month.chosen)
-        month.chosen = shiftDay(before, 3); month.chosen = before
-        val now = app.clock(); app.clock = { now + 86_400_000 }; graph.calendar.follow()
-        assertEquals(app.today, month.chosen); month.chosen = before; assertEquals(before, month.chosen)
+    @Test fun `the calendar turns with the month unless it was turned by hand`() {
+        val month = graph.planningModels.month(mutableStateOf<String?>(null), mutableStateOf(PlanFilter())); val before = monthStart(app.today); assertEquals(before, month.month)
+        val now = app.clock(); app.clock = { now + 32 * 86_400_000L }; graph.calendar.follow(); assertEquals(monthStart(app.today), month.month)
+        month.turn(-1); assertEquals(monthStart(app.today, -1), month.month); month.back(); assertEquals(monthStart(app.today), month.month)
     }
     @Test fun `progress from a day still to come is empty`() {
         val activity = graph.progressModels.analysis(mutableStateOf(Period(from = shiftDay(app.today, 1)))).activity

@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,7 +77,6 @@ import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.R4
-import com.virtuoso.practicejournal.core.ui.RadioRow
 import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.T
@@ -107,8 +106,6 @@ import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
 import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
-import com.virtuoso.practicejournal.feature.planning.domain.RepeatPreset
-import com.virtuoso.practicejournal.feature.planning.domain.When
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
@@ -126,10 +123,10 @@ fun RowButton(label: String, summary: String? = null, hint: String? = null, modi
         }
         Box(Modifier.size(44.dp).clip(R4.md).background(C.background).border(1.dp, if (danger) C.destructive.alpha(0.4f) else C.input, R4.md), Alignment.Center) { Ic(icon, color = if (danger) C.destructive else C.foreground) }
     }
-/** A row and the sheet it opens. The sheet holds the controls for that one job and edits the page's draft live, so "done" only closes it. */
+/** A row and the sheet it opens. The sheet holds the controls for that one job and edits the page's draft live, so "done" only closes it. `asked`: opens it too, each time it grows. */
 @Composable
-fun EditSection(label: String, summary: String, hint: String? = null, modifier: Modifier = Modifier, title: String = label, description: String? = null, dot: Color? = null, content: @Composable ColumnScope.() -> Unit) {
-    var open by remember { mutableStateOf(false) }
+fun EditSection(label: String, summary: String, hint: String? = null, modifier: Modifier = Modifier, title: String = label, description: String? = null, dot: Color? = null, asked: Int = 0, content: @Composable ColumnScope.() -> Unit) {
+    var open by remember { mutableStateOf(false) }; LaunchedEffect(asked) { if (asked > 0) open = true }
     RowButton(label, summary, hint, modifier, dot = dot) { open = true }
     if (open) Sheet(title, { open = false }, description, { DoneBtn { open = false } }, content = content)
 }
@@ -201,13 +198,13 @@ private val RecurrenceState.pattern get() = when {
 }
 /** The "repeat" row of a task: presets, weekdays, end and the days that result, each of which can be left out. `saved`: what the series being edited goes by until now. */
 @Composable
-fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRecurrence? = null, onChange: (RecurrenceState) -> Unit) {
+fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRecurrence? = null, asked: Int = 0, onChange: (RecurrenceState) -> Unit) {
     val models = LocalPlanning.current; val today = today()
     val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today, models::isOff) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
         WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
-    EditSection(t("recurrence.repeat"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}") {
+    EditSection(t("recurrence.repeat"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}", asked = asked) {
         Txt(t("recurrence.pattern"), T.xs.medium.muted)
         Choices(t("recurrence.pattern"), state.pattern, Pattern.entries.filter { saved == null || it != Pattern.none }.map { Choice(it, t(it.key)) }, { picked ->
             onChange(when (picked) {
@@ -258,14 +255,12 @@ fun ScopeSection(scope: ApplyScope, day: String, modifier: Modifier = Modifier, 
     }
 }
 
-/** "When" and "repeat" of a quick add. */
+/** A day: today, tomorrow or another. */
 @Composable
-fun WhenFields(at: When, custom: String, repeat: RepeatPreset, onWhen: (When) -> Unit, onCustom: (String) -> Unit, onRepeat: (RepeatPreset) -> Unit) {
-    FlowRow(Modifier.selectableGroup().label(t("quick.when")), Arrangement.spacedBy(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        listOf(When.today to "common.today", When.tomorrow to "quick.tomorrow", When.custom to "quick.pickDate").forEach { (choice, key) -> RadioRow(at == choice, { onWhen(choice) }) { Txt(t(key), T.of(13, 19.5)) } }
-        if (at == When.custom) DateField(custom, onCustom, t("quick.dateLabel"), Modifier.width(180.dp))
-    }
-    Labeled(t("quick.repeat")) { Select(repeat, RepeatPreset.entries.map { it to t("quick.repeat.$it") }, onRepeat, t("quick.repeat"), Modifier.width(220.dp)) }
+fun DayField(date: String, label: String, onChange: (String) -> Unit) = Labeled(label) {
+    val today = today(); val tomorrow = shiftDay(today, 1); var other by remember { mutableStateOf(date != today && date != tomorrow) }
+    Choices(label, date.takeIf { !other }, listOf(Choice(today, t("common.today")), Choice(tomorrow, t("quick.tomorrow")), Choice(null, t("quick.pickDate"))), { day: String? -> other = day == null; day?.let(onChange) }, 3)
+    if (other) DateField(date, onChange, label)
 }
 
 // ---------- Rules of a series or a routine ----------

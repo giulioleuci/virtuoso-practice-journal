@@ -21,8 +21,6 @@
   "performances.emptyBody": "Add a concert, exam or audition to track how ready your programme is.",
   "print.practiceDays": "Days practised",
   "progress.consistency": "Days practised per week",
-  "quick.repeatHelp": "Until 30 June, up to 200 occurrences. Use the full task editor to change the end.",
-  "bulk.customSubtaskOrderHint": "Select sections in the order you want to practise them.",
   "event.programme": "Programme readiness",
   "event.editProgramme": "Edit programme",
   "event.emptyProgramme": "No materials in the programme",
@@ -79,5 +77,7 @@
   "study.title": "What are you practising?",
   "study.practice": "Practise",
   "study.now": "Practise now",
-  "memory.aim": "To be memorised"
+  "memory.aim": "To be memorised",
+  "pick.recent": "Practised lately",
+  "pick.what": "What are you going to practise?"
 }

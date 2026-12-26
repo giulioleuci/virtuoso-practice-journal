@@ -34,6 +34,7 @@ import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.ui.ItemTab
+import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
@@ -171,12 +172,22 @@ class FlowsTest : UiTest() {
     }
     @Test fun `a task is added, renamed, ticked off and deleted`() {
         start(Screen.NewTask())
-        tap("Add task"); assertTrue(nav.screen is Screen.NewTask, "added without a subject")
-        choose("Subject", "Piano"); tap("Free task"); write("Title", "Sight-reading"); tap("Add task")
+        tap("Free task"); tap("Save"); assertTrue(nav.screen is Screen.NewTask, "added without a title")
+        write("Title", "Sight-reading"); tap("Save")
         val task = journal.tasks.active("{title} = ?", "Sight-reading").single(); assertEquals(today(), task.date)
         ui.runOnIdle { nav.go(Screen.EditTask(task.id)) }; ui.waitForIdle(); write("Title", "Sight-reading, grade 5"); tap("Save"); assertEquals("Sight-reading, grade 5", journal.tasks[task.id]!!.title)
         val open = journal.tasks.active("{date} = ?", today()).first { !it.done && it.title.startsWith("Hanon") }; ui.runOnIdle { nav.go(Screen.Today()) }; ui.waitForIdle()
         tap("Mark complete"); assertTrue(journal.tasks[open.id]!!.done)
+    }
+
+    @Test fun `a material that is not in the library is made from the new task`() {
+        start(Screen.NewTask()); write("Title, author or collection", "Clair de lune"); tap("Create “Clair de lune” in the library"); assertTrue(shows("Clair de lune")); write("Author", "Debussy"); tap("More details"); assertTrue(shows("Debussy"))
+        ui.onAllNodesWithText("Add").onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); val made = journal.library.rows().single { it.title == "Clair de lune" }; assertEquals("Debussy", made.composer)
+        assertTrue(nav.screen is Screen.NewTask); assertTrue(shows("Remove Clair de lune")); tap("Save"); assertEquals(made.id, journal.tasks.active("{date} = ?", today()).single { it.title == "Clair de lune" }.itemId)
+    }
+    @Test fun `a series is ended from the plan, and its rule stays among the ended ones`() {
+        start(Screen.Plan(PlanTab.series)); val root = graph.tasks.series().first { !graph.tasks.isOver(it) }; tap("More: ${root.title}"); tap("End today"); tap("End")
+        assertTrue(graph.tasks.isOver(graph.tasks[root.id]!!)); assertFalse(shows("More: ${root.title}")); tap("Ended"); assertTrue(shows("More: ${root.title}"))
     }
 
     @Test fun `a changed form asks before it is left, an untouched one closes at once`() {

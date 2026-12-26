@@ -47,7 +47,10 @@ private val TaskAction.look: Pair<String, Char> get() = when (this) {
     TaskAction.log -> "rate.logResults" to Icons.BookPlus
     TaskAction.openSession -> "toast.openSession" to Icons.NotebookText
     TaskAction.logAnother -> "task.logAnother" to Icons.BookPlus
+    TaskAction.moveToday -> "task.toToday" to Icons.CalendarClock
     TaskAction.edit -> "common.edit" to Icons.Pencil
+    TaskAction.openSeries -> "task.openSeries" to Icons.RefreshCw
+    TaskAction.openRoutine -> "task.openRoutine" to Icons.Layers
     TaskAction.move -> "task.toTomorrow" to Icons.ArrowRightCircle
     TaskAction.ignore -> "common.ignore" to Icons.EyeOff
     TaskAction.unignore -> "diary.unignore" to Icons.RotateCcw
@@ -59,9 +62,9 @@ private val TaskAction.look: Pair<String, Char> get() = when (this) {
 
 /** Everything that can be done with a task, behind its three dots. The page draws [TaskDialogs] of the same `actions`. */
 @Composable
-fun TaskMenu(task: Task, actions: TaskActions) = MenuButton("${t("common.more")}: ${task.title}") { close ->
+fun TaskMenu(task: Task, actions: TaskActions, planning: Boolean = false) = MenuButton("${t("common.more")}: ${task.title}") { close ->
     val nav = LocalNav.current
-    remember { actions.menu(task) }.forEachIndexed { i, part ->
+    remember { actions.menu(task, planning) }.forEachIndexed { i, part ->
         if (i > 0) MenuRule()
         part.forEach { action -> val (words, icon) = action.look; MenuItem(t(words), icon, action == TaskAction.deleteSession || action == TaskAction.delete) {
             close()
@@ -69,7 +72,10 @@ fun TaskMenu(task: Task, actions: TaskActions) = MenuButton("${t("common.more")}
                 TaskAction.details -> actions.reading = task.id
                 TaskAction.log, TaskAction.logAnother -> nav.go(Screen.Log(task.id))
                 TaskAction.openSession -> actions.latest(task)?.let { nav.go(Screen.OneSession(it.id)) }
+                TaskAction.moveToday -> actions.moveToday(task)
                 TaskAction.edit -> nav.go(Screen.EditTask(task.id))
+                TaskAction.openSeries -> nav.go(Screen.EditTask(task.seriesRootId!!))
+                TaskAction.openRoutine -> nav.go(Screen.Routine(task.studyRoutineId!!))
                 TaskAction.move -> actions.move(task)
                 TaskAction.ignore -> actions.ignore(task)
                 TaskAction.unignore -> actions.unignore(task)

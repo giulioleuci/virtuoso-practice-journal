@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.Recording
 import com.virtuoso.practicejournal.core.domain.SegmentMark
@@ -152,7 +153,7 @@ private fun NextTask(session: Session, next: Task?, modifier: Modifier) = Column
     Heading(t("nextTask.title").uppercase(), T.xs.medium.muted.spaced)
     if (next == null) {
         Txt(t("nextTask.none"), T.sm.muted)
-        return@Column Btn(t("nextTask.create"), look = Look.outline, size = Size.sm) { nav.go(Screen.NewTask(prefill = TaskPrefill(session.subjectId, session.itemId, session.marks.sectionIds(), session.collectionId, session.snapshot?.taskTitle))) }
+        return@Column Btn(t("nextTask.create"), look = Look.outline, size = Size.sm) { nav.go(Screen.NewTask(prefill = TaskPrefill(session.subjectId, listOfNotNull(session.itemId?.let { Picked(it, session.marks.sectionIds()) }), session.collectionId, session.snapshot?.taskTitle))) }
     }
     val model = remember(session, next.id) { models.carryOver(session, next) }
     Txt("${model.task.title} · ${formatDate(model.task.date, i18n.lang, DateStyle.medium)}", T.sm.medium)

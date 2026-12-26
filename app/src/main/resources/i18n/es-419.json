@@ -14,7 +14,6 @@
   "library.add": "Agregar",
   "library.addToLibrary": "Agregar a la biblioteca",
   "lessons.addRecurrence": "Agregar profesor",
-  "tasks.addTask": "Agregar tarea",
   "tasks.defineLayersHint": "Agrega aspectos de trabajo para esta materia en Materias de estudio.",
   "tasks.addTechniquesHint": "Agrega técnicas para esta materia en Materias de estudio.",
   "profile.reminderPermissionDenied": "Permiso de notificaciones denegado. Actívalo en la configuración del sistema para recibir recordatorios.",
@@ -46,12 +45,7 @@
   "analytics.title": "Análisis",
   "diary.moveSelected": "Pasar {{count}} a hoy",
   "rate.region": "Califica la sesión",
-  "bulk.title": "Agregar desde la biblioteca",
-  "bulk.emptyHint": "Agrega un material a la biblioteca.",
-  "bulk.addN": "Agregar {{count}} tarea",
-  "bulk.addN_plural": "Agregar {{count}} tareas",
   "bulk.done": "{{count}} tareas agregadas al plan.",
-  "calendar.addTask": "Agregar tarea",
   "routine.addGroup": "Agregar grupo",
   "routine.noMaterialsHint": "Agrega un material a la biblioteca.",
   "collection.emptyItems": "La colección está vacía. Agrega los primeros materiales abajo.",
@@ -124,5 +118,6 @@
   "study.added": "Se agrega: {{sections}}.",
   "session.notes": "¿Cómo te fue?",
   "session.notesPlaceholder": "Qué mejoró, una dificultad, un pensamiento…",
-  "print.notes": "Cómo fue"
+  "print.notes": "Cómo fue",
+  "pick.addMore": "Agregar más"
 }

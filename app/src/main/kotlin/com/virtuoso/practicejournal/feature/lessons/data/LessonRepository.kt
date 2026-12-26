@@ -76,8 +76,8 @@ class LessonRepository(
     fun updateAssignment(id: Int, text: String) { val filled = text.trim(); if (filled.isNotEmpty()) assignments.update(id) { it.copy(text = filled) } }
     fun ignoreAssignment(id: Int, ignored: Boolean) { assignments.update(id) { it.copy(ignored = ignored) } }
     fun linkTask(assignmentId: Int, taskId: Int) { assignments.update(assignmentId) { it.copy(taskIds = (it.taskIds + taskId).distinct()) } }
-    /** Creates a task, for a homework when there is one. */
-    fun createTask(task: Task, assignmentId: Int?) = db.transaction { val id = tasks.createTask(task); assignmentId?.let { linkTask(it, id) } }
+    /** Creates tasks, for a homework when there is one. */
+    fun createTasks(all: List<Task>, assignmentId: Int?) = db.transaction { all.forEach { task -> val id = tasks.createTask(task); assignmentId?.let { linkTask(it, id) } } }
     /** Creates a task for the homework on each of `dates`. */
     fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction { dates.forEach { linkTask(a.id, tasks.createTask(Task(date = it, subjectId = subjectId, linkType = TaskLinkType.free, title = a.text.take(TASK_TITLE), createdAt = clock.now()))) } }
 

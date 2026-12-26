@@ -203,7 +203,7 @@ class ActiveFilter(val label: String, val remove: () -> Unit)
 @Composable
 fun FilterPanel(
     search: String? = null, onSearch: (String) -> Unit = {}, placeholder: String = "", active: List<ActiveFilter>, onReset: () -> Unit, results: Int? = null,
-    lead: (@Composable () -> Unit)? = null, sorting: (@Composable ColumnScope.() -> Unit)? = null, filters: (@Composable ColumnScope.() -> Unit)?,
+    lead: (@Composable () -> Unit)? = null, tail: @Composable () -> Unit = {}, sorting: (@Composable ColumnScope.() -> Unit)? = null, filters: (@Composable ColumnScope.() -> Unit)?,
 ) = Column(Modifier.fillMaxWidth().padding(bottom = if (lead == null && search != null) 16.dp else 8.dp), Arrangement.spacedBy(8.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.End), Alignment.CenterVertically) {
         if (search != null) Box(Modifier.weight(1f), Alignment.CenterStart) {
@@ -214,6 +214,7 @@ fun FilterPanel(
         if (lead != null) Box(Modifier.weight(1f)) { ProvideTextStyle(T.of(13, 19.5).muted) { lead() } }
         if (filters != null) FilterButton(t("common.filters"), Icons.SlidersHorizontal, active.size, filters)
         if (sorting != null) FilterButton(t("link.sortBy"), Icons.ArrowUpDown, 0, sorting)
+        tail()
     }
     if (active.isNotEmpty()) FlowRow(Modifier.label(t("common.filtersActive")), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { active.forEach { Chip(it.label, it.remove) } }
     if (active.isNotEmpty() || !search.isNullOrEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

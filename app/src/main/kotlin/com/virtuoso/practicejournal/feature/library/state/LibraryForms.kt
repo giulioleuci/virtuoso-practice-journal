@@ -15,6 +15,7 @@ import com.virtuoso.practicejournal.core.domain.TechniqueSpec
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.collection
 import com.virtuoso.practicejournal.core.domain.moved
+import com.virtuoso.practicejournal.core.domain.plain
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.techniqueTitle
 import com.virtuoso.practicejournal.core.domain.trimmed
@@ -28,13 +29,13 @@ import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.libraryItemErrors
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
-/** A material being written, with its sections and its collections: a new one of `kind`, or `item`. */
+/** A material being written, with its sections and its collections: a new one of `kind`, called `title` until told otherwise, or `item`. */
 @Stable
-class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts) {
+class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val profiles: ProfileRepository, feedback: Feedback, private val t: Texts, title: String = "", subjectId: Int? = null) {
     val subjects by live { subjectRepository.active() }
     val collections by live { library.collections().sortedBy { it.name.lowercase() } }
     val isNew = item == null
-    var draft by mutableStateOf(item ?: LibraryItem(subjectId = subjects.firstOrNull()?.id ?: 0, kind = kind, title = "", createdAt = 0))
+    var draft by mutableStateOf(item ?: LibraryItem(subjectId = subjectId ?: subjects.firstOrNull()?.id ?: 0, kind = kind, title = title.trim(), createdAt = 0))
     var sections by mutableStateOf(library.sectionsOf(item?.id)); private set
     var collectionIds by mutableStateOf(item?.let { library.collectionsOf(it.id).map { c -> c.id } }.orEmpty())
     /** The title the technique made, to tell it apart from one typed. */
@@ -64,7 +65,11 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
 
     val changed by changes { listOf(draft, sections, collectionIds, sectionName) }
     private val once = SaveOnce(feedback)
-    fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { library.saveItem(result, sections, collectionIds) }
+    /** The id it was saved with. */
+    var savedId: Int? = null; private set
+    fun save() = once(t(if (isNew) "toast.added" else "toast.updated")) { savedId = library.saveItem(result, sections, collectionIds) }
+    /** Another material of the subject with the same title. */
+    val twin by live { if (!isNew || draft.title.isBlank()) null else library.ofSubject(draft.subjectId).find { plain(it.title) == plain(draft.title) } }
 }
 
 /** A collection being written: its own fields. */

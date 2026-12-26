@@ -45,7 +45,7 @@ La barra in basso ha cinque voci. Su tablet le stesse voci sono in una colonna a
 
 | Voce | Che cosa contiene |
 |---|---|
-| **Piano** | Attività, serie ricorrenti, routine e calendario |
+| **Piano** | Attività, in elenco o nel calendario, serie e routine |
 | **Lezioni** | Insegnanti, orario, compiti |
 | **Oggi** | Che cosa studiare oggi. L'app si apre qui |
 | **Libreria** | Brani, studi, tecnica, esercizi e teoria |
@@ -161,7 +161,7 @@ La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. 
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
-**Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le ignora o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue l'importanza: preparazione alla sessione, riscaldamento, tecnica, alta, media, bassa.
+**Seleziona** agisce su più attività insieme: le completa, le sposta a domani, le ignora o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine.
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
@@ -228,21 +228,35 @@ Il primo avvio ti chiede di ognuno degli otto giorni, e all'inizio sono tutti li
 
 ## Pianificare attività singole e ricorrenti
 
+### La pagina Piano
+
+**Piano** ha tre schede: **Attività**, **Serie** e **Routine**.
+
+In **Attività** trovi quello che c'è da fare da oggi in poi. I due pulsanti in fondo alla riga della ricerca scelgono tra elenco e calendario, e il telefono ricorda l'ultimo usato. Nel calendario tocca un giorno per vedere sotto le sue attività. Su un tablet calendario ed elenco stanno affiancati: tocca un giorno per restringere l'elenco a quello, e toccalo di nuovo per tornare a vedere tutto. Ricerca e filtri valgono per entrambi.
+
+Tocca un'attività per leggerne il dettaglio. Il menu con i tre puntini permette di modificarla, spostarla a oggi, aprire il brano, la serie o la routine da cui viene, oppure eliminarla. La piccola freccia circolare segna ciò che si ripete.
+
 ### Un'attività singola
 
-Apri **Piano** e tocca **Nuova attività**.
+Apri **Piano** e tocca **Nuova attività**. Se nel calendario hai scelto un giorno, l'attività parte da quello.
 
-1. Scegli la materia e a che cosa collegare l'attività: **Materiale**, **Manuale o raccolta**, oppure **Esercizio libero** se ti basta un titolo.
-2. Per un materiale, scegli le sezioni su cui lavorare. Se non ne selezioni nessuna, l'attività riguarda l'elemento intero.
-3. Scegli la data.
-4. Per ogni sezione puoi pianificare minuti, tempo obiettivo, aspetti di lavoro, tecniche, metodi di studio e ripetizioni. **Copia la prima sezione su tutte** ti evita di riscrivere. L'icona di collegamento unisce una sezione alla precedente, per studiarle come una sola.
-5. Imposta l'importanza ed eventuali note di esecuzione, poi salva.
+1. In **Che cosa studi?** cerca per titolo, autore o raccolta, in tutte le materie. Prima di scrivere vedi i materiali studiati di recente. Tocca ciò che vuoi studiare: la materia viene di conseguenza.
+2. Se il materiale non c'è, tocca **Crea “…” in libreria**. Bastano titolo, autore, tipo e materia. Il resto è in **Altri dettagli**. Se la materia ha già un materiale con lo stesso titolo, l'app te lo mostra e puoi usare quello.
+3. Se ti basta un titolo, tocca **Usa “…” come attività libera**.
+4. Scegli le sezioni su cui lavorare. Se non ne selezioni nessuna, l'attività riguarda l'elemento intero.
+5. Scegli il giorno, poi salva.
+
+Le righe sotto mostrano come sta il resto, e si aprono per cambiarlo:
+
+- **Tempo e metodi**: minuti, tempo obiettivo, aspetti di lavoro, tecniche, metodi di studio e ripetizioni, per ogni sezione. **Copia la prima sezione su tutte** ti evita di riscrivere. L'icona di collegamento unisce una sezione alla precedente, per studiarle come una sola.
+- **Quando nella sessione**: il posto dell'attività nell'ordine di Oggi. L'ordine è preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine.
+- **Titolo** e **Note di esecuzione**.
 
 Se pianifichi i minuti, la modalità pratica fa il conto alla rovescia e passa alla sezione successiva.
 
 ### Più attività insieme
 
-Con **Dalla libreria**, nella pagina Piano, selezioni molti materiali, sezioni o raccolte, scegli un giorno e una ripetizione semplice, e crei tutte le attività in una volta.
+Dopo aver scelto un materiale, tocca **Aggiungi altri** e spunta quelli che vuoi. Una raccolta spunta tutti i suoi materiali. L'app crea un'attività per ogni materiale, con lo stesso giorno, la stessa ripetizione e le stesse note, e il tempo obiettivo di ciascuno. Le sezioni si scelgono materiale per materiale. Il pulsante in basso dice quante attività verranno create.
 
 ### Un'attività ricorrente
 
@@ -253,6 +267,13 @@ Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna att
 Per cambiare la ripetizione di una serie, apri una qualsiasi delle sue attività e tocca **Ripeti**. Puoi scegliere altri giorni della settimana o un altro schema, spostare la fine ed escludere dei giorni. Una nuova ripetizione parte da domani e vale per tutta la serie, qualunque cosa tu scelga in **Applica la modifica**. L'attività di oggi resta, a meno che tu non escluda oggi nel calendario.
 
 Quando modifichi un'attività di una serie, **Applica la modifica** chiede per quali giorni vale: i giorni successivi, dal giorno corrente, solo il giorno corrente o un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Quando ne elimini una, scegli tra **Solo questa** e **Intera serie**.
+
+Nella scheda **Serie** trovi tutte le tue serie, con i loro giorni. Il menu con i tre puntini offre due modi per chiuderne una:
+
+- **Termina oggi** toglie le attività da domani in poi e tiene quelle passate. Restano anche le attività successive che hai spostato o modificato a mano, e l'app ti dice quante sono.
+- **Elimina la serie** toglie tutte le sue attività, anche quelle passate senza una sessione. Quelle che hai studiato restano nello storico.
+
+Le serie finite stanno in **Terminate**, in fondo alla scheda. Per riprenderne una, aprila, tocca **Ripeti** e cambia la fine: riparte da oggi.
 
 Usa una serie quando la stessa attività torna in giorni fissi. Usa una routine quando vuoi che sia l'app a scegliere da un insieme di materiali.
 
@@ -276,7 +297,7 @@ L'esempio è una routine di pianoforte dal lunedì al venerdì, con due scale e 
 1. Apri **Piano**, scegli la scheda **Routine** e tocca **Nuova routine**.
 2. Scrivi un nome, oppure lascia il campo vuoto per avere "Routine di Pianoforte". Controlla la **Materia**.
 3. Apri **Gruppi**. Ne trovi già uno, "Brano del giorno". Rinominalo "Repertorio" e lascia **Un'attività per ogni** su **Brano** e **Scelta dei materiali** su **A sorteggio**.
-4. Tocca **Aggiungi gruppo** e chiamalo "Scale". Imposta l'importanza su **Riscaldamento**, **Un'attività per ogni** su **Gruppo** e **Scelta dei materiali** su **A rotazione**. Portalo in cima con la freccia, poi tocca **Fatto**.
+4. Tocca **Aggiungi gruppo** e chiamalo "Scale". Imposta **Quando nella sessione** su **Riscaldamento**, **Un'attività per ogni** su **Gruppo** e **Scelta dei materiali** su **A rotazione**. Portalo in cima con la freccia, poi tocca **Fatto**.
 5. Apri **Materiali**. Con "Scale" selezionato in alto, spunta le tue scale. Seleziona "Repertorio" e spunta i brani. Tocca **Fatto**.
 6. Apri **Quando** e tocca **Lun-Ven**. Ogni gruppo riceve un materiale al giorno. In **Personalizza la settimana**, con il lunedì selezionato, porta "Scale" a 2 e tocca **Copia su Lun-Ven**. Tocca **Fatto**.
 7. Apri **Avanzate** e scegli quante settimane generare. Lascia il resto com'è.
@@ -292,7 +313,7 @@ Ogni riga dell'editor apre un pannello. **Fatto** chiude il pannello e tiene le 
 
 <img src="../../../landing-page/shots/it/routine-groups.webp" alt="Il pannello Gruppi con le impostazioni di un gruppo" width="260">
 
-L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di importanza. Lo cambi con le frecce.
+L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di **Quando nella sessione**. Lo cambi con le frecce.
 
 **Un'attività per ogni** stabilisce come ciò che è stato scelto diventa attività:
 

@@ -32,6 +32,8 @@ import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
+import com.virtuoso.practicejournal.feature.today.domain.TaskAction
+import com.virtuoso.practicejournal.feature.today.domain.planMenu
 import com.virtuoso.practicejournal.feature.today.domain.taskMenu
 
 /** A part of what a task studies: its name, and the tempo last reached and to reach. */
@@ -54,8 +56,12 @@ class TaskActions(
     val deletion = TaskDeletion(tasks, sessions, feedback, t)
     var deletingSession by mutableStateOf<SessionDeletion?>(null)
 
-    fun latest(task: Task) = sessions.ofTask(task.id).maxWithOrNull(compareBy({ it.date }, { it.createdAt }))
-    fun menu(task: Task) = taskMenu(task, latest(task) != null, profiles.shows(Feature.lessons) && questions.of(task.itemId).any { !it.answer.isNullOrEmpty() })
+    fun latest(task: Task) = sessions.ofTask(task.id).maxWithOrNull(compareBy({ it.date }, { it.createdAt }, { it.id }))
+    /** `planning`: on the page where one organises, not where one plays. */
+    fun menu(task: Task, planning: Boolean = false): List<List<TaskAction>> {
+        val studied = latest(task) != null; val answered = profiles.shows(Feature.lessons) && questions.of(task.itemId).any { !it.answer.isNullOrEmpty() }
+        return if (planning) planMenu(task, calendar.today, studied, answered, routines.active().any { it.id == task.studyRoutineId }) else taskMenu(task, studied, answered)
+    }
     val detail by live { tasks[reading]?.takeIf { it.active }?.let(::detailOf) }
     private fun detailOf(task: Task): TaskDetail {
         val item = library[task.itemId]; val sections = library.sections(task.plan.sectionIds()); val latest = sessions.lastMarks(task.id, task.itemId, sections.map { it.id })
@@ -68,7 +74,9 @@ class TaskActions(
     }
 
     /** To the day after today, wherever it was. */
-    fun move(task: Task) = feedback.undoable(t("diary.bulkMoved", "count" to 1), { tasks[task.id]!!.also { tasks.moveTasks(listOf(it.id), shiftDay(calendar.today, 1)) } }) { tasks.restore(it) }
+    fun move(task: Task) = move(task, shiftDay(calendar.today, 1), t("diary.bulkMoved", "count" to 1))
+    fun moveToday(task: Task) = move(task, calendar.today, t("toast.movedToToday"))
+    private fun move(task: Task, day: String, done: String) = feedback.undoable(done, { tasks[task.id]!!.also { tasks.moveTasks(listOf(it.id), day) } }) { tasks.restore(it) }
     fun ignore(task: Task) = feedback.undoable(t("toast.ignored"), { tasks.setSkipped(listOf(task.id), true) }) { tasks.setSkipped(listOf(task.id), false) }
     fun unignore(task: Task) = feedback.attempt(done = t("toast.restored")) { tasks.setSkipped(listOf(task.id), false) }
     fun askSession(task: Task) { deletingSession = latest(task)?.let { last -> SessionDeletion(last, sessions.recordings(last.id).size, task.done && !planCovered(task.plan, sessions.ofTask(task.id) - last)) } }

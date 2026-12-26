@@ -21,14 +21,13 @@ import com.virtuoso.practicejournal.core.domain.TaskPrefill
 import kotlinx.serialization.Serializable
 
 enum class ItemTab { overview, segments, sessions, analysis, questions }
-enum class PlanTab { tasks, series, routines, calendar }
+enum class PlanTab { tasks, series, routines }
 
 @Serializable
 sealed interface Screen {
     @Serializable data class Today(val date: String? = null, val practice: Int? = null) : Screen
     @Serializable data class Plan(val tab: PlanTab = PlanTab.tasks) : Screen
     @Serializable data class NewTask(val date: String? = null, val prefill: TaskPrefill = TaskPrefill()) : Screen
-    @Serializable data class BulkTasks(val subject: Int? = null) : Screen
     @Serializable data class EditTask(val id: Int) : Screen
     /** 0 is a new one, for a performance (`event`) and on a subject when they are given. */
     @Serializable data class Routine(val id: Int = 0, val event: Int? = null, val subject: Int? = null) : Screen
