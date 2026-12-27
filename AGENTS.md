@@ -176,6 +176,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
 | `prepare-lesson.webp` | "Prepare the lesson", from Lessons | `Prepare.kt` |
 | `widget.webp` | The widget, cut out of the home screen, practicing "Ballade — first theme (slow, voicing)" | `PracticeWidget.kt`, `widget*.xml` |
+| `quick-subject`, `quick-scales`, `quick-series`, `quick-exam`, `quick-today` (quick-start guide only) | Onboarding, scale form, new series, new performance, Today, on an empty app | The same screens, or anything on the guide's path |
 | `tablet.webp` | Today on a tablet (1920x1200) | `Today.kt`, `Shell.kt` |
 
 Changes to `Theme.kt`, `Controls.kt` or `Shell.kt` affect all of them: retake all. Screenshots are in the light theme. Every image is 864x1920 (the READMEs show each at `width="160"`), except the last two.
@@ -187,6 +188,8 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 ## User manual
 
 `docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.7.3**.
+
+`docs/user/en/quick/README.md` and `docs/user/it/quick/README.md` are the quick-start guide: onboarding with piano, a piece, major and melodic minor scales, a routine in two groups, a series and an exam. The landing page and both manuals link to it. A change on that path updates both guides; `shots.py quickstart` walks it on an empty app and takes its `quick-*.webp` images, so it fails when a step no longer works.
 
 - A change that alters what a user sees or does (a screen, a label, a default, a limit, a rule of the routines) updates both languages in the same change, with the screenshots it touches.
 - Texts of the app are quoted in bold exactly as in `i18n/en.json` and `i18n/it.json`: when you rename a label, search for it in the manual too.

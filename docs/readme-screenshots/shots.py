@@ -184,6 +184,7 @@ def load(code):
 def quiet():
     """A status bar without the emulator's own icons."""
     adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")  # the images are all at the normal text size
     for command in ("exit", "enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
                     "network -e mobile hide", "notifications -e visible false"):
         adb("shell", f"am broadcast -a com.android.systemui.demo -e command {command}")
@@ -395,7 +396,133 @@ def widget():
     tap(f"{t('widget.tasks')}$")
 
 
-SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, practice, merge, widget, tablet]
+def typed(text):
+    adb("shell", "input", "text", text.replace(" ", "%s"))
+    back()  # the keyboard
+
+
+def quickstart():
+    """The first steps of docs/user/<language>/quick, walked on an empty app: it erases the journal, so it comes last."""
+    def word(text):  # as typed and as shown, not as a pattern
+        return TEXTS[language].get(text, text)
+
+    def done():
+        tap(f"^({t('schedule.done')}|{t('common.done')})$")
+
+    def rename(group, name):
+        box = find(f"^{group}$")
+        adb("shell", "input", "tap", str(box[2] - 60), str((box[1] + box[3]) // 2))
+        adb("shell", "input", "keyevent", "123", *["67"] * 30)  # to the end, and delete
+        typed(word(name))
+
+    adb("shell", "pm", "clear", APP)
+    adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    find("^Welcome$", 30)
+    if language != "en":
+        tap("English \\(US\\)")
+        tap("Italiano")
+    tap(f"^{t('onb.continue')}$")
+    back()  # the keyboard
+    tap(f"^{t('onb.skipName')}$")
+    tap(f"^{t('onb.continue')}$")
+    tap(f"^{t('onb.continue')}$")
+    tap(f"^{t('preset.piano')}$")
+    shot("quick-subject")
+    tap(f"^{t('onb.finish')}$")
+
+    piece, scales = "Clair de lune", ["technique.scale.major", "technique.scale.melodicMinor"]
+    titles = [word("technique.all.scale").replace("{{type}}", word(kind)) for kind in scales]
+    majors, minors = [title[0].upper() + title[1:] for title in titles]
+    tap(f"^{t('nav.library')}$")
+    tap(f"^{t('library.add')}")
+    tap(f"^{t('common.title')}$")
+    typed(piece)
+    tap(f"^{t('library.saveToLibrary')}$")
+    tap(f"^{t('common.more')}: {piece}")
+    tap(f"^{t('repertoire.add')}$")
+    time.sleep(5)  # the toast covers the bar
+    tap(f"^{t('library.add')}")
+    tap(f"^{t('library.kind.piece')}$")
+    tap(f"^{t('library.kind.technique')}$")
+    drag(400)
+    tap(f"^{t('technique.row')}$")
+    tap(f"^{t('technique.family.scale')}$")
+    back()  # the keyboard
+    drag(700)
+    tap(f"^{t('technique.everyKey')}$")
+    tap(f"^{t('technique.type')}$", 1)  # under its label
+    tap(f"^{t(scales[1])}$")
+    back()  # the list
+    shot("quick-scales")
+    tap(f"^{t('technique.create')}$")
+    time.sleep(5)
+
+    tap(f"^{t('nav.planShort')}$")
+    tap(f"^{t('plan.tab.routines')}$")
+    tap(f"^{t('plan.newRoutine')}")
+    tap(f"^{t('studyRoutine.name')}$")
+    typed(word("Scale practice"))
+    tap(f"^{t('routine.groups')}")
+    rename(t("routine.groupDaily"), "Major scales")
+    tap(f"^{t('routine.inRotation')}$")
+    tap(f"^{t('routine.addGroup')}$")
+    drag(900)
+    rename(re.escape(word("routine.groupName").replace("{{n}}", "2")), "Melodic minor scales")
+    drag(600)
+    tap(f"^{t('routine.inRotation')}$")
+    done()
+    tap(f"^{t('routine.materials')}")
+    sections = word("routine.sectionsCount").split()[0]
+    tap(f"^{re.escape(majors)}: {sections} ")
+    tap(f"^{t('common.selectAll')}$")
+    tap(f"^{re.escape(majors)}: {sections} ")
+    tap(f"^{t('Melodic minor scales')} ")
+    tap(f"^{re.escape(minors)}: {sections} ")
+    tap(f"^{t('common.selectAll')}$")
+    done()
+    tap(f"^{t('routine.when')}")
+    for day in range(7):
+        tap(f"(?i)^{t(f'weekday.{day}')}$")  # lower case in Italian
+    done()
+    tap(f"^{t('routine.create')}$")
+
+    tap(f"^{t('plan.tab.series')}$")
+    tap(f"^{t('plan.newSeries')}")
+    tap(f"^{piece}$")
+    shot("quick-series")
+    tap(f"^{t('common.save')}$")
+
+    tap(f"^{t('nav.more')}$")
+    tap(f"^{t('nav.performances')}$")
+    tap(f"^{t('performances.new')}")
+    tap(f"^{t('common.name')}$")
+    typed(word("End-of-Year Exam"))
+    tap(f"^{t('performances.kind.concert')}$")
+    tap(f"^{t('performances.kind.exam')}$")
+    today = date.today()
+    june = date(today.year + (today.month >= 6), 6, 15)
+    tap(f"{today:%Y}$")
+    for _ in range((june.year - today.year) * 12 + june.month - today.month):
+        tap("^Next month$")  # the calendar speaks the language of the phone
+    tap(f"^15 June {june.year}$")
+    tap("^OK$")
+    tap(f"^{t('tasks.pickSubject')}$")
+    tap(f"^{t('preset.piano')}$")
+    drag(900)
+    tap(f"^{piece}$")
+    tap(f"^{re.escape(majors)}$")
+    drag(700)
+    tap(f"^{re.escape(minors)}$")
+    shot("quick-exam")
+    tap(f"^{t('common.save')}$")
+
+    tap(f"^{t('nav.today')}$")
+    time.sleep(5)
+    shot("quick-today")
+
+
+SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, practice, merge, widget, tablet, quickstart]
 
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}

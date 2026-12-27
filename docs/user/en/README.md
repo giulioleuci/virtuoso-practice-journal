@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.7.3 for Android phones and tablets. [Leggilo in italiano](../it/README.md).
+This manual describes Virtuoso 0.7.3 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -336,6 +336,8 @@ The order of the groups is the order of their tasks on Today among tasks with th
 | **Piece** | One task per piece. Sections picked from the same piece go into the same task | Repertoire |
 | **Section** | One task for every section picked | Difficult passages you want to tick off one by one |
 | **Group** | A single task with everything picked that day, named after the group | Warm-ups, scales, sets of short exercises |
+
+With **Group**, if everything picked that day comes from one material, the task keeps the material's name.
 
 **Merge into** appears when you choose **Group**. Groups with the same name in this field make one task between them. For example, "Scales" and "Arpeggios", both set to **Group**, can merge into "Technique": each still picks its own number of materials, and you find one "Technique" task on Today. If their importance differs, the more urgent one counts.
 

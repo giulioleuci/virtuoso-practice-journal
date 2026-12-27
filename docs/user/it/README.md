@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.7.3 per telefoni e tablet Android. [Read it in English](../en/README.md).
+Questo manuale descrive Virtuoso 0.7.3 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -336,6 +336,8 @@ L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di
 | **Brano** | Un'attività per brano. Le sezioni scelte dallo stesso brano finiscono nella stessa attività | Repertorio |
 | **Sezione** | Un'attività per ogni sezione scelta | Passaggi difficili da spuntare uno alla volta |
 | **Gruppo** | Una sola attività con tutto ciò che è stato scelto quel giorno, chiamata come il gruppo | Riscaldamento, scale, serie di esercizi brevi |
+
+Con **Gruppo**, se tutto ciò che viene scelto quel giorno è di un solo materiale, l'attività prende il nome del materiale.
 
 **Unisci in** compare quando scegli **Gruppo**. I gruppi che hanno lo stesso nome in questo campo formano un'attività sola. Per esempio "Scale" e "Arpeggi", entrambi impostati su **Gruppo**, si possono unire in "Tecnica": ciascuno sceglie comunque il proprio numero di materiali, e in Oggi trovi una sola attività "Tecnica". Se la loro importanza è diversa, vale la più urgente.
 
