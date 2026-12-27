@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.Collection
+import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.CollectionKind
 import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.Feature
@@ -282,6 +283,10 @@ class StateTest {
         first.toggle("Piano", SubjectType.instrument); first.finish("Ada"); assertEquals(ThemeMode.dark, fresh.profiles.profile!!.theme); assertTrue(fresh.appearance.dark); assertFalse(fresh.widget.view.dark, "the widget has its own")
         fresh.settingsModels.change { it.copy(theme = ThemeMode.light, widgetTheme = ThemeMode.dark) }; assertFalse(fresh.appearance.dark); assertTrue(fresh.widget.view.dark)
         val importing = Bench().graph; importing.settingsModels.onboarding().paint(ThemeMode.dark); importing.backup.import(fixture()); assertFalse(importing.appearance.dark, "an old backup is light")
+    }
+    @Test fun `a journal opened without a name is named in its language`() {
+        val fresh = Bench().graph; val first = fresh.settingsModels.onboarding(); first.speak(Lang.find("it")!!); first.toggle("Piano", SubjectType.instrument); first.finish(" ")
+        assertEquals("Musicista", fresh.profiles.profile!!.name)
     }
     @Test fun `without lessons nothing waits for one, and the one being taken is still there after`() {
         val lessons = graph.lessonModels; val at = LessonAddress(recurrence = lessons.teachers.first().id, date = day().today); graph.liveLesson.address = at; assertEquals(at, lessons.open)

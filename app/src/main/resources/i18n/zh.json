@@ -455,6 +455,7 @@
   "session.saveSession": "保存练习",
   "session.addTempo": "添加速度",
   "onb.skipName": "跳过",
+  "onb.defaultName": "音乐人",
   "diary.setupReminder": "设置练习提醒",
   "session.bpmReached": "达到的 BPM",
   "session.confidenceLabel": "质量",

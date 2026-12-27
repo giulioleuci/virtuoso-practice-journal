@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -246,7 +245,7 @@ private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
         Cells(WEEK, 7, Modifier.selectableGroup().label(t("routine.dayTabs")), 2.dp) { day ->
             val on = day == at; val ink = if (on) C.primary else C.mutedForeground
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).ruleBottom(if (on) C.primary else C.border, if (on) 2.dp else 1.dp).selectable(on, role = Role.Tab) { at = day }.padding(vertical = 6.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                Txt(weekdayName(day, lang), T.xs.copy(color = ink), shrink = true); Txt(d.total(day).takeIf { it > 0 }?.toString().orEmpty(), T.xs.num.copy(color = ink), Modifier.height(16.dp))
+                Txt(weekdayName(day, lang), T.xs.copy(color = ink), shrink = true); Txt(d.total(day).takeIf { it > 0 }?.toString().orEmpty(), T.xs.num.copy(color = ink))
             }
         }
         amounts(t("weekday.$at"), { d.count(at, it) }) { g, n -> d.set(at, g, n) }

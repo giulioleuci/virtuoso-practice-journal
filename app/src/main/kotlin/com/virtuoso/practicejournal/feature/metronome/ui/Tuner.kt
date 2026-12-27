@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -120,12 +119,12 @@ fun TunerSheet(onClose: () -> Unit) = CompositionLocalProvider(LocalListening pr
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Txt(t("tuner.chromatic"), T.sm.muted)
                 val name = heard?.let { t("pitch.${CHROMATIC[it.noteIndex].key}").replace('#', '♯') } ?: "—"
-                Row(Modifier.padding(top = if (roomy) 16.dp else 4.dp).height(if (roomy) 112.dp else 104.dp).clearAndSetSemantics { contentDescription = name + (heard?.octave ?: "") }) {
+                Row(Modifier.padding(top = if (roomy) 16.dp else 4.dp).heightIn(min = if (roomy) 112.dp else 104.dp).clearAndSetSemantics { contentDescription = name + (heard?.octave ?: "") }) {
                     Txt(name.removeSuffix("♯"), T.of(96, 96).num.medium.copy(color = ink), Modifier.alignByBaseline())
                     if (name.endsWith('♯')) Txt("♯", T.of(76, 104).num.medium.copy(color = ink)) // off the baseline: it stands as tall as the letters and never moves them
                     if (heard != null) Txt("${heard.octave}", T.xl2.num.copy(color = ink), Modifier.padding(start = 4.dp).alignByBaseline())
                 }
-                Txt("${heard?.let { "%.1f".format(Locale.forLanguageTag(i18n.lang.code), it.frequency) } ?: "—"} Hz", T.sm.num.muted, Modifier.height(24.dp))
+                Txt("${heard?.let { "%.1f".format(Locale.forLanguageTag(i18n.lang.code), it.frequency) } ?: "—"} Hz", T.sm.num.muted)
             }
             Column(verticalArrangement = Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
                 Dial(heard?.cents?.toFloat() ?: 0f, if (heard == null) C.border else if (tuned) C.success else C.primary)
@@ -133,13 +132,13 @@ fun TunerSheet(onClose: () -> Unit) = CompositionLocalProvider(LocalListening pr
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val side = @Composable { words: String, on: Boolean -> Txt(words, T.sm.center.let { if (on) it.medium.primary else it.muted }, Modifier.weight(1f)) }
                     side("♭ ${t("tuner.flat")}", heard != null && heard.cents < -5)
-                    Row(Modifier.weight(1f).height(if (roomy) 48.dp else 32.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).heightIn(min = if (roomy) 48.dp else 32.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                         if (tuned) Ic(Icons.Check, color = C.success)
                         Txt("${heard?.cents?.roundToInt()?.let { if (it > 0) "+$it" else "$it" } ?: "—"} ${t("tuner.cents")}", T.sm.num.center.copy(color = ink), Modifier.weight(1f, false))
                     }
                     side("${t("tuner.sharp")} ♯", heard != null && heard.cents > 5)
                 }
-                Txt(if (tuned) t("tuner.inTune") else pitchName(reference.hz), T.sm.center.let { if (tuned) it.success else it.muted }, Modifier.fillMaxWidth().height(24.dp))
+                Txt(if (tuned) t("tuner.inTune") else pitchName(reference.hz), T.sm.center.let { if (tuned) it.success else it.muted }, Modifier.fillMaxWidth().heightIn(min = 24.dp))
             }
             Column(Modifier.fillMaxWidth().ruleTop().padding(top = if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
                 Txt(t("tuner.$status"), T.sm.muted.center, Modifier.fillMaxWidth().heightIn(min = if (roomy) 40.dp else 24.dp).semantics { liveRegion = LiveRegionMode.Polite })

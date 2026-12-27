@@ -83,6 +83,6 @@ class OnboardingModel(private val subjects: SubjectRepository, private val appea
     }
     private val once = SaveOnce(feedback)
     fun finish(name: String) = once {
-        subjects.initialize(Profile(name = name.trim().ifEmpty { "Musician" }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }, countedHolidays = counted.ifEmpty { null }, theme = appearance.picked), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
+        subjects.initialize(Profile(name = name.trim().ifEmpty { t("onb.defaultName") }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }, countedHolidays = counted.ifEmpty { null }, theme = appearance.picked), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
     }
 }

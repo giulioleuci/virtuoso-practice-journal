@@ -455,6 +455,7 @@
   "session.saveSession": "Sitzung speichern",
   "session.addTempo": "Tempo hinzufügen",
   "onb.skipName": "Namen überspringen",
+  "onb.defaultName": "Musiker",
   "diary.setupReminder": "Übungserinnerung einrichten",
   "session.bpmReached": "Erreichte BPM",
   "session.confidenceLabel": "Qualität",

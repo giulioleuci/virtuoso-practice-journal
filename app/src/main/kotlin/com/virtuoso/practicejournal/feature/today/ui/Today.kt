@@ -178,7 +178,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             }
         }
     }) {
-        PageHeader(if (isToday) t("diary.hello", "name" to (profile?.name ?: "Musician")) else t("diary.dayTasks")) {
+        PageHeader(if (isToday) t("diary.hello", "name" to profile?.name.orEmpty()) else t("diary.dayTasks")) {
             if (tasks.isNotEmpty() || sessionCount > 0) Btn(t("diary.logSession"), Icons.BookPlus) { nav.go(Screen.Log()) }
             IconBtn(Icons.Metronome, t("practice.metronome"), look = Look.outline) { nav.go(Screen.Metronome) }
             IconBtn(Icons.AudioLines, t("tuner.title"), look = Look.outline) { tuning = true }
