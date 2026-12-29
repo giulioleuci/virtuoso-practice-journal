@@ -1,6 +1,8 @@
 package com.virtuoso.practicejournal.core.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -53,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -80,7 +84,9 @@ private fun Frame(narrow: Boolean, bar: (@Composable RowScope.() -> Unit)?, over
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
         Box(Modifier.fillMaxSize().statusBarsPadding().imePadding().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) { body(Modifier.widthIn(max = (if (narrow) 768.dp else 1200.dp) + side * 2).fillMaxWidth(), PaddingValues(side, edge, side, edge + below)) }
     }
-    val place = Modifier.align(Alignment.BottomCenter).then(if (typing) Modifier.imePadding().padding(bottom = 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 12.dp + barHeight))
+    // It goes up and down with the navigation, as long as that slides.
+    val lift = animateDpAsState(barHeight, tween(300))
+    val place = Modifier.align(Alignment.BottomCenter).then(if (typing) Modifier.imePadding().padding(bottom = 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 12.dp).offset { IntOffset(0, -lift.value.roundToPx()) })
     over?.invoke(place); if (bar != null) ActionBar(place, bar)
 }
 /** A screen's content in its column, scrolled as one, and the bar with its main actions pinned over it (`over`: another strip, given its place). `narrow`: for screens read as a text or filled as a form. */

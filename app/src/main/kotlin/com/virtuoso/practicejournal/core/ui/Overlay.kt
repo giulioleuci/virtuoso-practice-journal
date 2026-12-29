@@ -93,7 +93,10 @@ fun BoxScope.Toaster() {
         feedback.toasts.toList().forEach { toast -> key(toast) {
             LaunchedEffect(toast) { toast.ms?.let { delay(it); feedback.dismiss(toast) } }
             Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().floating(C.background, C.border).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Txt(toast.text, T.control.medium, Modifier.weight(1f).clickable { feedback.dismiss(toast) })
+                Column(Modifier.weight(1f).clickable { feedback.dismiss(toast) }) {
+                    toast.over?.let { Txt(it, T.xs.muted) }
+                    Txt(toast.text, T.control.medium)
+                }
                 if (toast.action != null) Btn(toast.action, size = Size.sm) { toast.onAction(); feedback.dismiss(toast) }
             }
         } }

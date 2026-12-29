@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.domain.Refused
 
 /** A short message above the navigation, with an optional action. */
-class Toast(val text: String, val ms: Long?, val action: String?, val onAction: () -> Unit)
+class Toast(val text: String, val ms: Long?, val action: String?, val over: String?, val onAction: () -> Unit)
 
 /** What the app answers to the musician: short messages, writes that may be refused, deletions that can be taken back. */
 class Feedback(private val t: Texts) {
@@ -17,10 +17,10 @@ class Feedback(private val t: Texts) {
     val toasts: List<Toast> get() = shown
     /** Something lies at the bottom of the page: the messages stand above it. */
     var lifted by mutableStateOf(false)
-    /** `ms` null keeps it until it is dismissed. */
-    fun toast(text: String, ms: Long? = 4000, action: String? = null, onAction: () -> Unit = {}) {
+    /** `ms` null keeps it until it is dismissed. `over`: a smaller line above the text. */
+    fun toast(text: String, ms: Long? = 4000, action: String? = null, over: String? = null, onAction: () -> Unit = {}) {
         shown.removeAll { it.text == text }
-        shown += Toast(text, ms, action, onAction)
+        shown += Toast(text, ms, action, over, onAction)
         if (shown.size > 3) shown.removeAt(0)
     }
     fun dismiss(toast: Toast) { shown -= toast }

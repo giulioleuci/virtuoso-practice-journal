@@ -98,7 +98,7 @@ abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: S
         if (!feedback.attempt { logged = write() }) return false
         forget(); val saved = logged!!
         if (saved.summary.isNotEmpty() && profiles.profile?.hideSessionSummary != true) summary = saved
-        else feedback.toast("${t("toast.sessionLogged")}\n${saved.title}", action = t("toast.openSession")) { onOpen(saved.id) }
+        else feedback.toast(saved.title, action = t("toast.openSession"), over = t("toast.sessionLogged")) { onOpen(saved.id) }
         afterwards(onPlan)
         return summary == null
     }
