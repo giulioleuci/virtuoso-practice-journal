@@ -173,7 +173,7 @@ La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. 
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
-**Seleziona** agisce su più attività insieme: le completa, le sposta a domani o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine.
+**Seleziona** agisce su più attività insieme: le completa, le sposta a domani o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine. Le attività della stessa routine con lo stesso **Quando nella sessione**, e allo stesso modo quelle fuori da ogni routine, vanno dalla più saltata in giù. Un giorno saltato per intero vale 1 e uno saltato in parte vale mezzo; a parità, viene prima l'attività con più giorni saltati per intero. Il conto arriva a 60 giorni indietro, come gli avvisi delle attività saltate.
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
@@ -327,7 +327,7 @@ Ogni riga dell'editor apre un pannello. **Fatto** chiude il pannello e tiene le 
 
 <img src="../../../landing-page/shots/it/routine-groups.webp" alt="Il pannello Gruppi con le impostazioni di un gruppo" width="260">
 
-L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di **Quando nella sessione**. Lo cambi con le frecce.
+L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di **Quando nella sessione** e di salti. Lo cambi con le frecce.
 
 **Un'attività per ogni** stabilisce come ciò che è stato scelto diventa attività:
 

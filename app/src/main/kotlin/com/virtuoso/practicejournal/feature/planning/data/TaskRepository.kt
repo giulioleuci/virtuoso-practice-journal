@@ -47,6 +47,7 @@ import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.Occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.SkipStand
+import com.virtuoso.practicejournal.feature.planning.domain.SkipCount
 import com.virtuoso.practicejournal.feature.planning.domain.TaskSkips
 import com.virtuoso.practicejournal.feature.planning.domain.cover
 import com.virtuoso.practicejournal.feature.planning.domain.days
@@ -156,6 +157,8 @@ class TaskRepository(
             row.task.id to TaskSkips(row.task.parts(sectionsOf), past, studied, row.since, row.runSince, row.days, row.levels, profiles::isOff)
         }
     }
+    /** Per open task of `date` in a series or routine: how often it was skipped, up to today at the latest, as days still to come are not skipped. */
+    fun skipCounts(date: String): Map<Int, SkipCount> = skips(minOf(date, clock.today()), openTasksOn(date)).mapValues { it.value.often }
     /** The parts of `task` a subtask is about. */
     fun partsOf(task: Task, entry: EntryRef): Set<Int> = entry.members.toSet().ifEmpty { task.wholeParts(library::sectionIds) }
 

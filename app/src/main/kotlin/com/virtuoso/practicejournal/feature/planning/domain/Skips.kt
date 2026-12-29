@@ -29,6 +29,9 @@ data class SkipNotice(val stand: SkipStand, val count: Int, val whole: Int, val 
     val shape get() = if (whole == count) SkipShape.whole else if (whole == 0) SkipShape.partial else SkipShape.mixed
 }
 
+/** Days skipped: of everything planned, or of a part of it, which counts half. */
+data class SkipCount(val whole: Int = 0, val partial: Int = 0) { val halves get() = 2 * whole + partial }
+
 /** The parts of a piece: its sections, or the piece itself, as `-id`, when it has none. */
 private fun partsOf(itemId: Int, sectionsOf: (Int) -> List<Int>) = sectionsOf(itemId).ifEmpty { listOf(-itemId) }
 /** What an entry without a section stands for. In the task of a group only a piece without sections has one. */
@@ -59,6 +62,8 @@ class TaskSkips(
     private val today: Set<Int>, private val past: List<SkipDay>, private val studied: Map<Int, String>, private val since: String?, private val runSince: String, private val days: Int, private val levels: List<Int>, private val off: (String) -> Boolean,
 ) {
     val notice = noticeOf(today, past)
+    /** How often it was skipped lately, made up for or not. */
+    val often get() = past.filter { it.skipped && it.date >= runSince && !off(it.date) }.let { days -> SkipCount(days.count { it.whole }, days.count { !it.whole }) }
 
     /** The same for some of its parts alone. Studied anywhere, they are made up for. */
     fun of(parts: Set<Int>): SkipNotice? {

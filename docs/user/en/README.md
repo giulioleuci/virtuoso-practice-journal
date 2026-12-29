@@ -173,7 +173,7 @@ The bar under a title shows how much of the target tempo you have reached. The s
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
-**Select** works on several tasks at once: complete them, move them to tomorrow or delete them. The two buttons beside it filter and sort the list. The usual order follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end.
+**Select** works on several tasks at once: complete them, move them to tomorrow or delete them. The two buttons beside it filter and sort the list. The usual order follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end. Tasks of the same routine with the same **When in the session**, and likewise those of no routine, are listed from the most skipped. A day skipped whole counts 1 and a day skipped in part counts half; on a tie, the task with more whole days comes first. The count goes back 60 days, like the [skipped tasks](#skipped-tasks) notices.
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
@@ -327,7 +327,7 @@ Each row of the editor opens a panel. **Done** closes the panel and keeps your c
 
 <img src="../../../landing-page/shots/en/routine-groups.webp" alt="The Groups panel with the settings of one group" width="260">
 
-The order of the groups is the order of their tasks on Today among tasks with the same **When in the session**. Change it with the arrows.
+The order of the groups is the order of their tasks on Today among tasks with the same **When in the session** that were skipped as often. Change it with the arrows.
 
 **One task for each** decides how what was picked becomes tasks:
 

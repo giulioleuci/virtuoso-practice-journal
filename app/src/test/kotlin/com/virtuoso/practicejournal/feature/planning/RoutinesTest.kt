@@ -31,11 +31,14 @@ import com.virtuoso.practicejournal.core.domain.key
 import com.virtuoso.practicejournal.core.domain.planCovered
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.feature.planning.domain.SkipCount
 import com.virtuoso.practicejournal.feature.planning.domain.SkipShape
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
 import com.virtuoso.practicejournal.feature.planning.state.PoolPicker
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
+import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
+import com.virtuoso.practicejournal.feature.today.domain.sortDiaryTasks
 import com.virtuoso.practicejournal.mulberry32
 import java.time.LocalDate
 import java.time.LocalTime
@@ -219,6 +222,21 @@ class RoutinesTest {
         val id = routine(StudyGroup("g", "G", graph.library.sectionIds(a).map { part(it) }, perSection = true)); val skips = graph.tasks.skips(day)
         for (task in tasks(id).filter { it.date == day }) assertEquals(tasks(id).count { it.date < day && sections(it) == sections(task) }, skips[task.id]?.notice?.count ?: 0, "${sections(task)}")
         assertEquals(2, tasks(id).count { it.date == day })
+    }
+
+    @Test fun `today starts from the most skipped task of a routine, a part skipped counting half`() {
+        val one = piece("One", "A", "B"); val id = routine(StudyGroup("g", "G", listOf(whole(one), whole(piece("Two")), whole(piece("Three")))), perDay = 3); val day = shiftDay(DAY, 2)
+        fun first(title: String) = tasks(id).first { it.date == DAY && it.title == title }
+        bench.journal.sessions.add(Session(taskId = first("One").id, date = DAY, subjectId = subject, marks = listOf(SegmentMark(graph.library.sectionIds(one).first())), createdAt = 0))
+        bench.journal.tasks.update(first("Three").id) { it.copy(done = true) }
+        bench.on(day)
+        // Two: two whole days; One: a whole day and a part; Three: one whole day.
+        assertEquals(listOf("Two", "One", "Three"), graph.todayModels.list.map { it.title })
+        // Days still to come are not skips.
+        assertEquals(graph.tasks.skipCounts(day).values.map { it.halves }.max(), graph.tasks.skipCounts(shiftDay(day, 3)).values.map { it.halves }.max())
+        // As much skipped: whole days come first.
+        val (a, b) = graph.todayModels.list
+        assertEquals(listOf(b.id, a.id), sortDiaryTasks(listOf(a, b), emptyList(), DiaryOrder.routine, "en", mapOf(a.id to SkipCount(partial = 2), b.id to SkipCount(whole = 1))).map { it.id })
     }
 
     // ---------- Performances ----------

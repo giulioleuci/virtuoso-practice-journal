@@ -41,7 +41,7 @@ class TodayModels(
     fun day(view: MutableState<DayView>) = DayModel(view, tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, t)
     fun actions() = TaskActions(tasks, sessions, log, library, subjects, routines, questions, profiles, calendar, feedback, t)
     /** Today's tasks in the order of the page, the ones done last. */
-    val list by live { sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale) }
+    val list by live { sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale, tasks.skipCounts(calendar.today)) }
     // ---------- The queue: from one practice to the next ----------
 
     /** How Today was last sorted: the queue follows it. */
@@ -51,7 +51,7 @@ class TodayModels(
     /** A practice was logged with no summary to offer the next task from: Today offers it. */
     var offering by mutableStateOf(false)
     /** The first task still open today, in the order Today shows, other than the one just logged. */
-    fun next(logged: Int? = null) = sortDiaryTasks(tasks.on(calendar.today), routines.active(), order, t.lang.locale).firstOrNull { !it.done && it.skipped != true && it.id != logged }
+    fun next(logged: Int? = null) = sortDiaryTasks(tasks.on(calendar.today), routines.active(), order, t.lang.locale, tasks.skipCounts(calendar.today)).firstOrNull { !it.done && it.skipped != true && it.id != logged }
     val offered by live { if (offering) next() else null }
     fun missed() = MissedModel(tasks, subjects, profiles, calendar, feedback, t)
     /** The days with tasks in the week that starts on `first`. */
@@ -90,7 +90,7 @@ class DayModel(
     val present by live { bySubject.values.filter { it.active }.map { s -> s to all.count { it.subjectId == s.id } }.filter { it.second > 0 } }
     val shown by live { this.view.subjectId.let { id -> if (id == null) all else all.filter { it.subjectId == id } } }
     private val activeRoutines by live { routines.active() }
-    val groups by live { diaryTaskGroups(shown, activeRoutines, this.view.order, t.lang.locale).map { (id, them) -> DayGroup(bySubject[id], them) } }
+    val groups by live { diaryTaskGroups(shown, activeRoutines, this.view.order, t.lang.locale, tasks.skipCounts(date)).map { (id, them) -> DayGroup(bySubject[id], them) } }
     fun subjectName(id: Int) = bySubject[id]?.name ?: "$id"
     fun routineOf(task: Task) = activeRoutines.find { it.id == task.studyRoutineId }?.name.orNull()
     private val logged by live { sessions.byTask(all) }
