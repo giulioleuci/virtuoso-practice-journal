@@ -14,7 +14,6 @@ import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.syncPlan
 import com.virtuoso.practicejournal.core.domain.weekday
 
-private const val MAX_GENERATED = 200
 private const val HORIZON_DAYS = 365
 
 /** The pause that is not over yet. */
@@ -29,7 +28,7 @@ fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { fal
     val step = if (days != null) 1 else maxOf(1, rec.everyXDays ?: 1)
     val last = shiftDay(rec.startDate, HORIZON_DAYS).let { if (rec.endDate != null && rec.endDate < it) rec.endDate else it }
     return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }
-        .filterNot { rec.pauses.cover(it) || it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(minOf(rec.occurrences ?: MAX_GENERATED, MAX_GENERATED)).toList()
+        .filterNot { rec.pauses.cover(it) || it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(rec.occurrences ?: Int.MAX_VALUE).toList()
 }
 /** What a series goes on with once edited to `next`: another pattern starts tomorrow, and the times already gone by count among those asked for. */
 fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String, isOff: (String) -> Boolean): TaskRecurrence {
@@ -62,8 +61,8 @@ fun windowedRecurrenceDates(rec: TaskRecurrence, after: String?, today: String, 
 /** Runs until the end of the school year. Jul/Aug start dates fall after June 30: the end stays open (capped by the generator). */
 internal fun openEnd(startDate: String) = schoolYearEnd(startDate).takeIf { it >= startDate }
 
-/** Most tasks that several materials may make at once. */
-const val MAX_BULK_TASKS = 400
+/** Most tasks that several materials may make at once: two of them on every day of a year. */
+const val MAX_BULK_TASKS = 800
 
 /** One task per material, planned on its picked sections (`sectionIds`, in picking order); a "custom" series studies them in that order, else in library order. */
 fun bulkTasks(items: List<LibraryItem>, segments: List<Segment>, sectionIds: List<Int>, date: String, order: SubtaskOrder?): List<Task> = items.map { item ->

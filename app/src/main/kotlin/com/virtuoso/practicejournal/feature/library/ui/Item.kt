@@ -141,7 +141,7 @@ private fun Overview(model: ItemModel, item: LibraryItem, onStudy: () -> Unit, s
             SectionHeader(t("item.studyTitle")) { PlanOrStudy({ nav.plan(item) }, onStudy = onStudy) }
             val stats = listOfNotNull(
                 t("item.sessionsStat") to "${sessions.size}",
-                if (!timed) null else t("item.lastTempo") to (model.lastPlayed?.let { marks -> sessionLabel(marks.map { it.copy(confidence = null) }) } ?: "—"),
+                if (!timed) null else t("item.lastTempo") to (model.lastPlayed?.let { marks -> sessionLabel(marks.map { it.copy(confidence = null) }, i18n.lang) } ?: "—"),
                 item.targetBpm?.takeIf { timed }?.let { t("library.targetTempo") to tempoLabel(item.noteVal, it) },
                 t("item.lastSession") to (sessions.firstOrNull()?.let { formatDate(it.date, lang, DateStyle.dayMonth) } ?: "—"),
             )
@@ -182,9 +182,9 @@ private fun SessionRows(sessions: List<Session>) = Column(Modifier.ruleTop()) {
     val models = LocalLibrary.current; val nav = LocalNav.current; val lang = i18n.lang
     sessions.forEach { s ->
         Row(Modifier.fillMaxWidth().ruleBottom().press { nav.go(Screen.OneSession(s.id)) }.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
-            Txt(meanConfidence(s.marks)?.let(::decimal) ?: "—", T.of(20, 24, Fonts.serif).num.center, Modifier.width(40.dp))
+            Txt(meanConfidence(s.marks)?.let { decimal(it, i18n.lang) } ?: "—", T.of(20, 24, Fonts.serif).num.center, Modifier.width(40.dp))
             Column(Modifier.weight(1f)) {
-                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(formatDate(s.date, lang, DateStyle.weekdayShort), T.sm.medium); Txt(sessionLabel(s.marks) + if (models.showsMemory && s.marks.isNotEmpty() && s.marks.all { it.fromMemory == true }) " · ${t("memory.result")}" else "", T.xs.num.muted) }
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(formatDate(s.date, lang, DateStyle.weekdayShort), T.sm.medium); Txt(sessionLabel(s.marks, lang) + if (models.showsMemory && s.marks.isNotEmpty() && s.marks.all { it.fromMemory == true }) " · ${t("memory.result")}" else "", T.xs.num.muted) }
                 s.notes?.let { Txt(it, T.xs.muted, lines = 2) }
             }
         }
@@ -288,11 +288,11 @@ fun TempoTimeline(sessions: List<Session>, targetBpm: Int?, targetNote: NoteVal?
             points.mapIndexed { i, p -> i to p.bpm }.filter { (i, _) -> i % every == 0 || i == points.lastIndex || i == at }, points.lastIndex.coerceAtLeast(1), { points.getOrNull(it)?.let { p -> formatDate(p.session.date, lang, DateStyle.dayMonth) }.orEmpty() },
             Modifier.height(160.dp).clearAndSetSemantics { }, domain = 0.0..ceil((top + 10) / 10) * 10, refY = target, refX = at, label = "",
         )
-        if (points.size > 1) Slider(at, { at = it }, points.indices, t("drilldown.scrub"), valueText = "$medium: ${now.mark.tempo!!.label}${now.confidence?.let { " · ${confidenceLabel(it)}" }.orEmpty()}")
+        if (points.size > 1) Slider(at, { at = it }, points.indices, t("drilldown.scrub"), valueText = "$medium: ${now.mark.tempo!!.label}${now.confidence?.let { " · ${confidenceLabel(it, i18n.lang)}" }.orEmpty()}")
         Column(Modifier.fillMaxWidth().border(1.dp, C.border, R4.lg).semantics { liveRegion = LiveRegionMode.Polite }.padding(12.dp), Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(medium, T.sm.medium); Txt(now.mark.tempo!!.label, T.sm.num.medium) }
             val delta = now.bpm - points[0].bpm
-            Txt(listOfNotNull("${unit.glyph} = ${decimal(now.bpm)}", t("drilldown.sinceStart", "delta" to "${if (delta >= 0) "+" else ""}${decimal(delta)}"), target?.let { t("drilldown.ofTarget", "pct" to (now.bpm / it * 100).roundToInt()) }).joinToString(" · "), T.xs.num.muted)
+            Txt(listOfNotNull("${unit.glyph} = ${decimal(now.bpm, i18n.lang)}", t("drilldown.sinceStart", "delta" to "${if (delta >= 0) "+" else ""}${decimal(delta, i18n.lang)}"), target?.let { t("drilldown.ofTarget", "pct" to (now.bpm / it * 100).roundToInt()) }).joinToString(" · "), T.xs.num.muted)
             RatingMeters(now.confidence, null)
             now.session.notes?.let { Txt(it, T.xs.muted) } ?: Txt(t("drilldown.noNotes"), T.xs.muted.italic)
         }

@@ -58,7 +58,7 @@ class NoticeReceiver : BroadcastReceiver() {
         // Reminders switched off within the hour are off for the one put off too.
         val said = if (reminder && profile?.reminderEnabled != false) graph.reminders.message(graph.todayModels.list) else if (id == BLOCK_END) Reminder(intent.getStringExtra("title").orEmpty(), intent.getStringExtra("body").orEmpty(), null) else null
         if (said != null && context.mayNotify) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Practice", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, graph.texts("profile.reminder"), NotificationManager.IMPORTANCE_DEFAULT))
             val notice = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_icon).setContentTitle(said.title).setContentText(said.body).setAutoCancel(true)
                 .setStyle(Notification.BigTextStyle().bigText(said.body)).setContentIntent(context.opening())
             if (said.start != null) {

@@ -114,6 +114,7 @@ import com.virtuoso.practicejournal.core.ui.sharePicture
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.unfold
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.progress.domain.Activity
@@ -124,7 +125,6 @@ import com.virtuoso.practicejournal.feature.progress.state.HistoryView
 import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.progress.state.ProgressModels
 import com.virtuoso.practicejournal.feature.questions.ui.sectionName
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -167,7 +167,7 @@ private fun Activity(model: AnalysisModel) = Column(Modifier.fillMaxWidth().rule
         figure("${a.thisWeek}", t("stats.thisWeek"), t("stats.sessions"), Modifier.weight(1f)); Box(Modifier.width(1.dp).fillMaxHeight().background(C.border)); figure("${model.total}", t(if (ranged) "stats.inRange" else "stats.allTime"), null, Modifier.weight(1f))
     }
     val figures = listOf(
-        Triple(stats.sessionsPerActiveDay?.let { "%.1f".format(Locale.ROOT, it) } ?: "—", "stats.perActiveDay", null), Triple("${stats.bestDay?.second ?: "—"}", "stats.bestDay", stats.bestDay?.let { formatDate(it.first, lang, DateStyle.medium) }),
+        Triple(stats.sessionsPerActiveDay?.let { decimal(it, lang) } ?: "—", "stats.perActiveDay", null), Triple("${stats.bestDay?.second ?: "—"}", "stats.bestDay", stats.bestDay?.let { formatDate(it.first, lang, DateStyle.medium) }),
     ) + stats.minutes?.let { m -> listOf(m.total to "stats.minutes", m.perDay to "stats.minutesPerDay", m.perActiveDay to "stats.minutesPerActiveDay").map { Triple("${it.first.roundToInt()}", it.second, null) } }.orEmpty()
     Cells(figures, if (wide) 3 else 2, Modifier.widthIn(max = 512.dp), 16.dp) { (value, name, sub) -> figure(value, t(name), sub, Modifier) }
 
@@ -181,7 +181,7 @@ private fun Activity(model: AnalysisModel) = Column(Modifier.fillMaxWidth().rule
         ChartData(a.daily.filter { it.count >= 0 }.map { day -> DataPoint(formatDate(day.key, lang, DateStyle.medium), day.count.toDouble()) { nav.go(Screen.History(day.key, day.key)) } }, title, t("stats.sessions"))
     }
     Column {
-        val days = model.weekdays; val most = maxOf(1, stats.weekdays.max()); Txt(t("stats.byWeekday").uppercase(), caps, Modifier.padding(bottom = 8.dp))
+        val days = week(); val most = maxOf(1, stats.weekdays.max()); Txt(t("stats.byWeekday").uppercase(), caps, Modifier.padding(bottom = 8.dp))
         Row(Modifier.height(64.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { days.forEach { day -> val n = stats.weekdays[day]; Box(Modifier.weight(1f).fillMaxHeight(n / most.toFloat()).heightIn(min = if (n > 0) 2.dp else 0.dp).background(C.primary.alpha(0.7f), R4.sm)) } }
         Row(Modifier.padding(top = 4.dp).clearAndSetSemantics { }, Arrangement.spacedBy(8.dp)) { days.forEach { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.of(11, 16.5).muted.center, Modifier.weight(1f), shrink = true) } }
         ChartData(days.map { DataPoint(t("weekday.$it"), stats.weekdays[it].toDouble()) }, t("stats.byWeekday"), t("stats.sessions"))
@@ -227,7 +227,7 @@ private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp),
     val chart = @Composable { title: String, domain: ClosedFloatingPointRange<Double>?, unit: String, bars: Boolean, mark: @Composable (Double) -> Unit, read: (ProgressWeek) -> Double? ->
         val latest = rows.mapNotNull(read).lastOrNull()
         Column(Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
-            Beside(words = { Txt(title.uppercase(), caps) }) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { latest?.let { mark(it) }; Txt(latest?.let { decimal(Math.round(it * 10) / 10.0) + unit } ?: "—", T.lg.num) } }
+            Beside(words = { Txt(title.uppercase(), caps) }) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { latest?.let { mark(it) }; Txt(latest?.let { decimal(Math.round(it * 10) / 10.0, lang) + unit } ?: "—", T.lg.num) } }
             DatedChart(title, rows.map { it.weekKey to read(it) }, bars, domain, unit = unit)
         }
     }
@@ -272,7 +272,7 @@ fun HistoryScreen(first: Screen.History) {
         if (open) Column(Modifier.padding(bottom = 8.dp)) {
             FirstOf(g.sessions, 6) { some -> some.forEach { s -> Row(Modifier.fillMaxWidth().ruleTop().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 48.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 SubjectDot(model.subject(s.subjectId))
-                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Txt(if (by == HistoryGrouping.day) model.titleOf(s) ?: s.snapshot?.taskTitle.orEmpty() else formatDate(s.date, lang), T.sm); sessionLabel(s.marks).orNull()?.let { Txt(it, T.xs.num.muted) } }
+                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Txt(if (by == HistoryGrouping.day) model.titleOf(s) ?: s.snapshot?.taskTitle.orEmpty() else formatDate(s.date, lang), T.sm); sessionLabel(s.marks, lang).orNull()?.let { Txt(it, T.xs.num.muted) } }
                 Ic(Icons.ChevronRight, color = C.mutedForeground)
             } } }
         }

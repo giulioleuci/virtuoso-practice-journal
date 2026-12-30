@@ -262,7 +262,7 @@ class FlowsTest : UiTest() {
 
     @Test fun `settings are kept, and a wipe starts over`() {
         start(Screen.Settings())
-        tap("Hide hero quote"); assertEquals(true, journal.profile.value!!.hideHeroQuote); tap("Name"); write("Name", "Clara"); tap("Save"); assertEquals("Clara", journal.profile.value!!.name)
+        tap("Hide the quote of the day"); assertEquals(true, journal.profile.value!!.hideHeroQuote); tap("Name"); write("Name", "Clara"); tap("Save"); assertEquals("Clara", journal.profile.value!!.name)
         tap("Delete all data"); write("Type DELETE to confirm.", "delete"); assertNotNull(journal.profile.value); write("Type DELETE to confirm.", "DELETE"); tap("Confirm")
         assertNull(journal.profile.value); assertEquals(0, journal.sessions.count()); assertTrue(shows("Welcome")); assertFalse(shows("Settings"))
     }

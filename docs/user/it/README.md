@@ -802,6 +802,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 - **Tema**, lingua e nome. **Tema del widget** è a parte: l'app può essere scura e il widget chiaro, o viceversa. All'inizio sono chiari tutti e due.
 - **Promemoria attivi**: vedi [promemoria](#promemoria).
 - **Giorni liberi**: le festività che non contano come saltate. Vedi [giorni liberi](#giorni-liberi).
+- **Primo giorno della settimana**: il giorno da cui parte la settimana nei calendari, nella scelta dei giorni e nei totali settimanali.
 - **Conteggio iniziale**, **Mostra le suddivisioni sul quadrante**, **Clic leggero sulle suddivisioni** e **Comandi del metronomo nelle notifiche**: vedi [Metronomo](#metronomo).
 - **Parti dell'app**: nasconde esibizioni, lezioni o studio a memoria. I dati restano.
 

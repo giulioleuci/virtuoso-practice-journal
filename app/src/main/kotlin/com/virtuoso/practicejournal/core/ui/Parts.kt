@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.em
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Quote
 import com.virtuoso.practicejournal.core.domain.Subject
-import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.dayOfWeek
 import com.virtuoso.practicejournal.core.domain.label
@@ -154,16 +153,16 @@ fun Dot(color: Color, name: String? = null, size: Dp = 10.dp, modifier: Modifier
 fun SubjectDot(subject: Subject?, modifier: Modifier = Modifier, size: Dp = 10.dp) = Dot(subject.tint, subject?.name, size, modifier)
 /** With `none` the pick can be cleared. */
 @Composable
-fun SubjectSelect(subjects: List<Subject>, value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, none: String? = null, placeholder: String = "", invalid: Boolean = false) =
+fun SubjectSelect(subjects: List<Subject>, value: Int?, onChange: (Int?) -> Unit, label: String?, modifier: Modifier = Modifier, none: String? = null, placeholder: String = "", invalid: String? = null) =
     Select(value, listOfNotNull(none?.let { null to it }) + subjects.map { it.id to it.name }, onChange, label, modifier, placeholder, invalid = invalid)
 
 fun weekdayInitial(day: Int, lang: Lang): String = dayOfWeek(day).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.forLanguageTag(lang.locale)).uppercase()
-/** Seven weekday initials, Monday first: the chosen days are inked, the rest faint. */
+/** Seven weekday initials: the chosen days are inked, the rest faint. */
 @Composable
 fun WeekdayDots(days: kotlin.collections.Collection<Int>) {
-    val lang = i18n.lang; val side = 16.dp.grown
-    Row(Modifier.clearAndSetSemantics { contentDescription = WEEK.filter { it in days }.joinToString { weekdayName(it, lang, true) } }, Arrangement.spacedBy(2.dp)) {
-        WEEK.forEach { Box(Modifier.size(side).background(if (it in days) C.primary.alpha(0.15f) else Color.Transparent, R4.full), Alignment.Center) { Txt(weekdayInitial(it, lang), T.tiny.semibold.copy(color = if (it in days) C.primary else C.mutedForeground.alpha(0.5f))) } }
+    val lang = i18n.lang; val side = 16.dp.grown; val week = week()
+    Row(Modifier.clearAndSetSemantics { contentDescription = week.filter { it in days }.joinToString { weekdayName(it, lang, true) } }, Arrangement.spacedBy(2.dp)) {
+        week.forEach { Box(Modifier.size(side).background(if (it in days) C.primary.alpha(0.15f) else Color.Transparent, R4.full), Alignment.Center) { Txt(weekdayInitial(it, lang), T.tiny.semibold.copy(color = if (it in days) C.primary else C.mutedForeground.alpha(0.5f))) } }
     }
 }
 

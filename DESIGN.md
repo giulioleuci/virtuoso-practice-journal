@@ -99,7 +99,7 @@ typography:
     lineHeight: 1
   practice-readout-phone:
     fontFamily: "Manrope, "Atkinson Hyperlegible Next", system-ui, sans-serif"
-    fontSize: "3.25rem"
+    fontSize: "3rem"
     fontWeight: 600
     lineHeight: 1
   practice-readout-page:
@@ -237,7 +237,7 @@ The same notebook at night: warm browns for paper, cream for ink, a lighter terr
 - **Control** (500, 0.8125rem): buttons, nav items, desktop inputs. Inputs use 1rem.
 - **Label** (600, 0.75rem, uppercase, wider tracking): small group labels.
 - **Numeric** (Manrope 600, tabular): BPM, counts, durations, badges.
-- **Practice readout** (Manrope 600, 4.5rem, 3.25rem on phone, line height 1): the metronome tempo, flanked by the ±1/±5 steps so practice mode fits one phone screen.
+- **Practice readout** (Manrope 600, 4.5rem, 3rem on phone, line height 1): the metronome tempo, flanked by the ±1/±5 steps so practice mode fits one phone screen.
 - **Free-practice readout** (Manrope 600, 8rem, 6rem on phone): the standalone metronome page, where the tempo is the whole screen.
 - **Calendar caption** (0.6875rem): desktop calendar previews; full task text remains in the selected day list.
 - **Status badge** (0.625rem): the secondary filter-count badge; the control’s accessible name includes its count.
@@ -333,7 +333,7 @@ Where material stands is drawn alike on Today, in the repertoire, at the events 
 Weekly print reports use fixed columns, wrap long titles and preserve material identity. Plain black ink on white paper, 11pt body, repeated table headings, 14mm margins, and natural page flow serve A4 and Letter.
 
 ### Metronome (practice mode)
-Beats are written into the sound itself; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 5rem. On phones the step buttons keep a fixed 44px hit area, so the screen fits and nothing reflows at large OS text sizes or during the count-in.
+Beats are written into the sound itself; the pendulum swings to the other side on each scheduled beat and hides under reduced motion, while the beat dots flash by opacity on every beat. Two columns from 900px wide and on short landscape screens (readout left, tempo controls right); the finish bar joins the page flow on short landscape. Readout in Manrope tabular at 4.5rem, 3rem on phones. On phones the step buttons keep a fixed 44px hit area, so the screen fits and nothing reflows at large OS text sizes or during the count-in.
 
 The standalone page and practice mode set the click up in the same sheet, "Click options", behind one button. The page has room to write the current setup on it; practice mode shows the icon alone.
 

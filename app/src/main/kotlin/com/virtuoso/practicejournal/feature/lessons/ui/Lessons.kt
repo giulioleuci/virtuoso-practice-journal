@@ -1,10 +1,5 @@
 package com.virtuoso.practicejournal.feature.lessons.ui
 
-import android.icu.text.RelativeDateTimeFormatter
-import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
-import android.icu.text.RelativeDateTimeFormatter.Direction
-import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
-import android.icu.util.ULocale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.ColorKey
 import com.virtuoso.practicejournal.core.domain.DateStyle
-import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonFrequency
 import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
@@ -49,6 +43,7 @@ import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.pickQuote
+import com.virtuoso.practicejournal.core.domain.relativeDay
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
@@ -108,6 +103,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.lessons.domain.PlannedLesson
@@ -180,14 +176,10 @@ private fun Upcoming() {
         }
     }
 }
-/** "today", "tomorrow", a word of its own for the day after where the language has one, else "in 3 days". */
-internal fun inDays(days: Int, lang: Lang): String = RelativeDateTimeFormatter.getInstance(ULocale(lang.locale)).run {
-    listOf(Direction.THIS, Direction.NEXT, Direction.NEXT_2).getOrNull(days)?.let { format(it, AbsoluteUnit.DAY) } ?: format(days.toDouble(), Direction.NEXT, RelativeUnit.DAYS)
-}
 @Composable
 private fun NextLesson(lesson: PlannedLesson, subject: Subject?, onLog: () -> Unit) = Column(Modifier.fillMaxWidth().label("${t("lessons.nextLesson")}: ${lesson.rec.teacher}").paperRaised().padding(if (wide) 24.dp else 16.dp)) {
     val nav = LocalNav.current; val rec = lesson.rec; val lang = i18n.lang
-    Txt(inDays(daysBetween(today(), lesson.date), lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp))
+    Txt(relativeDay(daysBetween(today(), lesson.date), lang), T.xs.muted); Heading(rec.teacher, T.of(28, 35).serif.semibold, Modifier.padding(top = 4.dp))
     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp)) { Ic(Icons.CalendarClock, 16.dp, muted, modifier = Modifier.padding(top = 2.dp)); Txt("${subject?.name ?: t("diary.otherSubject")} · ${when_(lesson, formatDate(lesson.date, lang, DateStyle.weekdayShort))}", T.sm.muted) }
     FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         Btn(t("lessons.prepare"), Icons.ListChecks) { nav.go(Screen.PrepareLesson(rec.id, lesson.date)) }; Btn(t("lessons.log"), Icons.NotebookPen, look = Look.outline, onClick = onLog)
@@ -255,7 +247,7 @@ fun EditTeacherScreen(id: Int) {
                     val set = { next: LessonScheduleSlot -> form.updateSlot(i, next) }
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.scheduleN", "n" to i + 1).uppercase(), T.xs.muted.spaced); if (slots.size > 1) IconBtn(Icons.Trash, t("common.delete"), tint = muted) { form.removeSlot(i) } }
                     Cells(listOf<@Composable () -> Unit>(
-                        { Labeled(t("teacher.day")) { Select(s.dayOfWeek, (0..6).map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
+                        { Labeled(t("teacher.day")) { Select(s.dayOfWeek, week().map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
                         { Labeled(t("teacher.frequency")) { Select(s.frequency, LessonFrequency.entries.map { it to t("teacher.freq.$it") }, { set(s.copy(frequency = it)) }, t("teacher.frequency")) } },
                         { Labeled(t("teacher.start")) { TimeField(s.startTime, { set(s.copy(startTime = it)) }, t("teacher.start")) } },
                         { Labeled(t("teacher.end")) { TimeField(s.endTime, { set(s.copy(endTime = it)) }, t("teacher.end")) } },
@@ -285,7 +277,7 @@ fun LiveLessonScreen(at: LessonAddress) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Txt(t("common.date"), T.sm.muted)
-                    DateField(model.date, { day -> model.moveTo(day)?.let { nav.go(it.screen, replace = true) } }, t("common.date"), Modifier.width(170.dp.grown), invalid = model.dateError != null)
+                    DateField(model.date, { day -> model.moveTo(day)?.let { nav.go(it.screen, replace = true) } }, t("common.date"), Modifier.width(170.dp.grown), invalid = model.dateError)
                 }
                 Btn(t("lessonLive.toDiary"), Icons.CalendarDays, look = Look.ghost) { nav.go(Screen.Today()) }
                 Btn({ discarding = true }, look = Look.ghost) { Ic(Icons.Trash, color = C.destructive); Txt(t("lessonLive.discard"), T.control.medium.destructive) }

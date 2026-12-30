@@ -22,3 +22,7 @@ fun t(key: String, vararg vars: Pair<String, Any?>): String = i18n(key, *vars)
 @Composable
 @ReadOnlyComposable
 fun today(): String = LocalCalendar.current.today
+/** The days of the week (0 = Sunday), from the one the musician starts with. */
+@Composable
+@ReadOnlyComposable
+fun week(): List<Int> = LocalCalendar.current.week

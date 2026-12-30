@@ -34,11 +34,13 @@ import com.virtuoso.practicejournal.core.domain.TempoProgressionRef
 import com.virtuoso.practicejournal.core.domain.ThemeMode
 import com.virtuoso.practicejournal.core.domain.TunerPreset
 import com.virtuoso.practicejournal.core.domain.meanStanding
+import com.virtuoso.practicejournal.core.domain.monthGrid
 import com.virtuoso.practicejournal.core.domain.monthStart
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
+import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.feature.lessons.domain.LessonAddress
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonAgenda
 import com.virtuoso.practicejournal.feature.library.domain.LibraryFilter
@@ -273,6 +275,14 @@ class StateTest {
         val month = graph.planningModels.month(mutableStateOf<String?>(null), mutableStateOf(PlanFilter())); val before = monthStart(app.today); assertEquals(before, month.month)
         val now = app.clock(); app.clock = { now + 32 * 86_400_000L }; graph.calendar.follow(); assertEquals(monthStart(app.today), month.month)
         month.turn(-1); assertEquals(monthStart(app.today, -1), month.month); month.back(); assertEquals(monthStart(app.today), month.month)
+    }
+    @Test fun `a question of a session on no material is asked at the lesson of its subject`() {
+        val task = task("Breathing"); graph.log.logSession(task.target, SessionInput(app.today, listOf(SegmentMark(confidence = 3)), question = "From the diaphragm?"))
+        assertTrue(graph.questionModels.open(task.subjectId).value.any { it.question == "From the diaphragm?" })
+    }
+    @Test fun `the week starts on the day chosen, in the calendar and in the counts`() {
+        graph.settingsModels.change { it.copy(weekStartsOn = 6) }; assertEquals(listOf(6, 0, 1, 2, 3, 4, 5), graph.calendar.week)
+        assertEquals(listOf(null, null, null, "2026-12-01"), monthGrid("2026-12-01", 6).take(4)); assertEquals(6, weekday(graph.progressModels.analysis(mutableStateOf(Period())).rows.last().weekKey))
     }
     @Test fun `progress from a day still to come is empty`() {
         val activity = graph.progressModels.analysis(mutableStateOf(Period(from = shiftDay(app.today, 1)))).activity

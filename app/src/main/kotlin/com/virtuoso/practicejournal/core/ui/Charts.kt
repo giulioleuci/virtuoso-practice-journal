@@ -90,7 +90,7 @@ fun ChartData(points: List<DataPoint>, label: String, valueLabel: String = label
     points.forEach { point ->
         Row(Modifier.fillMaxWidth().ruleTop(), verticalAlignment = Alignment.CenterVertically) {
             if (point.open != null) TextLink(point.label, modifier = Modifier.weight(1f), style = T.base.primary, onClick = point.open) else Txt(point.label, cell, Modifier.weight(1f).padding(vertical = 8.dp))
-            Txt(point.value?.let(::decimal) ?: "—", cell, Modifier.weight(1f).padding(vertical = 8.dp))
+            Txt(point.value?.let { decimal(it, i18n.lang) } ?: "—", cell, Modifier.weight(1f).padding(vertical = 8.dp))
         }
     }
 }

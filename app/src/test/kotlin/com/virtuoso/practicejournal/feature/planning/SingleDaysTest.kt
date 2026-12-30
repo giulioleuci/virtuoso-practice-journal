@@ -29,7 +29,9 @@ import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyScope
 import com.virtuoso.practicejournal.feature.planning.domain.EndMode
+import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
+import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.planning.state.EditSeriesForm
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
@@ -83,6 +85,10 @@ class SingleDaysTest {
         series(weekly(1, 3)); val before = days(); val (first, second) = listOf(DAY, "2026-12-28")
         edit(at("2026-12-23")) { repeats = repeats.copy(excluded = listOf(first, second)) }; assertEquals(before - setOf(first, second), days())
         edit(at("2026-12-23")) { assertEquals(listOf(first, second), repeats.excluded); repeats = repeats.copy(excluded = emptyList()) }; assertEquals(before, days())
+    }
+    @Test fun `a daily series without an end reaches the end of the school year`() {
+        val rule = RecurrenceState(true, RecurrenceKind.interval, emptyList(), 1, "2026-09-01").build(null)!!
+        assertEquals(303 to "2027-06-30", expandTaskRecurrence(rule).let { it.size to it.last() })
     }
     @Test fun `a series keeps off the days off that are on in the settings`() {
         graph.profiles.update { it.setOff(Holiday.christmasEve, false) }

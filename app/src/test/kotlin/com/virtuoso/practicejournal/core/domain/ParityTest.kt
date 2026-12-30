@@ -125,7 +125,7 @@ class ParityTest {
         "topMark" -> topMark(a.at(0)).js()
         "missing" -> any(a.at<List<SegmentMark>>(0).map { missingRatings(it) })
         "attainment" -> tempoAttainment(a.at(0)).js()
-        "sessionLabel" -> sessionLabel(a.at(0)).js()
+        "sessionLabel" -> sessionLabel(a.at(0), Lang.default).js()
         "isNewest" -> isNewestOfMaterial(a.at(0), a.at(1)).js()
         "loggedSections" -> any(loggedSections(a.at(0)) { it.label }.map { obj("id" to it.first, "label" to it.second) })
         "notStudied" -> notStudiedIds(a.at(0), a.at(1)).js()
@@ -221,6 +221,8 @@ class ParityTest {
                 .filterNot { it["f"]!!.jsonPrimitive.content == "notStudied" && "\"with\"" in "${it["a"]}" }
                 // One reminder a day, worked out when it rings, took the place of the planned alerts: see NoticesTest.
                 .filterNot { it["f"]!!.jsonPrimitive.content == "alerts" }
+                // There a series stopped after 200 days, whatever its end: see SingleDaysTest.
+                .filterNot { it["f"]!!.jsonPrimitive.content == "expand" && it["r"]!!.jsonArray.size == 200 }
             val wrong = cases.mapNotNull { case ->
                 val f = case["f"]!!.jsonPrimitive.content
                 val got = runCatching { run(f, case["a"]!!.jsonArray) }.getOrElse { JsonPrimitive("$it at ${it.stackTrace.firstOrNull { s -> "domain" in s.className }}") }

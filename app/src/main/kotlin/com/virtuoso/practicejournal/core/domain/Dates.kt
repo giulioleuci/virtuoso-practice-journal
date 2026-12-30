@@ -26,10 +26,10 @@ fun weekday(key: String): Int = day(key).dayOfWeek.value % 7
 /** First day of the month `n` months after the one holding `key`. */
 fun monthStart(key: String, n: Int = 0): String = day(key).withDayOfMonth(1).plusMonths(n.toLong()).toString()
 
-/** Monday-first cells of the month holding `key`, in whole weeks; null outside the month. */
-fun monthGrid(key: String): List<String?> {
+/** Cells of the month holding `key`, in whole weeks; null outside the month. */
+fun monthGrid(key: String, weekStartsOn: Int = 1): List<String?> {
     val first = day(monthStart(key))
-    val cells = List<String?>(first.dayOfWeek.value - 1) { null } + List(first.lengthOfMonth()) { first.plusDays(it.toLong()).toString() }
+    val cells = List<String?>((first.dayOfWeek.value - weekStartsOn + 7) % 7) { null } + List(first.lengthOfMonth()) { first.plusDays(it.toLong()).toString() }
     return cells + List((7 - cells.size % 7) % 7) { null }
 }
 

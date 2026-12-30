@@ -51,7 +51,7 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val profiles = ProfileRepository(journal.profile)
     val texts = Texts(profiles)
     val appearance = Appearance(profiles)
-    val calendar = Calendar(clock)
+    val calendar = Calendar(clock, profiles)
     val feedback = Feedback(texts)
     val desk = MetronomeDesk(profiles)
 

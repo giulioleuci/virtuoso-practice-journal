@@ -49,7 +49,7 @@ data class TempoEvaluation(
 )
 data class TempoPlanUpdate(val taskId: Int, val date: String, val plan: List<SegmentEntry>)
 enum class ExclusionReason { source, studied, customized, closed, past }
-data class TempoPlanExclusion(val taskId: Int, val reason: ExclusionReason)
+data class TempoPlanExclusion(val taskId: Int, val date: String, val reason: ExclusionReason)
 data class TempoStart(val source: TempoObservation, val tempo: Tempo, val evaluation: TempoEvaluation)
 
 /** Stored with every progression, so it must never change. A group appends its sections: keys stored before groups existed stay valid. */
@@ -182,7 +182,7 @@ fun planTempoUpdates(
             task.id in studied -> ExclusionReason.studied
             else -> null
         }
-        if (reason != null) excluded += TempoPlanExclusion(task.id, reason)
+        if (reason != null) excluded += TempoPlanExclusion(task.id, task.date, reason)
         else updates += TempoPlanUpdate(task.id, task.date, task.plan.mapIndexed { i, e -> if (matches[i]) e.copy(bpm = tempo.bpm, noteVal = tempo.noteVal, click = click, progression = reference) else e })
     }
     return updates to excluded

@@ -154,7 +154,7 @@ private fun Target(form: TaskForm, problem: Problem, onPick: (Int) -> Unit = for
     if (form.open) return@Column MaterialFinder(search, { onPick(it); search.clear() }, { form.pickCollection(it); search.clear() }) { form.pickFree(it); search.clear() }
     picked()
     if (form.free) {
-        if (form.subjects.size > 1 || form.subjectId == null) Small(t("common.subject")) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = problem.shown && form.subjectId == null) }
+        if (form.subjects.size > 1 || form.subjectId == null) Small(t("common.subject")) { SubjectSelect(form.subjects, form.subjectId, form::pickSubject, t("common.subject"), Modifier.focusTarget(problem.subject), placeholder = t("tasks.pickSubject"), invalid = t("errors.pickSubject").takeIf { problem.shown && form.subjectId == null }) }
         TitleField(form, problem)
     }
 }

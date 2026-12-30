@@ -25,7 +25,7 @@ class QuestionRepository(private val questions: Table<HelpRequest>, private val 
     fun ask(itemId: Int?, question: String, segmentId: Int? = null, subjectId: Int? = null) = questions.add(HelpRequest(itemId = itemId, segmentId = segmentId, subjectId = subjectId.takeIf { itemId == null }, question = question.trim(), createdAt = clock.now()))
     /** One that came up in a session, which may have been on no material. */
     fun ask(target: SessionTarget, sessionId: Int, question: String, segmentId: Int?, at: Long) =
-        questions.add(HelpRequest(sessionId = sessionId, taskId = target.taskId, itemId = target.itemId, segmentId = segmentId.takeIf { target.itemId != null }, question = question, createdAt = at))
+        questions.add(HelpRequest(sessionId = sessionId, taskId = target.taskId, itemId = target.itemId, subjectId = target.subjectId.takeIf { target.itemId == null }, segmentId = segmentId.takeIf { target.itemId != null }, question = question, createdAt = at))
     /** An empty answer reopens the question. */
     fun answer(id: Int, text: String) { val answer = text.trim().ifEmpty { null }; questions.update(id) { it.copy(answer = answer, answeredAt = answer?.let { clock.now() }, resolved = answer != null) } }
     fun resolve(ids: List<Int>) { questions.updateAll(ids) { it.copy(resolved = true) } }

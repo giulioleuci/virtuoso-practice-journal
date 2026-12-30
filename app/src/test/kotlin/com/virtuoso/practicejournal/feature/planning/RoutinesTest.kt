@@ -119,6 +119,7 @@ class RoutinesTest {
         graph.tasks.moveTasks(listOf(third.id), shiftDay(third.date, 1))
         graph.routines.regenerate(id, shiftDay(DAY, 1)); val left = tasks(id).map { it.id }
         assertTrue(second.id in left, "studied"); assertTrue(third.id in left, "moved")
+        val carried = graph.tasks.carryOver(tasks(id).first { it.date == DAY }.id, shiftDay(DAY, 5)); graph.routines.regenerate(id, shiftDay(DAY, 1)); assertTrue(carried in tasks(id).map { it.id }, "carried over")
     }
     @Test fun `a group by piece and one by section in the same routine`() {
         val a = piece("One", "A", "B"); val b = piece("Two", "C", "D"); val (a1, a2) = graph.library.sectionIds(a); val (b1, b2) = graph.library.sectionIds(b)

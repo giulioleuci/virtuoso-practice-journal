@@ -89,7 +89,7 @@ private fun Progression(task: Task, owner: TempoOwner, context: TempoContext, so
         Txt((preview.current?.let { "${it.with(preview.currentClick)} → " } ?: "") + preview.proposed.with(preview.proposedClick), num); counts?.let { Txt(it, T.sm) }
         Txt(t("tempo.updateCount", "count" to preview.updates.size), T.sm)
         if (preview.updates.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { preview.updates.forEach { Txt(formatDate(it.date, lang, DateStyle.long), num) } }
-        if (preview.excluded.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { preview.excluded.forEach { Txt("#${it.taskId} · ${t("tempo.excluded${it.reason.name.replaceFirstChar(Char::uppercase)}")}", T.sm.muted) } }
+        if (preview.excluded.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { preview.excluded.forEach { Txt("${formatDate(it.date, lang, DateStyle.long)} · ${t("tempo.excluded${it.reason.name.replaceFirstChar(Char::uppercase)}")}", T.sm.muted) } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Btn(t(if (preview.updates.isEmpty()) "tempo.saveFuture" else "tempo.apply", "count" to preview.updates.size)) {
                 model.accept()?.let { if (preview.current == null) onStart(it.state, it.reference); onOpen(false) }

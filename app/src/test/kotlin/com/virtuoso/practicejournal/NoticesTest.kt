@@ -15,8 +15,8 @@ import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SubjectType
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
+import com.virtuoso.practicejournal.core.domain.relativeDay
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.feature.lessons.ui.inDays
 import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPeriod
 import com.virtuoso.practicejournal.feature.progress.ui.html
@@ -109,8 +109,8 @@ class NoticesTest {
         graph.profiles.update { it.copy(lang = Lang.it) }; shadowOf(android.os.Looper.getMainLooper()).idle(); assertTrue("Salva sessione" in words(), "it follows the language of the app: ${words()}"); tap("leave"); assertTrue(open.title in words() || "Oggi" in words().first())
     }
     @Test fun `days to the next lesson read naturally`() {
-        assertEquals(listOf("today", "tomorrow", "in 2 days", "in 5 days"), listOf(0, 1, 2, 5).map { inDays(it, Lang.en) }); assertEquals(listOf("übermorgen", "in 3 Tagen"), listOf(2, 3).map { inDays(it, Lang.de) })
-        assertEquals(listOf("dopodomani", "tra 3 giorni"), listOf(2, 3).map { inDays(it, Lang.it) })
+        assertEquals(listOf("today", "tomorrow", "in 2 days", "in 5 days"), listOf(0, 1, 2, 5).map { relativeDay(it, Lang.en) }); assertEquals(listOf("übermorgen", "in 3 Tagen"), listOf(2, 3).map { relativeDay(it, Lang.de) })
+        assertEquals(listOf("dopodomani", "tra 3 giorni"), listOf(2, 3).map { relativeDay(it, Lang.it) })
     }
     @Test fun `the printed summary shows the period and escapes what was typed`() {
         val en = I18n.of(Lang.en); val period = shiftDay(graph.clock.today(), -13).let { SummaryPeriod(it, graph.clock.today(), it) }

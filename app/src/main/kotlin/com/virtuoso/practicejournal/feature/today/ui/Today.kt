@@ -133,6 +133,7 @@ import com.virtuoso.practicejournal.core.ui.tint
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.core.ui.warning
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.address
@@ -211,7 +212,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                 )
                 if (tasks.isNotEmpty()) ProgressBar(done.toFloat() / tasks.size, Modifier.padding(bottom = 12.dp).label(t("diary.doneSummary", "done" to done, "total" to tasks.size)), C.success, 6.dp)
                 if (tasks.isEmpty() && sessionCount == 0) EmptyState(t("diary.firstTitle"), t("diary.firstHint"), action = t("diary.logSession"), actionIcon = Icons.BookPlus, onAction = { nav.go(Screen.Log()) }, secondary = t("diary.beginTask"), onSecondary = { nav.go(Screen.NewTask(day.date)) })
-                else if (tasks.isEmpty()) EmptyState(hint = t("diary.empty"), quote = if (profile?.hideHeroQuote == true) remember(lang) { pickQuote(QuotePool.practice, lang) } else null, action = t("diary.beginTask"), onAction = { nav.go(Screen.NewTask(day.date)) })
+                else if (tasks.isEmpty()) EmptyState(hint = t("diary.empty"), action = t("diary.beginTask"), onAction = { nav.go(Screen.NewTask(day.date)) })
                 else if (shown.isEmpty()) Txt(t("common.noResults"), T.sm.muted.center, Modifier.fillMaxWidth().padding(vertical = 24.dp))
                 else {
                     val groups = day.groups
@@ -238,7 +239,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             }
             val free = day.free
             if (free.isNotEmpty()) Column { SectionHeader(t("diary.freeSessions")); Ruled(free) { s ->
-                Row(Modifier.fillMaxWidth().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 44.dp).padding(vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(s.snapshot?.taskTitle ?: t("logPage.free"), T.sm.medium, Modifier.weight(1f, false)); Txt(sessionLabel(s.marks), T.xs.num.primary, Modifier.padding(start = 12.dp)) }
+                Row(Modifier.fillMaxWidth().press { nav.go(Screen.OneSession(s.id)) }.heightIn(min = 44.dp).padding(vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(s.snapshot?.taskTitle ?: t("logPage.free"), T.sm.medium, Modifier.weight(1f, false)); Txt(sessionLabel(s.marks, i18n.lang), T.xs.num.primary, Modifier.padding(start = 12.dp)) }
             } }
             if (isToday) Missed(actions)
         } }
@@ -249,7 +250,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Txt(t("common.daysShort", "count" to run.streak), T.xl.num.semibold, Modifier.alignByBaseline()); if (run.best > run.streak) Txt("· ${t("diary.bestStreak", "count" to run.best)}", T.xs.muted, Modifier.alignByBaseline()) }
                 Row(Modifier.heightIn(min = 44.dp).press { nav.go(Screen.Progress) }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Txt(t("nav.progress"), T.of(13, 19.5).medium.primary); Ic(Icons.ArrowRight, 14.dp, C.primary) }
             }
-            if (profile?.hideHeroQuote != true) { val quote = remember(lang, day.today) { pickQuote(QuotePool.practice, lang, day.today) }; Column(Modifier.fillMaxWidth().ruleTop().padding(top = 20.dp)) { Txt("«${quote.text}»", T.of(20, 27.5, Fonts.serif, C.foreground.alpha(0.8f)).italic); Txt(quote.author, T.xs.muted, Modifier.padding(top = 6.dp)) } }
+            if (profile?.hideHeroQuote != true) { val quote = remember(lang, day.today) { pickQuote(QuotePool.practice, lang, day.today) }; Column(Modifier.fillMaxWidth().ruleTop().padding(top = 20.dp)) { Txt("“${quote.text}”", T.of(20, 27.5, Fonts.serif, C.foreground.alpha(0.8f)).italic); Txt(quote.author, T.xs.muted, Modifier.padding(top = 6.dp)) } }
         } }
         if (LocalWindow.current.width >= 1151.dp) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) { main(Modifier.weight(1f)); aside(Modifier.width(300.dp)) } else { main(Modifier); aside(Modifier.padding(top = 32.dp)) }
     }
@@ -356,7 +357,7 @@ private fun Missed(actions: TaskActions) {
 /** The week of the chosen date, full width; a dot marks the days that have tasks. */
 @Composable
 private fun WeekStrip(date: String, modifier: Modifier, onSelect: (String) -> Unit) {
-    val lang = i18n.lang; val start = weekKey(date, lang.weekStartsOn); val models = LocalToday.current; val busy by remember(start) { models.busyDays(start) }
+    val lang = i18n.lang; val start = weekKey(date, week()[0]); val models = LocalToday.current; val busy by remember(start) { models.busyDays(start) }
     @Composable fun arrow(icon: Char, label: String, days: Int) = Box(Modifier.size(32.dp, 48.dp).clip(R4.lg).press(label) { onSelect(shiftDay(date, days)) }, Alignment.Center) { Ic(icon, color = C.mutedForeground) }
     Row(modifier.fillMaxWidth().label(t("week.label")), verticalAlignment = Alignment.CenterVertically) {
         arrow(Icons.ChevronLeft, t("week.prev"), -7)

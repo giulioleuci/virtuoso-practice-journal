@@ -34,8 +34,8 @@ import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
 import com.virtuoso.practicejournal.core.domain.ThemeMode
-import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.day
+import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.next
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.weekStart
@@ -80,6 +80,7 @@ import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.RowButton
@@ -108,8 +109,8 @@ fun SettingsScreen(section: String?) = Page {
         PageHeader(t("nav.settings"))
         part("preferences", t("settings.preferences"), false) { Preferences(profile, save, switch, number) }
         part("practice", t("profile.settings"), false) {
-            val context = LocalContext.current; if (context.offersWidgets) RowButton(t("widget.add"), t("widget.addHint"), icon = Icons.Plus) { context.addWidget() }
-            RowButton(t("rhythms.open"), t("rhythms.openHint"), icon = Icons.ChevronRight) { nav.go(Screen.Rhythms) }
+            val context = LocalContext.current; if (context.offersWidgets) RowButton(t("widget.add"), about = t("widget.addHint"), icon = Icons.Plus) { context.addWidget() }
+            RowButton(t("rhythms.open"), about = t("rhythms.openHint"), icon = Icons.ChevronRight) { nav.go(Screen.Rhythms) }
             EditSection(t("holidays.title"), "${Holiday.entries.count(profile::isOff)}/${Holiday.entries.size}", description = t("holidays.hint")) { Holiday.entries.forEach { holiday -> switch("holidays.$holiday", profile.isOff(holiday)) { setOff(holiday, it) } } }
             val pick = @Composable { key: String, value: Int, options: List<Pair<Int, String>>, change: Profile.(Int) -> Profile -> SettingRow(t(key)) { Select(value, options, { v -> save { it.change(v) } }, t(key), Modifier.width(144.dp.grown)) } }
             pick("profile.weekStartsOn", profile.weekStart, (0..6).map { it to t("weekday.$it") }) { copy(weekStartsOn = it) }; pick("profile.countIn", profile.metronomeCountIn ?: 1, (0..2).map { it to if (it == 0) t("profile.countInOff") else t("profile.countInBars", "count" to it) }) { copy(metronomeCountIn = it) }
@@ -134,7 +135,7 @@ fun SettingsScreen(section: String?) = Page {
         part("danger", t("profile.wipe"), true) { RowButton(t("profile.wipe"), icon = Icons.Trash, danger = true) { wiping = true } }
         TextLink(t("profile.about"), Icons.Info, style = T.xs.muted) { about = true }
         // Always in English, for whoever cannot read the language picked by mistake.
-        Btn("${Lang.default.flag}  Switch interface to English", null, Modifier.padding(top = 16.dp), Look.outline, label = "Switch interface to English") { save { it.copy(lang = Lang.default) } }
+        if ((profile.lang.parent ?: profile.lang) != Lang.default) Btn("${Lang.default.flag}  Switch interface to English", null, Modifier.padding(top = 16.dp), Look.outline, label = "Switch interface to English") { save { it.copy(lang = Lang.default) } }
         if (samples) Samples { samples = false }
         if (wiping) WipeSheet { wiping = false }
         if (about) CenterDialog(t("app.name"), { about = false }, footer = { Btn(t("common.close"), look = Look.ghost) { about = false } }) {
@@ -157,7 +158,7 @@ private fun Preferences(profile: Profile, save: ((Profile) -> Profile) -> Unit, 
     SettingRow(t("widget.theme")) { Box(Modifier.width(216.dp.grown)) { ThemeChoice(profile.widgetTheme ?: ThemeMode.light, t("widget.theme")) { theme -> save { it.copy(widgetTheme = theme) } } } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { models.remind(true, it) }
     SettingRow(t("profile.reminderEnabled")) { Toggle(reminding, { on -> if (on && !context.mayNotify) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else models.remind(on) }, t("profile.reminderEnabled")) }
-    if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${if (profile.reminderWeek.size == 7) t("onb.freq.daily") else WEEK.filter { it in profile.reminderWeek }.map { weekdayName(it, i18n.lang) }.joinToString()}", title = t("profile.reminderEnabled")) {
+    if (reminding) EditSection(t("profile.reminder"), "${profile.reminderTime} · ${if (profile.reminderWeek.size == 7) t("onb.freq.daily") else week().filter { it in profile.reminderWeek }.map { weekdayName(it, i18n.lang) }.joinToString()}", title = t("profile.reminderEnabled")) {
         SettingRow(t("profile.reminderTime")) { TimeField(profile.reminderTime, { v -> save { it.copy(reminderTime = v) } }, t("profile.reminderTime"), Modifier.width(128.dp)) }
         DaysPicker(profile.reminderWeek, t("profile.reminderDays")) { next -> save { it.copy(reminderFreq = if (next.size == 7) ReminderFreq.daily else ReminderFreq.custom, reminderDays = next) } }
         val after = profile.missedAlertAfter ?: DEFAULT_MISSED_AFTER; val missed = profile.missedAlertEnabled == true
@@ -205,7 +206,7 @@ private fun Data() {
     val pick = rememberPicker(t("errors.invalidFile"), models::import)
     RowButton(t("profile.exportData"), icon = Icons.Download) { models.export(context::share) }
     RowButton(t("profile.import"), icon = Icons.Upload) { importing = true }
-    EditSection(t("profile.exportCsv"), "${from.ifEmpty { "…" }} – ${to.ifEmpty { "…" }}") {
+    EditSection(t("profile.exportCsv"), if (from.isEmpty() && to.isEmpty()) t("common.all") else listOf(from, to).map { if (it.isEmpty()) "…" else formatDate(it, i18n.lang) }.joinToString(" – ")) {
         FilterDates(from, to) { a, b -> from = a; to = b }; Txt(t("profile.csvHint"), T.xs.muted)
         Btn(t("profile.exportCsv"), Icons.FileSpreadsheet, look = Look.outline) { models.exportCsv(from, to, context::share) }
     }

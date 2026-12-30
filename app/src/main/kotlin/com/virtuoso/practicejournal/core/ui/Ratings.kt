@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.RatingKey
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Standing
+import com.virtuoso.practicejournal.core.domain.decimal
 import com.virtuoso.practicejournal.core.domain.progression
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -42,8 +42,7 @@ fun StarMeter(value: Double, label: String? = null, hearts: Boolean = false) = B
 /** Mean confidence in stars and relaxation in hearts, the ones there are. */
 @Composable
 fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(8.dp)) {
-    fun one(v: Double) = "%.1f".format(Locale.ROOT, v)
-    confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to one(it))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to one(it)), hearts = true) }
+    confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to decimal(it, i18n.lang))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to decimal(it, i18n.lang)), hearts = true) }
 }
 /** Share of the target tempo reached, `grown` while it is being drawn. Blue past the target, whatever the confidence; green when the standing is complete: a full bar in terracotta still has something to settle. */
 @Composable

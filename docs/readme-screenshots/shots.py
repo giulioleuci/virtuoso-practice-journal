@@ -359,11 +359,13 @@ def tablet():
     try:
         adb("shell", "wm", "size", "1920x1200")
         adb("shell", "wm", "density", "240")
+        quiet()  # a new size draws the status bar again, its icons twice
         launch()
         shot("tablet", size=None)
     finally:
         adb("shell", "wm", "size", "reset")
         adb("shell", "wm", "density", "reset")
+        quiet()
 
 
 def widget():
@@ -527,7 +529,7 @@ SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sec
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}
     for code in [code for code in LANGUAGES if code in sys.argv[1:]] or LANGUAGES:
-        quiet()  # again: the tablet leaves its icons twice
+        quiet()
         load(code)
         for screen in SCREENS:
             if not names or screen.__name__ in names:

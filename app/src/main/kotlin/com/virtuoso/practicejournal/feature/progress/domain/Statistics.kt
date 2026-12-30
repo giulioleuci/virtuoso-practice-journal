@@ -71,17 +71,17 @@ fun weeklySessionCounts(days: List<String>, limit: Int? = null, weekStartsOn: In
 
 /** Sessions of one day; -1 for a day still to come. */
 data class DayCount(val key: String, val count: Int)
-data class Activity(val daily: List<DayCount>, val recent: List<DayCount>, /** Monday-first columns of the heatmap. */ val weeks: List<List<DayCount?>>, val thisWeek: Int, val total: Int, val from: String, val to: String)
+data class Activity(val daily: List<DayCount>, val recent: List<DayCount>, /** Columns of the heatmap. */ val weeks: List<List<DayCount?>>, val thisWeek: Int, val total: Int, val from: String, val to: String)
 
 /** Daily session counts behind the activity charts: the last 12 weeks, or the asked range (its last 90 days at most). */
-fun sessionActivity(days: List<String>, from: String?, to: String?, today: String): Activity {
+fun sessionActivity(days: List<String>, from: String?, to: String?, today: String, weekStartsOn: Int = 1): Activity {
     val hasRange = from != null || to != null
     val selected = days.filter { (from == null || it >= from) && (to == null || it <= to) }
     val counts = selected.groupingBy { it }.eachCount()
     val end = to ?: maxOf(today, from.orEmpty()); val oldest = shiftDay(end, if (hasRange) -89 else -83); val start = if (from != null && from > oldest) from else oldest
     val daily = generateSequence(start) { shiftDay(it, 1) }.takeWhile { it <= end }.map { DayCount(it, if (it > today) -1 else counts[it] ?: 0) }.toList()
-    val padded = List<DayCount?>((weekday(start) + 6) % 7) { null } + daily
-    return Activity(daily, if (hasRange) daily else daily.takeLast(14), padded.chunked(7), selected.count { it >= weekKey(today) && it <= today }, selected.size, start, end)
+    val padded = List<DayCount?>((weekday(start) - weekStartsOn + 7) % 7) { null } + daily
+    return Activity(daily, if (hasRange) daily else daily.takeLast(14), padded.chunked(7), selected.count { it >= weekKey(today, weekStartsOn) && it <= today }, selected.size, start, end)
 }
 
 data class Streak(val streak: Int, val best: Int)
@@ -97,7 +97,7 @@ fun streakOf(days: Iterable<String>, today: String, grace: Boolean, off: (String
 
 // ---------- Progress ----------
 
-/** One Monday week: best verified tempo in quarter-note BPM, session-first mean ratings, distinct practice days, and the percentage of tracked results reaching their target. */
+/** One week: best verified tempo in quarter-note BPM, session-first mean ratings, distinct practice days, and the percentage of tracked results reaching their target. */
 data class ProgressWeek(val weekKey: String, val bpm: Double?, val ratings: Map<RatingKey, Double?>, val activeDays: Int, val goalRate: Int?) {
     val standing get() = Standing(goalRate?.div(100.0), ratings[RatingKey.confidence], ratings[RatingKey.relaxation], goalRate == 100)
 }
@@ -112,10 +112,10 @@ private fun marksIn(s: Session, f: ProgressFilter): List<SegmentMark>? {
 private fun targetFor(mark: SegmentMark, plan: List<SegmentEntry>) = mark.target ?: if (mark.targetBpm == null && mark.targetNoteVal == null) plan.entryFor(mark)?.tempo else null
 
 /** Weekly progress series, oldest first, last `weeks` weeks ending at `today`. */
-fun weeklyProgress(sessions: List<Session>, tasks: List<Task>, filter: ProgressFilter, weeks: Int, today: String): List<ProgressWeek> {
+fun weeklyProgress(sessions: List<Session>, tasks: List<Task>, filter: ProgressFilter, weeks: Int, today: String, weekStartsOn: Int = 1): List<ProgressWeek> {
     val plans = tasks.associate { it.id to it.plan }
-    val byWeek = sessions.mapNotNull { s -> marksIn(s, filter)?.let { s to it } }.groupBy { weekKey(it.first.date) }
-    return List(weeks) { shiftDay(weekKey(today), -7 * (weeks - 1 - it)) }.map { week ->
+    val byWeek = sessions.mapNotNull { s -> marksIn(s, filter)?.let { s to it } }.groupBy { weekKey(it.first.date, weekStartsOn) }
+    return List(weeks) { shiftDay(weekKey(today, weekStartsOn), -7 * (weeks - 1 - it)) }.map { week ->
         val rows = byWeek[week].orEmpty()
         val tempos = rows.flatMap { (s, marks) -> marks.mapNotNull { m -> m.tempo?.takeIf { it.bpm > 0 }?.let { it to targetFor(m, plans[s.taskId].orEmpty()) } } }
         val tracked = tempos.filter { it.second != null }

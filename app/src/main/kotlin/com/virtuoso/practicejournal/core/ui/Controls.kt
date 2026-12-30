@@ -243,8 +243,8 @@ fun NumberInput(value: Int?, onChange: (Int?) -> Unit, label: String?, modifier:
 }
 
 @Composable
-private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Modifier, enabled: Boolean = true, invalid: Boolean = false, faint: Boolean = false, style: TextStyle, expandable: Modifier = Modifier, onClick: () -> Unit) = Row(
-    modifier.fillMaxWidth().dimmed(!enabled).field(invalid).clickable(enabled, role = Role.DropdownList, onClick = onClick).then(expandable).semantics { if (label != null) { contentDescription = label; stateDescription = shown } }.heightIn(min = 44.dp).padding(horizontal = 12.dp),
+private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Modifier, enabled: Boolean = true, active: Boolean = false, invalid: String? = null, faint: Boolean = false, style: TextStyle, expandable: Modifier = Modifier, onClick: () -> Unit) = Row(
+    modifier.fillMaxWidth().dimmed(!enabled).field(active || invalid != null).clickable(enabled, role = Role.DropdownList, onClick = onClick).then(expandable).semantics { if (label != null) { contentDescription = label; stateDescription = shown }; if (invalid != null) error(invalid) }.heightIn(min = 44.dp).padding(horizontal = 12.dp),
     Arrangement.spacedBy(8.dp, Alignment.Start), Alignment.CenterVertically,
 ) { Txt(shown.ifEmpty { "—" }, style.copy(color = if (faint) C.mutedForeground else C.foreground), Modifier.weight(1f), 1); Ic(icon, color = if (icon == Icons.ChevronDown) C.mutedForeground else C.foreground) }
 
@@ -252,7 +252,7 @@ private fun FieldButton(shown: String, icon: Char, label: String?, modifier: Mod
 private val pickerContext @Composable get() = LocalContext.current.let { if (C.dark) ContextThemeWrapper(it, R.style.Picker_Dark) else it }
 /** The platform's calendar; the value is `YYYY-MM-DD`, empty when cleared. */
 @Composable
-fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, min: String? = null, max: String? = null, invalid: Boolean = false) {
+fun DateField(value: String, onChange: (String) -> Unit, label: String?, modifier: Modifier = Modifier, min: String? = null, max: String? = null, invalid: String? = null) {
     val context = pickerContext; val clear = t("rating.clear")
     fun day(text: String?) = text?.takeIf(::isDay)?.let(LocalDate::parse)
     fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -276,11 +276,11 @@ fun TimeField(value: String, onChange: (String) -> Unit, label: String?, modifie
 
 /** One of `options` (value to words), from a list that opens under the field. */
 @Composable
-fun <V> Select(value: V, options: List<Pair<V, String>>, onChange: (V) -> Unit, label: String?, modifier: Modifier = Modifier, placeholder: String = "", enabled: Boolean = true, invalid: Boolean = false, style: TextStyle = T.control) {
+fun <V> Select(value: V, options: List<Pair<V, String>>, onChange: (V) -> Unit, label: String?, modifier: Modifier = Modifier, placeholder: String = "", enabled: Boolean = true, invalid: String? = null, style: TextStyle = T.control) {
     var open by remember { mutableStateOf(false) }
     val chosen = options.find { it.first == value }?.second
     Box(modifier) {
-        FieldButton(chosen ?: placeholder, Icons.ChevronDown, label, Modifier, enabled, open || invalid, chosen == null, style, Modifier.expandable(open) { open = !open }) { open = true }
+        FieldButton(chosen ?: placeholder, Icons.ChevronDown, label, Modifier, enabled, open, invalid, chosen == null, style, Modifier.expandable(open) { open = !open }) { open = true }
         val row = @Composable { option: V, words: String -> MenuRow({ open = false; if (option != value) onChange(option) }, chosen = option == value, role = Role.RadioButton, tick = true) { Txt(words, T.of(14, 20, Fonts.control)) } }
         if (open && options.size > MENU_ROOM) ChoiceSheet(label.orEmpty(), options, { open = false }, row = row)
         else if (open) Popover({ open = false }, Align.start, pad = 4.dp, minWidth = 192.dp) { options.forEach { (option, words) -> row(option, words) } }

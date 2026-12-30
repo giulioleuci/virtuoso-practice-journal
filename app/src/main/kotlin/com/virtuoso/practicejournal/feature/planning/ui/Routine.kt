@@ -125,6 +125,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.MAX_WEEKS
 import com.virtuoso.practicejournal.feature.planning.domain.TaskPer
@@ -165,7 +166,7 @@ fun RoutineScreen(id: Int, event: Int?, subject: Int?, copy: Int?) {
             Column(Modifier.padding(top = 24.dp).ruleBottom()) {
                 EditSection(t("routine.groups"), d.groups.joinToString { d.nameOf(it) }.ifEmpty { "—" }, d.noGroups.hint(), Modifier.focusRequester(rows[0])) { GroupsEditor(d) }
                 RowButton(t("routine.materials"), t("routine.previewPool", "count" to d.groups.flatMap { it.pool }.distinctBy { it.poolKey }.size), d.noMaterials.hint(), Modifier.focusRequester(rows[1])) { picking = true }
-                val amounts = if (d.days.isEmpty()) "—" else "${d.days.joinToString { weekdayName(it, lang) }} · ${if (d.uneven.isEmpty()) t("routine.perDayFixed", "n" to d.total(d.days[0])) else t("routine.irregularWeek")}"
+                val amounts = if (d.days.isEmpty()) "—" else "${week().filter { it in d.days }.joinToString { weekdayName(it, lang) }} · ${if (d.uneven.isEmpty()) t("routine.perDayFixed", "n" to d.total(d.days[0])) else t("routine.irregularWeek")}"
                 EditSection(t("routine.when"), amounts, d.noDays.hint() ?: t("routine.warningsTitle").takeIf { d.warnings.isNotEmpty() }, Modifier.focusRequester(rows[2])) { WhenEditor(d) { evening = true } }
                 EditSection(t("schedule.advanced"), listOfNotNull(t("routine.optionsSummary", "weeks" to d.weeks, "cap" to d.cap), t(d.adaptivity.words), t("tempo.title").takeIf { d.rules.tempo?.enabled == true }).joinToString(" · "), title = t("routine.options")) { OptionsEditor(d) }
                 if (!d.isNew) ScopeSection(d.scope, today(), Modifier.focusRequester(rows[3])) { d.scope = it }
@@ -236,13 +237,13 @@ private fun WhenEditor(d: RoutineForm, onEven: () -> Unit) {
     if (perDay != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) { Txt(t("routine.perDay"), T.sm.medium); stepper(only!!, t("routine.perDay"), perDay, 1, d::setPerDay) }
     else if (d.days.isNotEmpty()) {
         if (d.uneven.isEmpty()) Txt(t("routine.perDayFixed", "n" to d.total(d.days[0])), T.sm.num) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt(t("routine.irregularWeek"), T.sm.muted); Column { d.days.forEach { Txt("${t("weekday.$it")}: ${d.total(it)}", T.sm.num) } }
+            Txt(t("routine.irregularWeek"), T.sm.muted); Column { week().filter { it in d.days }.forEach { Txt("${t("weekday.$it")}: ${d.total(it)}", T.sm.num) } }
             Btn(t("routine.uniformize"), look = Look.outline, size = Size.sm, onClick = onEven)
         }
     }
     Column(Modifier.ruleTop().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
         Heading(t("routine.customizeWeek"), T.xl.serif.semibold)
-        Cells(WEEK, 7, Modifier.selectableGroup().label(t("routine.dayTabs")), 2.dp) { day ->
+        Cells(week(), 7, Modifier.selectableGroup().label(t("routine.dayTabs")), 2.dp) { day ->
             val on = day == at; val ink = if (on) C.primary else C.mutedForeground
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).ruleBottom(if (on) C.primary else C.border, if (on) 2.dp else 1.dp).selectable(on, role = Role.Tab) { at = day }.padding(vertical = 6.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                 Txt(weekdayName(day, lang), T.xs.copy(color = ink), shrink = true); Txt(d.total(day).takeIf { it > 0 }?.toString().orEmpty(), T.xs.num.copy(color = ink))

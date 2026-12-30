@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.SkipChoice
@@ -46,7 +47,6 @@ import com.virtuoso.practicejournal.core.domain.TempoDecrease
 import com.virtuoso.practicejournal.core.domain.TempoIncreaseBase
 import com.virtuoso.practicejournal.core.domain.TempoProgressionRule
 import com.virtuoso.practicejournal.core.domain.TempoStep
-import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.WORKDAYS
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.decimal
@@ -101,6 +101,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.warning
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
@@ -114,13 +115,14 @@ import com.virtuoso.practicejournal.feature.planning.state.Rules
 
 // ---------- Rows of an editor ----------
 
-/** A tappable row: what it sets over what is set now, or without a `summary` one line saying what it does. */
+/** A tappable row: what it sets over what is set now, or without a `summary` one line saying what it does, which `about` explains. */
 @Composable
-fun RowButton(label: String, summary: String? = null, hint: String? = null, modifier: Modifier = Modifier, icon: Char = Icons.Pencil, danger: Boolean = false, dot: Color? = null, onClick: () -> Unit) =
+fun RowButton(label: String, summary: String? = null, hint: String? = null, modifier: Modifier = Modifier, icon: Char = Icons.Pencil, danger: Boolean = false, dot: Color? = null, about: String? = null, onClick: () -> Unit) =
     Row(modifier.fillMaxWidth().ruleTop().press(onClick = onClick).heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(label, if (summary != null) T.xs.medium.muted else if (danger) T.sm.medium.destructive else T.sm.medium)
             summary?.let { Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { if (dot != null) Dot(dot, size = 12.dp); Txt(it, T.sm.medium) } }
+            about?.let { Txt(it, T.xs.muted, Modifier.padding(top = 2.dp)) }
             hint?.let { Txt(it, T.xs.warning, Modifier.padding(top = 4.dp)) }
         }
         Box(Modifier.size(44.dp).clip(R4.md).background(C.background).border(1.dp, if (danger) C.destructive.alpha(0.4f) else C.input, R4.md), Alignment.Center) { Ic(icon, color = if (danger) C.destructive else C.foreground) }
@@ -143,8 +145,8 @@ fun monthTitle(key: String) = formatDate(key, i18n.lang, DateStyle.monthYear).re
 @Composable
 fun MonthPreview(dates: Set<String>, anchor: String, out: Set<String>, own: Set<String> = emptySet(), open: (String) -> Boolean, onDay: (String) -> Unit) = Column(Modifier.fillMaxWidth().label(t("schedule.monthPreview"))) {
     var offset by remember(anchor) { mutableIntStateOf(0) }
-    val first = monthStart(anchor, offset); val next = monthStart(anchor, offset + 1); val lang = i18n.lang
-    val days = generateSequence(weekKey(first, lang.weekStartsOn)) { shiftDay(it, 7) }.takeWhile { it < next }.flatMap { week -> (0..6).map { shiftDay(week, it) } }.toList()
+    val first = monthStart(anchor, offset); val next = monthStart(anchor, offset + 1); val lang = i18n.lang; val start = week()[0]
+    val days = generateSequence(weekKey(first, start)) { shiftDay(it, 7) }.takeWhile { it < next }.flatMap { week -> (0..6).map { shiftDay(week, it) } }.toList()
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         IconBtn(Icons.ChevronLeft, t("schedule.prevMonth")) { offset-- }
         Txt(monthTitle(first), T.sm.medium, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -171,10 +173,10 @@ fun Stepper(value: Int, range: IntRange, label: String, less: String = t("schedu
     Txt("$value", T.sm.num.center, Modifier.widthIn(min = 36.dp).semantics { contentDescription = "$label: $value"; liveRegion = LiveRegionMode.Polite })
     IconBtn(Icons.Plus, more, look = Look.outline, enabled = value < range.last) { onChange(value + 1) }
 }
-/** Seven toggles, the week starting as the language does (0 = Sunday). */
+/** Seven toggles (0 = Sunday). */
 @Composable
 fun WeekdayPicker(days: Collection<Int>, label: String, onToggle: (Int, Boolean) -> Unit) = i18n.lang.let { lang ->
-    Cells(if (lang.weekStartsOn == 1) WEEK else (0..6).toList(), 7, Modifier.label(label), 4.dp) { day ->
+    Cells(week(), 7, Modifier.label(label), 4.dp) { day ->
         val on = day in days
         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(R4.md).background(if (on) C.primary else C.background).border(1.dp, if (on) C.primary else C.input, R4.md).toggleable(on, role = Role.Checkbox) { onToggle(day, it) }.label(weekdayName(day, lang, true)), Alignment.Center) {
             Txt(weekdayName(day, lang), T.xs.medium.center.copy(color = if (on) C.onPrimary else C.mutedForeground), shrink = true)
@@ -184,7 +186,7 @@ fun WeekdayPicker(days: Collection<Int>, label: String, onToggle: (Int, Boolean)
 
 // ---------- Repeating ----------
 
-/** "every 2d · until 30/06/2026" for a series; weekday series leave their days to the caller. */
+/** "every 2 days · until 30/06/2026" for a series; weekday series leave their days to the caller. */
 @Composable
 fun recurrenceSummary(rec: TaskRecurrence): String = listOfNotNull(
     if (rec.kind == RecurrenceKind.weekdays) null else t("recurrence.summaryEvery", "count" to (rec.everyXDays ?: 1)),
@@ -205,7 +207,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRe
     val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today, models::isOff) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
     val since = rec?.takeIf { saved != null && it.startDate.isNotEmpty() }?.let { formatDate(it.startDate, i18n.lang) }
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
-        WEEK.filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, since?.let { t("tasks.fromDate", "date" to it) }, recurrenceSummary(rec),
+        week().filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, since?.let { t("tasks.fromDate", "date" to it) }, recurrenceSummary(rec),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
     EditSection(t(if (saved == null) "recurrence.repeat" else "routine.when"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}", asked = asked) {
         // Once begun it cannot begin on another day: the days gone by are written.
@@ -294,7 +296,7 @@ fun SkipFields(value: SkipSettings, inherit: Boolean = true, onChange: (SkipChoi
     Labeled(t("skip.window"), style = T.sm) { NumberInput(shown.skipWindow, { if (it in 0..99) onChange(shown.copy(skipWindow = it)) }, t("skip.window"), Modifier.width(112.dp), max = 2); Txt(t("skip.windowHint"), T.xs.muted) }
 }
 
-/** The tempo rule as typed: a field may be empty or wrong while it is being written. */
+/** The tempo rule as typed, decimals with a point: a field may be empty or wrong while it is being written. */
 private data class RuleDraft(
     val successes: String, val window: String, val confidence: String, val relaxation: String, val up: StepDraft, val base: TempoIncreaseBase,
     val decrease: Boolean, val failures: String, val down: StepDraft, val release: Boolean,
@@ -313,7 +315,7 @@ private data class RuleDraft(
     }
 }
 private data class StepDraft(val kind: StepKind, val value: String, val note: NoteVal) {
-    constructor(s: TempoStep) : this(s.kind, decimal(s.value), s.noteVal ?: NoteVal.quarter)
+    constructor(s: TempoStep) : this(s.kind, decimal(s.value, Lang.default), s.noteVal ?: NoteVal.quarter)
     val step get() = TempoStep(kind, value.toDoubleOrNull() ?: 0.0, note.takeIf { kind == StepKind.fixed })
 }
 /** The tempo progression of a series or a routine. `onChange` gets every complete rule, `onValid` whether what is typed is one. */

@@ -330,11 +330,11 @@ class TaskRepository(
     /** A task of a routine counts as edited by hand from then on, or the next draw would erase it. */
     fun moveTasks(ids: List<Int>, date: String) = db.transaction { ids.forEach { id -> updateTask(id) { it.copy(date = date, customized = if (it.studyRoutineId != null) true else it.customized) } } }
 
-    /** Copies a missed task to another day and marks it skipped on its own. */
+    /** Copies a missed task to another day and marks it skipped on its own. The copy counts as edited by hand for the same reason. */
     fun carryOver(id: Int, toDate: String): Int = db.transaction {
         val current = checkNotNull(tasks[id]) { "Task disappeared" }
         val source = if (current.customized == true) current else tempo.withTempoHistory(current)
-        val copy = tasks.add(source.copy(id = 0, date = toDate, done = false, skipped = null, deletedAt = null, createdAt = clock.now()))
+        val copy = tasks.add(source.copy(id = 0, date = toDate, done = false, skipped = null, deletedAt = null, customized = if (current.studyRoutineId != null) true else current.customized, createdAt = clock.now()))
         setSkipped(listOf(id), true)
         copy
     }

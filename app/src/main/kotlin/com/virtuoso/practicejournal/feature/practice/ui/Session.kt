@@ -72,6 +72,7 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.spaced
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.ui.TempoSuggestions
 import com.virtuoso.practicejournal.feature.planning.ui.hasTempoOffer
@@ -96,7 +97,7 @@ fun SessionScreen(id: Int) {
         if (edited != null) FormCard(820.dp) {
             Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
                 if (model.named) Labeled(t("logPage.titleLabel")) { Input(edited.snapshot!!.taskTitle, { title -> model.change { it.copy(snapshot = it.snapshot!!.copy(taskTitle = title)) } }, t("logPage.titleLabel"), max = 160) }
-                Labeled(t("common.date"), Modifier.widthIn(max = 320.dp)) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date")) }
+                Labeled(t("common.date"), Modifier.widthIn(max = 320.dp)) { DateField(edited.date, { date -> model.change { it.copy(date = date) } }, t("common.date"), max = today()) }
                 DurationField(edited.durationMs) { ms -> model.change { it.copy(durationMs = ms) } }
             }
             EditMarks(edited.marks, { marks -> model.change { it.copy(marks = marks) } }, sections, model.options, model::fromMemory) { SegmentMark(it) }
@@ -128,7 +129,7 @@ private fun Results(model: SessionModel, session: Session) {
             m.segmentId?.let { Txt(names[it] ?: "—", T.sm.medium) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 m.bpm?.let { Txt(tempoLabel(m.noteVal, it), T.sm.num) }; if (m.assisted == true) Txt(t("methods.assisted"), T.sm.medium); m.targetBpm?.let { Txt("${t("library.targetTempo")}: ${tempoLabel(m.targetNoteVal, it)}", T.sm.num.muted) }
-                RatingKey.entries.forEach { key -> key.of(m)?.let { Txt(if (key == RatingKey.confidence) "${t("session.confidenceLabel")} ${confidenceLabel(it.toDouble())}" else "${t("rating.$key")} $it", T.sm.num) } }
+                RatingKey.entries.forEach { key -> key.of(m)?.let { Txt(if (key == RatingKey.confidence) "${t("session.confidenceLabel")} ${confidenceLabel(it.toDouble(), i18n.lang)}" else "${t("rating.$key")} $it", T.sm.num) } }
                 if (m.fromMemory == true && model.showsMemory) Txt(t("memory.result"), T.sm)
             }
             if (!m.methods.isNullOrEmpty()) Txt(t("methods.used", "names" to m.methods.joinToString()), T.xs.muted)

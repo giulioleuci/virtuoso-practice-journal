@@ -802,6 +802,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Theme**, language and name. **Widget theme** is separate: the app can be dark and the widget light, or the other way round. Both start light.
 - **Reminders**: see [reminders](#reminders).
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
+- **First day of week**: the day your weeks start on, in calendars, in the choice of days and in weekly totals.
 - **Count-in**, **Show subdivisions on the dial**, **Soft click on subdivisions** and **Metronome controls in the notifications**: see [Metronome](#metronome).
 - **Parts of the app**: hides performances, lessons or playing from memory. Their data stays.
 

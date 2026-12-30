@@ -17,7 +17,6 @@ import com.virtuoso.practicejournal.core.domain.alphabetical
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.shiftDay
-import com.virtuoso.practicejournal.core.domain.weekStart
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
@@ -47,7 +46,7 @@ class ProgressModels(
     private val progress: ProgressRepository, private val sessions: SessionRepository, private val tasks: TaskRepository, private val library: LibraryRepository, private val subjects: SubjectRepository,
     private val lessons: LessonRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
-    fun analysis(period: MutableState<Period>) = AnalysisModel(period, progress, sessions, library, subjects, profiles, calendar, feedback, t)
+    fun analysis(period: MutableState<Period>) = AnalysisModel(period, progress, sessions, library, subjects, calendar, feedback, t)
     /** `parts`: how many times [HistoryModel.more] has been asked for, and one. */
     fun history(view: MutableState<HistoryView>, parts: MutableState<Int>) = HistoryModel(view, parts, sessions, tasks, library, subjects, t)
     /** `from`: the day it begins, where it was asked for. */
@@ -64,7 +63,7 @@ data class Period(val from: String = "", val to: String = "")
 @Stable
 class AnalysisModel(
     period: MutableState<Period>, private val progress: ProgressRepository, private val sessions: SessionRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository,
-    private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     var period by period
     private val from by live { this.period.from.orNull() }
@@ -74,10 +73,8 @@ class AnalysisModel(
     val total by live { sessions.count(from, to) }
     /** The charts draw 90 days at most: older sessions are only counted. */
     private val drawn by live { sessions.between(maxOf(from.orEmpty(), shiftDay(minOf(to ?: calendar.today, calendar.today), -89)), to) }
-    val activity by live { sessionActivity(drawn.map { it.date }, from, to, calendar.today) }
+    val activity by live { sessionActivity(drawn.map { it.date }, from, to, calendar.today, calendar.week[0]) }
     val stats by live { practiceStats(drawn, activity.from, activity.to) }
-    /** The days of the week, from the one the musician starts with. */
-    val weekdays by live { val first = profiles.profile.weekStart; List(7) { (first + it) % 7 } }
     fun share(byItem: Boolean) = live { shareBy(drawn.filter { it.date in activity.from..activity.to }, t.lang.locale) { s -> (if (byItem) s.snapshot?.itemTitle else s.snapshot?.subjectName).orNull()?.let { it to it } } }
 
     // What the trends are about.

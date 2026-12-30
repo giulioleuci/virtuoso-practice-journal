@@ -37,7 +37,6 @@ import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.TempoOwner
-import com.virtuoso.practicejournal.core.domain.WEEK
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.day
 import com.virtuoso.practicejournal.core.domain.formatDate
@@ -106,6 +105,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
 import com.virtuoso.practicejournal.feature.planning.domain.PlanStatus
@@ -259,8 +259,8 @@ private fun Calendar(model: MonthModel, chosen: String?, compact: Boolean, onTod
         IconBtn(Icons.ChevronRight, t("calendar.nextMonth"), look = Look.outline) { model.turn(1) }
     } }
     val line = Modifier.border(0.5.dp, C.border)
-    Cells(WEEK, 7) { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.xs.medium.muted, Modifier.fillMaxWidth().background(C.card).then(line).padding(if (compact) 4.dp else 6.dp), shrink = true) }
-    Cells(monthGrid(month), 7) { key ->
+    Cells(week(), 7) { Txt(weekdayName(it, lang).replaceFirstChar(Char::uppercase), T.xs.medium.muted, Modifier.fillMaxWidth().background(C.card).then(line).padding(if (compact) 4.dp else 6.dp), shrink = true) }
+    Cells(monthGrid(month, week()[0]), 7) { key ->
         val cell = Modifier.fillMaxWidth().height((if (titles) 104.dp else if (compact) 48.dp else 54.dp).grown)
         if (key == null) return@Cells Box(cell.then(line))
         val list = byDay[key].orEmpty(); val done = list.isNotEmpty() && list.all { it.done }

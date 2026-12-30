@@ -231,7 +231,7 @@ private fun Sparkline(best: List<Double>) = Row(horizontalArrangement = Arrangem
         fun at(i: Int) = Offset(i * size.width / (best.size - 1), if (best[i] == 0.0) size.height else size.height - 1.dp.toPx() - ((best[i] - low) / (top - low).coerceAtLeast(1.0) * (size.height - 2.dp.toPx())).toFloat())
         for (i in 1..best.lastIndex) drawLine(colors.primary, at(i - 1), at(i), 1.5.dp.toPx(), StrokeCap.Round)
     }
-    Txt("${NoteVal.quarter.glyph} = ${decimal(top)}", T.xs.num.muted)
+    Txt("${NoteVal.quarter.glyph} = ${decimal(top, i18n.lang)}", T.xs.num.muted)
 }
 
 // ---------- Collections ----------

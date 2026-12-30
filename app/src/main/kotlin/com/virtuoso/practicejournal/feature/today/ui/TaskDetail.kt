@@ -94,7 +94,7 @@ fun TaskDialogs(actions: TaskActions, onPractice: (Int) -> Unit) {
     DeleteTask(actions.deletion)
     actions.deletingSession?.let { ask ->
         val s = ask.session; val today = today()
-        val what = listOfNotNull(nearDate(s.date, i18n.lang, today).replaceFirstChar(Char::uppercase), s.durationMs?.let { t("practice.breakMinutes", "count" to (it / 60000.0).roundToInt()) }, meanConfidence(s.marks)?.let(::confidenceLabel)).joinToString(" · ")
+        val what = listOfNotNull(nearDate(s.date, i18n.lang, today).replaceFirstChar(Char::uppercase), s.durationMs?.let { t("practice.breakMinutes", "count" to (it / 60000.0).roundToInt()) }, meanConfidence(s.marks)?.let { confidenceLabel(it, i18n.lang) }).joinToString(" · ")
         ConfirmDialog(t("task.deleteSessionTitle"), listOfNotNull(what, if (ask.clips > 0) t("audio.deleteSessionClips", "count" to ask.clips) else null, if (ask.reopens) t("task.reopens") else null, t("tasks.cannotBeUndone")).joinToString("\n"), { actions.deletingSession = null }) { actions.deleteSession() }
     }
 }
@@ -115,7 +115,7 @@ private fun TaskSheet(detail: TaskDetail, onClose: () -> Unit, onPractice: (Int)
         if (detail.lines.isNotEmpty()) part(t("task.toStudy")) { detail.lines.forEach { line -> Beside(words = { Txt(line.name, T.sm) }) { line.tempo?.let { Txt(it, T.sm.num.muted) } } } }
         if (detail.methods.isNotEmpty()) part(t("methods.title")) { Txt(detail.methods.joinToString(), T.sm) }
         task.executionNotes?.let { part(t("task.notes")) { Txt(it, T.sm) } }
-        last?.let { s -> val day = nearDate(s.date, i18n.lang, today()).replaceFirstChar(Char::uppercase); val results = sessionLabel(s.marks)
+        last?.let { s -> val day = nearDate(s.date, i18n.lang, today()).replaceFirstChar(Char::uppercase); val results = sessionLabel(s.marks, i18n.lang)
             if (task.done) part(day) { Txt(results.ifEmpty { "—" }, T.sm.num) } else part(t("task.lastTime")) { Txt(listOf(day, results).filter { it.isNotEmpty() }.joinToString(" · "), T.sm.num) } }
     }
 }

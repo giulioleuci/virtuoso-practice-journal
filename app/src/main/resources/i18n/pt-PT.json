@@ -131,7 +131,6 @@
   "homework.addShort": "Trabalho de casa",
   "homework.add": "Adicionar trabalho de casa",
   "repertoire.emptyBody": "Adicione peças e estudos ao repertório a partir da biblioteca. As tarefas de estudo são criadas quando quiser.",
-  "performances.daysLeft": "Daqui a {{days}} d",
   "drilldown.noBpmData": "Nenhum BPM registado para esta peça ainda.",
   "drilldown.sinceStart": "{{delta}} BPM desde a primeira sessão registada",
   "drilldown.noSegments": "Sem secções: o diário mostra a qualidade geral do material.",

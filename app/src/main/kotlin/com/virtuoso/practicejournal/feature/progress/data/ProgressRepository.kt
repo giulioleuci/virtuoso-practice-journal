@@ -9,6 +9,7 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.weekStart
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
@@ -32,9 +33,9 @@ class ProgressRepository(
 ) {
     /** `weeks` weeks of progress ending at `end`, from the sessions of those weeks alone. */
     fun progressWeeks(filter: ProgressFilter, weeks: Int, end: String): List<ProgressWeek> {
-        // weeklyProgress counts whole Monday weeks, the one of `end` included to its Sunday.
+        // weeklyProgress counts whole weeks, the one of `end` included to its last day.
         val logged = sessions.between(shiftDay(end, -7 * weeks), shiftDay(end, 6))
-        return weeklyProgress(logged, tasks[logged.mapNotNull { it.taskId }], filter, weeks, end)
+        return weeklyProgress(logged, tasks[logged.mapNotNull { it.taskId }], filter, weeks, end, profiles.profile.weekStart)
     }
 
     /** The report of a period, on one subject or on all. */
