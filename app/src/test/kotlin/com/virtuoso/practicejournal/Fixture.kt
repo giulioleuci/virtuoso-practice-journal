@@ -29,7 +29,7 @@ val Lang.Companion.de get() = find("de")!!
 /** The app without its screens, on a journal of the test: its tables, the parts that work on them, and a clock and draws the test decides. */
 class Bench(path: String = ":memory:", clips: File = File("build/none"), storage: String = ":memory:") {
     var clock: () -> Long = System::currentTimeMillis
-    var random: () -> Double = kotlin.random.Random::nextDouble
+    var random: () -> Double = mulberry32(1) // the same draws at every run
     /** What GitHub would answer. */
     var release: () -> String? = { error("No answer") }
     val journal = Journal(path)

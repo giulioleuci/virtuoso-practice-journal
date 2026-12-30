@@ -23,7 +23,6 @@ import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.progress.ui.html
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import com.virtuoso.practicejournal.fixture
-import com.virtuoso.practicejournal.mulberry32
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -126,7 +125,6 @@ class PerformancesTest {
     }
 
     @Test fun `each rehearsal draws again what is asked only in part, whole or by the section`() {
-        app.random = mulberry32(1)
         val split = graph.library.active().first { graph.library.sectionsOf(it.id).size > 2 && it.id !in pieces }; val keys = graph.library.sectionsOf(split.id).map { it.id }; val whole = graph.library.active().filter { it.id != split.id && it.id !in pieces }.take(3).map { it.id }
         val form = graph.performanceModels.form(event(today))!!
         // Studies of several authors, one of them a book with a section each; the scales are two sections of the same book.
