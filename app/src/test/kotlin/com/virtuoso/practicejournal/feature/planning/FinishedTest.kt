@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.feature.planning
 
 import com.virtuoso.practicejournal.Bench
+import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
@@ -88,6 +89,11 @@ class FinishedTest {
         val yesterday = at(1); assertTrue(graph.routines.canFinish(yesterday)); val undo = graph.routines.finish(yesterday, emptySet())
         assertEquals(listOf(d(0), d(1), d(12)), days(), "what was moved stays"); assertTrue(at(1).done); assertFalse(graph.routines.canFinish(at(1))); graph.routines.extendSchedule(); assertEquals(3, days().size)
         undo(); assertEquals(before, all()); assertEquals(rule, graph.tasks.series(id))
+    }
+    @Test fun `finished by hand, a day with a session begun stays`() { series(once = false); graph.routines.finish(at(0), setOf(at(3).id)); assertEquals(listOf(d(0), d(3)), days()) }
+    @Test fun `a number of days ends a series even with something left to study`() {
+        val id = series(); graph.tasks.updateSeries(id, DateRange(DAY)) { it.copy(rule = it.rule.copy(endDate = null, occurrences = 3)) }; assertEquals((0..2).map(::d), days()); log(at(0), movements[0]); assertEquals((0..2).map(::d), days())
+        on(bench, 3); graph.routines.extendSchedule(); assertEquals(3, days().size); assertTrue(graph.tasks.isOver(graph.tasks.series(id)!!)); assertFalse(graph.routines.canFinish(at(2)))
     }
     @Test fun `finished by hand, a material leaves its routine and can be taken back`() {
         val pool = listOf(sonata, piece("Waltz"), piece("Etude")).map { StudyPoolEntry(PoolType.item, it) }

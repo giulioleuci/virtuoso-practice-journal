@@ -102,6 +102,10 @@ class ScreensTest : UiTest() {
                 go(Screen.OneSession(journal.sessions.ids().max())); tap(t("common.edit")); read("${lang.code} session"); tap(t("common.cancel"))
                 go(Screen.Routine(event = journal.performances.rows().first().id)); tap(t("routine.groups")); read("${lang.code} groups"); back()
                 go(Screen.Event(journal.performances.rows().first().id)); tap(t("common.delete")); assertTrue(shows(t("event.routineGoesOn"))); tap(t("event.routineGivesUp")); read("${lang.code} deletion"); tap(t("common.cancel"))
+                journal.performances.ids().first { graph.performances.programmeIds(it).size > 2 }.let { event ->
+                    go(Screen.EditEvent(event)); tap(t("performances.order")); read("${lang.code} order"); tap(t("draw.add")); read("${lang.code} draw"); ui.onAllNodes(hasText(t("common.cancel")) and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); tap(t("common.cancel"))
+                    go(Screen.Rehearsal(event)); tap(t("practice.start")); tap(t("rehearsal.next")); read("${lang.code} rehearsal"); tap(t("rehearsal.stop")); read("${lang.code} rehearsed"); tap(t("common.cancel")); tap(t("form.discard"))
+                }
                 graph.settingsModels.updates?.let { updates ->
                     runBlocking { updates.check() }; assertTrue(shows(t("update.ignore"))); read("${lang.code} update"); updates.close()
                     updates.atLaunch = false; runBlocking { updates.check() }; assertTrue(shows(t("update.notNow"))); read("${lang.code} update asked for"); updates.close(); updates.atLaunch = true

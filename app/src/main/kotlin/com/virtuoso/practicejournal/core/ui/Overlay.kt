@@ -10,13 +10,16 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -163,7 +166,7 @@ fun rememberLeave(changed: Boolean, why: String = t("form.discardDesc")): (leave
 }
 
 /**
- * An editor or a list over the page: a drawer from the bottom edge on phones, a dialog on wide screens. `scrolls` false: its content holds a lazy list, which scrolls by itself.
+ * An editor or a list over the page: a drawer from the bottom edge on phones, a dialog on wide screens. `scrolls` false: its content holds a lazy list, which scrolls by itself and ends with [drawerEnd].
  * With `asks`, `onClose` may still say no: the drawer stays where it is, also when dragged, until it is gone from the page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -180,9 +183,9 @@ fun Sheet(title: String, onClose: () -> Unit, description: String? = null, foote
         // Over another dialog Android would dim it once more.
         val window = dialogWindow; LaunchedEffect(window) { window?.setDimAmount(0f) }
         Theme { Box {
-            Column(if (tall) Modifier.heightIn(min = LocalWindow.current.height * 0.85f) else Modifier) {
+            Column {
                 Column(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), Arrangement.spacedBy(6.dp)) { Heading(title, T.xl2.semibold.serif, Modifier.padding(end = 40.dp)); if (description != null) Txt(description, T.sm.muted) }
-                Column(Modifier.weight(1f, fill = false).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp), content = content)
+                Column(Modifier.weight(1f, fill = tall).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).then(if (footer == null && scrolls) Modifier.navigationBarsPadding() else Modifier).padding(16.dp, 0.dp, 16.dp, if (scrolls) 16.dp else 0.dp), Arrangement.spacedBy(16.dp), content = content)
                 if (footer != null) Column(Modifier.fillMaxWidth().ruleTop().navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), content = footer)
             }
             CloseButton { if (asks) onClose() else scope.launch { state.hide() }.invokeOnCompletion { close() } }
@@ -191,13 +194,17 @@ fun Sheet(title: String, onClose: () -> Unit, description: String? = null, foote
     }
 }
 
+/** The room under the last row of a list in a [Sheet]; `bare`, with no buttons below, the list goes on behind the phone's bar. */
+@Composable
+fun drawerEnd(bare: Boolean = true) = PaddingValues(bottom = if (wide) 0.dp else 16.dp + if (bare) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
+
 /** Choices too many for a menu, searched by their words. `above`: what stands over the ones found. */
 @Composable
 fun <V> ChoiceSheet(title: String, options: List<Pair<V, String>>, onClose: () -> Unit, footer: (@Composable ColumnScope.() -> Unit)? = null, above: @Composable (found: List<V>) -> Unit = {}, row: @Composable (V, String) -> Unit) = Sheet(title, onClose, footer = footer, tall = true, scrolls = false) {
     var search by remember { mutableStateOf("") }; val found = options.filter { matchesSearch(search, it.second) }
     Input(search, { search = it }, t("common.search"), placeholder = t("common.search"), search = true)
     if (found.isEmpty()) Txt(t("common.noResults"), T.sm.muted) else above(found.map { it.first })
-    LazyColumn(Modifier.fillMaxWidth(), rememberListState(search)) { items(found) { (option, words) -> row(option, words) } }
+    LazyColumn(Modifier.fillMaxWidth(), rememberListState(search), drawerEnd(footer == null)) { items(found) { (option, words) -> row(option, words) } }
 }
 /** More than these are not listed in a menu. */
 const val MENU_ROOM = 12
@@ -234,7 +241,7 @@ fun Popover(onClose: () -> Unit, align: Align, up: Boolean = false, width: Dp? =
 @Composable
 fun MenuRow(onClick: () -> Unit, modifier: Modifier = Modifier, chosen: Boolean = false, tick: Boolean = false, role: Role = Role.Button, content: @Composable RowScope.() -> Unit) = Row(
     modifier.fillMaxWidth().clip(R4.sm).background(if (chosen) C.accent else Color.Transparent).clickable(role = role, onClick = onClick).semantics { if (tick) selected = chosen }
-        .heightIn(min = 44.dp).padding(8.dp, 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+        .heightIn(min = 48.dp).padding(8.dp, 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) { if (tick) Box(Modifier.size(16.dp)) { if (chosen) Ic(Icons.Check) }; content() }
 @Composable
 fun MenuItem(text: String, icon: Char? = null, danger: Boolean = false, onClick: () -> Unit) = MenuRow(onClick) {

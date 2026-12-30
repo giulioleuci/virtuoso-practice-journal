@@ -110,6 +110,7 @@ import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.destructive
+import com.virtuoso.practicejournal.core.ui.drawerEnd
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
@@ -382,7 +383,7 @@ private fun NoteSheet(model: PracticeModel, onClose: () -> Unit, onAll: () -> Un
 }
 /** The notes of past sessions and of their sections, newest first. */
 @Composable
-private fun NotesHistory(sessions: List<Session>) = LazyColumn {
+private fun NotesHistory(sessions: List<Session>) = LazyColumn(contentPadding = drawerEnd()) {
     rows(sessions, "notes", { it.id }) { s ->
         Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
             Txt(formatDate(s.date, i18n.lang, DateStyle.weekdayShort), T.sm.num.medium); s.notes?.let { Txt(it, T.sm) }

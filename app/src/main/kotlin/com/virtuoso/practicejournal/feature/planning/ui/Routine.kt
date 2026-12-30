@@ -189,7 +189,7 @@ private fun GroupsEditor(d: RoutineForm) {
     val lang = i18n.lang
     Txt(t("routine.orderHint"), T.xs.muted)
     if (d.groups.isEmpty()) Txt(t("routine.groupsHint"), T.xs.muted)
-    Ruled(d.groups.withIndex().toList(), Modifier.ruleTop().ruleBottom()) { (i, g) -> key(g.id) {
+    Ruled(d.groups.withIndex().toList(), Modifier.ruleTop().ruleBottom(), id = { it.value.id }) { (i, g) ->
         Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(10.dp)) {
             t("routine.groupName", "n" to i + 1).let { Input(g.name, { typed -> d.patch(g.copy(name = typed)) }, it, placeholder = it, max = 80) }
             Txt(t("routine.groupCount", "count" to g.pool.size), T.xs.num.muted)
@@ -215,7 +215,7 @@ private fun GroupsEditor(d: RoutineForm) {
                 Btn({ d.remove(g.id) }, look = Look.ghost) { Ic(Icons.Trash, color = C.destructive); Txt(t("studyRoutine.removeGroup"), LocalTextStyle.current.destructive) }
             }
         }
-    } }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn(t("routine.addGroup"), Icons.Plus, look = Look.outline) { d.addGroup() }
         d.followed.forEach { Btn(t("routine.addGroupFrom", "name" to it.name), Icons.Plus, look = Look.outline) { d.addGroup(it.id) } }

@@ -26,6 +26,7 @@ import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.FormCard
 import com.virtuoso.practicejournal.core.ui.FormErrors
+import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -88,7 +89,7 @@ fun EditEventScreen(id: Int) {
                 // Folded, or every piece ticked would push the list below down.
                 Details(t("performances.order")) {
                     Txt(t("performances.orderHint"), T.sm.muted)
-                    Ruled(form.stops.withIndex().toList(), Modifier.padding(vertical = 12.dp).ruleTop().ruleBottom()) { (i, stop) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt("${i + 1}. ${stop.name}", T.sm, Modifier.weight(1f)); MoveButtons(stop.name, i, form.stops.size) { form.move(i, it) } } }
+                    Ruled(form.stops.withIndex().toList(), Modifier.padding(vertical = 12.dp).ruleTop().ruleBottom(), id = { it.value.draw ?: it.value.itemIds }) { (i, stop) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt("${i + 1}. ${stop.name}", T.sm, Modifier.weight(1f)); MoveButtons(stop.name, i, form.stops.size) { form.move(i, it) } } }
                 }
                 Column { form.stops.forEach { stop -> stop.draw?.let { draw -> LinkRow({ editing = form.draw(draw) }) { Txt(stop.name, T.sm.medium); Txt(stop.odds, T.xs.num.muted) } } } }
                 Btn(t("draw.add"), Icons.Plus, Modifier.padding(vertical = 8.dp), Look.outline, Size.sm) { editing = form.draw(null) }
@@ -118,7 +119,8 @@ private fun DrawSheet(form: DrawForm, onClose: () -> Unit) {
         Small(t("common.name")) { Input(form.name, { form.name = it }, t("common.name"), placeholder = t("draw.namePlaceholder"), max = 80) }
         Small(t("draw.count")) { NumberInput(form.count, { form.count = it }, t("draw.count"), max = 2) }
         FormErrors(listOfNotNull(form.problem))
-        Small("${t("draw.from")} · ${form.total}") {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            Heading("${t("draw.from")} · ${form.total}", T.xs.medium)
             Txt(t("draw.fromHint"), T.xs.muted)
             Ruled(form.picked) { (item, sections, chosen) -> key(item.id) { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

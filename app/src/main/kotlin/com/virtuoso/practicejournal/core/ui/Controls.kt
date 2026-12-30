@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -130,10 +131,10 @@ fun Modifier.paperCard(fill: Color = C.card, line: Color = C.border) = clip(R4.m
 @Composable
 fun Modifier.paperRaised() = soft().clip(R4.lg).background(C.card)
 
-/** Children separated by thin rules, with `pad` on both sides of each and none at the ends. */
+/** Children separated by thin rules, with `pad` on both sides of each and none at the ends. `id`: what tells one from another where they change places, so that the focus goes with the one moved. */
 @Composable
-fun <X> Ruled(items: List<X>, modifier: Modifier = Modifier, pad: Dp = 0.dp, row: @Composable ColumnScope.(X) -> Unit) = Column(modifier.fillMaxWidth()) {
-    items.forEachIndexed { i, item -> Column(if (i == 0) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(top = pad).ruleTop().padding(top = pad)) { row(item) } }
+fun <X> Ruled(items: List<X>, modifier: Modifier = Modifier, pad: Dp = 0.dp, id: (X) -> Any? = { null }, row: @Composable ColumnScope.(X) -> Unit) = Column(modifier.fillMaxWidth()) {
+    items.forEachIndexed { i, item -> key(id(item) ?: i) { Column(if (i == 0) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().padding(top = pad).ruleTop().padding(top = pad)) { row(item) } } }
 }
 /** Equal columns, row after row. */
 @Composable
@@ -182,11 +183,11 @@ private fun Mark(on: Boolean, partial: Boolean) = Box(Modifier.size(18.dp).clip(
 /** A tick box with its words; the whole row ticks it. Without words give a `label`. */
 @Composable
 fun CheckBox(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, text: String? = null, label: String? = null, partial: Boolean = false, style: TextStyle = T.sm, content: (@Composable () -> Unit)? = null) = Row(
-    modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).label(label).defaultMinSize(44.dp, 44.dp), Arrangement.spacedBy(8.dp, if (text == null && content == null) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically,
+    modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).label(label).defaultMinSize(48.dp, 48.dp), Arrangement.spacedBy(8.dp, if (text == null && content == null) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically,
 ) { Mark(checked, partial); if (text != null) Txt(text, style); content?.invoke() }
 @Composable
 fun RadioRow(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.selectable(checked, role = Role.RadioButton, onClick = onClick).defaultMinSize(minHeight = 44.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    modifier.selectable(checked, role = Role.RadioButton, onClick = onClick).defaultMinSize(minHeight = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Box(Modifier.size(20.dp).border(2.dp, if (checked) C.primary else C.mutedForeground, R4.full), Alignment.Center) { if (checked) Box(Modifier.size(10.dp).background(C.primary, R4.full)) }
     content()

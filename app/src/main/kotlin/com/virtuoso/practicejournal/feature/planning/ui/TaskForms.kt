@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
@@ -103,8 +105,9 @@ fun OrderSelect(value: SubtaskOrder, onChange: (SubtaskOrder) -> Unit) = Small(t
 val SubtaskOrder.words get() = when (this) { SubtaskOrder.library -> "tasks.subtaskOrderLibrary"; SubtaskOrder.furthest -> "tasks.subtaskOrderFurthest"; SubtaskOrder.alphabetical -> "tasks.subtaskOrderAlphabetical"; SubtaskOrder.custom -> "tasks.subtaskOrderCustom" }
 @Composable
 fun MoveButtons(name: String, index: Int, count: Int, look: Look = Look.ghost, onMove: (Int) -> Unit) = Row {
-    IconBtn(Icons.ArrowUp, "${t("segments.moveUp")}: $name", look = look, enabled = index > 0) { onMove(index - 1) }
-    IconBtn(Icons.ArrowDown, "${t("segments.moveDown")}: $name", look = look, enabled = index < count - 1) { onMove(index + 1) }
+    val place = Modifier.semantics { stateDescription = "${index + 1}" } // said again once it has moved
+    IconBtn(Icons.ArrowUp, "${t("segments.moveUp")}: $name", place, look, enabled = index > 0) { onMove(index - 1) }
+    IconBtn(Icons.ArrowDown, "${t("segments.moveDown")}: $name", place, look, enabled = index < count - 1) { onMove(index + 1) }
 }
 
 /** What the plan holds on each chosen section: tempo, aspects, techniques, methods and repetitions. */
@@ -254,7 +257,7 @@ private fun EditSeries(form: EditSeriesForm) {
         FormCard {
             Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
                 TitleField(task, problem)
-                (task.item?.title ?: task.collection?.name)?.let { Small(t("pick.what")) { Txt(it, T.sm.medium) } }
+                (task.item?.title ?: task.collection?.name)?.let { Small(t("pick.what")) { Txt(it, T.sm.medium, Modifier.label("${t("pick.what")}: $it")) } }
                 SectionPicker(task.itemSections, task.sectionIds, t("link.segmentsOptional"), task::pickSections)
             }
             Column(Modifier.ruleBottom()) {

@@ -39,7 +39,7 @@ import com.virtuoso.practicejournal.feature.settings.state.UpdatesModel
 @Composable
 fun UpdateScreen(model: UpdatesModel) { val version = model.offered ?: return; Overlay(model::close, solid = true) {
     val browser = LocalUriHandler.current; val title = t("update.title"); val both = t("update.fromTo", "from" to model.version, "to" to version); val button = Modifier.fillMaxWidth()
-    Column(Modifier.align(Alignment.Center).safeDrawingPadding().verticalScroll(rememberScrollState()).widthIn(max = 448.dp).fillMaxWidth().padding(24.dp).semantics { paneTitle = title }, Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).safeDrawingPadding().widthIn(max = 448.dp).fillMaxWidth().padding(24.dp).semantics { paneTitle = title }, Arrangement.spacedBy(12.dp)) {
         Heading(title, T.xl2.semibold.serif.center, button)
         Row(button.padding(vertical = 20.dp).clearAndSetSemantics { contentDescription = both }, verticalAlignment = Alignment.CenterVertically) {
             val side = @Composable { number: String, words: String, modifier: Modifier -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) { Txt(number, T.xl2.num.center, shrink = true); Txt(words, T.sm.muted.center) } }

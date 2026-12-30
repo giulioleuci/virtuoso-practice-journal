@@ -100,7 +100,7 @@ Una serie è un'attività che si ripete.
 
 <img src="../../../../landing-page/shots/it/quick-exam.webp" alt="L'esame con il brano e le due serie di scale in programma" width="260">
 
-L'elenco delle esibizioni mostra quanti giorni mancano e quante sezioni hai ancora da sistemare. **Preparazione** le mostra una per una.
+L'elenco delle esibizioni mostra quanti giorni mancano e quante sezioni hai ancora da sistemare. **Preparazione del programma** le mostra una per una. Se l'esame chiede solo alcune scale, puoi farle [estrarre a sorte](../README.md#programmi-estratti-a-sorte).
 
 ## 7. Comincia a studiare
 
@@ -112,4 +112,4 @@ Tocca il triangolo accanto a un'attività per aprire la [modalità pratica](../R
 
 <img src="../../../../landing-page/shots/it/practice.webp" alt="La modalità pratica con il metronomo e le ripetizioni" width="260">
 
-Da qui, il manuale spiega come [dividere un brano in sezioni](../README.md#sezioni), come [alzare il tempo](../README.md#progressione-del-tempo) e come creare una [routine che segue l'esame](../README.md#routine-per-unesibizione).
+Da qui, il manuale spiega come [dividere un brano in sezioni](../README.md#sezioni), come [alzare il tempo](../README.md#progressione-del-tempo), come creare una [routine che segue l'esame](../README.md#routine-per-unesibizione) e come fare una [prova generale](../README.md#prova-generale) prima di quel giorno.

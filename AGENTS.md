@@ -119,9 +119,10 @@ Patterns to know:
 - A screen draws and passes on; what it shows and what a tap does are in its state holder.
 - In a screen `today()` is the one of `core/ui/State.kt`, in a holder `calendar.today`: what reads it is drawn again when the day turns with the app open. Never keep today as a chosen day. The days of a week come from `week()`, beside it, in the order the profile asks for.
 - State of a form is a `@Stable` class of `mutableStateOf` fields in `state/`, saved as one record.
-- Controls come from `Controls.kt` and `Overlay.kt`, rows and headers from `Parts.kt`, charts from `Charts.kt`, ratings from `Ratings.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open. `Sheet` is Android's own on phones and a dialog from 700dp; one that holds a lazy list passes `scrolls = false`. A choice among more than 12 opens a sheet with a search (`ChoiceSheet`).
+- Controls come from `Controls.kt` and `Overlay.kt`, rows and headers from `Parts.kt`, charts from `Charts.kt`, ratings from `Ratings.kt`, colours, sizes and fonts from `Theme.kt` (`C`, `T`, `R4`, `wide`). Compose dialogs and sheets only while they are open. `Sheet` is Android's own on phones and a dialog from 700dp; one that holds a lazy list passes `scrolls = false` and gives the list `drawerEnd()`, so that it scrolls behind the phone's bar. A choice among more than 12 opens a sheet with a search (`ChoiceSheet`).
 - `C` is the `Palette` in use, `Light` or `Dark` (`Theme.kt`), and can be read only while composing: a `Canvas` or `drawBehind` takes the colours it needs before drawing. `Appearance` (`core/state`) says which: the profile's `theme` for the app and `widgetTheme` for the widget, each light when absent, never the phone's. What Android draws (bars, first window, splash, calendar and clock, widget) is told by hand in `MainActivity.kt`, `Controls.kt` and `PracticeWidget.kt`, with the colours of `res/values/themes.xml`; there is no `values-night`. What leaves the app (PDF, print) stays light.
 - Words need room in every language and text size: next to a control use `Beside`, `Entry` or `SettingRow`, for equal shares `Shares`, for names of days `shrink`, for a fixed size that holds text `.grown`.
+- Rows that can change places give `Ruled` an `id`: without it the focus stays on the place, and a second tap on "Move up" moves the wrong row.
 - Every control has a name for TalkBack: text, or `label`; a `Slider` whose number means something also has `valueText`. What closes by itself waits for as long as the phone's accessibility settings ask.
 
 ### Audio
@@ -179,6 +180,7 @@ To add a language: its entry in `i18n/languages.json` (code, name, locale, whose
 | `library-editor.webp` | "Edit item" page of "Ballade", first section opened | `LibraryForms.kt` |
 | `teacher-questions.webp`, `teacher-answers.webp` | "Ask the Teacher" from the Library, "Teacher's answers" from the Hanon card on Today | `Questions.kt` |
 | `repertoire.webp`, `events.webp` | Repertoire (from the Library) and Performances (from "More") | `Performances.kt` |
+| `draw.webp` (user manual only), `rehearsal-start.webp`, `rehearsal.webp` | "End-of-year exam" with 2 studies drawn out of 5 and 2 scales out of 24: the draw, its dress rehearsal before the start and at the second piece | `EditEvent.kt`, `Rehearsal.kt` |
 | `sections`, `homework`, `tuner` (landing page only) | Sections tab of "Ballade", "Assignments to schedule", concert pitches of the tuner | `Item.kt`, `Lessons.kt`, `Tuner.kt` |
 | `prepare-lesson.webp` | "Prepare the lesson", from Lessons | `Prepare.kt` |
 | `widget.webp` | The widget, cut out of the home screen, practicing "Ballade — first theme (slow, voicing)" | `PracticeWidget.kt`, `widget*.xml` |
@@ -193,7 +195,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 ## User manual
 
-`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.9.0**.
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.9.1**.
 
 `docs/user/en/quick/README.md` and `docs/user/it/quick/README.md` are the quick-start guide: onboarding with piano, a piece, major and melodic minor scales, a routine in two groups, a series and an exam. The landing page and both manuals link to it. A change on that path updates both guides; `shots.py quickstart` walks it on an empty app and takes its `quick-*.webp` images, so it fails when a step no longer works.
 

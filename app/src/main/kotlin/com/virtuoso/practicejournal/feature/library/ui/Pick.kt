@@ -48,6 +48,7 @@ import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
+import com.virtuoso.practicejournal.core.ui.drawerEnd
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.press
@@ -81,7 +82,7 @@ fun MaterialFinder(search: MaterialSearch, onItem: (Int) -> Unit, onCollection: 
     }
     if (all) Sheet(t("pick.what"), { all = false }, tall = true, scrolls = false) {
         SearchField(search)
-        LazyColumn(Modifier.fillMaxWidth(), rememberListState(search.query, search.filter)) {
+        LazyColumn(Modifier.fillMaxWidth(), rememberListState(search.query, search.filter), drawerEnd()) {
             items(search.items) { ItemPick(search, it) { onItem(it.id) } }
             items(search.collections) { (c, inside) -> CollectionPick(c, inside) { onCollection(c.id) } }
         }
@@ -94,12 +95,12 @@ fun MaterialsSheet(search: MaterialSearch, chosen: Set<Int>, onClose: () -> Unit
     val found = search.items
     SearchField(search)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Btn(t("common.selectAll"), look = Look.ghost, size = Size.sm) { onPick(found.map { it.id }, true) }; Btn(t("common.removeAll"), look = Look.ghost, size = Size.sm) { onPick(found.map { it.id }, false) } }
-    LazyColumn(Modifier.fillMaxWidth(), rememberListState(search.query, search.filter)) {
+    LazyColumn(Modifier.fillMaxWidth(), rememberListState(search.query, search.filter), drawerEnd(bare = false)) {
         item { NewMaterial(search) { onPick(listOf(it), true) } }
         items(search.collections) { (c, inside) -> val ticked = inside.count { it in chosen }
-            CheckBox(ticked == inside.size, { onPick(inside, it) }, Modifier.fillMaxWidth(), label = c.name, partial = ticked in 1..<inside.size) { CollectionWords(c, inside) }
+            CheckBox(ticked == inside.size, { onPick(inside, it) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), label = c.name, partial = ticked in 1..<inside.size) { CollectionWords(c, inside) }
         }
-        items(found) { item -> CheckBox(item.id in chosen, { onPick(listOf(item.id), it) }, Modifier.fillMaxWidth(), label = item.title) { ItemWords(search, item) } }
+        items(found) { item -> CheckBox(item.id in chosen, { onPick(listOf(item.id), it) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), label = item.title) { ItemWords(search, item) } }
     }
 }
 

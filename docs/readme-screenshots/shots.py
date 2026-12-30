@@ -88,11 +88,11 @@ def nodes():
 
 
 def find(label, seconds=8, which=0):
-    """The first thing whose words match the pattern `label`, or the one at `which`."""
+    """The first thing whose words match the pattern `label`, or the one at `which` (-1: the last, as in a sheet over the page)."""
     end = time.time() + seconds
     while True:
         boxes = [box for words, box in nodes() if re.search(label, words)]
-        if len(boxes) > which:
+        if len(boxes) > max(which, 0):
             return boxes[which]
         if time.time() > end:
             return None
@@ -322,6 +322,54 @@ def repertoire():
     shot("events")
 
 
+def rehearsal():
+    """The exam with 2 studies drawn out of 5 and 2 scales out of 24, then its dress rehearsal; the journal is loaded again at the end."""
+    def draw(name, wanted):
+        reach(f"^{t('draw.add')}$", 1200)
+        tap(f"^{t('draw.add')}$")
+        tap(f"^{t('common.name')}$", which=-1)
+        typed(TEXTS[language][name])
+        tap(f"^{t('draw.count')}$", which=-1)
+        adb("shell", "input", "keyevent", "123", "67")
+        typed("2")
+        tap(f"^{t('routine.materials')}$")
+        tap(f"^{t('pick.search')}$")
+        typed(wanted)
+        tap(f"^{wanted} ", which=-1)
+        tap(f"^{t('filters.clearSearch')}$")
+
+    def done():
+        tap(f"^{t('schedule.done')}$", which=-1)
+
+    launch()
+    tap(f"^{t('nav.more')}$")
+    tap(f"^{t('nav.performances')}$")
+    tap(f"^{t('End-of-year exam')}")
+    tap(f"^{t('event.editProgramme')}$")
+    draw("library.kind.study", "Czerny")
+    for study in ("Chopin Op. 25 No. 2", "Clementi Gradus No. 12", "Cramer Op. 84 No. 1", "Moscheles Op. 70 No. 3"):
+        tap(f"^{t('newMaterial.title')}$")
+        tap(f"^{t('common.title')}$", which=-1)
+        typed(study)
+        tap(f"^{t('common.add')}$", which=-1)
+    done()
+    time.sleep(8)  # "Added" goes
+    shot("draw")
+    done()
+    draw("template.scales", "24")
+    done()
+    done()
+    tap(f"^{t('common.save')}$")
+    tap(f"^{t('rehearsal.title')}$")
+    shot("rehearsal-start")
+    start = find(f"^{t('practice.start')}$")
+    for _ in range(2):  # "Next piece" takes the place of "Start"; the running time leaves nothing still enough to be read
+        adb("shell", "input", "tap", str((start[0] + start[2]) // 2), str((start[1] + start[3]) // 2))
+        time.sleep(4)
+    shot("rehearsal")
+    load(language)
+
+
 def practice():
     practise("Ballade — first theme (slow, voicing)")
     if find(f"^{t('common.ignore')}$", 2):
@@ -524,7 +572,7 @@ def quickstart():
     shot("quick-today")
 
 
-SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, practice, merge, widget, tablet, quickstart]
+SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, rehearsal, practice, merge, widget, tablet, quickstart]
 
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}

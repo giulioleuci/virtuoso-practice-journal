@@ -12,14 +12,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -70,6 +72,7 @@ import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.center
+import com.virtuoso.practicejournal.core.ui.edges
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
 import com.virtuoso.practicejournal.core.ui.medium
@@ -112,10 +115,10 @@ fun TunerSheet(onClose: () -> Unit) = CompositionLocalProvider(LocalListening pr
     LifecycleStartEffect(Unit) { onStopOrDispose { stop() } }
     KeepAwake(status == Hearing.listening || reference.playing)
     val roomy = wide; val active = status == Hearing.listening; val heard = frequency?.let { nearestNote(it, reference.hz) }; val tuned = heard != null && abs(heard.cents) <= 5; val ink = if (tuned) C.success else C.foreground
-    Column(Modifier.fillMaxSize().safeDrawingPadding().semantics { paneTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(edges.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).semantics { paneTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = 768.dp).fillMaxWidth().padding(if (roomy) 32.dp else 20.dp, if (roomy) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) { Heading(t("tuner.title"), T.xl2.serif, Modifier.weight(1f)); IconBtn(Icons.SlidersHorizontal, "${t("tuner.pitch")}: ${reference.hz} Hz") { pitching = true }; IconBtn(Icons.Close, t("common.close"), onClick = onClose) }
         if (pitching) PitchSheet(reference.hz, { reference.hz = it }) { pitching = false }
-        Column(Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (roomy) 40.dp else 24.dp, if (roomy) 24.dp else 8.dp), Arrangement.spacedBy(if (roomy) 24.dp else 12.dp, Alignment.CenterVertically)) {
+        Column(Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(edges.only(WindowInsetsSides.Bottom)).padding(if (roomy) 40.dp else 24.dp, if (roomy) 24.dp else 8.dp), Arrangement.spacedBy(if (roomy) 24.dp else 12.dp, Alignment.CenterVertically)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Txt(t("tuner.chromatic"), T.sm.muted)
                 val name = heard?.let { t("pitch.${CHROMATIC[it.noteIndex].key}").replace('#', '♯') } ?: "—"

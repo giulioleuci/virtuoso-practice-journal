@@ -1608,6 +1608,7 @@
   "rehearsal.next": "Nächstes Stück",
   "rehearsal.finish": "Fertig",
   "rehearsal.stop": "Hier aufhören",
+  "rehearsal.back": "Zurück zu {{piece}}",
   "rehearsal.total": "Gesamtdauer: {{time}}",
   "rehearsal.rateHint": "Jedes Stück, das du bewertest, wird eine Sitzung. Stücke ohne Qualität werden nicht erfasst.",
   "rehearsal.session": "{{piece}} (Generalprobe)",
@@ -1621,7 +1622,7 @@
   "draw.namePlaceholder": "z. B. Tonleitern",
   "draw.count": "Wie viele auslosen",
   "draw.odds": "{{n}} von {{total}} ausgelost",
-  "draw.tooMany": "Es stehen nur {{total}} zur Auswahl.",
+  "draw.tooMany": "Mehr, als zur Auswahl stehen: {{total}}.",
   "draw.from": "Aus diesen Materialien",
   "draw.fromHint": "Von beliebigen Komponisten und aus beliebigen Sammlungen; sie kommen ins Programm und bleiben dort, auch wenn du sie hier entfernst. Gewählte Abschnitte werden einzeln ausgelost, wie die Tonarten einer Tonleiter."
 }

@@ -58,6 +58,11 @@ class RehearsalModel(
     /** To the next piece, or to the outcome after the last one or on `stop`. */
     fun next(stop: Boolean = false) { val times = kept.times + elapsed(); kept = kept.copy(times = times, since = clock.now().takeUnless { stop || times.size == kept.programme.size }) }
 
+    /** The piece before, or the last one once it is over. */
+    val previous by live { turn(kept.times.size - 1) }
+    /** Takes back a tap by mistake: the piece before goes on from the time it had, with what passed since if another was being played. */
+    fun back() { val before = kept.times.lastOrNull() ?: return; kept = kept.copy(times = kept.times.dropLast(1), since = (kept.since ?: clock.now()) - before) }
+
     val played by live { kept.times.indices.mapNotNull(::turn) }
     fun timeOf(turn: Turn) = kept.times[turn.at]
     val total by live { kept.times.sum() }

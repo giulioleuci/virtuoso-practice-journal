@@ -9,20 +9,27 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.Profile
+import com.virtuoso.practicejournal.core.domain.ProgrammeDraw
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.performances.state.Rehearsed
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPeriod
 import com.virtuoso.practicejournal.feature.progress.state.Period
 import com.virtuoso.practicejournal.feature.progress.ui.html
 import com.virtuoso.practicejournal.feature.today.state.DayView
 import com.virtuoso.practicejournal.fixture
+import com.virtuoso.practicejournal.mulberry32
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,7 +96,37 @@ class PerformancesTest {
         val short = graph.performanceModels.rehearsal(id, mutableStateOf(Rehearsed())); short.start(); short.next(stop = true); assertTrue(short.isOver); assertEquals(listOf(pieces[0]), short.played.map { it.item.id })
     }
 
+    @Test fun `a slip of the finger in a rehearsal is taken back, and the time goes on`() {
+        var now = System.currentTimeMillis(); app.clock = { now }; val model = graph.performanceModels.rehearsal(event(today), mutableStateOf(Rehearsed())); model.start(); assertNull(model.previous); model.back(); assertEquals(1, model.at)
+        now += 60_000; model.next(); assertEquals(pieces[0], model.previous!!.item.id); now += 5_000; model.back(); assertEquals(1, model.at); assertEquals(65_000, model.elapsed()); now += 5_000; model.next()
+        // Stopped by mistake: the piece goes on without the time spent on the outcome, and what was said of it stays.
+        now += 20_000; model.next(stop = true); model.rate(model.played[1], model.mark(model.played[1]).copy(confidence = 3)); now += 40_000; model.back(); assertTrue(model.isPlaying); assertEquals(pieces[1], model.current!!.item.id); assertEquals(20_000, model.elapsed())
+        now += 1_000; model.next(); model.next(); assertTrue(model.isOver); assertEquals(listOf(70_000L, 21_000L, 0L), model.played.map(model::timeOf)); assertEquals(3, model.mark(model.played[1]).confidence)
+    }
+
+    @Test fun `a rehearsal can be saved after the clock went back, ran for days or a piece left the library`() {
+        var now = System.currentTimeMillis(); app.clock = { now }; val gone = graph.library.saveItem(graph.library[pieces[0]]!!.copy(id = 0, title = "Gone")); val state = mutableStateOf(Rehearsed()); val model = graph.performanceModels.rehearsal(event(today, listOf(pieces[0], gone, pieces[1])), state)
+        model.start(); now -= 60_000; assertEquals(0, model.elapsed()); model.next(); graph.library.removeItem(gone); assertNull(model.current); model.next(); assertNull(model.previous); now += 3 * 86_400_000L; model.next(); assertEquals(pieces.take(2), model.played.map { it.item.id })
+        // As it is kept while the app is closed.
+        assertEquals(state.value, Json.decodeFromString(Json.encodeToString(state.value)))
+        model.played.forEach { model.rate(it, model.mark(it).copy(confidence = 4)) }; val before = graph.sessions.count(); assertTrue(model.save()); assertEquals(before + 2, graph.sessions.count()); assertEquals(86_400_000L, graph.sessions.ofItem(pieces[1]).maxBy { it.id }.durationMs)
+    }
+
+    @Test fun `sessions logged together are all saved or none`() {
+        val item = graph.library[pieces[0]]!!; val target = SessionTarget(subjectId = item.subjectId, itemId = item.id, title = item.title); val good = SessionInput(today, listOf(SegmentMark(null, confidence = 4))); val before = graph.sessions.count()
+        assertFailsWith<IllegalArgumentException> { graph.log.logSessions(listOf(target to good, target to good.copy(durationMs = -1))) }; assertEquals(before, graph.sessions.count()); graph.log.logSessions(listOf(target to good, target to good)); assertEquals(before + 2, graph.sessions.count())
+    }
+
+    @Test fun `a backup with a draw that makes no sense is refused`() {
+        val split = graph.library.active().first { graph.library.sectionsOf(it.id).isNotEmpty() && it.id !in pieces }; val own = graph.library.sectionsOf(split.id)[0].id; val id = event(today, pieces + split.id)
+        fun import(name: String, count: Int, vararg from: Picked) { app.journal.performances.update(id) { it.copy(draws = listOf(ProgrammeDraw(name, count, from.toList()))) }; Bench().graph.backup.import(graph.backup.export()) }
+        import("Studies", 1, Picked(split.id, listOf(own)), Picked(pieces[0]))
+        val wrong = listOf<() -> Unit>({ import("Studies", 0, Picked(pieces[0])) }, { import("", 1, Picked(pieces[0])) }, { import("S".repeat(81), 1, Picked(pieces[0])) }, { import("Studies", 1, Picked(pieces[0]), Picked(pieces[0])) }, { import("Studies", 1, Picked(pieces[0], listOf(own))) })
+        wrong.forEachIndexed { i, one -> assertFailsWith<IllegalArgumentException>("$i") { one() } }
+    }
+
     @Test fun `each rehearsal draws again what is asked only in part, whole or by the section`() {
+        app.random = mulberry32(1)
         val split = graph.library.active().first { graph.library.sectionsOf(it.id).size > 2 && it.id !in pieces }; val keys = graph.library.sectionsOf(split.id).map { it.id }; val whole = graph.library.active().filter { it.id != split.id && it.id !in pieces }.take(3).map { it.id }
         val form = graph.performanceModels.form(event(today))!!
         // Studies of several authors, one of them a book with a section each; the scales are two sections of the same book.
@@ -97,7 +134,7 @@ class PerformancesTest {
         form.draw(null).run { name = "Scales"; pick(listOf(split.id), true); pickSections(split.id, keys.drop(1)); save() }; assertEquals(5, studies.total)
         assertEquals(pieces + whole + split.id, form.programme); assertEquals(3 + 2, form.stops.size); assertTrue(form.save())
         val event = graph.performances.active().first { it.draws != null }; val rehearse = { graph.performanceModels.rehearsal(event.id, mutableStateOf(Rehearsed())).apply { start() }.let { m -> generateSequence { m.current?.also { m.next() } }.toList() to m } }
-        val seen = (1..60).map { rehearse().first.also { turns ->
+        val seen = (1..300).map { rehearse().first.also { turns ->
             assertEquals(3 + 3 + 1, turns.size); assertEquals(pieces, turns.take(3).map { it.item.id }); assertEquals(3, turns.subList(3, 6).map { it.item.id to it.section?.id }.distinct().size); assertTrue(turns.last().section!!.id in keys.drop(1))
         }.drop(3).map { it.item.id to it.section?.id } }; assertTrue(seen.distinct().size > 10); assertEquals(whole.map { it to null }.toSet() + keys.map { split.id to it }, seen.flatten().toSet())
         // A section drawn is what is rated, in a session of its own.

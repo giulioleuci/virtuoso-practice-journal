@@ -16,11 +16,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
@@ -34,6 +38,8 @@ import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.ProgrammeDraw
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.marks
@@ -44,6 +50,7 @@ import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
+import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.en
 import com.virtuoso.practicejournal.fixture
 import kotlin.test.assertEquals
@@ -60,6 +67,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 /** What a musician does every day, tapped through on the real screens. */
@@ -350,6 +358,31 @@ class FlowsTest : UiTest() {
         tap(event.name); tap("Dress rehearsal"); assertTrue(shows("1. ${pieces[0].title}")); tap("Start"); assertTrue(shows("Piece 1 of ${pieces.size}")); assertTrue(shows("Next: ${pieces[1].title}"))
         back(); assertTrue(shows("What you changed here has not been saved.")); tap("Keep editing"); repeat(pieces.size - 1) { tap("Next piece") }; assertFalse(shows("Next piece")); tap("Finish")
         assertTrue(shows("Total time", false)); graph.performances.programme(event.id); assertEquals(before, graph.sessions.count())
+    }
+    @Test fun `a piece left by mistake in a rehearsal is one tap back, and nothing else is on screen`() {
+        val restoration = StateRestorationTester(ui); graph.backup.import(fixture()); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val (first, second) = graph.performances.programme(event.id).map { it.title }
+        restoration.setContent { Virtuoso(graph) { rememberNav(Screen.Rehearsal(event.id)).also { nav = it } } }; assertFalse(shows("Main navigation")); tap("Start"); assertFalse(shows("Back to", false)); tap("Next piece"); tap("Back to $first"); assertTrue(shows("Piece 1 of 2"))
+        tap("Next piece"); restoration.emulateSavedInstanceStateRestore(); assertTrue(shows("Piece 2 of 2")); tap("Finish"); tap("Back to $second"); assertTrue(shows("Piece 2 of 2"))
+        ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion) and hasText(second)).assert(hasText("Piece 2 of 2"))
+    }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w915dp-h360dp-xhdpi") fun `the time of a rehearsal is in sight on a phone held sideways`() {
+        start(); go(Screen.Rehearsal(graph.performances.active().first { it.name.startsWith("End-of-year") }.id)); tap("Start"); assertTrue(find("0:00").fetchSemanticsNode().boundsInRoot.bottom <= find("Next piece").fetchSemanticsNode().boundsInRoot.top)
+    }
+    @Test fun `a piece moved in the programme keeps the focus and tells its new place`() {
+        start(); val event = graph.performances.active().first { it.name.startsWith("Autumn") }; val pieces = graph.performances.programme(event.id); go(Screen.EditEvent(event.id)); tap("Order of play"); val up = "Move up: ${pieces[2].title}"
+        fun place() = find(up).fetchSemanticsNode().let { it.id to it.config[SemanticsProperties.StateDescription] }
+        val before = place(); assertEquals("3", before.second); tap(up); assertEquals(before.first to "2", place()); tap(up); assertEquals(before.first to "1", place()); tap("Save"); assertEquals(listOf(2, 0, 1, 3).map { pieces[it].id }, graph.performances.programmeIds(event.id))
+    }
+    @Test fun `what is asked only in part is drawn from materials and sections`() {
+        start(); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val split = graph.library.active().first { it.title.startsWith("Ballade") }; val sections = graph.library.sectionsOf(split.id); go(Screen.EditEvent(event.id)); fun draws() = graph.performances[event.id]!!.draws
+        fun count(n: String) { ui.onAllNodes(hasSetTextAction() and hasContentDescription("How many to draw")).onLast().performTextReplacement(n); ui.waitForIdle() }
+        tap("Add a random draw"); ui.onAllNodes(hasSetTextAction() and hasContentDescription("Name")).onLast().performTextReplacement("Études"); tap("Materials"); write("Title, author or collection", "Ballade"); tap(split.title); ui.onAllNodes(hasText("Done") and hasClickAction()).onLast().performClick(); ui.waitForIdle()
+        count("2"); assertTrue(shows("to draw from: 1.", false)); count("1"); assertFalse(shows("to draw from: 1.", false)); assertTrue(shows("From these materials · 1")); tap("Done"); tap("Save")
+        assertEquals(listOf(ProgrammeDraw("Études", 1, listOf(Picked(split.id)))), draws()); assertTrue(split.id in graph.performances.programmeIds(event.id)); assertTrue(sections.isNotEmpty())
+        go(Screen.EditEvent(event.id)); tap("Études", false); tap("Remove the draw"); tap("Save"); assertNull(draws()); assertTrue(split.id in graph.performances.programmeIds(event.id))
+    }
+    @Test fun `the analysis is narrowed to the repertoire`() {
+        start(Screen.Progress); tap("Filters"); choose("Repertoire", "In the repertoire"); tap("Done"); assertTrue(shows("In the repertoire", false)); tap("Filters (1)"); choose("Repertoire", "All"); tap("Done"); assertFalse(shows("In the repertoire", false))
     }
     @Test fun `with performances switched off a routine only says until when a group goes on`() {
         start(Screen.Performances); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val id = graph.routines.active().first().id

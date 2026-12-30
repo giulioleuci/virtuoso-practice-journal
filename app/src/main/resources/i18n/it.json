@@ -1608,6 +1608,7 @@
   "rehearsal.next": "Brano successivo",
   "rehearsal.finish": "Fine",
   "rehearsal.stop": "Fermati qui",
+  "rehearsal.back": "Torna a {{piece}}",
   "rehearsal.total": "Durata totale: {{time}}",
   "rehearsal.rateHint": "Ogni brano che valuti diventa una sessione. Quelli senza qualità non vengono registrati.",
   "rehearsal.session": "{{piece}} (prova generale)",
@@ -1620,7 +1621,7 @@
   "draw.namePlaceholder": "es. Scale",
   "draw.count": "Quanti estrarne",
   "draw.odds": "{{n}} a sorte su {{total}}",
-  "draw.tooMany": "Ce ne sono solo {{total}} tra cui estrarre.",
+  "draw.tooMany": "Più di quanti ce ne sono da cui estrarre: {{total}}.",
   "draw.hint": "Ogni prova generale estrae di nuovo da questi materiali, come farebbe una commissione. Ciò che non fa parte di un’estrazione si suona sempre.",
   "draw.from": "Tra questi materiali",
   "draw.fromHint": "Di qualsiasi autore e raccolta; entrano nel programma, e ci restano se li togli da qui. Se scegli delle sezioni, ognuna si estrae da sola, come le tonalità di una scala."

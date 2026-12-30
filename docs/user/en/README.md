@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.9.0 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.9.1 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -301,7 +301,7 @@ When you see that it is finished, open the menu with three dots of the task and 
 
 **Undo** appears for a few seconds. The entry is there only while the task would come back, and not on tasks still to come. A task that joins several materials of a group doesn't have it: edit the routine instead.
 
-A series can also stop by itself. In **Repeat**, or in **When** for a series you already have, switch on **Stop once everything has been studied**. Take a sonata you sight-read one movement at a time, with the three movements chosen as sections. The first day lists all three. Once you have logged one, the task of that day is done and the next day lists the other two. After the last movement the series is over, even if its end date is weeks away. If the end date comes first, the series ends then.
+A series can also stop by itself. In **Repeat**, or in **When** for a series you already have, switch on **Stop once everything has been studied**. Take a sonata you sight-read one movement at a time, with the three movements chosen as sections. The first day lists all three. Once you have logged one, the task of that day is done and the next day lists the other two. After the last movement the series is over, even if its end date is weeks away. If the end date comes first, or the number of times you set, the series ends there.
 
 - A section counts as studied after one session, whatever the rating.
 - Ticking the circle without logging anything counts as having studied all the sections of that day.
@@ -637,21 +637,55 @@ You can write a question from the library, from practice mode, while logging or 
 
 <img src="../../../landing-page/shots/en/events.webp" alt="The list of performances with their readiness" width="260">
 
-Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library. **Order of play** lists the pieces you ticked: the arrows move them.
+Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library.
 
-**Readiness** shows each piece of the program with tempo reached, quality and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
+To change the order of the pieces, open **Order of play** and use the arrows. The dress rehearsal follows this order.
+
+**Program readiness** shows each piece with tempo reached, quality and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
 
 The day of a performance never counts as [skipped](#skipped-tasks) and does not break **Continuity**, even if you log nothing. This stays true if you switch performances off later.
 
 ### Dress rehearsal
 
-Up to the day itself, **Dress rehearsal** on the page of a performance takes you through the program in order. Tap **Start** and play: the app times the piece and shows which one comes next. Tap **Next piece** when you move on. The screen stays on. **Stop here** ends the rehearsal early.
+A dress rehearsal takes you through the program in order, as on the day, and times each piece. You can do one up to the day of the performance.
 
-At the end you see how long the program took, and you rate each piece. **Save session** logs a separate session for every piece with a quality, so each one keeps its own history. The history shows them as "(dress rehearsal)". Pieces you leave without a quality are not logged. If you do not touch **From memory**, what the app knows about that piece stays as it was.
+1. Open the performance and tap **Dress rehearsal**. You see the list of what you will play.
+2. Tap **Start** and play the first piece. The screen stays on and shows which piece comes next.
+3. Tap **Next piece** when you move on, and **Finish** after the last one. **Stop here** ends the rehearsal early.
+4. Rate the pieces, then tap **Save session**.
 
-Some exams ask only for part of what you present, for example 2 scales out of all of them and 3 studies out of 5. While editing the performance, tap **Add a random draw** once for each of these points and give it a name, how many are drawn and the materials to draw from. They can come from any composer, work or collection, and they join the program. For a material with sections, open **Sections (optional)** to choose the ones to draw from: each is then drawn by itself, like the keys of a scale or the studies of a book. With no section chosen, the material is drawn whole. The same material can be in two draws, for example with its major keys in one and its minor keys in the other.
+<img src="../../../landing-page/shots/en/rehearsal.webp" alt="A dress rehearsal at the second piece, with its time, the next piece and the way back to the first" width="260">
 
-Every rehearsal draws again when you tap **Start**. Everything outside a draw is always played. The readiness of the performance and the routines that follow it keep counting the whole program, since any of it may come up. To change a draw, tap it in the list above the materials.
+If you tap **Next piece** or **Stop here** by mistake, tap **Back to** with the name of the piece. Its time goes on from where it was, and it includes what you played in the meantime. After **Finish** or **Stop here**, the time spent on the ratings is left out, and the ratings you gave are still there when you come back.
+
+Every piece with a quality becomes a session of its own, marked "(dress rehearsal)" in the history. Pieces without a quality are not logged. If you do not touch **From memory**, what the app knows about that piece stays as it was. Nothing is logged until you save: if you leave before then, the app asks first.
+
+### Programs drawn at random
+
+Some exams ask only for part of what you present, for example 2 scales out of all of them and 3 studies out of 5. A random draw makes the dress rehearsal do the same.
+
+1. Open the performance, tap **Edit program**, then **Add a random draw**.
+2. Give it a name, such as "Studies", and write how many are drawn.
+3. Tap **Materials** and tick what to draw from. Any composer, work or collection will do. What you tick joins the program.
+4. For a material with sections, open **Sections (optional)** and choose the ones to draw from. Each is drawn by itself, like the keys of a scale or the studies of a book. With no section chosen, the material is drawn whole.
+5. Tap **Done**, then **Save**.
+
+<img src="../../../landing-page/shots/en/draw.webp" alt="A random draw of 2 studies out of 5" width="260">
+
+Add one draw for each point of the exam. Some examples:
+
+| The exam asks for | What to set |
+|---|---|
+| Two studies chosen at random from the five you present | A draw of 2 with the five studies |
+| One prelude and fugue out of three | A draw of 1 with the three pieces |
+| Two scales in any key | A draw of 2 with the scales and all their keys under **Sections (optional)** |
+| One major and one minor scale | Two draws of 1, one with the major keys and one with the minor keys of the same material |
+| One study from a book | A draw of 1 with the book, choosing under **Sections (optional)** the studies you have prepared |
+| A sonata you play in any case | No draw: tick it in the program |
+
+<img src="../../../landing-page/shots/en/rehearsal-start.webp" alt="The program of an exam: two set pieces, two studies out of five and two scales out of twenty-four" width="260">
+
+Every rehearsal draws again when you tap **Start**, and everything outside a draw is always played. **Program readiness** and the routines that follow the performance keep counting the whole program, since any of it may come up. To change or remove a draw, tap it in the list above the materials.
 
 ### Repertoire
 

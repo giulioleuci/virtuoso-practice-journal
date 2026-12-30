@@ -1608,6 +1608,7 @@
   "rehearsal.next": "Next piece",
   "rehearsal.finish": "Finish",
   "rehearsal.stop": "Stop here",
+  "rehearsal.back": "Back to {{piece}}",
   "rehearsal.total": "Total time: {{time}}",
   "rehearsal.rateHint": "Each piece you rate becomes a session. Pieces without a quality are not logged.",
   "rehearsal.session": "{{piece}} (dress rehearsal)",
@@ -1620,7 +1621,7 @@
   "draw.namePlaceholder": "e.g. Scales",
   "draw.count": "How many to draw",
   "draw.odds": "{{n}} at random out of {{total}}",
-  "draw.tooMany": "There are only {{total}} to draw from.",
+  "draw.tooMany": "More than there are to draw from: {{total}}.",
   "draw.hint": "Each dress rehearsal draws again from these materials, as an examiner would. Everything outside a draw is always played.",
   "draw.from": "From these materials",
   "draw.fromHint": "By any composer and from any collection; they join the program, and stay there if you take them out of here. With some sections chosen, each is drawn by itself, like the keys of a scale."

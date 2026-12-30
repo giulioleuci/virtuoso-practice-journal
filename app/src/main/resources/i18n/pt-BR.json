@@ -1608,6 +1608,7 @@
   "rehearsal.next": "Próxima peça",
   "rehearsal.finish": "Concluir",
   "rehearsal.stop": "Parar aqui",
+  "rehearsal.back": "Voltar a {{piece}}",
   "rehearsal.total": "Duração total: {{time}}",
   "rehearsal.rateHint": "Cada peça avaliada vira uma sessão. As que ficarem sem qualidade não são registradas.",
   "rehearsal.session": "{{piece}} (ensaio geral)",
@@ -1621,7 +1622,7 @@
   "draw.namePlaceholder": "ex.: Escalas",
   "draw.count": "Quantos sortear",
   "draw.odds": "{{n}} por sorteio entre {{total}}",
-  "draw.tooMany": "Há apenas {{total}} para sortear.",
+  "draw.tooMany": "Mais do que há para sortear: {{total}}.",
   "draw.from": "Entre estes materiais",
   "draw.fromHint": "De qualquer autor e coleção; entram no programa e continuam nele se você os tirar daqui. Se você escolher seções, cada uma é sorteada separadamente, como as tonalidades de uma escala."
 }

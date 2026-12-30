@@ -285,7 +285,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`R4.full`;
 
 ### Switches, selects and menus
 - Switches retain a quiet 24px track inside a 44px square hit area.
-- Select options and touch menu items are at least 44px tall; more than 12 open in a sheet with a search.
+- Rows that touch one another (menu items, select options, radio buttons, checkboxes) are at least 48px tall, as nothing around them widens the target; more than 12 options open in a sheet with a search.
 - Compact controls (rating symbols aside, 32px wide in one row) keep a 44px-tall hit area.
 - Named controls expose pressed, checked or expanded state where applicable.
 
@@ -295,7 +295,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`R4.full`;
 
 ### Navigation
 - **Sidebar (≥700px):** serif wordmark, 46px nav rows, inactive muted ink, active terracotta text on `primary/10`; pending homework count as a terracotta badge.
-- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Performances (unless switched off), Progress, Study setup, Weekly summary, Settings (44px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging. The nav cannot be reached while hidden on scroll or keyboard. Each destination keeps its own pages and place while another is open; tapping the active one returns to its first page, and Back from there leads to Today.
+- **Bottom nav (<700px):** Plan, Lessons, Today, Library, More; the active item shows a 34×3px terracotta tab on the top edge, a bolder label and a heavier icon stroke. More opens a popover with Performances (unless switched off), Progress, Study setup, Weekly summary, Settings (48px rows). Pending homework shows as a terracotta dot on the Lessons icon, with the count in its accessible name. Today stays active while logging. The nav cannot be reached while hidden on scroll or keyboard. Each destination keeps its own pages and place while another is open; tapping the active one returns to its first page, and Back from there leads to Today.
 - **Back to lesson:** while a lesson is open, a terracotta "Back to lesson" row sits above the bottom navigation on phones and under the sidebar navigation from 700px. Floating bars and the page's bottom padding clear it.
 
 Changing filters keeps focus in place. Settings section links wrap on phones.
@@ -310,7 +310,7 @@ One filled terracotta button per screen region: Today's Log session, a form's sa
 Save/cancel bar fixed above the bottom navigation, the system bar or the keyboard, 10px radius, raised shadow. App-wide pattern for forms.
 
 ### Sheets and dialogs
-A sheet is for a short task over the page: filters, a choice, a few fields. It is Android's own bottom sheet on phones, with a handle and dragged down to close, and a dialog on larger screens. What has more fields (a piece, an event, a teacher, a routine) is a page with the floating action bar. Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. Whatever way it is closed, unsaved edits are asked about first. Failed saves retain edits and explain retry. Every overlay has 10px corners, a dark scrim and a 44px close button.
+A sheet is for a short task over the page: filters, a choice, a few fields. It is Android's own bottom sheet on phones, with a handle and dragged down to close, and a dialog on larger screens. What has more fields (a piece, an event, a teacher, a routine) is a page with the floating action bar. Keep a fixed, wrapping footer and a scrolling body; honor keyboard and safe-area insets. A list that ends a sheet scrolls behind the system bar and keeps the room for it under its last row (`drawerEnd`). Whatever way it is closed, unsaved edits are asked about first. Failed saves retain edits and explain retry. Every overlay has 10px corners, a dark scrim and a 44px close button.
 
 ### Task rows
 Two round buttons, play and tick, stay beside the title; everything else is behind the ⋮ or on the detail a tap on the row opens. In the plan, series and routines keep their actions behind the same ⋮, with Resume in sight while they are suspended.

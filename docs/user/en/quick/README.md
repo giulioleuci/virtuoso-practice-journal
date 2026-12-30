@@ -100,7 +100,7 @@ A series is a task that repeats.
 
 <img src="../../../../landing-page/shots/en/quick-exam.webp" alt="The exam with the piece and both sets of scales in its program" width="260">
 
-The list of performances shows how many days are left and how many sections you still have to tackle. **Readiness** shows them one by one.
+The list of performances shows how many days are left and how many sections you still have to tackle. **Program readiness** shows them one by one. If the exam asks only for a few of the scales, you can have them [drawn at random](../README.md#programs-drawn-at-random).
 
 ## 7. Start practicing
 
@@ -112,4 +112,4 @@ Tap the triangle beside a task to open [practice mode](../README.md#practice-mod
 
 <img src="../../../../landing-page/shots/en/practice.webp" alt="Practice mode with the metronome and the repetitions" width="260">
 
-From here, the manual explains how to [split a piece into sections](../README.md#sections), how to [raise the tempo](../README.md#tempo-progression) and how to make a [routine that follows the exam](../README.md#routines-for-a-performance).
+From here, the manual explains how to [split a piece into sections](../README.md#sections), how to [raise the tempo](../README.md#tempo-progression), how to make a [routine that follows the exam](../README.md#routines-for-a-performance) and how to hold a [dress rehearsal](../README.md#dress-rehearsal) before the day.

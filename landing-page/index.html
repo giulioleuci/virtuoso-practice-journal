@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Virtuoso, the practice journal for musicians</title>
-  <meta name="description" content="Virtuoso plans your practice, keeps the metronome running and records tempo and quality section by section. Free, open source, for Android.">
+  <meta name="description" content="A study companion for musicians, from daily practice at home to the exam or the concert: plans, metronome, tempo and quality of every section. Free, open source, for Android.">
   <meta name="theme-color" content="#2c4f3c">
   <link rel="canonical" href="https://giulioleuci.github.io/virtuoso-practice-journal/">
   <meta property="og:title" content="Virtuoso, the practice journal for musicians">
-  <meta property="og:description" content="Plans your practice, keeps the metronome running and records tempo and quality section by section. Free, for Android.">
+  <meta property="og:description" content="A study companion from daily practice at home to the exam or the concert. Free, for Android.">
   <meta property="og:image" content="https://giulioleuci.github.io/virtuoso-practice-journal/share.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/CormorantGaramond-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,7 +17,7 @@
     if (new URLSearchParams(location.search).get('lang') === 'it') {
       document.documentElement.lang = 'it';
       document.title = 'Virtuoso, il diario di studio per musicisti';
-      document.querySelector('[name=description]').content = 'Virtuoso organizza lo studio, tiene il metronomo e segna tempo e qualità sezione per sezione. Gratuito, open source, per Android.';
+      document.querySelector('[name=description]').content = 'Ti accompagna nello studio, dagli esercizi di ogni giorno a casa fino all’esame o al concerto: piano, metronomo, tempo e qualità di ogni sezione. Gratuito, open source, per Android.';
     }
   </script>
   <script>
@@ -62,6 +62,7 @@
     .brand img { width: 40px; }
     header a:not(.brand) { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-green); text-decoration: none; }
     header a:not(.brand):hover { color: var(--paper); text-decoration: underline; }
+    .jump { white-space: nowrap; }
     header svg { width: 22px; height: 22px; fill: currentColor; }
     .languages { display: flex; gap: 16px; }
     .languages a { gap: 8px; }
@@ -163,9 +164,9 @@
     footer a { display: inline-flex; align-items: center; min-height: 44px; }
     footer span:first-child { margin-right: auto; }
 
+    @media (max-width: 1140px) { .jump { display: none !important; } }
     @media (max-width: 860px) {
       header { gap: 8px 20px; }
-      .jump { display: none !important; }
       .intro, .scene, .back > div { grid-template-columns: minmax(0, 1fr); }
       .scene { gap: 24px; }
       .wheel { --swing: 15deg; --drop: calc((100vw + var(--w)) * .065); }
@@ -198,6 +199,7 @@
       <a class="brand" href="./"><img src="icon.svg" width="40" height="40" alt="">Virtuoso</a>
       <a class="jump" href="#play"><span lang="en">At the instrument</span><span lang="it">Allo strumento</span></a>
       <a class="jump" href="#between"><span lang="en">Between lessons</span><span lang="it">Tra le lezioni</span></a>
+      <a class="jump" href="#stage"><span lang="en">Exams and concerts</span><span lang="it">Esami e concerti</span></a>
       <a class="jump" href="#get"><span lang="en">Download</span><span lang="it">Scarica</span></a>
       <a class="source" href="https://github.com/giulioleuci/virtuoso-practice-journal"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span class="hidden"><span lang="en">Source code on GitHub</span><span lang="it">Codice sorgente su GitHub</span></span></a>
       <nav class="languages"><a href="?lang=en" lang="en" hreflang="en"><svg class="flag" viewBox="0 0 39 26" aria-hidden="true"><path fill="#fff" d="M0 0h39v26H0z"/><path stroke="#b22234" stroke-width="2" d="M0 1h39M0 5h39M0 9h39M0 13h39M0 17h39M0 21h39M0 25h39"/><path fill="#3c3b6e" d="M0 0h17v14H0z"/><path stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 3.4" d="M1.8 2.4H16M3.5 5.4H15M1.8 8.4H16M3.5 11.4H15"/></svg>English</a><a href="?lang=it" lang="it" hreflang="it"><svg class="flag" viewBox="0 0 39 26" aria-hidden="true"><path fill="#fff" d="M0 0h39v26H0z"/><path fill="#009246" d="M0 0h13v26H0z"/><path fill="#ce2b37" d="M26 0h13v26H26z"/></svg>Italiano</a></nav>
@@ -206,7 +208,7 @@
     <main class="intro">
       <h1><span lang="en">The practice journal for musicians</span><span lang="it">Il diario di studio per musicisti</span></h1>
       <div>
-        <p><span lang="en">Virtuoso plans your day at the instrument, keeps the metronome running and remembers every passage: tempo and quality, section by section. It is free, open source and works offline.</span><span lang="it">Virtuoso organizza la giornata allo strumento, tiene il metronomo e ricorda ogni passaggio: tempo e qualità, sezione per sezione. È gratuito, open source e funziona offline.</span></p>
+        <p><span lang="en">Virtuoso is a study companion, from daily practice at home to the exam or the concert. It plans your day at the instrument, keeps the metronome running, remembers the tempo and quality of every section and rehearses the program with you. It is free, open source and works offline.</span><span lang="it">Virtuoso ti accompagna nello studio, dagli esercizi di ogni giorno a casa fino all’esame o al concerto. Organizza la giornata allo strumento, tiene il metronomo, ricorda tempo e qualità di ogni sezione e prova con te il programma. È gratuito, open source e funziona offline.</span></p>
         <ul class="stores">
           <li><a class="store" href="https://github.com/giulioleuci/virtuoso-practice-journal/releases/latest/download/virtuoso.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg><span><b><span lang="en">Download the APK</span><span lang="it">Scarica l’APK</span></b><span lang="en">From GitHub</span><span lang="it">Da GitHub</span></span></a></li>
           <li><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#googleplay"/></svg><span><b>Google Play</b><span lang="en">Coming soon</span><span lang="it">In arrivo</span></span></span></li>
@@ -329,7 +331,7 @@
           <h3><span lang="en">Practice mode, one screen</span><span lang="it">Modalità pratica, una schermata</span></h3>
           <p><span lang="en">You start the clock and play. The controls can all be reached with one hand.</span><span lang="it">Avvii il cronometro e suoni. I comandi si raggiungono tutti con una mano.</span></p><dl class="details"><div><dt><span lang="en">Tempo</span><span lang="it">Tempo</span></dt><dd><span lang="en">Metronome with target and last tempo beside it. Tap the last one for the three latest sessions.</span><span lang="it">Il metronomo, con obiettivo e ultimo tempo accanto. Tocca l’ultimo per rivedere le tre sessioni più recenti.</span></dd></div><div><dt><span lang="en">Repetitions</span><span lang="it">Ripetizioni</span></dt><dd><span lang="en">Counted passage by passage, each at its own speed.</span><span lang="it">Contate passaggio per passaggio, ognuno alla sua velocità.</span></dd></div><div><dt><span lang="en">Methods</span><span lang="it">Metodi</span></dt><dd><span lang="en">Hands apart or dotted rhythms: a result reached with them is marked as such.</span><span lang="it">Mani separate o ritmi puntati: un risultato ottenuto così resta segnato come tale.</span></dd></div><div><dt><span lang="en">Outcome</span><span lang="it">Esito</span></dt><dd><span lang="en">Stars for how it sounded, hearts for how relaxed you were, and whether you played from memory.</span><span lang="it">Stelle per come suonava, cuori per quanto eri rilassato, e se hai suonato a memoria.</span></dd></div><div><dt><span lang="en">Notes</span><span lang="it">Appunti</span></dt><dd><span lang="en">Record a passage, write a note or a question without leaving the page.</span><span lang="it">Registri un passaggio, scrivi un appunto o una domanda senza uscire dalla pagina.</span></dd></div></dl>
         </div>
-        <div class="crop" style="--from:96;--tall:604">
+        <div class="crop" style="--from:117;--tall:604">
             <img lang="en" src="shots/en/practice.webp" width="864" height="1920" loading="lazy" alt="Practice mode: metronome at 70, target and last tempo, repetitions of two passages">
             <img lang="it" src="shots/it/practice.webp" width="864" height="1920" loading="lazy" alt="Modalità pratica: metronomo a 70, tempo obiettivo e ultimo tempo, ripetizioni di due passaggi">
         </div>
@@ -339,7 +341,7 @@
           <h3><span lang="en">A metronome you set up your way</span><span lang="it">Un metronomo da regolare come vuoi</span></h3>
           <p><span lang="en">From 1 to 400 BPM, with the slider, the buttons or by tapping. In practice mode every section remembers its own setup. The <a href="https://github.com/giulioleuci/virtuoso-practice-journal/blob/main/docs/user/en/README.md#metronome">manual</a> explains each option.</span><span lang="it">Da 1 a 400 BPM, con il cursore, con i pulsanti o battendo il tempo. In modalità pratica ogni sezione ricorda le proprie impostazioni. Il <a href="https://github.com/giulioleuci/virtuoso-practice-journal/blob/main/docs/user/it/README.md#metronomo">manuale</a> spiega ogni opzione.</span></p><dl class="details"><div><dt><span lang="en">Bar</span><span lang="it">Misura</span></dt><dd><span lang="en">From 1 to 12 beats, or 5 and 7 in unequal groups such as 2+2+3.</span><span lang="it">Da 1 a 12 battiti, oppure 5 e 7 in gruppi disuguali come 2+2+3.</span></dd></div><div><dt><span lang="en">Subdivision</span><span lang="it">Suddivisione</span></dt><dd><span lang="en">Two, three, four or six parts per beat, or three notes against two. You can hear them, see them on the dial, or both.</span><span lang="it">Due, tre, quattro o sei parti per battito, o tre note contro due. Le senti, le vedi sul quadrante, o entrambe le cose.</span></dd></div><div><dt><span lang="en">Click</span><span lang="it">Click</span></dt><dd><span lang="en">On every beat, on the downbeat, once every four bars or only between the beats.</span><span lang="it">Su ogni battito, sul primo tempo, una volta ogni quattro battute o solo in controtempo.</span></dd></div><div><dt><span lang="en">Accents</span><span lang="it">Accenti</span></dt><dd><span lang="en">Tap a beat to make it strong, medium, weak or silent. A second voice adds polyrhythms.</span><span lang="it">Tocca un battito per renderlo forte, mezzoforte, debole o muto. Una seconda voce aggiunge le poliritmie.</span></dd></div><div><dt><span lang="en">Silent bars</span><span lang="it">Battute mute</span></dt><dd><span lang="en">The sound drops out, at fixed or random points, and you find out whether you kept the time.</span><span lang="it">Il suono sparisce, a intervalli fissi o a caso, e scopri se hai tenuto il tempo.</span></dd></div><div><dt><span lang="en">Presets</span><span lang="it">Preset</span></dt><dd><span lang="en">Save a setup with its tempo, and share your presets as a file.</span><span lang="it">Salvi le impostazioni con il loro tempo e condividi i preset in un file.</span></dd></div></dl>
         </div>
-        <div class="crop" style="--from:72;--tall:644">
+        <div class="crop" style="--from:93;--tall:644">
             <img lang="en" src="shots/en/metronome-options.webp" width="864" height="1920" loading="lazy" alt="Click options: beats per bar, ten subdivisions and seven ways to place the click">
             <img lang="it" src="shots/it/metronome-options.webp" width="864" height="1920" loading="lazy" alt="Opzioni click: battiti per misura, dieci suddivisioni e sette modi di disporre il click">
         </div>
@@ -349,7 +351,7 @@
           <h3><span lang="en">Every section has its own tempo</span><span lang="it">Ogni sezione ha il suo tempo</span></h3>
           <p><span lang="en">The introduction can be ready while the coda is still at half speed. Each section has its bars, its target tempo and the aspects to work on, and keeps its own history.</span><span lang="it">L’introduzione può essere pronta mentre la coda è ancora a metà velocità. Ogni sezione ha le sue battute, il suo tempo obiettivo e gli aspetti da curare, e conserva la propria storia.</span></p>
         </div>
-        <div class="crop" style="--from:288;--tall:527">
+        <div class="crop" style="--from:309;--tall:506">
             <img lang="en" src="shots/en/sections.webp" width="864" height="1920" loading="lazy" alt="Four sections of a Ballade with target tempos of 76, 76, 84 and 132">
             <img lang="it" src="shots/it/sections.webp" width="864" height="1920" loading="lazy" alt="Quattro sezioni di una Ballata con tempi obiettivo di 76, 76, 84 e 132">
         </div>
@@ -359,7 +361,7 @@
           <h3><span lang="en">It notices when two sections are ready to join</span><span lang="it">Si accorge quando due sezioni si possono unire</span></h3>
           <p><span lang="en">Once neighboring sections hold their target tempo, Virtuoso offers to practice them as one. You decide whether to accept.</span><span lang="it">Quando due sezioni vicine tengono il tempo obiettivo, Virtuoso propone di studiarle insieme. Decidi tu se accettare.</span></p>
         </div>
-        <div class="crop" style="--from:84;--tall:222">
+        <div class="crop" style="--from:105;--tall:222">
             <img lang="en" src="shots/en/merge-hint.webp" width="864" height="1920" loading="lazy" alt="Suggestion to practice introduction and first theme together">
             <img lang="it" src="shots/it/merge-hint.webp" width="864" height="1920" loading="lazy" alt="Proposta di studiare insieme introduzione e primo tema">
         </div>
@@ -369,7 +371,7 @@
           <h3><span lang="en">A tuner with historical pitches</span><span lang="it">Un accordatore con i diapason storici</span></h3>
           <p><span lang="en">It listens as soon as you open it and names the notes the way your language does. A starts at 440 Hz: pick another pitch, from the French Baroque 392 to the German Chorton 466, or save your own.</span><span lang="it">Ascolta appena lo apri e chiama le note come nella tua lingua. Il La parte da 440 Hz: puoi scegliere un altro diapason, dal barocco francese a 392 al Chorton tedesco a 466, o salvarne uno tuo.</span></p>
         </div>
-        <div class="crop" style="--from:232;--tall:568">
+        <div class="crop" style="--from:205;--tall:600">
             <img lang="en" src="shots/en/tuner.webp" width="864" height="1920" loading="lazy" alt="Concert pitches of the tuner, from 392 to 466 hertz">
             <img lang="it" src="shots/it/tuner.webp" width="864" height="1920" loading="lazy" alt="I diapason dell’accordatore, da 392 a 466 hertz">
         </div>
@@ -382,7 +384,7 @@
           <h3><span lang="en">Build a routine once</span><span lang="it">Costruisci la routine una volta sola</span></h3>
           <p><span lang="en">Put your material into groups: fragments to consolidate, repertoire to keep up, exercise books. Choose the days and how much to draw from each group; a calendar lets you skip a single day, change it, or keep holidays free. Virtuoso fills the days, giving more room to what sounds worst. With a tempo rule it also suggests when to speed up, and nothing changes until you accept.</span><span lang="it">Dividi il materiale in gruppi: frammenti da consolidare, repertorio da mantenere, raccolte di esercizi. Scegli i giorni e quanto estrarre da ogni gruppo; da un calendario puoi saltare un singolo giorno, cambiarlo o lasciare libere le festività. Virtuoso riempie le giornate, dando più spazio a quello che suona peggio. Con una regola di tempo propone anche quando accelerare, e nulla cambia finché non accetti.</span></p>
         </div>
-        <div class="crop" style="--from:286;--tall:434">
+        <div class="crop" style="--from:307;--tall:434">
             <img lang="en" src="shots/en/routine.webp" width="864" height="1920" loading="lazy" alt="Routine editor with groups, materials, days and advanced options">
             <img lang="it" src="shots/it/routine.webp" width="864" height="1920" loading="lazy" alt="Editor di una routine con gruppi, materiali, giorni e opzioni avanzate">
         </div>
@@ -392,7 +394,7 @@
           <h3><span lang="en">Homework that reaches your week</span><span lang="it">I compiti arrivano nella tua settimana</span></h3>
           <p><span lang="en">Write down assignments while the lesson is going on. They wait in a list until you turn each one into a task for the days you choose, so nothing your teacher asked for gets lost.</span><span lang="it">Scrivi i compiti mentre la lezione è in corso. Restano in un elenco finché non trasformi ognuno in un’attività per i giorni che vuoi, così nulla di quello che ha chiesto il maestro va perso.</span></p>
         </div>
-        <div class="crop" style="--from:76;--tall:464">
+        <div class="crop" style="--from:97;--tall:464">
             <img lang="en" src="shots/en/homework.webp" width="864" height="1920" loading="lazy" alt="List of homework assignments to schedule, each with a button to make a task">
             <img lang="it" src="shots/it/homework.webp" width="864" height="1920" loading="lazy" alt="Elenco dei compiti da pianificare, ognuno con il pulsante per creare un esercizio">
         </div>
@@ -402,7 +404,7 @@
           <h3><span lang="en">Walk into the lesson prepared</span><span lang="it">A lezione arrivi preparato</span></h3>
           <p><span lang="en">One page gathers what you practiced since the last lesson, the homework you were given and the questions you wrote. Print it for your teacher, or start the lesson from there.</span><span lang="it">Una pagina raccoglie ciò che hai studiato dall’ultima lezione, i compiti ricevuti e le domande che hai scritto. La stampi per il maestro, o da lì inizi la lezione.</span></p>
         </div>
-        <div class="crop" style="--from:76;--tall:472">
+        <div class="crop" style="--from:97;--tall:472">
             <img lang="en" src="shots/en/prepare-lesson.webp" width="864" height="1920" loading="lazy" alt="Prepare the lesson: what was practiced since the last one, with sessions, tempos and stars">
             <img lang="it" src="shots/it/prepare-lesson.webp" width="864" height="1920" loading="lazy" alt="Prepara la lezione: ciò che hai studiato dall’ultima, con sessioni, tempi e stelle">
         </div>
@@ -412,9 +414,42 @@
           <h3><span lang="en">Questions for your teacher</span><span lang="it">Le domande per il maestro</span></h3>
           <p><span lang="en">A doubt that comes up at the instrument is written on the piece, or on the exact section, before you forget it. At the lesson you find it there, record the answer, and read it again whenever you practice that piece.</span><span lang="it">Un dubbio nato allo strumento si scrive sul brano, o sulla sezione precisa, prima di dimenticarlo. A lezione lo ritrovi lì, registri la risposta e la rileggi ogni volta che studi quel brano.</span></p>
         </div>
-        <div class="crop" style="--from:150;--tall:505">
+        <div class="crop" style="--from:98;--tall:505">
             <img lang="en" src="shots/en/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="A new question about a Ballade, above one still waiting for an answer">
             <img lang="it" src="shots/it/teacher-questions.webp" width="864" height="1920" loading="lazy" alt="Una nuova domanda su una Ballata, sopra una che aspetta ancora risposta">
+        </div>
+      </article>
+    </section>
+    <section id="stage">
+      <h2><span lang="en">Up to the exam or the concert</span><span lang="it">Fino all’esame o al concerto</span></h2>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">The program is part of your week</span><span lang="it">Il programma entra nella tua settimana</span></h3>
+          <p><span lang="en">Give an exam, an audition or a concert its date and its pieces, and see which sections still need work. A routine can follow the program: it puts those pieces into your daily practice until the day before.</span><span lang="it">Dai a un esame, un’audizione o un concerto la data e i brani, e vedi quali sezioni sono ancora da sistemare. Una routine può seguire il programma: mette quei brani nello studio di ogni giorno, fino alla vigilia.</span></p>
+        </div>
+        <div class="crop" style="--from:52;--tall:488">
+            <img lang="en" src="shots/en/events.webp" width="864" height="1920" loading="lazy" alt="Performances with the days left, the program and the sections still to work on">
+            <img lang="it" src="shots/it/events.webp" width="864" height="1920" loading="lazy" alt="Esibizioni con i giorni che mancano, il programma e le sezioni ancora da sistemare">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">Exams that draw what you play</span><span lang="it">Gli esami in cui si estrae a sorte</span></h3>
+          <p><span lang="en">At many exams you prepare more than you will play, and the examiners choose. Tell Virtuoso how many pieces are drawn and from which ones: every rehearsal draws again.</span><span lang="it">In molti esami prepari più di quello che suonerai, e a scegliere è la commissione. Indica a Virtuoso quanti brani si estraggono e tra quali: ogni prova estrae di nuovo.</span></p><dl class="details"><div><dt><span lang="en">Studies</span><span lang="it">Studi</span></dt><dd><span lang="en">Two at random out of the five you present.</span><span lang="it">Due a sorte tra i cinque che presenti.</span></dd></div><div><dt><span lang="en">Scales</span><span lang="it">Scale</span></dt><dd><span lang="en">Two keys out of twenty-four, or one major and one minor.</span><span lang="it">Due tonalità su ventiquattro, oppure una maggiore e una minore.</span></dd></div><div><dt><span lang="en">Bach</span><span lang="it">Bach</span></dt><dd><span lang="en">One prelude and fugue out of three.</span><span lang="it">Un preludio e fuga su tre.</span></dd></div><div><dt><span lang="en">Set pieces</span><span lang="it">Brani fissi</span></dt><dd><span lang="en">The sonata is always played, in its place in the program.</span><span lang="it">La sonata si suona sempre, al suo posto nel programma.</span></dd></div></dl>
+        </div>
+        <div class="crop" style="--from:106;--tall:336">
+            <img lang="en" src="shots/en/rehearsal-start.webp" width="864" height="1920" loading="lazy" alt="Exam program: a prelude and fugue, a sonata, two studies at random out of five and two scales at random out of twenty-four">
+            <img lang="it" src="shots/it/rehearsal-start.webp" width="864" height="1920" loading="lazy" alt="Programma d’esame: un preludio e fuga, una sonata, due studi a sorte su cinque e due scale a sorte su ventiquattro">
+        </div>
+      </article>
+      <article class="scene">
+        <div>
+          <h3><span lang="en">The dress rehearsal, at home</span><span lang="it">La prova generale, a casa</span></h3>
+          <p><span lang="en">You play the whole program in order, as on the day. The app times each piece and tells you what comes next. At the end you rate them one by one, and the results join the rest of your practice.</span><span lang="it">Suoni tutto il programma in ordine, come quel giorno. L’app cronometra ogni brano e ti dice qual è il prossimo. Alla fine li valuti uno per uno, e i risultati si aggiungono al resto del tuo studio.</span></p>
+        </div>
+        <div class="crop" style="--from:106;--tall:336">
+            <img lang="en" src="shots/en/rehearsal.webp" width="864" height="1920" loading="lazy" alt="Dress rehearsal at the second of six pieces, with its time and the next piece">
+            <img lang="it" src="shots/it/rehearsal.webp" width="864" height="1920" loading="lazy" alt="Prova generale al secondo di sei brani, con il suo tempo e il brano che segue">
         </div>
       </article>
     </section>

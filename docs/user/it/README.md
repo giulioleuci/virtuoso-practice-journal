@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.9.0 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.9.1 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -301,7 +301,7 @@ Quando vedi che è finito, apri il menu con i tre puntini dell'attività e tocca
 
 Per qualche secondo compare **Disfai**. La voce c'è solo finché l'attività tornerebbe, e non sulle attività dei giorni a venire. Un'attività che unisce più materiali di un gruppo non ce l'ha: in quel caso modifica la routine.
 
-Una serie può anche fermarsi da sola. In **Ripeti**, o in **Quando** per una serie che hai già, attiva **Fermati quando tutto è stato studiato**. Prendi una sonata da leggere a prima vista un movimento alla volta, con i tre movimenti scelti come sezioni. Il primo giorno li elenca tutti e tre. Quando ne hai registrato uno, l'attività di quel giorno è fatta e il giorno dopo elenca gli altri due. Dopo l'ultimo movimento la serie è finita, anche se la data di fine è lontana settimane. Se arriva prima la data di fine, la serie termina quel giorno.
+Una serie può anche fermarsi da sola. In **Ripeti**, o in **Quando** per una serie che hai già, attiva **Fermati quando tutto è stato studiato**. Prendi una sonata da leggere a prima vista un movimento alla volta, con i tre movimenti scelti come sezioni. Il primo giorno li elenca tutti e tre. Quando ne hai registrato uno, l'attività di quel giorno è fatta e il giorno dopo elenca gli altri due. Dopo l'ultimo movimento la serie è finita, anche se la data di fine è lontana settimane. Se arriva prima la data di fine, o il numero di volte che hai impostato, la serie termina lì.
 
 - Una sezione conta come studiata dopo una sessione, qualunque sia la valutazione.
 - Se tocchi il cerchio senza registrare nulla, tutte le sezioni di quel giorno contano come studiate.
@@ -637,21 +637,55 @@ Puoi scrivere una domanda dalla libreria, dalla modalità pratica, durante la re
 
 <img src="../../../landing-page/shots/it/events.webp" alt="L'elenco delle esibizioni con la loro preparazione" width="260">
 
-Apri **Altro**, poi **Esibizioni**, e tocca **Nuova esibizione**. Inserisci nome, tipo (concerto, esame o audizione), data e luogo, e spunta il programma. Può contenere qualsiasi materiale della libreria. **Ordine dei brani** elenca quelli che hai spuntato: con le frecce li sposti.
+Apri **Altro**, poi **Esibizioni**, e tocca **Nuova esibizione**. Inserisci nome, tipo (concerto, esame o audizione), data e luogo, e spunta il programma. Può contenere qualsiasi materiale della libreria.
 
-**Preparazione** mostra per ogni brano del programma il tempo raggiunto, la qualità e la rilassatezza, le sezioni ancora da affrontare e le routine che lo studiano. Tocca un brano per vedere da dove vengono questi dati. Da qui puoi anche aggiungere a una routine un brano che non è in nessuna.
+Per cambiare l'ordine dei brani apri **Ordine dei brani** e usa le frecce. La prova generale segue questo ordine.
+
+**Preparazione del programma** mostra per ogni brano il tempo raggiunto, la qualità e la rilassatezza, le sezioni ancora da affrontare e le routine che lo studiano. Tocca un brano per vedere da dove vengono questi dati. Da qui puoi anche aggiungere a una routine un brano che non è in nessuna.
 
 Il giorno di un'esibizione non conta mai come [saltato](#attività-saltate) e non interrompe **Continuità**, anche se non registri niente. Vale anche se poi disattivi le esibizioni.
 
 ### Prova generale
 
-Fino al giorno stesso, **Prova generale** nella pagina di un'esibizione ti fa suonare il programma in ordine. Tocca **Avvia** e suona: l'app cronometra il brano e mostra quale viene dopo. Quando passi al successivo tocca **Brano successivo**. Lo schermo resta acceso. **Fermati qui** chiude la prova in anticipo.
+La prova generale ti fa suonare il programma in ordine, come quel giorno, e cronometra ogni brano. Puoi farne fino al giorno dell'esibizione.
 
-Alla fine vedi quanto è durato il programma e valuti ogni brano. **Salva sessione** registra una sessione distinta per ogni brano con una qualità, così ciascuno conserva la propria storia. Nello storico le riconosci da "(prova generale)". I brani che lasci senza qualità non vengono registrati. Se non tocchi **A memoria**, ciò che l'app sa di quel brano resta com'era.
+1. Apri l'esibizione e tocca **Prova generale**. Compare l'elenco di ciò che suonerai.
+2. Tocca **Avvia** e suona il primo brano. Lo schermo resta acceso e mostra quale brano viene dopo.
+3. Quando passi al successivo tocca **Brano successivo**, e dopo l'ultimo **Fine**. **Fermati qui** chiude la prova in anticipo.
+4. Valuta i brani, poi tocca **Salva sessione**.
 
-Certi esami chiedono solo una parte di ciò che presenti, per esempio 2 scale tra tutte e 3 studi su 5. Mentre modifichi l'esibizione, tocca **Aggiungi un’estrazione a sorte** una volta per ognuno di questi punti e indica un nome, quanti estrarne e i materiali tra cui estrarre. Possono essere di qualsiasi autore, opera o raccolta, ed entrano nel programma. Se un materiale ha sezioni, apri **Sezioni (opzionale)** per scegliere quelle tra cui estrarre: ognuna si estrae da sola, come le tonalità di una scala o gli studi di un libro. Senza sezioni scelte il materiale si estrae intero. Lo stesso materiale può stare in due estrazioni, per esempio con le tonalità maggiori in una e le minori nell'altra.
+<img src="../../../landing-page/shots/it/rehearsal.webp" alt="Una prova generale al secondo brano, con il suo tempo, il brano che segue e il ritorno al primo" width="260">
 
-Ogni prova estrae di nuovo quando tocchi **Avvia**. Ciò che non fa parte di un'estrazione si suona sempre. La preparazione dell'esibizione e le routine che la seguono contano sempre tutto il programma, perché può uscire qualsiasi cosa. Per cambiare un'estrazione toccala nell'elenco sopra i materiali.
+Se tocchi per sbaglio **Brano successivo** o **Fermati qui**, tocca **Torna a** con il nome del brano. Il suo tempo riprende da dov'era e comprende ciò che hai suonato nel frattempo. Dopo **Fine** o **Fermati qui** il tempo passato sulle valutazioni non conta, e quando torni all'esito ritrovi quelle che avevi già dato.
+
+Ogni brano con una qualità diventa una sessione a sé, che nello storico porta la scritta "(prova generale)". I brani senza qualità non vengono registrati. Se non tocchi **A memoria**, ciò che l'app sa di quel brano resta com'era. Finché non salvi non viene registrato niente: se esci prima, l'app ti chiede conferma.
+
+### Programmi estratti a sorte
+
+Certi esami chiedono solo una parte di ciò che presenti, per esempio 2 scale tra tutte e 3 studi su 5. Con un'estrazione a sorte la prova generale fa lo stesso.
+
+1. Apri l'esibizione, tocca **Modifica programma**, poi **Aggiungi un’estrazione a sorte**.
+2. Dalle un nome, per esempio "Studi", e scrivi quanti estrarne.
+3. Tocca **Materiali** e spunta quelli tra cui estrarre. Vanno bene di qualsiasi autore, opera o raccolta. Quelli che spunti entrano nel programma.
+4. Se un materiale ha sezioni, apri **Sezioni (opzionale)** e scegli quelle tra cui estrarre. Ognuna si estrae da sola, come le tonalità di una scala o gli studi di un libro. Senza sezioni scelte il materiale si estrae intero.
+5. Tocca **Fatto**, poi **Salva**.
+
+<img src="../../../landing-page/shots/it/draw.webp" alt="Un'estrazione a sorte di 2 studi su 5" width="260">
+
+Aggiungi un'estrazione per ogni punto dell'esame. Qualche esempio:
+
+| L'esame chiede | Che cosa impostare |
+|---|---|
+| Due studi estratti a sorte tra i cinque presentati | Un'estrazione di 2 con i cinque studi |
+| Un preludio e fuga su tre | Un'estrazione di 1 con i tre brani |
+| Due scale in qualsiasi tonalità | Un'estrazione di 2 con le scale e tutte le loro tonalità in **Sezioni (opzionale)** |
+| Una scala maggiore e una minore | Due estrazioni di 1, una con le tonalità maggiori e una con le minori dello stesso materiale |
+| Uno studio da un libro | Un'estrazione di 1 con il libro, scegliendo in **Sezioni (opzionale)** gli studi che hai preparato |
+| Una sonata che suoni in ogni caso | Nessuna estrazione: spuntala nel programma |
+
+<img src="../../../landing-page/shots/it/rehearsal-start.webp" alt="Il programma di un esame: due brani fissi, due studi su cinque e due scale su ventiquattro" width="260">
+
+Ogni prova estrae di nuovo quando tocchi **Avvia**, e ciò che non fa parte di un'estrazione si suona sempre. **Preparazione del programma** e le routine che seguono l'esibizione contano sempre tutto il programma, perché può uscire qualsiasi cosa. Per cambiare o togliere un'estrazione toccala nell'elenco sopra i materiali.
 
 ### Repertorio
 

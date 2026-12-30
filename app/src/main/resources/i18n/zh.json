@@ -1608,6 +1608,7 @@
   "rehearsal.next": "下一首",
   "rehearsal.finish": "结束",
   "rehearsal.stop": "到此为止",
+  "rehearsal.back": "返回{{piece}}",
   "rehearsal.total": "总时长：{{time}}",
   "rehearsal.rateHint": "每首评过分的曲目都会记为一次练习。未评定质量的曲目不会记录。",
   "rehearsal.session": "{{piece}}（彩排）",
