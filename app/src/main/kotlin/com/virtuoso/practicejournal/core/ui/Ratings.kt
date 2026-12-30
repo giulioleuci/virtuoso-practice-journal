@@ -65,7 +65,7 @@ private fun RatingScale(label: String, name: String, value: Int?, onChange: (Int
         Row(Modifier.selectableGroup().label(name), verticalAlignment = Alignment.CenterVertically) {
             for (n in 1..5) {
                 val filled = value != null && n <= value
-                Box(Modifier.size(32.dp, 44.dp).clip(R4.md).then(if (invalid && n == 1 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == n, role = Role.RadioButton) { onChange(n) }.label(t("rating.outOf", "value" to n)), Alignment.Center) {
+                Box(Modifier.size(32.dp, 44.dp).clip(R4.md).then(if (invalid && n == 1 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == n, role = Role.RadioButton) { onChange(n) }.label(t("rating.outOf", "value" to n)).wrong(t("rating.unanswered").takeIf { invalid && n == 1 }), Alignment.Center) {
                     RatingIcon(hearts, 20.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
                 }
             }

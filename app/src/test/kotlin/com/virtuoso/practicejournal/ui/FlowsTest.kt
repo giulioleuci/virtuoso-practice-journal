@@ -113,8 +113,8 @@ class FlowsTest : UiTest() {
 
     @Test fun `a task is logged, and its session deleted`() {
         start(); val task = theme(); val before = journal.sessions.count()
-        menu(task, "Log results"); tap("Save session"); assertEquals(before, journal.sessions.count(), "saved without an answer")
-        tap("4 of 5"); tap("Save session")
+        menu(task, "Log results"); tap("Save session"); assertEquals(before, journal.sessions.count(), "saved without an answer"); assertTrue(wrong("Not answered"))
+        tap("4 of 5"); tap("Study methods"); tap("Hands apart"); tap("Save session"); assertFalse(wrong("Not answered")); assertTrue(wrong("Choose with or without methods")); tap("Without methods"); tap("Save session")
         assertTrue(shows("Session saved")); assertEquals(before + 1, journal.sessions.count()); assertTrue(journal.tasks[task.id]!!.done)
         val session = journal.sessions[journal.sessions.ids().max()]!!; assertEquals(4, session.marks.single().confidence); assertEquals(task.id, session.taskId)
         tap("Close"); menu(task, "Open session"); tap("Delete session"); tap("Delete")

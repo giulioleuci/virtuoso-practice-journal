@@ -65,6 +65,7 @@ import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.unfold
+import com.virtuoso.practicejournal.core.ui.wrong
 import java.util.UUID
 
 /** The subject's methods, then any chosen name since removed from its list, which stays visible while chosen. */
@@ -115,7 +116,7 @@ fun AssistedChoice(mark: SegmentMark, showError: Boolean = false, compact: Boole
         Row(modifier, Arrangement.spacedBy(8.dp)) {
             listOf(false to "methods.without", true to "methods.with").forEach { (assisted, key) ->
                 val on = mark.assisted == assisted
-                Pill(on, { onChange(mark.copy(assisted = assisted)) }, Modifier.weight(1f).then(if (invalid && !assisted && focus != null) Modifier.focusRequester(focus) else Modifier), !compact) { Txt(t(key), (if (compact) T.xs else T.sm).medium.copy(color = if (on) C.foreground else C.mutedForeground), lines = 1) }
+                Pill(on, { onChange(mark.copy(assisted = assisted)) }, Modifier.weight(1f).then(if (invalid && !assisted && focus != null) Modifier.focusRequester(focus) else Modifier).wrong(t("methods.unanswered").takeIf { invalid && !assisted }), !compact) { Txt(t(key), (if (compact) T.xs else T.sm).medium.copy(color = if (on) C.foreground else C.mutedForeground), lines = 1) }
             }
         }
     }

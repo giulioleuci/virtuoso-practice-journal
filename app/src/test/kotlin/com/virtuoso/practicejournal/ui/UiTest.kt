@@ -64,5 +64,7 @@ abstract class UiTest {
     }
     fun write(label: String, words: String) { ui.onAllNodes(hasSetTextAction() and hasContentDescription(label)).onFirst().performTextReplacement(words); ui.waitForIdle() }
     fun choose(label: String, option: String) { tap(label); tap(option) }
+    /** Whether a screen reader is told that something is wrong. */
+    fun wrong(words: String) = ui.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Error, words)).fetchSemanticsNodes().isNotEmpty()
     fun texts() = ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
 }

@@ -107,6 +107,8 @@ fun Txt(text: String, style: TextStyle = LocalTextStyle.current, modifier: Modif
 fun Heading(text: String, style: TextStyle, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE) = Txt(text, style, modifier.semantics { heading() }, lines)
 
 fun Modifier.label(text: String?) = if (text == null) this else semantics { contentDescription = text }
+/** Tells a screen reader what is wrong here; null = nothing. */
+fun Modifier.wrong(text: String?) = if (text == null) this else semantics { error(text) }
 fun Modifier.dashed(color: Color, radius: Dp) = drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(minOf(radius.toPx(), size.height / 2)), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))) }
 fun Modifier.dimmed(on: Boolean) = if (on) alpha(0.5f) else this
 /** Tells a screen reader whether what this opens is open. */
