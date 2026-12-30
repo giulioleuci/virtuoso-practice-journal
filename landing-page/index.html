@@ -99,7 +99,7 @@
     .turn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     .phone { border: 9px solid #211811; border-radius: 34px; overflow: hidden; background: var(--paper); box-shadow: 0 24px 40px -16px rgb(12 26 18 / .6); }
     .phone img { width: 100%; aspect-ratio: 9 / 20; }
-    figcaption { position: absolute; top: calc(100% + 26px); left: 50%; width: calc(var(--w) + 44px); translate: -50%; text-align: center; font-size: 1rem; line-height: 1.45; color: var(--on-green); }
+    figcaption { position: absolute; top: calc(100% + 26px); left: 50%; width: calc(var(--w) + var(--gap) - 16px); translate: -50%; text-align: center; font-size: 1rem; line-height: 1.45; color: var(--on-green); }
     figcaption strong { display: block; margin-bottom: 4px; font-size: 1.5rem; line-height: 1.15; color: var(--paper); }
 
     .dial { --r: 430px; --step: 12deg; position: relative; height: 236px; overflow: clip; pointer-events: none; }
@@ -329,7 +329,7 @@
           <h3><span lang="en">Practice mode, one screen</span><span lang="it">Modalità pratica, una schermata</span></h3>
           <p><span lang="en">You start the clock and play. The controls can all be reached with one hand.</span><span lang="it">Avvii il cronometro e suoni. I comandi si raggiungono tutti con una mano.</span></p><dl class="details"><div><dt><span lang="en">Tempo</span><span lang="it">Tempo</span></dt><dd><span lang="en">Metronome with target and last tempo beside it. Tap the last one for the three latest sessions.</span><span lang="it">Il metronomo, con obiettivo e ultimo tempo accanto. Tocca l’ultimo per rivedere le tre sessioni più recenti.</span></dd></div><div><dt><span lang="en">Repetitions</span><span lang="it">Ripetizioni</span></dt><dd><span lang="en">Counted passage by passage, each at its own speed.</span><span lang="it">Contate passaggio per passaggio, ognuno alla sua velocità.</span></dd></div><div><dt><span lang="en">Methods</span><span lang="it">Metodi</span></dt><dd><span lang="en">Hands apart or dotted rhythms: a result reached with them is marked as such.</span><span lang="it">Mani separate o ritmi puntati: un risultato ottenuto così resta segnato come tale.</span></dd></div><div><dt><span lang="en">Outcome</span><span lang="it">Esito</span></dt><dd><span lang="en">Stars for how it sounded, hearts for how relaxed you were, and whether you played from memory.</span><span lang="it">Stelle per come suonava, cuori per quanto eri rilassato, e se hai suonato a memoria.</span></dd></div><div><dt><span lang="en">Notes</span><span lang="it">Appunti</span></dt><dd><span lang="en">Record a passage, write a note or a question without leaving the page.</span><span lang="it">Registri un passaggio, scrivi un appunto o una domanda senza uscire dalla pagina.</span></dd></div></dl>
         </div>
-        <div class="crop" style="--from:108;--tall:604">
+        <div class="crop" style="--from:96;--tall:604">
             <img lang="en" src="shots/en/practice.webp" width="864" height="1920" loading="lazy" alt="Practice mode: metronome at 70, target and last tempo, repetitions of two passages">
             <img lang="it" src="shots/it/practice.webp" width="864" height="1920" loading="lazy" alt="Modalità pratica: metronomo a 70, tempo obiettivo e ultimo tempo, ripetizioni di due passaggi">
         </div>
@@ -339,7 +339,7 @@
           <h3><span lang="en">A metronome you set up your way</span><span lang="it">Un metronomo da regolare come vuoi</span></h3>
           <p><span lang="en">From 1 to 400 BPM, with the slider, the buttons or by tapping. In practice mode every section remembers its own setup. The <a href="https://github.com/giulioleuci/virtuoso-practice-journal/blob/main/docs/user/en/README.md#metronome">manual</a> explains each option.</span><span lang="it">Da 1 a 400 BPM, con il cursore, con i pulsanti o battendo il tempo. In modalità pratica ogni sezione ricorda le proprie impostazioni. Il <a href="https://github.com/giulioleuci/virtuoso-practice-journal/blob/main/docs/user/it/README.md#metronomo">manuale</a> spiega ogni opzione.</span></p><dl class="details"><div><dt><span lang="en">Bar</span><span lang="it">Misura</span></dt><dd><span lang="en">From 1 to 12 beats, or 5 and 7 in unequal groups such as 2+2+3.</span><span lang="it">Da 1 a 12 battiti, oppure 5 e 7 in gruppi disuguali come 2+2+3.</span></dd></div><div><dt><span lang="en">Subdivision</span><span lang="it">Suddivisione</span></dt><dd><span lang="en">Two, three, four or six parts per beat, or three notes against two. You can hear them, see them on the dial, or both.</span><span lang="it">Due, tre, quattro o sei parti per battito, o tre note contro due. Le senti, le vedi sul quadrante, o entrambe le cose.</span></dd></div><div><dt><span lang="en">Click</span><span lang="it">Click</span></dt><dd><span lang="en">On every beat, on the downbeat, once every four bars or only between the beats.</span><span lang="it">Su ogni battito, sul primo tempo, una volta ogni quattro battute o solo in controtempo.</span></dd></div><div><dt><span lang="en">Accents</span><span lang="it">Accenti</span></dt><dd><span lang="en">Tap a beat to make it strong, medium, weak or silent. A second voice adds polyrhythms.</span><span lang="it">Tocca un battito per renderlo forte, mezzoforte, debole o muto. Una seconda voce aggiunge le poliritmie.</span></dd></div><div><dt><span lang="en">Silent bars</span><span lang="it">Battute mute</span></dt><dd><span lang="en">The sound drops out, at fixed or random points, and you find out whether you kept the time.</span><span lang="it">Il suono sparisce, a intervalli fissi o a caso, e scopri se hai tenuto il tempo.</span></dd></div><div><dt><span lang="en">Presets</span><span lang="it">Preset</span></dt><dd><span lang="en">Save a setup with its tempo, and share your presets as a file.</span><span lang="it">Salvi le impostazioni con il loro tempo e condividi i preset in un file.</span></dd></div></dl>
         </div>
-        <div class="crop" style="--from:92;--tall:644">
+        <div class="crop" style="--from:72;--tall:644">
             <img lang="en" src="shots/en/metronome-options.webp" width="864" height="1920" loading="lazy" alt="Click options: beats per bar, ten subdivisions and seven ways to place the click">
             <img lang="it" src="shots/it/metronome-options.webp" width="864" height="1920" loading="lazy" alt="Opzioni click: battiti per misura, dieci suddivisioni e sette modi di disporre il click">
         </div>
@@ -349,7 +349,7 @@
           <h3><span lang="en">Every section has its own tempo</span><span lang="it">Ogni sezione ha il suo tempo</span></h3>
           <p><span lang="en">The introduction can be ready while the coda is still at half speed. Each section has its bars, its target tempo and the aspects to work on, and keeps its own history.</span><span lang="it">L’introduzione può essere pronta mentre la coda è ancora a metà velocità. Ogni sezione ha le sue battute, il suo tempo obiettivo e gli aspetti da curare, e conserva la propria storia.</span></p>
         </div>
-        <div class="crop" style="--from:282;--tall:533">
+        <div class="crop" style="--from:288;--tall:527">
             <img lang="en" src="shots/en/sections.webp" width="864" height="1920" loading="lazy" alt="Four sections of a Ballade with target tempos of 76, 76, 84 and 132">
             <img lang="it" src="shots/it/sections.webp" width="864" height="1920" loading="lazy" alt="Quattro sezioni di una Ballata con tempi obiettivo di 76, 76, 84 e 132">
         </div>
@@ -359,7 +359,7 @@
           <h3><span lang="en">It notices when two sections are ready to join</span><span lang="it">Si accorge quando due sezioni si possono unire</span></h3>
           <p><span lang="en">Once neighboring sections hold their target tempo, Virtuoso offers to practice them as one. You decide whether to accept.</span><span lang="it">Quando due sezioni vicine tengono il tempo obiettivo, Virtuoso propone di studiarle insieme. Decidi tu se accettare.</span></p>
         </div>
-        <div class="crop" style="--from:84;--tall:252">
+        <div class="crop" style="--from:84;--tall:222">
             <img lang="en" src="shots/en/merge-hint.webp" width="864" height="1920" loading="lazy" alt="Suggestion to practice introduction and first theme together">
             <img lang="it" src="shots/it/merge-hint.webp" width="864" height="1920" loading="lazy" alt="Proposta di studiare insieme introduzione e primo tema">
         </div>
@@ -382,7 +382,7 @@
           <h3><span lang="en">Build a routine once</span><span lang="it">Costruisci la routine una volta sola</span></h3>
           <p><span lang="en">Put your material into groups: fragments to consolidate, repertoire to keep up, exercise books. Choose the days and how much to draw from each group; a calendar lets you skip a single day, change it, or keep holidays free. Virtuoso fills the days, giving more room to what sounds worst. With a tempo rule it also suggests when to speed up, and nothing changes until you accept.</span><span lang="it">Dividi il materiale in gruppi: frammenti da consolidare, repertorio da mantenere, raccolte di esercizi. Scegli i giorni e quanto estrarre da ogni gruppo; da un calendario puoi saltare un singolo giorno, cambiarlo o lasciare libere le festività. Virtuoso riempie le giornate, dando più spazio a quello che suona peggio. Con una regola di tempo propone anche quando accelerare, e nulla cambia finché non accetti.</span></p>
         </div>
-        <div class="crop" style="--from:300;--tall:438">
+        <div class="crop" style="--from:286;--tall:434">
             <img lang="en" src="shots/en/routine.webp" width="864" height="1920" loading="lazy" alt="Routine editor with groups, materials, days and advanced options">
             <img lang="it" src="shots/it/routine.webp" width="864" height="1920" loading="lazy" alt="Editor di una routine con gruppi, materiali, giorni e opzioni avanzate">
         </div>
@@ -392,7 +392,7 @@
           <h3><span lang="en">Homework that reaches your week</span><span lang="it">I compiti arrivano nella tua settimana</span></h3>
           <p><span lang="en">Write down assignments while the lesson is going on. They wait in a list until you turn each one into a task for the days you choose, so nothing your teacher asked for gets lost.</span><span lang="it">Scrivi i compiti mentre la lezione è in corso. Restano in un elenco finché non trasformi ognuno in un’attività per i giorni che vuoi, così nulla di quello che ha chiesto il maestro va perso.</span></p>
         </div>
-        <div class="crop" style="--from:62;--tall:486">
+        <div class="crop" style="--from:76;--tall:464">
             <img lang="en" src="shots/en/homework.webp" width="864" height="1920" loading="lazy" alt="List of homework assignments to schedule, each with a button to make a task">
             <img lang="it" src="shots/it/homework.webp" width="864" height="1920" loading="lazy" alt="Elenco dei compiti da pianificare, ognuno con il pulsante per creare un esercizio">
         </div>
@@ -402,7 +402,7 @@
           <h3><span lang="en">Walk into the lesson prepared</span><span lang="it">A lezione arrivi preparato</span></h3>
           <p><span lang="en">One page gathers what you practiced since the last lesson, the homework you were given and the questions you wrote. Print it for your teacher, or start the lesson from there.</span><span lang="it">Una pagina raccoglie ciò che hai studiato dall’ultima lezione, i compiti ricevuti e le domande che hai scritto. La stampi per il maestro, o da lì inizi la lezione.</span></p>
         </div>
-        <div class="crop" style="--from:62;--tall:486">
+        <div class="crop" style="--from:76;--tall:472">
             <img lang="en" src="shots/en/prepare-lesson.webp" width="864" height="1920" loading="lazy" alt="Prepare the lesson: what was practiced since the last one, with sessions, tempos and stars">
             <img lang="it" src="shots/it/prepare-lesson.webp" width="864" height="1920" loading="lazy" alt="Prepara la lezione: ciò che hai studiato dall’ultima, con sessioni, tempi e stelle">
         </div>
