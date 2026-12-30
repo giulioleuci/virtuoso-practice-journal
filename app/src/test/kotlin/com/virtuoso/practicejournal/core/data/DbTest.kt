@@ -85,7 +85,7 @@ class DbTest {
         val broken = Db(file.path, steps = listOf(rewrite("sessions", "{improved} IS NOT NULL") { it.withOneText().also { s -> check("Better 1" !in "${s["notes"]}") } })).apply { table<Session>("sessions") }
         assertFailsWith<IllegalStateException> { broken.tables.first().count() }; assertEquals(listOf("1"), raw { all("PRAGMA user_version") }); assertEquals(old, raw { all("SELECT id, data ->> '$.notes', data ->> '$.improved' FROM sessions ORDER BY id") })
 
-        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("4"), raw { all("PRAGMA user_version") })
+        val sessions = open(file).sessions.rows(); assertEquals(texts.size, sessions.size); assertEquals(listOf("5"), raw { all("PRAGMA user_version") })
         sessions.forEachIndexed { i, s -> val better = "Better ${s.id}\n🎹".takeIf { s.id % 2 == 0 }; assertEquals(listOfNotNull(texts[i], better).joinToString("\n\n").ifEmpty { null }, s.notes) }
         assertEquals(before, raw { derived.map { all(it).sorted() } })
         assertEquals(emptyList(), raw { all("SELECT id FROM sessions WHERE data ->> '$.improved' IS NOT NULL") })
@@ -121,6 +121,17 @@ class DbTest {
             """INSERT INTO tasks VALUES (3, '{"date":"2026-01-01","subjectId":1,"title":"A","plan":[],"recurrence":{"kind":"interval","everyXDays":1,"startDate":"2026-01-01"},"materializedUntil":"2026-01-02"}'), (4, '{"date":"2026-01-02","subjectId":1,"title":"A","plan":[],"recurrenceTaskId":3}'), (5, '{"date":"2026-01-02","subjectId":1,"title":"B","plan":[]}')""", "INSERT INTO assignments VALUES (1, '{\"lessonId\":1,\"text\":\"A\",\"taskIds\":[3,5],\"createdAt\":1}')", "PRAGMA user_version = 3")
         val journal = open(file); assertEquals(listOf(3 to "A"), journal.series.active().map { it.id to it.title }); assertEquals(listOf(3, 3, null), journal.tasks.rows().map { it.seriesId }); assertEquals(listOf(3, 4), journal.tasks.ids("{seriesId} = ?", 3))
         assertEquals(listOf(5) to listOf(3), journal.assignments[1]!!.run { taskIds to seriesIds })
+    }
+
+    @Test fun `an old question on no material takes the subject of its session, or of its task`() {
+        val file = folder.root.resolve("questions.db"); open(file).db.tables.first().count()
+        BundledSQLiteDriver().open(file.path).run {
+            execSQL("""INSERT INTO sessions VALUES (1, '{"date":"2026-01-01","subjectId":7,"marks":[],"createdAt":1}')"""); execSQL("""INSERT INTO tasks VALUES (2, '{"date":"2026-01-01","subjectId":8,"title":"A","plan":[]}')""")
+            // Of a session, of one deleted since, of neither, on a material, with its subject already.
+            listOf(""""sessionId":1,"taskId":2""", """"sessionId":9,"taskId":2""", """"sessionId":9""", """"sessionId":1,"itemId":3""", """"sessionId":1,"subjectId":6""").forEach { execSQL("INSERT INTO helpRequests (data) VALUES ('{$it,\"question\":\"Why?\",\"resolved\":false,\"createdAt\":1}')") }
+            execSQL("PRAGMA user_version = 4"); close()
+        }
+        assertEquals(listOf(7, 8, null, null, 6), open(file).helpRequests.rows().map { it.subjectId })
     }
 
     @Test fun `a transaction is saved whole or not at all`() {

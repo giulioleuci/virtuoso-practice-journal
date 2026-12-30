@@ -13,7 +13,7 @@ class Step(val schema: List<String> = emptyList(), val change: (today: String, r
 fun rewrite(table: String, where: String, change: (JsonObject) -> JsonObject) = Step { _, records -> mapOf(table to records(table, where).map(change)) }
 
 /** What the journal went through since version 1 of the database, which is version 6 of the backups. A new step goes at the end, and both versions rise with it. */
-internal val STEPS = listOf(rewrite("sessions", "{improved} IS NOT NULL", JsonObject::withOneText), rewrite("profile", "true", JsonObject::withOneReminder), SERIES)
+internal val STEPS = listOf(rewrite("sessions", "{improved} IS NOT NULL", JsonObject::withOneText), rewrite("profile", "true", JsonObject::withOneReminder), SERIES, QUESTION_SUBJECT)
 private const val FIRST_BACKUP = 6
 val BACKUP_VERSION = FIRST_BACKUP + STEPS.size
 

@@ -75,7 +75,7 @@ class BackupTest {
     }
 
     @Test fun `older versions import and unknown ones do not`() {
-        for (version in 4..8) db().graph.backup.import(base.fileText(version))
+        for (version in 4..BACKUP_VERSION) db().graph.backup.import(base.fileText(version))
         for (version in listOf(1, 3, BACKUP_VERSION + 1)) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(base.fileText(version)) }
         for (text in listOf("", "not json", "{}", """{"version":6,"data":{"nonsense":[]}}""")) assertFailsWith<IllegalArgumentException> { db().graph.backup.import(text) }
         val theory = db().apply { graph.backup.import("""{"version":4,"data":{"subjects":[{"id":1,"name":"Harmony","type":"theory","layers":[],"createdAt":1}]}}""") }
@@ -88,6 +88,12 @@ class BackupTest {
         for (version in 4..6) assertEquals("Slow\n\nThe bridge", notes(version)); assertEquals("Slow", notes(7))
         fun reminds(version: Int) = db().apply { graph.backup.import("""{"version":$version,"data":{"profile":[{"id":"me","name":"A","lang":"en","onboarded":true,"reminderEnabled":false,"missedAlertEnabled":true}]}}""") }.journal.profile.value!!.reminderEnabled
         for (version in 4..7) assertEquals(true, reminds(version)); assertEquals(false, reminds(8), "one off in the new way stays off")
+    }
+
+    @Test fun `the questions of an older backup find their subject, and none is left out`() {
+        val data = """{"subjects":[{"id":1,"name":"Piano","type":"instrument","createdAt":1}],"sessions":[{"id":1,"date":"2026-01-01","subjectId":1,"marks":[],"createdAt":1}],"helpRequests":[{"id":1,"sessionId":1,"question":"A","createdAt":1},{"id":2,"question":"B","createdAt":1},{"id":3,"subjectId":1,"question":"C","createdAt":1}]}"""
+        fun subjects(version: Int) = db().apply { graph.backup.import("""{"version":$version,"data":$data}""") }.journal.helpRequests.rows().map { it.question to it.subjectId }
+        for (version in listOf(4, 9)) assertEquals(listOf("A" to 1, "B" to null, "C" to 1), subjects(version)); assertEquals(listOf("A" to null, "B" to null, "C" to 1), subjects(10))
     }
 
     @Test fun `a session on several pieces survives a backup`() {
