@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.domain.Pause
+import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.isDay
 import com.virtuoso.practicejournal.core.state.Calendar
@@ -13,6 +14,9 @@ import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
+
+/** What a task is about is finished for good; offers to take it back. */
+fun Feedback.finish(task: Task, routines: RoutineRepository, drafts: Drafts, t: Texts) = undoable(t("toast.taskFinished", "title" to task.title), { routines.finish(task, drafts.tasks()) }) { it() }
 
 /** Suspending series and routines, and going on with them. */
 @Stable

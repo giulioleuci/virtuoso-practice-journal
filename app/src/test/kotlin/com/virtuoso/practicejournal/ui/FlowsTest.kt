@@ -52,6 +52,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.target
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -185,6 +188,16 @@ class FlowsTest : UiTest() {
         assertEquals(listOf(out), journal.series[series.id]!!.rule.excluded); assertEquals(true, journal.series[series.id]!!.rule.skipHolidays)
         val routine = graph.routines.active().first { it.name!!.startsWith("Adaptive") }; fun drawn() = journal.tasks.active("{studyRoutineId} = ? AND {date} = ?", routine.id, out).size
         assertTrue(drawn() > 0); go(Screen.Routine(routine.id)); tap("When"); calendar(); tap("Exclude this day"); tap("Done"); tap(graph.texts("routine.save")); assertEquals(0, drawn())
+    }
+    @Test fun `a task is finished for good from its menu or its session, and taken back`() {
+        start(); fun ahead(task: Task) = journal.tasks.active("{seriesId} = ? AND {date} > ?", task.seriesId, today()).size
+        val task = graph.tasks.on(today()).first { !it.done && it.seriesId != null && graph.routines.canFinish(it) }; val before = ahead(task); assertTrue(before > 0)
+        menu(task, "Finished: stop planning it"); assertEquals(0, ahead(task)); assertTrue(journal.tasks[task.id]!!.done); tap("Undo"); assertEquals(before, ahead(task)); assertFalse(journal.tasks[task.id]!!.done)
+        val session = graph.log.logSession(task.target, SessionInput(today(), listOf(SegmentMark(confidence = 4)))); go(Screen.OneSession(session)); tap("Finished: stop planning it"); assertEquals(0, ahead(task)); assertFalse(shows("Finished: stop planning it"))
+    }
+    @Test fun `a new series can stop once everything has been studied`() {
+        start(Screen.NewTask(repeats = true)); tap("Free task"); write("Title", "Harmonize a bass"); tap("Repeat"); tap("Stop once everything has been studied"); tap("Done"); assertTrue(shows("or once all studied", exact = false)); tap("Save")
+        assertEquals(today(), journal.series.active("{title} = ?", "Harmonize a bass").single().rule.once)
     }
     @Test fun `a task is added, renamed, ticked off and deleted`() {
         start(Screen.NewTask())

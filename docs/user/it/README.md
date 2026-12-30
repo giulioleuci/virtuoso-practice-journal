@@ -164,6 +164,7 @@ Il menu cambia con l'attività:
 | **Modifica** | Cambia l'attività. Non c'è su un'attività già fatta |
 | **Sposta a domani** | La sposta al giorno dopo oggi, qualunque giorno tu stia guardando. **Disfai** la rimette dov'era |
 | **Ripristina** | Riporta un'attività che avevi ignorato. Compare solo per quelle |
+| **Finito: non pianificare più** | Ferma un'attività che si ripete, qualunque fine fosse prevista: vedi [finire un'attività per sempre](#finire-unattività-per-sempre) |
 | **Apri il brano** | Apre la pagina del materiale |
 | **Risposte del maestro** | Mostra ciò che il maestro ha risposto su quel materiale |
 | **Elimina sessione** | Elimina l'ultima sessione con le sue registrazioni, dopo averti detto che cosa va perso. Se le sessioni rimaste non coprono l'attività, questa torna da fare |
@@ -185,7 +186,7 @@ L'avviso compare sulle attività di oggi che appartengono a una serie ricorrente
 
 Ogni giorno precedente dell'attività rientra in uno di questi tre casi:
 
-- Fatta: l'hai segnata come fatta, oppure le tue sessioni coprono tutte le sue sezioni. Per un'attività senza sezioni basta una sessione.
+- Fatta: l'hai segnata come fatta, oppure le tue sessioni coprono tutte le sue sezioni. Per un'attività senza sezioni basta una sessione. In una serie che [si ferma quando tutto è stato studiato](#finire-unattività-per-sempre) basta una sezione.
 - Saltata in parte: hai studiato alcune sezioni e ne hai lasciate fuori altre.
 - Saltata per intero: non ne hai studiato nulla. Ignorarla in **Non completate** non cambia le cose.
 
@@ -246,7 +247,7 @@ Il primo avvio ti chiede di ognuno degli otto giorni, e all'inizio sono tutti li
 
 In **Attività** trovi quello che c'è da fare da oggi in poi. I due pulsanti in fondo alla riga della ricerca scelgono tra elenco e calendario, e il telefono ricorda l'ultimo usato. Nel calendario tocca un giorno per vedere sotto le sue attività. Su un tablet calendario ed elenco stanno affiancati: tocca un giorno per restringere l'elenco a quello, e toccalo di nuovo per tornare a vedere tutto. Ricerca e filtri valgono per entrambi.
 
-Tocca un'attività per leggerne il dettaglio. Il menu con i tre puntini permette di modificarla, spostarla a oggi, aprire il brano, la serie o la routine da cui viene, oppure eliminarla. La piccola freccia circolare segna ciò che si ripete.
+Tocca un'attività per leggerne il dettaglio. Il menu con i tre puntini permette di modificarla, spostarla a oggi, aprire il brano, la serie o la routine da cui viene, smettere di pianificarla oppure eliminarla. La piccola freccia circolare segna ciò che si ripete.
 
 ### Un'attività singola
 
@@ -288,6 +289,25 @@ Nella scheda **Serie** trovi tutte le tue serie, con i loro giorni. Con **Sospen
 - **Elimina la serie** toglie tutte le sue attività, anche quelle passate senza una sessione. Quelle che hai studiato restano nello storico.
 
 Le serie finite stanno in **Terminate**, in fondo alla scheda. Per riprenderne una, aprila, tocca **Quando** e cambia la fine: riparte da oggi.
+
+### Finire un'attività per sempre
+
+A volte un lavoro si esaurisce prima della fine prevista. Per un esercizio di armonia pianificato per tutta la settimana possono bastare due giorni.
+
+Quando vedi che è finito, apri il menu con i tre puntini dell'attività e tocca **Finito: non pianificare più**. Lo stesso pulsante si trova nella pagina di una sessione salvata. L'attività risulta fatta, e poi:
+
+- una serie termina. Restano le attività successive che hai spostato, modificato o studiato;
+- una routine toglie dai suoi gruppi il materiale, o le sezioni di cui si occupava l'attività, e sorteggia di nuovo i giorni a venire. Il materiale resta in libreria, e puoi rimetterlo modificando la routine.
+
+Per qualche secondo compare **Disfai**. La voce c'è solo finché l'attività tornerebbe, e non sulle attività dei giorni a venire. Un'attività che unisce più materiali di un gruppo non ce l'ha: in quel caso modifica la routine.
+
+Una serie può anche fermarsi da sola. In **Ripeti**, o in **Quando** per una serie che hai già, attiva **Fermati quando tutto è stato studiato**. Prendi una sonata da leggere a prima vista un movimento alla volta, con i tre movimenti scelti come sezioni. Il primo giorno li elenca tutti e tre. Quando ne hai registrato uno, l'attività di quel giorno è fatta e il giorno dopo elenca gli altri due. Dopo l'ultimo movimento la serie è finita, anche se la data di fine è lontana settimane. Se arriva prima la data di fine, la serie termina quel giorno.
+
+- Una sezione conta come studiata dopo una sessione, qualunque sia la valutazione.
+- Se tocchi il cerchio senza registrare nulla, tutte le sezioni di quel giorno contano come studiate.
+- Se elimini una sessione, le sue sezioni tornano, e con loro la serie se era finita.
+- Se non hai scelto sezioni, la serie finisce con la prima sessione.
+- Se la attivi in una serie già cominciata, conta da quel giorno.
 
 Usa una serie quando la stessa attività torna in giorni fissi. Usa una routine quando vuoi che sia l'app a scegliere da un insieme di materiali.
 

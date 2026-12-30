@@ -32,9 +32,12 @@ import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
+import com.virtuoso.practicejournal.feature.planning.state.finish
+import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.practice.domain.editedSessionErrors
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
@@ -43,7 +46,7 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 /** One logged session, with the context of its day, and its editor. */
 @Stable
 class SessionModel(
-    private val id: Int, private val log: SessionLog, private val sessions: SessionRepository, private val tasks: TaskRepository, private val library: LibraryRepository, private val subjects: SubjectRepository,
+    private val id: Int, private val log: SessionLog, private val sessions: SessionRepository, private val tasks: TaskRepository, private val routines: RoutineRepository, private val drafts: Drafts, private val library: LibraryRepository, private val subjects: SubjectRepository,
     private val clips: ClipStore, profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     val session by live { sessions[id] }
@@ -79,6 +82,10 @@ class SessionModel(
         if (saved) cancel()
     }
     fun delete() = feedback.attempt(done = t("toast.sessionDeleted")) { log.deleteSession(id) }
+
+    /** Whether its task would be planned again. */
+    val canFinish by live { task?.let(routines::canFinish) == true }
+    fun finish() { task?.let { feedback.finish(it, routines, drafts, t) } }
 
     /** Only the newest session of a material may push its results into the next task: older ones would roll the targets back. */
     val canCarryOver by live { session?.let { sessions.isLatest(it) } == true }

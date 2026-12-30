@@ -33,6 +33,15 @@ fun StudyGroup.with(entries: List<StudyPoolEntry>) = copy(pool = pool + entries.
 fun StudyGroup.without(entries: List<StudyPoolEntry>) = copy(pool = pool.flatMap { x ->
     if (entries.none { x.holds(it) }) listOf(x) else if (x.with == null) emptyList() else (x.ref.members - entries.filter { it.type == PoolType.segment }.map { it.id }.toSet()).map { section(it) }
 })
+/** Without what is finished, by pool key. A piece or a joined entry finished only in part leaves its other sections. */
+fun StudyGroup.finishing(keys: Set<String>, sectionsOf: (Int) -> List<Int>): StudyGroup {
+    val gone = keys.filter { it.startsWith("segment:") }.flatMap { key -> key.substringAfter(":").split("+").map { it.toInt() } }.toSet()
+    return copy(pool = pool.flatMap { e ->
+        val own = when (e.type) { PoolType.item -> sectionsOf(e.id); PoolType.segment -> e.ref.members; PoolType.collection -> emptyList() }
+        if (e.poolKey in keys) emptyList() else if (own.none { it in gone }) listOf(e)
+        else (own - gone).map { id -> section(id).copy(repetitions = e.repetitions?.filter { it.segmentId == id }?.ifEmpty { null }, methods = e.methods) }
+    }.distinctBy { it.poolKey })
+}
 fun StudyGroup.replacing(e: StudyPoolEntry) = copy(pool = pool.map { if (it.poolKey == e.poolKey) e else it })
 /** Draws the sections of `b` together with those of `a`. */
 fun StudyGroup.joining(a: StudyPoolEntry, b: StudyPoolEntry) = copy(pool = pool.mapNotNull { if (it.poolKey == a.poolKey) section(a.id, (a.ref.members + b.ref.members).drop(1)) else if (it.poolKey == b.poolKey) null else it })

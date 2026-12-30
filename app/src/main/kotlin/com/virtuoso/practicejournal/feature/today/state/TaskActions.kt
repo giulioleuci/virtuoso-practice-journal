@@ -15,7 +15,6 @@ import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.lastMarkFor
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.orderSubtasks
-import com.virtuoso.practicejournal.core.domain.planCovered
 import com.virtuoso.practicejournal.core.domain.scheduledOrder
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -28,6 +27,8 @@ import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.state.TaskDeletion
+import com.virtuoso.practicejournal.feature.planning.state.finish
+import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
@@ -47,7 +48,7 @@ class SessionDeletion(val session: Session, val clips: Int, val reopens: Boolean
 @Stable
 class TaskActions(
     private val tasks: TaskRepository, private val sessions: SessionRepository, private val log: SessionLog, private val library: LibraryRepository, private val subjects: SubjectRepository, private val routines: RoutineRepository,
-    private val questions: QuestionRepository, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val questions: QuestionRepository, private val drafts: Drafts, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** The task whose detail is open. */
     var reading by mutableStateOf<Int?>(null)
@@ -59,8 +60,8 @@ class TaskActions(
     fun latest(task: Task) = sessions.ofTask(task.id).maxWithOrNull(compareBy({ it.date }, { it.createdAt }, { it.id }))
     /** `planning`: on the page where one organises, not where one plays. */
     fun menu(task: Task, planning: Boolean = false): List<List<TaskAction>> {
-        val studied = latest(task) != null; val answered = profiles.shows(Feature.lessons) && questions.of(task.itemId).any { !it.answer.isNullOrEmpty() }
-        return if (planning) planMenu(task, calendar.today, studied, answered, routines.active().any { it.id == task.studyRoutineId }) else taskMenu(task, studied, answered)
+        val studied = latest(task) != null; val answered = profiles.shows(Feature.lessons) && questions.of(task.itemId).any { !it.answer.isNullOrEmpty() }; val returns = routines.canFinish(task)
+        return if (planning) planMenu(task, calendar.today, studied, answered, returns, routines.active().any { it.id == task.studyRoutineId }) else taskMenu(task, studied, answered, returns)
     }
     val detail by live { tasks[reading]?.takeIf { it.active }?.let(::detailOf) }
     private fun detailOf(task: Task): TaskDetail {
@@ -79,6 +80,7 @@ class TaskActions(
     private fun move(task: Task, day: String, done: String) = feedback.undoable(done, { tasks[task.id]!!.also { tasks.moveTasks(listOf(it.id), day) } }) { tasks.restore(it) }
     fun ignore(task: Task) = feedback.undoable(t("toast.ignored"), { tasks.setSkipped(listOf(task.id), true) }) { tasks.setSkipped(listOf(task.id), false) }
     fun unignore(task: Task) = feedback.attempt(done = t("toast.restored")) { tasks.setSkipped(listOf(task.id), false) }
-    fun askSession(task: Task) { deletingSession = latest(task)?.let { last -> SessionDeletion(last, sessions.recordings(last.id).size, task.done && !planCovered(task.plan, sessions.ofTask(task.id) - last)) } }
+    fun finish(task: Task) = feedback.finish(task, routines, drafts, t)
+    fun askSession(task: Task) { deletingSession = latest(task)?.let { last -> SessionDeletion(last, sessions.recordings(last.id).size, task.done && !tasks.isDone(task, sessions.ofTask(task.id) - last)) } }
     fun deleteSession() = feedback.attempt(done = t("toast.sessionDeleted")) { deletingSession?.let { log.deleteSession(it.session.id) } }
 }

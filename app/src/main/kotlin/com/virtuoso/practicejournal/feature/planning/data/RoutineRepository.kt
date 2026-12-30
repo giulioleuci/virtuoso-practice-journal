@@ -52,6 +52,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.RoutineRun
 import com.virtuoso.practicejournal.feature.planning.domain.adapts
 import com.virtuoso.practicejournal.feature.planning.domain.apart
 import com.virtuoso.practicejournal.feature.planning.domain.decayedAverage
+import com.virtuoso.practicejournal.feature.planning.domain.finishing
 import com.virtuoso.practicejournal.feature.planning.domain.generateRoutineTasks
 import com.virtuoso.practicejournal.feature.planning.domain.joinedBy
 import com.virtuoso.practicejournal.feature.planning.domain.lettingGo
@@ -224,6 +225,25 @@ class RoutineRepository(
         if (owner.kind == OwnerKind.recurrence) planned.pausing(owner.id, pause, keep)
         else untouched(routines[owner.id]!!, pause.from, pause.to, keep).size.let { it to tasks.active("{studyRoutineId} = ? AND {date} >= ? AND {date} <= ?", owner.id, pause.from, pause.to).size - it }
     }.let { all -> all.sumOf { it.first } to all.sumOf { it.second } }
+
+    // ---------- Finished for good ----------
+
+    /** The routine of a task without what the task is about; null when there is nothing to take out. The task of a group is about several materials. */
+    private fun withoutMaterial(task: Task): StudyRoutine? = active(task.studyRoutineId)?.takeIf { task.linkType != TaskLinkType.free && routineEnd(it) > clock.today() }?.let { r ->
+        val keys = taskPoolKeys(task).toSet(); r.copy(groups = r.groups.map { it.finishing(keys, library::sectionIds) }).takeIf { it != r }
+    }
+    /** Whether a task, not one still to come, would be planned again. */
+    fun canFinish(task: Task): Boolean = task.date <= clock.today() && if (task.seriesId != null) planned.series(task.seriesId)?.let { it.active && !planned.isOver(it) } == true else withoutMaterial(task) != null
+    /** What a task is about is finished: the task counts as done, its series ends or its routine lets go of the material and draws the days ahead again. Tasks in `keep`, those with a session being written, stay. Answers with the way back. */
+    fun finish(task: Task, keep: Set<Int>): () -> Unit = db.transaction {
+        if (task.seriesId != null) return@transaction planned.finish(task.seriesId, task.id, keep)
+        val old = routines[task.studyRoutineId]!!; val next = withoutMaterial(task)!!; val today = clock.today(); val keys = taskPoolKeys(task)
+        fun ahead() = tasks.active("{studyRoutineId} = ? AND {date} >= ?", old.id, today)
+        val before = (ahead() + tasks[task.id]!!).distinctBy { it.id }
+        tasks.deleteAll(untouched(old, today, today, keep + task.id).filter { id -> taskPoolKeys(tasks[id]!!).let { it.isNotEmpty() && keys.containsAll(it) } })
+        tasks.update(task.id) { it.copy(done = true) }; updateRoutine(old.id) { next }
+        return@transaction { db.transaction { tasks.deleteAll(ahead().map { it.id } - before.map { it.id }.toSet()); routines.put(old); tasks.putAll(before) } }
+    }
 
     fun createRoutine(input: StudyRoutine): Int {
         require(input.weeksAhead >= 1) { "Study routine requires at least one week" }

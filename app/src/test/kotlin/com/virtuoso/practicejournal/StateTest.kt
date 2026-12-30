@@ -95,9 +95,9 @@ class StateTest {
 
     @Test fun `the menu of a task follows its state`() {
         val actions = graph.todayModels.actions(); fun menu(task: Task) = actions.menu(graph.tasks[task.id]!!).map { part -> part.map { it.name } }
-        val open = task("Ballade — first theme"); assertEquals(listOf(listOf("details", "log"), listOf("edit", "move"), listOf("openPiece"), listOf("delete")), menu(open).map { it - "answers" })
+        val open = task("Ballade — first theme"); assertEquals(listOf(listOf("details", "log"), listOf("edit", "move", "finish"), listOf("openPiece"), listOf("delete")), menu(open).map { it - "answers" })
         assertEquals(listOf("details", "log", "openSession"), menu(task("Ballade — introduction done"))[0], "one section was logged, the rest is to do")
-        graph.tasks.setDone(listOf(open.id), true); assertEquals(listOf("details", "log"), menu(open)[0]); assertEquals(3, menu(open).size, "a done task is not edited")
+        graph.tasks.setDone(listOf(open.id), true); assertEquals(listOf("details", "log"), menu(open)[0]); assertEquals(listOf("finish"), menu(open)[1], "a done task is not edited")
         log(open); assertEquals(listOf("details", "openSession", "logAnother"), menu(open)[0]); assertEquals(listOf("deleteSession", "delete"), menu(open).last())
         val free = task("Breathing"); assertEquals(listOf(listOf("details", "log"), listOf("edit", "move"), listOf("delete")), menu(free)); actions.ignore(free); assertTrue("unignore" in menu(free)[1]); undo(); assertEquals(listOf("edit", "move"), menu(free)[1])
         val asked = todays.first { graph.questionModels.answers(it.itemId ?: 0).value.isNotEmpty() }; assertTrue(menu(asked).any { "answers" in it })

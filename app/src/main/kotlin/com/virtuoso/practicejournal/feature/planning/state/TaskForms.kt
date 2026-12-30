@@ -196,7 +196,11 @@ class EditSeriesForm(private val opened: Series, val task: TaskForm, private val
     /** The recurrence as it was. */
     val rule = opened.rule
     /** One that is over would begin again today. */
-    var repeats by mutableStateOf(RecurrenceState(rule).let { if (tasks.isOver(opened)) it.copy(startDate = calendar.today) else it })
+    var repeats by mutableStateOf(RecurrenceState(rule).let { state ->
+        val over = tasks.isOver(opened)
+        // Asked to stop once all is studied, a series begun long ago counts from today.
+        state.copy(startDate = if (over) calendar.today else rule.startDate, since = if (over || rule.startDate > calendar.today) null else rule.once ?: calendar.today)
+    })
     private val rescheduled by changes { listOf(repeats) }
     var order by mutableStateOf(opened.scheduledOrder)
     val rules = Rules(opened.tempoRule, opened)

@@ -112,6 +112,7 @@ fun SessionScreen(id: Int) {
                 }
                 if (sections.isNotEmpty()) Txt("${t(if (sections.size > 1) "session.segmentTitle_plural" else "session.segmentTitle")}: ${sections.joinToString { it.second }}", T.sm.muted.italic, Modifier.padding(top = 8.dp))
                 snapshot?.collectionName?.let { Txt("${t("session.collectionLabel")}: $it", T.sm.muted.italic) }; snapshot?.let { Txt(it.subjectName, T.xs.muted, Modifier.padding(top = 12.dp)) }
+                if (model.canFinish) Btn(t("task.finish"), Icons.Flag, Modifier.padding(top = 32.dp), look = Look.outline, size = Size.sm, onClick = model::finish)
                 if (model.canCarryOver) NextTask(session, model.next, Modifier.padding(top = 32.dp))
             }
         }

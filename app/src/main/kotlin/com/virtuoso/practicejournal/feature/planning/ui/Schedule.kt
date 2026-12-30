@@ -190,7 +190,8 @@ fun WeekdayPicker(days: Collection<Int>, label: String, onToggle: (Int, Boolean)
 @Composable
 fun recurrenceSummary(rec: TaskRecurrence): String = listOfNotNull(
     if (rec.kind == RecurrenceKind.weekdays) null else t("recurrence.summaryEvery", "count" to (rec.everyXDays ?: 1)),
-    rec.endDate?.let { t("recurrence.summaryUntil", "date" to formatDate(it, i18n.lang)) } ?: rec.occurrences?.let { t("recurrence.summaryOccurrences", "count" to it) },
+    (rec.finished ?: rec.endDate)?.let { t("recurrence.summaryUntil", "date" to formatDate(it, i18n.lang)) } ?: rec.occurrences?.let { t("recurrence.summaryOccurrences", "count" to it) },
+    t("recurrence.summaryOnce").takeIf { rec.once != null && rec.finished == null },
 ).joinToString(" · ")
 
 private enum class Pattern(val key: String) { none("recurrence.none"), daily("quick.repeat.daily"), weekdays("quick.repeat.weekdays"), days("recurrence.specificDays"), interval("recurrence.interval") }
@@ -239,6 +240,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRe
         if (state.endMode == EndMode.count) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Txt(t("recurrence.afterNOccurrences"), T.sm.medium); Stepper(state.occurrences, 1..200, t("recurrence.afterNOccurrences")) { onChange(state.copy(occurrences = it)) }
         }
+        ToggleRow(state.once, { onChange(state.copy(once = it)) }) { Txt(t("recurrence.once"), T.sm.medium); Txt(t("recurrence.onceHint"), T.xs.muted) }
         fun days(rule: TaskRecurrence) = if (state.startDate.isEmpty()) emptySet() else expandTaskRecurrence(rule, models::isOff).toSet()
         val all = remember(rec) { days(rec) }; val out = remember(rec) { days(rec.copy(excluded = null, occurrences = null)).intersect(state.excluded.toSet()) }
         MonthPreview(all, if (saved == null) state.startDate.ifEmpty { today } else maxOf(state.startDate, today), out, open = { (it in all || it in out) && it >= today }) { onChange(state.copy(excluded = if (it in out) state.excluded - it else state.excluded + it)) }

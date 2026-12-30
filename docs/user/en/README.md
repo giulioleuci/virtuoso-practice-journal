@@ -164,6 +164,7 @@ The menu changes with the task:
 | **Edit** | Changes the task. Not offered on a task already done |
 | **Move to tomorrow** | Moves it to the day after today, whatever day you are looking at. **Undo** puts it back |
 | **Unignore** | Brings back a task you ignored. It is there only for those |
+| **Finished: stop planning it** | Stops a task that repeats, whatever end was set: see [finish a task for good](#finish-a-task-for-good) |
 | **Open the piece** | Opens the page of the material |
 | **Teacher's answers** | Shows what the teacher answered about the material |
 | **Delete session** | Deletes the latest session with its recordings, after telling you what goes with it. If the sessions left do not cover the task, it is to do again |
@@ -185,7 +186,7 @@ The notice appears on today's tasks that belong to a recurring series or a routi
 
 Each earlier day of the task falls into one of three cases:
 
-- Done: you marked it as done, or your sessions cover all its sections. A task without sections is done after one session.
+- Done: you marked it as done, or your sessions cover all its sections. A task without sections is done after one session. In a series set to [stop once everything has been studied](#finish-a-task-for-good), one section is enough.
 - Skipped in part: you studied some of its sections and left out others.
 - Skipped whole: you studied none of it. Ignoring the task under **Unfinished** does not change this.
 
@@ -246,7 +247,7 @@ The first launch asks about each of the eight days, and all of them start as day
 
 **Tasks** shows what there is to do from today on. The two buttons at the end of the search row choose between a list and a calendar, and the phone remembers the last one you used. In the calendar, tap a day to see its tasks underneath. On a tablet the calendar and the list are side by side: tap a day to narrow the list to it, and tap it again to see everything. Search and filters work on both.
 
-Tap a task to read its detail. The menu with three dots lets you edit it, move it to today, open the piece, the series or the routine it comes from, or delete it. The small circular arrow marks what repeats.
+Tap a task to read its detail. The menu with three dots lets you edit it, move it to today, open the piece, the series or the routine it comes from, stop planning it, or delete it. The small circular arrow marks what repeats.
 
 ### A single task
 
@@ -288,6 +289,25 @@ The **Series** tab lists all your series with their days. **Suspend**, in the me
 - **Delete the series** takes away all its tasks, past ones without a session too. The ones you have studied stay in the history.
 
 Series that are over are under **Ended**, at the bottom of the tab. To take one up again, open it, tap **When** and change its end: it starts again from today.
+
+### Finish a task for good
+
+Some work is over before the end you set. You may need two days for a harmony exercise you had planned for the whole week.
+
+When you see that it is finished, open the menu with three dots of the task and tap **Finished: stop planning it**. The same button is on the page of a saved session. The task counts as done, and then:
+
+- a series ends. Later tasks that you moved, edited or studied stay;
+- a routine takes the material, or the sections the task was about, out of its groups and draws the coming days again. The material stays in the library, and you can put it back by editing the routine.
+
+**Undo** appears for a few seconds. The entry is there only while the task would come back, and not on tasks still to come. A task that joins several materials of a group doesn't have it: edit the routine instead.
+
+A series can also stop by itself. In **Repeat**, or in **When** for a series you already have, switch on **Stop once everything has been studied**. Take a sonata you sight-read one movement at a time, with the three movements chosen as sections. The first day lists all three. Once you have logged one, the task of that day is done and the next day lists the other two. After the last movement the series is over, even if its end date is weeks away. If the end date comes first, the series ends then.
+
+- A section counts as studied after one session, whatever the rating.
+- Ticking the circle without logging anything counts as having studied all the sections of that day.
+- If you delete a session, its sections come back, and so does the series if it was over.
+- With no sections chosen, the first session ends the series.
+- Switched on in a series that has already begun, it counts from that day.
 
 Use a series when the same task comes back on fixed days. Use a routine when you want the app to choose from a pool of materials.
 

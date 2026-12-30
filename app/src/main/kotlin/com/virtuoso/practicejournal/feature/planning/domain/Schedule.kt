@@ -26,7 +26,7 @@ fun List<Pause>?.cover(date: String) = this?.any { date in it } == true
 fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { false }): List<String> {
     val days = if (rec.kind == RecurrenceKind.weekdays) rec.days.orEmpty().ifEmpty { return emptyList() } else null
     val step = if (days != null) 1 else maxOf(1, rec.everyXDays ?: 1)
-    val last = shiftDay(rec.startDate, HORIZON_DAYS).let { if (rec.endDate != null && rec.endDate < it) rec.endDate else it }
+    val last = listOfNotNull(shiftDay(rec.startDate, HORIZON_DAYS), rec.endDate, rec.finished).min()
     return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }
         .filterNot { rec.pauses.cover(it) || it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(rec.occurrences ?: Int.MAX_VALUE).toList()
 }

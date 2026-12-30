@@ -178,6 +178,10 @@ data class TaskRecurrence(
     /** Nothing on the days off of the profile. */
     val skipHolidays: Boolean? = null,
     val pauses: List<Pause>? = null,
+    /** It is over as soon as all it plans has been studied once, counting from this day; each day plans only what is left. */
+    val once: String? = null,
+    /** The day it was over before its end: declared by hand, or reached by `once`. */
+    val finished: String? = null,
 )
 
 /** Practice order in a day, most urgent first; a task without one counts as "medium". */
