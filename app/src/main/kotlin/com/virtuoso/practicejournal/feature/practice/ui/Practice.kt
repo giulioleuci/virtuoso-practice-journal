@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -180,7 +182,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
     val title = t("practice.practiceMode"); val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
     CompositionLocalProvider(LocalListening provides recorder.on) { Overlay(leave, solid = true) {
-        Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding().verticalScroll(rememberScrollState()).widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = title }
+        Column(Modifier.align(Alignment.TopCenter).imePadding().verticalScroll(rememberScrollState()).safeDrawingPadding().widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = title }
             .padding(if (roomy) 36.dp else 12.dp, if (roomy) 12.dp else 8.dp, if (roomy) 36.dp else 12.dp, if (low) 16.dp else if (roomy) 112.dp else 96.dp), Arrangement.spacedBy(if (roomy) 12.dp else 6.dp)) {
             if (draft.failed) Txt(t("draft.storageFailed"), T.xs.destructive)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -226,7 +228,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                     }
                     if (!model.skipTempo) {
                         TempoRow(bpm, mark.noteVal ?: NoteVal.quarter, metronome.count, model.offer != null) { model.change(mark.copy(bpm = it)) }
-                        Slider(minOf(bpm, SLIDER_BPM_MAX), { model.change(mark.copy(bpm = it)) }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
+                        Slider(minOf(bpm, SLIDER_BPM_MAX), { model.change(mark.copy(bpm = it)) }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"), valueText = "$bpm")
                         BeatDots(metronome, setup.beatsPerBar, setup.click, setup.accents, setup.polyBeats, dense = true) { model.change(mark.copy(accents = it)) }
                         val tapTempo = rememberTap { model.change(mark.copy(bpm = it)) }
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -249,7 +251,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                 Column(modifier.fillMaxWidth()) {
                     val count = @Composable { words: String -> Txt(words, T.sm.num.muted) }
                     Tabs(model.onOutcome, listOf(false to t("reps.title"), true to t("practice.outcome")), { model.onOutcome = it }, lined = true, mark = { rating ->
-                        if (rating) mark.confidence?.let { { count("$it★") } } else mark.repetitions?.takeIf { it.isNotEmpty() }?.let { { count("${it.sumOf { r -> r.count }}") } }
+                        if (rating) mark.confidence?.let { { count("$it"); Ic(Icons.Star, 12.dp, C.mutedForeground, true) } } else mark.repetitions?.takeIf { it.isNotEmpty() }?.let { { count("${it.sumOf { r -> r.count }}") } }
                     })
                     key(mark.key) {
                         if (!model.onOutcome) RepetitionsEditor(mark.repetitions.orEmpty(), model.methods, mark.noteVal ?: mark.targetNoteVal, RepsMode.practice, model::changeRepetitions)
@@ -326,7 +328,7 @@ private fun SectionPager(marks: List<SegmentMark>, at: Int, sections: List<Segme
 private fun TempoRow(bpm: Int, note: NoteVal, count: Int, hinted: Boolean, onChange: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val touch = rememberTouch()
     val steps = @Composable { by: List<Int> -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { by.forEach { d ->
-        Btn({ touch(HapticFeedbackType.VirtualKey); onChange(clampBpm(bpm + d)) }, Modifier.width(44.dp), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", T.xs.num) }
+        Btn({ touch(HapticFeedbackType.VirtualKey); onChange(clampBpm(bpm + d)) }, Modifier.width(44.dp).semantics { stateDescription = "$bpm" }, Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", T.xs.num) }
     } } }
     steps(listOf(-5, -1))
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

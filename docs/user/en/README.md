@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.7.4 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.8.0 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -149,7 +149,7 @@ Today shows the week, the tasks of the chosen day grouped by subject, and what n
 On each task you can use:
 
 - The triangle, which starts [practice mode](#practice-mode).
-- The circle, which marks the task as done in one tap. A bar appears for five seconds with **Undo**, **Log results** and **Question for the teacher**. No rating is recorded unless you add one.
+- The circle, which marks the task as done in one tap. A bar appears for five seconds with **Undo**, **Log results** and **Question for the teacher**; with TalkBack it stays until you close it. No rating is recorded unless you add one.
 - The title, which opens the detail: the sections to study with the last tempo you reached and the target, the methods, the notes and the last session on the same material. You can start practicing from there.
 - The menu with three dots, for everything else.
 
@@ -470,7 +470,7 @@ The metronome starts at the tempo to work at. Change it with the slider or the b
 
 If a task has several sections, move between them with the arrows or by tapping their names. Each keeps its own tempo and results.
 
-The microphone records a clip, which is saved with the session. The question mark saves a question for the teacher.
+The microphone records a clip, which is saved with the session. While you listen to a clip, music from other apps pauses; a call pauses the clip. The question mark saves a question for the teacher.
 
 The pencil opens a **Note** on the section you are playing, under the last one you wrote. Clock and metronome go on, and the text is saved as you type. A dot on the pencil means that there is a note already. When you practice the whole piece, this is where you write how the session went. **All notes** opens the earlier ones.
 
@@ -493,6 +493,8 @@ A Bluetooth page-turner pedal or a keyboard works in practice mode and on the me
 | Page Up, left arrow, up arrow, space | Starts or stops the metronome |
 
 The keys do nothing while you are typing in a field.
+
+With a keyboard you can also use the rest of the app: Tab moves from one control to the next, a ring shows where you are, and Enter activates it.
 
 ### Study methods
 

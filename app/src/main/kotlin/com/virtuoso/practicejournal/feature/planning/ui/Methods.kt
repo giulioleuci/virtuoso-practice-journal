@@ -100,7 +100,7 @@ fun MethodLine(options: List<String>, planned: List<String>, mark: SegmentMark, 
         Txt(t("methods.title"), T.xs.medium)
         shown.forEach { name -> Pill(name in methods, { onChange(mark.using(methods.toggled(name))) }) { Txt(name, T.xs.medium.copy(color = if (name in methods) C.foreground else C.mutedForeground)) } }
         if (more.isNotEmpty()) Box {
-            Row(Modifier.heightIn(min = 32.dp).clip(R4.full).dashed(C.border, 32.dp).press { adding = true }.padding(horizontal = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(Icons.Plus, 14.dp, C.mutedForeground); Txt(t("methods.add"), T.xs.medium.muted) }
+            Row(Modifier.heightIn(min = 32.dp).clip(R4.full).dashed(C.border, 32.dp).press(round = true) { adding = true }.padding(horizontal = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(Icons.Plus, 14.dp, C.mutedForeground); Txt(t("methods.add"), T.xs.medium.muted) }
             if (adding) Popover({ adding = false }, Align.end, width = 384.dp, pad = 4.dp, title = t("methods.title")) {
                 more.forEach { name -> CheckBox(name in methods, { onChange(mark.using(methods.toggled(name))) }, Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), name) }
             }

@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -113,6 +112,7 @@ import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.expandable
 import com.virtuoso.practicejournal.core.ui.floating
+import com.virtuoso.practicejournal.core.ui.focusTarget
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.italic
 import com.virtuoso.practicejournal.core.ui.label
@@ -281,10 +281,10 @@ private fun TaskRow(task: Task, actions: TaskActions, selecting: Boolean, picked
     val touch = rememberTouch(); val done = { if (!task.done) touch(HapticFeedbackType.Confirm); onDone() }
     val tick = @Composable {
         if (selecting) CheckBox(picked, onPick, label = t("diary.selectTask", "title" to task.title))
-        else Box(Modifier.size(if (wide) 24.dp else 32.dp).background(if (task.done) C.success else Color.Transparent, R4.full).border(2.dp, if (task.done) C.success else C.mutedForeground, R4.full).press(t(if (task.done) "diary.markNotDone" else "tasks.markDone"), onClick = done), Alignment.Center) { if (task.done) Ic(Icons.Check, 14.dp, C.onPrimary) }
+        else Box(Modifier.size(if (wide) 24.dp else 32.dp).background(if (task.done) C.success else Color.Transparent, R4.full).border(2.dp, if (task.done) C.success else C.mutedForeground, R4.full).press(t(if (task.done) "diary.markNotDone" else "tasks.markDone"), round = true, onClick = done), Alignment.Center) { if (task.done) Ic(Icons.Check, 14.dp, C.onPrimary) }
     }
     val start = @Composable { if (!selecting && !task.done) "${t("diary.startPractice")}: ${task.title}".let { label ->
-        if (wide) IconBtn(Icons.Play, label, look = Look.outline, onClick = onPractice) else Box(Modifier.size(32.dp).background(C.primary, R4.full).press(label, onClick = onPractice), Alignment.Center) { Ic(Icons.Play, color = C.onPrimary) }
+        if (wide) IconBtn(Icons.Play, label, look = Look.outline, onClick = onPractice) else Box(Modifier.size(32.dp).background(C.primary, R4.full).press(label, round = true, onClick = onPractice), Alignment.Center) { Ic(Icons.Play, color = C.onPrimary) }
     } }
     // The buttons are taller than the line they stand on.
     val beside = Modifier.height(24.dp).wrapContentHeight(unbounded = true)
@@ -397,19 +397,20 @@ fun SkipMark(notice: SkipNotice) = Box(Modifier.label(notice.words())) { SkipSig
 /** Shown for a few seconds after a one-tap completion. The task is only marked done: results are logged on their page, never invented here. */
 @Composable
 private fun CompletionBar(task: Task, modifier: Modifier, onClose: () -> Unit, onUndo: () -> Unit, onLog: () -> Unit) {
-    val total = 5000; var left by remember { mutableIntStateOf(total) }; var asking by remember { mutableStateOf(false) }; var question by remember { mutableStateOf("") }; val undo = remember { FocusRequester() }
-    // The countdown waits while a question is being written.
-    LaunchedEffect(asking) { while (!asking && left > 0) { delay(100); left -= 100 }; if (left <= 0) onClose() }
+    val total = 5000; var left by remember { mutableIntStateOf(total) }; var asking by remember { mutableStateOf(false) }; var question by remember { mutableStateOf("") }; val said = remember { FocusRequester() }
     val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
-    LaunchedEffect(Unit) { if (reader) undo.requestFocus() }
+    // The countdown waits while a question is being written, and does not start for a screen reader.
+    LaunchedEffect(asking) { while (!reader && !asking && left > 0) { delay(100); left -= 100 }; if (left <= 0) onClose() }
+    // The row that was tapped is gone, and the next one is in its place: another double tap would complete that.
+    LaunchedEffect(Unit) { if (reader) said.requestFocus() }
     val questions = LocalQuestions.current; val asked = t("rate.asked")
     val ask = { if (question.isNotBlank() && questions.ask(task.itemId!!, question.trim(), null, asked)) { question = ""; asking = false; left += 3000 } }
     Column(modifier.padding(horizontal = 8.dp).widthIn(max = if (wide) 560.dp else Dp.Infinity).fillMaxWidth().floating().label(t("rate.region"))) {
         ProgressBar(left.toFloat() / maxOf(total, left), Modifier.clearAndSetSemantics { }, C.success, 2.dp)
         Column(Modifier.padding(12.dp), Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ic(Icons.Check, 16.dp, C.success); Txt(t("rate.completed", "title" to task.title), T.of(14, 19.25).semibold.success, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, 2)
-                Btn(t("common.undo"), null, Modifier.focusRequester(undo), Look.outline, Size.sm, onClick = onUndo); IconBtn(Icons.Close, t("common.close"), onClick = onClose)
+                Ic(Icons.Check, 16.dp, C.success); Txt(t("rate.completed", "title" to task.title), T.of(14, 19.25).semibold.success, Modifier.weight(1f).focusTarget(said).semantics { liveRegion = LiveRegionMode.Polite }, 2)
+                Btn(t("common.undo"), look = Look.outline, size = Size.sm, onClick = onUndo); IconBtn(Icons.Close, t("common.close"), onClick = onClose)
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Row(Modifier.heightIn(min = 44.dp).press(onClick = onLog), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Txt(t("rate.logResults"), T.of(13, 19.5).medium.primary); Ic(Icons.ChevronRight, color = C.primary) }

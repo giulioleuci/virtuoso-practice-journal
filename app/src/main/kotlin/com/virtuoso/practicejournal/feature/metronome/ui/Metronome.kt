@@ -51,6 +51,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -296,13 +298,13 @@ private fun PresetsSheet(current: MetronomePreset, onLoad: (MetronomePreset) -> 
 /** A tap that sets the tempo once there are two. */
 @Composable
 fun rememberTap(onTempo: (Int) -> Unit): () -> Unit { val taps = remember { mutableListOf<Long>() }; val touch = rememberTouch(); return { touch(HapticFeedbackType.VirtualKey); val (kept, bpm) = tap(taps.toList(), SystemClock.uptimeMillis()); taps.clear(); taps += kept; bpm?.let(onTempo) } }
-/** The buttons that move the tempo: `middle` stands between the slower and the faster ones. */
+/** The buttons that move the tempo, each saying to a screen reader where it is now: `middle` stands between the slower and the faster ones. */
 @Composable
 fun TempoSteps(bpm: Int, onChange: (Int) -> Unit, middle: @Composable (Modifier) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     val touch = rememberTouch()
     listOf(-5, -1, 0, 1, 5).forEach { d ->
         if (d == 0) middle(Modifier.weight(1f))
-        else Btn({ touch(HapticFeedbackType.VirtualKey); onChange(clampBpm(bpm + d)) }, Modifier.weight(1f), Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", LocalTextStyle.current.num) }
+        else Btn({ touch(HapticFeedbackType.VirtualKey); onChange(clampBpm(bpm + d)) }, Modifier.weight(1f).semantics { stateDescription = "$bpm" }, Look.outline, Size.icon, label = t(if (d < 0) "practice.bpmDecrease" else "practice.bpmIncrease", "step" to abs(d))) { Txt(if (d > 0) "+$d" else "$d", LocalTextStyle.current.num) }
     }
 }
 
@@ -331,7 +333,7 @@ fun MetronomeScreen() = Page(narrow = true) {
         val count = metronome.count
         Txt("${if (count > 0) count else bpm}", T.of(digits, digits).num.center.copy(color = if (count > 0) C.mutedForeground else C.foreground), Modifier.fillMaxWidth().then(if (count > 0) Modifier.clearAndSetSemantics { } else Modifier))
         TempoSteps(bpm, { bpm = it }) { Btn({ tapTempo() }, it, Look.outline, Size.icon) { Txt(t("metronome.tap"), LocalTextStyle.current, shrink = true) } }
-        Slider(minOf(bpm, SLIDER_BPM_MAX), { bpm = it }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"))
+        Slider(minOf(bpm, SLIDER_BPM_MAX), { bpm = it }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"), valueText = "$bpm")
         ClickOptions(now, { config = it }, null, {}, flash, { flash = it }, clicks) { clicks = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Btn(toggle, Modifier.weight(1f)) { Txt(t(if (metronome.on) "practice.stop" else "practice.start"), LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 24.sp)) }

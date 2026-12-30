@@ -3,12 +3,17 @@ package com.virtuoso.practicejournal.ui
 import android.app.Application
 import android.net.Uri
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -189,6 +194,17 @@ class FlowsTest : UiTest() {
         ui.runOnIdle { nav.go(Screen.EditTask(task.id)) }; ui.waitForIdle(); write("Title", "Sight-reading, grade 5"); tap("Save"); assertEquals("Sight-reading, grade 5", journal.tasks[task.id]!!.title)
         val open = journal.tasks.active("{date} = ?", today()).first { !it.done && it.title.startsWith("Hanon") }; ui.runOnIdle { nav.go(Screen.Today()) }; ui.waitForIdle()
         tap("Mark complete"); assertTrue(journal.tasks[open.id]!!.done)
+    }
+
+    @Test fun `a slider is one control, with its name, its value and a way to move it`() {
+        start(Screen.Metronome); val slider = ui.onNode(hasContentDescription("Beats per minute") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(96f) }; ui.waitForIdle(); slider.assertIsDisplayed(); slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "96"))
+    }
+
+    @Test fun `the bar of a task just done goes by itself, but not under a screen reader`() {
+        val reader = shadowOf(ApplicationProvider.getApplicationContext<Application>().getSystemService(AccessibilityManager::class.java)); start()
+        tap("Mark complete"); assertTrue(shows("Log results")); ui.mainClock.advanceTimeBy(6_000); ui.waitForIdle(); assertFalse(shows("Log results"))
+        reader.setTouchExplorationEnabled(true); tap("Mark complete"); ui.mainClock.advanceTimeBy(60_000); ui.waitForIdle(); assertTrue(shows("Log results"))
     }
 
     @Test fun `a series is made from its tab`() {

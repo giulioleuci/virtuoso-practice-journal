@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.7.4 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.8.0 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -149,7 +149,7 @@ La schermata Oggi mostra la settimana, le attività del giorno scelto divise per
 Su ogni attività puoi usare:
 
 - Il triangolo, che avvia la [modalità pratica](#modalità-pratica).
-- Il cerchio, che segna l'attività come fatta con un tocco. Per cinque secondi compare una barra con **Disfai**, **Registra i risultati** e **Domanda per il maestro**. Se non aggiungi una valutazione, l'app non ne registra nessuna.
+- Il cerchio, che segna l'attività come fatta con un tocco. Per cinque secondi compare una barra con **Disfai**, **Registra i risultati** e **Domanda per il maestro**; con TalkBack resta finché non la chiudi. Se non aggiungi una valutazione, l'app non ne registra nessuna.
 - Il titolo, che apre il dettaglio: le sezioni da studiare con l'ultimo tempo raggiunto e l'obiettivo, i metodi, le note e l'ultima sessione sullo stesso materiale. Da lì puoi iniziare a studiare.
 - Il menu con i tre puntini, per tutto il resto.
 
@@ -470,7 +470,7 @@ Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pu
 
 Se l'attività ha più sezioni, passa dall'una all'altra con le frecce o toccandone il nome. Ognuna conserva il proprio tempo e i propri risultati.
 
-Il microfono registra una clip, che viene salvata con la sessione. Il punto interrogativo salva una domanda per il maestro.
+Il microfono registra una clip, che viene salvata con la sessione. Mentre ascolti una clip la musica delle altre app si ferma; una chiamata mette in pausa la clip. Il punto interrogativo salva una domanda per il maestro.
 
 La matita apre una **Nota** sulla sezione che stai suonando, sotto l'ultima che hai scritto. Il cronometro e il metronomo continuano, e il testo si salva mentre scrivi. Un puntino sulla matita indica che una nota c'è già. Se studi il brano intero, scrivi lì com'è andata la sessione. **Tutte le note** apre quelle passate.
 
@@ -493,6 +493,8 @@ In modalità pratica e nel metronomo funzionano i pedali Bluetooth per voltare p
 | Pagina su, freccia sinistra, freccia su, spazio | Avvia o ferma il metronomo |
 
 Mentre scrivi in un campo i tasti non fanno nulla.
+
+Con una tastiera puoi usare anche il resto dell'app: Tab passa da un comando all'altro, un anello mostra dove sei e Invio lo attiva.
 
 ### Metodi di studio
 

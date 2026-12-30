@@ -1,5 +1,7 @@
 package com.virtuoso.practicejournal.core.ui
 
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +36,14 @@ fun ShareClip(uid: String, file: String, label: String) {
 fun ClipBar(uid: String, label: String) {
     val player = LocalClips.current; val take = remember(uid) { player.open(uid) } ?: return Txt(t("audio.unavailable"), T.xs.muted)
     DisposableEffect(take) { onDispose { take.close() } }
-    val on = take.on; LaunchedEffect(take, on) { while (on) { take.follow(); delay(100) } }
+    val on = take.on; val audio = LocalContext.current.getSystemService(AudioManager::class.java)
+    // Music of other apps stops for as long as the clip plays, and the clip stops for a call.
+    DisposableEffect(take, on) {
+        val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setOnAudioFocusChangeListener { if (it < 0 && take.on) take.toggle() }.build()
+        if (on && audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_FAILED) take.toggle()
+        onDispose { if (on) audio.abandonAudioFocusRequest(focus) }
+    }
+    LaunchedEffect(take, on) { while (on) { take.follow(); delay(100) } }
     Row(Modifier.fillMaxWidth().height(48.dp).background(C.background, R4.full).border(1.dp, C.border, R4.full).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         IconBtn(if (on) Icons.Pause else Icons.Play, "${t(if (on) "audio.stop" else "practice.start")}: $label", onClick = take::toggle)
         Txt("${formatClock(take.at.toLong())} / ${formatClock(take.length.toLong())}", T.xs.num)

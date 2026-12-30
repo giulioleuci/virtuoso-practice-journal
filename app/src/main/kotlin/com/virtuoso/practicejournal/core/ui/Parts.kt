@@ -65,9 +65,9 @@ fun Beside(modifier: Modifier = Modifier, least: Dp = 96.dp, align: Alignment.Ve
 }
 /** The page's title, with its actions beside it or, when they do not fit, below. */
 @Composable
-fun PageHeader(title: String, actions: @Composable FlowRowScope.() -> Unit = {}) = Beside(Modifier.padding(bottom = if (wide) 24.dp else 16.dp), 152.dp, Alignment.Top, {
+fun PageHeader(title: String, actions: @Composable FlowRowScope.() -> Unit = {}) = Beside(Modifier.padding(bottom = if (wide) 24.dp else 16.dp), 152.dp, words = {
     Heading(title, (if (wide) T.of(36, 41.4, Fonts.serif) else T.of(28, 32.2, Fonts.serif)).semibold.copy(letterSpacing = (-0.025).em))
-}) { FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content = actions) }
+}) { FlowRow(Modifier, Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content = actions) }
 /** A page in two: what it is about and what surrounds it, beside it where there is room and otherwise below. */
 @Composable
 fun WithAside(main: @Composable ColumnScope.() -> Unit, aside: @Composable ColumnScope.() -> Unit) {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -65,6 +67,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
@@ -72,7 +75,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -150,11 +155,12 @@ enum class Look(val fill: (Palette) -> Color, val ink: (Palette) -> Color, val l
 }
 enum class Size(val side: Dp) { normal(16.dp), sm(12.dp), icon(0.dp) }
 
+private val Pill = Dim(R4.full)
 /** A pill of any content. `label` replaces what it shows for a screen reader. */
 @Composable
 fun Btn(onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, content: @Composable RowScope.() -> Unit) = Row(
     modifier.dimmed(!enabled).defaultMinSize(if (size == Size.icon) 48.dp else 0.dp, 48.dp).clip(R4.full).background(look.fill(C)).then(look.line?.let { Modifier.border(1.dp, it(C), R4.full) } ?: Modifier)
-        .clickable(enabled, role = Role.Button, onClick = onClick).label(label).padding(horizontal = size.side),
+        .clickable(null, Pill, enabled, role = Role.Button, onClick = onClick).label(label).padding(horizontal = size.side),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) { ProvideTextStyle((if (size == Size.sm) T.of(12, 16, Fonts.control) else T.control).medium.center.copy(color = look.ink(C))) { content() } }
 @Composable
@@ -163,8 +169,9 @@ fun Btn(text: String, icon: Char? = null, modifier: Modifier = Modifier, look: L
 @Composable
 fun IconBtn(icon: Char, label: String, modifier: Modifier = Modifier, look: Look = Look.ghost, enabled: Boolean = true, tint: Color = Color.Unspecified, onClick: () -> Unit) = Btn(onClick, modifier, look, Size.icon, enabled, label) { Ic(icon, color = tint) }
 
-/** Any content that acts when pressed, without a look of its own. */
-fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, onClick: () -> Unit) = dimmed(!enabled).clickable(enabled, role = role, onClick = onClick).label(label)
+/** Any content that acts when pressed, without a look of its own; `round` for circles and pills, so that the ring of the focus follows them. */
+fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, round: Boolean = false, onClick: () -> Unit) =
+    dimmed(!enabled).then(if (round) Modifier.clickable(null, Pill, enabled, role = role, onClick = onClick) else Modifier.clickable(enabled, role = role, onClick = onClick)).label(label)
 /** Opens and closes something when pressed, and tells a screen reader which. */
 fun Modifier.unfold(open: Boolean, toggle: () -> Unit) = press(onClick = toggle).expandable(open, toggle)
 
@@ -296,9 +303,15 @@ private fun Modifier.slim(height: Dp, reach: Dp) = layout { measurable, limits -
 fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier, valueText: String? = null) {
     val state = remember(range) { SliderState(value.toFloat(), trackRange = range.first.toFloat()..range.last.toFloat()) }
     if (state.value.roundToInt() != value) state.value = value.toFloat()
-    androidx.compose.material3.Slider(
-        state, { typed -> typed.roundToInt().let { if (it != value) onChange(it) } }, modifier.slim(8.dp, 32.dp).semantics { contentDescription = label; if (valueText != null) stateDescription = valueText },
-        thumb = { Box(Modifier.size(20.dp).background(C.background, R4.full).border(2.dp, C.primary, R4.full)) },
+    val touched = remember { MutableInteractionSource() }; val focused by touched.collectIsFocusedAsState()
+    val move = { typed: Float -> typed.roundToInt().coerceIn(range).let { if (it != value) onChange(it) } }
+    // Android's slider keeps what it is and what it is called apart, and a screen reader stops twice, once on a control without a name: here it is all one.
+    Box(modifier.slim(8.dp, 32.dp).clearAndSetSemantics {
+        contentDescription = label; if (valueText != null) stateDescription = valueText
+        progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat()); setProgress { move(it); true }
+    }) { androidx.compose.material3.Slider(
+        state, move, interactionSource = touched,
+        thumb = { Box(Modifier.size(20.dp).background(if (focused) C.foreground else C.background, R4.full).border(2.dp, C.primary, R4.full)) },
         track = { // as wide as the control: the knob stops half its width before each end
             val colors = C
             Box(Modifier.fillMaxWidth().height(8.dp).drawBehind {
@@ -306,7 +319,7 @@ fun Slider(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, 
                 drawRoundRect(colors.secondary, Offset(-end, 0f), all, round); drawRoundRect(colors.primary, Offset(-end, 0f), all.copy(width = end + done * size.width), round)
             })
         },
-    )
+    ) }
 }
 @Composable
 fun ProgressBar(share: Float, modifier: Modifier = Modifier, color: Color, height: Dp) =
@@ -373,7 +386,7 @@ fun Details(summary: String, modifier: Modifier = Modifier, startOpen: Boolean =
     var open by rememberSaveable { mutableStateOf(startOpen) }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.unfold(open) { open = !open }.heightIn(min = minHeight), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Txt(if (open) "▼" else "▶", style.size(T.caption.fontSize), Modifier.clearAndSetSemantics { }); Txt(summary, style)
+            ProvideTextStyle(style) { Ic(if (open) Icons.ChevronDown else Icons.ChevronRight); Txt(summary) }
         }
         if (open) content()
     }

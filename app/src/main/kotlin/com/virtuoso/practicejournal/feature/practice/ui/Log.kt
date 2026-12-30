@@ -138,7 +138,7 @@ private fun TaskLog(form: TaskLogForm, fromPractice: Boolean, queue: Queue?) {
         if (last != null || tempo) Column(Modifier.padding(bottom = 20.dp), Arrangement.spacedBy(8.dp)) {
             last?.nextFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.sm) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val chip = @Composable { words: String, onClick: () -> Unit -> Row(Modifier.heightIn(min = 44.dp).clip(R4.full).background(C.background).border(1.dp, C.input, R4.full).press(onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { Txt(words, T.sm.medium) } }
+                val chip = @Composable { words: String, onClick: () -> Unit -> Row(Modifier.heightIn(min = 44.dp).clip(R4.full).background(C.background).border(1.dp, C.input, R4.full).press(round = true, onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { Txt(words, T.sm.medium) } }
                 last?.let { s -> chip(listOfNotNull(t("session.lastSession"), topMark(s.marks)?.tempo?.label, daysAgoLabel(s.date, today, i18n)).joinToString(" · ")) { sheet = "last" } }
                 if (tempo) chip(t("tempo.title")) { sheet = "tempo" }
             }

@@ -17,7 +17,7 @@ Whatever is built for Play or F-Droid takes `-PStore` (`BuildConfig.STORE`): a s
 
 ## User manual
 
-`docs/user/en` and `docs/user/it` hold the manual for users, which refers to version **0.7.4**. Update both languages whenever a change alters what a user sees or does, and the version at every release. Use the `humanizer` skill for its text. Beside it, `docs/user/<language>/quick` is the quick-start guide to the first day with the app, linked from the manual and the landing page: keep it true in the same way. Details in `AGENTS.md`, under "User manual".
+`docs/user/en` and `docs/user/it` hold the manual for users, which refers to version **0.8.0**. Update both languages whenever a change alters what a user sees or does, and the version at every release. Use the `humanizer` skill for its text. Beside it, `docs/user/<language>/quick` is the quick-start guide to the first day with the app, linked from the manual and the landing page: keep it true in the same way. Details in `AGENTS.md`, under "User manual".
 
 ## Codebase Analysis via codebase-memory-mcp (MANDATORY)
 
@@ -40,4 +40,4 @@ You have access to the `codebase-memory-mcp` tool, which maintains a compiled Kn
 ## Skills
 
 - `ponytail` (level ultra) for every change of code, `ponytail-audit` after larger ones; fix what it finds at once.
-- From Google's [android/skills](https://github.com/android/skills), installed in `.claude/skills` (not in git): `jetpack-compose-performance`, `adaptive`, `navigation-3`, `testing-setup`, `r8-analyzer`, `android-intent-security`. Where they ask for layers this project leaves out (ViewModels, Hilt, Room), `AGENTS.md` wins.
+- From Google's [android/skills](https://github.com/android/skills), installed in `.claude/skills` (not in git): `jetpack-compose-performance`, `adaptive`, `edge-to-edge`, `navigation-3`, `testing-setup`, `r8-analyzer`, `android-intent-security`. Where they ask for layers this project leaves out (ViewModels, Hilt, Room), `AGENTS.md` wins.

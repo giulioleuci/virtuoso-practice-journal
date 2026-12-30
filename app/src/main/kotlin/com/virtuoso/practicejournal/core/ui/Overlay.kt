@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -86,12 +87,13 @@ val LocalToasters = staticCompositionLocalOf<MutableList<Any>> { error("No toast
 /** The messages, over the topmost overlay. */
 @Composable
 fun BoxScope.Toaster() {
-    val self = remember { Any() }; val hosts = LocalToasters.current; val feedback = LocalFeedback.current
+    val self = remember { Any() }; val hosts = LocalToasters.current; val feedback = LocalFeedback.current; val reader = LocalAccessibilityManager.current
     DisposableEffect(self) { hosts += self; onDispose { hosts -= self } }
     if (hosts.lastOrNull() !== self) return
     Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp, 0.dp, 16.dp, if (feedback.lifted) 160.dp else 88.dp), Arrangement.spacedBy(8.dp)) {
         feedback.toasts.toList().forEach { toast -> key(toast) {
-            LaunchedEffect(toast) { toast.ms?.let { delay(it); feedback.dismiss(toast) } }
+            // Whoever needs more time to read or to reach the button has it, as set in the phone.
+            LaunchedEffect(toast) { toast.ms?.let { delay(reader?.calculateRecommendedTimeoutMillis(it, containsText = true, containsControls = toast.action != null) ?: it); feedback.dismiss(toast) } }
             Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().floating(C.background, C.border).semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clickable { feedback.dismiss(toast) }) {
                     toast.over?.let { Txt(it, T.xs.muted) }
@@ -114,14 +116,14 @@ fun Overlay(onClose: () -> Unit, solid: Boolean = false, outside: Boolean = true
     val dark = C.dark
     LaunchedEffect(window, dark) { window?.let { it.setDimAmount(0f); WindowCompat.getInsetsController(it, it.decorView).apply { isAppearanceLightStatusBars = solid && !dark; if (solid) isAppearanceLightNavigationBars = !dark } } }
     Box(Modifier.fillMaxSize().background(if (solid) C.background else C.scrim).then(if (solid) Modifier else Modifier.pointerInput(outside) { detectTapGestures { if (outside) onClose() } })) {
-        Theme { content(); Toaster() }
+        Theme { content(); if (solid) StatusGuard(); Toaster() }
     }
 }
 /** Swallows taps meant for the panel itself. */
 private fun Modifier.panel(title: String?) = pointerInput(Unit) { detectTapGestures { } }.semantics { if (title != null) paneTitle = title }
 
 @Composable
-fun BoxScope.CloseButton(onClose: () -> Unit) = Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp).clip(R4.full).graphicsLayer { alpha = 0.7f }.press(t("common.close"), onClick = onClose), Alignment.Center) { Ic(Icons.Close) }
+fun BoxScope.CloseButton(onClose: () -> Unit) = Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp).clip(R4.full).graphicsLayer { alpha = 0.7f }.press(t("common.close"), round = true, onClick = onClose), Alignment.Center) { Ic(Icons.Close) }
 
 /** A dialog centred over the page. */
 @Composable

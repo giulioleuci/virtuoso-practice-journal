@@ -19,18 +19,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -80,6 +82,7 @@ import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.Popover
 import com.virtuoso.practicejournal.core.ui.R4
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.core.ui.StatusGuard
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.TextLink
@@ -88,6 +91,7 @@ import com.virtuoso.practicejournal.core.ui.Toaster
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.alpha
+import com.virtuoso.practicejournal.core.ui.edges
 import com.virtuoso.practicejournal.core.ui.grown
 import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.label
@@ -145,9 +149,10 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     }
     val context = LocalContext.current; val words = i18n; LaunchedEffect(words) { context.offerShortcuts(words) }
 
-    Row(Modifier.fillMaxSize().background(C.background)) {
+    Box(Modifier.fillMaxSize().background(C.background)) { Row(Modifier.fillMaxSize()) {
         if (wide) Sidebar(shell.name, listOfNotNull(today, plan, library, lessons, performances, progress), more)
-        Box(Modifier.weight(1f)) {
+        // The sidebar already keeps clear of the edge it stands on.
+        Box(Modifier.weight(1f).then(if (wide) Modifier.consumeWindowInsets(edges.only(WindowInsetsSides.Start)) else Modifier)) {
             NavDisplay(
                 nav.entries { visit -> NavEntry(visit, (visit as Visit).key) {
                     val leaving = visit != nav.visits.last()
@@ -157,7 +162,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
             if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOfNotNull(performances, progress) + more)
             Toaster()
         }
-    }
+    }; StatusGuard() }
 } }
 
 /** A page gives way to another: the old one fades, then the new one comes in from the side it lies on (1 ahead, -1 behind). The phone's "Remove animations" leaves only the change. Short, as the page left lies deaf over the next one until all of it has ended. */
@@ -189,8 +194,8 @@ private fun Sidebar(name: String, main: List<Place>, more: List<Place>) {
     }
     val line = C.border; val lineEnd = Modifier.drawBehind { drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx()) }
     Column(
-        Modifier.width(if (LocalWindow.current.width >= 1600.dp) 250.dp else if (roomy) 208.dp.grown else 195.dp.grown).fillMaxHeight().then(lineEnd).verticalScroll(rememberScrollState()).heightIn(min = LocalWindow.current.height)
-            .systemBarsPadding().padding(if (roomy) 20.dp else 12.dp, 28.dp, if (roomy) 20.dp else 12.dp, 20.dp).semantics { isTraversalGroup = true },
+        Modifier.fillMaxHeight().then(lineEnd).windowInsetsPadding(edges.only(WindowInsetsSides.Start)).width(if (LocalWindow.current.width >= 1600.dp) 250.dp else if (roomy) 208.dp.grown else 195.dp.grown).verticalScroll(rememberScrollState()).heightIn(min = LocalWindow.current.height)
+            .windowInsetsPadding(edges.only(WindowInsetsSides.Vertical)).padding(if (roomy) 20.dp else 12.dp, 28.dp, if (roomy) 20.dp else 12.dp, 20.dp).semantics { isTraversalGroup = true },
         Arrangement.SpaceBetween,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -228,7 +233,7 @@ private fun BoxScope.BottomBar(places: List<Place>, more: List<Place>) {
             }
         }
     }
-    Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, slide.roundToPx()) }.fillMaxWidth().background(C.card).ruleTop().navigationBarsPadding().padding(horizontal = 8.dp).semantics { isTraversalGroup = true; contentDescription = main }) {
+    Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, slide.roundToPx()) }.fillMaxWidth().background(C.card).ruleTop().windowInsetsPadding(edges.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 8.dp).semantics { isTraversalGroup = true; contentDescription = main }) {
         lessonOpen?.let { BackToLesson(it, Modifier.padding(horizontal = 12.dp)) }
         Row(Modifier.height(72.dp)) {
             places.forEach { place -> Box(Modifier.weight(1f)) { spot(place, place.tab == nav.tab) { nav.show(place.tab) } } }

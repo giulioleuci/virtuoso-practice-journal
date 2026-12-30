@@ -2,6 +2,8 @@ package com.virtuoso.practicejournal.core.ui
 
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.shape.CircleShape
@@ -23,14 +25,19 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.withSaveLayer
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.PlatformTextStyle
@@ -158,22 +165,28 @@ val shortLandscape: Boolean @Composable get() = LocalWindow.current.let { it.wid
 /** The language the texts are in, for dividing their words: not always the phone's. */
 val LocalLocales = staticCompositionLocalOf<LocaleList> { error("No theme") }
 
-/** Pressed controls dim, everywhere. */
-private object Dim : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node(), DrawModifierNode {
-        private var pressed by mutableStateOf(false)
-        override fun onAttach() { coroutineScope.launch { interactionSource.interactions.collect { if (it is PressInteraction.Press) pressed = true else if (it is PressInteraction.Release || it is PressInteraction.Cancel) pressed = false } } }
+/** What controls answer, everywhere: pressed they dim, under a mouse they darken, and the one a keyboard is on has a ring of its `shape`, dark and light so that it stands out on any fill. */
+data class Dim(private val shape: Shape) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+        private var pressed by mutableStateOf(false); private var hovered by mutableStateOf(false); private var focused by mutableStateOf(false)
+        override fun onAttach() { coroutineScope.launch { interactionSource.interactions.collect { when (it) {
+            is PressInteraction.Press -> pressed = true; is PressInteraction.Release, is PressInteraction.Cancel -> pressed = false
+            is HoverInteraction.Enter -> hovered = true; is HoverInteraction.Exit -> hovered = false
+            is FocusInteraction.Focus -> focused = true; is FocusInteraction.Unfocus -> focused = false
+        } } } }
         override fun ContentDrawScope.draw() {
             if (pressed) drawIntoCanvas { canvas -> canvas.withSaveLayer(size.toRect(), Paint().apply { alpha = 0.8f }) { drawContent() } } else drawContent()
+            val colors = if (hovered || focused) currentValueOf(LocalPalette) else return
+            if (hovered) drawOutline(shape.createOutline(size, layoutDirection, this), colors.foreground.alpha(0.06f))
+            if (focused) listOf(colors.foreground to 1.dp, colors.background to 3.dp).forEach { (color, at) -> inset(at.toPx()) { drawOutline(shape.createOutline(size, layoutDirection, this), color, style = Stroke(2.dp.toPx())) } }
         }
     }
-    override fun hashCode() = 1
-    override fun equals(other: Any?) = other === this
 }
+private val Usual = Dim(R4.sm)
 
 @Composable
 fun Theme(content: @Composable () -> Unit) = CompositionLocalProvider(
     LocalLocales provides i18n.lang.locale.let { remember(it) { LocaleList(it) } },
-    LocalWindow provides LocalWindowInfo.current.containerDpSize, LocalIndication provides Dim, LocalTextStyle provides T.base.foreground,
+    LocalWindow provides LocalWindowInfo.current.containerDpSize, LocalIndication provides Usual, LocalTextStyle provides T.base.foreground,
     LocalTextSelectionColors provides TextSelectionColors(C.primary, C.primary.alpha(0.3f)), content = content,
 )

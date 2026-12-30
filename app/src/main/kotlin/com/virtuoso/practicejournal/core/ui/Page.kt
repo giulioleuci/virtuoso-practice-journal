@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,19 +20,23 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -53,6 +58,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -68,6 +74,12 @@ private val typing: Boolean @Composable get() = WindowInsets.ime.getBottom(Local
 /** What the navigation covers now. */
 private val barHeight: Dp @Composable get() = if (wide || navGone) 0.dp else LocalBarHeight.current
 
+/** What the phone lays over the edges of the window: its bars and the camera. */
+val edges: WindowInsets @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+/** Pages go on under the status bar: the paper thickens there, so that its icons stay legible over what scrolls. */
+@Composable
+fun BoxScope.StatusGuard() = Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(edges.asPaddingValues().calculateTopPadding() * 1.2f).background(Brush.verticalGradient(0f to C.background, 0.75f to C.background.alpha(0.92f), 1f to C.background.alpha(0f))))
+
 /** What [Page] and [LazyPage] share: the width and the room around the content (`body` gets both), the bar at the bottom that hides while `position` grows, what is pinned over the page. */
 @Composable
 private fun Frame(narrow: Boolean, bar: (@Composable RowScope.() -> Unit)?, over: (@Composable (Modifier) -> Unit)?, position: () -> Long, body: @Composable (Modifier, PaddingValues) -> Unit) = Box(Modifier.fillMaxSize()) {
@@ -78,15 +90,18 @@ private fun Frame(narrow: Boolean, bar: (@Composable RowScope.() -> Unit)?, over
     }
     val side = if (window.width >= 1151.dp) 36.dp else if (wide) 28.dp else 14.dp; val edge = if (wide) 28.dp else 16.dp
     val below = if (typing) 80.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (wide) (if (bar == null) 36.dp else 84.dp) else LocalBarHeight.current + 24.dp + if (bar == null) 0.dp else 56.dp
-    // What gets the focus scrolls to above the pinned bar, not behind it.
+    val above = edges.asPaddingValues().calculateTopPadding(); val head = with(density) { above.toPx() }
+    // What gets the focus scrolls to between the status bar and the pinned bar, not behind them.
     val covered = with(density) { if (bar == null && over == null) 0f else (88.dp + if (typing) 0.dp else barHeight).toPx() }; val usual = LocalBringIntoViewSpec.current
-    val clear = remember(covered) { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = usual.calculateScrollDistance(offset, size, containerSize - covered) } }
+    val clear = remember(covered, head) { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = usual.calculateScrollDistance(offset - head, size, containerSize - covered - head) } }
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
-        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) { body(Modifier.widthIn(max = (if (narrow) 768.dp else 1200.dp) + side * 2).fillMaxWidth(), PaddingValues(side, edge, side, edge + below)) }
+        Box(Modifier.fillMaxSize().imePadding().windowInsetsPadding(edges.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) { body(Modifier.widthIn(max = (if (narrow) 768.dp else 1200.dp) + side * 2).fillMaxWidth(), PaddingValues(side, edge + above, side, edge + below)) }
     }
+    // Android draws its three buttons on nothing; with gestures there is nothing to cover.
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.tappableElement).background(C.background.alpha(0.9f)))
     // It goes up and down with the navigation, as long as that slides.
     val lift = animateDpAsState(barHeight, tween(300))
-    val place = Modifier.align(Alignment.BottomCenter).then(if (typing) Modifier.imePadding().padding(bottom = 8.dp) else Modifier.navigationBarsPadding().padding(bottom = 12.dp).offset { IntOffset(0, -lift.value.roundToPx()) })
+    val place = Modifier.align(Alignment.BottomCenter).then(if (typing) Modifier.imePadding().windowInsetsPadding(edges.only(WindowInsetsSides.Horizontal)).padding(bottom = 8.dp) else Modifier.windowInsetsPadding(edges.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(bottom = 12.dp).offset { IntOffset(0, -lift.value.roundToPx()) })
     over?.invoke(place); if (bar != null) ActionBar(place, bar)
 }
 /** A screen's content in its column, scrolled as one, and the bar with its main actions pinned over it (`over`: another strip, given its place). `narrow`: for screens read as a text or filled as a form. */

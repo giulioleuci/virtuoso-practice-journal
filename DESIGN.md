@@ -253,6 +253,8 @@ Mobile-first single column. Page gutters are 14px on phone, 28px from 700px, 36p
 
 The phone bottom navigation is 72px tall plus the safe-area inset and hides on scroll down, while logging/planning in a form, or when the soft keyboard opens; the pinned bar stays above it and above the keyboard. Main content reserves 7rem of bottom padding on phone so the last row clears the navigation.
 
+Pages run edge to edge: they scroll under the status bar, where the paper thickens (`StatusGuard`) so that its icons stay legible, and behind the gesture handle. Nothing to read or tap stays under the bars or the camera (`edges` in `Page.kt`). Behind Android's three buttons there is a strip of paper.
+
 ## Elevation & Depth
 
 Mostly flat, depth by tonal layering (paper, card paper, popover paper) and 1px rules. Shadows are warm (ink-tinted) and quiet, used only for tactile or floating surfaces.
@@ -274,7 +276,7 @@ Tight corners with pill buttons. Buttons and chips are fully rounded (`R4.full`;
 - **Shape:** pill (`R4.full`); icon buttons are circles.
 - **Primary:** terracotta fill, paper text, 48px minimum on phones, 44px elsewhere, 13px medium label; it dims while pressed.
 - **Outline:** card-paper fill with rule-line border; **Ghost:** muted ink; **Small:** the same hit height with a compact label and narrower padding.
-- **Focus:** Android's own focus highlight, for hardware keyboards.
+- **Focus:** for hardware keyboards, a double ring in the shape of the control, ink outside and paper inside, so that it stands out on every fill (`Dim` in `Theme.kt`). Under a mouse a control darkens by 6%.
 
 ### Inputs / Fields
 - **Style:** muted-paper fill, no outline, a 2px input-line bottom edge, 8px top corners, 44px tall (48px on phones), terracotta caret. Selects, date/time fields and the multi-select trigger share it.
