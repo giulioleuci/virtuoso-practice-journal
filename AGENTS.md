@@ -193,7 +193,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 ## User manual
 
-`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.8.0**.
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.9.0**.
 
 `docs/user/en/quick/README.md` and `docs/user/it/quick/README.md` are the quick-start guide: onboarding with piano, a piece, major and melodic minor scales, a routine in two groups, a series and an exam. The landing page and both manuals link to it. A change on that path updates both guides; `shots.py quickstart` walks it on an empty app and takes its `quick-*.webp` images, so it fails when a step no longer works.
 
