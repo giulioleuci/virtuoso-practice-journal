@@ -389,5 +389,10 @@
   "reminder.whenMissed_plural": "eu falhar {{count}} dias de prática planeados",
   "reminder.textHint": "Deixe vazio para usar a frase habitual.",
   "profile.sampleDataWarning": "Todo o diário é apagado e substituído pelos dados de exemplo, incluindo as gravações.",
-  "profile.backupFirst": "Exportar antes uma cópia de segurança"
+  "profile.backupFirst": "Exportar antes uma cópia de segurança",
+  "rehearsal.hint": "Toque o programa por ordem, como no dia da apresentação. A app cronometra cada peça; no fim, avalia como correu.",
+  "rehearsal.rateHint": "Cada peça avaliada torna-se uma sessão. As que ficarem sem qualidade não são registadas.",
+  "rehearsal.saved": "Ensaio registado",
+  "draw.hint": "Cada ensaio geral sorteia de novo entre estes materiais, como faria um júri. O que não entra num sorteio é sempre tocado.",
+  "draw.fromHint": "De qualquer autor e coleção; entram no programa e continuam nele se os retirar daqui. Se escolher secções, cada uma é sorteada separadamente, como as tonalidades de uma escala."
 }

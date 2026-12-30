@@ -20,6 +20,7 @@ import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.speed
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.topMark
+import com.virtuoso.practicejournal.feature.performances.domain.Upcoming
 
 // ---------- Printed summary ----------
 
@@ -75,5 +76,5 @@ fun pieceReport(sessions: List<Session>, previous: List<Session>, items: List<Li
     }.sortedByDescending { it.piece.count }
 }
 
-/** What the teacher gets to read about a period; `homework` is null for whoever takes no lessons. Shown on the page and printed (or saved as PDF) by the system's print service. */
-class Summary(val title: String, val period: String, val who: String?, val sessions: Int, val practiced: String, val pieces: List<PieceRow>, val homework: List<String>?, val notes: List<Pair<String, String>>, val made: String)
+/** What the teacher gets to read about a period; `homework` is null for whoever takes no lessons, `performances` are those to come. Shown on the page and printed (or saved as PDF) by the system's print service. */
+class Summary(val title: String, val period: String, val who: String?, val sessions: Int, val practiced: String, val pieces: List<PieceRow>, val homework: List<String>?, val performances: List<Upcoming>, val notes: List<Pair<String, String>>, val made: String)

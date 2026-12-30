@@ -8,6 +8,8 @@ import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Lang
 import com.virtuoso.practicejournal.core.domain.Pause
+import com.virtuoso.practicejournal.core.domain.PerformanceEvent
+import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.Profile
 import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.ReminderFreq
@@ -76,6 +78,7 @@ class NoticesTest {
         val scales = series("Scales", 1, 3, 5); series("Bach", 2, 3); series("Reading", 6); log("2026-12-07"); own.tasks.setDone(listOf(scales), true)
         assertNull(said("2026-12-09"), "one day missed"); assertEquals("Last practice: Mon, Dec 7. Furthest behind: Scales (2 times), Bach (2).", said("2026-12-12"));
         log("2026-12-14"); assertNull(said("2026-12-14"), "practiced today"); assertEquals(listOf("Nothing is planned for today.", "Last practice: Mon, Dec 14. Furthest behind: Scales (5 times), Bach (4)."), said("2026-12-20")?.lines())
+        val exam = own.performances.save(PerformanceEvent(name = "Exam", kind = PerformanceKind.exam, date = "2026-12-16"), emptyList()).id; assertEquals("Last practice: Mon, Dec 14. Furthest behind: Scales (4 times), Bach (3).", said("2026-12-20")?.lines()?.last()); own.performances.remove(exam)
         own.routines.pause(own.routines.running(), Pause("2026-12-20", "2026-12-23"), emptySet()); assertNull(said("2026-12-20"), "a paused day");
     }
     @Test fun `the alarm follows the settings, and those of before are taken back`() {

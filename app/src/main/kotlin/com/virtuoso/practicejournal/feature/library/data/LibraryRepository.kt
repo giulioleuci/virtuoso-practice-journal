@@ -23,6 +23,7 @@ import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
+import com.virtuoso.practicejournal.feature.sessions.data.Studied
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
@@ -44,6 +45,8 @@ class LibraryRepository(
     fun ofKind(kind: LibraryKind): List<LibraryItem> = library.active("{kind} = ?", kind)
     fun ofSubject(subjectId: Int?): List<LibraryItem> = if (subjectId == null) emptyList() else library.active("{subjectId} = ?", subjectId)
     fun repertoire(): List<LibraryItem> = library.active("{inRepertoire} = 1").filter { it.kind.performable }
+    /** The sessions on what is in the repertoire now, or on all the rest. */
+    fun studied(inRepertoire: Boolean) = repertoire().map { it.id }.let { Studied(it, sectionsOf(it.toSet()).map { s -> s.id }, inRepertoire) }
     /** What has no tempo has nothing to say about it, and is complete by confidence alone. */
     fun evidenceOf(item: LibraryItem): PieceEvidence {
         val sections = sectionsOf(item.id); val all = sessions.ofItem(item.id); val e = pieceEvidence(item.targetBpm, sections, all, item.goal).copy(memory = memoryOf(item, sections, all))

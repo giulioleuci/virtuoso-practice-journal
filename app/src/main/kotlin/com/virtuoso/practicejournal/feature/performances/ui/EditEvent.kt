@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
@@ -17,35 +20,56 @@ import com.virtuoso.practicejournal.core.ui.ActiveFilter
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.DateField
+import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.FilterPanel
 import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.FormCard
+import com.virtuoso.practicejournal.core.ui.FormErrors
+import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.LazyPage
+import com.virtuoso.practicejournal.core.ui.LinkRow
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Missing
+import com.virtuoso.practicejournal.core.ui.MultiPicker
+import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
 import com.virtuoso.practicejournal.core.ui.PageHeader
+import com.virtuoso.practicejournal.core.ui.Ruled
+import com.virtuoso.practicejournal.core.ui.SaveRow
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
 import com.virtuoso.practicejournal.core.ui.Select
+import com.virtuoso.practicejournal.core.ui.Sheet
+import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.SubjectSelect
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.Txt
+import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
+import com.virtuoso.practicejournal.core.ui.num
+import com.virtuoso.practicejournal.core.ui.rememberLeave
 import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.rows
+import com.virtuoso.practicejournal.core.ui.ruleBottom
+import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.feature.library.ui.LocalLibrary
+import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
+import com.virtuoso.practicejournal.feature.performances.domain.Stop
+import com.virtuoso.practicejournal.feature.performances.state.DrawForm
+import com.virtuoso.practicejournal.feature.planning.ui.MoveButtons
 
 /** The editor of a concert, exam or audition, with its programme; `id` 0 is a new one. */
 @Composable
 fun EditEventScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalPerformances.current; val form = remember { models.form(id) } ?: return Page { Missing(t("event.notFound"), t("event.back"), Screen.Performances) }
     var draft by form::draft; val programme = form.programme; val pieces = form.pieces; val back = { nav.back(Screen.Performances) }; val leave = rememberPageLeave(form.changed, onBack = back)
+    var editing by remember { mutableStateOf<DrawForm?>(null) }
     LazyPage(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), Icons.Check, enabled = form.valid) { if (form.save()) back() } }) {
         item {
             PageHeader(t(if (form.isNew) "performances.new" else "performances.edit"))
@@ -61,6 +85,13 @@ fun EditEventScreen(id: Int) {
             } }
             Column(Modifier.padding(top = 32.dp, bottom = 12.dp)) {
                 SectionHeader("${t("performances.programme")} · ${programme.size}")
+                // Folded, or every piece ticked would push the list below down.
+                Details(t("performances.order")) {
+                    Txt(t("performances.orderHint"), T.sm.muted)
+                    Ruled(form.stops.withIndex().toList(), Modifier.padding(vertical = 12.dp).ruleTop().ruleBottom()) { (i, stop) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt("${i + 1}. ${stop.name}", T.sm, Modifier.weight(1f)); MoveButtons(stop.name, i, form.stops.size) { form.move(i, it) } } }
+                }
+                Column { form.stops.forEach { stop -> stop.draw?.let { draw -> LinkRow({ editing = form.draw(draw) }) { Txt(stop.name, T.sm.medium); Txt(stop.odds, T.xs.num.muted) } } } }
+                Btn(t("draw.add"), Icons.Plus, Modifier.padding(vertical = 8.dp), Look.outline, Size.sm) { editing = form.draw(null) }
                 FilterPanel(form.search, { form.search = it }, t("library.searchTitleComposer"), listOfNotNull(form.kind?.let { ActiveFilter(t("library.kind.$it")) { form.kind = null } }), form::clearFilters, pieces.size) {
                     FilterSelect(t("library.materialType"), form.kind, listOf(null to t("common.all")) + form.kinds.map { it to t("library.kind.$it") }) { form.kind = it }
                 }
@@ -69,8 +100,36 @@ fun EditEventScreen(id: Int) {
         }
         rows(pieces, "piece", { it.id }) { piece ->
             CheckBox(piece.id in programme, { form.include(piece, it) }, Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                Column { Txt(piece.title, T.of(16, 20, Fonts.serif)); Txt(listOfNotNull(piece.composer, t("library.kind.${piece.kind}").takeIf { form.kind == null }).joinToString(" · "), T.xs.muted) }
+                Column { Txt(piece.title, T.of(16, 20, Fonts.serif)); Txt(listOfNotNull(piece.composer, t("library.kind.${piece.kind}").takeIf { form.kind == null }, form.drawsOf(piece).orNull()).joinToString(" · "), T.xs.muted) }
             }
         }
     }
+    editing?.let { DrawSheet(it) { editing = null } }
+}
+
+/** "2 at random out of 24". */
+internal val Stop.odds @Composable get() = t("draw.odds", "n" to count, "total" to from.size)
+
+/** What is drawn by lot at each rehearsal: how many, and from which materials, of any author and collection. */
+@Composable
+private fun DrawSheet(form: DrawForm, onClose: () -> Unit) {
+    val library = LocalLibrary.current; val search = remember { library.search() }; var adding by remember { mutableStateOf(false) }; val leave = rememberLeave(form.changed)
+    Sheet(t("draw.title"), { leave(onClose) }, t("draw.hint"), asks = form.changed, footer = { SaveRow({ leave(onClose) }, t("schedule.done"), form.valid) { form.save(); onClose() } }) {
+        Small(t("common.name")) { Input(form.name, { form.name = it }, t("common.name"), placeholder = t("draw.namePlaceholder"), max = 80) }
+        Small(t("draw.count")) { NumberInput(form.count, { form.count = it }, t("draw.count"), max = 2) }
+        FormErrors(listOfNotNull(form.problem))
+        Small("${t("draw.from")} · ${form.total}") {
+            Txt(t("draw.fromHint"), T.xs.muted)
+            Ruled(form.picked) { (item, sections, chosen) -> key(item.id) { Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Txt(item.title, T.sm.medium); listOfNotNull(item.composer, item.catalog).joinToString(" · ").orNull()?.let { Txt(it, T.xs.muted) } }
+                    IconBtn(Icons.Close, t("common.removeItem", "label" to item.title)) { form.pick(listOf(item.id), false) }
+                }
+                if (sections.isNotEmpty()) MultiPicker(sections.map { it.id to it.label }, chosen, { form.pickSections(item.id, it) }, t("link.segmentsOptional"), placeholder = if (chosen.isEmpty()) t("link.wholeItem") else t("routine.sectionsCount", "on" to sections.count { it.id in chosen }, "n" to sections.size), summary = true)
+            } } }
+            Btn(t(if (form.picked.isEmpty()) "routine.materials" else "pick.addMore"), Icons.Plus, look = Look.outline, size = Size.sm) { adding = true }
+        }
+        if (!form.isNew) Btn(t("draw.remove"), Icons.Trash, look = Look.outline, size = Size.sm) { form.remove(); onClose() }
+    }
+    if (adding) MaterialsSheet(search, form.picked.map { it.first.id }.toSet(), { adding = false; search.clear() }, form::pick)
 }

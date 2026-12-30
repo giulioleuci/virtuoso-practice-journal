@@ -23,6 +23,7 @@ import com.virtuoso.practicejournal.feature.performances.ui.EditEventScreen
 import com.virtuoso.practicejournal.feature.performances.ui.EventScreen
 import com.virtuoso.practicejournal.feature.performances.ui.PerformancesScreen
 import com.virtuoso.practicejournal.feature.performances.ui.ReadinessScreen
+import com.virtuoso.practicejournal.feature.performances.ui.RehearsalScreen
 import com.virtuoso.practicejournal.feature.performances.ui.RepertoireScreen
 import com.virtuoso.practicejournal.feature.planning.ui.EditSeriesScreen
 import com.virtuoso.practicejournal.feature.planning.ui.EditTaskScreen
@@ -72,6 +73,7 @@ fun Show(screen: Screen) = when (screen) {
     Screen.Performances -> PerformancesScreen()
     is Screen.Event -> EventScreen(screen.id)
     is Screen.EditEvent -> EditEventScreen(screen.id)
+    is Screen.Rehearsal -> RehearsalScreen(screen.event)
     is Screen.Readiness -> ReadinessScreen(screen.event, screen.item)
     Screen.Metronome -> MetronomeScreen()
     Screen.Rhythms -> RhythmsScreen()

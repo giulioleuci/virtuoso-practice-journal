@@ -153,7 +153,11 @@ fun ProgressScreen() {
     Page {
         PageHeader(t("nav.progress")) { Btn(t("analytics.exportPdfShort"), if (exporting) Icons.Spinner else Icons.FileDown, look = Look.outline, enabled = !exporting, label = t("analytics.exportPdf")) { exporting = true } }
         ProgressTabs(false)
-        FilterPanel(active = dates(model.period, pick), onReset = { pick(Period()) }) { FilterDates(model.period.from, model.period.to) { a, b -> pick(Period(a, b)) } }
+        val kinds = listOf(null to t("common.all"), true to t("progress.inRepertoire"), false to t("progress.outOfRepertoire"))
+        FilterPanel(active = dates(model.period, pick) + listOfNotNull(model.inRepertoire?.let { on -> ActiveFilter(kinds.first { it.first == on }.second) { model.inRepertoire = null } }), onReset = { pick(Period()); model.inRepertoire = null }) {
+            FilterSelect(t("repertoire.title"), model.inRepertoire, kinds) { model.inRepertoire = it }
+            FilterDates(model.period.from, model.period.to) { a, b -> pick(Period(a, b)) }
+        }
         // The file is on light paper, whatever the theme.
         CompositionLocalProvider(LocalPalette provides if (exporting) Light else C) { Theme { Column(Modifier.drawWithContent { if (exporting) picture.record { drawRect(Light.background); this@drawWithContent.drawContent() }; drawContent() }) { Activity(model); Trends(model) } } }
     }

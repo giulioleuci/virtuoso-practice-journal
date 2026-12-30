@@ -75,5 +75,7 @@
   "pick.recent": "Practised lately",
   "pick.what": "What are you going to practise?",
   "lessons.practicedSince": "Practised since the last lesson ({{date}})",
-  "lessons.practicedLately": "Practised in the last 14 days"
+  "lessons.practicedLately": "Practised in the last 14 days",
+  "rehearsal.hint": "Play the programme in order, as on the day. The app times each piece; at the end you rate how it went.",
+  "draw.fromHint": "By any composer and from any collection; they join the programme, and stay there if you take them out of here. With some sections chosen, each is drawn by itself, like the keys of a scale."
 }

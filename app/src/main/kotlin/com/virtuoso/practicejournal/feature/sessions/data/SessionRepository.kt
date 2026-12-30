@@ -28,6 +28,9 @@ private const val OF_SECTIONS = "id IN (SELECT id FROM sessions_tempoSegmentIds 
  * What was practised: the sessions and their recordings. Saving a session has consequences elsewhere (its task, the questions asked): that is the
  * practice feature's `SessionLog`, the only one to use what writes sessions here.
  */
+/** The sessions on some materials, whole or by a section, or (`theirs` false) all the others. */
+class Studied(val itemIds: List<Int>, val segmentIds: List<Int>, val theirs: Boolean)
+
 class SessionRepository(private val sessions: Table<Session>, private val recordings: Table<Recording>, private val clips: ClipStore, private val clock: Clock) {
     operator fun get(id: Int?): Session? = sessions[id]
     fun ofTask(taskId: Int): List<Session> = sessions.rows("{taskId} = ?", taskId)
@@ -39,8 +42,10 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     fun ofItem(itemId: Int): List<Session> = sessions.rows("{itemId} = ?", itemId, order = "{date} DESC, {createdAt} DESC")
     /** The sessions of a day logged without a task. */
     fun freeOn(date: String): List<Session> = sessions.rows("{date} = ? AND {taskId} IS NULL", date)
-    fun between(from: String?, to: String?): List<Session> = sessions.rows("{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff", order = "{date}, id")
-    fun count(from: String? = null, to: String? = null): Int = sessions.count("{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
+    fun between(from: String?, to: String?, about: Studied? = null): List<Session> = sessions.rows("{date} >= ? AND {date} <= ?${about.where}", from.orEmpty(), to ?: "\uffff", *about.args, order = "{date}, id")
+    fun count(from: String? = null, to: String? = null, about: Studied? = null): Int = sessions.count("{date} >= ? AND {date} <= ?${about.where}", from.orEmpty(), to ?: "\uffff", *about.args)
+    private val Studied?.where get() = if (this == null) "" else " AND ({itemId} IN ? OR $OF_SECTIONS) IS ${if (theirs) "" else "NOT "}TRUE"
+    private val Studied?.args get() = if (this == null) emptyArray() else arrayOf<Any?>(itemIds, segmentIds)
     /** The days practiced, oldest first, read from the index alone. */
     fun practiceDays(from: String? = null, to: String? = null): List<String> = sessions.texts("date", "{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
     /** `segmentIds`: every section the material ever had, which a session on several materials names in its place. */

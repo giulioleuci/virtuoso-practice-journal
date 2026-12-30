@@ -25,7 +25,7 @@ class Reminders(private val profiles: ProfileRepository, private val tasks: Task
         val profile = profiles.profile ?: return null; val today = clock.today(); val practiced = sessions.practiceDays(to = today); val rest = tasks.restDays()
         val last = practiced.lastOrNull(); val from = shiftDay(today, -MISSED_LOOKBACK_DAYS)
         // Whoever suspended everything has already said why.
-        val missed = if (profile.missedAlertEnabled == true && today !in rest) missedDays(tasks.between(from, shiftDay(today, 1)), practiced.toSet(), today, profile::isOff) else null
+        val missed = if (profile.missedAlertEnabled == true && today !in rest) missedDays(tasks.between(from, shiftDay(today, 1)), practiced.toSet(), today) { it in rest || profile.isOff(it) } else null
         return reminderOf(profile, list, today in rest || profile.isOff(today), missed, last, if (missed == null) emptyList() else tasks.behind(maxOf(last.orEmpty(), from)), streakOf(practiced, today, profile.graceDay) { it in rest || profile.isOff(it) }.streak, texts())
     }
     /** When it rings next, null when it does not. */

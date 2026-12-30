@@ -40,6 +40,7 @@ import com.virtuoso.practicejournal.feature.lessons.domain.lookBack
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.LibraryFilter
 import com.virtuoso.practicejournal.feature.library.state.MaterialSearch
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.progress.domain.pieceReport
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
@@ -53,7 +54,7 @@ data class Given(val assignment: Assignment, val tasks: List<Task>) { val done g
 /** The teachers, their lessons and the homework, for the screens that show them. */
 @Stable
 class LessonModels(
-    private val lessons: LessonRepository, private val subjectRepository: SubjectRepository, private val questions: QuestionRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val tasks: TaskRepository,
+    private val lessons: LessonRepository, private val subjectRepository: SubjectRepository, private val questions: QuestionRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val tasks: TaskRepository, private val performances: PerformanceRepository,
     private val taking: LiveLesson, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** Whether lessons are part of the app: without them no homework waits and none is being taken, whatever the journal holds. */
@@ -70,7 +71,7 @@ class LessonModels(
     val toPlan by live { val waiting = if (shown) lessons.homeworkToPlan() else emptyList(); val given = lessons[waiting.map { it.lessonId }].associateBy { it.id }; waiting.map { it to given[it.lessonId] } }
 
     /** The lesson of a teacher on a day; null when they are gone. */
-    fun prepare(teacherId: Int, date: String) = lessons.teacher(teacherId)?.let { PrepareModel(it, date, lessons, subjectRepository, library, sessions, calendar, t) }
+    fun prepare(teacherId: Int, date: String) = lessons.teacher(teacherId)?.let { PrepareModel(it, date, lessons, subjectRepository, library, sessions, performances, calendar, t) }
     fun about(subjectId: Int?) = HomeworkAbout(subjectId, lessons, library, MaterialSearch(library, subjectRepository, sessions, calendar, t))
     /** The materials a homework is about; empty for a text alone. */
     fun namesOf(about: List<Picked>) = live { lessons.materialsOf(about).joinToString(", ") { (item, sections) -> nameOf(item, sections) } }
@@ -119,7 +120,7 @@ class HomeworkAbout(subjectId: Int?, private val lessons: LessonRepository, priv
 
 /** What there is to go over before a lesson. */
 @Stable
-class PrepareModel(val teacher: LessonRecurrence, val date: String, private val lessons: LessonRepository, private val subjects: SubjectRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val calendar: Calendar, private val t: Texts) {
+class PrepareModel(val teacher: LessonRecurrence, val date: String, private val lessons: LessonRepository, private val subjects: SubjectRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val performances: PerformanceRepository, private val calendar: Calendar, private val t: Texts) {
     val subject by live { subjects[teacher.subjectId] }
     val since by live { lookBack(teacher, lessons.held(), date, calendar.today) }
     /** The most practiced first. */
@@ -129,6 +130,8 @@ class PrepareModel(val teacher: LessonRecurrence, val date: String, private val 
     }
     val homework by live { val all = lessons.homeworkBefore(teacher, date); all.map { (a, planned) -> Given(a, planned) } }
     val done by live { homework.count { it.done } }
+    /** The performances to come with materials of the subject; none while they are switched off. */
+    val upcoming by live { performances.upcoming(calendar.today, teacher.subjectId) }
     /** The summary begins with the last lesson, whose homework belongs to it. */
     val printedFrom by live { since.lesson.takeIf { since.held } ?: since.from }
 }

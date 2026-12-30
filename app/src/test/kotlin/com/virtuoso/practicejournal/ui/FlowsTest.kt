@@ -345,6 +345,12 @@ class FlowsTest : UiTest() {
         tap("Delete"); assertTrue(shows("Go on as before")); assertFalse(shows("the routine will be deleted too", false)); tap("Remove the materials in the program"); assertTrue(shows("the routine will be deleted too", false))
         tap("Delete performance and routine"); assertEquals(Screen.Performances, nav.screen); assertNull(graph.performances[event.id]); assertTrue(graph.routines.active().isEmpty())
     }
+    @Test fun `a programme is rehearsed from the first piece to the last`() {
+        start(Screen.Performances); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val pieces = graph.performances.programme(event.id); val before = graph.sessions.count()
+        tap(event.name); tap("Dress rehearsal"); assertTrue(shows("1. ${pieces[0].title}")); tap("Start"); assertTrue(shows("Piece 1 of ${pieces.size}")); assertTrue(shows("Next: ${pieces[1].title}"))
+        back(); assertTrue(shows("What you changed here has not been saved.")); tap("Keep editing"); repeat(pieces.size - 1) { tap("Next piece") }; assertFalse(shows("Next piece")); tap("Finish")
+        assertTrue(shows("Total time", false)); graph.performances.programme(event.id); assertEquals(before, graph.sessions.count())
+    }
     @Test fun `with performances switched off a routine only says until when a group goes on`() {
         start(Screen.Performances); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val id = graph.routines.active().first().id
         graph.routines.updateRoutine(id) { r -> r.copy(groups = r.groups.map { it.copy(eventId = event.id) }) }

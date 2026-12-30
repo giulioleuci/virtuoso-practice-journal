@@ -44,6 +44,7 @@ import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.core.domain.tempoRule
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.Occurrence
 import com.virtuoso.practicejournal.feature.planning.domain.SkipStand
@@ -75,7 +76,7 @@ private const val HINT_DAYS = 90
 /** What is planned: single tasks and the recurring series, which are written a stretch ahead. */
 class TaskRepository(
     private val db: Db, private val tasks: Table<Task>, private val series: Table<Series>, private val routines: Table<StudyRoutine>, private val progressions: Table<TempoProgression>,
-    private val library: LibraryRepository, private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val clock: Clock,
+    private val library: LibraryRepository, private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val performances: PerformanceRepository, private val clock: Clock,
 ) : MaterialUser {
     // ---------- Reads ----------
 
@@ -113,11 +114,11 @@ class TaskRepository(
     private fun tasksOf(series: Int) = tasks.active("{seriesId} = ?", series)
     /** Whether a series has no day after today left, even without its pause. */
     fun isOver(series: Series): Boolean = clock.today().let { today -> expandTaskRecurrence(series.rule.copy(pauses = series.rule.pauses.replaced(null, today)), profiles::isOff).none { it > today } }
-    /** The days up to today in a pause of a series or routine, for which nothing was planned: practicing was not expected. */
+    /** The days on which practicing was not expected: those of the performances, and up to today those in a pause of a series or routine for which nothing was planned. */
     fun restDays(): Set<String> {
         val paused = (routines.rows().map { it.pauses } + series.rows().map { it.rule.pauses }).flatMap { it.orEmpty() }.distinct()
             .flatMap { p -> generateSequence(p.from) { shiftDay(it, 1) }.takeWhile { it <= minOf(p.to, clock.today()) } }.toSet()
-        return if (paused.isEmpty()) paused else paused - tasks.texts("date", "{date} IN ? AND {deletedAt} IS NULL", paused.toList()).toSet()
+        return performances.days() + if (paused.isEmpty()) paused else paused - tasks.texts("date", "{date} IN ? AND {deletedAt} IS NULL", paused.toList()).toSet()
     }
     /** The later tasks of a series that ending it today would leave: those moved, edited or studied. */
     fun keptAfterEnd(id: Int): Int {
@@ -151,10 +152,10 @@ class TaskRepository(
         }.ifEmpty { return emptyMap() }
         // Older days never change a notice.
         val from = open.minOf { it.from }; val sectionsOf = sectionsOf(); val repeats = repeats(sectionsOf); val bySeries = earlierOccurrences(from, date, repeats)
-        val byTask = sessions.byTask(open.flatMap { bySeries[repeats(it.task)].orEmpty() }.distinct()); val studied = lastStudied(sessions.between(from, date), sectionsOf)
+        val byTask = sessions.byTask(open.flatMap { bySeries[repeats(it.task)].orEmpty() }.distinct()); val studied = lastStudied(sessions.between(from, date), sectionsOf); val onStage = performances.days()
         return open.associate { row ->
             val past = bySeries[repeats(row.task)].orEmpty().filter { it.date >= row.from }.groupBy { it.date }.values.map { skipDay(it, byTask, sectionsOf) }
-            row.task.id to TaskSkips(row.task.parts(sectionsOf), past, studied, row.since, row.runSince, row.days, row.levels, profiles::isOff)
+            row.task.id to TaskSkips(row.task.parts(sectionsOf), past, studied, row.since, row.runSince, row.days, row.levels) { it in onStage || profiles.isOff(it) }
         }
     }
     /** Per open task of `date` in a series or routine: how often it was skipped, up to today at the latest, as days still to come are not skipped. */

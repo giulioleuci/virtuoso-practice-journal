@@ -70,9 +70,13 @@ class AnalysisModel(
     private val to by live { this.period.to.orNull() }
     val isRanged by live { from != null || to != null }
 
-    val total by live { sessions.count(from, to) }
+    /** Only what is in the repertoire now, or only what is not; null for everything. */
+    var inRepertoire by mutableStateOf<Boolean?>(null)
+    private val about by live { inRepertoire?.let(library::studied) }
+
+    val total by live { sessions.count(from, to, about) }
     /** The charts draw 90 days at most: older sessions are only counted. */
-    private val drawn by live { sessions.between(maxOf(from.orEmpty(), shiftDay(minOf(to ?: calendar.today, calendar.today), -89)), to) }
+    private val drawn by live { sessions.between(maxOf(from.orEmpty(), shiftDay(minOf(to ?: calendar.today, calendar.today), -89)), to, about) }
     val activity by live { sessionActivity(drawn.map { it.date }, from, to, calendar.today, calendar.week[0]) }
     val stats by live { practiceStats(drawn, activity.from, activity.to) }
     fun share(byItem: Boolean) = live { shareBy(drawn.filter { it.date in activity.from..activity.to }, t.lang.locale) { s -> (if (byItem) s.snapshot?.itemTitle else s.snapshot?.subjectName).orNull()?.let { it to it } } }
@@ -91,7 +95,7 @@ class AnalysisModel(
     fun clearChoice() { pickSubject(null); span(WEEKS) }
     val subjects by live { subjectRepository.active() }
     private val allItems by live { library.active() }
-    val items by live { allItems.filter { subjectId == null || it.subjectId == subjectId }.sortedWith(compareBy(alphabetical(t.lang.locale)) { it.title }) }
+    val items by live { allItems.filter { (subjectId == null || it.subjectId == subjectId) && (inRepertoire == null || (it.inRepertoire == true && it.kind.performable) == inRepertoire) }.sortedWith(compareBy(alphabetical(t.lang.locale)) { it.title }) }
     val sections by live { itemId?.let { library.sectionsOf(it) }.orEmpty() }
     val subjectName by live { subjectId?.let { subjectRepository[it]?.name ?: "$it" } }
     val itemTitle by live { itemId?.let { library[it]?.title ?: "$it" } }
@@ -104,13 +108,13 @@ class AnalysisModel(
     val hasLater by live { back > 0 }
     fun earlier() { back += 1 }
     fun later() { back -= 1 }
-    val rows by live { progress.progressWeeks(ProgressFilter(subjectId, itemId, sectionId, from, to), weeks, end) }
+    val rows by live { progress.progressWeeks(ProgressFilter(subjectId, itemId, sectionId, from, to), weeks, end, about) }
 
     /** Hands `share` the name of the file, its title and what the charts are about, and says how it went. */
     suspend fun export(share: suspend (String, String, List<String>) -> Unit) {
         val all = t("common.all"); val day = { date: String? -> date?.let { formatDate(it, t.lang) } ?: "…" }
         val lines = listOf(
-            "${t("analytics.pdfPeriod")}: ${day(from)} – ${day(to)}", "${t("common.subject")}: ${subjectName ?: all}", "${t("progress.item")}: ${itemTitle ?: t("progress.allItems")}",
+            "${t("analytics.pdfPeriod")}: ${day(from)} – ${day(to)}", "${t("repertoire.title")}: ${inRepertoire?.let { t(if (it) "progress.inRepertoire" else "progress.outOfRepertoire") } ?: all}", "${t("common.subject")}: ${subjectName ?: all}", "${t("progress.item")}: ${itemTitle ?: t("progress.allItems")}",
             "${t("progress.segment")}: ${sectionName ?: t("progress.allSegments")}", "${t("analytics.pdfWeeks")}: $weeks",
         )
         try { share("analytics-${calendar.today}.pdf", t("analytics.title"), lines); feedback.toast(t("analytics.pdfDone")) } catch (e: Exception) { currentCoroutineContext().ensureActive(); Log.w("Virtuoso", e); feedback.toast(t("analytics.pdfError")) }

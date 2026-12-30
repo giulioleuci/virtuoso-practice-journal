@@ -64,6 +64,8 @@ class SessionLog(
             id
         }
     }
+    /** All of them or none. */
+    fun logSessions(all: List<Pair<SessionTarget, SessionInput>>) = db.transaction { all.forEach { (target, input) -> logSession(target, input) } }
     private fun String?.filled() = this?.trim()?.ifEmpty { null }
 
     fun updateSession(id: Int, change: (Session) -> Session) = db.transaction {

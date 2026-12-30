@@ -235,7 +235,7 @@ Queste festività non contano come saltate:
 - Pasqua e Pasquetta, che l'app calcola per ogni anno (calendario occidentale)
 - 15 agosto
 
-Se in uno di questi giorni non fai un'attività, per intero o in parte, il giorno viene ignorato: non aggiunge nulla al conteggio e non lo interrompe. Se invece studi, l'attività risulta fatta e il conteggio finisce come al solito. I giorni liberi non interrompono nemmeno **Continuità**, non consumano il giorno di grazia e restano fuori dall'avviso sui giorni di studio previsti saltati di fila.
+Se in uno di questi giorni non fai un'attività, per intero o in parte, il giorno viene ignorato: non aggiunge nulla al conteggio e non lo interrompe. Se invece studi, l'attività risulta fatta e il conteggio finisce come al solito. I giorni liberi non interrompono nemmeno **Continuità**, non consumano il giorno di grazia e restano fuori dall'avviso sui giorni di studio previsti saltati di fila. Il giorno di un'[esibizione](#esibizioni-e-repertorio) è trattato allo stesso modo.
 
 Il primo avvio ti chiede di ognuno degli otto giorni, e all'inizio sono tutti liberi. Per cambiarli in seguito apri **Giorni liberi** nelle Impostazioni e disattiva quelli da contare come tutti gli altri. La modifica vale anche per i giorni già passati. In questi giorni le attività vengono comunque pianificate, a meno che nella serie o nella routine sia attivo **Nessuna attività nei giorni liberi**.
 
@@ -608,6 +608,7 @@ La pagina **Lezioni** mostra la prossima lezione di ogni insegnante. Tocca **Pre
 
 - **Che cosa hai studiato dall'ultima lezione**: per ogni brano e sezione, quante sessioni, da quale tempo a quale tempo e la qualità degli ultimi risultati. Se non c'è stata una lezione prima, vedi gli ultimi 14 giorni.
 - **I compiti** dell'ultima lezione, con quelli già fatti, e quelli ancora aperti dalle lezioni precedenti. Da qui puoi pianificarli, modificarli o ignorarli.
+- **Prossime esibizioni** con brani di questa materia: quando sono e fino a tre brani, quelli a cui manca di più. Toccane una per aprirla. Se le esibizioni sono disattivate, o non ce ne sono in programma, questa parte non compare.
 - **Le domande per il maestro** ancora aperte. Spuntane una per segnarla come risolta. **Aggiungi una domanda** ne scrive una nuova, su un brano oppure in generale.
 
 L'icona della stampante apre il riepilogo da stampare, già impostato sullo stesso periodo.
@@ -636,9 +637,23 @@ Puoi scrivere una domanda dalla libreria, dalla modalità pratica, durante la re
 
 <img src="../../../landing-page/shots/it/events.webp" alt="L'elenco delle esibizioni con la loro preparazione" width="260">
 
-Apri **Altro**, poi **Esibizioni**, e tocca **Nuova esibizione**. Inserisci nome, tipo (concerto, esame o audizione), data e luogo, e spunta il programma. Può contenere qualsiasi materiale della libreria.
+Apri **Altro**, poi **Esibizioni**, e tocca **Nuova esibizione**. Inserisci nome, tipo (concerto, esame o audizione), data e luogo, e spunta il programma. Può contenere qualsiasi materiale della libreria. **Ordine dei brani** elenca quelli che hai spuntato: con le frecce li sposti.
 
 **Preparazione** mostra per ogni brano del programma il tempo raggiunto, la qualità e la rilassatezza, le sezioni ancora da affrontare e le routine che lo studiano. Tocca un brano per vedere da dove vengono questi dati. Da qui puoi anche aggiungere a una routine un brano che non è in nessuna.
+
+Il giorno di un'esibizione non conta mai come [saltato](#attività-saltate) e non interrompe **Continuità**, anche se non registri niente. Vale anche se poi disattivi le esibizioni.
+
+### Prova generale
+
+Fino al giorno stesso, **Prova generale** nella pagina di un'esibizione ti fa suonare il programma in ordine. Tocca **Avvia** e suona: l'app cronometra il brano e mostra quale viene dopo. Quando passi al successivo tocca **Brano successivo**. Lo schermo resta acceso. **Fermati qui** chiude la prova in anticipo.
+
+Alla fine vedi quanto è durato il programma e valuti ogni brano. **Salva sessione** registra una sessione distinta per ogni brano con una qualità, così ciascuno conserva la propria storia. Nello storico le riconosci da "(prova generale)". I brani che lasci senza qualità non vengono registrati. Se non tocchi **A memoria**, ciò che l'app sa di quel brano resta com'era.
+
+Certi esami chiedono solo una parte di ciò che presenti, per esempio 2 scale tra tutte e 3 studi su 5. Mentre modifichi l'esibizione, tocca **Aggiungi un’estrazione a sorte** una volta per ognuno di questi punti e indica un nome, quanti estrarne e i materiali tra cui estrarre. Possono essere di qualsiasi autore, opera o raccolta, ed entrano nel programma. Se un materiale ha sezioni, apri **Sezioni (opzionale)** per scegliere quelle tra cui estrarre: ognuna si estrae da sola, come le tonalità di una scala o gli studi di un libro. Senza sezioni scelte il materiale si estrae intero. Lo stesso materiale può stare in due estrazioni, per esempio con le tonalità maggiori in una e le minori nell'altra.
+
+Ogni prova estrae di nuovo quando tocchi **Avvia**. Ciò che non fa parte di un'estrazione si suona sempre. La preparazione dell'esibizione e le routine che la seguono contano sempre tutto il programma, perché può uscire qualsiasi cosa. Per cambiare un'estrazione toccala nell'elenco sopra i materiali.
+
+### Repertorio
 
 Il repertorio è l'elenco dei brani e degli studi che tieni pronti da suonare. Li aggiungi dal menu di un materiale nella libreria e li ritrovi in **Repertorio**, in cima alla libreria.
 
@@ -646,11 +661,11 @@ Il repertorio è l'elenco dei brani e degli studi che tieni pronti da suonare. L
 
 **Altro**, poi **Progressi**, ha due schede.
 
-**Analisi** mostra sessioni, giorni e minuti di studio, come si divide il tempo tra materie o brani, e l'andamento settimanale di qualità, umore, concentrazione e rilassatezza. Scegli un elemento della libreria nei filtri per vederne il tempo settimana per settimana. **PDF** esporta la pagina.
+**Analisi** mostra sessioni, giorni e minuti di studio, come si divide il tempo tra materie o brani, e l'andamento settimanale di qualità, umore, concentrazione e rilassatezza. Il filtro **Repertorio**, in alto, limita tutta la pagina a ciò che è in repertorio adesso, oppure a tutto il resto: così confronti il mantenimento con i brani nuovi. Una sessione senza materiale conta come fuori repertorio. Scegli un elemento della libreria nei filtri per vederne il tempo settimana per settimana. **PDF** esporta la pagina.
 
 **Storico** elenca tutte le sessioni, per giorno, attività, elemento o sezione. Toccane una per aprirla.
 
-**Riepilogo**, sempre in **Altro**, prepara una pagina per l'insegnante: i brani su cui hai lavorato, i tempi confrontati con il periodo precedente, i compiti e le note. Scegli il periodo, oppure tutto ciò che hai fatto dall'ultima lezione, poi tocca **Stampa**. Dalla finestra di stampa di Android puoi salvarla in PDF.
+**Riepilogo**, sempre in **Altro**, prepara una pagina per l'insegnante: i brani su cui hai lavorato, i tempi confrontati con il periodo precedente, i compiti, le prossime esibizioni con lo stato di ogni brano e le note. Scegli il periodo, oppure tutto ciò che hai fatto dall'ultima lezione, poi tocca **Stampa**. Dalla finestra di stampa di Android puoi salvarla in PDF.
 
 ## Metronomo
 

@@ -15,9 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.orNull
+import com.virtuoso.practicejournal.core.domain.relativeDay
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Beside
 import com.virtuoso.practicejournal.core.ui.Btn
@@ -25,6 +27,7 @@ import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
+import com.virtuoso.practicejournal.core.ui.LinkRow
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Missing
@@ -45,8 +48,11 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.lessons.domain.PlannedLesson
 import com.virtuoso.practicejournal.feature.lessons.state.PrepareModel
+import com.virtuoso.practicejournal.feature.library.domain.coverage
+import com.virtuoso.practicejournal.feature.library.domain.left
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionList
 
@@ -60,7 +66,7 @@ fun PrepareLessonScreen(recurrence: Int, date: String) {
         PageHeader(t("lessons.prepare")) { IconBtn(Icons.Printer, t("print.title"), look = Look.outline) { nav.go(Screen.Print(subjectId, model.printedFrom)) } }
         Row(Modifier.padding(bottom = 28.dp), Arrangement.spacedBy(8.dp)) { SubjectDot(model.subject, Modifier.padding(top = 5.dp)); Txt("${model.teacher.teacher} · ${when_(PlannedLesson(model.teacher, date), formatDate(date, i18n.lang, DateStyle.weekdayShort))}", T.sm.muted) }
         Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-            Practiced(model); HomeworkGiven(model)
+            Practiced(model); HomeworkGiven(model); if (model.upcoming.isNotEmpty()) UpcomingPerformances(model)
             Column { SectionHeader(t("lessons.questionsForTeacher")); QuestionList(subjectId) }
         }
     }
@@ -80,6 +86,16 @@ fun Practiced(model: PrepareModel) = Column {
 private fun PracticedRow(row: ReportRow, style: TextStyle, modifier: Modifier = Modifier) = Beside(modifier, words = {
     Column { Txt(row.title, style); Txt(listOfNotNull(t("history.sessions", "count" to row.count), listOfNotNull(row.start?.label, row.end?.label).distinct().joinToString(" → ").orNull()).joinToString(" · "), T.xs.num.muted) }
 }) { RatingMeters(row.quality, null) }
+
+/** The performances to come and the pieces with the most left to do for each: what a teacher can still help with. */
+@Composable
+private fun UpcomingPerformances(model: PrepareModel) = Column {
+    val nav = LocalNav.current; val i18n = i18n; SectionHeader(t("performances.toCome"))
+    Column(Modifier.ruleTop()) { model.upcoming.forEach { p -> LinkRow({ nav.go(Screen.Event(p.event.id)) }) {
+        Txt(p.event.name, T.sm.medium); Txt("${formatDate(p.event.date, i18n.lang, DateStyle.medium)} · ${relativeDay(daysBetween(today(), p.event.date), i18n.lang)}", T.xs.num.muted)
+        p.behind.take(3).forEach { (piece, e) -> Column(Modifier.padding(top = 8.dp)) { Txt(piece.title, T.sm); e.left(i18n).ifEmpty { listOf(e.coverage(i18n)) }.forEach { Txt(it, T.xs.muted) } } }
+    } } }
+}
 
 /** The homework of the last lesson, and what is still open from the earlier ones. */
 @Composable

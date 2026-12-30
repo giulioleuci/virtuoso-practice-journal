@@ -29,7 +29,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
+import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.I18n
+import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.text
 import com.virtuoso.practicejournal.core.state.Feedback
@@ -65,6 +67,8 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.feature.library.domain.coverage
+import com.virtuoso.practicejournal.feature.library.domain.left
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
 import com.virtuoso.practicejournal.feature.progress.domain.Summary
 import com.virtuoso.practicejournal.feature.progress.domain.SummaryPreset
@@ -82,7 +86,9 @@ fun Summary.html(i18n: I18n): String {
     return "<!doctype html><html><head><meta charset=\"utf-8\"><style>$STYLE</style></head><body><h1>${e(title)}</h1><p class=\"muted\">$period</p>${who?.let { "<p class=\"muted\">${e(it)}</p>" }.orEmpty()}" +
         "<p>${e(i18n("print.sessions"))}: <b>$sessions</b> · ${e(i18n("print.practiceDays"))}: <b>$practiced</b></p><h2>${e(i18n("print.pieces"))}</h2>" +
         (if (pieces.isEmpty()) "<p class=\"muted\">${e(i18n("print.noPieces"))}</p>" else "<table><tr><th>${e(i18n("progress.item"))}</th><th class=\"num\">${e(i18n("progress.bpm"))}</th><th class=\"num\">${e(i18n("print.sessions"))}</th></tr>$table</table>") +
-        homework?.let { "<h2>${e(i18n("print.assignments"))}</h2>${list(it.map(::e), i18n("print.noAssignments"))}" }.orEmpty() + (if (notes.isEmpty()) "" else "<h2>${e(i18n("print.notes"))}</h2>${list(notes.map { (day, text) -> "<span class=\"muted\">$day —</span> ${e(text)}" }, "")}") +
+        homework?.let { "<h2>${e(i18n("print.assignments"))}</h2>${list(it.map(::e), i18n("print.noAssignments"))}" }.orEmpty() + (if (performances.isEmpty()) "" else "<h2>${e(i18n("performances.toCome"))}</h2>" + performances.joinToString("") { p ->
+            "<p><b>${e(p.event.name)}</b> <span class=\"muted\">· ${e(formatDate(p.event.date, i18n.lang, DateStyle.medium))}</span></p>" + if (p.pieces.isEmpty()) "" else list(p.pieces.map { (piece, state) -> e(piece.title) + (listOf(state.coverage(i18n)) + state.left(i18n)).joinToString("") { "<div class=\"small muted\">${e(it)}</div>" } }, "")
+        }) + (if (notes.isEmpty()) "" else "<h2>${e(i18n("print.notes"))}</h2>${list(notes.map { (day, text) -> "<span class=\"muted\">$day —</span> ${e(text)}" }, "")}") +
         "<p class=\"small muted\">${e(made)}</p></body></html>"
 }
 /** Hands a page to the system's print dialog, "Save as PDF" included. The caller holds the page: nothing else does while it loads. */
@@ -117,6 +123,10 @@ fun PrintScreen(subjectId: Int?, from: String?) = Page(narrow = true) {
         }
     }
     if (s.homework != null) part(t("print.assignments")) { if (s.homework.isEmpty()) Txt(t("print.noAssignments"), T.sm.muted) else Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(4.dp)) { s.homework.forEach { Txt("• $it", T.sm) } } }
+    if (s.performances.isNotEmpty()) part(t("performances.toCome")) { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { s.performances.forEach { p -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Txt("${p.event.name} · ${formatDate(p.event.date, i18n.lang, DateStyle.medium)}", T.sm.medium)
+        p.pieces.forEach { (piece, e) -> Column(Modifier.padding(start = 4.dp)) { Txt("• ${piece.title}", T.sm); (listOf(e.coverage(i18n)) + e.left(i18n)).forEach { Txt(it, T.xs.muted, Modifier.padding(start = 12.dp)) } } }
+    } } } }
     if (s.notes.isNotEmpty()) part(t("print.notes")) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { s.notes.forEach { (day, text) -> Row { Txt("$day — ", T.sm.num.muted); Txt(text, T.sm) } } } }
     Txt(s.made, T.xs.muted, Modifier.fillMaxWidth().ruleTop().padding(top = 12.dp))
 }

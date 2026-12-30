@@ -346,10 +346,18 @@ data class CollectionItem(
 data class PerformanceEvent(
     override val id: Int = 0, val name: String, val kind: PerformanceKind, val date: String, val subjectId: Int? = null, val venue: String? = null, val notes: String? = null,
     val createdAt: Long = 0, override val deletedAt: Long? = null,
+    /** What is asked only in part, as at an exam; absent = the whole programme is played. */
+    val draws: List<ProgrammeDraw>? = null,
 ) : Row<PerformanceEvent>, Deletable { override fun withId(id: Int) = copy(id = id) }
+/** Of these materials of a programme, whole or by the section, only `count` are played, drawn by lot at each rehearsal. A material may be in several, as the scales of which some keys are major. */
+@Serializable data class ProgrammeDraw(val name: String, val count: Int, val from: List<Picked>)
 /** Join between a performance event and a library item in its programme. */
 @Serializable
-data class PerformanceItem(override val id: Int = 0, val eventId: Int, val itemId: Int, val createdAt: Long) : Row<PerformanceItem> { override fun withId(id: Int) = copy(id = id) }
+data class PerformanceItem(
+    override val id: Int = 0, val eventId: Int, val itemId: Int, val createdAt: Long,
+    /** Its place in the programme; absent = after the ones that have one, in the order they were added. */
+    val position: Int? = null,
+) : Row<PerformanceItem> { override fun withId(id: Int) = copy(id = id) }
 
 @Serializable enum class PoolType { item, segment, collection }
 /** `with`: other sections drawn together with section `id` as one subtask. `methods`: planned on every section this entry draws. */

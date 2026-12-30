@@ -44,7 +44,7 @@ import kotlin.random.Random
 
 /**
  * What the app is made of, put together by hand: each part is given what it needs and reaches for nothing else. Every table goes to the feature that
- * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines; `release`: see [UpdatesModel].
+ * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines and of the rehearsals; `release`: see [UpdatesModel].
  */
 class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble, release: () -> String? = ::latestRelease) {
     private val db = journal.db
@@ -59,14 +59,14 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val sessions = SessionRepository(journal.sessions, journal.recordings, clips, clock)
     val library = LibraryRepository(db, journal.library, journal.segments, journal.collections, journal.collectionItems, subjects, sessions, clock) { listOf(tasks, questions, performances, lessons) }
     val questions: QuestionRepository = QuestionRepository(journal.helpRequests, library, clock)
-    val performances: PerformanceRepository = PerformanceRepository(db, journal.performances, journal.performanceItems, library, clock) { routines.follow(it) }
+    val performances: PerformanceRepository = PerformanceRepository(db, journal.performances, journal.performanceItems, library, profiles, clock) { routines.follow(it) }
     val tempo = TempoRepository(db, journal.tasks, journal.series, journal.studyRoutines, journal.tempoProgressions, library, sessions, clock)
-    val tasks: TaskRepository = TaskRepository(db, journal.tasks, journal.series, journal.studyRoutines, journal.tempoProgressions, library, sessions, profiles, tempo, clock)
+    val tasks: TaskRepository = TaskRepository(db, journal.tasks, journal.series, journal.studyRoutines, journal.tempoProgressions, library, sessions, profiles, tempo, performances, clock)
     val routines: RoutineRepository = RoutineRepository(db, journal.studyRoutines, journal.tasks, journal.tempoProgressions, library, sessions, profiles, tempo, tasks, performances, clock, random)
     val sharing = RoutineSharing(db, routines, library, subjects, clock)
     val lessons: LessonRepository = LessonRepository(db, journal.recurrences, journal.lessons, journal.assignments, subjects, library, tasks, clock)
     val log = SessionLog(db, sessions, tasks, tempo, library, subjects, questions, clips, clock)
-    val progress = ProgressRepository(sessions, tasks, library, subjects, lessons, profiles, clock)
+    val progress = ProgressRepository(sessions, tasks, library, subjects, lessons, performances, profiles, clock)
     val reminders = Reminders(profiles, tasks, sessions, texts::current, clock)
     val backup = Backup(journal, clips, clock)
 
@@ -77,8 +77,8 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     val subjectModels = SubjectModels(subjects, library, feedback, texts)
     val questionModels = QuestionModels(questions, library, subjects, profiles, feedback, texts)
     val libraryModels = LibraryModels(library, subjects, sessions, questions, profiles, calendar, feedback, texts)
-    val performanceModels = PerformanceModels(performances, routines, library, sessions, subjects, questions, profiles, calendar, feedback, texts)
-    val lessonModels = LessonModels(lessons, subjects, questions, library, sessions, tasks, liveLesson, profiles, calendar, feedback, texts)
+    val performanceModels = PerformanceModels(performances, routines, library, sessions, subjects, questions, log, profiles, clock, random, calendar, feedback, texts)
+    val lessonModels = LessonModels(lessons, subjects, questions, library, sessions, tasks, performances, liveLesson, profiles, calendar, feedback, texts)
     val planningModels = PlanningModels(tasks, routines, sharing, tempo, performances, library, subjects, sessions, lessons, profiles, drafts, storage, calendar, feedback, texts)
 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, desk, clock, calendar, feedback, texts)

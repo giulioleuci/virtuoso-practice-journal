@@ -2,9 +2,9 @@ package com.virtuoso.practicejournal.feature.settings.data
 
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Journal
+import com.virtuoso.practicejournal.core.data.Table
 import com.virtuoso.practicejournal.core.data.migrations.BACKUP_VERSION
 import com.virtuoso.practicejournal.core.data.migrations.upToDate
-import com.virtuoso.practicejournal.core.data.Table
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Entry
 import com.virtuoso.practicejournal.core.domain.OwnerKind
@@ -142,8 +142,9 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
     // Until 0.4.0 a section deleted from under a routine stayed in its pool, drawing nothing.
     val routines = journal.studyRoutines.parsed { r -> r.copy(groups = r.groups.map { g -> g.copy(pool = g.pool.filter { e -> e.type != PoolType.segment || e.ref.members.all { it in sections } }) }) }
     val progressions = journal.tempoProgressions.parsed()
-    val events = journal.performances.parsed()
     val programme = journal.performanceItems.parsed()
+    // A draw may still name a material deleted since.
+    val events = journal.performances.parsed { e -> e.copy(draws = e.draws?.map { d -> d.copy(from = d.from.filter { p -> programme.any { it.eventId == e.id && it.itemId == p.item } }) }) }
     val teachers = journal.recurrences.parsed()
     val lessons = journal.lessons.parsed()
     // One that was deleted leaves its number to a series made later.
@@ -163,7 +164,7 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
             each("tempoProgressions", progressions) { progression(it) }
             // Only what the app could not open: lessons outlive their teacher.
             each("recurrences", teachers) { r -> check(isDay(r.startDate), "startDate"); each("schedules", r.schedules) { check(it.dayOfWeek in 0..6, "dayOfWeek") } }; each("lessons", lessons) { check(isDay(it.date), "date") }
-            each("performances", events) { text(it.name, 1000, "name"); check(isDay(it.date), "date") }
+            each("performances", events) { e -> text(e.name, 1000, "name"); check(isDay(e.date), "date"); each("draws", e.draws) { text(it.name, 80, "name"); positive(it.count, "count") } }
         })
         checkLibrary(); checkPractice(); checkRoutines(); checkProgressions()
     }
@@ -184,6 +185,7 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
         collections.forEach { refer(it.defaultSubjectId == null || it.defaultSubjectId in subjectIds, "collection subject") }
         links.forEach { refer(it.itemId in items && it.collectionId in collectionIds, "membership") }; unique(links, "membership") { it.collectionId to it.itemId }
         programme.forEach { refer(it.itemId in items && it.eventId in eventIds, "programme material") }; unique(programme, "programme item") { it.eventId to it.itemId }
+        for (d in events.flatMap { it.draws.orEmpty() }) { d.from.forEach { p -> refer(p.sections.all { itemOf(it) == p.item }, "drawn section") }; unique(d.from, "drawn material") { it.item } }
         events.forEach { refer(it.subjectId == null || it.subjectId in subjectIds, "performance subject") }
     }
 

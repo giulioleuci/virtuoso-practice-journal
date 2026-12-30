@@ -235,7 +235,7 @@ These holidays do not count as skipped:
 - Easter Sunday and Easter Monday, which the app works out for every year (Western calendar)
 - August 15
 
-If you leave a task undone on one of these days, whole or in part, the day is passed over: it adds nothing to the count and does not end it. If you do practice, the task counts as done and the count ends as usual. Days off do not break **Continuity** either, do not use up its day of grace, and are left out of the alert about planned practice days missed in a row.
+If you leave a task undone on one of these days, whole or in part, the day is passed over: it adds nothing to the count and does not end it. If you do practice, the task counts as done and the count ends as usual. Days off do not break **Continuity** either, do not use up its day of grace, and are left out of the alert about planned practice days missed in a row. The day of a [performance](#performances-and-repertoire) is treated in the same way.
 
 The first launch asks about each of the eight days, and all of them start as days off. To change them later, open **Days off** in Settings and switch off the ones to count like any other day. The change also applies to days already past. Tasks are still planned on these days, unless a series or a routine has **No tasks on days off** switched on.
 
@@ -608,6 +608,7 @@ The **Lessons** page shows the next lesson of each teacher. Tap **Prepare the le
 
 - **What you have practiced since the last lesson**: for each piece and section, how many sessions, from which tempo to which, and the quality of the latest results. If there was no lesson before, you see the last 14 days.
 - **The homework** of the last lesson, with what is already done, and what is still open from earlier lessons. You can plan it, edit it or ignore it from here.
+- **Upcoming performances** with pieces of this subject: when they are, and up to three pieces with the most left to do. Tap one to open it. With performances switched off, or none planned, this part is not there.
 - **The questions for the teacher** that are still open. Tick one to mark it as resolved. **Add a question** writes a new one, on a piece or in general.
 
 The printer icon opens the summary to print, already set to the same period.
@@ -636,9 +637,23 @@ You can write a question from the library, from practice mode, while logging or 
 
 <img src="../../../landing-page/shots/en/events.webp" alt="The list of performances with their readiness" width="260">
 
-Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library.
+Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library. **Order of play** lists the pieces you ticked: the arrows move them.
 
 **Readiness** shows each piece of the program with tempo reached, quality and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
+
+The day of a performance never counts as [skipped](#skipped-tasks) and does not break **Continuity**, even if you log nothing. This stays true if you switch performances off later.
+
+### Dress rehearsal
+
+Up to the day itself, **Dress rehearsal** on the page of a performance takes you through the program in order. Tap **Start** and play: the app times the piece and shows which one comes next. Tap **Next piece** when you move on. The screen stays on. **Stop here** ends the rehearsal early.
+
+At the end you see how long the program took, and you rate each piece. **Save session** logs a separate session for every piece with a quality, so each one keeps its own history. The history shows them as "(dress rehearsal)". Pieces you leave without a quality are not logged. If you do not touch **From memory**, what the app knows about that piece stays as it was.
+
+Some exams ask only for part of what you present, for example 2 scales out of all of them and 3 studies out of 5. While editing the performance, tap **Add a random draw** once for each of these points and give it a name, how many are drawn and the materials to draw from. They can come from any composer, work or collection, and they join the program. For a material with sections, open **Sections (optional)** to choose the ones to draw from: each is then drawn by itself, like the keys of a scale or the studies of a book. With no section chosen, the material is drawn whole. The same material can be in two draws, for example with its major keys in one and its minor keys in the other.
+
+Every rehearsal draws again when you tap **Start**. Everything outside a draw is always played. The readiness of the performance and the routines that follow it keep counting the whole program, since any of it may come up. To change a draw, tap it in the list above the materials.
+
+### Repertoire
 
 The repertoire is the list of pieces and studies you keep ready to play. Add them from the menu of a material in the library, and find them under **Repertoire** at the top of the library.
 
@@ -646,11 +661,11 @@ The repertoire is the list of pieces and studies you keep ready to play. Add the
 
 **More**, then **Progress**, has two tabs.
 
-**Analytics** shows sessions, days and minutes of practice, how your time is split between subjects or pieces, and the weekly trend of quality, mood, focus and relaxation. Choose a library item in the filters to see its tempo week by week. **PDF** exports the page.
+**Analytics** shows sessions, days and minutes of practice, how your time is split between subjects or pieces, and the weekly trend of quality, mood, focus and relaxation. The **Repertoire** filter at the top limits the whole page to what is in the repertoire now, or to everything else, so you can compare upkeep with new material. A session on no material counts as outside the repertoire. Choose a library item in the filters to see its tempo week by week. **PDF** exports the page.
 
 **History** lists every session, by day, task, item or section. Tap one to open it.
 
-**Summary**, also under **More**, prepares a page for your teacher: the pieces you worked on, tempos compared with the previous period, homework and notes. Choose the period, or everything since the last lesson, then tap **Print**. You can save it as a PDF from Android's print window.
+**Summary**, also under **More**, prepares a page for your teacher: the pieces you worked on, tempos compared with the previous period, homework, upcoming performances with the state of each piece, and notes. Choose the period, or everything since the last lesson, then tap **Print**. You can save it as a PDF from Android's print window.
 
 ## Metronome
 

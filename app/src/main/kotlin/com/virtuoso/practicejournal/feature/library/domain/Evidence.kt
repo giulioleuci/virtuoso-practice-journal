@@ -1,5 +1,7 @@
 package com.virtuoso.practicejournal.feature.library.domain
 
+import com.virtuoso.practicejournal.core.domain.DateStyle
+import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.domain.Memory
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.Segment
@@ -8,6 +10,7 @@ import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Standing
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.covers
+import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.marks
@@ -43,6 +46,16 @@ data class PieceEvidence(
     val standing: Standing,
     /** How much of it is known from memory; null when none of it is to be. */
     val memory: Memory? = null,
+)
+
+/** How much is left to work on: the sections never studied and those that sound badly; a piece without sections never studied counts as one. */
+val PieceEvidence.behind get() = toDo.size + lowConfidence.size + if (lastStudied == null && toDo.isEmpty()) 1 else 0
+/** How much of a piece has been rated and when it was last studied. */
+fun PieceEvidence.coverage(t: I18n) = "${if (total > 0) t("evidence.rated", "rated" to rated, "total" to total) else t("evidence.whole")} · ${lastStudied?.let { t("evidence.lastStudied", "date" to formatDate(it, t.lang, DateStyle.dayMonth)) } ?: t("evidence.never")}"
+/** What is left to work on, in words. */
+fun PieceEvidence.left(t: I18n) = listOfNotNull(
+    if (toDo.isEmpty()) null else t("evidence.toDo", "list" to toDo.joinToString()),
+    if (lowConfidence.isEmpty()) null else t("evidence.lowConfidence", "list" to lowConfidence.joinToString { it.ifEmpty { t("evidence.whole") } }),
 )
 
 fun pieceEvidence(targetBpm: Int?, segments: List<Segment>, sessions: List<Session>, goal: Tempo? = null): PieceEvidence {

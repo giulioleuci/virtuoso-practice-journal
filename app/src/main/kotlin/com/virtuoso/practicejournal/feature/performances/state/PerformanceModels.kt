@@ -1,22 +1,27 @@
 package com.virtuoso.practicejournal.feature.performances.state
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.PoolType
+import com.virtuoso.practicejournal.core.domain.ProgrammeDraw
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.matchesSearch
+import com.virtuoso.practicejournal.core.domain.moved
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
@@ -25,11 +30,14 @@ import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.changes
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.library.domain.behind
 import com.virtuoso.practicejournal.feature.library.state.ComposerSearch
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
+import com.virtuoso.practicejournal.feature.performances.domain.stopsOf
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.domain.routineEnd
 import com.virtuoso.practicejournal.feature.planning.domain.with
+import com.virtuoso.practicejournal.feature.practice.data.SessionLog
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
@@ -39,8 +47,8 @@ private fun SubjectRepository.nameOf(r: StudyRoutine) = r.name ?: this[r.subject
 /** The repertoire and the events it is played at, for the screens that show them. */
 @Stable
 class PerformanceModels(
-    private val performances: PerformanceRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val subjects: SubjectRepository, private val questions: QuestionRepository,
-    private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    private val performances: PerformanceRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val sessions: SessionRepository, private val subjects: SubjectRepository, private val questions: QuestionRepository, private val log: SessionLog,
+    private val profiles: ProfileRepository, private val clock: Clock, private val random: () -> Double, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** Whether the events are part of the app, or only the repertoire is. */
     val showsEvents by live { profiles.shows(Feature.performances) }
@@ -50,6 +58,8 @@ class PerformanceModels(
     fun events() = EventsModel(performances, calendar)
     fun event(id: Int) = EventModel(id, performances, routines, library, subjects, calendar, feedback, t)
     fun removal(event: PerformanceEvent) = EventRemoval(event, performances, routines, subjects, calendar, feedback, t)
+    /** `state`: how far it has come, kept by whoever draws it. */
+    fun rehearsal(eventId: Int, state: MutableState<Rehearsed>) = RehearsalModel(eventId, state, performances, library, sessions, profiles, log, clock, random, feedback, t)
     fun readiness(eventId: Int, itemId: Int) = ReadinessModel(eventId, itemId, performances, library, sessions, questions)
     /** Of a new event with 0; null when it is gone. */
     fun form(id: Int) = performances[id].let { event -> if (id != 0 && event == null) null else EventForm(event, performances, routines, library, subjects, calendar, feedback, t) }
@@ -86,7 +96,12 @@ class EventModel(
     private val id: Int, private val performances: PerformanceRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     val event by live { performances[id] }
-    val programme by live { performances.programme(id).map { it to library.evidenceOf(it) }.sortedByDescending { (_, e) -> e.toDo.size + e.lowConfidence.size } }
+    val programme by live { performances.programme(id).map { it to library.evidenceOf(it) }.sortedByDescending { (_, e) -> e.behind } }
+    private val stops by live { performances.stops(id) }
+    /** What a piece is drawn with. */
+    fun drawsOf(piece: LibraryItem) = stops.filter { it.draw != null && piece.id in it.itemIds }
+    /** Whether it can still be rehearsed. */
+    val toCome by live { event.let { it != null && it.date >= calendar.today } }
     /** Whether a routine can still prepare it. */
     val ahead by live { event.let { it != null && it.date > calendar.today } }
     private val studying by live { routines.studying(shiftDay(calendar.today, 1)) }
@@ -145,6 +160,17 @@ class EventForm(
     val kinds by live { LibraryKind.entries.filter { k -> all.any { it.kind == k } } }
     val pieces by live { all.filter { (kind == null || it.kind == kind) && matchesSearch(search, it.title, it.composer) }.sortedBy { it.title.lowercase() } }
     val valid get() = draft.name.isNotBlank() && draft.date.isNotEmpty()
+    private val chosen by live { all.associateBy { it.id }.let { programme.mapNotNull(it::get) } }
+    /** The programme in the order it is played: what is drawn together moves together. */
+    val stops by live { stopsOf(chosen, draft.draws, library::sectionsOf) }
+    fun move(from: Int, to: Int) = stops.moved(from, to).let { next -> programme = next.flatMap { it.itemIds }.distinct(); draft = draft.copy(draws = next.mapNotNull { it.draw }.ifEmpty { null }) }
+    /** Of a new draw with null; what it draws from joins the programme. */
+    fun draw(old: ProgrammeDraw?) = DrawForm(old, library, t) { new ->
+        val draws = draft.draws.orEmpty(); draft = draft.copy(draws = (if (old == null) draws + listOfNotNull(new) else draws.mapNotNull { if (it == old) new else it }).ifEmpty { null })
+        programme = (programme + new?.from.orEmpty().map { it.item }).distinct()
+    }
+    /** What a piece is drawn with. */
+    fun drawsOf(piece: LibraryItem) = stops.filter { it.draw != null && piece.id in it.itemIds }.joinToString { it.name }
     fun include(piece: LibraryItem, on: Boolean) { programme = if (on) programme + piece.id else programme - piece.id }
     val changed by changes { listOf(draft, programme) }
     private val first = programme.toSet()
@@ -157,4 +183,26 @@ class EventForm(
             t(if (isNew) "toast.added" else "toast.updated"), if (drawn.isEmpty()) null else t("performances.routinesUpdated", "names" to drawn.joinToString { subjectRepository.nameOf(it) }), if (left == 0) null else t("performances.unstudied", "count" to left),
         ).joinToString(" · "))
     }
+}
+
+/** A draw being written, from any material of the library; `keep` puts it in the event, null takes it away. */
+@Stable
+class DrawForm(old: ProgrammeDraw?, private val library: LibraryRepository, private val t: Texts, private val keep: (ProgrammeDraw?) -> Unit) {
+    val isNew = old == null
+    var name by mutableStateOf(old?.name.orEmpty())
+    var count by mutableStateOf<Int?>(old?.count ?: 1)
+    private var from by mutableStateOf(old?.from.orEmpty().filter { library[it.item]?.active == true })
+    /** The materials, each with all its sections and the ones drawn from; none of them = it is drawn whole. */
+    val picked by live { from.mapNotNull { p -> library[p.item]?.let { item -> val sections = library.sectionsOf(item.id); Triple(item, sections, sections.map { it.id }.filter { it in p.sections }) } } }
+    /** Of technique usually one key is asked, not all of them. */
+    fun pick(ids: List<Int>, on: Boolean) { from = if (on) from + (ids - from.map { it.item }.toSet()).map { id -> Picked(id, if (library[id]?.kind == LibraryKind.technique) library.sectionsOf(id).map { it.id } else emptyList()) } else from.filter { it.item !in ids } }
+    fun pickSections(itemId: Int, ids: List<Int>) { from = from.map { if (it.item == itemId) Picked(itemId, ids) else it } }
+    private val draw get() = ProgrammeDraw(name.trim(), count ?: 0, from)
+    /** How many there are to draw from. */
+    val total by live { stopsOf(picked.map { it.first }, listOf(draw), library::sectionsOf).sumOf { it.from.size } }
+    val problem by live { if (total > 0 && (count ?: 0) > total) t("draw.tooMany", "total" to total) else null }
+    val valid by live { name.isNotBlank() && (count ?: 0) in 1..total }
+    val changed by changes { listOf(name, count, from) }
+    fun save() = keep(draw)
+    fun remove() = keep(null)
 }

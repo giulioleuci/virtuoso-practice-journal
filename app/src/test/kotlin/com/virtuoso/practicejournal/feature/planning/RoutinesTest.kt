@@ -242,6 +242,11 @@ class RoutinesTest {
 
     // ---------- Performances ----------
 
+    @Test fun `what the day of a performance left undone was not skipped`() {
+        routine(StudyGroup("g", "G", listOf(whole(piece("One")))), perDay = 1); val day = shiftDay(DAY, 3); bench.on(day)
+        val often = { graph.tasks.skipCounts(day).values.single().whole }; assertEquals(3, often()); val id = event(date = shiftDay(DAY, 1)); assertEquals(2, often()); graph.performances.remove(id, emptySet()); assertEquals(3, often())
+    }
+
     /** Three weeks and a half from [DAY]. */
     private val concert = "2027-01-15"
     private fun event(vararg pieces: Int, date: String = concert, name: String = "October concert") = graph.performances.save(PerformanceEvent(name = name, kind = PerformanceKind.concert, date = date), pieces.toList()).id
