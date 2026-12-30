@@ -4,6 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Rules
+Mandatory: use `ponytail ultra` and `codebase-memory-mcp`.
+
 ## Branches
 
 Work only on `main`, the Kotlin app. `react` and `react-native` are deprecated and exist only for history: no commits, tags or ports there.

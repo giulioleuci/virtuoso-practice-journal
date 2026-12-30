@@ -2,6 +2,9 @@
 
 A local-first Android app for musicians to track practice sessions, repertoire, lessons and tasks. Native: Kotlin and Jetpack Compose. All data lives on the device, there is no backend. `PRODUCT.md` says what it is for, `DESIGN.md` how it looks.
 
+## Rules
+Mandatory: use `ponytail ultra` and `codebase-memory-mcp`.
+
 ## Commands
 
 ```bash
