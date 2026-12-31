@@ -373,6 +373,12 @@ class FlowsTest : UiTest() {
         fun place() = find(up).fetchSemanticsNode().let { it.id to it.config[SemanticsProperties.StateDescription] }
         val before = place(); assertEquals("3", before.second); tap(up); assertEquals(before.first to "2", place()); tap(up); assertEquals(before.first to "1", place()); tap("Save"); assertEquals(listOf(2, 0, 1, 3).map { pieces[it].id }, graph.performances.programmeIds(event.id))
     }
+    @Test fun `a programme is picked by subject and by the section`() {
+        start(); val split = graph.library.active().first { it.title.startsWith("Ballade") }; val sections = graph.library.sectionsOf(split.id); val foreign = graph.library.active().first { it.subjectId != split.subjectId }; val subject = graph.subjects[split.subjectId]!!.name; go(Screen.EditEvent()); write("Name", "Recital")
+        write("Title or composer…", foreign.title.dropLast(1)); assertTrue(shows(foreign.title)); choose("Subject", subject); assertFalse(shows(foreign.title)); assertTrue(shows("Subject: $subject"))
+        write("Title or composer…", split.title.dropLast(1)); assertFalse(shows("Sections (optional)")); tap(split.title); tap("Sections (optional)"); tap(sections[1].label); back(); assertTrue(shows("Sections 1/${sections.size}")); tap("Save")
+        val event = graph.performances.active().first { it.name == "Recital" }; assertEquals(split.subjectId, event.subjectId); assertEquals(mapOf(split.id to listOf(sections[1])), graph.performances.sections(event.id))
+    }
     @Test fun `what is asked only in part is drawn from materials and sections`() {
         start(); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; val split = graph.library.active().first { it.title.startsWith("Ballade") }; val sections = graph.library.sectionsOf(split.id); go(Screen.EditEvent(event.id)); fun draws() = graph.performances[event.id]!!.draws
         fun count(n: String) { ui.onAllNodes(hasSetTextAction() and hasContentDescription("How many to draw")).onLast().performTextReplacement(n); ui.waitForIdle() }

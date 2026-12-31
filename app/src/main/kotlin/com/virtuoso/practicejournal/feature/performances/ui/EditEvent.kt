@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.feature.performances.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,14 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
+import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.orNull
-import com.virtuoso.practicejournal.core.ui.ActiveFilter
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.DateField
 import com.virtuoso.practicejournal.core.ui.Details
-import com.virtuoso.practicejournal.core.ui.FilterPanel
-import com.virtuoso.practicejournal.core.ui.FilterSelect
 import com.virtuoso.practicejournal.core.ui.Fonts
 import com.virtuoso.practicejournal.core.ui.FormCard
 import com.virtuoso.practicejournal.core.ui.FormErrors
@@ -61,6 +60,7 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.library.ui.LocalLibrary
 import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
+import com.virtuoso.practicejournal.feature.library.ui.SearchField
 import com.virtuoso.practicejournal.feature.performances.domain.Stop
 import com.virtuoso.practicejournal.feature.performances.state.DrawForm
 import com.virtuoso.practicejournal.feature.planning.ui.MoveButtons
@@ -69,7 +69,7 @@ import com.virtuoso.practicejournal.feature.planning.ui.MoveButtons
 @Composable
 fun EditEventScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalPerformances.current; val form = remember { models.form(id) } ?: return Page { Missing(t("event.notFound"), t("event.back"), Screen.Performances) }
-    var draft by form::draft; val programme = form.programme; val pieces = form.pieces; val back = { nav.back(Screen.Performances) }; val leave = rememberPageLeave(form.changed, onBack = back)
+    var draft by form::draft; val programme = form.programme; val pieces = form.search.items; val back = { nav.back(Screen.Performances) }; val leave = rememberPageLeave(form.changed, onBack = back)
     var editing by remember { mutableStateOf<DrawForm?>(null) }
     LazyPage(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), Icons.Check, enabled = form.valid) { if (form.save()) back() } }) {
         item {
@@ -82,7 +82,7 @@ fun EditEventScreen(id: Int) {
                     Small(t("common.date"), Modifier.weight(1f)) { DateField(draft.date, { draft = draft.copy(date = it) }, t("common.date")) }
                 }
                 Small(t("performances.venue")) { Input(draft.venue.orEmpty(), { draft = draft.copy(venue = it.orNull()) }, t("performances.venue")) }
-                Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, { draft = draft.copy(subjectId = it) }, t("common.subject"), placeholder = t("tasks.pickSubject")) }
+                Small(t("common.subject")) { SubjectSelect(form.subjects, draft.subjectId, form::pickSubject, t("common.subject"), placeholder = t("tasks.pickSubject")) }
             } }
             Column(Modifier.padding(top = 32.dp, bottom = 12.dp)) {
                 SectionHeader("${t("performances.programme")} · ${programme.size}")
@@ -93,28 +93,32 @@ fun EditEventScreen(id: Int) {
                 }
                 Column { form.stops.forEach { stop -> stop.draw?.let { draw -> LinkRow({ editing = form.draw(draw) }) { Txt(stop.name, T.sm.medium); Txt(stop.odds, T.xs.num.muted) } } } }
                 Btn(t("draw.add"), Icons.Plus, Modifier.padding(vertical = 8.dp), Look.outline, Size.sm) { editing = form.draw(null) }
-                FilterPanel(form.search, { form.search = it }, t("library.searchTitleComposer"), listOfNotNull(form.kind?.let { ActiveFilter(t("library.kind.$it")) { form.kind = null } }), form::clearFilters, pieces.size) {
-                    FilterSelect(t("library.materialType"), form.kind, listOf(null to t("common.all")) + form.kinds.map { it to t("library.kind.$it") }) { form.kind = it }
-                }
+                SearchField(form.search, collections = false)
                 if (pieces.isEmpty()) Txt(t("common.noResults"), T.sm.muted, Modifier.padding(top = 12.dp))
             }
         }
-        rows(pieces, "piece", { it.id }) { piece ->
+        rows(pieces, "piece", { it.id }) { piece -> Column {
             CheckBox(piece.id in programme, { form.include(piece, it) }, Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                Column { Txt(piece.title, T.of(16, 20, Fonts.serif)); Txt(listOfNotNull(piece.composer, t("library.kind.${piece.kind}").takeIf { form.kind == null }, form.drawsOf(piece).orNull()).joinToString(" · "), T.xs.muted) }
+                Column { Txt(piece.title, T.of(16, 20, Fonts.serif)); Txt(listOfNotNull(piece.composer, t("library.kind.${piece.kind}").takeIf { form.search.filter.kind == null }, form.drawsOf(piece).orNull()).joinToString(" · "), T.xs.muted) }
             }
-        }
+            val sections = form.sectionsOf(piece); if (sections.isNotEmpty()) Box(Modifier.padding(bottom = 12.dp)) { SectionsPicker(sections, form.chosenOf(piece)) { form.pickSections(piece.id, it) } }
+        } }
     }
-    editing?.let { DrawSheet(it) { editing = null } }
+    editing?.let { DrawSheet(it, draft.subjectId) { editing = null } }
 }
+
+/** Which sections of a material; none = all of it. */
+@Composable
+private fun SectionsPicker(sections: List<Segment>, chosen: List<Int>, onChange: (List<Int>) -> Unit) =
+    MultiPicker(sections.map { it.id to it.label }, chosen, onChange, t("link.segmentsOptional"), placeholder = if (chosen.isEmpty()) t("link.wholeItem") else t("routine.sectionsCount", "on" to sections.count { it.id in chosen }, "n" to sections.size), summary = true)
 
 /** "2 at random out of 24". */
 internal val Stop.odds @Composable get() = t("draw.odds", "n" to count, "total" to from.size)
 
-/** What is drawn by lot at each rehearsal: how many, and from which materials, of any author and collection. */
+/** What is drawn by lot at each rehearsal: how many, and from which materials, of any author and collection. `subject`: the one they are looked for in at first. */
 @Composable
-private fun DrawSheet(form: DrawForm, onClose: () -> Unit) {
-    val library = LocalLibrary.current; val search = remember { library.search() }; var adding by remember { mutableStateOf(false) }; val leave = rememberLeave(form.changed)
+private fun DrawSheet(form: DrawForm, subject: Int?, onClose: () -> Unit) {
+    val library = LocalLibrary.current; var adding by remember { mutableStateOf(false) }; val leave = rememberLeave(form.changed)
     Sheet(t("draw.title"), { leave(onClose) }, t("draw.hint"), asks = form.changed, footer = { SaveRow({ leave(onClose) }, t("schedule.done"), form.valid) { form.save(); onClose() } }) {
         Small(t("common.name")) { Input(form.name, { form.name = it }, t("common.name"), placeholder = t("draw.namePlaceholder"), max = 80) }
         Small(t("draw.count")) { NumberInput(form.count, { form.count = it }, t("draw.count"), max = 2) }
@@ -127,11 +131,11 @@ private fun DrawSheet(form: DrawForm, onClose: () -> Unit) {
                     Column(Modifier.weight(1f)) { Txt(item.title, T.sm.medium); listOfNotNull(item.composer, item.catalog).joinToString(" · ").orNull()?.let { Txt(it, T.xs.muted) } }
                     IconBtn(Icons.Close, t("common.removeItem", "label" to item.title)) { form.pick(listOf(item.id), false) }
                 }
-                if (sections.isNotEmpty()) MultiPicker(sections.map { it.id to it.label }, chosen, { form.pickSections(item.id, it) }, t("link.segmentsOptional"), placeholder = if (chosen.isEmpty()) t("link.wholeItem") else t("routine.sectionsCount", "on" to sections.count { it.id in chosen }, "n" to sections.size), summary = true)
+                if (sections.isNotEmpty()) SectionsPicker(sections, chosen) { form.pickSections(item.id, it) }
             } } }
             Btn(t(if (form.picked.isEmpty()) "routine.materials" else "pick.addMore"), Icons.Plus, look = Look.outline, size = Size.sm) { adding = true }
         }
         if (!form.isNew) Btn(t("draw.remove"), Icons.Trash, look = Look.outline, size = Size.sm) { form.remove(); onClose() }
     }
-    if (adding) MaterialsSheet(search, form.picked.map { it.first.id }.toSet(), { adding = false; search.clear() }, form::pick)
+    if (adding) MaterialsSheet(remember { library.search(subject) }, form.picked.map { it.first.id }.toSet(), { adding = false }, form::pick)
 }

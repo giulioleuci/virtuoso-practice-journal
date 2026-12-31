@@ -184,7 +184,7 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
         for (s in segments) { refer(s.itemId in items, "segment material"); checkTechniques(s.techniqueIds) }
         collections.forEach { refer(it.defaultSubjectId == null || it.defaultSubjectId in subjectIds, "collection subject") }
         links.forEach { refer(it.itemId in items && it.collectionId in collectionIds, "membership") }; unique(links, "membership") { it.collectionId to it.itemId }
-        programme.forEach { refer(it.itemId in items && it.eventId in eventIds, "programme material") }; unique(programme, "programme item") { it.eventId to it.itemId }
+        programme.forEach { refer(it.itemId in items && it.eventId in eventIds, "programme material"); refer(it.segmentIds.orEmpty().all { s -> itemOf(s) == it.itemId }, "programme section") }; unique(programme, "programme item") { it.eventId to it.itemId }
         for (d in events.flatMap { it.draws.orEmpty() }) { d.from.forEach { p -> refer(p.sections.all { itemOf(it) == p.item }, "drawn section") }; unique(d.from, "drawn material") { it.item } }
         events.forEach { refer(it.subjectId == null || it.subjectId in subjectIds, "performance subject") }
     }

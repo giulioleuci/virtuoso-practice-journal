@@ -357,6 +357,8 @@ data class PerformanceItem(
     override val id: Int = 0, val eventId: Int, val itemId: Int, val createdAt: Long,
     /** Its place in the programme; absent = after the ones that have one, in the order they were added. */
     val position: Int? = null,
+    /** The sections played of it; absent = the whole material. Of one that is drawn, the draw says them. */
+    val segmentIds: List<Int>? = null,
 ) : Row<PerformanceItem> { override fun withId(id: Int) = copy(id = id) }
 
 @Serializable enum class PoolType { item, segment, collection }

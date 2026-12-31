@@ -58,6 +58,9 @@ fun PieceEvidence.left(t: I18n) = listOfNotNull(
     if (lowConfidence.isEmpty()) null else t("evidence.lowConfidence", "list" to lowConfidence.joinToString { it.ifEmpty { t("evidence.whole") } }),
 )
 
+/** What there is in these sessions about some `sections`, without the rest. */
+fun List<Session>.on(sections: List<Segment>) = mapNotNull { s -> s.marks.filter { m -> sections.any { m.covers(it.id) } }.ifEmpty { null }?.let { s.copy(marks = it) } }
+
 fun pieceEvidence(targetBpm: Int?, segments: List<Segment>, sessions: List<Session>, goal: Tempo? = null): PieceEvidence {
     val marks = sessions.sortedWith(compareBy({ it.date }, { it.createdAt }, { it.id })).flatMap { s -> s.marks.map { s.date to it } }
     fun evidence(id: Int?, label: String) = marks.filter { id == null || it.second.covers(id) }.fold(SectionEvidence(id, label)) { row, (date, m) ->

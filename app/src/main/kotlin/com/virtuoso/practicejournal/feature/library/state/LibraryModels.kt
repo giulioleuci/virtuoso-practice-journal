@@ -60,7 +60,8 @@ class LibraryModels(
 ) {
     /** `view` outlives the visit's absence from the screen: whoever draws the list keeps it. */
     fun list(view: MutableState<LibraryView>) = LibraryListModel(view, library, subjects, sessions, questions, calendar, feedback, t)
-    fun search() = MaterialSearch(library, subjects, sessions, calendar, t)
+    /** `subjectId`: the subject it starts from. */
+    fun search(subjectId: Int? = null) = MaterialSearch(library, subjects, sessions, calendar, t).apply { filter = LibraryFilter(subjectId = subjectId) }
     fun sectionsOf(itemId: Int) = live { library.sectionsOf(itemId) }
     /** A new material, called as it was searched for. */
     fun newMaterial(title: String, subjectId: Int?) = ItemForm(LibraryKind.piece, null, library, subjects, profiles, feedback, t, title, subjectId)

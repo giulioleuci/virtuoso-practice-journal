@@ -466,7 +466,7 @@ A group can follow a performance, so that you study its program until the day be
 
 Once a group follows a performance, **Add group from** and its name creates another group with the pieces of the program that no group or other routine holds yet. This way you can split a program, for example into secure pieces and pieces to build up.
 
-A program with pieces from different subjects needs one routine per subject. If you change the program, the group changes with it. If you postpone the event, a routine that reached the old date gets longer. If you delete the performance, the app asks whether the routine should go on as before or drop the materials in the program.
+A program with pieces from different subjects needs one routine per subject. If only some sections of a piece are in the program, the group starts with those. When you take a piece or a section out of the program, it leaves the group too. What you add to the program does not join the group by itself: when you save, a message lists the pieces and sections that no routine studies yet, and you pick them in **Materials**. If you postpone the event, a routine that reached the old date gets longer. If you delete the performance, the app asks whether the routine should go on as before or drop the materials in the program.
 
 ### If the routine does not do what you expect
 
@@ -639,6 +639,10 @@ You can write a question from the library, from practice mode, while logging or 
 
 Open **More**, then **Performances**, and tap **New performance**. Enter a name, the type (concert, exam or audition), the date and the venue, and tick the program. It can hold any material in the library.
 
+Once you choose the **Subject**, the list shows only its materials. To add one from another subject, tap the filter above the list to remove it. What you have already ticked stays in the program. You can also filter by type, author, collection, technique, favorites and repertoire.
+
+If you play only part of a material, tick it, open **Sections (optional)** under its title and choose the sections. With no section chosen, the whole material is in the program. **Program readiness** counts only the sections you chose.
+
 To change the order of the pieces, open **Order of play** and use the arrows. The dress rehearsal follows this order.
 
 **Program readiness** shows each piece with tempo reached, quality and relaxation, the sections still to tackle and the routines that study it. Tap a piece to see where these figures come from. A piece that is in no routine can be added to one from here.
@@ -650,7 +654,7 @@ The day of a performance never counts as [skipped](#skipped-tasks) and does not 
 A dress rehearsal takes you through the program in order, as on the day, and times each piece. You can do one up to the day of the performance.
 
 1. Open the performance and tap **Dress rehearsal**. You see the list of what you will play.
-2. Tap **Start** and play the first piece. The screen stays on and shows which piece comes next.
+2. Tap **Start** and play the first piece. The screen stays on and shows which piece comes next. If you chose only some sections of a piece, you play them one at a time, each with its own time and rating.
 3. Tap **Next piece** when you move on, and **Finish** after the last one. **Stop here** ends the rehearsal early.
 4. Rate the pieces, then tap **Save session**.
 

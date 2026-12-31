@@ -36,6 +36,7 @@ import com.virtuoso.practicejournal.core.domain.meanConfidence
 import com.virtuoso.practicejournal.core.domain.meanRating
 import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.core.domain.methods
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.relativeDay
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.tempo
@@ -197,7 +198,7 @@ fun EventScreen(id: Int) = Page {
     if (rows.isEmpty()) EmptyState(t("event.emptyProgramme"), t("event.emptyProgrammeHint"), action = t("event.editProgramme"), actionIcon = Icons.Pencil, onAction = edit)
     else Column(Modifier.ruleTop()) {
         rows.forEach { (item, e) ->
-            val words = @Composable { modifier: Modifier -> Column(modifier.press { nav.go(Screen.Readiness(id, item.id)) }) { Txt(item.title, T.of(20, 25, Fonts.serif).semibold); item.composer?.let { Txt(it, T.xs.muted.italic) }; model.drawsOf(item).forEach { Txt("${it.name} · ${it.odds}", T.xs.num.muted) } } }
+            val words = @Composable { modifier: Modifier -> Column(modifier.press { nav.go(Screen.Readiness(id, item.id)) }) { Txt(item.title, T.of(20, 25, Fonts.serif).semibold); item.composer?.let { Txt(it, T.xs.muted.italic) }; model.sectionsOf(item).joinToString { it.label }.orNull()?.let { Txt(it, T.xs.muted, lines = 2) }; model.drawsOf(item).forEach { Txt("${it.name} · ${it.odds}", T.xs.num.muted) } } }
             val state = @Composable { modifier: Modifier ->
                 Column(modifier, Arrangement.spacedBy(4.dp)) {
                     StandingRow(e.standing)
@@ -237,7 +238,7 @@ fun ReadinessScreen(event: Int, id: Int) = Page {
     if (item == null || e == null) return@Page Missing(t("readiness.notFound"), t("event.back"), Screen.Performances)
     val short = { date: String -> formatDate(date, lang, DateStyle.dayMonth) }
     BackLink(t("readiness.back")) { nav.up(Screen.Event(event)) }
-    PageHeader(t("readiness.title", "title" to item.title)) { PlanOrStudy({ nav.plan(item) }) { study(item, null) } }; StandingRow(e.standing); Txt(e.coverage(i18n), T.sm.num.muted, Modifier.padding(top = 8.dp)); Memorized(e); Box(Modifier.height(32.dp))
+    PageHeader(t("readiness.title", "title" to item.title)) { val played = model.played.orEmpty().map { it.id }; PlanOrStudy({ nav.plan(item, *played.toIntArray()) }) { study(item, played.singleOrNull()) } }; StandingRow(e.standing); Txt(e.coverage(i18n), T.sm.num.muted, Modifier.padding(top = 8.dp)); Memorized(e); Box(Modifier.height(32.dp))
     val none = @Composable { words: String -> Txt(words, T.sm.muted, Modifier.fillMaxWidth().ruleTop().padding(vertical = 16.dp)) }
     Column(verticalArrangement = Arrangement.spacedBy(40.dp)) {
         if (item.kind.tempo) Column { SectionHeader(t("drilldown.timeline")); TempoTimeline(sessions, item.targetBpm, item.noteVal) }

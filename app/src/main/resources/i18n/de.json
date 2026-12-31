@@ -575,6 +575,7 @@
   "performances.routinesUpdated": "Aktualisierte Routinen: {{names}}",
   "performances.unstudied": "{{count}} Stück ist in keiner Routine",
   "performances.unstudied_plural": "{{count}} Stücke sind in keiner Routine",
+  "performances.addByHand": "Neues im Programm kommt nicht von selbst in die Routinen. Von Hand hinzufügen: {{names}}",
   "performances.emptyTitle": "Noch keine Auftritte",
   "performances.emptyBody": "Füge ein Konzert, eine Prüfung oder ein Vorspiel hinzu, um die Programmbereitschaft zu verfolgen.",
   "nav.analytics": "Analysen",

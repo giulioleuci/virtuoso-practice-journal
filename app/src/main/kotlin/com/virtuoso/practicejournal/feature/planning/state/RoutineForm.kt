@@ -38,6 +38,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.collectRoutineWarnin
 import com.virtuoso.practicejournal.feature.planning.domain.contains
 import com.virtuoso.practicejournal.feature.planning.domain.countsOn
 import com.virtuoso.practicejournal.feature.planning.domain.days
+import com.virtuoso.practicejournal.feature.planning.domain.entriesOf
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.startingPool
 import com.virtuoso.practicejournal.feature.planning.domain.studied
@@ -94,7 +95,7 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, p
     /** A group on a performance, with the pieces of its programme that neither these groups nor another routine hold. */
     private fun following(eventId: Int, groups: List<StudyGroup>, name: String): StudyGroup {
         val held = routines.piecesIn(groups.flatMap { it.pool }) + routines.studying(performances[eventId]!!.date).filterValues { others -> others.any { it.id != id } }.keys
-        return newGroup(name).copy(eventId = eventId, pool = startingPool(performances.programme(eventId), subjectId, held))
+        return newGroup(name).copy(eventId = eventId, pool = startingPool(performances.programme(eventId), performances.sections(eventId), subjectId, held))
     }
     /** `eventId`: the performance it follows. */
     fun addGroup(eventId: Int? = null) { groups += if (eventId == null) newGroup("") else following(eventId, groups, "") }
@@ -167,7 +168,8 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, p
     val followed get() = if (showsEvents) events.filter { e -> e.date > calendar.today && groups.any { it.eventId == e.id } } else emptyList()
     /** The last day of a group that follows a performance. */
     fun until(g: StudyGroup) = events.find { it.id == g.eventId }?.let { shiftDay(it.date, -1) }
-    internal fun programme(g: StudyGroup) = events.find { showsEvents && it.id == g.eventId }?.let { it to performances.programmeIds(it.id).toSet() }
+    /** The performance a group follows and, by piece, what there is to study of its programme. */
+    internal fun programme(g: StudyGroup) = events.find { showsEvents && it.id == g.eventId }?.let { e -> val parts = performances.sections(e.id); e to performances.programme(e.id).associate { it.id to entriesOf(it, parts) } }
     /** The other routines that study each material, by name. */
     internal val elsewhere by live { routines.studying(shiftDay(calendar.today, 1)).mapValues { (_, all) -> all.filter { it.id != id }.map { it.name ?: subjectRepository[it.subjectId]?.name ?: "—" } } }
 
@@ -222,7 +224,8 @@ class PoolPicker(private val form: RoutineForm, private val groupId: String) {
     /** The other routines that study it. */
     fun elsewhere(row: PoolRow) = row.item?.let { form.elsewhere[it.id] }.orEmpty().joinToString()
     fun showSelected(on: Boolean) { pinned = if (on) rows.filter { r -> r.entry in group || sections(r).any { it.second in group } }.map { it.entry.poolKey }.toSet() else null }
-    fun pickShown(on: Boolean) = form.pick(shown.map { it.entry }, on)
+    /** Of a programme, only the sections played. */
+    fun pickShown(on: Boolean) = form.pick(shown.flatMap { r -> val parts = programme?.second?.get(r.item?.id)?.takeIf { kind == PROGRAMME }; if (parts == null) listOf(r.entry) else if (on) parts else parts + r.entry }, on)
     fun enter(collectionId: Int) { within = collectionId; kind = ALL; search = "" }
     fun leave() { within = null; kind = COLLECTIONS }
     fun clearFilters() { search = ""; kind = ALL }

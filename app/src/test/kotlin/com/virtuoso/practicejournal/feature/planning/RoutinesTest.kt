@@ -35,6 +35,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.SkipCount
 import com.virtuoso.practicejournal.feature.planning.domain.SkipShape
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.taskPoolKeys
+import com.virtuoso.practicejournal.feature.performances.state.EventForm
 import com.virtuoso.practicejournal.feature.planning.state.PoolPicker
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.feature.today.domain.DiaryOrder
@@ -272,6 +273,16 @@ class RoutinesTest {
         // Without any piece left it waits, still on the performance.
         change(e, c); assertEquals(e to 0, graph.routines[linked]!!.groups[0].let { it.eventId to it.pool.size })
     }
+    @Test fun `a routine follows the sections of a piece in a programme`() {
+        val a = piece("One", "A", "B", "C"); val b = piece("Two"); val (s1, s2, s3) = graph.library.sectionIds(a); val e = event(a, b); fun only(vararg sections: Int) = graph.performances.save(graph.performances[e]!!, listOf(a, b), mapOf(a to sections.toList())).routines
+        val linked = routine(on(e, whole(a), whole(b))); val free = routine(StudyGroup("g", "G", listOf(whole(a)))); fun pool(id: Int) = graph.routines[id]!!.groups[0].pool
+        assertEquals(listOf(linked), only(s1, s2)); assertEquals(listOf(part(s1), part(s2), whole(b)), pool(linked)); assertEquals(listOf(whole(a)), pool(free)); assertEquals(emptyList(), only(s1, s2))
+        assertEquals(listOf(linked), only(s2, s3)); assertEquals(listOf(part(s2), whole(b)), pool(linked)); assertEquals(emptyList(), only()); assertEquals(listOf(part(s2), whole(b)), pool(linked))
+        // A new group starts with them, and so does what is picked at once from the programme or added from its page.
+        only(s1, s3); listOf(linked, free).forEach { graph.routines.removeRoutine(it) }; val form = form(e); assertEquals(listOf(part(s1), part(s3), whole(b)), form.groups[0].pool); val picker = form.picker(form.groups[0].id); picker.kind = PoolPicker.PROGRAMME
+        form.pick(listOf(whole(a)), true); picker.pickShown(false); assertTrue(form.groups[0].pool.isEmpty()); picker.pickShown(true); assertEquals(setOf(part(s1), part(s3), whole(b)), form.groups[0].pool.toSet())
+        val id = routine(on(e, whole(b))); val model = graph.performanceModels.event(e); val (routine, group) = model.groupsFor(graph.library[a]!!).single(); assertTrue(model.add(graph.library[a]!!, routine, group)); assertEquals(listOf(whole(b), part(s1), part(s3)), pool(id))
+    }
     @Test fun `the date of a performance moves both ways`() {
         val a = piece("One"); val e = event(a, date = shiftDay(DAY, 10)); val reaching = routine(on(e, whole(a)), perDay = 1, weeks = 2); val short = routine(on(e, whole(a)), perDay = 1, weeks = 1)
         assertEquals(setOf(reaching, short), change(e, a) { it.copy(date = shiftDay(DAY, 3)) }.toSet()); assertEquals(shiftDay(DAY, 2), last(reaching, a)); assertEquals(2, graph.routines[reaching]!!.weeksAhead)
@@ -329,7 +340,20 @@ class RoutinesTest {
         val id = routine(on(e, whole(a)), perDay = 1) { it.copy(name = "Exam") }; assertEquals(listOf("Exam"), model.studies(graph.library[a]!!)); assertEquals(emptyList(), model.studies(graph.library[b]!!))
         val (routine, group) = model.groupsFor(graph.library[b]!!).single(); assertTrue(model.add(graph.library[b]!!, routine, group)); assertEquals(listOf(a, b), graph.routines[id]!!.groups[0].ids()); assertEquals(e, graph.routines[id]!!.groups[0].eventId)
         val form = graph.performanceModels.form(e)!!; form.include(graph.library[piece("Three")]!!, true); form.include(graph.library[a]!!, false); assertTrue(form.save())
-        assertEquals("Updated · Routines updated: Exam · 1 piece is in no routine", graph.feedback.toasts.last().text)
+        graph.feedback.toasts.last().let { assertEquals("Updated · Routines updated: Exam" to "What you added does not join your routines by itself. Add it by hand: Three", it.over to it.text) }
+    }
+    @Test fun `what is added to a programme is told when no routine takes it in`() {
+        val a = piece("One", "A", "B", "C"); val b = piece("Two"); val c = piece("Three", "D", "E"); val (s1, s2, s3) = graph.library.sectionIds(a); val e = event(a, b); val item = { id: Int -> graph.library[id]!! }
+        fun told(event: Int = e, edit: EventForm.() -> Unit): String? { val form = graph.performanceModels.form(event)!!; form.edit(); assertTrue(form.save()); return graph.feedback.toasts.last().let { if (it.over == null) null else it.text.substringAfter("by hand: ") } }
+        assertNull(told { pickSections(a, listOf(s1)) }, "there is no routine yet"); routine(on(e, part(s1), whole(b))); assertNull(told { draft = draft.copy(venue = "Hall"); move(1, 0) })
+        // A section more of a piece that a routine studies already, and then all of them; one taken away is not told.
+        assertEquals("One · B", told { pickSections(a, listOf(s1, s2)) }); assertEquals("One · C", told { pickSections(a, emptyList()) }); assertNull(told { pickSections(a, listOf(s1, s3)) })
+        assertEquals("Three", told { include(item(c), true) }); assertEquals("One · B; Four; Five; …", told { pickSections(a, emptyList()); listOf("Four", "Five", "Six").forEach { include(item(piece(it)), true) } })
+        // Of what is drawn only the sections it is drawn from count; those a routine has, in part or whole, are not told.
+        assertNull(told { draw(null).run { name = "Studies"; pick(listOf(a), true); pickSections(a, listOf(s1)); save() } }); assertEquals("One · B", told { draw(draft.draws!![0]).run { pickSections(a, listOf(s1, s2)); save() } })
+        routine(StudyGroup("g", "G", listOf(whole(a)))); assertNull(told { draw(draft.draws!![0]).run { pickSections(a, emptyList()); save() } })
+        // Nothing is left to study for one of today; a new one only says how many are in no routine.
+        assertNull(told(event(b, date = DAY)) { include(item(c), true) }); assertNull(told(0) { draft = draft.copy(name = "New", date = concert); include(item(c), true) }); assertEquals("Added · 1 piece is in no routine", graph.feedback.toasts.last().text)
     }
     @Test fun `performances switched off leave the routines as they are`() {
         val a = piece("One"); val e = event(a, date = shiftDay(DAY, 5)); val id = routine(on(e, whole(a)), on(e, id = "h"), perDay = 1, weeks = 2); val before = tasks(id)

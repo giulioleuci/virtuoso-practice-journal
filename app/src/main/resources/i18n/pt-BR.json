@@ -575,6 +575,7 @@
   "performances.routinesUpdated": "Rotinas atualizadas: {{names}}",
   "performances.unstudied": "{{count}} peça não está em nenhuma rotina",
   "performances.unstudied_plural": "{{count}} peças não estão em nenhuma rotina",
+  "performances.addByHand": "O que há de novo no programa não entra sozinho nas rotinas. Inclua à mão: {{names}}",
   "performances.emptyTitle": "Nenhuma apresentação ainda",
   "performances.emptyBody": "Adicione um concerto, exame ou audição para acompanhar a preparação do programa.",
   "nav.analytics": "Análises",

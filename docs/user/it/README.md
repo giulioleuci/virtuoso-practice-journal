@@ -466,7 +466,7 @@ Un gruppo può seguire un'esibizione, così ne studi il programma fino al giorno
 
 Quando un gruppo segue un'esibizione, **Aggiungi gruppo da** con il suo nome crea un altro gruppo con i brani del programma che nessun gruppo e nessun'altra routine contiene ancora. Puoi così dividere un programma, per esempio tra brani sicuri e brani da costruire.
 
-Un programma con brani di materie diverse richiede una routine per materia. Se cambi il programma, il gruppo cambia con lui. Se rimandi l'evento, una routine che arrivava alla vecchia data si allunga. Se elimini l'esibizione, l'app chiede se la routine deve continuare come prima o rinunciare ai materiali in programma.
+Un programma con brani di materie diverse richiede una routine per materia. Se di un brano sono in programma solo alcune sezioni, il gruppo parte da quelle. Se togli dal programma un brano o una sezione, li perde anche il gruppo. Ciò che aggiungi al programma non entra da solo nel gruppo: quando salvi, un avviso elenca i brani e le sezioni che nessuna routine studia ancora, e li scegli tu in **Materiali**. Se rimandi l'evento, una routine che arrivava alla vecchia data si allunga. Se elimini l'esibizione, l'app chiede se la routine deve continuare come prima o rinunciare ai materiali in programma.
 
 ### Se la routine non fa ciò che ti aspetti
 
@@ -639,6 +639,10 @@ Puoi scrivere una domanda dalla libreria, dalla modalità pratica, durante la re
 
 Apri **Altro**, poi **Esibizioni**, e tocca **Nuova esibizione**. Inserisci nome, tipo (concerto, esame o audizione), data e luogo, e spunta il programma. Può contenere qualsiasi materiale della libreria.
 
+Quando scegli la **Materia**, l'elenco mostra solo i suoi materiali. Per aggiungerne di un'altra materia, tocca il filtro sopra l'elenco per toglierlo. I materiali già spuntati restano in programma. Puoi filtrare anche per tipo, autore, raccolta, tecnica, preferiti e repertorio.
+
+Se di un materiale suoni solo una parte, spuntalo, apri **Sezioni (opzionale)** sotto il titolo e scegli le sezioni. Senza sezioni scelte il materiale è in programma per intero. **Preparazione del programma** conta solo le sezioni scelte.
+
 Per cambiare l'ordine dei brani apri **Ordine dei brani** e usa le frecce. La prova generale segue questo ordine.
 
 **Preparazione del programma** mostra per ogni brano il tempo raggiunto, la qualità e la rilassatezza, le sezioni ancora da affrontare e le routine che lo studiano. Tocca un brano per vedere da dove vengono questi dati. Da qui puoi anche aggiungere a una routine un brano che non è in nessuna.
@@ -650,7 +654,7 @@ Il giorno di un'esibizione non conta mai come [saltato](#attività-saltate) e no
 La prova generale ti fa suonare il programma in ordine, come quel giorno, e cronometra ogni brano. Puoi farne fino al giorno dell'esibizione.
 
 1. Apri l'esibizione e tocca **Prova generale**. Compare l'elenco di ciò che suonerai.
-2. Tocca **Avvia** e suona il primo brano. Lo schermo resta acceso e mostra quale brano viene dopo.
+2. Tocca **Avvia** e suona il primo brano. Lo schermo resta acceso e mostra quale brano viene dopo. Se di un brano hai scelto solo alcune sezioni, le suoni una alla volta, ognuna con il suo tempo e la sua valutazione.
 3. Quando passi al successivo tocca **Brano successivo**, e dopo l'ultimo **Fine**. **Fermati qui** chiude la prova in anticipo.
 4. Valuta i brani, poi tocca **Salva sessione**.
 

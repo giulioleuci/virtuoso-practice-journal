@@ -575,6 +575,7 @@
   "performances.routinesUpdated": "Routine aggiornate: {{names}}",
   "performances.unstudied": "{{count}} brano non è in nessuna routine",
   "performances.unstudied_plural": "{{count}} brani non sono in nessuna routine",
+  "performances.addByHand": "Ciò che hai aggiunto non entra da solo nelle routine. Inseriscilo a mano: {{names}}",
   "performances.emptyTitle": "Nessuna esibizione",
   "performances.emptyBody": "Aggiungi un concerto, un esame o un’audizione per monitorare la preparazione del programma.",
   "nav.analytics": "Analisi",

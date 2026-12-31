@@ -56,6 +56,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.finishing
 import com.virtuoso.practicejournal.feature.planning.domain.generateRoutineTasks
 import com.virtuoso.practicejournal.feature.planning.domain.joinedBy
 import com.virtuoso.practicejournal.feature.planning.domain.lettingGo
+import com.virtuoso.practicejournal.feature.planning.domain.lettingGoSections
 import com.virtuoso.practicejournal.feature.planning.domain.pending
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
 import com.virtuoso.practicejournal.feature.planning.domain.reaching
@@ -105,15 +106,18 @@ class RoutineRepository(
     fun piecesIn(pool: List<StudyPoolEntry>): Set<Int> = pool.groupBy({ it.type }, { it.id }).flatMap { (type, ids) -> when (type) {
         PoolType.item -> ids; PoolType.segment -> library.sections(ids).map { it.itemId }; PoolType.collection -> ids.flatMap(library::linksOf).map { it.itemId }
     } }.toSet()
-    /** The routines still going that study each piece. A group that stops before `day` does not count. */
-    fun studying(day: String): Map<Int, List<StudyRoutine>> = active().filter { routineEnd(it) > clock.today() }
-        .flatMap { r -> piecesIn(r.groups.filter { g -> stop(g).let { it == null || it >= day } }.flatMap { it.pool }).map { it to r } }.groupBy({ it.first }, { it.second })
+    /** The routines still going, each with all it draws from. A group that stops before `day` does not count. */
+    private fun pools(day: String) = active().filter { routineEnd(it) > clock.today() }.map { r -> r to r.groups.filter { g -> stop(g).let { it == null || it >= day } }.flatMap { it.pool } }
+    /** The routines still going on `day` that study each piece. */
+    fun studying(day: String): Map<Int, List<StudyRoutine>> = pools(day).flatMap { (r, pool) -> piecesIn(pool).map { it to r } }.groupBy({ it.first }, { it.second })
+    /** The sections they study: all those of a piece they take whole or within a collection. */
+    fun sectionsStudied(day: String): Set<Int> = pools(day).flatMap { it.second }.partition { it.type == PoolType.segment }.let { (parts, whole) -> (parts.flatMap { it.ref.members } + library.sectionsOf(piecesIn(whole)).map { it.id }).toSet() }
 
     /** A performance changed or is about to go: the groups that follow it do as it does, from tomorrow on. Answers with the routines drawn again. */
     fun follow(change: PerformanceChange): List<Int> = db.transaction {
         val id = change.before.id; val after = change.after
         val drawn = following(id).mapNotNull { r ->
-            val next = if (after == null) left(r, id, change.gone.takeIf { r.id in change.emptied }) else r.lettingGo(id, change.gone, ::pieceOf).reaching(change.before.date, after.date)
+            val next = if (after == null) left(r, id, change.gone.takeIf { r.id in change.emptied }) else r.lettingGo(id, change.gone, ::pieceOf).lettingGoSections(id, change.dropped) { item -> library.sectionsOf(item).map { it.id } }.reaching(change.before.date, after.date)
             if (next == null) { removeRoutine(r.id); return@mapNotNull null }
             if (next == r && after?.date == change.before.date) return@mapNotNull null
             routines.put(next); regenerate(r.id, clock.today()); r.id

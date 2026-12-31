@@ -575,6 +575,7 @@
   "performances.routinesUpdated": "已更新的方案：{{names}}",
   "performances.unstudied": "{{count}} 项内容不在任何方案中",
   "performances.unstudied_plural": "{{count}} 项内容不在任何方案中",
+  "performances.addByHand": "新加入曲目单的内容不会自动进入练习方案，请手动添加：{{names}}",
   "performances.emptyTitle": "还没有演出",
   "performances.emptyBody": "添加音乐会、考试或试演，跟踪曲目单的准备情况。",
   "nav.analytics": "分析",

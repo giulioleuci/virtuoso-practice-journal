@@ -575,6 +575,7 @@
   "performances.routinesUpdated": "Routines updated: {{names}}",
   "performances.unstudied": "{{count}} piece is in no routine",
   "performances.unstudied_plural": "{{count}} pieces are in no routine",
+  "performances.addByHand": "What you added does not join your routines by itself. Add it by hand: {{names}}",
   "performances.emptyTitle": "No performances yet",
   "performances.emptyBody": "Add a concert, exam or audition to track how ready your program is.",
   "nav.analytics": "Analytics",

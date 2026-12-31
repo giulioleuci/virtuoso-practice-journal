@@ -124,6 +124,29 @@ class PerformancesTest {
         wrong.forEachIndexed { i, one -> assertFailsWith<IllegalArgumentException>("$i") { one() } }
     }
 
+    @Test fun `only some sections of a piece can be in a programme`() {
+        val split = graph.library.active().first { graph.library.sectionsOf(it.id).size > 2 && it.id !in pieces }; val own = graph.library.sectionsOf(split.id); val wanted = listOf(own[2].id, own[0].id); val id = event(today, pieces.take(1) + split.id)
+        val form = graph.performanceModels.form(id)!!; assertEquals(own, form.sectionsOf(split)); form.pickSections(split.id, wanted); assertTrue(form.changed); form.pickSections(split.id, emptyList()); assertFalse(form.changed); form.pickSections(split.id, wanted); assertTrue(form.save())
+        assertEquals(mapOf(split.id to listOf(own[0], own[2])), graph.performances.sections(id)); assertEquals("${split.title} · ${own[0].label}, ${own[2].label}", graph.performances.stops(id).last().name)
+        val copy = Bench().apply { graph.backup.import(app.graph.backup.export()) }; assertEquals(graph.performances.sections(id), copy.graph.performances.sections(id))
+        // The rehearsal goes through them one by one, in the order of the piece; how ready it is regards them alone.
+        val model = graph.performanceModels.rehearsal(id, mutableStateOf(Rehearsed())); repeat(9) { model.start(); assertEquals(listOf(null, own[0], own[2]), generateSequence { model.current?.also { model.next() } }.map { it.section }.toList()) }
+        fun ready() = graph.performances.readiness(id).last().second
+        fun log(section: Int) = app.journal.sessions.add(Session(date = shiftDay(today, 1), subjectId = split.subjectId, itemId = split.id, marks = listOf(SegmentMark(section, confidence = 1)), createdAt = 0))
+        assertEquals(listOf(own[0].id, own[2].id), ready().sections.map { it.segmentId }); val before = ready(); log(own[1].id); assertEquals(before, ready()); val page = graph.performanceModels.readiness(id, split.id); val sessions = page.sessions.size; log(own[2].id); assertTrue(own[2].label in ready().lowConfidence); assertEquals(sessions + 1, page.sessions.size)
+        // Once it is drawn, the draw says which.
+        graph.performanceModels.form(id)!!.run { draw(null).run { name = "Studies"; pick(listOf(split.id), true); save() }; assertTrue(sectionsOf(split).isEmpty()); assertTrue(save()) }; assertTrue(graph.performances.sections(id).isEmpty())
+        // Without any of them left it is whole again.
+        graph.performances.save(graph.performances[id]!!.copy(draws = null), listOf(split.id), mapOf(split.id to listOf(own[0].id))); graph.library.saveItem(split, own.drop(1)); assertTrue(graph.performances.sections(id).isEmpty()); assertEquals(split.title, graph.performances.stops(id).single().name); Bench().graph.backup.import(graph.backup.export())
+        app.journal.performanceItems.rows("{eventId} = ?", id).single().let { row -> app.journal.performanceItems.update(row.id) { it.copy(itemId = pieces[0]) } }; assertFailsWith<IllegalArgumentException> { Bench().graph.backup.import(graph.backup.export()) }
+    }
+
+    @Test fun `the programme is picked among the materials of its subject, until another is asked for`() {
+        val (mine, other) = graph.library.active().map { it.subjectId }.distinct(); val form = graph.performanceModels.form(0)!!; val all = form.search.items.size; fun shown() = form.search.items.map { it.subjectId }.toSet()
+        assertTrue(shown().containsAll(listOf(mine, other))); form.pickSubject(mine); assertEquals(setOf(mine), shown()); form.pickSubject(other); assertEquals(setOf(other), shown()); form.search.clear(); assertEquals(all, form.search.items.size); assertEquals(other, form.draft.subjectId)
+        val id = graph.performances.save(PerformanceEvent(name = "Exam", kind = PerformanceKind.exam, date = today, subjectId = mine), pieces).id; assertEquals(mine, graph.performanceModels.form(id)!!.search.filter.subjectId)
+    }
+
     @Test fun `each rehearsal draws again what is asked only in part, whole or by the section`() {
         val split = graph.library.active().first { graph.library.sectionsOf(it.id).size > 2 && it.id !in pieces }; val keys = graph.library.sectionsOf(split.id).map { it.id }; val whole = graph.library.active().filter { it.id != split.id && it.id !in pieces }.take(3).map { it.id }
         val form = graph.performanceModels.form(event(today))!!

@@ -21,6 +21,7 @@ import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.domain.trimmed
 import com.virtuoso.practicejournal.feature.library.domain.MaterialUser
 import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
+import com.virtuoso.practicejournal.feature.library.domain.on
 import com.virtuoso.practicejournal.feature.library.domain.pieceEvidence
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.Studied
@@ -47,9 +48,9 @@ class LibraryRepository(
     fun repertoire(): List<LibraryItem> = library.active("{inRepertoire} = 1").filter { it.kind.performable }
     /** The sessions on what is in the repertoire now, or on all the rest. */
     fun studied(inRepertoire: Boolean) = repertoire().map { it.id }.let { Studied(it, sectionsOf(it.toSet()).map { s -> s.id }, inRepertoire) }
-    /** What has no tempo has nothing to say about it, and is complete by confidence alone. */
-    fun evidenceOf(item: LibraryItem): PieceEvidence {
-        val sections = sectionsOf(item.id); val all = sessions.ofItem(item.id); val e = pieceEvidence(item.targetBpm, sections, all, item.goal).copy(memory = memoryOf(item, sections, all))
+    /** What has no tempo has nothing to say about it, and is complete by confidence alone. `only`: of these sections, as if there were no others. */
+    fun evidenceOf(item: LibraryItem, only: List<Segment>? = null): PieceEvidence {
+        val sections = only ?: sectionsOf(item.id); val all = sessions.ofItem(item.id).let { if (only == null) it else it.on(only) }; val e = pieceEvidence(item.targetBpm, sections, all, item.goal).copy(memory = memoryOf(item, sections, all))
         return if (item.kind.tempo) e else e.copy(sections = e.sections.map { it.copy(lastTempo = null, lastAssisted = null) }, best = emptyList(), standing = e.standing.copy(attained = null, everywhere = e.lastStudied != null && e.toDo.isEmpty()))
     }
 

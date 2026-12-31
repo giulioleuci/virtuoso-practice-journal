@@ -104,10 +104,11 @@ fun MaterialsSheet(search: MaterialSearch, chosen: Set<Int>, onClose: () -> Unit
     }
 }
 
+/** `collections`: whether they are among what is shown. */
 @Composable
-private fun SearchField(search: MaterialSearch) {
+fun SearchField(search: MaterialSearch, collections: Boolean = true) {
     val filter = search.filter
-    FilterPanel(search.query, { search.query = it }, t("pick.search"), listOfNotNull(
+    FilterPanel(search.query, { search.query = it }, t(if (collections) "pick.search" else "library.searchTitleComposer"), listOfNotNull(
         filter.subjectId?.let { id -> ActiveFilter("${t("common.subject")}: ${search.subjects.find { it.id == id }?.name ?: id}") { search.filter = filter.copy(subjectId = null) } },
         filter.kind?.let { ActiveFilter(t("library.kind.$it")) { search.filter = filter.copy(kind = null) } },
         filter.composer?.let { ActiveFilter("${t("collection.author")}: $it") { search.filter = filter.copy(composer = null) } },
@@ -115,7 +116,7 @@ private fun SearchField(search: MaterialSearch) {
         filter.techniqueId?.let { id -> ActiveFilter("${search.techniques.find { it.id == id }?.name ?: id}") { search.filter = filter.copy(techniqueId = null) } },
         if (filter.favoritesOnly) ActiveFilter(t("filters.favoritesOnly")) { search.filter = filter.copy(favoritesOnly = false) } else null,
         if (filter.repertoireOnly) ActiveFilter(t("repertoire.title")) { search.filter = filter.copy(repertoireOnly = false) } else null,
-    ), search::clear, search.items.size + search.collections.size) {
+    ), search::clear, search.items.size + if (collections) search.collections.size else 0) {
         FilterSelect(t("common.subject"), filter.subjectId, listOf(null to t("library.allSubjects")) + search.subjects.map { it.id to it.name }) { search.filter = filter.copy(subjectId = it) }
         FilterSelect(t("library.materialType"), filter.kind, listOf(null to t("common.all")) + LibraryKind.entries.map { it to t("library.kind.$it") }) { search.filter = filter.copy(kind = it) }
         FilterSelect(t("collection.author"), filter.composer, listOf(null to t("collection.allAuthors")) + search.composers.map { it to it }) { search.filter = filter.copy(composer = it) }
