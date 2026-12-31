@@ -1777,5 +1777,12 @@
   "maestro.removed": "移除",
   "maestro.field.catalogue": "编号",
   "maestro.field.tempo": "速度",
-  "maestro.fail.tooLong": "要发送的内容过多，或没有对应的科目。请缩短文字。"
+  "maestro.fail.tooLong": "要发送的内容过多，或没有对应的科目。请缩短文字。",
+  "maestro.review.ask": "用 {{name}} 分析",
+  "maestro.review.title": "练习记录分析",
+  "maestro.review.month": "最近 30 天",
+  "maestro.review.going": "进展顺利的地方",
+  "maestro.review.stuck": "停滞的地方",
+  "maestro.review.next": "可以尝试",
+  "maestro.homeHomework": "根据作业安排任务"
 }

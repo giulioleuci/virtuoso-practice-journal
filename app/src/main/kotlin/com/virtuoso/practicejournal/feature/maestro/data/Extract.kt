@@ -10,6 +10,7 @@ import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.Tempo
@@ -55,8 +56,12 @@ import com.virtuoso.practicejournal.feature.maestro.domain.LineResult
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WRITTEN
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.MaterialAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.PastAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.PastResult
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.ResultAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
 import com.virtuoso.practicejournal.feature.maestro.domain.SectionAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.SubjectAsk
@@ -89,6 +94,8 @@ private const val HOMEWORK_DAYS = 14
 private const val MOST_PIECES = 20
 /** How many materials are sent, and of how many the sections, until it all fits. */
 private val FEWER = listOf(150 to 40, 150 to 15, 80 to 8, 40 to 4, 15 to 0, 5 to 0)
+/** Of a history: how many materials, and how many results of each. */
+private val PAST = listOf(1 to 120, 40 to 30, 30 to 15, 20 to 8, 10 to 4, 5 to 2, 3 to 1, 1 to 1)
 
 /** Reads the journal and writes what is sent, field by field: nothing leaves the device because a record happened to hold it. */
 class Extract(
@@ -204,6 +211,31 @@ class Extract(
             id, item.title, item.composer.orNull(), item.catalog.orNull(), item.kind.name, item.id in homework, eventOf(item.id)?.takeIf { onStage }?.let { "${it.kind.name} in ${daysBetween(today, it.date)} days" }, answers[item.id].orEmpty().size,
             note(item.notes).takeIf { notes }, homework[item.id].orEmpty().mapNotNull(::note).takeIf { notes }.orEmpty(), answers[item.id].orEmpty().takeLast(3).mapNotNull { note("${it.question} — ${it.answer}") }.takeIf { notes }.orEmpty(),
         )
+    }
+
+    // ---------- The history ----------
+
+    private class Played(val item: Int?, val session: Session, val mark: SegmentMark?)
+    /** The sessions of `of`, gathered by material; null without any. */
+    fun history(of: ReviewOf, notes: Boolean): String? {
+        val all = (if (of.item != null) sessions.between(null, null, Studied(listOf(of.item), library.sectionIds(of.item), true)) else sessions.between(of.from, of.to)).filter { of.subject == null || it.subjectId == of.subject }
+        val sections = library.sections(all.flatMap { s -> s.marks.flatMap { it.members } }.distinct()).associateBy { it.id }
+        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: s.itemId, s, m) } }.filter { of.item == null || it.item == of.item }.ifEmpty { return null }
+        val items = library[played.mapNotNull { it.item }.distinct()].associateBy { it.id }
+        val groups = played.groupBy { it.item?.toString() ?: it.session.snapshot?.taskTitle.orEmpty() }.values.sortedByDescending { it.size }
+        // Fewer materials first when there is only one to speak of: all of the results it has.
+        for ((many, results) in PAST.drop(if (groups.size == 1) 0 else 1)) for (words in listOf(notes, false).distinct()) {
+            val text = json.encodeToString(ReviewRequest(language, clock.today(), played.distinctBy { it.session.id }.size, played.distinctBy { it.session.date }.size, groups.take(many).map { rows ->
+                val item = items[rows[0].item]; val s = rows[0].session
+                PastAsk(
+                    item?.title ?: s.snapshot?.itemTitle ?: s.snapshot?.taskTitle.orEmpty(), subjects[item?.subjectId ?: s.subjectId]?.name, item?.composer.orNull(), item?.kind?.name, item?.goal?.takeIf { item.kind.tempo }?.asked,
+                    rows.distinctBy { it.session.id }.size, rows.sumOf { it.mark?.minutes ?: minutesOf(it.session) ?: 0 }, rows.first().session.date, rows.last().session.date,
+                    rows.takeLast(results).map { r -> val m = r.mark; PastResult(r.session.date, m?.members?.mapNotNull { sections[it]?.label }?.joinToString(" + ")?.orNull(), m?.tempo?.asked, m?.confidence, m?.relaxation, m?.fromMemory, m?.takeIf { !it.isClean }?.methods.orEmpty(), m?.minutes ?: minutesOf(r.session), note(notesOf(r.session, m?.notes)).takeIf { words }) },
+                )
+            }))
+            if (text.length <= MOST_SENT) return text
+        }
+        return null
     }
 
     // ---------- Homework ----------

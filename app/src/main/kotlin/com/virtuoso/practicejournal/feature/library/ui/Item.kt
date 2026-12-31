@@ -98,6 +98,8 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.ui.ReviewLink
 import com.virtuoso.practicejournal.feature.library.domain.tempoPoints
 import com.virtuoso.practicejournal.feature.library.state.Clip
 import com.virtuoso.practicejournal.feature.library.state.ItemModel
@@ -194,6 +196,7 @@ private fun SessionRows(sessions: List<Session>) = Column(Modifier.ruleTop()) {
 @Composable
 private fun Analysis(model: ItemModel, item: LibraryItem) {
     if (model.sessions.isEmpty()) return EmptyState(t("analysis.noData"))
+    ReviewLink(ReviewOf(item = item.id))
     val confidence = model.confidence; val weeks = model.weeks; val title = @Composable { words: String -> Heading(words, T.xl.serif.semibold) }
     val charts = listOfNotNull<@Composable () -> Unit>(
         if (item.kind.tempo && model.hasTempo) ({ title(t("analysis.bpmTrend")); TempoTimeline(model.sessions, item.targetBpm, item.noteVal) }) else null,

@@ -176,8 +176,10 @@ class ReportModel(private val subjectId: Int?, view: MutableState<ReportView>, p
     var view by view
     /** The subject is gone. */
     val isMissing by live { subjectId != null && subjects[subjectId]?.active != true }
-    val summary by live {
+    /** The days it covers. */
+    val period by live {
         val held = if (this.view.sinceLesson && profiles.shows(Feature.lessons)) lessons.all().filter { subjectId == null || it.subjectId == subjectId } else emptyList()
-        this.view.run { progress.summary(summaryPeriod(preset, from to to, calendar.today, held), subjectId, t.current) }
+        this.view.run { summaryPeriod(preset, from to to, calendar.today, held) }
     }
+    val summary by live { progress.summary(period, subjectId, t.current) }
 }

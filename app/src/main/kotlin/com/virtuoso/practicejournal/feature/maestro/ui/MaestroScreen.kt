@@ -75,7 +75,7 @@ fun MaestroScreen() = Page {
     var wanted by remember { mutableStateOf<(() -> Unit)?>(null) }; val agreed = { then: () -> Unit -> if (models.consent) then() else wanted = then }
     val part = @Composable { title: String, content: @Composable () -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 32.dp)) { SectionHeader(title); content() } }
     Column(Modifier.widthIn(max = 720.dp)) {
-        BackLink(t("nav.settings")) { nav.up(Screen.Settings()) }; PageHeader(models.name)
+        BackLink(t("common.back")) { nav.back(Screen.Settings()) }; PageHeader(models.name)
         Column(Modifier.padding(bottom = 32.dp)) { Name(models) }
         part(t("maestro.connection")) { Connection(models, agreed) }
         part(t("maestro.use")) {

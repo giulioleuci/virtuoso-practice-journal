@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.core.domain.entryLabel
 import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.replacing
+import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.core.domain.syncPlan
 import com.virtuoso.practicejournal.core.state.Calendar
 import com.virtuoso.practicejournal.core.state.Feedback
@@ -37,6 +38,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.PlanEntry
 import com.virtuoso.practicejournal.feature.maestro.domain.Proposal
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.allowed
 import com.virtuoso.practicejournal.feature.maestro.domain.isKey
 import com.virtuoso.practicejournal.feature.maestro.domain.isModel
@@ -58,8 +60,8 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The row of Today. `leads`: it goes to the settings, where there is something to do; `busy`: it can be stopped. */
-class AdviceRow(val text: String, val leads: Boolean = false, val busy: Boolean = false, val enabled: Boolean = true, val dismissible: Boolean = false)
+/** Maestro AI on Today. `leads`: it goes to the settings, where there is something to do; `fresh`: there are proposals to read. */
+class AdviceRow(val text: String, val leads: Boolean = false, val busy: Boolean = false, val enabled: Boolean = true, val fresh: Boolean = false)
 
 /** Maestro AI as the screens see it: its settings, and the way to what it proposes. `list`: the models a key can use. */
 @Stable
@@ -68,6 +70,7 @@ class MaestroModels(
     private val questions: QuestionRepository, private val subjects: SubjectRepository, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val libraryModels: LibraryModels, private val planning: PlanningModels, private val performanceModels: PerformanceModels, private val list: suspend (Endpoint, String) -> List<String>?, private val clock: Clock, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     val shown by live { profiles.shows(Feature.maestro) }
+    val teaches by live { profiles.shows(Feature.lessons) }
     /** What the musician calls it. */
     val name by live { profiles.profile?.maestroName ?: t("maestro.name") }
     fun rename(name: String) = feedback.attempt { profiles.update { it.copy(maestroName = name.replace(Regex("\\s+"), " ").trim().take(MAESTRO_NAME).orNull()?.takeIf { x -> x != t("maestro.name") }) } }
@@ -131,14 +134,14 @@ class MaestroModels(
 
     // ---------- Advice ----------
 
-    /** The one row of Today; null when there is nothing to say. */
+    /** The button of Today; null when there is nothing to say. */
     val row by live { if (!shown) null else when (stand) {
-        Stand.connect -> if (store.unwanted) null else AdviceRow(t("maestro.connect", "name" to name), leads = true, dismissible = true)
+        Stand.connect -> AdviceRow(t("maestro.connect", "name" to name), leads = true)
         Stand.untested -> null
         Stand.key, Stand.refused -> AdviceRow(t("maestro.fail.$stand"), leads = true)
         else -> { val result = desk.advice(null); val left = result?.proposals.orEmpty().size; when {
             desk.waiting?.kind == Work.Kind.advice -> AdviceRow(t("maestro.working"), busy = true)
-            left > 0 -> AdviceRow("${t("maestro.suggestions", "count" to left)} · ${moment(result!!.at)}")
+            left > 0 -> AdviceRow("${t("maestro.suggestions", "count" to left)} · ${moment(result!!.at)}", fresh = true)
             result != null && !result.answered -> AdviceRow("${t("maestro.nothing")} · ${moment(result.at)}")
             extract.openTasks().isEmpty() -> null
             desk.pausedUntil != null || stand == Stand.quota -> AdviceRow(words(Trouble.quota), enabled = false).let { if (desk.pausedUntil == null) AdviceRow(it.text) else it }
@@ -146,13 +149,18 @@ class MaestroModels(
             else -> AdviceRow(t("maestro.today"))
         } }
     } }
-    fun dismissOffer() { feedback.attempt { store.unwanted = true } }
     /** Whether a task can be asked about. */
     fun advises(task: Task) = shown && stand.usable && !task.done && task.skipped != true && task.itemId != null && task.date == calendar.today
     fun advice() = model(null).also { if (it.reading == null) it.ask() }
     /** Today's advice when it speaks of this task and nothing has changed since; else a question about the task alone. */
     fun advice(task: Task): AdviceModel = desk.advice(null)?.takeIf { day -> day.proposals.any { it.task == task.id } && desk.isCurrent(day) }?.let { model(null, task.id) } ?: model(task.id).also { it.ask() }
     private fun model(task: Int?, first: Int? = null) = AdviceModel(task, first, this, store, desk, tasks, library, questions, profiles, calendar, feedback, t)
+
+    // ---------- The history ----------
+
+    fun review(of: ReviewOf) = ReviewModel(of, this, desk)
+    /** The last days, for whoever asks from no page of theirs. */
+    val month get() = ReviewOf(from = shiftDay(calendar.today, -29), to = calendar.today)
 
     // ---------- From a text ----------
 
@@ -177,6 +185,19 @@ class MaestroModels(
         store.plans = store.plans.filter { it.homework.id != plan.homework.id }
         store.tried += Automation.homework to (store.tried[Automation.homework] ?: Tried()).let { it.copy(what = (it.what + "${plan.homework.id}").distinct()) }
     } }
+}
+
+/** What the sessions of a material, or of a period, say. */
+@Stable
+class ReviewModel(private val of: ReviewOf, private val models: MaestroModels, private val desk: MaestroDesk) {
+    val result by live { desk.review(of) }
+    val busy by live { desk.waiting?.of == of }
+    /** Something else is being asked, or nothing may be for now. */
+    val blocked by live { desk.waiting != null || desk.pausedUntil != null }
+    val heading by live { result?.let { "${models.moment(it.at)} · ${it.model}" } }
+    val trouble by live { models.trouble?.takeIf { it.first.of == of && !busy }?.second }
+    val unchanged by live { if (desk.unchanged) result?.let { t -> models.moment(t.at) } else null }
+    fun ask() = desk.ask(Work(Work.Kind.review, of = of))
 }
 
 /** A proposal as it is drawn: what it is `about`, whether it still can be accepted. */

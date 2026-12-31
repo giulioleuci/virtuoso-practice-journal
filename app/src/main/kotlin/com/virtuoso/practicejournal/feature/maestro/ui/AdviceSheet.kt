@@ -1,13 +1,13 @@
 package com.virtuoso.practicejournal.feature.maestro.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -28,7 +27,6 @@ import com.virtuoso.practicejournal.core.domain.inUnits
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
-import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -46,7 +44,6 @@ import com.virtuoso.practicejournal.core.ui.i18n
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
-import com.virtuoso.practicejournal.core.ui.press
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.warning
@@ -58,19 +55,14 @@ import com.virtuoso.practicejournal.feature.maestro.state.AdviceModel
 import com.virtuoso.practicejournal.feature.maestro.state.Work
 import kotlin.math.roundToInt
 
-/** The one row of Maestro AI on Today: what it can do, is doing or has done; nothing when there is nothing to say. */
+/** Maestro AI beside the metronome: what it can do, is doing or has done; not there when there is nothing to say. */
 @Composable
-fun MaestroRow(open: (AdviceModel) -> Unit) {
+fun MaestroButton(open: (AdviceModel) -> Unit) {
     val nav = LocalNav.current; val models = LocalMaestro.current; val row = models.row ?: return
-    Row(
-        Modifier.fillMaxWidth().clip(R4.lg).background(C.card).border(1.dp, C.border, R4.lg).press(enabled = row.enabled) { if (row.leads) nav.go(Screen.Maestro) else open(models.advice()) }.semantics { liveRegion = LiveRegionMode.Polite }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-    ) {
-        Ic(Icons.Lightbulb, color = C.mutedForeground)
-        Column(Modifier.weight(1f).padding(vertical = 8.dp)) { if (!row.dismissible) Txt(models.name, T.xs.muted); Txt(row.text, if (row.enabled) T.sm.num.medium else T.sm.num.muted) }
-        if (row.busy) Btn(t("common.cancel"), look = Look.ghost, size = Size.sm, onClick = models::cancel)
-        else if (row.dismissible) IconBtn(Icons.Close, "${t("common.close")}: ${row.text}", tint = C.mutedForeground, onClick = models::dismissOffer)
-        else if (row.enabled) Ic(Icons.ArrowRight, color = C.mutedForeground)
+    Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        // One that cannot act leads to the page that says why.
+        IconBtn(if (row.busy) Icons.Spinner else Icons.Lightbulb, "${models.name}: ${row.text}", look = Look.outline) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else open(models.advice()) }
+        if (row.fresh) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(C.background, R4.full).padding(2.dp).background(C.primary, R4.full))
     }
 }
 

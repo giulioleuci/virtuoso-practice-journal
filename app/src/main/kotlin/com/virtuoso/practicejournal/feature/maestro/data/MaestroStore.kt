@@ -14,6 +14,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
+import com.virtuoso.practicejournal.feature.maestro.domain.Review
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
 import com.virtuoso.practicejournal.feature.maestro.domain.Usage
 import kotlin.properties.ReadWriteProperty
@@ -80,8 +81,6 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     var notes by kept("notes", false)
     var limits by kept("limits", Limits())
     var usage by kept("usage", Usage())
-    /** The card that offers to connect was dismissed. */
-    var unwanted by kept("unwanted", false)
     var byItself by kept("byItself", emptySet<Automation>())
     /** Homework given before this moment is not planned by itself. */
     var homeworkSince by kept("homeworkSince", 0L)
@@ -95,6 +94,8 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     var composed by kept("composed", emptyList<Composed>())
     /** What may be suggested from a text, as it was last chosen. */
     var scope by kept("scope", Scope())
+    /** The last analyses of the history, one for each thing read. */
+    var reviews by kept("reviews", emptyList<Review>())
     private var refused by kept("declined", emptyList<Declined>())
     /** What was turned down lately, the latest last. */
     fun declined(today: String) = refused.filter { it.day > shiftDay(today, -DECLINED_DAYS) }.map { it.about }
@@ -104,6 +105,6 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     /** Grows when the journal is replaced: an answer still on its way was about the old one. */
     var journal = 0; private set
     /** Lets go of what names records of a journal that is no longer there. */
-    fun forgetResults() { journal++; advice = emptyList(); plans = emptyList(); composed = emptyList(); refused = emptyList(); tried = emptyMap() }
+    fun forgetResults() { journal++; advice = emptyList(); plans = emptyList(); composed = emptyList(); reviews = emptyList(); refused = emptyList(); tried = emptyMap() }
     fun wipe() { journal++; storage.keys("").forEach { storage[it] = null }; all.forEach { it.forget() }; safe.forget() }
 }

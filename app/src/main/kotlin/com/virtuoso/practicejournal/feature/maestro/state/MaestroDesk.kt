@@ -27,12 +27,17 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
+import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_PROMPT
+import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
+import com.virtuoso.practicejournal.feature.maestro.domain.Review
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST
 import com.virtuoso.practicejournal.feature.maestro.domain.checkAdvice
 import com.virtuoso.practicejournal.feature.maestro.domain.checkCompose
 import com.virtuoso.practicejournal.feature.maestro.domain.checkHomework
+import com.virtuoso.practicejournal.feature.maestro.domain.checkReview
 import com.virtuoso.practicejournal.feature.maestro.domain.composeSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.repair
 import java.security.MessageDigest
@@ -42,11 +47,12 @@ import kotlinx.coroutines.withContext
 
 private const val AGAIN_MS = 15 * 60_000L
 private const val MOST_COMPOSED = 8
+private const val MOST_REVIEWS = 8
 /** A new book of studies has many sections to list. */
 private const val COMPOSE_TOKENS = 16_384
 
 /** What Maestro AI is asked to do. `byItself`: by an automation, which may try `again` after a failure of the network. */
-class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false, val again: Automation? = null, /** What to read, with the `homework` it is when it is one. */ val text: String = "", val homework: Int? = null) { enum class Kind { test, advice, homework, compose } }
+class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false, val again: Automation? = null, /** What to read, with the `homework` it is when it is one. */ val text: String = "", val homework: Int? = null, /** What a review is of. */ val of: ReviewOf? = null) { enum class Kind { test, advice, homework, compose, review } }
 /** How the connection stands, worked out from the last real request: nothing asks the provider just to know. */
 enum class Stand(val usable: Boolean = false) { connect, untested, works(true), key, quota(true), offline(true), refused }
 /** What the last work came to, when it is not a result: the end of a key `maestro.fail.…`. */
@@ -109,6 +115,12 @@ class MaestroDesk(
                 val plans = answered(work, Ask(HOMEWORK_PROMPT, asked.text, HOMEWORK_SCHEMA)) { checkHomework(it, asked) } ?: return
                 if (!late()) { val now = extract.waiting().associateBy { it.id }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + plans.filter { it.fits(now[it.homework.id], day) }; if (plans.isEmpty()) fail(work, Trouble.noTasks) }
             }
+            Work.Kind.review -> {
+                val of = work.of ?: return; val asked = extract.history(of, store.notes) ?: return fail(work, Trouble.nothing); val sha = sha(asked)
+                if (review(of)?.sha == sha) { unchanged = true; return }
+                val said = answered(work, Ask(REVIEW_PROMPT, asked, REVIEW_SCHEMA), ::checkReview) ?: return
+                if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, clock.now(), store.endpoint.model, said.reading, said.going, said.stuck, said.next, sha)).takeLast(MOST_REVIEWS)
+            }
             Work.Kind.compose -> {
                 val scope = scope; val asked = extract.compose(work.text, work.homework?.let { extract.assignment(it) ?: return fail(work, Trouble.noTasks) }, scope) ?: return fail(work, Trouble.tooLong)
                 val (reading, suggestions) = answered(work, Ask(COMPOSE_PROMPT, asked.text, composeSchema(scope), COMPOSE_TOKENS)) { checkCompose(it, asked) } ?: return
@@ -150,6 +162,7 @@ class MaestroDesk(
     fun advice(task: Int?) = store.advice.find { it.task == task && it.day == clock.today() }
     /** What may be suggested from a text: performances only while they are part of the app. */
     val scope get() = store.scope.let { if (profiles.shows(Feature.performances)) it else it.copy(made = it.made - Made.event) }
+    fun review(of: ReviewOf) = store.reviews.find { it.of == of }
     fun composed(homework: Int?) = store.composed.find { it.homework == homework }
     /** Whether the same question would be asked again. */
     fun isCurrent(advice: Advice) = extract.advice(store.notes, advice.task, store.declined(clock.today()))?.let { sha(it.text) } == advice.sha

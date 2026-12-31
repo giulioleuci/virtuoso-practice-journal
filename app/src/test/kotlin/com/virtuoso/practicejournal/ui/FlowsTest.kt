@@ -86,7 +86,7 @@ class FlowsTest : UiTest() {
         assertFalse(shows("Maestro AI", exact = false)); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); tap("Maestro AI"); assertTrue(shows("To connect"))
         tap("API key"); write("API key", "with a space"); tap("Save"); assertTrue(wrong("This does not look like a key: 8 to 512 characters, without spaces")); write("API key", "made-up-key-4f2a"); ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists(); tap("Save"); assertTrue(shows("••••••••4f2a"))
         tap("Test"); assertTrue(shows("Before connecting to Google (Gemini)")); assertEquals(0, app.asked.size); tap("I am 18 or older, and I accept that this data is sent"); tap("Connect"); until("Works")
-        go(Screen.Today()); tap("Advice for today"); until("The theme has stopped growing."); assertTrue(shows("Give it 25 min today")); assertTrue(shows("Written by an AI model from your data. It can be wrong."))
+        go(Screen.Today()); tap("Maestro AI: Advice for today"); until("The theme has stopped growing."); assertTrue(shows("Give it 25 min today")); assertTrue(shows("Written by an AI model from your data. It can be wrong."))
         tap("Add: Give it 25 min today", exact = false); val task = journal.tasks.active("{date} = ?", today()).first { t -> t.plan.any { it.minutes == 25 } }
         assertTrue("Ballade" in task.title); assertFalse(shows("Give it 25 min today")); tap("Start: Begin with this", exact = false); assertTrue(shows("Close practice mode") || shows("Pause") || shows("Start"))
         go(Screen.Homework); tap("Propose tasks"); until("Maestro AI proposes"); val before = journal.tasks.ids().size; tap("Create 2 tasks"); assertEquals(before + 2, journal.tasks.ids().size)

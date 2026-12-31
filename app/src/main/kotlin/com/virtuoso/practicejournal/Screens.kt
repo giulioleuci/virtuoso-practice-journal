@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.feature.library.ui.ItemScreen
 import com.virtuoso.practicejournal.feature.library.ui.LibraryScreen
 import com.virtuoso.practicejournal.feature.library.ui.SectionScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.FromTextScreen
+import com.virtuoso.practicejournal.feature.maestro.ui.MaestroHomeScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.MaestroScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.SuggestedScreen
 import com.virtuoso.practicejournal.feature.metronome.ui.MetronomeScreen
@@ -80,6 +81,7 @@ fun Show(screen: Screen) = when (screen) {
     is Screen.Readiness -> ReadinessScreen(screen.event, screen.item)
     Screen.Metronome -> MetronomeScreen()
     Screen.Rhythms -> RhythmsScreen()
+    Screen.MaestroHome -> MaestroHomeScreen()
     Screen.Maestro -> MaestroScreen()
     is Screen.FromText -> FromTextScreen(screen.homework)
     is Screen.Suggested -> SuggestedScreen(screen.homework, screen.id)

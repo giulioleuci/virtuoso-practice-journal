@@ -1777,5 +1777,12 @@
   "maestro.removed": "Removido",
   "maestro.field.catalogue": "Catálogo",
   "maestro.field.tempo": "Andamento",
-  "maestro.fail.tooLong": "Há coisa demais para enviar, ou nada a que se refira. Encurte o texto."
+  "maestro.fail.tooLong": "Há coisa demais para enviar, ou nada a que se refira. Encurte o texto.",
+  "maestro.review.ask": "Análise com {{name}}",
+  "maestro.review.title": "Análise das sessões",
+  "maestro.review.month": "Dos últimos 30 dias",
+  "maestro.review.going": "O que vai bem",
+  "maestro.review.stuck": "Onde você travou",
+  "maestro.review.next": "O que tentar",
+  "maestro.homeHomework": "Tarefas a partir da lição"
 }

@@ -1777,5 +1777,12 @@
   "maestro.removed": "Entfernt",
   "maestro.field.catalogue": "Verzeichnis",
   "maestro.field.tempo": "Tempo",
-  "maestro.fail.tooLong": "Es ist zu viel zum Senden, oder es gibt nichts dazu. Kürze den Text."
+  "maestro.fail.tooLong": "Es ist zu viel zum Senden, oder es gibt nichts dazu. Kürze den Text.",
+  "maestro.review.ask": "Analyse mit {{name}}",
+  "maestro.review.title": "Analyse der Übeeinheiten",
+  "maestro.review.month": "Der letzten 30 Tage",
+  "maestro.review.going": "Was gut läuft",
+  "maestro.review.stuck": "Wo es stockt",
+  "maestro.review.next": "Was du probieren kannst",
+  "maestro.homeHomework": "Aufgaben aus den Hausaufgaben"
 }

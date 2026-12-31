@@ -1777,5 +1777,12 @@
   "maestro.removed": "Removed",
   "maestro.field.catalogue": "Catalog",
   "maestro.field.tempo": "Tempo",
-  "maestro.fail.tooLong": "There is too much to send, or nothing to send it for. Shorten the text."
+  "maestro.fail.tooLong": "There is too much to send, or nothing to send it for. Shorten the text.",
+  "maestro.review.ask": "Analysis by {{name}}",
+  "maestro.review.title": "Session analysis",
+  "maestro.review.month": "Of the last 30 days",
+  "maestro.review.going": "What is going well",
+  "maestro.review.stuck": "Where you are stuck",
+  "maestro.review.next": "What to try",
+  "maestro.homeHomework": "Tasks from homework"
 }

@@ -879,7 +879,7 @@ It never changes the journal by itself. Each suggestion waits for your tap, and 
 
 ### Connect it
 
-1. In Settings, under **Parts of the app**, switch on **Maestro AI: advice from an AI model, with your own API key**. The first launch offers it too. Then tap **Maestro AI** below it.
+1. In Settings, under **Parts of the app**, switch on **Maestro AI: advice from an AI model, with your own API key**. The first launch offers it too. Then tap **Maestro AI** below it, or open it from **More**.
 2. Choose the **Provider**. **How to get a key** opens its page, where you create one. Set a spending limit there: the app cannot see what you are charged.
 3. Paste the key in **API key**. It is encrypted on this device and never enters a backup, so on a new phone you paste it again.
 4. Tap **Test**. The first time, the app lists what is sent and asks you to agree.
@@ -900,7 +900,7 @@ Your notes, the rest of your homework, your questions and the teacher's answers 
 
 <img src="../../../landing-page/shots/en/maestro-advice.webp" alt="Advice for today: what to begin with, how long to give it and a question for the teacher, each with its buttons" width="260">
 
-On Today, tap **Advice for today**. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
+On Today, tap the light bulb beside the metronome and the tuner. A dot on it means there are suggestions to read. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
 
 **Add** applies a suggestion to today's task only. **No** drops it, and it does not come back for two weeks. To ask about one task, open its menu and choose **Ask Maestro AI**.
 
@@ -931,6 +931,16 @@ Tap **Analyze**. Each suggestion says whether it is new or a change. A change li
 A task on a new piece waits until the piece is saved. If something has changed in the journal since the analysis, the suggestion says so and cannot be saved. **Analyze again** starts over with the text and the choices as they are now, and replaces the suggestions.
 
 What you save from a homework counts as planned for that homework.
+
+### Session analysis
+
+**Analysis by Maestro AI** is at the top of the **Analysis** tab of a material, and on the **Summary** page under the two figures. It reads the sessions logged on that material, or in the days of the summary, and answers with a few lines on how the work has gone, **What is going well**, **Where you are stuck** and **What to try**. It changes nothing. The analysis is kept, so opening it again costs no request until you tap **Ask again**.
+
+Only your latest sessions are sent when there are too many for one request. Your notes go with them only if you allow it.
+
+### Its own page
+
+**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: advice for today, suggestions from a text, the analysis of the last 30 days, tasks from your homework and the settings.
 
 ### Tasks for all your homework
 

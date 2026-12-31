@@ -351,7 +351,7 @@ def rehearsal():
     for study in ("Chopin Op. 25 No. 2", "Clementi Gradus No. 12", "Cramer Op. 84 No. 1", "Moscheles Op. 70 No. 3"):
         tap(f"^{t('newMaterial.title')}$")
         tap(f"^{t('common.title')}$", which=-1)
-        typed(study)
+        adb("shell", "input", "text", study.replace(" ", "%s"))  # "Add" stays above the keyboard: a back could close the sheet
         tap(f"^{t('common.add')}$", which=-1)
     done()
     time.sleep(8)  # "Added" goes

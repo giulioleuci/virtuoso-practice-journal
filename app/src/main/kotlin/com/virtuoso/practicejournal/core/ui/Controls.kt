@@ -162,7 +162,7 @@ private val Pill = Dim(R4.full)
 /** A pill of any content. `label` replaces what it shows for a screen reader. */
 @Composable
 fun Btn(onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.dimmed(!enabled).defaultMinSize(if (size == Size.icon) 48.dp else 0.dp, 48.dp).clip(R4.full).background(look.fill(C)).then(look.line?.let { Modifier.border(1.dp, it(C), R4.full) } ?: Modifier)
+    modifier.dimmed(!enabled).defaultMinSize(if (size == Size.icon) 48.dp else if (look == Look.ghost) 0.dp else 72.dp, 48.dp).clip(R4.full).background(look.fill(C)).then(look.line?.let { Modifier.border(1.dp, it(C), R4.full) } ?: Modifier)
         .clickable(null, Pill, enabled, role = Role.Button, onClick = onClick).label(label).padding(horizontal = size.side),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) { ProvideTextStyle((if (size == Size.sm) T.of(12, 16, Fonts.control) else T.control).medium.center.copy(color = look.ink(C))) { content() } }

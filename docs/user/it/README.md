@@ -879,7 +879,7 @@ Non modifica mai il diario da solo. Ogni suggerimento aspetta un tuo tocco, e do
 
 ### Collegarlo
 
-1. Nelle Impostazioni, sotto **Parti dell'app**, attiva **Maestro AI: consigli di un modello di AI, con una tua chiave API**. Lo trovi anche al primo avvio. Poi tocca **Maestro AI** lì sotto.
+1. Nelle Impostazioni, sotto **Parti dell'app**, attiva **Maestro AI: consigli di un modello di AI, con una tua chiave API**. Lo trovi anche al primo avvio. Poi tocca **Maestro AI** lì sotto, o aprilo da **Altro**.
 2. Scegli il **Fornitore**. **Come ottenere una chiave** apre la sua pagina, dove ne crei una. Imposta lì un limite di spesa: l'app non può vedere quanto ti viene addebitato.
 3. Incolla la chiave in **Chiave API**. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo.
 4. Tocca **Prova**. La prima volta l'app elenca che cosa viene inviato e ti chiede di accettare.
@@ -900,7 +900,7 @@ Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati
 
 <img src="../../../landing-page/shots/it/maestro-advice.webp" alt="Consigli per oggi: da che cosa cominciare, quanto tempo dedicargli e una domanda per il maestro, ognuno con i suoi pulsanti" width="260">
 
-In Oggi tocca **Consigli per oggi**. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
+In Oggi tocca la lampadina accanto al metronomo e all'accordatore. Un punto sopra significa che ci sono consigli da leggere. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
 
 **Aggiungi** applica il consiglio solo all'attività di oggi. **No** lo toglie, e per due settimane non torna. Per chiedere di una sola attività, apri il suo menu e scegli **Chiedi a Maestro AI**.
 
@@ -931,6 +931,16 @@ Tocca **Analizza**. Ogni suggerimento dice se è una novità o una modifica. Una
 Un'attività su un brano nuovo aspetta che il brano sia salvato. Se nel diario è cambiato qualcosa dopo l'analisi, il suggerimento lo dice e non si può salvare. **Analizza di nuovo** ricomincia con il testo e le scelte del momento, e sostituisce i suggerimenti.
 
 Quello che salvi a partire da un compito conta come pianificato per quel compito.
+
+### Analisi delle sessioni
+
+**Analisi con Maestro AI** sta in cima alla scheda **Analisi** di un materiale, e nella pagina **Riepilogo** sotto i due numeri. Legge le sessioni registrate su quel materiale, o nei giorni del riepilogo, e risponde con poche righe su come è andato il lavoro, **Che cosa va bene**, **Dove sei fermo** e **Che cosa provare**. Non modifica niente. L'analisi resta salvata: riaprirla non costa una richiesta finché non tocchi **Chiedi di nuovo**.
+
+Se le sessioni sono troppe per una sola richiesta, vengono inviate solo le più recenti. Le note partono con loro solo se lo permetti.
+
+### La sua pagina
+
+**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: i consigli per oggi, i suggerimenti da un testo, l'analisi degli ultimi 30 giorni, le attività dai compiti e le impostazioni.
 
 ### Attività per tutti i compiti
 

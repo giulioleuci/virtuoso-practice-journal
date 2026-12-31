@@ -462,5 +462,6 @@
   "maestro.fail.noTasks": "Não foi possível propor nada para estes trabalhos",
   "maestro.limit": "Usaste o pedido de hoje ({{count}})",
   "maestro.limit_plural": "Usaste os {{count}} pedidos de hoje",
-  "maestro.paused": "Quota esgotada, disponível de novo: {{time}}"
+  "maestro.paused": "Quota esgotada, disponível de novo: {{time}}",
+  "maestro.review.stuck": "Onde estás bloqueado"
 }

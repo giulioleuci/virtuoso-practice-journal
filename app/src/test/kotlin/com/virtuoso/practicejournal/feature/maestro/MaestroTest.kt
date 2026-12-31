@@ -15,6 +15,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Limits
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.state.Stand
 import com.virtuoso.practicejournal.feature.maestro.state.Work
 import com.virtuoso.practicejournal.fixture
@@ -49,7 +50,7 @@ fun Bench.answerMaestro() { reply = { ask ->
     val r = if (ask.user.startsWith('{')) json.parseToJsonElement(ask.user).jsonObject else null
     fun JsonElement?.first(): JsonObject = (this as JsonArray)[0].jsonObject
     fun JsonObject.id() = getValue("id").jsonPrimitive.content
-    if (r == null) Reply.Text("""{"ok":true}""") else if ("allowed" in r) suggestionsOn(r) else if ("tasks" in r) {
+    if (r == null) Reply.Text("""{"ok":true}""") else if ("materials" in r && "days" in r && "sessions" in r) Reply.Text("""{"reading":"Steady work.","going":["The theme is cleaner."],"stuck":[],"next":["Slow down the coda."]}""") else if ("allowed" in r) suggestionsOn(r) else if ("tasks" in r) {
         val task = (r["tasks"] as JsonArray).map { it.jsonObject }.first { t -> "Ballade" in "${t["title"]}" }; val line = task["lines"].first(); val outside = r["outside"].first().id()
         adviceOf(proposalOf("start", task.id()), proposalOf("minutes", task.id(), line.id(), minutes = 25), proposalOf("add", line = outside, minutes = 10), proposalOf("ask", line = outside, text = "Which fingering is best in the last bars?"))
     } else { val days = (r["days"] as JsonArray).map { it.jsonObject }.filter { it["off"] == null }.take(2).joinToString { "${it["date"]}" }
@@ -77,7 +78,7 @@ class MaestroTest {
     @Test fun `it starts off, and nothing of it shows`() {
         assertFalse(models.shown); assertNull(models.row); assertFalse(models.canPropose); desk.ask(Work(Work.Kind.test)); assertNull(desk.waiting); work(); desk.follow(); assertEquals(0, bench.asked.size)
         graph.profiles.update { it.show(Feature.maestro, true) }; assertNull(graph.profiles.profile!!.hiddenFeatures); assertEquals(listOf(Feature.maestro), graph.profiles.profile!!.shownFeatures)
-        assertTrue(models.row!!.dismissible); models.dismissOffer(); assertNull(models.row)
+        assertTrue(models.row!!.leads)
         graph.profiles.update { it.show(Feature.maestro, false) }; assertNull(graph.profiles.profile!!.shownFeatures)
         assertTrue(models.rename("  Il mio\n maestro ")); assertEquals("Il mio maestro", models.name); models.rename(" "); assertEquals("Maestro AI", models.name); assertNull(graph.profiles.profile!!.maestroName)
     }
@@ -127,6 +128,13 @@ class MaestroTest {
         graph.tasks[tempo.task]!!.plan.first { it.segmentId == tempo.entry.segmentId }.let { assertEquals(tempo.tempo!!.bpm, it.bpm); assertEquals(1, it.methods!!.size - tempo.entry.methods.orEmpty().size) }
         model.accept(of(ProposalKind.add).proposal); assertEquals(before + 1, graph.tasks.on(bench.today).size); undo(); assertEquals(before, graph.tasks.on(bench.today).size)
         model.accept(of(ProposalKind.ask).proposal, "Which one?"); assertEquals("Which one?", graph.questions.all().maxBy { it.id }.question); undo(); assertEquals(teacher, graph.questions.all().size)
+    }
+    @Test fun `the history is read, without notes unless allowed, and the analysis kept`() {
+        connected(); bench.answerMaestro(); val piece = graph.library.active().first { it.title.startsWith("Ballade") }; val of = ReviewOf(item = piece.id); val model = models.review(of); model.ask(); work()
+        assertEquals("The theme is cleaner.", model.result!!.going.single()); assertEquals(listOf(piece.title), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse("\"notes\"" in bench.asked.last().first.user)
+        model.ask(); work(); assertEquals(1, bench.asked.size); assertNotNull(model.unchanged)
+        models.review(models.month).ask(); work(); assertTrue(sent().getValue("materials").jsonArray.size > 1); assertTrue(bench.asked.last().first.user.length <= MOST_SENT)
+        models.review(ReviewOf(from = "1990-01-01", to = "1990-01-02")).ask(); work(); assertEquals(2, bench.asked.size); assertEquals(graph.texts("maestro.fail.nothing"), models.trouble!!.second)
     }
     @Test fun `the same question is not asked twice`() {
         connected(); adviseWith { adviceOf() }; assertTrue(graph.texts("maestro.nothing") in models.row!!.text); val model = models.advice(); model.ask(); work(); assertEquals(1, bench.asked.size); assertNotNull(model.unchanged)
