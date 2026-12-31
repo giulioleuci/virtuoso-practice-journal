@@ -69,6 +69,25 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
   </tr>
 </table>
 
+### Maestro AI
+
+Ein optionaler Teil, der ein Sprachmodell um Vorschläge bittet, mit deinem eigenen API-Schlüssel von Google, Anthropic, OpenAI, OpenRouter oder einem kompatiblen Server. Er ist anfangs aus. Er liest die heute noch offenen Aufgaben und was du zuletzt daran getan hast, und schlägt vor, womit du beginnst, eine Übemethode, ein Tempo oder eine Frage an die Lehrkraft. Aus Hausaufgaben oder ein paar Zeilen von dir bereitet er Einträge der Bibliothek, Aufgaben, Serien, Routinen und Auftritte vor; du wählst, was davon er vorschlagen darf und ob er Vorhandenes ändern darf.
+
+Jeden Vorschlag kannst du speichern, vorher bearbeiten oder verwerfen. Eine Änderung zeigt den Wert vorher und nachher. Vor der ersten Anfrage listet die App auf, was gesendet wird. Die Antworten in diesen Bildern sind Beispiele.
+
+<table>
+  <tr>
+    <td align="center"><img src="landing-page/shots/en/maestro-advice.webp" alt="Rat für heute" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-text.webp" alt="Was er vorschlagen darf" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-changes.webp" alt="Eine Änderung, vorher und nachher" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Rat für heute</sub></td>
+    <td align="center"><sub>Was er vorschlagen darf</sub></td>
+    <td align="center"><sub>Eine Änderung, vorher und nachher</sub></td>
+  </tr>
+</table>
+
 ### Widget
 
 Die heutigen Aufgaben auf dem Startbildschirm, mit Metronom, Zeit und Bewertungen der Aufgabe, die du gerade übst. Die Einheit ist dieselbe wie in der App: hier beginnen, dort speichern. Das Metronom lässt sich auch über seine Benachrichtigung steuern.

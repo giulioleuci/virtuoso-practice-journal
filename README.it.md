@@ -71,6 +71,25 @@ Libreria, domande al maestro, repertorio ed eventi.
   </tr>
 </table>
 
+### Maestro AI
+
+Una parte facoltativa che chiede suggerimenti a un modello linguistico, con una tua chiave API di Google, Anthropic, OpenAI, OpenRouter o di un server compatibile. All'inizio è disattivata. Legge le attività ancora aperte di oggi e quello che ci hai fatto di recente, e suggerisce da che cosa cominciare, un metodo di studio, un tempo o una domanda per il maestro. Da un compito, o da poche righe scritte da te, prepara elementi della libreria, attività, serie, routine ed esibizioni; scegli tu quali può suggerire e se può modificare ciò che hai già.
+
+Ogni suggerimento si può salvare, modificare prima o scartare. Una modifica mostra il valore prima e dopo. L'app elenca che cosa viene inviato prima della prima richiesta, e il [manuale](docs/user/it/README.md#maestro-ai) lo spiega per intero. Le risposte in queste immagini sono esempi.
+
+<table>
+  <tr>
+    <td align="center"><img src="landing-page/shots/it/maestro-advice.webp" alt="Consigli per oggi" width="160"></td>
+    <td align="center"><img src="landing-page/shots/it/maestro-text.webp" alt="Che cosa può suggerire" width="160"></td>
+    <td align="center"><img src="landing-page/shots/it/maestro-changes.webp" alt="Una modifica, prima e dopo" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Consigli per oggi</sub></td>
+    <td align="center"><sub>Che cosa può suggerire</sub></td>
+    <td align="center"><sub>Una modifica, prima e dopo</sub></td>
+  </tr>
+</table>
+
 ### Widget
 
 Le attività di oggi sulla schermata Home, con metronomo, tempo e valutazioni di quella che stai studiando. La sessione è la stessa dell'app: la inizi da una parte e la salvi dall'altra. Il metronomo si comanda anche dalla sua notifica.

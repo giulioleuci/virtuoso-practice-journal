@@ -884,7 +884,9 @@ It never changes the journal by itself. Each suggestion waits for your tap, and 
 3. Paste the key in **API key**. It is encrypted on this device and never enters a backup, so on a new phone you paste it again.
 4. Tap **Test**. The first time, the app lists what is sent and asks you to agree.
 
-You can change the **Model**, and the name Maestro AI has on your screens. Connecting to another provider asks for your agreement again.
+You can change the **Model**, and the name Maestro AI has on your screens. Connecting to another provider, or to another address, asks for your agreement again.
+
+For a server of your own choose **Other** and type its **Address**. It must begin with `https://`. Plain `http://` works only with the numeric address of a device on your network, such as `http://192.168.1.20:11434/v1`. The key belongs to that address: if you change the server, the port or `https`, you enter it again.
 
 ### What is sent
 
@@ -896,11 +898,15 @@ Your notes, the rest of your homework, your questions and the teacher's answers 
 
 ### Advice for today
 
+<img src="../../../landing-page/shots/en/maestro-advice.webp" alt="Advice for today: what to begin with, how long to give it and a question for the teacher, each with its buttons" width="260">
+
 On Today, tap **Advice for today**. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
 
 **Add** applies a suggestion to today's task only. **No** drops it, and it does not come back for two weeks. To ask about one task, open its menu and choose **Ask Maestro AI**.
 
 ### Suggestions from a text
+
+<img src="../../../landing-page/shots/en/maestro-text.webp" alt="The page with the text, the kinds of things it may suggest and what it may do with what is there" width="260">
 
 Tap the light bulb at the top of Study plan or Library, or beside a homework. Write what you want to study, or paste what the teacher asked for. A homework comes with its own text, which you can edit before you send it.
 
@@ -912,6 +918,8 @@ Under **What it may suggest**, tick what you want: **Library items**, **Single t
 | **Only create** | Leaves everything you have as it is |
 | **Only change** | Makes nothing new |
 | **Existing items only** | Plans only with the materials already in your library, and does not touch them |
+
+<img src="../../../landing-page/shots/en/maestro-changes.webp" alt="A change to a piece with the tempo before and after, and a new piece below it" width="260">
 
 Tap **Analyze**. Each suggestion says whether it is new or a change. A change lists every field it touches, with **Before** and **After**, or **Added** and **Removed**. It never removes a section from a material.
 

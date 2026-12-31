@@ -884,7 +884,9 @@ Non modifica mai il diario da solo. Ogni suggerimento aspetta un tuo tocco, e do
 3. Incolla la chiave in **Chiave API**. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo.
 4. Tocca **Prova**. La prima volta l'app elenca che cosa viene inviato e ti chiede di accettare.
 
-Puoi cambiare il **Modello**, e il nome che Maestro AI ha sulle tue schermate. Se passi a un altro fornitore, l'app ti chiede di nuovo di accettare.
+Puoi cambiare il **Modello**, e il nome che Maestro AI ha sulle tue schermate. Se passi a un altro fornitore o a un altro indirizzo, l'app ti chiede di nuovo di accettare.
+
+Per un tuo server scegli **Altro** e scrivi il suo **Indirizzo**. Deve cominciare con `https://`. Il semplice `http://` funziona solo con l'indirizzo numerico di un dispositivo della tua rete, per esempio `http://192.168.1.20:11434/v1`. La chiave vale per quell'indirizzo: se cambi il server, la porta o `https`, la inserisci di nuovo.
 
 ### Che cosa viene inviato
 
@@ -896,11 +898,15 @@ Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati
 
 ### Consigli per oggi
 
+<img src="../../../landing-page/shots/it/maestro-advice.webp" alt="Consigli per oggi: da che cosa cominciare, quanto tempo dedicargli e una domanda per il maestro, ognuno con i suoi pulsanti" width="260">
+
 In Oggi tocca **Consigli per oggi**. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
 
 **Aggiungi** applica il consiglio solo all'attività di oggi. **No** lo toglie, e per due settimane non torna. Per chiedere di una sola attività, apri il suo menu e scegli **Chiedi a Maestro AI**.
 
 ### Suggerimenti da un testo
+
+<img src="../../../landing-page/shots/it/maestro-text.webp" alt="La pagina con il testo, i tipi di cose che può suggerire e che cosa può fare con ciò che hai già" width="260">
 
 Tocca la lampadina in cima al Piano di studio o alla Libreria, oppure accanto a un compito. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Un compito arriva con il suo testo, che puoi modificare prima di inviarlo.
 
@@ -912,6 +918,8 @@ Sotto **Che cosa può suggerire** spunta quello che vuoi: **Elementi della libre
 | **Solo creare** | Lascia com'è tutto quello che hai |
 | **Solo modificare** | Non crea niente di nuovo |
 | **Solo elementi esistenti** | Pianifica solo con i materiali già in libreria, senza toccarli |
+
+<img src="../../../landing-page/shots/it/maestro-changes.webp" alt="Una modifica a un brano con il tempo prima e dopo, e sotto un brano nuovo" width="260">
 
 Tocca **Analizza**. Ogni suggerimento dice se è una novità o una modifica. Una modifica elenca ogni campo che tocca, con **Prima** e **Dopo**, oppure **Aggiunto** e **Tolto**. Non toglie mai una sezione da un materiale.
 

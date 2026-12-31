@@ -69,6 +69,25 @@ Virtuoso 是一款面向音乐学习者的本地优先练习日志。它帮助�
   </tr>
 </table>
 
+### Maestro AI
+
+这是一个可选功能，使用你自己的 API 密钥（Google、Anthropic、OpenAI、OpenRouter 或兼容的服务器）向语言模型征求建议，默认关闭。它会读取今天尚未完成的任务以及你最近的练习情况，建议从哪里开始、使用什么练习方法、什么速度，或向老师提出什么问题。它还能根据作业或你写的几行文字，准备曲库条目、任务、系列、练习方案和演出；由你选择它可以建议哪些内容，以及能否修改已有内容。
+
+每条建议都可以保存、先编辑再保存或放弃。修改会显示前后的值。首次请求之前，应用会列出将要发送的内容。 图中的回答仅为示例。
+
+<table>
+  <tr>
+    <td align="center"><img src="landing-page/shots/en/maestro-advice.webp" alt="今日建议" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-text.webp" alt="可以建议的内容" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-changes.webp" alt="修改前后对比" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>今日建议</sub></td>
+    <td align="center"><sub>可以建议的内容</sub></td>
+    <td align="center"><sub>修改前后对比</sub></td>
+  </tr>
+</table>
+
 ### 小部件
 
 在主屏幕上查看今天的任务，并直接使用正在练习的任务的节拍器、计时和评分。小部件与应用共用同一次练习：在一处开始，可在另一处保存。节拍器也可以通过通知控制。

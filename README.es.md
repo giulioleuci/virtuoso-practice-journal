@@ -69,6 +69,25 @@ Biblioteca, preguntas al maestro, repertorio y eventos.
   </tr>
 </table>
 
+### Maestro AI
+
+Una parte opcional que pide sugerencias a un modelo de lenguaje, con tu propia clave de API de Google, Anthropic, OpenAI, OpenRouter o un servidor compatible. Al principio está desactivada. Lee las tareas de hoy que siguen abiertas y lo que has hecho hace poco en ellas, y sugiere por dónde empezar, un método de estudio, un tempo o una pregunta para el maestro. A partir de los deberes, o de unas líneas que escribas, prepara elementos de la biblioteca, tareas, series, rutinas y actuaciones; tú eliges cuáles puede sugerir y si puede cambiar lo que ya tienes.
+
+Cada sugerencia se puede guardar, editar antes o descartar. Un cambio muestra el valor antes y después. La app enumera lo que se envía antes de la primera petición. Las respuestas de estas imágenes son ejemplos.
+
+<table>
+  <tr>
+    <td align="center"><img src="landing-page/shots/en/maestro-advice.webp" alt="Consejos para hoy" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-text.webp" alt="Qué puede sugerir" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-changes.webp" alt="Un cambio, antes y después" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Consejos para hoy</sub></td>
+    <td align="center"><sub>Qué puede sugerir</sub></td>
+    <td align="center"><sub>Un cambio, antes y después</sub></td>
+  </tr>
+</table>
+
 ### Widget
 
 Las tareas de hoy en la pantalla de inicio, con el metrónomo, el tiempo y las valoraciones de la que estás estudiando. La sesión es la misma que en la app: empiézala en un sitio y guárdala desde el otro. El metrónomo también se controla desde su notificación.

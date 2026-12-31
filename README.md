@@ -71,6 +71,25 @@ Library, teacher questions, repertoire and events.
   </tr>
 </table>
 
+### Maestro AI
+
+An optional part that asks a language model for suggestions, with an API key of your own from Google, Anthropic, OpenAI, OpenRouter or a compatible server. It starts switched off. It reads the tasks still open today and what you did lately on them, and suggests what to begin with, a study method, a tempo or a question for the teacher. From homework, or from a few lines you write, it prepares library items, tasks, series, routines and performances; you choose which of these it may suggest, and whether it may change what you already have.
+
+Each suggestion can be saved, edited first or discarded. A change shows the value before and after. The app lists what is sent before the first request, and the [user manual](docs/user/en/README.md#maestro-ai) explains it in full. The answers in these images are examples.
+
+<table>
+  <tr>
+    <td align="center"><img src="landing-page/shots/en/maestro-advice.webp" alt="Advice for today" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-text.webp" alt="What it may suggest" width="160"></td>
+    <td align="center"><img src="landing-page/shots/en/maestro-changes.webp" alt="A change, before and after" width="160"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Advice for today</sub></td>
+    <td align="center"><sub>What it may suggest</sub></td>
+    <td align="center"><sub>A change, before and after</sub></td>
+  </tr>
+</table>
+
 ### Widget
 
 Today's tasks on the home screen, with the metronome, the time and the ratings of the one you are practicing. The session is the same as in the app: start it in one, save it from the other. The metronome is also controlled from its notification.

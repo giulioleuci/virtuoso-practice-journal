@@ -8,8 +8,9 @@ its texts in that language. There is one image per screen and language, landing-
 shown by both.
 Needs Pillow and `adb`.
 """
-import html, json, re, subprocess, sys, tempfile, time
+import html, json, re, subprocess, sys, tempfile, threading, time
 from datetime import date, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -451,6 +452,99 @@ def typed(text):
     back()  # the keyboard
 
 
+PORT = 8099
+THEME, NOCTURNE = "Ballade — first theme (slow, voicing)", "Nocturne in B♭ minor, Op. 9 No. 1"
+WISH = "Clementi Sonatina Op. 36 No. 1, three days a week. Nocturne Op. 9 No. 1 at 120"
+
+
+def example(asked):
+    """What a model could answer to what the app `asked`: written here, so that the images need no key and say the same each time."""
+    def word(text):
+        return TEXTS[language].get(text, text)
+
+    if "allowed" in asked:
+        nocturne = next(m for m in asked["materials"] if m["title"] == word(NOCTURNE))
+        return {"reading": word("A sonatina to begin, and a new tempo for the Nocturne."), "suggestions": [
+            {"kind": "change_item", "target": nocturne["id"], "bpm": 120, "note": nocturne["target"].split()[1], "why": word("You ask for 120 in the Nocturne.")},
+            {"kind": "item", "ref": "n1", "subject": nocturne["subject"], "type": "piece", "title": word("Sonatina in C major"), "composer": "Clementi", "catalogue": "Op. 36 No. 1",
+             "sections": [{"label": word("First movement")}, {"label": word("Second movement")}], "why": word("It is not in your library yet.")},
+            {"kind": "series", "material": "n1", "parts": [word("First movement")], "weekdays": [1, 3, 5], "minutes": 15, "why": word("Three days a week, as you wrote.")},
+        ]}
+    if "tasks" in asked:
+        task = next(x for x in asked["tasks"] if x["title"] == word(THEME))
+        line = task["lines"][0]["id"]
+        return {"reading": word("Begin with the first theme of the Ballade, while you are fresh."), "proposals": [
+            {"kind": "start", "task": task["id"], "why": word("It is the slow work that needs the most attention.")},
+            {"kind": "minutes", "task": task["id"], "line": line, "minutes": 20, "why": word("A set time leaves room for the rest of the day.")},
+            {"kind": "ask", "line": line, "text": word("Which notes of the inner voice should come out in the first theme?"), "why": word("Voicing is easier to settle at the lesson.")},
+        ]}
+    return {"ok": True}
+
+
+class Provider(BaseHTTPRequestHandler):
+    def do_POST(self):
+        user = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["messages"][-1]["content"]
+        content = json.dumps(example(json.loads(user) if user.startswith("{") else {}))
+        body = json.dumps({"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": content}}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+def maestro():
+    """Maestro AI connected to `example`. It stays switched on, so whatever shows Today comes before."""
+    def write(row, field, text):
+        tap(f"^{t(row)}$")
+        tap(f"^{t(field)}$", which=-1)
+        adb("shell", "input", "keyevent", "123", *["67"] * 30)  # to the end, and delete
+        typed(text)
+        tap(f"^{t('common.save')}$", which=-1)
+
+    server = HTTPServer(("127.0.0.1", PORT), Provider)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
+    try:
+        launch()
+        tap(f"^{t('nav.more')}$")
+        tap(f"^{t('nav.settings')}$")
+        reach(f"^{t('features.maestro')}$", 700)
+        if not find(f"^{t('maestro.name')}$", 0):
+            tap(f"^{t('features.maestro')}$", 1)  # the switch, after its words
+        tap(f"^{t('maestro.name')}$")
+        tap(f"^{t('maestro.provider')}$", which=-1)
+        tap(f"^{t('maestro.other')}$")
+        write("maestro.address", "maestro.address", f"http://127.0.0.1:{PORT}")
+        write("maestro.model", "maestro.modelId", "example-model")
+        tap(f"^{t('maestro.test')}$")
+        reach(f"^{t('maestro.consent.adult')}$")
+        tap(f"^{t('maestro.consent.adult')}$")
+        tap(f"^{t('maestro.consent.agree')}$")
+        find(f"^{t('maestro.stand.works')}", 15)
+
+        launch()
+        tap(f"{t('maestro.today')}$")
+        find(f"^{t('maestro.do.start')}$", 15)
+        shot("maestro-advice")
+        launch()
+        tap(f"^{t('nav.planShort')}$")
+        tap(f"^{t('maestro.text.title')}$")
+        tap(f"^{t('maestro.text.words')}$", which=-1)
+        typed(TEXTS[language].get(WISH, WISH))
+        shot("maestro-text")
+        reach(f"^{t('maestro.text.run')}$")
+        tap(f"^{t('maestro.text.run')}$")
+        reach(f"^{t('maestro.new.item')}$")
+        reach(f"^{TEXTS[language]['maestro.text.found'].split(':')[0]}: ", 340)
+        shot("maestro-changes")
+    finally:
+        server.shutdown()
+        adb("reverse", "--remove", f"tcp:{PORT}")
+
+
 def quickstart():
     """The first steps of docs/user/<language>/quick, walked on an empty app: it erases the journal, so it comes last."""
     def word(text):  # as typed and as shown, not as a pattern
@@ -572,7 +666,7 @@ def quickstart():
     shot("quick-today")
 
 
-SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, rehearsal, practice, merge, widget, tablet, quickstart]
+SCREENS = [today, methods_hint, library, routine, metronome, library_editor, sections, homework, prepare_lesson, tuner, teacher_questions, teacher_answers, repertoire, rehearsal, practice, merge, widget, tablet, maestro, quickstart]
 
 if __name__ == "__main__":
     names = {name.replace("-", "_") for name in sys.argv[1:] if name not in LANGUAGES}
