@@ -81,7 +81,7 @@ class MaestroModels(
     val stand by live { desk.stand }
     /** What is being done, and why the last thing asked for came to nothing. */
     val waiting get() = desk.waiting
-    val trouble by live { desk.trouble?.let { (kind, why) -> kind to words(why) + if (kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
+    val trouble by live { desk.trouble?.let { (work, why) -> work to words(why) + if (work.kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
     private fun words(why: Trouble) = if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
     fun understood() = desk.understood()
     /** How the connection stands, in words: never by a colour alone. */

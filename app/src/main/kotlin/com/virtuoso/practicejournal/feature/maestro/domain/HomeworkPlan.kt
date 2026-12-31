@@ -42,7 +42,6 @@ val HOMEWORK_SCHEMA = schema("plans" to listOfEach(schema(
     /** It still speaks of the homework as it is, and has a day left. */
     fun fits(now: Assignment?, today: String) = now != null && now.text == homework.text && now.about == homework.about && entries.any { e -> e.days.isEmpty() || e.days.any { it >= today } }
     fun ahead(today: String) = copy(entries = entries.map { e -> e.copy(days = e.days.filter { it >= today }) })
-    val count get() = entries.sumOf { it.days.size }
     /** What it is about once accepted. */
     val about get() = entries.mapNotNull { it.picked }
     /** About other materials: those that stay keep what was proposed, a new one follows the days of the first. */

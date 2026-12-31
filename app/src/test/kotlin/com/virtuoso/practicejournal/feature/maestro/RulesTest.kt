@@ -28,6 +28,8 @@ class RulesTest {
         val limits = Limits(); val used = Usage().on(DAY).counted(false).counted(true)
         assertEquals(8, used.left(limits, false)); assertEquals(3, used.left(limits, true))
         assertEquals(used, used.on("2026-12-30")); assertEquals(10, used.on("2027-01-01").left(limits, false))
+        // A clock that had run years ahead stops nobody once it is right again.
+        assertEquals(10, Usage("2040-01-01", all = 10).on(DAY).left(limits, false)); assertFalse(Usage(pausedUntil = 9_000_000_000_000).paused(1_800_000_000_000)); assertTrue(Usage(pausedUntil = 86_400_000).paused(1))
         assertEquals(used.copy(all = 1, automatic = 0), used.counted(true, -1)); assertEquals(0, Usage(DAY).counted(false, -1).all)
         // The automatic ones are part of all, and never outlive a lower limit.
         assertEquals(1, Usage(DAY, all = 9).left(limits, true)); assertEquals(Limits(3, 3), limits.all(3)); assertEquals(0, Usage(DAY, all = 5).left(Limits(3, 3), false)); assertEquals(Limits(MOST_A_DAY, 4), limits.all(999))
@@ -38,8 +40,8 @@ class RulesTest {
         assertEquals(0, first.refused(null, 0).pausedUntil); assertEquals(Usage(), first.answered())
     }
     @Test fun `only encrypted addresses, or the ones of one's own network`() {
-        listOf("https://api.example.com/v1", "http://127.0.0.1:11434/v1", "http://10.0.2.2", "http://172.16.0.1", "http://172.31.9.9", "http://192.168.1.20:8080/v1", "http://[::1]:80", "http://[fe80::1]", "http://localhost:1234", "http://piano.local/v1").forEach { assertTrue(allowed(it), it) }
-        listOf("http://example.com", "http://192.168.1.1.example.com", "http://172.32.0.1", "http://172.15.0.1", "http://11.0.0.1", "http://192.169.1.1", "http://10.0.0.256", "http://010.0.0.1", "http://127.1", "http://2130706433", "http://localhost.example.com", "http://[2001:db8::1]",
+        listOf("https://api.example.com/v1", "http://127.0.0.1:11434/v1", "http://10.0.2.2", "http://172.16.0.1", "http://172.31.9.9", "http://192.168.1.20:8080/v1", "http://[::1]:80", "http://[fe80::1]", "http://localhost:1234").forEach { assertTrue(allowed(it), it) }
+        listOf("http://piano.local/v1", "http://example.com", "http://192.168.1.1.example.com", "http://172.32.0.1", "http://172.15.0.1", "http://11.0.0.1", "http://192.169.1.1", "http://10.0.0.256", "http://010.0.0.1", "http://127.1", "http://2130706433", "http://localhost.example.com", "http://[2001:db8::1]",
             "https://user:pass@example.com", "https://example.com/v1?key=1", "https://example.com/#x", "ftp://10.0.0.1", "file:///etc/hosts", "example.com", "", "http://", "http://10.0.0.1@example.com").forEach { assertFalse(allowed(it), it) }
         assertTrue(isModel("claude-sonnet-5-6") && isModel("meta-llama/llama-4:free") && isModel("models/gemini-3.8-flash")); assertFalse(isModel("") || isModel("a b") || isModel("../keys") || isModel("x?key=1") || isModel("x#y"))
         assertTrue(isKey("AIzaSy-1234")); assertFalse(isKey("short") || isKey("with space 123") || isKey("line\nbreak123") || isKey("è1234567890") || isKey("x".repeat(513)))
@@ -131,6 +133,6 @@ class RulesTest {
     }
     @Test fun `a proposal goes when its homework changes or its days are past`() {
         val made = plans(plan()).value!!.single(); assertTrue(made.fits(made.homework, "2027-01-01")); assertFalse(made.fits(made.homework, "2027-01-02")); assertFalse(made.fits(made.homework.copy(text = "Other"), DAY)); assertFalse(made.fits(null, DAY))
-        assertEquals(1, made.ahead("2027-01-01").count)
+        assertEquals(1, made.ahead("2027-01-01").entries.sumOf { it.days.size })
     }
 }

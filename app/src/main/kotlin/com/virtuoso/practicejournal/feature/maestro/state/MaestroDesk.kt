@@ -61,7 +61,7 @@ class MaestroDesk(
     /** What is being done; none while the part is switched off, which stops it. */
     val waiting get() = slot?.takeIf { profiles.shows(Feature.maestro) }
     /** Why the last work gave nothing new, and which it was. */
-    var trouble by mutableStateOf<Pair<Work.Kind, Trouble>?>(null); private set
+    var trouble by mutableStateOf<Pair<Work, Trouble>?>(null); private set
     /** The last question was the same as the one already answered. */
     var unchanged by mutableStateOf(false); private set
     fun understood() { trouble = null; unchanged = false }
@@ -117,7 +117,7 @@ class MaestroDesk(
         }
     }
     /** What was not asked for fails in silence: the state of the connection is enough. */
-    private fun fail(work: Work, why: Trouble) { if (!work.byItself) trouble = work.kind to why }
+    private fun fail(work: Work, why: Trouble) { if (!work.byItself) trouble = work to why }
     /** The answer to a question once it holds something, asking a second time and no more. */
     private suspend fun <T> answered(work: Work, ask: Ask, check: (String) -> Checked<T>): T? {
         val first = send(work, ask) ?: return null; val checked = check(first); checked.value?.let { return it }

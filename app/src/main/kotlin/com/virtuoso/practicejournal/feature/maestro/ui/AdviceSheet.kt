@@ -81,7 +81,7 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
     Sheet(models.name, { models.understood(); onClose() }, model.heading) {
         Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
             if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-            models.trouble?.takeIf { it.first == Work.Kind.advice && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
+            models.trouble?.takeIf { it.first.kind == Work.Kind.advice && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
             model.unchanged?.let { Txt(it, T.sm.muted) }
             reading?.let { Txt(it.ifEmpty { t("maestro.nothing") }, T.sm) }
             if (model.isCut) Txt(t("maestro.cutDay"), T.xs.muted)

@@ -2,9 +2,12 @@ package com.virtuoso.practicejournal.feature.maestro
 
 import com.virtuoso.practicejournal.Bench
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -22,6 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -128,6 +132,13 @@ class ComposeTest {
     }
     @Test fun `each thing a text names is among the first materials sent, with its sections`() {
         analyse(text = "Clementi Sonatina op 36, Ballade first theme") { suggestionsOf() }; assertTrue(sent().list("materials").take(3).any { "Ballade" in it.of("title") && it.list("sections").isNotEmpty() }, "${sent().list("materials").take(3).map { it.of("title") }}")
+    }
+    @Test fun `a long text on a large library does not hold the screen`() {
+        val subject = graph.subjects.active().first().id; graph.library.saveItems((1..600).map { LibraryItem(subjectId = subject, kind = LibraryKind.piece, title = "Study number $it in several words", createdAt = 0) to (1..5).map { n -> Segment(label = "Part $n of it", position = n) } }, emptyList())
+        val text = (1..400).joinToString { "study $it" }.take(4000); val took = measureTimeMillis { analyse(text = text) { suggestionsOf() } }; assertNotNull(model.result); assertTrue(took < 4000, "$took ms")
+    }
+    @Test fun `with performances switched off, none is suggested any more`() {
+        analyse(answer = ::suggestionsOn); graph.profiles.update { it.show(Feature.performances, false) }; assertTrue(model.cards.none { it.suggestion.made == Made.event }); assertEquals(5, model.cards.size)
     }
     @Test fun `leaving a new piece out leaves out what was on it`() {
         analyse(answer = ::suggestionsOn); model.discard(card(Made.item).suggestion); assertEquals(setOf(Made.item, Made.routine, Made.event), model.cards.map { it.suggestion.made }.toSet()); assertTrue(card(Made.event).suggestion.event!!.programme.isEmpty()); assertTrue(card(Made.routine).waits.isEmpty()); undo(); assertEquals(6, model.cards.size)

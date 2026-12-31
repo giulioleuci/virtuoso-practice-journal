@@ -94,6 +94,9 @@ class MaestroTest {
         now += 61_000; graph.shell.follow(); assertEquals(Stand.works, models.stand); assertEquals(Stand.quota, after(Reply.Failed(Failure.quota))); assertTrue(models.row!!.enabled); assertEquals(Stand.works, after(Reply.Text("{}")))
         // Another address is another agreement, and the key does not follow it.
         models.choose(Provider.openai); assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd); assertFalse(models.consent); models.choose(Provider.google); assertEquals("4f2a", models.keyEnd)
+        // So is the same machine without encryption, or behind another port.
+        models.choose(Provider.other); models.setAddress("https://10.0.0.5/v1"); models.saveKey(SECRET); models.agree(true); assertEquals("4f2a", models.keyEnd); listOf("http://10.0.0.5/v1", "https://10.0.0.5:8443/v1").forEach { models.setAddress(it); assertNull(models.keyEnd, it); assertFalse(models.consent, it) }
+        models.setAddress("https://10.0.0.5/v2"); assertEquals("4f2a", models.keyEnd); assertTrue(models.consent); models.choose(Provider.google); models.saveKey(SECRET)
         models.agree(true); bench.opens = false; val used = models.used.all; models.test(); work(); assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd); assertEquals(used, models.used.all)
     }
     @Test fun `the limit of the day is never passed`() {

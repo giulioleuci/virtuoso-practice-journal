@@ -26,8 +26,8 @@ import kotlinx.serialization.serializer
 private const val SENT = 1
 private const val DECLINED_DAYS = 14
 
-/** A key as it is kept: encrypted, for one `host` alone, and `end`, all of it that is ever shown. */
-@Serializable private data class SealedKey(val host: String, val sealed: String, val end: String)
+/** A key as it is kept: encrypted, for one `origin` alone, and `end`, all of it that is ever shown. */
+@Serializable private data class SealedKey(val origin: String, val sealed: String, val end: String)
 /** How the last request went; `why` null = well. `status`: of HTTP. */
 @Serializable data class Last(val at: Long, val model: String, val why: Failure? = null)
 /** What an automation has already tried to answer, and when to do it once more after a failure of the network. */
@@ -58,20 +58,20 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     var last by kept<Last?>("last", null)
     /** Whether it has ever answered. */
     var worked by kept("worked", false)
-    /** Another provider, address or model has still to prove itself. The key stays with its own host, whatever is chosen. */
+    /** Another provider, address or model has still to prove itself. The key stays with its own server, whatever is chosen. */
     var endpoint get() = chosen; set(value) { if (value != chosen) { chosen = value; untested() } }
     private fun untested() { last = null; worked = false }
 
-    private val own get() = key?.takeIf { it.host == endpoint.host }
+    private val own get() = key?.takeIf { it.origin == endpoint.origin }
     val hasKey get() = endpoint.host != null && (own != null || endpoint.keyless)
     /** The last characters of the key, for the musician to know it by. */
     val keyEnd get() = own?.end
-    fun saveKey(text: String) { key = SealedKey(endpoint.host ?: return, safe.seal(text), text.takeLast(4)); untested() }
+    fun saveKey(text: String) { key = SealedKey(endpoint.origin ?: return, safe.seal(text), text.takeLast(4)); untested() }
     fun removeKey() { key = null; untested() }
     /** What reads the key, away from the thread that draws: "" without one, null when the phone can no longer open it. */
     fun opener(): () -> String? = own.let { k -> { if (k == null) "" else safe.unseal(k.sealed) } }
 
-    private val terms get() = "$SENT ${endpoint.provider} ${endpoint.host}"
+    private val terms get() = "$SENT ${endpoint.provider} ${endpoint.origin}"
     var consent get() = agreed == terms; set(on) { agreed = if (on) terms else "" }
 
     // ---------- Choices ----------

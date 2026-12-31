@@ -1641,7 +1641,7 @@
   "maestro.provider": "Fornitore",
   "maestro.other": "Altro",
   "maestro.address": "Indirizzo",
-  "maestro.addressHint": "Di un server che usa il formato di OpenAI, senza /chat/completions. Deve cominciare con https://; http:// solo nella tua rete.",
+  "maestro.addressHint": "Di un server che usa il formato di OpenAI, senza /chat/completions. Deve cominciare con https://; http:// solo con l’indirizzo numerico di un dispositivo della tua rete.",
   "maestro.badAddress": "Questo indirizzo non si può usare",
   "maestro.none": "Ancora nessuno",
   "maestro.key": "Chiave API",

@@ -82,7 +82,7 @@ sealed interface Screen {
 private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id); is Screen.Collections -> Screen.Collections(); is Screen.Plan -> Screen.Plan(); is Screen.History -> Screen.History(); else -> this }
 
 /** The feature a screen belongs to, for those that can be switched off. */
-private val Screen.feature get() = when (this) { is Screen.Performances, is Screen.Event, is Screen.EditEvent, is Screen.Readiness, is Screen.Rehearsal -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework, is Screen.PrepareLesson, is Screen.EditTeacher, is Screen.Questions -> Feature.lessons; is Screen.Maestro -> Feature.maestro; else -> null }
+private val Screen.feature get() = when (this) { is Screen.Performances, is Screen.Event, is Screen.EditEvent, is Screen.Readiness, is Screen.Rehearsal -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework, is Screen.PrepareLesson, is Screen.EditTeacher, is Screen.Questions -> Feature.lessons; is Screen.Maestro, is Screen.FromText, is Screen.Suggested -> Feature.maestro; else -> null }
 
 /** The places the bar, the sidebar and "More" lead to. Each has its own pages, kept as they were left. */
 enum class Tab(val root: Screen) { today(Screen.Today()), plan(Screen.Plan()), library(Screen.Library), lessons(Screen.Lessons), performances(Screen.Performances), progress(Screen.Progress), studySetup(Screen.StudySetup()), print(Screen.Print()), settings(Screen.Settings()) }

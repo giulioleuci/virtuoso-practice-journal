@@ -78,7 +78,7 @@ class ComposeModel(
     // ---------- What was suggested ----------
 
     val result by live { desk.composed(homework) }
-    private val left by live { result?.suggestions.orEmpty() }
+    private val left by live { result?.suggestions.orEmpty().filter { it.made in kinds } }
     val cards by live { left.map(::cardOf) }
     fun find(id: Int) = left.find { it.id == id }
     /** What can be saved all at once. */

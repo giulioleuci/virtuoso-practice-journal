@@ -1641,7 +1641,7 @@
   "maestro.provider": "提供商",
   "maestro.other": "其他",
   "maestro.address": "地址",
-  "maestro.addressHint": "使用 OpenAI 格式的服务器地址，不含 /chat/completions。必须以 https:// 开头；http:// 仅限你自己的网络。",
+  "maestro.addressHint": "使用 OpenAI 格式的服务器地址，不含 /chat/completions。必须以 https:// 开头；http:// 仅限你自己网络中设备的数字地址。",
   "maestro.badAddress": "无法使用此地址",
   "maestro.none": "尚未设置",
   "maestro.key": "API 密钥",

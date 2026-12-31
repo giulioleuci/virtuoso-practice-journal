@@ -276,7 +276,7 @@ it may use it to improve its products.
               [ Not now ]   [ Connect ]
 ```
 
-- Stored as provider, host and version of the list. If a later version of the app sends more, the version grows and consent is asked again.
+- Stored as provider, origin (scheme, host, port) and version of the list. The key is bound to the same origin: `http` on a host agreed to over `https` is another receiver. If a later version of the app sends more, the version grows and consent is asked again.
 - Changing the model does not ask again. Changing provider or address does.
 - "Withdraw consent" stops every request at once and keeps the key.
 - The line about free keys is shown for Google and OpenRouter. The age line is there because the terms of the Gemini API ask for 18 years. See 18.1.
@@ -424,7 +424,7 @@ So the work lives as long as the app is open, whatever page is shown, there is n
 - `HttpURLConnection`, `POST`, JSON, UTF-8. 10 s to connect, 90 s to read, 2 minutes for the whole. No streaming: nothing is shown before it is validated.
 - `instanceFollowRedirects = false`. A redirect would carry the key to another host. Any 3xx is `refused`.
 - At most 1 MB of answer is read; beyond that it is `cut`.
-- `https` only. Plain `http` is accepted only for an address of the musician's own network: `localhost`, a literal address of a loopback or private range, or a name that ends in `.local`. Any other name needs `https`, because it could be pointed elsewhere.
+- `https` only. Plain `http` is accepted only for an address of the musician's own network: `localhost` or a literal address of a loopback or private range. Every name needs `https`, also one that ends in `.local`: any device on the network can answer for it.
 - Android blocks plain `http` for the whole app and its configuration cannot name address ranges. It has to be allowed in a network security configuration and refused in `Endpoint.allowed(url)`, which every connection goes through. Lint may warn about that configuration, and here warnings are errors: the exception goes on that one line, with its reason. The other network code (`Updates.kt`) uses fixed `https` addresses.
 - An address with a user, a query or a fragment is refused.
 - `temperature` and similar are not sent: recent Gemini models ignore them and the current version of the Anthropic API removed them.
@@ -931,7 +931,7 @@ All without network: `Bench` passes a `connect` that returns prepared replies an
 
 **Pure (`domain`)**
 - `Usage`: the count is written before sending and taken back if nothing left the phone, new day, clock back, automatic within total, pauses, limits lowered.
-- `Endpoint.allowed`: `https` yes; `http` on `127.0.0.1`, `10.x`, `172.16` to `172.31`, `192.168.x`, `::1`, `localhost`, `x.local` yes; `http://example.com`, `http://192.168.1.1.example.com`, `172.32.x`, user or query in the address no.
+- `Endpoint.allowed`: `https` yes; `http` on `127.0.0.1`, `10.x`, `172.16` to `172.31`, `192.168.x`, `::1`, `localhost` yes; `http://x.local`, `http://example.com`, `http://192.168.1.1.example.com`, `172.32.x`, user or query in the address no.
 - Reading an answer: plain, in a code block, with text around, truncated, empty.
 - Validation of both flows: one case for each row of the tables in 9.4, 9.5 and 10.3, and an answer full of invented ids that must give nothing.
 - Schemas: a walk that fails on any keyword excluded by 7.4 and on any object without all its properties `required`.

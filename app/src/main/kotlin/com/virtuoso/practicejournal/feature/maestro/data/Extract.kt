@@ -85,6 +85,8 @@ private const val NOTE = 300
 private const val HOMEWORK = 8
 private const val HOMEWORK_TEXT = 500
 private const val HOMEWORK_DAYS = 14
+/** Parts of a text looked up in the library one by one: each goes through all of it. */
+private const val MOST_PIECES = 20
 /** How many materials are sent, and of how many the sections, until it all fits. */
 private val FEWER = listOf(150 to 40, 150 to 15, 80 to 8, 40 to 4, 15 to 0, 5 to 0)
 
@@ -255,7 +257,7 @@ class Extract(
         val taught = subjects.active().filter { lesson == null || it.id == lesson.subjectId }.ifEmpty { return null }; val p = taught.withIndex().associate { (i, s) -> s.id to "p${i + 1}" }
         val running = if (Made.series in scope.made) tasks.series().filter { it.subjectId in p && it.collectionId == null && !tasks.isOver(it) } else emptyList(); val drawn = if (Made.routine in scope.made) routines.active().filter { it.subjectId in p } else emptyList()
         val events = if (Made.event in scope.made && profiles.shows(Feature.performances)) performances.active().filter { it.date >= today }.sortedBy { it.date }.map { EventDraft(it, performances.programmeIds(it.id)) } else emptyList()
-        val shelf = Shelf(taught.map { it.id }, (words.split(',', ';', '\n') + words).map { it to lesson?.subjectId }, homework?.about.orEmpty().map { it.item }, today); val parts = shelf.sections.groupBy { it.itemId }; val next = lesson?.let { lessons.nextLesson(it.subjectId, it.date) }?.takeIf { it > today }
+        val shelf = Shelf(taught.map { it.id }, (words.split(',', ';', '\n').filter { it.isNotBlank() }.take(MOST_PIECES) + words).map { it to lesson?.subjectId }, homework?.about.orEmpty().map { it.item }, today); val parts = shelf.sections.groupBy { it.itemId }; val next = lesson?.let { lessons.nextLesson(it.subjectId, it.date) }?.takeIf { it > today }
         for ((many, detailed) in FEWER) {
             val shown = shelf.ordered.take(many); val m = shown.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }; val open = shelf.detailed(shown, detailed); val s = shelf.sections.filter { it.itemId in open }.withIndex().associate { (i, x) -> x.id to "s${i + 1}" }
             val some = running.takeLast(many); val drawing = drawn.take(many); val coming = events.take(many); val r = some.withIndex().associate { (i, x) -> "r${i + 1}" to x }; val d = drawing.withIndex().associate { (i, x) -> "d${i + 1}" to x }; val e = coming.withIndex().associate { (i, x) -> "e${i + 1}" to x }

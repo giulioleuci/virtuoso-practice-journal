@@ -117,7 +117,7 @@ private fun Connection(models: MaestroModels, agreed: (() -> Unit) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Dot(when (models.stand) { Stand.works -> C.success; Stand.connect, Stand.untested -> C.mutedForeground; Stand.quota, Stand.offline -> C.warning; else -> C.destructive }, size = 12.dp); Txt(models.standing, T.sm.medium)
         }
-        models.trouble?.takeIf { it.first == Work.Kind.test }?.let { (_, words) -> Txt(words, T.sm.muted) }
+        models.trouble?.takeIf { it.first.kind == Work.Kind.test }?.let { (_, words) -> Txt(words, T.sm.muted) }
         if (models.stand == Stand.quota && to.provider == Provider.google) Txt(t("maestro.lighter", "model" to "gemini-3.5-flash-lite"), T.xs.muted)
     }
     SettingRow(t("maestro.provider")) { Select(to.provider, Provider.entries.map { it to it.label.ifEmpty { t("maestro.other") } }, models::choose, t("maestro.provider"), Modifier.width(216.dp.grown)) }

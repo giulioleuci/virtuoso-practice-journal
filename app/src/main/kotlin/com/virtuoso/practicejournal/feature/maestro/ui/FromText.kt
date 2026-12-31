@@ -45,6 +45,7 @@ import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
+import com.virtuoso.practicejournal.core.ui.rememberPageLeave
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.warning
@@ -70,32 +71,35 @@ fun FromTextButton(homework: Int? = null, words: String? = null) {
 
 /** A text, what may be made of it, and what Maestro AI suggests: each thing to save, to change first in its own editor, or to leave out. */
 @Composable
-fun FromTextScreen(homework: Int?) = Page(narrow = true) {
-    val nav = LocalNav.current; val models = LocalMaestro.current; if (!models.shown) return@Page Missing(t("maestro.off"), t("nav.settings"), Screen.Settings())
-    val model = remember(homework) { models.compose(homework) }; if (model.missing) return@Page Missing(t("maestro.text.gone"), t("nav.plan"), Screen.Plan())
+fun FromTextScreen(homework: Int?) {
+    val nav = LocalNav.current; val models = LocalMaestro.current; if (!models.shown) return Page { Missing(t("maestro.off"), t("nav.settings"), Screen.Settings()) }
+    val model = remember(homework) { models.compose(homework) }; if (model.missing) return Page { Missing(t("maestro.text.gone"), t("nav.plan"), Screen.Plan()) }
     var text by rememberSaveable(homework) { mutableStateOf(model.words) }; val result = model.result; val scope = model.scope
-    BackLink(t("common.back")) { nav.back(Screen.Plan()) }; PageHeader(t("maestro.text.title"))
-    Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
-        Txt(t("maestro.text.hint"), T.sm.muted)
-        Small(t("maestro.text.words")) { Input(text, { text = it }, t("maestro.text.words"), placeholder = t("maestro.text.example"), multiline = true, minHeight = 112.dp, max = MOST_WRITTEN) }
-        Small(t("maestro.text.make")) { FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { model.kinds.forEach { kind -> CheckBox(kind in scope.made, { model.allow(kind, it) }, text = t("maestro.made.$kind")) } } }
-        Small(t("maestro.text.reach")) { Choices(t("maestro.text.reach"), scope.reach, Reach.entries.map { Choice(it, t("maestro.reach.$it")) }, model::reach, if (wide) 4 else 2); Txt(t("maestro.reachHint.${scope.reach}"), T.xs.muted) }
-        if (scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
-        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
-            if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.text.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-            models.trouble?.takeIf { it.first == Work.Kind.compose && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
-        }
-        if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb) { nav.go(Screen.Maestro) }
-        else if (!model.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Btn(t(if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked) { model.ask(text) }
-            TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
-        }
-        if (result != null) Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            val cards = model.cards; val ready = model.ready
-            SectionHeader(t("maestro.text.found", "count" to cards.size)) { if (ready.size > 1) Btn(t("maestro.text.all", "count" to ready.size), Icons.Check, look = Look.outline, size = Size.sm) { model.save(ready) } }
-            Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp))
-            Ruled(cards, pad = 16.dp, id = { it.suggestion.id }) { card -> Card(card, model) }
-            Txt(t("maestro.byAi"), T.xs.muted, Modifier.padding(top = 8.dp))
+    val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(text.isNotBlank() && text != model.words && text != result?.text, onBack = back)
+    Page(narrow = true) {
+        BackLink(t("common.back")) { leave(back) }; PageHeader(t("maestro.text.title"))
+        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
+            Txt(t("maestro.text.hint"), T.sm.muted)
+            Small(t("maestro.text.words")) { Input(text, { text = it }, t("maestro.text.words"), placeholder = t("maestro.text.example"), multiline = true, minHeight = 112.dp, max = MOST_WRITTEN) }
+            Small(t("maestro.text.make")) { FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { model.kinds.forEach { kind -> CheckBox(kind in scope.made, { model.allow(kind, it) }, text = t("maestro.made.$kind")) } } }
+            Small(t("maestro.text.reach")) { Choices(t("maestro.text.reach"), scope.reach, Reach.entries.map { Choice(it, t("maestro.reach.$it")) }, model::reach, if (wide) 4 else 2); Txt(t("maestro.reachHint.${scope.reach}"), T.xs.muted) }
+            if (scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
+            if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb) { nav.go(Screen.Maestro) }
+            else if (!model.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Btn(t(if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked) { model.ask(text) }
+                TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
+            }
+            Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
+                if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.text.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
+                models.trouble?.takeIf { it.first.kind == Work.Kind.compose && it.first.homework == homework && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
+                // How many there are is read aloud when they come, and as each is dealt with.
+                if (result != null) SectionHeader(t("maestro.text.found", "count" to model.cards.size)) { if (model.ready.size > 1) Btn(t("maestro.text.all", "count" to model.ready.size), Icons.Check, look = Look.outline, size = Size.sm) { model.save(model.ready) } }
+            }
+            if (result != null) Column(Modifier.fillMaxWidth()) {
+                Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp))
+                Ruled(model.cards, pad = 16.dp, id = { it.suggestion.id }) { card -> Card(card, model) }
+                Txt(t("maestro.byAi"), T.xs.muted, Modifier.padding(top = 8.dp))
+            }
         }
     }
 }

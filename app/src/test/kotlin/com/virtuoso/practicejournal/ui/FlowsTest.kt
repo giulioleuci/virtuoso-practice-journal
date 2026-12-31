@@ -58,6 +58,7 @@ import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.en
 import com.virtuoso.practicejournal.feature.maestro.answerMaestro
+import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.fixture
@@ -89,10 +90,15 @@ class FlowsTest : UiTest() {
         tap("Add: Give it 25 min today", exact = false); val task = journal.tasks.active("{date} = ?", today()).first { t -> t.plan.any { it.minutes == 25 } }
         assertTrue("Ballade" in task.title); assertFalse(shows("Give it 25 min today")); tap("Start: Begin with this", exact = false); assertTrue(shows("Close practice mode") || shows("Pause") || shows("Start"))
         go(Screen.Homework); tap("Propose tasks"); until("Maestro AI proposes"); val before = journal.tasks.ids().size; tap("Create 2 tasks"); assertEquals(before + 2, journal.tasks.ids().size)
+        // Words not analysed yet are not lost by going back.
+        go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Something else"); back(); assertTrue(shows("What you changed here has not been saved.")); tap("Discard"); assertFalse(nav.screen is Screen.FromText)
         // From words of one's own: saved as it is, changed first in its editor, or left out.
         go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Clementi, Sonatina, every day"); tap("Analyze"); until("New library item"); tap("Save: New library item, Sonatina in C"); val sonatina = graph.library.active().single { it.title == "Sonatina in C" }
         tap("Edit: New series, Sonatina in C — Exposition"); tap("Save"); until("Suggestions from a text"); assertEquals(1, graph.tasks.series().count { it.itemId == sonatina.id }); assertFalse(shows("New series"))
         tap("Discard: New routine, Mornings"); assertFalse(shows("New routine")); assertTrue(shows("Analyze again"))
+        // What went wrong with one text is not told on the page of another.
+        app.reply = { Reply.Text("sorry") }; go(Screen.FromText(null)); write("Text", "Something else"); tap("Analyze again"); until("The answer could not be used")
+        go(Screen.FromText(graph.lessons.assignments().first().id)); assertTrue(shows("Suggestions from a text")); assertFalse(shows("The answer could not be used"))
     }
     @Test fun `a new user is welcomed, then sees an empty day`() {
         start(journal = null)

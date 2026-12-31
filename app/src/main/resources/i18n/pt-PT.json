@@ -419,7 +419,7 @@
   "maestro.stand.connect": "Por ligar",
   "maestro.stand.quota": "Quota esgotada",
   "maestro.stand.refused": "Escolhe outro modelo",
-  "maestro.addressHint": "De um servidor que use o formato da OpenAI, sem /chat/completions. Deve começar com https://; http:// só dentro da tua rede.",
+  "maestro.addressHint": "De um servidor que use o formato da OpenAI, sem /chat/completions. Deve começar com https://; http:// só com o endereço numérico de um dispositivo da tua rede.",
   "maestro.keyKept": "Fica cifrada neste dispositivo e fora das cópias de segurança. Depois de guardada, já não pode ser lida, só substituída.",
   "maestro.keyHint": "Define um limite de gastos no fornecedor: é o que te protege de uma conta inesperada.",
   "maestro.noList": "O fornecedor não deu nenhuma lista. Escreve o nome do modelo.",

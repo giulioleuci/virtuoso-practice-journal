@@ -51,7 +51,7 @@ fun ProposalNews() {
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             if (models.proposing) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.workingHomework"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-            models.trouble?.takeIf { it.first == Work.Kind.homework && !models.proposing }?.let { (_, words) -> Txt(words, T.sm.warning, Modifier.padding(bottom = 8.dp)) }
+            models.trouble?.takeIf { it.first.kind == Work.Kind.homework && !models.proposing }?.let { (_, words) -> Txt(words, T.sm.warning, Modifier.padding(bottom = 8.dp)) }
         }
         ByItself(Automation.homework, t("maestro.autoHomework"))
     }
