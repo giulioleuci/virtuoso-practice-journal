@@ -227,7 +227,12 @@ class RoutineRepository(
     /** How many tasks that pause would remove, and how many it would leave. */
     fun pausing(owners: List<TempoOwner>, pause: Pause, keep: Set<Int>): Pair<Int, Int> = owners.map { owner ->
         if (owner.kind == OwnerKind.recurrence) planned.pausing(owner.id, pause, keep)
-        else untouched(routines[owner.id]!!, pause.from, pause.to, keep).size.let { it to tasks.active("{studyRoutineId} = ? AND {date} >= ? AND {date} <= ?", owner.id, pause.from, pause.to).size - it }
+        else {
+            val routine = routines[owner.id]!!; val inside = tasks.active("{studyRoutineId} = ? AND {date} >= ? AND {date} <= ?", owner.id, pause.from, pause.to)
+            // A day chosen by hand is drawn again despite the pause: its tasks are not lost.
+            val chosen = routine.exceptions.orEmpty().filter { it.counts.isNotEmpty() }.map { it.date }.toSet()
+            untouched(routine, pause.from, pause.to, keep + inside.filter { it.date in chosen }.map { it.id }).size.let { it to inside.size - it }
+        }
     }.let { all -> all.sumOf { it.first } to all.sumOf { it.second } }
 
     // ---------- Finished for good ----------

@@ -275,7 +275,7 @@ After choosing a material, tap **Add more** and tick the ones you want. A collec
 
 In the **Series** tab of **Plan**, tap **New series**: it is the page of a new task with the repetition already on, every day. When you start from **New task**, **Repeat** turns it into a series: every day, Monday to Friday, on specific days, or every so many days. The series can end on June 30, at the next lesson, on a date, or after a number of times. A small calendar shows the days that get a task.
 
-Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. If the series ends after a number of times, days left out in either way do not count: the series goes on until it has all its tasks.
+Tap a day in that calendar to exclude it: the series puts no task there. Tap it again to put it back. Tap a day that has none, even a holiday or a paused one, to add a task there: it gets a dot, and tapping it again takes it away. You can choose from today, or from the start of the series, up to its end. **No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. If the series ends after a number of times, days left out in either way do not count: the series goes on until it has all its tasks. A day you add is one of those times: the series plans one fewer at the end.
 
 To edit a series, tap it in the **Series** tab, or choose **Open the series** in the menu of one of its tasks. Here you change its title, sections, tempo and methods, notes and advanced options. **Apply the change** asks from when they count: from the current day, which is today, from the following days, or in a range. Days already studied, done, edited by hand or in the past stay as they are. The material cannot be changed: to move on to another piece, end the series and create a new one.
 
@@ -394,7 +394,7 @@ Below, a calendar shows the days that will get tasks. Tap a day, from today to t
 
 Excluded days are crossed out and changed ones have a dot. When you save, these days are updated whatever you choose under **Apply the change**, today included. Tasks you have studied, completed, moved or edited by hand stay.
 
-**No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. To study on one of them, tap it in the calendar and give it amounts of its own.
+**No tasks on days off** leaves out the holidays that are switched on as [days off](#days-off) in Settings. To study on one of them, tap it in the calendar and give it amounts of its own. The same goes for a day in a [pause](#suspend-a-routine-or-a-series).
 
 If you switch a holiday on or off in Settings later, tasks already written for the next two weeks do not change. For a routine, **Regenerate tasks** brings them up to date.
 
@@ -447,7 +447,7 @@ If you will not practice for a while, or want to stop one thing while the rest g
 
 Before you confirm, the app says how many tasks it will remove. The ones you have done, studied, started, moved or edited by hand stay.
 
-During the pause the row is gray and shows how long it lasts. After the last day everything resumes by itself. To come back earlier, tap **Resume**: the days left are filled again, today included. If you suspended several, you can resume only that one or all of them. A routine that draws may offer other materials than before.
+During the pause the row is gray and shows how long it lasts. After the last day everything resumes by itself. Days you choose by hand in the calendar, of a routine or a series, stay even inside a pause. To come back earlier, tap **Resume**: the days left are filled again, today included. If you suspended several, you can resume only that one or all of them. A routine that draws may offer other materials than before.
 
 A routine still ends on its last day, and so does a series with an end date. A series that ends after ten times has ten, pause or not.
 

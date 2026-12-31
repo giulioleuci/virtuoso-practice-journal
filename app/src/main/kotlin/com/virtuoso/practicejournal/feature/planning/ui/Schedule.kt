@@ -111,6 +111,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
+import com.virtuoso.practicejournal.feature.planning.domain.last
 import com.virtuoso.practicejournal.feature.planning.state.Rules
 
 // ---------- Rows of an editor ----------
@@ -243,7 +244,15 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRe
         ToggleRow(state.once, { onChange(state.copy(once = it)) }) { Txt(t("recurrence.once"), T.sm.medium); Txt(t("recurrence.onceHint"), T.xs.muted) }
         fun days(rule: TaskRecurrence) = if (state.startDate.isEmpty()) emptySet() else expandTaskRecurrence(rule, models::isOff).toSet()
         val all = remember(rec) { days(rec) }; val out = remember(rec) { days(rec.copy(excluded = null, occurrences = null)).intersect(state.excluded.toSet()) }
-        MonthPreview(all, if (saved == null) state.startDate.ifEmpty { today } else maxOf(state.startDate, today), out, open = { (it in all || it in out) && it >= today }) { onChange(state.copy(excluded = if (it in out) state.excluded - it else state.excluded + it)) }
+        val from = maxOf(state.startDate, today); val to = if (state.startDate.isEmpty()) "" else rec.last
+        MonthPreview(all, if (saved == null) state.startDate.ifEmpty { today } else from, out, state.included.toSet(), { it in from..to }) {
+            onChange(when (it) {
+                in state.included -> state.copy(included = state.included - it)
+                in out -> state.copy(excluded = state.excluded - it)
+                in all -> state.copy(excluded = state.excluded + it)
+                else -> state.copy(included = state.included + it, excluded = state.excluded - it)
+            })
+        }
         Txt(t("recurrence.excludeHint"), T.xs.muted)
         HolidaysToggle(state.skipHolidays) { onChange(state.copy(skipHolidays = it)) }
     }

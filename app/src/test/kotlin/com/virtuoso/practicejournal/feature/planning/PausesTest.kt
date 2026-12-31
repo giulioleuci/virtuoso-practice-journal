@@ -91,9 +91,13 @@ class PausesTest {
         resume(owner); val back = graph.tasks.from("2026-01-01").filter { it.tempoOwner == owner && it.date <= d(6) }; assertEquals((0..6).map(::d), back.map { it.date }.sorted())
     }
     @Test fun `an early return keeps the days gone by`() {
-        val owner = routine { it.copy(exceptions = listOf(RoutineDay(d(2), mapOf("g" to 2)))) }; pause(owner, 0, 20); assertFalse(d(2) in days()); on(bench, d(2)); graph.routines.extendSchedule(); resume(owner)
-        assertEquals(listOf(Pause(d(0), d(1))), graph.routines[owner.id]!!.pauses); assertEquals(listOf(d(2), d(2), d(3)), days().take(3), "the day changed one by one is there again")
+        val owner = routine { it.copy(exceptions = listOf(RoutineDay(d(2), mapOf("g" to 2)))) }; pause(owner, 0, 20); assertEquals(listOf(d(2), d(2)), days(), "a day changed one by one holds in a pause"); on(bench, d(2)); graph.routines.extendSchedule(); resume(owner)
+        assertEquals(listOf(Pause(d(0), d(1))), graph.routines[owner.id]!!.pauses); assertEquals(listOf(d(2), d(2), d(3)), days().take(3))
         assertEquals(setOf(d(0), d(1)), graph.tasks.restDays())
+    }
+    @Test fun `a day added to a series stays through a pause`() {
+        val owner = series(TaskRecurrence(RecurrenceKind.interval, everyXDays = 7, startDate = DAY, included = listOf(d(2)))); pauseOnly(owner, 0, 10)
+        assertEquals(d(2), days().first()); assertEquals(0 to 1, graph.routines.pausing(listOf(owner), Pause(d(0), d(10)), emptySet()))
     }
     @Test fun `rotation goes on from where it was`() {
         val owner = routine(); val before = graph.tasks.from(DAY).map { it.title }; pause(owner, 2, 20); on(bench, d(21)); graph.routines.extendSchedule()

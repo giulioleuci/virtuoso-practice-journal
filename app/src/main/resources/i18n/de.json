@@ -1432,7 +1432,7 @@
   "schedule.skipHolidaysHint": "Die Feiertage, die in den Einstellungen unter „Freie Tage“ aktiv sind.",
   "schedule.excluded": "ausgeschlossen",
   "schedule.changed": "geändert",
-  "recurrence.excludeHint": "Tippe auf einen Tag, um ihn auszuschließen. Tippe erneut, um ihn zurückzuholen.",
+  "recurrence.excludeHint": "Tippe auf einen Tag, um ihn auszuschließen oder hinzuzufügen. Hinzugefügte Tage haben einen Punkt. Tippe erneut, um es rückgängig zu machen.",
   "task.finish": "Fertig: nicht mehr planen",
   "toast.taskFinished": "„{{title}}“ ist fertig und wird nicht mehr geplant",
   "recurrence.once": "Beenden, sobald alles geübt wurde",

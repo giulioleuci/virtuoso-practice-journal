@@ -27,19 +27,20 @@ enum class EndMode { never, nextLesson, date, count }
 /** The "repeat" choices of a task. Numbers are null while their field is empty. */
 data class RecurrenceState(
     val enabled: Boolean = false, val kind: RecurrenceKind = RecurrenceKind.weekdays, val days: List<Int>, val everyX: Int = 2, val startDate: String,
-    val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10, val excluded: List<String> = emptyList(), val skipHolidays: Boolean = false, val pauses: List<Pause>? = null,
+    val endMode: EndMode = EndMode.never, val endDate: String = "", val occurrences: Int = 10, val excluded: List<String> = emptyList(), val skipHolidays: Boolean = false, val pauses: List<Pause>? = null, val included: List<String> = emptyList(),
     /** Over once all is studied, counting from `since`; null: from its first day. */
     val once: Boolean = false, val since: String? = null,
 ) {
     constructor(rule: TaskRecurrence) : this(
         true, rule.kind, rule.days ?: listOf(weekday(rule.startDate)), rule.everyXDays ?: 1, rule.startDate,
         if (rule.finished != null) EndMode.date else if (rule.occurrences != null) EndMode.count else if (rule.endDate == null || rule.endDate == openEnd(rule.startDate)) EndMode.never else EndMode.date,
-        (rule.finished ?: rule.endDate).orEmpty(), rule.occurrences ?: 10, rule.excluded.orEmpty(), rule.skipHolidays == true, rule.pauses, rule.once != null, rule.once,
+        (rule.finished ?: rule.endDate).orEmpty(), rule.occurrences ?: 10, rule.excluded.orEmpty(), rule.skipHolidays == true, rule.pauses, rule.included.orEmpty(), rule.once != null, rule.once,
     )
     fun build(nextLessonDate: String?): TaskRecurrence? = if (!enabled) null else TaskRecurrence(
         kind, days.sorted().takeIf { kind == RecurrenceKind.weekdays }, everyX.takeIf { kind == RecurrenceKind.interval }, startDate,
         when (endMode) { EndMode.date -> endDate.ifEmpty { null }; EndMode.nextLesson -> nextLessonDate; EndMode.never -> startDate.ifEmpty { null }?.let(::openEnd); EndMode.count -> null }, occurrences.takeIf { endMode == EndMode.count },
         excluded.sorted().ifEmpty { null }, true.takeIf { skipHolidays }, pauses, (since ?: startDate).takeIf { once },
+        included = included.filter { it >= startDate }.sorted().ifEmpty { null },
     )
     fun errors(nextLessonDate: String?, t: I18n): List<String> = if (!enabled) emptyList() else listOfNotNull(
         "errors.pickOneDay".takeIf { kind == RecurrenceKind.weekdays && days.isEmpty() }, "errors.intervalRange".takeIf { kind == RecurrenceKind.interval && everyX !in 1..60 },

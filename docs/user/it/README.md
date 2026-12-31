@@ -275,7 +275,7 @@ Dopo aver scelto un materiale, tocca **Aggiungi altri** e spunta quelli che vuoi
 
 Nella scheda **Serie** di **Piano**, tocca **Nuova serie**: è la pagina di una nuova attività con la ripetizione già attiva, ogni giorno. Anche quando parti da **Nuova attività**, **Ripeti** la trasforma in una serie ricorrente: ogni giorno, dal lunedì al venerdì, in giorni specifici o ogni tot giorni. La serie può finire il 30 giugno, alla prossima lezione, in una data o dopo un certo numero di volte. Un piccolo calendario mostra i giorni che riceveranno un'attività.
 
-Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna attività. Toccalo di nuovo per rimetterlo. **Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Se la serie finisce dopo un certo numero di volte, i giorni lasciati fuori in un modo o nell'altro non contano: la serie prosegue finché non ha tutte le sue attività.
+Tocca un giorno del calendario per escluderlo: la serie non vi mette nessuna attività. Toccalo di nuovo per rimetterlo. Tocca invece un giorno che non ne ha, anche festivo o in pausa, per aggiungerne uno: ha un puntino, e lo togli toccandolo di nuovo. Puoi scegliere da oggi, o dall'inizio della serie, fino alla sua fine. **Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Se la serie finisce dopo un certo numero di volte, i giorni lasciati fuori in un modo o nell'altro non contano: la serie prosegue finché non ha tutte le sue attività. Un giorno aggiunto invece è una delle volte: la serie ne prevede uno in meno alla fine.
 
 Per modificare una serie, toccala nella scheda **Serie**, oppure scegli **Apri la serie** nel menu di una delle sue attività. Qui cambi titolo, sezioni, tempo e metodi, note e opzioni avanzate. **Applica la modifica** chiede da quando valgono: dal giorno corrente, cioè da oggi, dai giorni successivi, o in un intervallo. I giorni già studiati, completati, modificati a mano o passati restano come sono. Il materiale non si cambia: per passare a un altro brano, termina la serie e creane una nuova.
 
@@ -394,7 +394,7 @@ Più in basso, un calendario mostra i giorni che riceveranno attività. Tocca un
 
 I giorni esclusi sono barrati, quelli modificati hanno un puntino. Quando salvi, questi giorni vengono aggiornati qualunque cosa tu scelga in **Applica la modifica**, oggi compreso. Le attività che hai studiato, completato, spostato o modificato a mano restano.
 
-**Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Per studiare in una di queste, toccala nel calendario e dalle delle quantità proprie.
+**Nessuna attività nei giorni liberi** lascia fuori le festività attive come [giorni liberi](#giorni-liberi) nelle Impostazioni. Per studiare in una di queste, toccala nel calendario e dalle delle quantità proprie. Lo stesso vale per un giorno di [pausa](#sospendere-una-routine-o-una-serie).
 
 Se in seguito attivi o disattivi una festività nelle Impostazioni, le attività già scritte per le due settimane successive non cambiano. Per una routine, **Rigenera attività** le aggiorna.
 
@@ -447,7 +447,7 @@ Se per un periodo non studi, o vuoi fermare una sola cosa mentre il resto contin
 
 Prima di confermare, l'app ti dice quante attività toglie. Restano quelle fatte, studiate, iniziate, spostate o modificate a mano.
 
-Durante la pausa la riga è grigia e mostra fino a quando dura. Dopo l'ultimo giorno tutto riprende da solo. Per tornare prima, tocca **Riprendi**: i giorni rimasti si riempiono di nuovo, oggi compreso. Se hai sospeso più cose, puoi riprendere solo quella o tutte. Una routine che sorteggia può proporre materiali diversi da quelli di prima.
+Durante la pausa la riga è grigia e mostra fino a quando dura. Dopo l'ultimo giorno tutto riprende da solo. I giorni che scegli a mano nel calendario, di una routine o di una serie, restano anche dentro una pausa. Per tornare prima, tocca **Riprendi**: i giorni rimasti si riempiono di nuovo, oggi compreso. Se hai sospeso più cose, puoi riprendere solo quella o tutte. Una routine che sorteggia può proporre materiali diversi da quelli di prima.
 
 Una routine finisce comunque nel suo ultimo giorno, e così una serie con una data di fine. Una serie che finisce dopo dieci volte ne fa dieci, pausa o no.
 

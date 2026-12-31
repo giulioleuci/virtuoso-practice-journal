@@ -1432,7 +1432,7 @@
   "schedule.skipHolidaysHint": "在“设置”的“休息日”中开启的节日。",
   "schedule.excluded": "已排除",
   "schedule.changed": "已更改",
-  "recurrence.excludeHint": "点按某一天可将其排除，再点一次即可恢复。",
+  "recurrence.excludeHint": "点按某一天可将其排除或添加。添加的日期带有圆点。再点一次即可撤销。",
   "task.finish": "已完成：不再安排",
   "toast.taskFinished": "“{{title}}”已完成，不再安排",
   "recurrence.once": "全部练过后停止",

@@ -29,6 +29,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
+import com.virtuoso.practicejournal.core.domain.weekday
+import com.virtuoso.practicejournal.core.domain.TaskRecurrence
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
@@ -196,6 +200,12 @@ class FlowsTest : UiTest() {
         assertEquals(listOf(out), journal.series[series.id]!!.rule.excluded); assertEquals(true, journal.series[series.id]!!.rule.skipHolidays)
         val routine = graph.routines.active().first { it.name!!.startsWith("Adaptive") }; fun drawn() = journal.tasks.active("{studyRoutineId} = ? AND {date} = ?", routine.id, out).size
         assertTrue(drawn() > 0); go(Screen.Routine(routine.id)); tap("When"); calendar(); tap("Exclude this day"); tap("Done"); tap(graph.texts("routine.save")); assertEquals(0, drawn())
+    }
+    @Test fun `a day off the pattern is added to a series from its calendar`() {
+        start(); val out = shiftDay(today(), 2); val label = formatDate(out, Lang.en, DateStyle.weekdayLong)
+        val id = graph.tasks.createSeries(Task(date = today(), subjectId = graph.subjects.active().first().id, linkType = TaskLinkType.free, title = "Weekly scales").repeated(TaskRecurrence(RecurrenceKind.weekdays, listOf(weekday(today())), startDate = today())))
+        go(Screen.EditSeries(id)); tap("When"); if (!shows(label)) tap("Next month"); tap(label); assertTrue(shows("$label, changed")); tap("Done"); tap("Save series")
+        assertEquals(listOf(out), journal.series[id]!!.rule.included); assertEquals(1, journal.tasks.active("{seriesId} = ? AND {date} = ?", id, out).size)
     }
     @Test fun `a task is finished for good from its menu or its session, and taken back`() {
         start(); fun ahead(task: Task) = journal.tasks.active("{seriesId} = ? AND {date} > ?", task.seriesId, today()).size

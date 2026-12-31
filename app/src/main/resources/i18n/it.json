@@ -1432,7 +1432,7 @@
   "schedule.skipHolidaysHint": "Le festività attive nelle Impostazioni, in Giorni liberi.",
   "schedule.excluded": "escluso",
   "schedule.changed": "modificato",
-  "recurrence.excludeHint": "Tocca un giorno per escluderlo. Toccalo di nuovo per rimetterlo.",
+  "recurrence.excludeHint": "Tocca un giorno per escluderlo o aggiungerlo. Quelli aggiunti hanno un puntino. Tocca di nuovo per annullare.",
   "task.finish": "Finito: non pianificare più",
   "toast.taskFinished": "“{{title}}”: finito, non verrà più pianificato",
   "recurrence.once": "Fermati quando tutto è stato studiato",

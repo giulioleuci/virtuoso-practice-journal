@@ -1432,7 +1432,7 @@
   "schedule.skipHolidaysHint": "The holidays switched on in Settings, under Days off.",
   "schedule.excluded": "excluded",
   "schedule.changed": "changed",
-  "recurrence.excludeHint": "Tap a day to exclude it. Tap it again to put it back.",
+  "recurrence.excludeHint": "Tap a day to exclude it or add it. Added days have a dot. Tap again to undo.",
   "task.finish": "Finished: stop planning it",
   "toast.taskFinished": "“{{title}}” is finished and will not be planned any more",
   "recurrence.once": "Stop once everything has been studied",

@@ -226,7 +226,7 @@ class TaskRepository(
     private fun reschedule(own: Series, rule: TaskRecurrence, keep: Set<Int> = emptySet()) {
         val old = own.rule; val today = clock.today()
         val before = expandTaskRecurrence(old, profiles::isOff).toSet(); val after = expandTaskRecurrence(rule, profiles::isOff).toSet()
-        val from = if ((today in old.excluded.orEmpty()) != (today in rule.excluded.orEmpty()) || old.pauses.cover(today) != rule.pauses.cover(today) || old.finished != rule.finished || today !in before && today in after) today else shiftDay(today, 1)
+        val from = if ((today in old.excluded.orEmpty()) != (today in rule.excluded.orEmpty()) || (today in old.included.orEmpty()) != (today in rule.included.orEmpty()) || old.pauses.cover(today) != rule.pauses.cover(today) || old.finished != rule.finished || today !in before && today in after) today else shiftDay(today, 1)
         val next = own.copy(rule = rule, materializedUntil = shiftDay(from, -1)); series.put(next)
         extend(next, today, before.filter { it <= own.materializedUntil.orEmpty() }.toSet())
         erase(untouched(own.id, from, keep).filter { it.date in before && it.date !in after }.map { it.id })
@@ -237,7 +237,8 @@ class TaskRepository(
     internal fun pause(id: Int, pause: Pause?, keep: Set<Int>) { series[id]?.let { reschedule(it, it.rule.copy(pauses = it.rule.pauses.replaced(pause, clock.today())), keep) } }
     /** How many tasks of a series a pause from today on would remove, and how many it would leave. */
     internal fun pausing(id: Int, pause: Pause, keep: Set<Int>): Pair<Int, Int> {
-        val days = expandTaskRecurrence(series[id]!!.rule, profiles::isOff).toSet(); val gone = untouched(id, pause.from, keep).count { it.date in pause && it.date in days }
+        val rule = series[id]!!.rule; val days = expandTaskRecurrence(rule, profiles::isOff).toSet() - rule.included.orEmpty().toSet()
+        val gone = untouched(id, pause.from, keep).count { it.date in pause && it.date in days }
         return gone to tasksOf(id).count { it.date in pause } - gone
     }
     /** Today is the last day of a series. */

@@ -3,6 +3,7 @@ package com.virtuoso.practicejournal.feature.planning
 import com.virtuoso.practicejournal.Bench
 import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.core.domain.Pause
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.PoolType
@@ -85,6 +86,26 @@ class SingleDaysTest {
         series(weekly(1, 3)); val before = days(); val (first, second) = listOf(DAY, "2026-12-28")
         edit(at("2026-12-23")) { repeats = repeats.copy(excluded = listOf(first, second)) }; assertEquals(before - setOf(first, second), days())
         edit(at("2026-12-23")) { assertEquals(listOf(first, second), repeats.excluded); repeats = repeats.copy(excluded = emptyList()) }; assertEquals(before, days())
+    }
+    @Test fun `a day off the pattern is added to a series and taken away, today too`() {
+        series(weekly(3)); val before = days(); val tuesday = "2026-12-22"
+        edit(at("2026-12-23")) { repeats = repeats.copy(included = listOf(DAY, tuesday)) }; assertEquals(listOf(DAY, tuesday) + before, days())
+        edit(at("2026-12-23")) { assertEquals(listOf(DAY, tuesday), repeats.included); repeats = repeats.copy(included = emptyList()) }; assertEquals(before, days())
+    }
+    @Test fun `a day added to a series that ends after some times is one of them`() {
+        series(weekly(1, 3).copy(occurrences = 4)); val before = days()
+        edit(at(DAY)) { repeats = repeats.copy(included = listOf("2026-12-22")) }; assertEquals(listOf(DAY, "2026-12-22", "2026-12-23", "2026-12-28"), days())
+        edit(at(DAY)) { repeats = repeats.copy(included = emptyList()) }; assertEquals(before, days())
+    }
+    @Test fun `a day added with new weekdays is counted once`() {
+        val old = weekly(1, 3, 5, start = "2026-12-07").copy(occurrences = 10); val next = old.copy(days = listOf(2), included = listOf(DAY, "2026-12-26"))
+        val changed = old.changedTo(next, DAY) { false }
+        assertEquals(next.included to 4, changed.included to changed.occurrences); assertEquals(listOf(DAY, "2026-12-22", "2026-12-26", "2026-12-29"), expandTaskRecurrence(changed))
+    }
+    @Test fun `a day added by hand is there on a day off and in a pause`() {
+        graph.profiles.update { it.setOff(Holiday.christmasEve, false) }
+        val rule = TaskRecurrence(RecurrenceKind.interval, everyXDays = 1, startDate = DAY, endDate = "2026-12-27", skipHolidays = true, pauses = listOf(Pause(DAY, "2026-12-23")), included = listOf("2026-12-22", "2026-12-25", "2026-12-30"))
+        assertEquals(listOf("2026-12-22", "2026-12-24", "2026-12-25", "2026-12-27"), expandTaskRecurrence(rule, graph.profiles::isOff))
     }
     @Test fun `a daily series without an end reaches the end of the school year`() {
         val rule = RecurrenceState(true, RecurrenceKind.interval, emptyList(), 1, "2026-09-01").build(null)!!

@@ -182,6 +182,8 @@ data class TaskRecurrence(
     val once: String? = null,
     /** The day it was over before its end: declared by hand, or reached by `once`. */
     val finished: String? = null,
+    /** Days chosen by hand, there whatever the pattern, a pause or the days off say; they count among the `occurrences`. */
+    val included: List<String>? = null,
 )
 
 /** Practice order in a day, most urgent first; a task without one counts as "medium". */
@@ -389,7 +391,7 @@ data class StudyGroup(
 typealias Matrix = Map<String, Map<String, Int>>
 /** Days without tasks, both included. At most one of a series or routine is not over yet; the past ones still say which days asked for nothing. */
 @Serializable data class Pause(val from: String, val to: String) { operator fun contains(date: String) = date in from..to }
-/** A day of a routine that does not go like its week: how many entries each group draws; with none the day is excluded. */
+/** A day of a routine that does not go like its week: how many entries each group draws; with none the day is excluded. It holds in a pause and on a day off too. */
 @Serializable data class RoutineDay(val date: String, @EncodeDefault val counts: Map<String, Int> = emptyMap())
 
 @Serializable

@@ -22,23 +22,30 @@ fun List<Pause>?.pending(today: String): Pause? = this?.find { it.to >= today }
 fun List<Pause>?.replaced(next: Pause?, today: String): List<Pause>? = (orEmpty().map { it.copy(to = minOf(it.to, shiftDay(today, -1))) }.filter { it.from <= it.to } + listOfNotNull(next)).ifEmpty { null }
 fun List<Pause>?.cover(date: String) = this?.any { date in it } == true
 
+/** The last day a recurrence can reach. */
+val TaskRecurrence.last get() = listOfNotNull(shiftDay(startDate, HORIZON_DAYS), endDate, finished).min()
+
 /** The concrete days of a recurrence, a year ahead at most. `isOff`: the days off. */
 fun expandTaskRecurrence(rec: TaskRecurrence, isOff: (String) -> Boolean = { false }): List<String> {
     val days = if (rec.kind == RecurrenceKind.weekdays) rec.days.orEmpty().ifEmpty { return emptyList() } else null
     val step = if (days != null) 1 else maxOf(1, rec.everyXDays ?: 1)
-    val last = listOfNotNull(shiftDay(rec.startDate, HORIZON_DAYS), rec.endDate, rec.finished).min()
-    return generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }
-        .filterNot { rec.pauses.cover(it) || it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }.take(rec.occurrences ?: Int.MAX_VALUE).toList()
+    val last = rec.last; val chosen = rec.included.orEmpty().filter { it <= last }
+    // The days chosen by hand are all there; the pattern fills what is left of the `occurrences`.
+    return (generateSequence(rec.startDate) { shiftDay(it, step) }.takeWhile { it <= last }.filter { days == null || weekday(it) in days }
+        .filterNot { it in chosen || rec.pauses.cover(it) || it in rec.excluded.orEmpty() || rec.skipHolidays == true && isOff(it) }
+        .take(maxOf((rec.occurrences ?: Int.MAX_VALUE) - chosen.size, 0)).toList() + chosen).sorted()
 }
 /** What a series goes on with once edited to `next`: another pattern starts tomorrow, and the times already gone by count among those asked for. */
 fun TaskRecurrence.changedTo(next: TaskRecurrence, today: String, isOff: (String) -> Boolean): TaskRecurrence {
     // Not begun, or begun again after its end.
     if (startDate > today || next.startDate != startDate) return next
-    fun TaskRecurrence.times(until: String) = expandTaskRecurrence(this, isOff).count { it <= until }
-    val same = kind == next.kind && days?.toSet() == next.days?.toSet() && everyXDays == next.everyXDays; val left = copy(excluded = next.excluded)
+    // The days chosen from today on are still to come: they are counted by what goes on.
+    val ahead = next.included?.filter { it >= today }
+    fun TaskRecurrence.times(until: String) = expandTaskRecurrence(this, isOff).count { it <= until && it !in ahead.orEmpty() }
+    val same = kind == next.kind && days?.toSet() == next.days?.toSet() && everyXDays == next.everyXDays; val left = copy(excluded = next.excluded, included = included?.filter { it <= today })
     // Days off gone by had their task: leaving them out from now on must not add another at the end.
     if (same) return shiftDay(today, -1).let { until -> next.copy(occurrences = next.occurrences?.let { maxOf(it + left.copy(skipHolidays = next.skipHolidays).times(until) - left.times(until), 0) }) }
-    return next.copy(startDate = shiftDay(today, 1), occurrences = next.occurrences?.let { maxOf(it - left.times(today), 0) })
+    return next.copy(startDate = shiftDay(today, 1), included = ahead?.ifEmpty { null }, occurrences = next.occurrences?.let { maxOf(it - left.times(today), 0) })
 }
 
 /** Recurrence and routine occurrences are written only this far ahead; app open tops them up. */

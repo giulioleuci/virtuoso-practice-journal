@@ -1432,7 +1432,7 @@
   "schedule.skipHolidaysHint": "Os feriados ativados nas Configurações, em Dias livres.",
   "schedule.excluded": "excluído",
   "schedule.changed": "alterado",
-  "recurrence.excludeHint": "Toque em um dia para excluí-lo. Toque de novo para recolocá-lo.",
+  "recurrence.excludeHint": "Toque em um dia para excluí-lo ou adicioná-lo. Os adicionados têm um ponto. Toque de novo para desfazer.",
   "task.finish": "Concluído: não planejar mais",
   "toast.taskFinished": "“{{title}}”: concluído, não será mais planejado",
   "recurrence.once": "Parar quando tudo tiver sido estudado",
