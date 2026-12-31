@@ -95,7 +95,7 @@ fun Onboarding() = Box(Modifier.fillMaxSize().background(C.background)) {
                     }
                     2 -> {
                         Heading(t("onb.features"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("onb.features.sub"), T.base.muted, Modifier.padding(bottom = 24.dp))
-                        Ruled(Feature.entries, pad = 8.dp) { feature -> ToggleRow(feature !in model.hidden, { model.show(feature, it) }) { Txt(t("features.$feature"), T.base) } }
+                        Ruled(Feature.entries, pad = 8.dp) { feature -> ToggleRow(feature in model.shown, { model.show(feature, it) }) { Txt(t("features.$feature"), T.base) } }
                     }
                     3 -> {
                         Heading(t("onb.holidays"), T.xl4.serif, Modifier.focusTarget(question).padding(bottom = 4.dp)); Txt(t("holidays.hint"), T.base.muted, Modifier.padding(bottom = 24.dp))

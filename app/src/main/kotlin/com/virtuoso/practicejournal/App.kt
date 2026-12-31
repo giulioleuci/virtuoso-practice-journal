@@ -19,7 +19,7 @@ class App : Application() {
         super.onCreate()
         // The files the React Native app wrote, where it wrote them.
         val folder = filesDir.resolve("SQLite").apply { mkdirs() }
-        graph = AppGraph(Journal(folder.resolve("virtuoso.db").path), ClipStore(filesDir.resolve("clips")), Storage(folder.resolve("ExpoSQLiteStorage").path))
+        graph = AppGraph(Journal(folder.resolve("virtuoso.db").path), ClipStore(filesDir.resolve("clips")), Storage(folder.resolve("ExpoSQLiteStorage").path), maestroStorage = Storage(noBackupFilesDir.resolve("maestro").path))
         exports.deleteRecursively()
         sendChanges(); followWidget(MainScope())
     }

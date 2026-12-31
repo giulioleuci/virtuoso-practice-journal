@@ -19,6 +19,7 @@ import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.lessons.domain.lessonsOn
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
@@ -35,12 +36,13 @@ import kotlinx.serialization.Serializable
 /** The day at hand, for whatever shows it. */
 @Stable
 class TodayModels(
+    private val maestro: MaestroModels,
     private val tasks: TaskRepository, private val sessions: SessionRepository, private val log: SessionLog, private val library: LibraryRepository, private val subjects: SubjectRepository, private val routines: RoutineRepository, private val questions: QuestionRepository,
     private val lessons: LessonRepository, private val drafts: Drafts, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** `view` outlives the visit's absence from the screen: whoever draws the day keeps it. */
     fun day(view: MutableState<DayView>) = DayModel(view, tasks, sessions, log, subjects, routines, questions, lessons, profiles, calendar, feedback, t)
-    fun actions() = TaskActions(tasks, sessions, log, library, subjects, routines, questions, drafts, profiles, calendar, feedback, t)
+    fun actions() = TaskActions(maestro, tasks, sessions, log, library, subjects, routines, questions, drafts, profiles, calendar, feedback, t)
     /** Today's tasks in the order of the page, the ones done last. */
     val list by live { sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale, tasks.skipCounts(calendar.today)) }
     // ---------- The queue: from one practice to the next ----------

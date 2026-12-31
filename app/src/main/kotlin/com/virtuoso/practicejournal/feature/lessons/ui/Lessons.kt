@@ -111,6 +111,7 @@ import com.virtuoso.practicejournal.feature.lessons.state.LessonField
 import com.virtuoso.practicejournal.feature.lessons.state.LessonModels
 import com.virtuoso.practicejournal.feature.lessons.state.LiveLessonModel
 import com.virtuoso.practicejournal.feature.library.ui.ColorPicker
+import com.virtuoso.practicejournal.feature.maestro.ui.ProposeButton
 import com.virtuoso.practicejournal.feature.questions.ui.LessonLinks
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsToAsk
 
@@ -292,6 +293,7 @@ fun LiveLessonScreen(at: LessonAddress) {
         }
         val homework = model.homework; val notes = model.notes
         if (homework.isNotEmpty() || notes.isNotEmpty()) Column(Modifier.part(32.dp), Arrangement.spacedBy(28.dp)) {
+            if (homework.isNotEmpty()) ProposeButton { nav.go(Screen.Homework) }
             Entries(t("lessonLive.homework"), homework, { it.id to it.text }, subjectId, fields[0], models::edit, { it.about.orEmpty() }, { AboutLine(it) }) { a, _ -> model.remove(a) }
             Entries(t("lessonLive.notes"), notes, { it.id to it.text }, subjectId, fields[1], { note, text, _ -> model.edit(note, text) }, onRemove = model::remove)
         }

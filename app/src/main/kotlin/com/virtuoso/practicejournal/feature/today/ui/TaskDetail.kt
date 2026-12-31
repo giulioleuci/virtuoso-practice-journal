@@ -35,6 +35,8 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
+import com.virtuoso.practicejournal.feature.maestro.ui.AdviceSheet
+import com.virtuoso.practicejournal.feature.maestro.ui.LocalMaestro
 import com.virtuoso.practicejournal.feature.planning.ui.DeleteTask
 import com.virtuoso.practicejournal.feature.questions.ui.AnswersSheet
 import com.virtuoso.practicejournal.feature.today.domain.TaskAction
@@ -44,6 +46,7 @@ import kotlin.math.roundToInt
 
 private val TaskAction.look: Pair<String, Char> get() = when (this) {
     TaskAction.details -> "task.details" to Icons.Info
+    TaskAction.advice -> "maestro.askTask" to Icons.Lightbulb
     TaskAction.log -> "rate.logResults" to Icons.BookPlus
     TaskAction.openSession -> "toast.openSession" to Icons.NotebookText
     TaskAction.logAnother -> "task.logAnother" to Icons.BookPlus
@@ -63,13 +66,14 @@ private val TaskAction.look: Pair<String, Char> get() = when (this) {
 /** Everything that can be done with a task, behind its three dots. The page draws [TaskDialogs] of the same `actions`. */
 @Composable
 fun TaskMenu(task: Task, actions: TaskActions, planning: Boolean = false) = MenuButton("${t("common.more")}: ${task.title}") { close ->
-    val nav = LocalNav.current
+    val nav = LocalNav.current; val maestro = LocalMaestro.current
     remember { actions.menu(task, planning) }.forEachIndexed { i, part ->
         if (i > 0) MenuRule()
-        part.forEach { action -> val (words, icon) = action.look; MenuItem(t(words), icon, action == TaskAction.deleteSession || action == TaskAction.delete) {
+        part.forEach { action -> val (words, icon) = action.look; MenuItem(t(words, "name" to maestro.name), icon, action == TaskAction.deleteSession || action == TaskAction.delete) {
             close()
             when (action) {
                 TaskAction.details -> actions.reading = task.id
+                TaskAction.advice -> actions.advice = maestro.advice(task)
                 TaskAction.log, TaskAction.logAnother -> nav.go(Screen.Log(task.id))
                 TaskAction.openSession -> actions.latest(task)?.let { nav.go(Screen.OneSession(it.id)) }
                 TaskAction.moveToday -> actions.moveToday(task)
@@ -93,6 +97,7 @@ fun TaskMenu(task: Task, actions: TaskActions, planning: Boolean = false) = Menu
 fun TaskDialogs(actions: TaskActions, onPractice: (Int) -> Unit) {
     actions.detail?.let { TaskSheet(it, { actions.reading = null }, onPractice) }
     actions.answers?.let { task -> AnswersSheet(task.itemId!!, task.title) { actions.answers = null } }
+    actions.advice?.let { AdviceSheet(it, { actions.advice = null }, onPractice) }
     DeleteTask(actions.deletion)
     actions.deletingSession?.let { ask ->
         val s = ask.session; val today = today()

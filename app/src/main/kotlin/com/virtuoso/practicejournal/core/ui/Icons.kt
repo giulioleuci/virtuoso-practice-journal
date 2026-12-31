@@ -67,6 +67,7 @@ object Icons {
     const val History = '\uE28E'
     const val Info = '\uE88E'
     const val Layers = '\uE53B'
+    const val Lightbulb = '\uE0F0'
     const val LineChart = '\uE6E1'
     const val Link = '\uE157'
     const val ListChecks = '\uE6B1'

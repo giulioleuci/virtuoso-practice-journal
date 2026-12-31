@@ -97,6 +97,7 @@ Sul tablet il menu resta di lato e le pagine usano tutta la larghezza: puoi tene
 - **Strumenti.** Include accordatore, una pagina metronomo dedicata, cronologia delle sessioni, analisi e un riepilogo settimanale stampabile.
 - **Un promemoria al giorno.** All'ora che scegli, con quello che è vero quando suona: le attività ancora aperte, una giornata vuota o i giorni che hai saltato.
 - **Backup e portabilità.** Esporta e importa backup JSON. C'è anche l'esportazione CSV. Le registrazioni audio non sono in nessun backup: condividi quelle che vuoi tenere.
+- **Maestro AI (facoltativo).** Con una tua chiave API, un modello linguistico suggerisce che cosa cambiare nella giornata e trasforma i compiti o un tuo testo in materiali, attività, serie, routine ed esibizioni. Le modifiche mostrano il prima e il dopo, e niente viene salvato senza un tocco.
 - **Locale per impostazione predefinita.** I dati sono salvati sul dispositivo (SQLite). In questo repository non ci sono account né database lato server.
 - **Android.** Un'app nativa per telefoni e tablet.
 
@@ -155,7 +156,7 @@ Requisiti: JDK 21 o successivo e Android SDK (Android 8.0 o successivo sul dispo
 
 ## Note sul progetto
 
-- I dati di studio restano sul dispositivo, a meno che non li esporti.
+- I dati di studio restano sul dispositivo, a meno che non li esporti o colleghi Maestro AI. Questa parte facoltativa è disattivata finché non la attivi e non inserisci una tua chiave API; da quel momento invia al fornitore che hai scelto i nomi di ciò che studi, con tempi, valutazioni e date. Le note vengono inviate solo se lo permetti.
 
 ## Licenza
 

@@ -63,15 +63,21 @@ import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
 import com.virtuoso.practicejournal.feature.library.ui.SearchField
 import com.virtuoso.practicejournal.feature.performances.domain.Stop
 import com.virtuoso.practicejournal.feature.performances.state.DrawForm
+import com.virtuoso.practicejournal.feature.performances.state.EventForm
 import com.virtuoso.practicejournal.feature.planning.ui.MoveButtons
 
 /** The editor of a concert, exam or audition, with its programme; `id` 0 is a new one. */
 @Composable
 fun EditEventScreen(id: Int) {
     val nav = LocalNav.current; val models = LocalPerformances.current; val form = remember { models.form(id) } ?: return Page { Missing(t("event.notFound"), t("event.back"), Screen.Performances) }
-    var draft by form::draft; val programme = form.programme; val pieces = form.search.items; val back = { nav.back(Screen.Performances) }; val leave = rememberPageLeave(form.changed, onBack = back)
+    EventEditor(form) { nav.back(Screen.Performances) }
+}
+/** `saved`: told before going `back`. */
+@Composable
+fun EventEditor(form: EventForm, saved: () -> Unit = {}, back: () -> Unit) {
+    var draft by form::draft; val programme = form.programme; val pieces = form.search.items; val leave = rememberPageLeave(form.changed, onBack = back)
     var editing by remember { mutableStateOf<DrawForm?>(null) }
-    LazyPage(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), Icons.Check, enabled = form.valid) { if (form.save()) back() } }) {
+    LazyPage(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("common.save"), Icons.Check, enabled = form.valid) { if (form.save()) { saved(); back() } } }) {
         item {
             PageHeader(t(if (form.isNew) "performances.new" else "performances.edit"))
             FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -1,0 +1,197 @@
+package com.virtuoso.practicejournal.feature.maestro.data
+
+import android.util.Log
+import com.virtuoso.practicejournal.feature.maestro.domain.Ask
+import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
+import com.virtuoso.practicejournal.feature.maestro.domain.Failure
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
+import com.virtuoso.practicejournal.feature.maestro.domain.Reply
+import com.virtuoso.practicejournal.feature.maestro.domain.SOON
+import com.virtuoso.practicejournal.feature.maestro.domain.Send
+import com.virtuoso.practicejournal.feature.maestro.domain.allowed
+import com.virtuoso.practicejournal.feature.maestro.domain.isModel
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpRetryException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+// The only file that knows how a provider is spoken to: Gemini, Anthropic, and the format of OpenAI for all the others.
+
+private const val MOST_BYTES = 1_000_000
+private const val TOTAL_MS = 120_000L
+private const val DAY_MS = 86_400_000L
+
+/** Answers one question with one HTTP request: no retries, no redirects (one would carry the key to another host). `base`: elsewhere only in a test. */
+fun connect(to: Endpoint, key: String, base: String = to.base): Send = { ask ->
+    val path = when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; Provider.anthropic -> "/messages"; else -> "/chat/completions" }
+    if (!allowed(base) || !isModel(to.model)) Reply.Failed(Failure.refused, sent = false)
+    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}")) { is Got.Answer -> read(to.provider, got); is Got.Nothing -> Reply.Failed(Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
+}
+/** The models a key can use; null without an answer. It generates nothing, so it is not counted. */
+suspend fun models(of: Endpoint, key: String, base: String = of.base): List<String>? {
+    val path = when (of.provider) { Provider.google -> "/models?pageSize=200"; Provider.anthropic -> "/models?limit=1000"; Provider.openrouter -> "/models?supported_parameters=structured_outputs"; else -> "/models" }
+    if (!allowed(base)) return null
+    val got = exchange(base + path, headers(of.provider, key), null) as? Got.Answer ?: return null; if (got.status != 200) return null
+    val root = parsed(got.body) ?: return null
+    return if (of.provider == Provider.google) root.list("models").filter { m -> (m["supportedGenerationMethods"] as? JsonArray).orEmpty().any { it.text == "generateContent" } }.mapNotNull { it["name"].text?.removePrefix("models/") }
+    else root.list("data").mapNotNull { it["id"].text }
+}
+
+private fun headers(of: Provider, key: String) = when (of) {
+    Provider.google -> mapOf("x-goog-api-key" to key)
+    Provider.anthropic -> mapOf("x-api-key" to key, "anthropic-version" to "2026-10-21")
+    else -> if (key.isEmpty()) emptyMap() else mapOf("Authorization" to "Bearer $key")
+}
+
+// ---------- What is asked ----------
+
+private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
+    when (to.provider) {
+        Provider.google -> {
+            putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", ask.system) } } }
+            putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { addJsonObject { put("text", ask.user) } } } }
+            putJsonObject("generationConfig") {
+                put("responseMimeType", "application/json"); put("responseJsonSchema", ask.schema); put("maxOutputTokens", ask.maxTokens)
+                // The models before the third answer it with an error.
+                if ("gemini-3" in to.model) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
+            }
+        }
+        Provider.anthropic -> {
+            put("model", to.model); put("max_tokens", ask.maxTokens); put("system", ask.system); messages("user" to ask.user)
+            // Haiku 4.5 is the one model on offer that knows no effort.
+            putJsonObject("output_config") { if ("haiku-4" !in to.model) put("effort", "low"); putJsonObject("format") { put("type", "json_schema"); put("schema", ask.schema) } }
+        }
+        else -> {
+            put("model", to.model); put(if (to.provider == Provider.openai) "max_completion_tokens" else "max_tokens", ask.maxTokens); messages("system" to ask.system, "user" to ask.user)
+            putJsonObject("response_format") { put("type", "json_schema"); putJsonObject("json_schema") { put("name", "answer"); put("strict", true); put("schema", ask.schema) } }
+            // Without the first it may ignore the schema; the second leaves out who keeps what it is sent.
+            if (to.provider == Provider.openrouter) putJsonObject("provider") { put("require_parameters", true); put("data_collection", "deny") }
+        }
+    }
+}
+private fun JsonObjectBuilder.messages(vararg all: Pair<String, String>) = putJsonArray("messages") { all.forEach { (role, text) -> addJsonObject { put("role", role); put("content", text) } } }
+
+// ---------- What is answered ----------
+
+private val JsonElement?.text get() = (this as? JsonPrimitive)?.contentOrNull
+private fun JsonElement?.at(key: String) = (this as? JsonObject)?.get(key)
+private fun JsonElement?.list(key: String) = (at(key) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+private fun parsed(text: String) = try { Json.parseToJsonElement(text) as? JsonObject } catch (_: IllegalArgumentException) { null }
+
+private val UNSAFE = setOf("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII")
+
+private fun read(of: Provider, got: Got.Answer): Reply {
+    if (got.status !in 200..299) return failed(got.status, got.body, got.header)
+    if (got.cut) return Reply.Failed(Failure.cut)
+    val root = parsed(got.body)
+    // OpenRouter tells some errors inside a 200.
+    root.at("error").takeIf { it is JsonObject }?.let { return failed(it.at("code").text?.toIntOrNull() ?: 500, got.body, got.header) }
+    val refused = Reply.Failed(Failure.refused); val cut = Reply.Failed(Failure.cut)
+    return when (of) {
+        Provider.google -> {
+            val first = root.list("candidates").firstOrNull(); val why = first.at("finishReason").text
+            if (root.at("promptFeedback").at("blockReason").text != null || why in UNSAFE) refused else if (why == "MAX_TOKENS") cut
+            else Reply.Text(first.at("content").list("parts").filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() })
+        }
+        Provider.anthropic -> when (root.at("stop_reason").text) {
+            "refusal" -> refused; "max_tokens", "model_context_window_exceeded" -> cut; "schema_enforcement_failed" -> Reply.Text("")
+            else -> Reply.Text(root.list("content").filter { it["type"].text == "text" }.joinToString("") { it["text"].text.orEmpty() })
+        }
+        else -> {
+            val first = root.list("choices").firstOrNull(); val message = first.at("message"); val why = first.at("finish_reason").text
+            if (message.at("refusal").text != null || why == "content_filter") refused else if (why == "length") cut else Reply.Text(message.at("content").text.orEmpty())
+        }
+    }
+}
+
+private val BILLING = setOf("credit_balance_exhausted", "billing_not_active", "insufficient_quota", "enforced_spend_limit_reached")
+private val SPENT = Regex("spend(ing)? limit|usage limits|credit balance", RegexOption.IGNORE_CASE)
+private val NAMES_KEY = Regex("API_KEY_INVALID|API key", RegexOption.IGNORE_CASE)
+private val DAILY = Regex("PerDay|quota_exceeded", RegexOption.IGNORE_CASE)
+private val DELAY = Regex("\"retryDelay\"\\s*:\\s*\"([\\d.]+)s\"")
+private val RESET = Regex("\"X-RateLimit-Reset\"\\s*:\\s*\"?(\\d+)", RegexOption.IGNORE_CASE)
+private val PACIFIC = ZoneId.of("America/Los_Angeles")
+
+/** What an error means for whoever asked, and when to ask again. The body is only searched, never passed on. */
+fun failed(status: Int, body: String, header: (String) -> String?, now: Long = System.currentTimeMillis()): Reply.Failed {
+    val error = parsed(body).at("error"); val codes = listOfNotNull(error.at("code").text, error.at("type").text, error.at("details").at("error_code").text)
+    // "…_limit_exceeded" is a limit on spending, save for the ones on the rate.
+    val unpaid = status == 402 || status == 429 && codes.any { it in BILLING || it.endsWith("_limit_exceeded") && !it.endsWith("rate_limit_exceeded") } || status == 400 && SPENT.containsMatchIn(body)
+    fun why(failure: Failure, retryAt: Long? = null) = Reply.Failed(failure, retryAt, status)
+    return when {
+        status == 401 || status == 403 || status == 400 && NAMES_KEY.containsMatchIn(body) -> why(Failure.key)
+        unpaid -> why(Failure.quota)
+        status == 429 && DAILY.containsMatchIn(body) -> why(Failure.quota, Instant.ofEpochMilli(now).atZone(PACIFIC).toLocalDate().plusDays(1).atStartOfDay(PACIFIC).toInstant().toEpochMilli())
+        status == 429 -> why(Failure.quota, retryTime(body, header, now)?.coerceIn(now + 1000, now + DAY_MS) ?: SOON)
+        status == 408 || status >= 500 -> why(Failure.offline)
+        else -> why(Failure.refused)
+    }
+}
+private fun retryTime(body: String, header: (String) -> String?, now: Long): Long? {
+    header("retry-after-ms")?.toDoubleOrNull()?.let { return now + it.toLong() }
+    header("Retry-After")?.let { given -> (given.toDoubleOrNull()?.let { now + (it * 1000).toLong() } ?: runCatching { ZonedDateTime.parse(given, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull())?.let { return it } }
+    // Milliseconds or seconds of the epoch: both are around.
+    (header("X-RateLimit-Reset") ?: RESET.find(body)?.groupValues?.get(1))?.toLongOrNull()?.let { if (it > 100_000_000_000) it else it * 1000 }?.takeIf { it > now }?.let { return it }
+    return DELAY.find(body)?.groupValues?.get(1)?.toDoubleOrNull()?.let { now + (it * 1000).toLong() }
+}
+
+// ---------- The wire ----------
+
+private sealed interface Got {
+    class Answer(val status: Int, val body: String, val cut: Boolean, val header: (String) -> String?) : Got
+    /** `sent`: it had left the phone. */
+    class Nothing(val sent: Boolean) : Got
+}
+
+/** One request. Giving up closes the connection, on a thread of its own: the one that gives up may be the one that draws. */
+private suspend fun exchange(address: String, headers: Map<String, String>, body: String?): Got = try {
+    withContext(Dispatchers.IO) { withTimeout(TOTAL_MS) { suspendCancellableCoroutine { go ->
+        val connection = URI(address).toURL().openConnection() as HttpURLConnection
+        go.invokeOnCancellation { thread { try { connection.disconnect() } catch (e: RuntimeException) { Log.w("Virtuoso", e) } } }
+        go.resumeWith(runCatching { connection.exchange(headers, body) })
+    } } }
+} catch (_: TimeoutCancellationException) { Got.Nothing(true) }
+
+private fun HttpURLConnection.exchange(headers: Map<String, String>, body: String?): Got {
+    connectTimeout = 10_000; readTimeout = 90_000; instanceFollowRedirects = false; useCaches = false
+    headers.forEach { (name, value) -> setRequestProperty(name, value) }
+    val bytes = body?.toByteArray()
+    // A length given beforehand also keeps Java from sending the request a second time by itself.
+    if (bytes != null) { requestMethod = "POST"; doOutput = true; setRequestProperty("Content-Type", "application/json"); setFixedLengthStreamingMode(bytes.size) }
+    try { connect() } catch (_: IOException) { return Got.Nothing(false) }
+    return try {
+        if (bytes != null) outputStream.use { it.write(bytes) }
+        val status = responseCode; val (text, cut) = (if (status >= 400) errorStream else inputStream)?.use { it.limited() } ?: ("" to false)
+        Got.Answer(status, text, cut, ::getHeaderField)
+    } catch (e: HttpRetryException) { Got.Answer(e.responseCode(), "", false) { null } } catch (_: IOException) { Got.Nothing(true) } finally { disconnect() }
+}
+/** At most [MOST_BYTES] of an answer, and whether there was more. */
+private fun InputStream.limited(): Pair<String, Boolean> {
+    val all = ByteArrayOutputStream(); val part = ByteArray(16_384)
+    while (all.size() <= MOST_BYTES) { val n = read(part); if (n < 0) return all.toByteArray().decodeToString() to false; all.write(part, 0, n) }
+    return "" to true
+}

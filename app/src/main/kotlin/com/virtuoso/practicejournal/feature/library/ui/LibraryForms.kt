@@ -122,9 +122,13 @@ fun layerOptions(subject: Subject?) = layersOf(subject).map { it to layerLabel(s
 @Composable
 fun EditItemScreen(id: Int, kind: LibraryKind) {
     val nav = LocalNav.current; val models = LocalLibrary.current; val form = remember { models.itemForm(id, kind) } ?: return Page { Missing(t("item.notFound"), t("item.back"), Screen.Library) }
-    val errors = form.errors
-    val back = { nav.back(Screen.Library) }; val leave = rememberPageLeave(form.changed, onBack = back)
-    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.everyKey) "technique.create" else if (form.isNew) "library.saveToLibrary" else "collections.saveChanges"), Icons.Check, enabled = errors.isEmpty()) { if (form.save()) back() } }) {
+    ItemEditor(form) { nav.back(Screen.Library) }
+}
+/** `saved`: told before going `back`. */
+@Composable
+fun ItemEditor(form: ItemForm, saved: () -> Unit = {}, back: () -> Unit) {
+    val errors = form.errors; val leave = rememberPageLeave(form.changed, onBack = back)
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.everyKey) "technique.create" else if (form.isNew) "library.saveToLibrary" else "collections.saveChanges"), Icons.Check, enabled = errors.isEmpty()) { if (form.save()) { saved(); back() } } }) {
         PageHeader(t(if (form.isNew) "library.add" else "library.editItem"))
         FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Txt(t("library.captureHint"), T.sm.muted); ItemFields(form, several = form.isNew); FormErrors(errors) } }
     }

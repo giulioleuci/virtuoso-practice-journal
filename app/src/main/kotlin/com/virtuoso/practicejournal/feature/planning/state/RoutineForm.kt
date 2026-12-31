@@ -51,15 +51,15 @@ import java.util.UUID
 /** The longest name of a routine or of a group. */
 private const val NAME_MAX = 80
 
-/** A routine as its editor holds it: the draft, what it implies and the ways to change it. `id` 0 is a new one, for the performance `event` when there is one, on `subject` or on what most of its pieces are of, or one like the routine `copy`. */
+/** A routine as its editor holds it: the draft, what it implies and the ways to change it. `id` 0 is a new one, for the performance `event` when there is one, on `subject` or on what most of its pieces are of, or one like the routine `copy`. `draft`: what it starts from when it was suggested. */
 @Stable
-class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val profiles: ProfileRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
+class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, draft: StudyRoutine?, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val profiles: ProfileRepository, private val library: LibraryRepository, private val subjectRepository: SubjectRepository, private val calendar: Calendar, feedback: Feedback, private val t: Texts) {
     private val initial = routines.active(id)
     val isNew = initial == null
     /** It was deleted, or never was. */
     val missing = id != 0 && initial == null
     /** Where the draft starts from: of a copy, with groups of its own, or the tasks of the two would be taken for each other. */
-    private val source = initial ?: routines.active(copy)?.let { from ->
+    private val source = draft ?: initial ?: routines.active(copy)?.let { from ->
         val ids = from.groups.associate { it.id to UUID.randomUUID().toString() }
         from.copy(name = from.name?.let { name -> t("routine.copyName").let { "${name.take(NAME_MAX - it.length - 1)} $it" } }, groups = from.groups.map { it.copy(id = ids.getValue(it.id)) }, matrix = from.matrix.mapValues { (_, counts) -> counts.filterKeys { it in ids }.mapKeys { ids.getValue(it.key) } },
             startDate = shiftDay(calendar.today, 1), exceptions = null, pauses = null)

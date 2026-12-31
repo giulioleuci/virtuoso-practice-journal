@@ -24,6 +24,8 @@ import com.virtuoso.practicejournal.core.state.Feedback
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.maestro.state.AdviceModel
+import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.state.TaskDeletion
@@ -47,6 +49,7 @@ class SessionDeletion(val session: Session, val clips: Int, val reopens: Boolean
 /** What can be done with one task, wherever it is listed. */
 @Stable
 class TaskActions(
+    private val maestro: MaestroModels,
     private val tasks: TaskRepository, private val sessions: SessionRepository, private val log: SessionLog, private val library: LibraryRepository, private val subjects: SubjectRepository, private val routines: RoutineRepository,
     private val questions: QuestionRepository, private val drafts: Drafts, private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
@@ -54,6 +57,8 @@ class TaskActions(
     var reading by mutableStateOf<Int?>(null)
     /** The one whose answers of the teacher are. */
     var answers by mutableStateOf<Task?>(null)
+    /** The advice that is open. */
+    var advice by mutableStateOf<AdviceModel?>(null)
     val deletion = TaskDeletion(tasks, sessions, feedback, t)
     var deletingSession by mutableStateOf<SessionDeletion?>(null)
 
@@ -61,7 +66,7 @@ class TaskActions(
     /** `planning`: on the page where one organises, not where one plays. */
     fun menu(task: Task, planning: Boolean = false): List<List<TaskAction>> {
         val studied = latest(task) != null; val answered = profiles.shows(Feature.lessons) && questions.of(task.itemId).any { !it.answer.isNullOrEmpty() }; val returns = routines.canFinish(task)
-        return if (planning) planMenu(task, calendar.today, studied, answered, returns, routines.active().any { it.id == task.studyRoutineId }) else taskMenu(task, studied, answered, returns)
+        return if (planning) planMenu(task, calendar.today, studied, answered, returns, routines.active().any { it.id == task.studyRoutineId }) else taskMenu(task, studied, answered, returns, maestro.advises(task))
     }
     val detail by live { tasks[reading]?.takeIf { it.active }?.let(::detailOf) }
     private fun detailOf(task: Task): TaskDetail {

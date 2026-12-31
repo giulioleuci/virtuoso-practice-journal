@@ -5,6 +5,10 @@ import com.virtuoso.practicejournal.core.data.Journal
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Lang
+import com.virtuoso.practicejournal.feature.maestro.data.Safe
+import com.virtuoso.practicejournal.feature.maestro.domain.Ask
+import com.virtuoso.practicejournal.feature.maestro.domain.Failure
+import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.settings.data.shiftBackup
 import java.io.File
 
@@ -33,6 +37,14 @@ class Bench(path: String = ":memory:", clips: File = File("build/none"), storage
     /** What GitHub would answer. */
     var release: () -> String? = { error("No answer") }
     val journal = Journal(path)
-    val graph = AppGraph(journal, ClipStore(clips), Storage(storage), Clock { clock() }, { random() }) { release() }
+    /** What a model would answer: no test ever reaches a provider. `asked`: the questions it got, with the key they came with. */
+    var reply: suspend (Ask) -> Reply = { Reply.Failed(Failure.offline, sent = false) }
+    val asked = mutableListOf<Pair<Ask, String>>()
+    /** Whether the phone can still open what it sealed. */
+    var opens = true
+    val graph = AppGraph(
+        journal, ClipStore(clips), Storage(storage), Clock { clock() }, { random() }, Storage(":memory:"), Safe({ it.reversed() }, { it.reversed().takeIf { opens } }, {}),
+        { _, key -> { ask -> asked += ask to key; reply(ask) } }, { _, _ -> listOf("model-b", "model-a") },
+    ) { release() }
     val today get() = graph.clock.today()
 }

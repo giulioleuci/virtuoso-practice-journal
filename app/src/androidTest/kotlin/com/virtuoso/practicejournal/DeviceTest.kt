@@ -12,6 +12,7 @@ import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Journal
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.ClickSettings
+import com.virtuoso.practicejournal.feature.maestro.data.KEYSTORE
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,7 +37,7 @@ class DeviceTest {
     @Before fun open() {
         own; folder.deleteRecursively(); folder.mkdirs()
         val file = folder.resolve("virtuoso.db").apply { writeBytes(DeviceTest::class.java.getResourceAsStream("/react-native.db.gz")!!.let(::GZIPInputStream).readBytes()) }
-        instrumentation.runOnMainSync { journal = Journal(file.path); app.graph = AppGraph(journal, ClipStore(folder.resolve("clips")), Storage(folder.resolve("storage").path)) }
+        instrumentation.runOnMainSync { journal = Journal(file.path); app.graph = AppGraph(journal, ClipStore(folder.resolve("clips")), Storage(folder.resolve("storage").path), maestroStorage = Storage(folder.resolve("maestro").path)) }
         if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
     }
     @After fun close() { instrumentation.runOnMainSync { app.graph = own }; folder.deleteRecursively() }
@@ -76,5 +77,10 @@ class DeviceTest {
             // Drawn anew (as after a change of language), the service is asked for and refused in one step: Android ends an app that gets this wrong.
             app.recreate(); Thread.sleep(3000); assertTrue(!playing()); ui.onAllNodes(hasText(texts("practice.start"))).onFirst().assertExists()
         }
+    }
+
+    @Test fun theKeyOfTheProviderIsSealedByThePhone() {
+        KEYSTORE.forget(); val sealed = KEYSTORE.seal("made-up-key-4f2a"); assertTrue("made-up" !in sealed); assertTrue(sealed != KEYSTORE.seal("made-up-key-4f2a"))
+        assertEquals("made-up-key-4f2a", KEYSTORE.unseal(sealed)); assertEquals(null, KEYSTORE.unseal("nonsense")); KEYSTORE.forget(); assertEquals(null, KEYSTORE.unseal(sealed))
     }
 }

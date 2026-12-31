@@ -16,10 +16,10 @@ Native Android: Kotlin, Jetpack Compose, SQLite. The design was carried over fro
 Local-first practice journal: plan daily tasks, log sessions per piece section, track repertoire, lessons, and teacher homework. Success: logging costs seconds, not minutes, and nothing the teacher assigned is lost.
 
 ## Positioning
-Per-section practice tracking (tempo, quality, layers, techniques) plus lesson-to-task homework flow, fully offline.
+Per-section practice tracking (tempo, quality, layers, techniques) plus lesson-to-task homework flow, fully offline but for the optional Maestro AI.
 
 ## Operating Context
-Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing). All data lives on the device; no backend. UI languages: en, it, es, pt, de, zh, with varieties for the UK, Latin America and Portugal.
+Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing). All data lives on the device; no backend. Only Maestro AI, off until switched on, sends an extract of it to the provider the musician chose. UI languages: en, it, es, pt, de, zh, with varieties for the UK, Latin America and Portugal.
 
 ## Capabilities and Constraints
 - Tempo is expressed as a note value = bpm. Note values include whole, half, quarter, eighth, sixteenth plus dotted half/quarter/eighth for compound meters.
@@ -31,12 +31,13 @@ Used at the instrument (hands busy, phone or tablet) and in lessons (fast typing
 - Outside the app: the one reminder of the day says what is true when it rings, starts the first open task or waits an hour, a notification controls the metronome, and a home screen widget practices and logs one section at a time (quality and relaxation both required there). All of them write the same session in progress as practice mode. Recordings, notes, questions, editing and timed blocks stay in the app. Recordings are in no backup, not even Android's: they are shared one at a time.
 - Whether a result was played from memory is a yes or no of its own beside the ratings, asked only of what is to be memorized. It feeds the repertoire and the performances, never the draw of the routines.
 - Routines and series can be suspended for some days: nothing is planned, and neither skips nor continuity count them.
+- Maestro AI is a mode, off at first, on the musician's own API key. It reads an extract chosen field by field and suggests: advice for today, tasks for homework, and from a homework or a free text new or changed materials, series, routines and performances. A change names every field with its before and after. Nothing is written without a tap, everything can be edited first and undone after, and the requests of a day are limited.
 
 ## Product Principles
 - Fewest taps to record a session; detail is opt-in.
 - One concept, one record: no duplicated fields or tables.
 - Capture first, organize later (homework).
-- Offline and local-first.
+- Offline and local-first. What needs the network is optional and says what it sends.
 
 ## Evidence on Hand
 No users, testimonials or analytics. Sample data in `app/src/main/resources/samples/`.

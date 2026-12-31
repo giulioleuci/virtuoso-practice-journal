@@ -11,12 +11,14 @@ import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.Entry
 import com.virtuoso.practicejournal.core.domain.MethodHint
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Subject
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskPrefill
+import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.TempoContext
 import com.virtuoso.practicejournal.core.domain.TempoOwner
 import com.virtuoso.practicejournal.core.domain.active
@@ -39,6 +41,7 @@ import com.virtuoso.practicejournal.feature.planning.data.RoutineSharing
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
 import com.virtuoso.practicejournal.feature.planning.data.TempoRepository
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
+import com.virtuoso.practicejournal.feature.planning.domain.RecurrenceState
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.filterPlan
 import com.virtuoso.practicejournal.feature.planning.domain.on
@@ -74,10 +77,14 @@ class PlanningModels(
     fun routines() = RoutinesModel(routines, sharing, subjectRepository, pauses(), calendar, feedback, t)
     private fun pauses() = PauseModel(routines, drafts, calendar, feedback, t)
     /** `event`, `subject`: what a new one is for; `copy`: the one it starts from. */
-    fun routine(id: Int, event: Int?, subject: Int?, copy: Int? = null) = RoutineForm(id, event, subject, copy, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
+    fun routine(id: Int, event: Int?, subject: Int?, copy: Int? = null, draft: StudyRoutine? = null) = RoutineForm(id, event, subject, copy, draft, routines, performances, profiles, library, subjectRepository, calendar, feedback, t)
     fun newTask(date: String, from: TaskPrefill, repeats: Boolean = false) = NewTaskForm(date, repeats, TaskForm(null, from.copy(subject = from.subject ?: tasks.lastSubject()?.takeIf { subjectRepository[it]?.active == true } ?: subjectRepository.active().firstOrNull()?.id), library, subjectRepository, t), from.items.drop(1), from.assignment, lessons, library, profiles, feedback, t)
     /** Null when there is no such task. */
     fun editTask(id: Int) = tasks[id]?.let { EditTaskForm(it, TaskForm(it, TaskPrefill(), library, subjectRepository, t), tasks, feedback, t) }
+    /** A task or, with a `rule`, a series that was suggested, to change before it is saved. */
+    fun newTask(from: Task, rule: TaskRecurrence?, homework: Int?) = newTask(from.date, TaskPrefill(from.subjectId, from.itemId?.let { listOf(Picked(it, from.plan.sectionIds())) }.orEmpty(), title = from.title.takeIf { from.itemId == null }, notes = from.executionNotes, assignment = homework)).apply { task.plan = from.plan; rule?.let { repeats = RecurrenceState(it) } }
+    /** A series with the changes suggested. */
+    fun editSeries(changed: Series) = editSeries(changed.id)?.apply { task.name(changed.title); task.plan = changed.plan; task.notes = changed.executionNotes.orEmpty(); if (changed.rule != rule) repeats = RecurrenceState(changed.rule).copy(startDate = repeats.startDate, since = repeats.since) }
     /** Null when there is no such series. */
     fun editSeries(id: Int) = tasks.series(id)?.let { EditSeriesForm(it, TaskForm(it.on(it.rule.startDate), TaskPrefill(), library, subjectRepository, t), tasks, profiles, calendar, feedback, t) }
 

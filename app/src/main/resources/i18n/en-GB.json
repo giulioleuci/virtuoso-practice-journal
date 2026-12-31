@@ -77,5 +77,11 @@
   "lessons.practicedSince": "Practised since the last lesson ({{date}})",
   "lessons.practicedLately": "Practised in the last 14 days",
   "rehearsal.hint": "Play the programme in order, as on the day. The app times each piece; at the end you rate how it went.",
-  "draw.fromHint": "By any composer and from any collection; they join the programme, and stay there if you take them out of here. With some sections chosen, each is drawn by itself, like the keys of a scale."
+  "draw.fromHint": "By any composer and from any collection; they join the programme, and stay there if you take them out of here. With some sections chosen, each is drawn by itself, like the keys of a scale.",
+  "maestro.text.run": "Analyse",
+  "maestro.text.again": "Analyse again",
+  "maestro.stale": "This has changed since the analysis. Analyse again.",
+  "maestro.field.catalogue": "Catalogue",
+  "maestro.sent.figures": "tempos, ratings, minutes, dates, and the kind and programme of upcoming performances",
+  "maestro.do.method": "Practise it with: {{methods}}"
 }

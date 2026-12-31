@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Addresses of the musician's own network cannot be listed here, as a server at home has any of them: which ones may go without encryption is decided by `allowed` in Endpoint.kt, the only door of what Maestro AI sends. Everything else the app opens is https. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

@@ -138,6 +138,7 @@ import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.address
 import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
+import com.virtuoso.practicejournal.feature.maestro.ui.MaestroRow
 import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.planning.domain.SkipNotice
 import com.virtuoso.practicejournal.feature.planning.domain.SkipShape
@@ -192,6 +193,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
             if (homework > 0) Row(Modifier.fillMaxWidth().clip(R4.lg).background(C.warningSubtle).press { nav.go(Screen.Homework) }.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Ic(Icons.ClipboardList, color = C.warning); Txt(t("diary.homework", "count" to homework), T.sm.num.medium.warning, Modifier.weight(1f)); Ic(Icons.ArrowRight, color = C.warning)
             }
+            if (isToday) MaestroRow { actions.advice = it }
             if (tasks.isNotEmpty() && done == tasks.size) FlowRow(Modifier.fillMaxWidth().clip(R4.lg).background(C.successSubtle).padding(16.dp, 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Ic(Icons.BookPlus, 20.dp, C.success); Txt(t("toast.tasksBulkDone", "count" to tasks.size), T.sm.medium.success) }
                 Btn({ nav.go(Screen.History()) }, look = Look.ghost, size = Size.sm) { Txt(t("diary.viewHistory"), LocalTextStyle.current.success); Ic(Icons.ArrowRight, 14.dp, C.success) }

@@ -107,6 +107,7 @@ import com.virtuoso.practicejournal.feature.library.state.LibraryModels
 import com.virtuoso.practicejournal.feature.library.state.LibraryRow
 import com.virtuoso.practicejournal.feature.library.state.LibraryView
 import com.virtuoso.practicejournal.feature.library.ui.plan
+import com.virtuoso.practicejournal.feature.maestro.ui.FromTextButton
 import com.virtuoso.practicejournal.feature.practice.ui.rememberStudy
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
@@ -132,7 +133,7 @@ fun LibraryScreen() {
     val groups = if (view.grouped) model.groups else emptyList(); val best = if (wide) model.best else emptyMap()
     LazyPage(view, filter) {
     item {
-    PageHeader(t("nav.library")) { Btn(t("library.add"), Icons.Plus, onClick = add) }
+    PageHeader(t("nav.library")) { FromTextButton(); Btn(t("library.add"), Icons.Plus, onClick = add) }
     val tabs = @Composable { Tabs(view.kind, LibraryKind.entries.map { it to t("library.kind.$it") }, { model.view = view.copy(kind = it) }, Modifier.label(t("library.materials")), bare = wide) }
     val tiles = listOf(Triple(Icons.FolderOpen, "library.collections", Screen.Collections()), Triple(Icons.BookmarkCheck, "repertoire.tab", Screen.Repertoire))
     if (wide) FlowRow(Modifier.fillMaxWidth().padding(bottom = 20.dp).ruleBottom(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {

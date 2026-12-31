@@ -1,0 +1,239 @@
+package com.virtuoso.practicejournal.feature.maestro.state
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Assignment
+import com.virtuoso.practicejournal.core.domain.Clock
+import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.MAESTRO_NAME
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.dayOf
+import com.virtuoso.practicejournal.core.domain.entryFor
+import com.virtuoso.practicejournal.core.domain.entryLabel
+import com.virtuoso.practicejournal.core.domain.members
+import com.virtuoso.practicejournal.core.domain.orNull
+import com.virtuoso.practicejournal.core.domain.replacing
+import com.virtuoso.practicejournal.core.domain.syncPlan
+import com.virtuoso.practicejournal.core.state.Calendar
+import com.virtuoso.practicejournal.core.state.Feedback
+import com.virtuoso.practicejournal.core.state.Texts
+import com.virtuoso.practicejournal.core.state.live
+import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
+import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.library.state.LibraryModels
+import com.virtuoso.practicejournal.feature.maestro.data.Extract
+import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
+import com.virtuoso.practicejournal.feature.maestro.data.Tried
+import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
+import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
+import com.virtuoso.practicejournal.feature.maestro.domain.Limits
+import com.virtuoso.practicejournal.feature.maestro.domain.PlanEntry
+import com.virtuoso.practicejournal.feature.maestro.domain.Proposal
+import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
+import com.virtuoso.practicejournal.feature.maestro.domain.allowed
+import com.virtuoso.practicejournal.feature.maestro.domain.isKey
+import com.virtuoso.practicejournal.feature.maestro.domain.isModel
+import com.virtuoso.practicejournal.feature.maestro.domain.tasks
+import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
+import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
+import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
+import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
+import com.virtuoso.practicejournal.feature.planning.domain.bulkTasks
+import com.virtuoso.practicejournal.feature.planning.domain.byHand
+import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
+import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
+import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The row of Today. `leads`: it goes to the settings, where there is something to do; `busy`: it can be stopped. */
+class AdviceRow(val text: String, val leads: Boolean = false, val busy: Boolean = false, val enabled: Boolean = true, val dismissible: Boolean = false)
+
+/** Maestro AI as the screens see it: its settings, and the way to what it proposes. `list`: the models a key can use. */
+@Stable
+class MaestroModels(
+    private val store: MaestroStore, private val desk: MaestroDesk, private val extract: Extract, private val profiles: ProfileRepository, private val tasks: TaskRepository, private val library: LibraryRepository, private val lessons: LessonRepository,
+    private val questions: QuestionRepository, private val subjects: SubjectRepository, private val routines: RoutineRepository, private val performances: PerformanceRepository, private val libraryModels: LibraryModels, private val planning: PlanningModels, private val performanceModels: PerformanceModels, private val list: suspend (Endpoint, String) -> List<String>?, private val clock: Clock, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+) {
+    val shown by live { profiles.shows(Feature.maestro) }
+    /** What the musician calls it. */
+    val name by live { profiles.profile?.maestroName ?: t("maestro.name") }
+    fun rename(name: String) = feedback.attempt { profiles.update { it.copy(maestroName = name.replace(Regex("\\s+"), " ").trim().take(MAESTRO_NAME).orNull()?.takeIf { x -> x != t("maestro.name") }) } }
+
+    // ---------- The connection ----------
+
+    val endpoint get() = store.endpoint
+    val hasKey get() = store.hasKey
+    val keyEnd get() = store.keyEnd
+    val consent get() = store.consent
+    val stand by live { desk.stand }
+    /** What is being done, and why the last thing asked for came to nothing. */
+    val waiting get() = desk.waiting
+    val trouble by live { desk.trouble?.let { (kind, why) -> kind to words(why) + if (kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
+    private fun words(why: Trouble) = if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
+    fun understood() = desk.understood()
+    /** How the connection stands, in words: never by a colour alone. */
+    val standing by live { listOfNotNull(t("maestro.stand.$stand"), store.last?.let { "${it.model} · ${moment(it.at)}" }.takeIf { stand != Stand.connect }).joinToString(" · ") }
+    /** An hour of today, or a day and an hour. */
+    fun moment(at: Long): String {
+        val zone = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()); val here = Locale.forLanguageTag(t.lang.locale); val hour = zone.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(here))
+        return if (dayOf(at) == calendar.today) hour else "${zone.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(here))}, $hour"
+    }
+
+    fun choose(provider: Provider) { feedback.attempt { store.endpoint = Endpoint(provider); models = null } }
+    /** False for one that may not be used, which is not kept. */
+    fun setAddress(address: String): Boolean = allowed(address.trim()) && feedback.attempt { store.endpoint = store.endpoint.copy(address = address.trim().trimEnd('/')); models = null }
+    fun setModel(model: String): Boolean = isModel(model.trim()) && feedback.attempt { store.endpoint = store.endpoint.copy(model = model.trim()) }
+    fun saveKey(key: String): Boolean = isKey(key.trim()) && feedback.attempt { store.saveKey(key.trim()) }
+    fun removeKey() { desk.cancel(); feedback.attempt { store.removeKey() } }
+    fun agree(on: Boolean) { if (!on) desk.cancel(); feedback.attempt { store.consent = on } }
+    /** The models to choose from, once read. */
+    var models by mutableStateOf<List<String>?>(null); private set
+    var listing by mutableStateOf(false); private set
+    /** Reads the list from the provider: it generates nothing, so it is not counted. */
+    suspend fun listModels() {
+        if (listing || !store.hasKey || !store.consent) return
+        listing = true; val of = store.endpoint
+        try {
+            val key = withContext(Dispatchers.IO) { store.opener()() }; val found = key?.let { list(of, it) }
+            if (store.endpoint == of) { models = found.orEmpty().distinct().sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
+        } finally { listing = false }
+    }
+    fun test() = desk.ask(Work(Work.Kind.test))
+    fun cancel() = desk.cancel()
+
+    // ---------- Limits, data, automations ----------
+
+    val limits get() = store.limits
+    fun limit(limits: Limits) { feedback.attempt { store.limits = limits } }
+    val used by live { store.usage.on(calendar.today) }
+    val notes get() = store.notes
+    fun sendNotes(on: Boolean) { feedback.attempt { store.notes = on } }
+    fun byItself(what: Automation) = what in store.byItself
+    /** From now on: homework given before stays as it is. The first one switched on says what it costs. */
+    fun setByItself(what: Automation, on: Boolean) { feedback.attempt {
+        if (on && what == Automation.homework) store.homeworkSince = clock.now()
+        store.byItself = if (on) store.byItself + what else store.byItself - what
+        if (on) feedback.toast(t("maestro.cost.$what"))
+    } }
+
+    // ---------- Advice ----------
+
+    /** The one row of Today; null when there is nothing to say. */
+    val row by live { if (!shown) null else when (stand) {
+        Stand.connect -> if (store.unwanted) null else AdviceRow(t("maestro.connect", "name" to name), leads = true, dismissible = true)
+        Stand.untested -> null
+        Stand.key, Stand.refused -> AdviceRow(t("maestro.fail.$stand"), leads = true)
+        else -> { val result = desk.advice(null); val left = result?.proposals.orEmpty().size; when {
+            desk.waiting?.kind == Work.Kind.advice -> AdviceRow(t("maestro.working"), busy = true)
+            left > 0 -> AdviceRow("${t("maestro.suggestions", "count" to left)} · ${moment(result!!.at)}")
+            result != null && !result.answered -> AdviceRow("${t("maestro.nothing")} · ${moment(result.at)}")
+            extract.openTasks().isEmpty() -> null
+            desk.pausedUntil != null || stand == Stand.quota -> AdviceRow(words(Trouble.quota), enabled = false).let { if (desk.pausedUntil == null) AdviceRow(it.text) else it }
+            !extract.hasResults() -> AdviceRow(t("maestro.fail.nothing"), enabled = false)
+            else -> AdviceRow(t("maestro.today"))
+        } }
+    } }
+    fun dismissOffer() { feedback.attempt { store.unwanted = true } }
+    /** Whether a task can be asked about. */
+    fun advises(task: Task) = shown && stand.usable && !task.done && task.skipped != true && task.itemId != null && task.date == calendar.today
+    fun advice() = model(null).also { if (it.reading == null) it.ask() }
+    /** Today's advice when it speaks of this task and nothing has changed since; else a question about the task alone. */
+    fun advice(task: Task): AdviceModel = desk.advice(null)?.takeIf { day -> day.proposals.any { it.task == task.id } && desk.isCurrent(day) }?.let { model(null, task.id) } ?: model(task.id).also { it.ask() }
+    private fun model(task: Int?, first: Int? = null) = AdviceModel(task, first, this, store, desk, tasks, library, questions, profiles, calendar, feedback, t)
+
+    // ---------- From a text ----------
+
+    /** Of a `homework`, or of words of the musician's own. */
+    fun compose(homework: Int?) = ComposeModel(homework, store, desk, tasks, routines, library, subjects, lessons, performances, profiles, libraryModels, planning, performanceModels, calendar, feedback, t)
+
+    // ---------- Homework ----------
+
+    /** Whether tasks can be asked for, and there is homework without a proposal. */
+    val canPropose by live { shown && stand.usable && desk.waiting == null && desk.pausedUntil == null && desk.unproposed().isNotEmpty() }
+    val proposing by live { desk.waiting?.kind == Work.Kind.homework }
+    fun propose() = desk.ask(Work(Work.Kind.homework))
+    private val plans by live { if (shown) desk.plans().associate { it.homework.id to it.ahead(calendar.today) } else emptyMap() }
+    fun planFor(homework: Assignment): HomeworkPlan? = plans[homework.id]
+    fun nameOf(entry: PlanEntry): String? = entry.picked?.let { p -> library[p.item]?.let { item -> val parts = library.sections(p.sections).filter { it.active }; listOfNotNull(item.title, parts.joinToString(" + ") { it.label }.orNull()).joinToString(" · ") } }
+    fun countOf(plan: HomeworkPlan) = made(plan).size
+    private fun made(plan: HomeworkPlan) = lessons.materialsOf(plan.about).let { about -> plan.tasks(about.map { it.first }, about.flatMap { it.second }) }
+    /** Ties the homework to its materials and creates the tasks, or does neither. */
+    fun create(plan: HomeworkPlan) = made(plan).let { all -> feedback.undoable(t("assignments.created", "count" to all.size), { lessons.planHomework(plan.homework, plan.about, all) }) { it() } }
+    /** Turned down: it is not proposed again by itself. */
+    fun refuse(plan: HomeworkPlan) { feedback.attempt {
+        store.plans = store.plans.filter { it.homework.id != plan.homework.id }
+        store.tried += Automation.homework to (store.tried[Automation.homework] ?: Tried()).let { it.copy(what = (it.what + "${plan.homework.id}").distinct()) }
+    } }
+}
+
+/** A proposal as it is drawn: what it is `about`, whether it still can be accepted. */
+class AdviceCard(val proposal: Proposal, val title: String, val part: String?, val valid: Boolean)
+
+/** The advice of today or, with `task`, about that one alone. `first`: the task whose proposals come before the others. */
+@Stable
+class AdviceModel(
+    private val task: Int?, private val first: Int?, private val models: MaestroModels, private val store: MaestroStore, private val desk: MaestroDesk, private val tasks: TaskRepository, private val library: LibraryRepository, private val questions: QuestionRepository,
+    private val profiles: ProfileRepository, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+) {
+    private val result by live { desk.advice(task) }
+    val busy by live { desk.waiting?.let { it.kind == Work.Kind.advice && it.task == task } == true }
+    /** Something else is being asked, or nothing may be for now. */
+    val blocked by live { desk.waiting != null || desk.pausedUntil != null }
+    val heading by live { listOfNotNull(tasks[task]?.title ?: t("maestro.today"), result?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ") }
+    /** What stands out; null before there is an answer. */
+    val reading by live { result?.reading }
+    val isCut by live { result?.cut == true }
+    /** Said when the same question would be asked again. */
+    val unchanged by live { if (desk.unchanged) result?.let { t("maestro.unchanged", "time" to models.moment(it.at)) } else null }
+    val cards by live { result?.proposals.orEmpty().sortedBy { it.task != first }.map(::cardOf) }
+    fun ask() = desk.ask(Work(Work.Kind.advice, task))
+
+    private fun Task.isOpen() = active && !done && skipped != true && date == calendar.today
+    private fun cardOf(p: Proposal): AdviceCard {
+        val on = p.task?.let { tasks[it] }; val item = library[p.item]; val sections = library.sections(p.entry.members); val there = item?.active == true && sections.size == p.entry.members.size && sections.all { it.active }
+        return AdviceCard(p, (if (p.kind == ProposalKind.start) on?.title else null) ?: item?.title ?: on?.title.orEmpty(), entryLabel(p.entry, sections).takeIf { p.kind != ProposalKind.start }, when (p.kind) {
+            ProposalKind.start -> on?.isOpen() == true
+            ProposalKind.add -> there && desk.advice(task)?.day == calendar.today
+            ProposalKind.ask -> there && profiles.shows(Feature.lessons)
+            else -> on?.isOpen() == true && on.plan.ifEmpty { listOf(SegmentEntry()) }.entryFor(p.entry) == p.entry
+        })
+    }
+
+    /** Does what a proposal says, and offers to take it back; `text`: the question as corrected. Answers false when nothing was done. */
+    fun accept(p: Proposal, text: String = p.text): Boolean {
+        // Between the drawing and the tap a task may have been changed: by the widget, by another page.
+        if (!cardOf(p).valid) return false
+        val before = store.advice; fun <R> write(message: String, change: () -> R, back: (R) -> Unit) = feedback.undoable(message, { change().also { leave(p) } }) { back(it); store.advice = before }
+        return when (p.kind) {
+            ProposalKind.start -> feedback.attempt { leave(p) }
+            ProposalKind.add -> { val item = library[p.item]!!; val made = bulkTasks(listOf(item), library.sections(p.entry.members), p.entry.members, calendar.today, null).single()
+                write(t("assignments.created", "count" to 1), { tasks.createTask(made.copy(plan = made.plan.map { it.copy(minutes = p.minutes) })) }) { tasks.removeTasks(listOf(it)) } }
+            ProposalKind.ask -> text.isNotBlank() && write(t("help.questionSaved"), { questions.ask(p.item, text.trim(), p.entry.segmentId) }) { questions.delete(it) }
+            else -> { val old = tasks[p.task]!!; val plan = old.plan.ifEmpty { syncPlan(emptyList(), emptyList(), library[old.itemId]) }; val line = plan.entryFor(p.entry)!!; val new = when (p.kind) {
+                ProposalKind.method -> line.copy(methods = (line.methods.orEmpty() + p.methods).distinct())
+                ProposalKind.minutes -> line.copy(minutes = p.minutes)
+                else -> line.copy(bpm = p.tempo!!.bpm, noteVal = p.tempo.noteVal)
+            }
+                write(t("maestro.applied"), { tasks.updateTask(old.id) { it.copy(plan = plan.replacing(new)).byHand() }; follow(p.task!!, p.entry, new) }) { tasks.restore(old) } }
+        }
+    }
+    /** Turned down: for two weeks neither sent as new nor shown again. */
+    fun decline(p: Proposal) { val before = store.advice; feedback.undoable(t("maestro.declined"), { store.decline(p.about, calendar.today); leave(p) }) { store.allow(p.about); store.advice = before } }
+    private fun change(change: (List<Proposal>) -> List<Proposal>) { store.advice = store.advice.map { a -> if (a.task == task) a.copy(proposals = change(a.proposals), answered = change(a.proposals).isEmpty()) else a } }
+    private fun leave(p: Proposal) = change { all -> all.filter { it.about != p.about } }
+    /** The other proposals on a line just changed by one of them still hold. */
+    private fun follow(task: Int, old: SegmentEntry, new: SegmentEntry) = change { all -> all.map { if (it.task == task && it.entry == old) it.copy(entry = new) else it } }
+}

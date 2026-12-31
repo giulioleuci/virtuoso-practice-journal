@@ -10,6 +10,7 @@ import com.virtuoso.practicejournal.core.domain.LessonRecurrence
 import com.virtuoso.practicejournal.core.domain.LessonSnapshot
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.Refused
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.Series
 import com.virtuoso.practicejournal.core.domain.TASK_NOTES
@@ -48,6 +49,7 @@ class LessonRepository(
     /** The latest first. */
     fun held(): List<Lesson> = lessons.rows(order = "{date} DESC, {createdAt} DESC")
     fun assignments(): List<Assignment> = assignments.rows()
+    fun assignment(id: Int): Assignment? = assignments[id]
     fun assignmentsOf(lessonIds: List<Int>): List<Assignment> = assignments.rows("{lessonId} IN ?", lessonIds)
     /** Homework to go over with a teacher on a day, each with its tasks: what the lesson before gave, done or not, and what is still open from the earlier ones. */
     fun homeworkBefore(teacher: LessonRecurrence, date: String): List<Pair<Assignment, List<Task>>> {
@@ -92,9 +94,14 @@ class LessonRepository(
     fun updateAssignment(id: Int, text: String, about: List<Picked>) { val filled = text.trim(); if (filled.isNotEmpty()) assignments.update(id) { it.copy(text = filled, about = about.ifEmpty { null }) } }
     fun ignoreAssignment(id: Int, ignored: Boolean) { assignments.update(id) { it.copy(ignored = ignored) } }
     fun linkTask(assignmentId: Int, taskId: Int) { assignments.update(assignmentId) { it.copy(taskIds = (it.taskIds + taskId).distinct()) } }
-    /** Creates tasks, for a homework when there is one. */
-    fun createTasks(all: List<Task>, assignmentId: Int?) = db.transaction { all.map(tasks::createTask).let { made -> if (assignmentId != null) assignments.update(assignmentId) { it.copy(taskIds = it.taskIds + made) } } }
-    fun createSeries(all: List<Series>, assignmentId: Int?) = db.transaction { all.map(tasks::createSeries).let { made -> if (assignmentId != null) assignments.update(assignmentId) { it.copy(seriesIds = it.seriesIds.orEmpty() + made) } } }
+    /** Creates tasks, for a homework when there is one; returns their ids. */
+    fun createTasks(all: List<Task>, assignmentId: Int?): List<Int> = db.transaction { all.map(tasks::createTask).also { made -> if (assignmentId != null) assignments.update(assignmentId) { it.copy(taskIds = it.taskIds + made) } } }
+    /** Ties a homework to what it is `about` and creates its tasks; returns what takes both back. */
+    fun planHomework(a: Assignment, about: List<Picked>, all: List<Task>): () -> Unit = db.transaction {
+        val before = assignments[a.id] ?: throw Refused("errors.couldNotSave"); updateAssignment(a.id, before.text, about); val made = createTasks(all, a.id);
+        { db.transaction { tasks.removeTasks(made); assignments.put(before) } }
+    }
+    fun createSeries(all: List<Series>, assignmentId: Int?): List<Int> = db.transaction { all.map(tasks::createSeries).also { made -> if (assignmentId != null) assignments.update(assignmentId) { it.copy(seriesIds = it.seriesIds.orEmpty() + made) } } }
     /** Creates a task for the homework on each of `dates`, for each material it is about: what to do is then in the notes. */
     fun planHomework(a: Assignment, subjectId: Int, dates: List<String>) = db.transaction {
         val about = materialsOf(a.about.orEmpty()); val sections = about.flatMap { it.second }

@@ -109,6 +109,8 @@ class TaskRepository(
     fun series(): List<Series> = series.active()
     /** A deleted one too, for the tasks that stay of it. */
     fun series(id: Int): Series? = series[id]
+    /** Whether the app decides the tempos of its series or routine. */
+    fun hasTempoRule(task: Task) = (routines[task.studyRoutineId]?.tempoRule ?: series[task.seriesId]?.tempoRule) != null
     /** The first day there is of each of these series. */
     fun firstOf(ids: List<Int>): List<Task> = tasks.active("{seriesId} IN ?", ids, order = "{date}, id").distinctBy { it.seriesId }
     private fun tasksOf(series: Int) = tasks.active("{seriesId} = ?", series)

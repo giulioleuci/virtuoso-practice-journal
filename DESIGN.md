@@ -324,6 +324,9 @@ Underline tabs share the width on phones and wrap between words; when large text
 ### Page transitions
 The old page fades (90ms) as the new one fades in with a short slide, from the right going ahead and from the left going back, 200ms in all. The back gesture drags the same motion. With "Remove animations" pages just change.
 
+### Suggestions of Maestro AI
+What a model suggests looks like the rest of the notebook: no color, icon or animation of its own beyond the light bulb that leads to it. Each suggestion is a ruled row with what it is about, what a tap does and why, then its buttons. A change names every field with "Before" and "After", or "Added" and "Removed", in words and never by color alone. A line under the list says who wrote it and that it can be wrong.
+
 ### Text and room
 No word is cut for want of room. A control beside words moves below them when they would not fit; short names in fixed columns (days, bottom bar) shrink; a long word that must be divided takes the hyphen of its language.
 

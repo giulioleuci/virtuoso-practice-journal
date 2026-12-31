@@ -85,7 +85,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -216,7 +218,7 @@ fun Labeled(label: String, modifier: Modifier = Modifier, style: TextStyle = T.x
 @Composable
 fun Modifier.field(active: Boolean) = clip(R4.field).background(if (active) C.muted.alpha(0.8f) else C.muted).ruleBottom(if (active) C.primary else C.input, 2.dp)
 
-enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal) }
+enum class Typing(val keyboard: KeyboardType) { text(KeyboardType.Text), number(KeyboardType.Number), decimal(KeyboardType.Decimal), /** Never shown, learnt or suggested. */ password(KeyboardType.Password), /** Of a server: as it is written. */ address(KeyboardType.Uri) }
 /** A text field. `lines` over 1 makes it grow from that height; `onSubmit` runs on the keyboard's action key, which a taller field without it keeps for line breaks. */
 @Composable
 fun Input(
@@ -233,7 +235,8 @@ fun Input(
         field.copy(text = value), { typed -> field = typed; if (typed.text != last) { last = typed.text; onChange((if (typing == Typing.decimal) typed.text.replace(',', '.') else typed.text).take(max)) } },
         modifier.fillMaxWidth().focusRequester(target).onFocusChanged { if (focused && !it.isFocused) onBlur(); focused = it.isFocused }.semantics { if (label != null) contentDescription = label; if (invalid != null) error(invalid) },
         textStyle = size.copy(color = C.foreground), cursorBrush = SolidColor(C.primary), singleLine = !multiline,
-        keyboardOptions = KeyboardOptions(if (search || typing != Typing.text) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, keyboardType = typing.keyboard, imeAction = if (search) ImeAction.Search else if (multiline && onSubmit == null) ImeAction.Default else ImeAction.Done),
+        keyboardOptions = KeyboardOptions(if (search || typing != Typing.text) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, if (typing == Typing.password || typing == Typing.address) false else null, typing.keyboard, imeAction = if (search) ImeAction.Search else if (multiline && onSubmit == null) ImeAction.Default else ImeAction.Done),
+        visualTransformation = if (typing == Typing.password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardActions = KeyboardActions { onSubmit?.invoke(); if (!multiline) manager.clearFocus() },
         decorationBox = { inner ->
             Box(Modifier.field(focused || invalid != null).then(if (multiline) Modifier.heightIn(min = minHeight).padding(start, 8.dp, end, 8.dp) else Modifier.heightIn(min = 44.dp).padding(start = start, end = end)), if (multiline) Alignment.TopStart else Alignment.CenterStart) {

@@ -92,6 +92,7 @@ import com.virtuoso.practicejournal.feature.library.ui.layerOptions
 import com.virtuoso.practicejournal.feature.planning.domain.ApplyMode
 import com.virtuoso.practicejournal.feature.planning.state.EditSeriesForm
 import com.virtuoso.practicejournal.feature.planning.state.EditTaskForm
+import com.virtuoso.practicejournal.feature.planning.state.NewTaskForm
 import com.virtuoso.practicejournal.feature.planning.state.Rules
 import com.virtuoso.practicejournal.feature.planning.state.TaskForm
 import com.virtuoso.practicejournal.feature.planning.state.TaskRow
@@ -183,11 +184,16 @@ private fun ruleSummary(rules: Rules) = listOfNotNull(t("tempo.title").takeIf { 
 
 @Composable
 fun NewTaskScreen(date: String, prefill: TaskPrefill, repeats: Boolean) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill, repeats) }; val task = form.task; val rec = form.repeats; val problem = rememberProblem(task); val back = { nav.back() }; val leave = rememberPageLeave(form.changed, onBack = back)
+    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.newTask(date, prefill, repeats) }; TaskEditor(form) { nav.back() }
+}
+/** `saved`: told before going `back`. */
+@Composable
+fun TaskEditor(form: NewTaskForm, saved: () -> Unit = {}, back: () -> Unit) {
+    val task = form.task; val rec = form.repeats; val problem = rememberProblem(task); val leave = rememberPageLeave(form.changed, onBack = back)
     val library = LocalLibrary.current; val search = remember { library.search() }; var adding by remember { mutableStateOf(false) }; val items = form.items
     Page(narrow = true, bar = {
         Btn(t("common.cancel"), look = Look.ghost) { leave(back) }
-        if (!task.open) Btn(if (form.several) t("bulk.addN", "count" to form.count) else t("common.save")) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) nav.back() }
+        if (!task.open) Btn(if (form.several) t("bulk.addN", "count" to form.count) else t("common.save")) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) { saved(); back() } }
     }) {
         PageHeader(t(if (rec.enabled) "plan.newSeries" else "tasks.newTask"))
         FormCard {
@@ -247,12 +253,12 @@ private fun EditTask(form: EditTaskForm) {
 @Composable
 fun EditSeriesScreen(id: Int) {
     val models = LocalPlanning.current; val form = remember(id) { models.editSeries(id) }
-    if (form?.exists != true) Page { Missing(t("tasks.notFound"), t("nav.plan"), Screen.Plan(PlanTab.series)) } else EditSeries(form)
+    if (form?.exists != true) Page { Missing(t("tasks.notFound"), t("nav.plan"), Screen.Plan(PlanTab.series)) } else { val nav = LocalNav.current; EditSeries(form) { nav.back(Screen.Plan(PlanTab.series)) } }
 }
 @Composable
-private fun EditSeries(form: EditSeriesForm) {
-    val nav = LocalNav.current; val task = form.task; val problem = rememberProblem(task); val back = { nav.back(Screen.Plan(PlanTab.series)) }; val leave = rememberPageLeave(form.changed, onBack = back)
-    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("series.save"), Icons.Check) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) back() } }) {
+fun EditSeries(form: EditSeriesForm, saved: () -> Unit = {}, back: () -> Unit) {
+    val task = form.task; val problem = rememberProblem(task); val leave = rememberPageLeave(form.changed, onBack = back)
+    Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t("series.save"), Icons.Check) { if (!form.valid) problem.tell(form.culprit) else if (form.save()) { saved(); back() } } }) {
         PageHeader(t("series.editTitle"))
         FormCard {
             Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(16.dp)) {

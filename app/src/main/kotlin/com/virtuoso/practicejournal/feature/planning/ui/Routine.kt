@@ -144,12 +144,17 @@ private const val MAX_PER_DAY = 10
 
 @Composable
 fun RoutineScreen(id: Int, event: Int?, subject: Int?, copy: Int?) {
-    val nav = LocalNav.current; val models = LocalPlanning.current; val d = remember { models.routine(id, event, subject, copy) }; val back = { nav.up(if (event == null) Screen.Plan(PlanTab.routines) else Screen.Event(event)) }
+    val nav = LocalNav.current; val models = LocalPlanning.current; val form = remember { models.routine(id, event, subject, copy) }
+    RoutineEditor(form) { nav.up(if (event == null) Screen.Plan(PlanTab.routines) else Screen.Event(event)) }
+}
+/** `saved`: told before going `back`. */
+@Composable
+fun RoutineEditor(d: RoutineForm, saved: () -> Unit = {}, back: () -> Unit) {
     if (d.missing) return Page { PageHeader(t("routine.editTitle")); Missing(t("tasks.noTasks"), t("nav.plan"), Screen.Plan(PlanTab.routines)) }
     val lang = i18n.lang
     var tried by remember { mutableIntStateOf(0) }; val rows = remember { List(4) { FocusRequester() } }; var evening by remember { mutableStateOf(false) }
     val submit: () -> Unit = {
-        if (!d.valid) tried += 1 else if (d.save()) back()
+        if (!d.valid) tried += 1 else if (d.save()) { saved(); back() }
     }
     LaunchedEffect(tried) { if (tried > 0) rows[if (d.noGroups.isNotEmpty()) 0 else if (d.noMaterials.isNotEmpty()) 1 else if (d.noDays.isNotEmpty() || d.isNew) 2 else 3].requestFocus() }
     val leave = rememberPageLeave(d.changed, onBack = back); var newSubject by remember { mutableStateOf<Int?>(null) }; var picking by remember { mutableStateOf(false) }

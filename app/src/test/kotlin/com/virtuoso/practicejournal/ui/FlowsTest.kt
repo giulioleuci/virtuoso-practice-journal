@@ -10,10 +10,10 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -29,10 +29,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
-import com.virtuoso.practicejournal.feature.planning.domain.repeated
-import com.virtuoso.practicejournal.core.domain.weekday
-import com.virtuoso.practicejournal.core.domain.TaskRecurrence
-import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.Virtuoso
 import com.virtuoso.practicejournal.core.domain.CollectionKind
@@ -44,18 +40,26 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.core.domain.ProgrammeDraw
+import com.virtuoso.practicejournal.core.domain.RecurrenceKind
+import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
+import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.marks
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.target
+import com.virtuoso.practicejournal.core.domain.weekday
 import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
-import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.en
+import com.virtuoso.practicejournal.feature.maestro.answerMaestro
+import com.virtuoso.practicejournal.feature.planning.domain.repeated
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.fixture
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -63,9 +67,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import com.virtuoso.practicejournal.core.domain.SegmentMark
-import com.virtuoso.practicejournal.core.domain.target
-import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -79,6 +80,20 @@ class FlowsTest : UiTest() {
     private fun menu(task: Task, entry: String) { tap("More: ${task.title}"); tap(entry) }
     private fun theme() = journal.tasks.active("{date} = ?", today()).first { it.title.startsWith("Ballade — first theme") }
 
+    @Test fun `Maestro AI is switched on, connected, asked and followed`() {
+        start(); app.answerMaestro(); val until = { words: String -> ui.waitUntil(5000) { shows(words, exact = false) } }
+        assertFalse(shows("Maestro AI", exact = false)); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); tap("Maestro AI"); assertTrue(shows("To connect"))
+        tap("API key"); write("API key", "with a space"); tap("Save"); assertTrue(wrong("This does not look like a key: 8 to 512 characters, without spaces")); write("API key", "made-up-key-4f2a"); ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists(); tap("Save"); assertTrue(shows("••••••••4f2a"))
+        tap("Test"); assertTrue(shows("Before connecting to Google (Gemini)")); assertEquals(0, app.asked.size); tap("I am 18 or older, and I accept that this data is sent"); tap("Connect"); until("Works")
+        go(Screen.Today()); tap("Advice for today"); until("The theme has stopped growing."); assertTrue(shows("Give it 25 min today")); assertTrue(shows("Written by an AI model from your data. It can be wrong."))
+        tap("Add: Give it 25 min today", exact = false); val task = journal.tasks.active("{date} = ?", today()).first { t -> t.plan.any { it.minutes == 25 } }
+        assertTrue("Ballade" in task.title); assertFalse(shows("Give it 25 min today")); tap("Start: Begin with this", exact = false); assertTrue(shows("Close practice mode") || shows("Pause") || shows("Start"))
+        go(Screen.Homework); tap("Propose tasks"); until("Maestro AI proposes"); val before = journal.tasks.ids().size; tap("Create 2 tasks"); assertEquals(before + 2, journal.tasks.ids().size)
+        // From words of one's own: saved as it is, changed first in its editor, or left out.
+        go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Clementi, Sonatina, every day"); tap("Analyze"); until("New library item"); tap("Save: New library item, Sonatina in C"); val sonatina = graph.library.active().single { it.title == "Sonatina in C" }
+        tap("Edit: New series, Sonatina in C — Exposition"); tap("Save"); until("Suggestions from a text"); assertEquals(1, graph.tasks.series().count { it.itemId == sonatina.id }); assertFalse(shows("New series"))
+        tap("Discard: New routine, Mornings"); assertFalse(shows("New routine")); assertTrue(shows("Analyze again"))
+    }
     @Test fun `a new user is welcomed, then sees an empty day`() {
         start(journal = null)
         assertTrue(shows("Welcome"), "English until another language is picked")

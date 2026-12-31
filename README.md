@@ -97,6 +97,7 @@ On a tablet the menu stays at the side and the pages use the whole width, so the
 - **Tools.** Includes a tuner, a standalone metronome page, session history, analytics, and a printable weekly summary.
 - **One reminder a day.** At your time, with what is true when it rings: the tasks still open, an empty day, or the days you have skipped.
 - **Backup and portability.** Export and import JSON backups. CSV export too. Audio recordings are in no backup: share the ones you want to keep.
+- **Maestro AI (optional).** With your own API key, a language model suggests what to change in the day, and turns homework or a text of yours into materials, tasks, series, routines and performances. Changes show before and after, and nothing is saved without a tap.
 - **Local-first by default.** Data is stored on the device (SQLite). There is no account and no server-side database in this repository.
 - **Android.** A native app for phones and tablets.
 
@@ -155,7 +156,7 @@ Requirements: JDK 21 or later and the Android SDK (8.0 or later on the device), 
 
 ## Project notes
 
-- Practice data stays on the device unless you export it.
+- Practice data stays on the device unless you export it or connect Maestro AI. This optional part is off until you switch it on and give it your own API key; it then sends the provider you chose the names of what you study, with tempos, ratings and dates. Your notes are sent only if you allow it.
 
 ## License
 

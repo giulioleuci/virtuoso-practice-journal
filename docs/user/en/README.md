@@ -22,6 +22,7 @@ Virtuoso is a practice journal for musicians. You tell it what you are studying,
 - [Metronome](#metronome)
 - [Tuner and rhythm editor](#tuner-and-rhythm-editor)
 - [Widget and notifications](#widget-and-notifications)
+- [Maestro AI](#maestro-ai)
 - [Settings, backups and updates](#settings-backups-and-updates)
 - [Common questions](#common-questions)
 
@@ -33,7 +34,7 @@ The first launch asks a few questions:
 
 1. Your language, and a light or dark theme.
 2. Your name. You can tap **Skip name**. If you already have a journal, tap **Import backup** here: it brings everything with it and the remaining questions are skipped.
-3. Which parts of the app you need. Performances and lessons can be switched off, and switched on again later in Settings.
+3. Which parts of the app you need. Performances and lessons can be switched off, and switched on again later in Settings. [Maestro AI](#maestro-ai) starts switched off.
 4. Which holidays you take off. What you do not practice on them does not count as [skipped](#skipped-tasks). All eight start switched on.
 5. What you study. Choose at least one instrument or theory subject, or type your own, then tap **Begin**.
 
@@ -627,7 +628,7 @@ While you type homework, the app recognizes the titles and sections of your mate
 
 Homework you have not planned yet is announced on Today and on the Lessons page. Open the notice, tap **Make task** on an assignment and pick one or more days. If the homework is about some materials, you get a task for each material on each day, with the text of the homework in the execution notes. Otherwise you get a free task with the text as its title.
 
-You can also link the homework to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task. Homework is done when all its tasks are.
+The light bulb asks [Maestro AI](#suggestions-from-a-text) for suggestions, if you use it. You can also link the homework to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task. Homework is done when all its tasks are.
 
 ### Questions
 
@@ -870,6 +871,71 @@ If none of these is true, no notification comes. **Start** opens the first task,
 
 **Text of the message** replaces the first line. With **Add the days of continuity** the last line says how many days in a row you have practiced.
 
+## Maestro AI
+
+Maestro AI asks a language model to read a small part of your journal and suggest what to do. It is off until you switch it on. It needs an internet connection and an API key of your own from Google, Anthropic, OpenAI, OpenRouter or a server that uses the same format as OpenAI. The provider may charge you for its use. You must be at least 18.
+
+It never changes the journal by itself. Each suggestion waits for your tap, and after a tap the message at the bottom offers **Undo**.
+
+### Connect it
+
+1. In Settings, under **Parts of the app**, switch on **Maestro AI: advice from an AI model, with your own API key**. The first launch offers it too. Then tap **Maestro AI** below it.
+2. Choose the **Provider**. **How to get a key** opens its page, where you create one. Set a spending limit there: the app cannot see what you are charged.
+3. Paste the key in **API key**. It is encrypted on this device and never enters a backup, so on a new phone you paste it again.
+4. Tap **Test**. The first time, the app lists what is sent and asks you to agree.
+
+You can change the **Model**, and the name Maestro AI has on your screens. Connecting to another provider asks for your agreement again.
+
+### What is sent
+
+A request always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, and the kind and program of upcoming performances. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself.
+
+Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
+
+**Withdraw consent** stops everything at once and keeps the key.
+
+### Advice for today
+
+On Today, tap **Advice for today**. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
+
+**Add** applies a suggestion to today's task only. **No** drops it, and it does not come back for two weeks. To ask about one task, open its menu and choose **Ask Maestro AI**.
+
+### Suggestions from a text
+
+Tap the light bulb at the top of Study plan or Library, or beside a homework. Write what you want to study, or paste what the teacher asked for. A homework comes with its own text, which you can edit before you send it.
+
+Under **What it may suggest**, tick what you want: **Library items**, **Single tasks**, **Recurring series**, **Routines** and **Performances**. All of them start ticked. Then choose **What it may do with what you have**:
+
+| Choice | What it does |
+|---|---|
+| **Create and change** | Suggests new things, or changes to what is there. This is the starting choice |
+| **Only create** | Leaves everything you have as it is |
+| **Only change** | Makes nothing new |
+| **Existing items only** | Plans only with the materials already in your library, and does not touch them |
+
+Tap **Analyze**. Each suggestion says whether it is new or a change. A change lists every field it touches, with **Before** and **After**, or **Added** and **Removed**. It never removes a section from a material.
+
+- **Save** saves it as it is.
+- **Edit** opens it in the usual editor, filled in. Nothing is saved until you save there.
+- **Discard** leaves it out, together with what cannot stand without it.
+- **Save all** saves everything that is left.
+
+A task on a new piece waits until the piece is saved. If something has changed in the journal since the analysis, the suggestion says so and cannot be saved. **Analyze again** starts over with the text and the choices as they are now, and replaces the suggestions.
+
+What you save from a homework counts as planned for that homework.
+
+### Tasks for all your homework
+
+On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tempo for every homework without a task. Change the days or the materials if you need to, then create the tasks.
+
+### Limits and automatic requests
+
+**Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request.
+
+Two switches let Maestro AI work without a tap, while the app is open: **Prepare it by itself every day** and **Propose tasks by itself after a lesson**. Both are off at first, and they only prepare something for you to look at.
+
+The answers are written by an AI model and can be wrong. For pain or injuries, talk to your teacher or a doctor.
+
 ## Settings, backups and updates
 
 Open **More**, then **Settings**. The ones you are most likely to want:
@@ -879,7 +945,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 - **Days off**: the holidays that do not count as skipped. See [days off](#days-off).
 - **First day of week**: the day your weeks start on, in calendars, in the choice of days and in weekly totals.
 - **Count-in**, **Show subdivisions on the dial**, **Soft click on subdivisions** and **Metronome controls in the notifications**: see [Metronome](#metronome).
-- **Parts of the app**: hides performances, lessons or playing from memory. Their data stays.
+- **Parts of the app**: hides performances, lessons or playing from memory. Their data stays. [Maestro AI](#maestro-ai) is switched on here.
 
 **Advanced**, at the end of **Practice preferences**, holds the settings that change how things are counted:
 
@@ -890,7 +956,7 @@ Open **More**, then **Settings**. The ones you are most likely to want:
 
 ### Back up your journal
 
-Your journal is on this device and the app sends it nowhere, so export a backup now and then and keep the file somewhere else.
+Your journal is on this device and there is no other copy of it, so export a backup now and then and keep the file somewhere else.
 
 If Google backup is on, Android may keep a copy of your journal in your account and put it back when you reinstall the app. This is not guaranteed: export a backup now and then anyway.
 
@@ -914,7 +980,9 @@ To see the app with a full journal, tap **About** at the end of Settings, then *
 
 ## Common questions
 
-**Do I need an internet connection?** Only to check for updates and download them.
+**Do I need an internet connection?** To check for updates and download them, and for [Maestro AI](#maestro-ai) if you switch it on. Everything else works offline.
+
+**Does the app send my data anywhere?** No, unless you connect [Maestro AI](#maestro-ai). Then the part of the journal listed there goes to the provider you chose.
 
 **I marked a task as done by mistake.** Tap its circle again and choose **Reopen**. This deletes the sessions logged for the task, so the app asks first.
 

@@ -80,6 +80,8 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
     fun addSection() { if (sectionName.isNotBlank()) place(sections + Segment(label = sectionName.trim(), position = 0)); sectionName = "" }
     fun moveSection(from: Int, to: Int) = place(sections.moved(from, to))
     fun removeSection(section: Segment) = place(sections - section)
+    /** Starts from what was suggested: nothing is saved yet. Ids below zero are of what is not in the library. */
+    fun take(item: LibraryItem, all: List<Segment>) { draft = item.copy(id = maxOf(item.id, 0)); place(all) }
     fun updateSection(i: Int, section: Segment) { sections = sections.with(i, section) }
     private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i) } }
 
@@ -88,7 +90,7 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
     /** The id it was saved with. */
     var savedId: Int? = null; private set
     /** `then`: what else is written with it, or not at all. */
-    fun save(then: (Int) -> Unit = {}) = if (everyKey) once(t("technique.made", "count" to every.size)) { library.saveItems(every, collectionIds) } else once(t(if (isNew) "toast.added" else "toast.updated")) { savedId = library.saveItem(result, sections, collectionIds, then) }
+    fun save(then: (Int) -> Unit = {}) = if (everyKey) once(t("technique.made", "count" to every.size)) { library.saveItems(every, collectionIds) } else once(t(if (isNew) "toast.added" else "toast.updated")) { savedId = library.saveItem(result, sections.map { it.copy(id = maxOf(it.id, 0)) }, collectionIds, then) }
     /** Another material of the subject with the same title. */
     val twin by live { if (!isNew || draft.title.isBlank()) null else library.ofSubject(draft.subjectId).find { plain(it.title) == plain(draft.title) } }
 }

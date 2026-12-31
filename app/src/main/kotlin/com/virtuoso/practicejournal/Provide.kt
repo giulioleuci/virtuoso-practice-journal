@@ -14,6 +14,7 @@ import com.virtuoso.practicejournal.core.ui.LocalTexts
 import com.virtuoso.practicejournal.core.ui.LocalToasters
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.library.ui.LocalLibrary
+import com.virtuoso.practicejournal.feature.maestro.ui.LocalMaestro
 import com.virtuoso.practicejournal.feature.metronome.ui.LocalMetronome
 import com.virtuoso.practicejournal.feature.performances.ui.LocalPerformances
 import com.virtuoso.practicejournal.feature.planning.ui.LocalPlanning
@@ -31,5 +32,5 @@ fun Provide(graph: AppGraph, content: @Composable () -> Unit) = CompositionLocal
     LocalSubjects provides graph.subjectModels, LocalQuestions provides graph.questionModels, LocalLibrary provides graph.libraryModels,
     LocalPerformances provides graph.performanceModels, LocalLessons provides graph.lessonModels, LocalPlanning provides graph.planningModels,
     LocalPractice provides graph.practiceModels, LocalClips provides graph.practiceModels.player, LocalMetronome provides graph.metronomeModels, LocalToday provides graph.todayModels,
-    LocalProgress provides graph.progressModels, LocalSettings provides graph.settingsModels, content = content,
+    LocalProgress provides graph.progressModels, LocalSettings provides graph.settingsModels, LocalMaestro provides graph.maestroModels, content = content,
 )

@@ -13,6 +13,7 @@ import com.virtuoso.practicejournal.core.domain.SkipSettings
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
+import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.domain.weekday
@@ -61,3 +62,9 @@ fun Series.with(task: Task) = copy(title = task.title, importance = task.importa
 /** Edited for its day alone: later changes of its series or routine leave it as it is. */
 fun Task.byHand() = if (tempoOwner != null) copy(customized = true) else this
 fun Series.with(skip: SkipSettings) = copy(skipLevels = skip.skipLevels, skipWindow = skip.skipWindow, skipRunDays = skip.skipRunDays)
+/** "every 2 days · until 30/06/2026" for a series; weekday series leave their days to the caller. */
+fun recurrenceSummary(rec: TaskRecurrence, t: I18n): String = listOfNotNull(
+    if (rec.kind == RecurrenceKind.weekdays) null else t("recurrence.summaryEvery", "count" to (rec.everyXDays ?: 1)),
+    (rec.finished ?: rec.endDate)?.let { t("recurrence.summaryUntil", "date" to formatDate(it, t.lang)) } ?: rec.occurrences?.let { t("recurrence.summaryOccurrences", "count" to it) },
+    t("recurrence.summaryOnce").takeIf { rec.once != null && rec.finished == null },
+).joinToString(" · ")

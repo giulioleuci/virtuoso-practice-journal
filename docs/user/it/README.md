@@ -22,6 +22,7 @@ Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando,
 - [Metronomo](#metronomo)
 - [Accordatore ed editor di ritmi](#accordatore-ed-editor-di-ritmi)
 - [Widget e notifiche](#widget-e-notifiche)
+- [Maestro AI](#maestro-ai)
 - [Impostazioni, backup e aggiornamenti](#impostazioni-backup-e-aggiornamenti)
 - [Domande frequenti](#domande-frequenti)
 
@@ -33,7 +34,7 @@ Al primo avvio l'app ti chiede alcune cose:
 
 1. La lingua e il tema, chiaro o scuro.
 2. Il nome. Puoi toccare **Salta il nome**. Se hai già un diario, tocca qui **Importa backup**: arriva tutto insieme e le domande successive vengono saltate.
-3. Le parti dell'app che ti servono. Esibizioni e lezioni si possono disattivare, e riattivare in seguito dalle Impostazioni.
+3. Le parti dell'app che ti servono. Esibizioni e lezioni si possono disattivare, e riattivare in seguito dalle Impostazioni. [Maestro AI](#maestro-ai) all'inizio è disattivato.
 4. In quali festività non studi. Ciò che non studi in quei giorni non conta come [saltato](#attività-saltate). All'inizio sono attive tutte e otto.
 5. Che cosa studi. Scegli almeno uno strumento o una materia teorica, oppure scrivine una tua, poi tocca **Inizia**.
 
@@ -627,7 +628,7 @@ Mentre scrivi un compito, l'app riconosce i titoli e le sezioni dei tuoi materia
 
 I compiti che non hai ancora pianificato vengono segnalati in Oggi e nella pagina Lezioni. Apri l'avviso, tocca **Crea attività** su un compito e scegli uno o più giorni. Se il compito riguarda dei materiali, nasce un'attività per ogni materiale e per ogni giorno, con il testo del compito nelle note di esecuzione. Altrimenti nasce un'attività libera, che ha il testo come titolo.
 
-Puoi anche collegare il compito a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività. Un compito è fatto quando sono fatte tutte le sue attività.
+La lampadina chiede [suggerimenti a Maestro AI](#suggerimenti-da-un-testo), se lo usi. Puoi anche collegare il compito a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività. Un compito è fatto quando sono fatte tutte le sue attività.
 
 ### Domande
 
@@ -870,6 +871,71 @@ Se nessuna di queste cose è vera, la notifica non arriva. **Avvia** apre la pri
 
 **Testo del messaggio** sostituisce la prima riga. Con **Aggiungi i giorni di continuità** l'ultima riga dice da quanti giorni di fila studi.
 
+## Maestro AI
+
+Maestro AI chiede a un modello linguistico di leggere una piccola parte del diario e di suggerire che cosa fare. È disattivato finché non lo attivi tu. Richiede una connessione a Internet e una tua chiave API di Google, Anthropic, OpenAI, OpenRouter o di un server che usa lo stesso formato di OpenAI. Il fornitore può addebitarti l'uso. Devi avere almeno 18 anni.
+
+Non modifica mai il diario da solo. Ogni suggerimento aspetta un tuo tocco, e dopo il tocco il messaggio in basso offre **Disfai**.
+
+### Collegarlo
+
+1. Nelle Impostazioni, sotto **Parti dell'app**, attiva **Maestro AI: consigli di un modello di AI, con una tua chiave API**. Lo trovi anche al primo avvio. Poi tocca **Maestro AI** lì sotto.
+2. Scegli il **Fornitore**. **Come ottenere una chiave** apre la sua pagina, dove ne crei una. Imposta lì un limite di spesa: l'app non può vedere quanto ti viene addebitato.
+3. Incolla la chiave in **Chiave API**. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo.
+4. Tocca **Prova**. La prima volta l'app elenca che cosa viene inviato e ti chiede di accettare.
+
+Puoi cambiare il **Modello**, e il nome che Maestro AI ha sulle tue schermate. Se passi a un altro fornitore, l'app ti chiede di nuovo di accettare.
+
+### Che cosa viene inviato
+
+Una richiesta contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, tipo e programma delle esibizioni in arrivo. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu.
+
+Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
+
+**Revoca il consenso** ferma subito tutto e conserva la chiave.
+
+### Consigli per oggi
+
+In Oggi tocca **Consigli per oggi**. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
+
+**Aggiungi** applica il consiglio solo all'attività di oggi. **No** lo toglie, e per due settimane non torna. Per chiedere di una sola attività, apri il suo menu e scegli **Chiedi a Maestro AI**.
+
+### Suggerimenti da un testo
+
+Tocca la lampadina in cima al Piano di studio o alla Libreria, oppure accanto a un compito. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Un compito arriva con il suo testo, che puoi modificare prima di inviarlo.
+
+Sotto **Che cosa può suggerire** spunta quello che vuoi: **Elementi della libreria**, **Attività singole**, **Serie ricorrenti**, **Routine** ed **Esibizioni**. All'inizio sono spuntati tutti. Poi scegli **Che cosa può fare con ciò che hai già**:
+
+| Scelta | Che cosa fa |
+|---|---|
+| **Creare e modificare** | Suggerisce cose nuove o modifiche a ciò che c'è. È la scelta iniziale |
+| **Solo creare** | Lascia com'è tutto quello che hai |
+| **Solo modificare** | Non crea niente di nuovo |
+| **Solo elementi esistenti** | Pianifica solo con i materiali già in libreria, senza toccarli |
+
+Tocca **Analizza**. Ogni suggerimento dice se è una novità o una modifica. Una modifica elenca ogni campo che tocca, con **Prima** e **Dopo**, oppure **Aggiunto** e **Tolto**. Non toglie mai una sezione da un materiale.
+
+- **Salva** lo salva così com'è.
+- **Modifica** lo apre nel solito editor, già compilato. Non viene salvato niente finché non salvi lì.
+- **Scarta** lo lascia fuori, insieme a ciò che senza di esso non può stare.
+- **Salva tutto** salva quello che resta.
+
+Un'attività su un brano nuovo aspetta che il brano sia salvato. Se nel diario è cambiato qualcosa dopo l'analisi, il suggerimento lo dice e non si può salvare. **Analizza di nuovo** ricomincia con il testo e le scelte del momento, e sostituisce i suggerimenti.
+
+Quello che salvi a partire da un compito conta come pianificato per quel compito.
+
+### Attività per tutti i compiti
+
+In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e tempo per ogni compito senza attività. Se serve cambia i giorni o i materiali, poi crea le attività.
+
+### Limiti e richieste automatiche
+
+**Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta.
+
+Due interruttori fanno lavorare Maestro AI senza un tocco, mentre l'app è aperta: **Preparali da solo ogni giorno** e **Proponi da solo le attività dopo una lezione**. All'inizio sono spenti, e preparano soltanto qualcosa da guardare.
+
+Le risposte sono scritte da un modello di AI e possono essere sbagliate. Per dolori o infortuni parla con il maestro o con un medico.
+
 ## Impostazioni, backup e aggiornamenti
 
 Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più spesso:
@@ -890,7 +956,7 @@ Apri **Altro**, poi **Impostazioni**. Queste sono le voci che ti serviranno più
 
 ### Fare un backup del diario
 
-Il diario sta su questo dispositivo e l'app non lo invia da nessuna parte, quindi ogni tanto esporta un backup e conserva il file altrove.
+Il diario sta su questo dispositivo e non ne esiste un'altra copia, quindi ogni tanto esporta un backup e conserva il file altrove.
 
 Se nel telefono è attivo il backup di Google, Android può conservare una copia del diario nel tuo account e rimetterla quando reinstalli l'app. Non è garantito: esporta comunque un backup ogni tanto.
 
@@ -914,7 +980,9 @@ Per vedere l'app con un diario pieno tocca **Informazioni su Virtuoso** in fondo
 
 ## Domande frequenti
 
-**Serve una connessione a Internet?** Solo per cercare gli aggiornamenti e scaricarli.
+**Serve una connessione a Internet?** Per cercare gli aggiornamenti e scaricarli, e per [Maestro AI](#maestro-ai) se lo attivi. Tutto il resto funziona senza rete.
+
+**L'app invia i miei dati da qualche parte?** No, a meno che tu non colleghi [Maestro AI](#maestro-ai). In quel caso la parte del diario indicata lì va al fornitore che hai scelto.
 
 **Ho segnato un'attività come fatta per sbaglio.** Tocca di nuovo il cerchio e scegli **Riapri**. Così si eliminano le sessioni registrate per quell'attività, perciò l'app chiede prima conferma.
 

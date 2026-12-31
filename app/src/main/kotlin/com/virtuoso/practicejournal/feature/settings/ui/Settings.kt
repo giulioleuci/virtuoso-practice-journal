@@ -81,6 +81,7 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.share
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.week
+import com.virtuoso.practicejournal.feature.maestro.ui.LocalMaestro
 import com.virtuoso.practicejournal.feature.planning.domain.DEFAULT_SKIP_LEVELS
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.RowButton
@@ -128,6 +129,7 @@ fun SettingsScreen(section: String?) = Page {
         part("features", t("features.title"), false) {
             Txt(t("features.hint"), T.xs.muted, Modifier.padding(vertical = 12.dp))
             Feature.entries.forEach { feature -> switch("features.$feature", profile.shows(feature)) { show(feature, it) } }
+            val maestro = LocalMaestro.current; if (maestro.shown) RowButton(maestro.name, t("maestro.stand.${maestro.stand}"), icon = Icons.ChevronRight) { nav.go(Screen.Maestro) }
         }
         models.updates?.let { part("updates", t("update.section"), false) { Updates(it) } }
         part("data", t("profile.data"), false) { Data() }

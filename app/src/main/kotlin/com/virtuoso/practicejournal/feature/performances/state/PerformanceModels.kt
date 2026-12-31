@@ -183,6 +183,8 @@ class EventForm(
     }
     /** What a piece is drawn with. */
     fun drawsOf(piece: LibraryItem) = stops.filter { it.draw != null && piece.id in it.itemIds }.joinToString { it.name }
+    /** Starts from what was suggested: nothing is saved yet. */
+    fun take(event: PerformanceEvent, pieces: List<Int>) { draft = event; programme = pieces }
     fun include(piece: LibraryItem, on: Boolean) { programme = if (on) programme + piece.id else programme - piece.id }
     val changed by changes { listOf(draft, programme, parts) }
     /** All that can be asked on the day, a piece with sections by the section. */

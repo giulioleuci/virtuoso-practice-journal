@@ -112,6 +112,7 @@ import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.expandTaskRecurrence
 import com.virtuoso.practicejournal.feature.planning.domain.last
+import com.virtuoso.practicejournal.feature.planning.domain.recurrenceSummary
 import com.virtuoso.practicejournal.feature.planning.state.Rules
 
 // ---------- Rows of an editor ----------
@@ -187,14 +188,6 @@ fun WeekdayPicker(days: Collection<Int>, label: String, onToggle: (Int, Boolean)
 
 // ---------- Repeating ----------
 
-/** "every 2 days · until 30/06/2026" for a series; weekday series leave their days to the caller. */
-@Composable
-fun recurrenceSummary(rec: TaskRecurrence): String = listOfNotNull(
-    if (rec.kind == RecurrenceKind.weekdays) null else t("recurrence.summaryEvery", "count" to (rec.everyXDays ?: 1)),
-    (rec.finished ?: rec.endDate)?.let { t("recurrence.summaryUntil", "date" to formatDate(it, i18n.lang)) } ?: rec.occurrences?.let { t("recurrence.summaryOccurrences", "count" to it) },
-    t("recurrence.summaryOnce").takeIf { rec.once != null && rec.finished == null },
-).joinToString(" · ")
-
 private enum class Pattern(val key: String) { none("recurrence.none"), daily("quick.repeat.daily"), weekdays("quick.repeat.weekdays"), days("recurrence.specificDays"), interval("recurrence.interval") }
 private val RecurrenceState.pattern get() = when {
     !enabled -> Pattern.none
@@ -209,7 +202,7 @@ fun RecurrenceSection(state: RecurrenceState, nextLesson: String?, saved: TaskRe
     val rec = state.build(nextLesson)?.let { saved?.changedTo(it, today, models::isOff) ?: it }; val weekly = state.kind == RecurrenceKind.weekdays
     val since = rec?.takeIf { saved != null && it.startDate.isNotEmpty() }?.let { formatDate(it.startDate, i18n.lang) }
     val summary = if (rec == null) t("recurrence.none") else listOfNotNull(
-        week().filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, since?.let { t("tasks.fromDate", "date" to it) }, recurrenceSummary(rec),
+        week().filter { it in state.days }.map { weekdayName(it, i18n.lang) }.joinToString().takeIf { weekly }, since?.let { t("tasks.fromDate", "date" to it) }, recurrenceSummary(rec, i18n),
     ).filter { it.isNotEmpty() }.joinToString(" · ")
     EditSection(t(if (saved == null) "recurrence.repeat" else "routine.when"), summary, state.errors(nextLesson, i18n).firstOrNull(), description = if (saved == null) t("recurrence.scheduleDesc") else "${t("recurrence.fromTomorrow")} ${t("scope.kept")}", asked = asked) {
         // Once begun it cannot begin on another day: the days gone by are written.

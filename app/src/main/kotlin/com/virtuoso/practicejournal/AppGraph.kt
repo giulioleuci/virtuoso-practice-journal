@@ -15,6 +15,16 @@ import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.lessons.state.LessonModels
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
 import com.virtuoso.practicejournal.feature.library.state.LibraryModels
+import com.virtuoso.practicejournal.feature.maestro.data.Extract
+import com.virtuoso.practicejournal.feature.maestro.data.KEYSTORE
+import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
+import com.virtuoso.practicejournal.feature.maestro.data.Safe
+import com.virtuoso.practicejournal.feature.maestro.data.connect
+import com.virtuoso.practicejournal.feature.maestro.data.models
+import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
+import com.virtuoso.practicejournal.feature.maestro.domain.Send
+import com.virtuoso.practicejournal.feature.maestro.state.MaestroDesk
+import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
 import com.virtuoso.practicejournal.feature.metronome.state.MetronomeModels
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
@@ -44,9 +54,12 @@ import kotlin.random.Random
 
 /**
  * What the app is made of, put together by hand: each part is given what it needs and reaches for nothing else. Every table goes to the feature that
- * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines and of the rehearsals; `release`: see [UpdatesModel].
+ * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines and of the rehearsals; `release`: see [UpdatesModel]. `maestroStorage`, `safe`, `connect` and `listModels` are for Maestro AI: its own file, how its key is kept, and the only ways to a provider.
  */
-class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble, release: () -> String? = ::latestRelease) {
+class AppGraph(
+    journal: Journal, clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble, maestroStorage: Storage, safe: Safe = KEYSTORE,
+    connect: (Endpoint, String) -> Send = ::connect, listModels: suspend (Endpoint, String) -> List<String>? = ::models, release: () -> String? = ::latestRelease,
+) {
     private val db = journal.db
     val profiles = ProfileRepository(journal.profile)
     val texts = Texts(profiles)
@@ -73,6 +86,10 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
     private val drafts = Drafts(storage)
     val liveLesson = LiveLesson(storage)
 
+    private val maestroStore = MaestroStore(maestroStorage, safe)
+    private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock) { texts.lang }
+    val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect)
+
     // What the screens are given: state to draw and what can be done with it.
     val subjectModels = SubjectModels(subjects, library, feedback, texts)
     val questionModels = QuestionModels(questions, library, subjects, profiles, feedback, texts)
@@ -83,13 +100,14 @@ class AppGraph(journal: Journal, clips: ClipStore, storage: Storage, val clock: 
 
     val practiceModels = PracticeModels(log, drafts, clips, sessions, tasks, routines, tempo, library, subjects, questions, profiles, desk, clock, calendar, feedback, texts)
     val metronomeModels = MetronomeModels(desk, profiles, feedback, texts)
-    val todayModels = TodayModels(tasks, sessions, log, library, subjects, routines, questions, lessons, drafts, profiles, calendar, feedback, texts)
+    val maestroModels = MaestroModels(maestroStore, maestroDesk, extract, profiles, tasks, library, lessons, questions, subjects, routines, performances, libraryModels, planningModels, performanceModels, listModels, clock, calendar, feedback, texts)
+    val todayModels = TodayModels(maestroModels, tasks, sessions, log, library, subjects, routines, questions, lessons, drafts, profiles, calendar, feedback, texts)
     val widget = WidgetModel(practiceModels, todayModels, drafts, tasks, desk, appearance, texts)
     val progressModels = ProgressModels(progress, sessions, tasks, library, subjects, lessons, profiles, calendar, feedback, texts)
     /** The one gate of the builds for a store, which forbids or repeats an app that offers its own updates. */
     private val updates = if (BuildConfig.STORE) null else UpdatesModel(storage, profiles, BuildConfig.VERSION_NAME, release, feedback, texts)
-    val settingsModels = SettingsModels(profiles, subjects, sessions, backup, drafts, liveLesson, appearance, calendar, updates, feedback, texts)
-    val shell = ShellModel(profiles, routines, reminders, calendar)
+    val settingsModels = SettingsModels(profiles, subjects, sessions, backup, drafts, liveLesson, maestroStore, appearance, calendar, updates, feedback, texts)
+    val shell = ShellModel(profiles, routines, reminders, maestroDesk, calendar)
 
     init { db.onFailure = { feedback.toast(texts("errors.couldNotSave")) } }
 }

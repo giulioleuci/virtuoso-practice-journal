@@ -37,7 +37,7 @@ Kotlin 2.5, AGP 9.5 with its built-in Kotlin, Compose with Material 3, Navigatio
 
 ## Architecture
 
-One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`: `core/` is what every feature shares, `feature/<name>/` holds one part of the app each (`today`, `practice`, `metronome`, `sessions`, `library`, `performances`, `questions`, `subjects`, `lessons`, `planning`, `progress`, `reminders`, `settings`, `widget`). Both are cut into the same layers, and a feature has only the ones it needs:
+One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejournal/`: `core/` is what every feature shares, `feature/<name>/` holds one part of the app each (`today`, `practice`, `metronome`, `sessions`, `library`, `performances`, `questions`, `subjects`, `lessons`, `planning`, `progress`, `reminders`, `maestro`, `settings`, `widget`). Both are cut into the same layers, and a feature has only the ones it needs:
 
 | Layer | Holds | May use |
 |---|---|---|
@@ -62,7 +62,20 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 
 ### Optional features
 
-`Feature` (`Entities.kt`) lists the parts that the first launch and Settings can switch off: performances, lessons with the questions for the teacher, and what is played from memory; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it.
+`Feature` (`Entities.kt`) lists the parts that the first launch and Settings can switch off: performances, lessons with the questions for the teacher, and what is played from memory; the profile keeps the ones that are (`hiddenFeatures`, absent = all on). Switching off only hides: data, backups and rules stay as they are. To make another part optional: its entry in `Feature`, its text `features.<name>`, its screens in `Screen.feature` (`Nav.kt`), and `profiles.shows(…)` in the holders whose screens lead to it. One with `optIn` (`maestro`) starts off: the profile names it in `shownFeatures` once it is switched on.
+
+### Maestro AI
+
+`feature/maestro` asks a language model, with the musician's own key, for suggestions. The design and its reasons are in `docs/superpowers/specs/2026-12-31-maestro-ai-design.md`.
+
+- **The seam:** a flow makes an `Ask` (system prompt, text, schema) and gets a `Reply` through `Send`. `Providers.kt` is the only file that knows a provider. `MaestroDesk` runs one request at a time, counts it before it leaves (`Usage`), repairs an unusable answer once and keeps the result.
+- **What is sent** is chosen field by field in `Extract.kt`, never a record as it is, and with ids made up for the request. Names of people, names and places of performances and recordings are never sent; notes only if `MaestroStore.notes` allows it. Whatever new is sent goes in the list of the consent (`maestro.sent.…`), in the manual, and raises `SENT` in `MaestroStore.kt`, which asks for the agreement again.
+- **What comes back** is data from a stranger: decoded, matched to what was asked and checked (`checkAdvice`, `checkHomework`, `checkCompose`) into records the app itself would accept. Nothing is written before a tap, and what a tap writes can be undone.
+- **The key** is sealed by the Keystore (`Safe.kt`), in a storage of its own in `noBackupFilesDir`, bound to one host. It is never in the profile, a backup, a log, an error, an address or `rememberSaveable`. The log gets the provider, the status and the `Failure`, nothing else.
+- **Flows:** the advice for today (`Advice.kt`), days for all homework (`HomeworkPlan.kt`), and suggestions from a homework or a free text (`Compose.kt`). The last answers with new records or changed ones: materials, tasks, series, routines, performances. `Scope` holds what the musician allows, and the schema offers no other kind. Ids below zero stand for materials of other suggestions not saved yet; `Suggestion.resolved` replaces them. A `Suggestion` that changes something keeps the record as it `was`: the card lists each difference, and it can no longer be saved once the journal differs from it.
+- **Editing a suggestion** uses the editors of the app: `ItemEditor`, `TaskEditor`, `EditSeries`, `RoutineEditor`, `EventEditor` draw a form made elsewhere, and `Screen.Suggested` makes it from the suggestion.
+- **To add a flow:** one file in `domain` (request, answer, schema, checks), its function in `Extract.kt`, its prompt, its `Work.Kind`, its card.
+- **Tests** use no network but a local server and no real key: `Bench.reply` answers what the test says, `Bench.asked` holds what was sent.
 
 ### Data
 
@@ -86,6 +99,8 @@ One module, `:app`. Sources are in `app/src/main/kotlin/com/virtuoso/practicejou
 | `studyRoutines`, `tempoProgressions` | Routines that draw tasks; tempo ladders of routines and series |
 | `recurrences`, `lessons`, `assignments` | Lesson timetable, lesson logs, homework with the `taskIds` planned for it |
 | `performances`, `performanceItems` | Events and their programmes |
+
+What Maestro AI keeps (key, limits, results) is in no table: `MaestroStore` has a file of its own, outside backups.
 
 Patterns to know:
 - `deletedAt` marks soft deletes: read with `active()`. Snapshots are never rewritten, except for the title of a session of no task and no material (`SessionModel.named`).

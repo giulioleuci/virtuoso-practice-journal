@@ -436,8 +436,10 @@ data class MetronomePreset(
 @Serializable data class TunerPreset(val name: String, val hz: Int)
 
 
-/** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. */
-@Serializable enum class Feature { performances, /** With the questions for the teacher. */ lessons, /** What is played without the score. */ memory }
+/** Parts of the app a musician may do without: one switched off leaves the screens, and all it holds stays in the journal. `optIn`: off until it is switched on. */
+@Serializable enum class Feature(val optIn: Boolean = false) { performances, /** With the questions for the teacher. */ lessons, /** What is played without the score. */ memory, /** Advice from a language model, with the musician's own key. */ maestro(optIn = true) }
+/** Longest name the musician can give to Maestro AI. */
+const val MAESTRO_NAME = 40
 
 /** Days off: what goes unpracticed on them is not skipped, unless the musician wants it counted. `holidayOn` says when they fall. */
 @Serializable enum class Holiday { christmasEve, christmas, stStephen, newYearsEve, newYearsDay, easter, easterMonday, assumption }
@@ -468,15 +470,20 @@ data class Profile(
     /** 0 = Sunday; absent = as the language does. */
     val weekStartsOn: Int? = null, @EncodeDefault val onboarded: Boolean = false, val introSeen: Boolean? = null,
     override val skipLevels: List<Int>? = null, override val skipWindow: Int? = null, override val skipRunDays: Int? = null, val createdAt: Long = 0,
-    /** Absent = all on. */
+    /** Of the parts that start on, the ones switched off; absent = none. */
     val hiddenFeatures: List<Feature>? = null,
+    /** Of the parts that start off, the ones switched on; absent = none. */
+    val shownFeatures: List<Feature>? = null,
+    /** What the musician calls Maestro AI; absent = its own name. */
+    val maestroName: String? = null,
     /** Holidays that count like any other day; absent = none. */
     val countedHolidays: List<Holiday>? = null,
     /** Of the app and of the widget, each on its own; absent = light, whatever the phone uses. */
     val theme: ThemeMode? = null, val widgetTheme: ThemeMode? = null,
 ) : SkipSettings {
-    fun shows(feature: Feature) = feature !in hiddenFeatures.orEmpty()
-    fun show(feature: Feature, on: Boolean) = copy(hiddenFeatures = (hiddenFeatures.orEmpty() - feature + listOfNotNull(feature.takeIf { !on })).ifEmpty { null })
+    fun shows(feature: Feature) = if (feature.optIn) feature in shownFeatures.orEmpty() else feature !in hiddenFeatures.orEmpty()
+    fun show(feature: Feature, on: Boolean) = if (feature.optIn) copy(shownFeatures = shownFeatures.with(feature, on)) else copy(hiddenFeatures = hiddenFeatures.with(feature, !on))
+    private fun List<Feature>?.with(feature: Feature, there: Boolean) = (orEmpty() - feature + listOfNotNull(feature.takeIf { there })).ifEmpty { null }
     /** The weekdays of the reminder. */
     val reminderWeek get() = when (reminderFreq) { ReminderFreq.daily -> WEEK; ReminderFreq.weekdays -> WORKDAYS; ReminderFreq.custom -> reminderDays.ifEmpty { WEEK } }
     fun isOff(holiday: Holiday) = holiday !in countedHolidays.orEmpty()

@@ -7,6 +7,7 @@ import com.virtuoso.practicejournal.core.data.migrations.BACKUP_VERSION
 import com.virtuoso.practicejournal.core.data.migrations.upToDate
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Entry
+import com.virtuoso.practicejournal.core.domain.MAESTRO_NAME
 import com.virtuoso.practicejournal.core.domain.OwnerKind
 import com.virtuoso.practicejournal.core.domain.PITCH_RANGE
 import com.virtuoso.practicejournal.core.domain.PoolType
@@ -152,7 +153,7 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
 
     fun check() {
         requireValid(problems {
-            profile?.let { p -> each("metronomePresets", p.metronomePresets) { preset(it) }; each("tunerPresets", p.tunerPresets) { text(it.name, 60, "name"); range(it.hz, PITCH_RANGE, "hz") }; skips(p) }
+            profile?.let { p -> each("metronomePresets", p.metronomePresets) { preset(it) }; each("tunerPresets", p.tunerPresets) { text(it.name, 60, "name"); range(it.hz, PITCH_RANGE, "hz") }; skips(p); check(p.maestroName.let { it == null || it.isNotBlank() && it.length <= MAESTRO_NAME && it.none(Char::isISOControl) }, "maestroName") }
             each("subjects", subjects) { text(it.name, 1000, "name"); methods(it.practiceModifiers, "practiceModifiers") }
             each("techniques", techniques) { text(it.name, 1000, "name") }
             each("library", library) { libraryItem(it) }; each("segments", segments) { segment(it) }; each("collections", collections) { collection(it) }; each("collectionItems", links) { collectionLink(it) }

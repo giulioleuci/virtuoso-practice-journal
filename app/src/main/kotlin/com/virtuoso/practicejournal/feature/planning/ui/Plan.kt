@@ -107,12 +107,14 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.maestro.ui.FromTextButton
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
 import com.virtuoso.practicejournal.feature.planning.domain.PlanStatus
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineFile
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineTemplate
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.planning.domain.parseRoutineFile
+import com.virtuoso.practicejournal.feature.planning.domain.recurrenceSummary
 import com.virtuoso.practicejournal.feature.planning.state.MonthModel
 import com.virtuoso.practicejournal.feature.planning.state.PlanView
 import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
@@ -128,7 +130,7 @@ val LocalPlanning = staticCompositionLocalOf<PlanningModels> { error("No plannin
 @Composable
 fun PlanScreen(first: PlanTab) {
     var tab by rememberSaveable { mutableStateOf(first) }
-    val head = @Composable { action: @Composable () -> Unit -> PageHeader(t("nav.plan")) { action() }; Tabs(tab, PlanTab.entries.map { it to t("plan.tab.$it") }, { tab = it }, Modifier.label(t("nav.plan"))) }
+    val head = @Composable { action: @Composable () -> Unit -> PageHeader(t("nav.plan")) { FromTextButton(); action() }; Tabs(tab, PlanTab.entries.map { it to t("plan.tab.$it") }, { tab = it }, Modifier.label(t("nav.plan"))) }
     when (tab) { PlanTab.tasks -> PlanTasks(head); PlanTab.series -> PlanSeries(head); PlanTab.routines -> PlanRoutines(head) }
 }
 @Composable
@@ -223,7 +225,7 @@ private fun SeriesRow(series: Series, model: SeriesModel) {
                     SubjectDot(model.subjects.find { it.id == series.subjectId })
                     Txt(t("tasks.fromDate", "date" to formatDate(rule.startDate, i18n.lang)), T.xs.num.muted)
                     if (rule.kind == RecurrenceKind.weekdays) WeekdayDots(rule.days.orEmpty())
-                    recurrenceSummary(rule).orNull()?.let { Txt(it, T.xs.num.muted) }
+                    recurrenceSummary(rule, i18n).orNull()?.let { Txt(it, T.xs.num.muted) }
                 }
             }
             MenuButton("${t("common.more")}: ${series.title}") { close ->

@@ -20,6 +20,7 @@ import com.virtuoso.practicejournal.core.state.SaveOnce
 import com.virtuoso.practicejournal.core.state.Texts
 import com.virtuoso.practicejournal.core.state.live
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
+import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.practice.data.Drafts
 import com.virtuoso.practicejournal.feature.practice.data.FREE
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
@@ -31,7 +32,7 @@ import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 /** The musician's settings and the journal as a whole, and the first launch. `updates`: null in an app from a store, which updates it. */
 @Stable
 class SettingsModels(
-    private val profiles: ProfileRepository, private val subjects: SubjectRepository, private val sessions: SessionRepository, private val backup: Backup, private val drafts: Drafts, private val liveLesson: LiveLesson,
+    private val profiles: ProfileRepository, private val subjects: SubjectRepository, private val sessions: SessionRepository, private val backup: Backup, private val drafts: Drafts, private val liveLesson: LiveLesson, private val maestro: MaestroStore,
     private val appearance: Appearance, private val calendar: Calendar, val updates: UpdatesModel?, private val feedback: Feedback, private val t: Texts,
 ) {
     /** Null until the onboarding ends. */
@@ -51,9 +52,9 @@ class SettingsModels(
     val isEmpty by live { backup.isEmpty }
     fun loadSample(sample: Sample) = feedback.attempt(t("profile.sampleFailed"), t("toast.sampleDataCreated")) { backup.loadSample(sample); forget() }
     /** What is being written names records of the journal replaced, others in the new one. The practice of a task knows its own. */
-    private fun forget() { drafts[FREE] = null; liveLesson.clear() }
+    private fun forget() { drafts[FREE] = null; liveLesson.clear(); maestro.forgetResults() }
     /** Without a profile the app starts over from its first screen. */
-    fun wipe() { if (feedback.attempt { backup.wipe() }) { drafts.clear(); liveLesson.clear(); feedback.clear() } }
+    fun wipe() { if (feedback.attempt { backup.wipe() }) { drafts.clear(); liveLesson.clear(); maestro.wipe(); feedback.clear() } }
 
     fun onboarding() = OnboardingModel(subjects, appearance, feedback, t)
 }
@@ -65,9 +66,9 @@ class OnboardingModel(private val subjects: SubjectRepository, private val appea
     fun speak(lang: Lang) { t.picked = lang }
     val theme get() = appearance.mode
     fun paint(theme: ThemeMode) { appearance.picked = theme }
-    /** The parts of the app to do without: none until switched off. */
-    var hidden by mutableStateOf(emptyList<Feature>()); private set
-    fun show(feature: Feature, on: Boolean) { hidden = if (on) hidden - feature else hidden + feature }
+    /** The parts of the app that are on: at first, all that do not have to be asked for. */
+    var shown by mutableStateOf(Feature.entries.filterNot { it.optIn }); private set
+    fun show(feature: Feature, on: Boolean) { shown = if (on) shown + feature else shown - feature }
     /** The holidays to count like any other day: none until switched off. */
     var counted by mutableStateOf(emptyList<Holiday>()); private set
     fun setOff(holiday: Holiday, on: Boolean) { counted = if (on) counted - holiday else counted + holiday }
@@ -83,6 +84,6 @@ class OnboardingModel(private val subjects: SubjectRepository, private val appea
     }
     private val once = SaveOnce(feedback)
     fun finish(name: String) = once {
-        subjects.initialize(Profile(name = name.trim().ifEmpty { t("onb.defaultName") }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, hiddenFeatures = hidden.ifEmpty { null }, countedHolidays = counted.ifEmpty { null }, theme = appearance.picked), chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
+        subjects.initialize(Profile(name = name.trim().ifEmpty { t("onb.defaultName") }, lang = t.lang, reminderDays = (0..6).toList(), reminderEnabled = false, onboarded = true, countedHolidays = counted.ifEmpty { null }, theme = appearance.picked).let { Feature.entries.fold(it) { profile, part -> profile.show(part, part in shown) } }, chosen.map { (subject, type) -> Subject(name = subject, type = type, createdAt = 0) })
     }
 }
