@@ -53,6 +53,8 @@ import com.virtuoso.practicejournal.feature.lessons.domain.PlannedLesson
 import com.virtuoso.practicejournal.feature.lessons.state.PrepareModel
 import com.virtuoso.practicejournal.feature.library.domain.coverage
 import com.virtuoso.practicejournal.feature.library.domain.left
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.ui.ReviewLink
 import com.virtuoso.practicejournal.feature.progress.domain.ReportRow
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionList
 
@@ -66,7 +68,7 @@ fun PrepareLessonScreen(recurrence: Int, date: String) {
         PageHeader(t("lessons.prepare")) { IconBtn(Icons.Printer, t("print.title"), look = Look.outline) { nav.go(Screen.Print(subjectId, model.printedFrom)) } }
         Row(Modifier.padding(bottom = 28.dp), Arrangement.spacedBy(8.dp)) { SubjectDot(model.subject, Modifier.padding(top = 5.dp)); Txt("${model.teacher.teacher} · ${when_(PlannedLesson(model.teacher, date), formatDate(date, i18n.lang, DateStyle.weekdayShort))}", T.sm.muted) }
         Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-            Practiced(model); HomeworkGiven(model); if (model.upcoming.isNotEmpty()) UpcomingPerformances(model)
+            Column { Practiced(model); if (model.practiced.isNotEmpty()) ReviewLink(ReviewOf(subject = subjectId, from = model.since.from)) }; HomeworkGiven(model); if (model.upcoming.isNotEmpty()) UpcomingPerformances(model)
             Column { SectionHeader(t("lessons.questionsForTeacher")); QuestionList(subjectId) }
         }
     }

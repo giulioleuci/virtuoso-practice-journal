@@ -84,12 +84,24 @@ class FlowsTest : UiTest() {
     @Test fun `Maestro AI is switched on, connected, asked and followed`() {
         start(); app.answerMaestro(); val until = { words: String -> ui.waitUntil(5000) { shows(words, exact = false) } }
         assertFalse(shows("Maestro AI", exact = false)); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); tap("Maestro AI"); assertTrue(shows("To connect"))
-        tap("API key"); write("API key", "with a space"); tap("Save"); assertTrue(wrong("This does not look like a key: 8 to 512 characters, without spaces")); write("API key", "made-up-key-4f2a"); ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists(); tap("Save"); assertTrue(shows("••••••••4f2a"))
-        tap("Test"); assertTrue(shows("Before connecting to Google (Gemini)")); assertEquals(0, app.asked.size); tap("I am 18 or older, and I accept that this data is sent"); tap("Connect"); until("Works")
+        tap("API key"); write("API key", "with a space"); tap("Save"); assertTrue(wrong("This does not look like a key: 8 to 512 characters, without spaces")); write("API key", "made-up-key-4f2a"); ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists(); tap("Save")
+        // A key saved leads to the consent, and the first thing asked for is the test.
+        assertTrue(shows("Before connecting to Google (Gemini)")); tap("I am 18 or older, and I accept that this data is sent"); tap("Connect"); assertTrue(shows("••••••••4f2a")); assertTrue(shows("Not tested yet")); assertEquals(0, app.asked.size)
+        tap("What it should know about you"); write("What it should know about you", "Sixth year"); tap("Save"); assertTrue(shows("Sixth year"))
         go(Screen.Today()); tap("Maestro AI: Advice for today"); until("The theme has stopped growing."); assertTrue(shows("Give it 25 min today")); assertTrue(shows("Written by an AI model from your data. It can be wrong."))
         tap("Add: Give it 25 min today", exact = false); val task = journal.tasks.active("{date} = ?", today()).first { t -> t.plan.any { it.minutes == 25 } }
         assertTrue("Ballade" in task.title); assertFalse(shows("Give it 25 min today")); tap("Start: Begin with this", exact = false); assertTrue(shows("Close practice mode") || shows("Pause") || shows("Start"))
-        go(Screen.Homework); tap("Propose tasks"); until("Maestro AI proposes"); val before = journal.tasks.ids().size; tap("Create 2 tasks"); assertEquals(before + 2, journal.tasks.ids().size)
+        // The day as it is goes with the next question.
+        go(Screen.Today()); tap("Maestro AI: ", exact = false); write("What is today like?", "Only 30 minutes"); tap("Ask again"); ui.waitUntil(5000) { graph.maestroModels.waiting == null }; assertTrue("Only 30 minutes" in app.asked.last().first.user && "Sixth year" in app.asked.last().first.user); tap("Close")
+        // From what the analysis suggests to activities, with its words.
+        go(Screen.Item(task.itemId!!, ItemTab.analysis)); tap("Analysis by Maestro AI"); until("Slow down the coda."); assertTrue(shows("Which fingering suits the last bars?")); tap("Ask: Which fingering suits the last bars?"); assertFalse(shows("Which fingering suits the last bars?")); assertEquals("Which fingering suits the last bars?", graph.questions.all().maxBy { it.id }.question)
+        tap("Turn into activities: Slow down the coda."); assertTrue((nav.screen as Screen.FromText).text!!.endsWith("Slow down the coda.")); assertTrue(shows("Slow down the coda.", exact = false)); back(); tap("Discard")
+        // A session told in words waits in its log, to complete and save.
+        go(Screen.Log(graph.tasks.on(today()).first { t -> !t.done && t.itemId != null && t.plan.count { it.segmentId != null } > 1 }.id)); tap("Tell how it went"); write("Tell how it went", "The first at 61, stiff hands"); tap("Fill in the log"); ui.waitUntil(5000) { !shows("Fill in the log") }; assertTrue(shows("61", exact = false)); assertTrue(shows("Only once", exact = false))
+        // Whoever leaves before the answer is not found by it in the log of something else.
+        val answers = app.reply; app.reply = { kotlinx.coroutines.awaitCancellation() }; tap("Tell how it went"); write("Tell how it went", "Anything"); tap("Fill in the log"); assertNotNull(graph.maestroModels.doing)
+        ui.runOnIdle { nav.show(Tab.today) }; ui.waitUntil(5000) { graph.maestroModels.doing == null }; assertEquals(null, graph.maestroModels.told); app.reply = answers
+        go(Screen.Homework); tap("Propose tasks"); until("Maestro AI proposes"); assertTrue(shows("Not in the library? Suggestions from the text")); val before = journal.tasks.ids().size; tap("Create 2 tasks"); assertEquals(before + 2, journal.tasks.ids().size)
         // Words not analysed yet are not lost by going back.
         go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Something else"); back(); assertTrue(shows("What you changed here has not been saved.")); tap("Discard"); assertFalse(nav.screen is Screen.FromText)
         // From words of one's own: saved as it is, changed first in its editor, or left out.

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.LocalNav
@@ -39,7 +40,9 @@ fun MaestroHomeScreen() = Page(narrow = true) {
             val row = models.row
             if (row != null) RowButton(t("maestro.today"), row.text.takeIf { it != t("maestro.today") }, icon = Icons.Lightbulb) { advising = models.advice() }
             RowButton(t("maestro.text.title"), about = t("maestro.text.hint"), icon = Icons.ArrowRight) { nav.go(Screen.FromText()) }
-            RowButton(t("maestro.review.title"), about = t("maestro.review.month"), icon = Icons.BarChart) { reading = review(models, models.month) }
+            RowButton(t("maestro.score"), about = t("maestro.score.home"), icon = Icons.Music) { nav.go(Screen.EditItem(kind = LibraryKind.piece)) }
+            RowButton(t("maestro.review.title"), about = t("maestro.review.days", "count" to 30), icon = Icons.BarChart) { reading = review(models, models.month) }
+            if (models.about.isEmpty()) RowButton(t("maestro.about"), about = t("maestro.aboutHint"), icon = Icons.Pencil) { nav.go(Screen.Maestro) }
             if (models.teaches) RowButton(t("maestro.homeHomework"), icon = Icons.ClipboardList) { nav.go(Screen.Homework) }
         }
         RowButton(t("maestro.settings", "name" to models.name), icon = Icons.Settings) { nav.go(Screen.Maestro) }

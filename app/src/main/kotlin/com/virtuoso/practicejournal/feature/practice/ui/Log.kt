@@ -99,6 +99,8 @@ import com.virtuoso.practicejournal.core.ui.success
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
+import com.virtuoso.practicejournal.feature.maestro.ui.TellButton
 import com.virtuoso.practicejournal.feature.planning.domain.tempoOwner
 import com.virtuoso.practicejournal.feature.planning.ui.EditSection
 import com.virtuoso.practicejournal.feature.planning.ui.PieceHints
@@ -196,6 +198,7 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
             if (!recorder.on) MenuButton(t("common.more")) { close -> MenuItem(t("draft.leave"), Icons.Bookmark) { close(); leave() }; if (d.hasContent) MenuItem(t("draft.discard"), Icons.Trash) { close(); discarding = true } }
         }
         PageHeader(title); head()
+        TellButton({ LogFacts(form.item?.title ?: title, form.sections, form.options.methods, form.options.tempo) }) { form.fill(it.marks, it.minutes, it.notes, it.next) }
         FormCard(768.dp) {
             fields(problem)
             Column(Modifier.part(), Arrangement.spacedBy(12.dp)) { Heading(t("audio.title"), T.sm.medium); ClipRecorder(recorder, form.sections); ClipDrafts(draft, form.sections) }

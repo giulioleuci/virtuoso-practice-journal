@@ -545,7 +545,7 @@ For each section:
 
 Relaxation, mood, focus, aspects, techniques and notes are optional. Mood and focus are only for you: they never change plans or routines.
 
-You can also write how it went and what you will work on next time, correct the practice time, add recordings and ask the teacher something. **Start from these values** fills in the last session's results. If you leave halfway, the draft waits for you.
+You can also write how it went and what you will work on next time, correct the practice time, add recordings and ask the teacher something. **Start from these values** fills in the last session's results. If you leave halfway, the draft waits for you. With Maestro AI you can also [tell the session in words](#telling-a-session).
 
 After **Save session** a summary compares the result with the last one and with your target. When you come from practice mode, **Next:** with the title of a task takes you straight into practicing the first task still open today; **Close** takes you back to Today. If you would rather not see the summary, switch off **Show a summary after saving** in **Settings**: the next task will then appear at the bottom of Today.
 
@@ -628,7 +628,7 @@ While you type homework, the app recognizes the titles and sections of your mate
 
 Homework you have not planned yet is announced on Today and on the Lessons page. Open the notice, tap **Make task** on an assignment and pick one or more days. If the homework is about some materials, you get a task for each material on each day, with the text of the homework in the execution notes. Otherwise you get a free task with the text as its title.
 
-The light bulb asks [Maestro AI](#suggestions-from-a-text) for suggestions, if you use it. You can also link the homework to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task. Homework is done when all its tasks are.
+If you use Maestro AI, it can [propose tasks for all of it](#tasks-for-all-your-homework). You can also link the homework to a task you already have. **More options** opens the full task editor. The cross ignores homework that needs no task. Homework is done when all its tasks are.
 
 ### Questions
 
@@ -881,8 +881,11 @@ It never changes the journal by itself. Each suggestion waits for your tap, and 
 
 1. In Settings, under **Parts of the app**, switch on **Maestro AI: advice from an AI model, with your own API key**. The first launch offers it too. Then tap **Maestro AI** below it, or open it from **More**.
 2. Choose the **Provider**. **How to get a key** opens its page, where you create one. Set a spending limit there: the app cannot see what you are charged.
-3. Paste the key in **API key**. It is encrypted on this device and never enters a backup, so on a new phone you paste it again.
-4. Tap **Test**. The first time, the app lists what is sent and asks you to agree.
+3. Paste the key in **API key**. It is encrypted on this device and never enters a backup, so on a new phone you paste it again. The app then lists what is sent and asks you to agree.
+
+That is enough to begin. **Test** checks the connection with a short request, if you want to be sure first.
+
+In **What it should know about you** you can write your instrument, your level, what you are working toward and how much time you have. Every request takes it into account. It stays on this device, out of backups.
 
 You can change the **Model**, and the name Maestro AI has on your screens. Connecting to another provider, or to another address, asks for your agreement again.
 
@@ -890,7 +893,7 @@ For a server of your own choose **Other** and type its **Address**. It must begi
 
 ### What is sent
 
-A request always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, and the kind and program of upcoming performances. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself.
+A request always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
 
 Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
 
@@ -902,15 +905,19 @@ Your notes, the rest of your homework, your questions and the teacher's answers 
 
 On Today, tap the light bulb beside the metronome and the tuner. A dot on it means there are suggestions to read. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
 
+Under the suggestions, **What is today like?** takes a line such as "I only have 30 minutes" or "stiff hands". Tap **Ask again** and the advice follows it. It can then also suggest **Move to tomorrow** for a task.
+
 **Add** applies a suggestion to today's task only. **No** drops it, and it does not come back for two weeks. To ask about one task, open its menu and choose **Ask Maestro AI**.
+
+When the tempo of a task has not gone up for five sessions and is still below its target, practice mode tells you, with a button to ask Maestro AI about it. The app works this out by itself, so nothing is sent until you tap.
 
 ### Suggestions from a text
 
 <img src="../../../landing-page/shots/en/maestro-text.webp" alt="The page with the text, the kinds of things it may suggest and what it may do with what is there" width="260">
 
-Tap the light bulb at the top of Study plan or Library, or beside a homework. Write what you want to study, or paste what the teacher asked for. A homework comes with its own text, which you can edit before you send it.
+Tap the light bulb at the top of Study plan or Library. Write what you want to study, or paste what the teacher asked for. If the homework came in a message, share its text from the other app and choose Virtuoso: this page opens with the text in it. Virtuoso is in that list only while Maestro AI is switched on.
 
-Under **What it may suggest**, tick what you want: **Library items**, **Single tasks**, **Recurring series**, **Routines** and **Performances**. All of them start ticked. Then choose **What it may do with what you have**:
+Tap **What it may suggest and change** to set limits. Under **What it may suggest**, tick what you want: **Library items**, **Single tasks**, **Recurring series**, **Routines** and **Performances**. All of them start ticked. Then choose **What it may do with what you have**:
 
 | Choice | What it does |
 |---|---|
@@ -932,19 +939,39 @@ A task on a new piece waits until the piece is saved. If something has changed i
 
 What you save from a homework counts as planned for that homework.
 
+### Reading a score
+
+On the page of a new material, or of one you edit, **Read the score** fills it in from the pages. **Take a photo** adds one page at a time. **Photos or PDF** opens files, several at once if you like. Put the pages in order, beginning with the one that has the title; the cross under a page takes it away. On Android 8, take photos with the phone upright. Then tap **Fill in from the score** and give it a few minutes.
+
+Maestro AI looks for the title, the composer, the catalog number, the type of material, the metronome mark if one is printed, and which techniques of the subject the piece needs. It also divides the piece into sections, each with its name, its first and last bar and its own tempo if the score gives one. It decides where to cut from what it sees on the page: movements, rehearsal marks, double bars, changes of tempo or key, themes that return.
+
+Only empty fields are filled in. In a material that has sections already, those without bars get them, and new sections are added where bars are missing. Nothing is saved until you tap the button at the bottom.
+
+Check the bars before you save, above all where the score prints no bar numbers: a model can miscount, and every section shows its bars beside its name. What it could not read well is written under **Read the score**.
+
+One reading takes up to 20 pages, and of a longer PDF only the first ones. For a piece in the middle of a volume, use photos of its pages. The model must be one that can read images. The pages go to the provider without the place and date a photo carries, and the app does not keep them. Many editions are under copyright: check that you may send them.
+
 ### Session analysis
 
-**Analysis by Maestro AI** is at the top of the **Analysis** tab of a material, and on the **Summary** page under the two figures. It reads the sessions logged on that material, or in the days of the summary, and answers with a few lines on how the work has gone, **What is going well**, **Where you are stuck** and **What to try**. It changes nothing. The analysis is kept, so opening it again costs no request until you tap **Ask again**.
+**Analysis by Maestro AI** is at the top of the **Analysis** tab of a material, and on the **Summary** page under the two figures. It reads the sessions logged on that material, or in the days of the summary, and answers with a few lines on how the work has gone, **What is going well**, **Where you are stuck** and **What to try**. Each point names the material or section it is about, with its figures from your journal. The analysis is kept, so opening it again costs no request until you tap **Ask again**.
+
+Under each thing to try, **Turn into activities** takes it to the [suggestions from a text](#suggestions-from-a-text), and **Ask the teacher** opens a question with those words in it. At the end there can be up to three questions for the teacher. Correct them if you like, then tap **Ask** to keep one for the lesson.
+
+The same link is in **Prepare the lesson**, for what you studied since the last one, and in **Progress**, for the days chosen there or the last twelve weeks. On the page of a performance to come it is called **What to study first** and looks at the pieces of the program.
 
 Only your latest sessions are sent when there are too many for one request. Your notes go with them only if you allow it.
 
+### Telling a session
+
+On the page where you log a session, **Tell how it went** takes a few words, typed or dictated with the keyboard: "First theme at 76 but my hands were stiff". **Fill in the log** writes the results they mention: tempos, ratings, methods, minutes and notes. What you did not say stays as it was. Check the page, complete it and save it as usual.
+
 ### Its own page
 
-**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: advice for today, suggestions from a text, the analysis of the last 30 days, tasks from your homework and the settings.
+**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: advice for today, suggestions from a text, the reading of a score, the analysis of the last 30 days, tasks from your homework and the settings.
 
 ### Tasks for all your homework
 
-On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tempo for every homework without a task. Change the days or the materials if you need to, then create the tasks.
+On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tempo for every homework without a task. Change the days or the materials if you need to, then create the tasks. For a piece that is not in your library, **Not in the library? Suggestions from the text** opens the page that can add it.
 
 ### Limits and automatic requests
 

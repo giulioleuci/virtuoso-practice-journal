@@ -545,7 +545,7 @@ Per ogni sezione:
 
 Rilassatezza, umore, concentrazione, aspetti, tecniche e note sono facoltativi. Umore e concentrazione servono solo a te: non cambiano mai piani o routine.
 
-Puoi anche scrivere com'è andata e su che cosa lavorerai la prossima volta, correggere il tempo di studio, aggiungere registrazioni e fare una domanda al maestro. **Riparti da questi valori** riporta i risultati dell'ultima sessione. Se esci a metà, ritrovi la bozza.
+Puoi anche scrivere com'è andata e su che cosa lavorerai la prossima volta, correggere il tempo di studio, aggiungere registrazioni e fare una domanda al maestro. **Riparti da questi valori** riporta i risultati dell'ultima sessione. Se esci a metà, ritrovi la bozza. Con Maestro AI puoi anche [raccontare la sessione a parole](#raccontare-una-sessione).
 
 Dopo **Salva sessione** un riepilogo confronta il risultato con l'ultimo e con l'obiettivo. Se arrivi dalla modalità pratica, **Prossima:** seguito dal titolo di un'attività apre subito lo studio della prima ancora da fare oggi; **Chiudi** ti riporta a Oggi. Per non vedere più il riepilogo disattiva **Mostra un riepilogo dopo il salvataggio** nelle **Impostazioni**: la prossima attività comparirà in fondo a Oggi.
 
@@ -628,7 +628,7 @@ Mentre scrivi un compito, l'app riconosce i titoli e le sezioni dei tuoi materia
 
 I compiti che non hai ancora pianificato vengono segnalati in Oggi e nella pagina Lezioni. Apri l'avviso, tocca **Crea attività** su un compito e scegli uno o più giorni. Se il compito riguarda dei materiali, nasce un'attività per ogni materiale e per ogni giorno, con il testo del compito nelle note di esecuzione. Altrimenti nasce un'attività libera, che ha il testo come titolo.
 
-La lampadina chiede [suggerimenti a Maestro AI](#suggerimenti-da-un-testo), se lo usi. Puoi anche collegare il compito a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività. Un compito è fatto quando sono fatte tutte le sue attività.
+Se usi Maestro AI, può [proporre le attività per tutti i compiti](#attività-per-tutti-i-compiti). Puoi anche collegare il compito a un'attività che hai già. **Più opzioni** apre l'editor completo. Con la croce ignori i compiti che non richiedono un'attività. Un compito è fatto quando sono fatte tutte le sue attività.
 
 ### Domande
 
@@ -881,8 +881,11 @@ Non modifica mai il diario da solo. Ogni suggerimento aspetta un tuo tocco, e do
 
 1. Nelle Impostazioni, sotto **Parti dell'app**, attiva **Maestro AI: consigli di un modello di AI, con una tua chiave API**. Lo trovi anche al primo avvio. Poi tocca **Maestro AI** lì sotto, o aprilo da **Altro**.
 2. Scegli il **Fornitore**. **Come ottenere una chiave** apre la sua pagina, dove ne crei una. Imposta lì un limite di spesa: l'app non può vedere quanto ti viene addebitato.
-3. Incolla la chiave in **Chiave API**. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo.
-4. Tocca **Prova**. La prima volta l'app elenca che cosa viene inviato e ti chiede di accettare.
+3. Incolla la chiave in **Chiave API**. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo. Subito dopo l'app elenca che cosa viene inviato e ti chiede di accettare.
+
+Basta questo per cominciare. **Prova** controlla il collegamento con una breve richiesta, se prima vuoi esserne sicuro.
+
+In **Che cosa deve sapere di te** puoi scrivere lo strumento, il livello, l'obiettivo a cui lavori e quanto tempo hai. Ogni richiesta ne tiene conto. Resta su questo dispositivo, fuori dai backup.
 
 Puoi cambiare il **Modello**, e il nome che Maestro AI ha sulle tue schermate. Se passi a un altro fornitore o a un altro indirizzo, l'app ti chiede di nuovo di accettare.
 
@@ -890,7 +893,7 @@ Per un tuo server scegli **Altro** e scrivi il suo **Indirizzo**. Deve cominciar
 
 ### Che cosa viene inviato
 
-Una richiesta contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, tipo e programma delle esibizioni in arrivo. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu.
+Una richiesta contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
 
@@ -902,15 +905,19 @@ Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati
 
 In Oggi tocca la lampadina accanto al metronomo e all'accordatore. Un punto sopra significa che ci sono consigli da leggere. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
 
+Sotto i consigli, in **Com'è la giornata di oggi?** puoi scrivere una riga come "Ho solo 30 minuti" o "mani rigide". Tocca **Chiedi di nuovo** e i consigli ne tengono conto. In questo caso può anche suggerire **Sposta a domani** per un'attività.
+
 **Aggiungi** applica il consiglio solo all'attività di oggi. **No** lo toglie, e per due settimane non torna. Per chiedere di una sola attività, apri il suo menu e scegli **Chiedi a Maestro AI**.
+
+Quando il tempo di un'attività non sale da cinque sessioni ed è ancora sotto l'obiettivo, la modalità pratica te lo dice, con un pulsante per chiedere a Maestro AI. Il calcolo lo fa l'app da sola: non viene inviato niente finché non tocchi.
 
 ### Suggerimenti da un testo
 
 <img src="../../../landing-page/shots/it/maestro-text.webp" alt="La pagina con il testo, i tipi di cose che può suggerire e che cosa può fare con ciò che hai già" width="260">
 
-Tocca la lampadina in cima al Piano di studio o alla Libreria, oppure accanto a un compito. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Un compito arriva con il suo testo, che puoi modificare prima di inviarlo.
+Tocca la lampadina in cima al Piano di studio o alla Libreria. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Se i compiti ti sono arrivati in un messaggio, condividi il testo dall'altra app e scegli Virtuoso: si apre questa pagina, già con il testo. Virtuoso compare in quell'elenco solo se Maestro AI è attivo.
 
-Sotto **Che cosa può suggerire** spunta quello che vuoi: **Elementi della libreria**, **Attività singole**, **Serie ricorrenti**, **Routine** ed **Esibizioni**. All'inizio sono spuntati tutti. Poi scegli **Che cosa può fare con ciò che hai già**:
+Tocca **Che cosa può suggerire e modificare** per mettere dei limiti. Sotto **Che cosa può suggerire** spunta quello che vuoi: **Elementi della libreria**, **Attività singole**, **Serie ricorrenti**, **Routine** ed **Esibizioni**. All'inizio sono spuntati tutti. Poi scegli **Che cosa può fare con ciò che hai già**:
 
 | Scelta | Che cosa fa |
 |---|---|
@@ -932,19 +939,39 @@ Un'attività su un brano nuovo aspetta che il brano sia salvato. Se nel diario �
 
 Quello che salvi a partire da un compito conta come pianificato per quel compito.
 
+### Leggere uno spartito
+
+Nella pagina di un materiale nuovo, o di uno che modifichi, **Leggi lo spartito** la compila a partire dalle pagine. **Scatta una foto** aggiunge una pagina alla volta. **Foto o PDF** apre dei file, anche più d'uno insieme. Metti le pagine in ordine, cominciando da quella con il titolo; la croce sotto una pagina la toglie. Su Android 8 scatta tenendo il telefono in verticale. Poi tocca **Compila dallo spartito** e aspetta qualche minuto.
+
+Maestro AI cerca il titolo, il compositore, il numero di catalogo, il tipo di materiale, l'indicazione di metronomo se è stampata, e quali tecniche della materia servono per il brano. Lo divide anche in sezioni, ognuna con il nome, la prima e l'ultima battuta e un tempo proprio se lo spartito lo indica. Decide dove tagliare da quello che vede sulla pagina: movimenti, lettere di richiamo, doppie stanghette, cambi di tempo o di tonalità, temi che ritornano.
+
+Vengono riempiti solo i campi vuoti. In un materiale che ha già delle sezioni, quelle senza battute le ricevono, e se ne aggiungono di nuove dove mancano delle battute. Non viene salvato niente finché non tocchi il pulsante in basso.
+
+Prima di salvare controlla le battute, soprattutto dove lo spartito non ne stampa i numeri: un modello può contarle male, e ogni sezione mostra le sue accanto al nome. Quello che non è riuscito a leggere bene è scritto sotto **Leggi lo spartito**.
+
+Una lettura prende al massimo 20 pagine, e di un PDF più lungo solo le prime. Per un brano a metà di un volume usa le foto delle sue pagine. Serve un modello che legga le immagini. Le pagine arrivano al fornitore senza il luogo e la data che una foto porta con sé, e l'app non le conserva. Molte edizioni sono protette dal diritto d'autore: verifica di poterle inviare.
+
 ### Analisi delle sessioni
 
-**Analisi con Maestro AI** sta in cima alla scheda **Analisi** di un materiale, e nella pagina **Riepilogo** sotto i due numeri. Legge le sessioni registrate su quel materiale, o nei giorni del riepilogo, e risponde con poche righe su come è andato il lavoro, **Che cosa va bene**, **Dove sei fermo** e **Che cosa provare**. Non modifica niente. L'analisi resta salvata: riaprirla non costa una richiesta finché non tocchi **Chiedi di nuovo**.
+**Analisi con Maestro AI** sta in cima alla scheda **Analisi** di un materiale, e nella pagina **Riepilogo** sotto i due numeri. Legge le sessioni registrate su quel materiale, o nei giorni del riepilogo, e risponde con poche righe su come è andato il lavoro, **Che cosa va bene**, **Dove sei fermo** e **Che cosa provare**. Ogni punto dice di quale materiale o sezione parla, con i numeri del tuo diario. L'analisi resta salvata: riaprirla non costa una richiesta finché non tocchi **Chiedi di nuovo**.
+
+Sotto ogni cosa da provare, **Trasforma in attività** la porta nei [suggerimenti da un testo](#suggerimenti-da-un-testo), e **Chiedi al maestro** apre una domanda già scritta con quelle parole. In fondo possono esserci fino a tre domande per il maestro. Se vuoi correggile, poi tocca **Chiedi** per tenerne una per la lezione.
+
+Lo stesso collegamento sta in **Prepara la lezione**, per quello che hai studiato dall'ultima, e in **Progressi**, per i giorni scelti lì o per le ultime dodici settimane. Nella pagina di un'esibizione in arrivo si chiama **Che cosa studiare prima** e guarda i brani del programma.
 
 Se le sessioni sono troppe per una sola richiesta, vengono inviate solo le più recenti. Le note partono con loro solo se lo permetti.
 
+### Raccontare una sessione
+
+Nella pagina in cui registri una sessione, **Racconta com'è andata** accetta poche parole, scritte o dettate con la tastiera: "Primo tema a 76 ma con le mani rigide". **Compila i risultati** riporta quello che hai detto: tempi, valutazioni, metodi, minuti e note. Ciò che non hai detto resta com'era. Controlla la pagina, completala e salvala come al solito.
+
 ### La sua pagina
 
-**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: i consigli per oggi, i suggerimenti da un testo, l'analisi degli ultimi 30 giorni, le attività dai compiti e le impostazioni.
+**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi 30 giorni, le attività dai compiti e le impostazioni.
 
 ### Attività per tutti i compiti
 
-In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e tempo per ogni compito senza attività. Se serve cambia i giorni o i materiali, poi crea le attività.
+In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e tempo per ogni compito senza attività. Se serve cambia i giorni o i materiali, poi crea le attività. Per un brano che non hai in libreria, **Manca in libreria? Suggerimenti dal testo** apre la pagina che può aggiungerlo.
 
 ### Limiti e richieste automatiche
 

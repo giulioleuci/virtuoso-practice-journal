@@ -12,6 +12,8 @@ import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Journal
 import com.virtuoso.practicejournal.core.data.Storage
 import com.virtuoso.practicejournal.core.domain.ClickSettings
+import com.virtuoso.practicejournal.core.ui.exports
+import com.virtuoso.practicejournal.core.ui.pagesOf
 import com.virtuoso.practicejournal.feature.maestro.data.KEYSTORE
 import java.util.zip.GZIPInputStream
 import kotlin.test.assertEquals
@@ -55,6 +57,16 @@ class DeviceTest {
         }
         assertTrue(sessions > 5); assertEquals(sessions, journal.sessions.count())
         journal.sessions.add(journal.sessions[journal.sessions.ids().first()]!!.copy(id = 0, date = app.graph.clock.today())); assertEquals(sessions + 1, journal.sessions.count())
+    }
+
+    @Test fun thePagesOfAScoreAreOpenedUpright() {
+        fun size(page: ByteArray) = android.graphics.BitmapFactory.decodeByteArray(page, 0, page.size).let { it.width to it.height }
+        val pdf = context.exports.apply { mkdirs() }.resolve("score.pdf"); android.graphics.pdf.PdfDocument().apply { repeat(3) { i -> finishPage(startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, i + 1).create()).apply { canvas.drawText("${i + 1}", 50f, 50f, android.graphics.Paint()) }) }; pdf.outputStream().use(::writeTo); close() }
+        val photo = context.exports.resolve("photo.jpg"); photo.outputStream().use { android.graphics.Bitmap.createBitmap(4000, 3000, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+        android.media.ExifInterface(photo.path).apply { setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "6"); setAttribute(android.media.ExifInterface.TAG_MODEL, "MyPhone"); saveAttributes() }
+        fun open(file: java.io.File) = context.pagesOf(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file), 2)
+        assertEquals(listOf(1271 to 1800, 1271 to 1800), open(pdf).map(::size)); open(photo).single().let { page -> assertEquals(1350 to 1800, size(page)); assertTrue("MyPhone" !in String(page, Charsets.ISO_8859_1)) }
+        assertTrue(runCatching { open(folder.resolve("../exports/none.jpg")) }.isFailure)
     }
 
     @Test fun theMetronomeKeepsTimeAndPlaysOnBehindOtherApps() {

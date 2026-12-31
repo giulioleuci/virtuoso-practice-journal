@@ -67,6 +67,7 @@ import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
+import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.feature.library.domain.coverage
 import com.virtuoso.practicejournal.feature.library.domain.left
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
@@ -113,7 +114,7 @@ fun PrintScreen(subjectId: Int?, from: String?) = Page(narrow = true) {
         val figure = @Composable { name: String, value: String, modifier: Modifier -> Column(modifier.padding(vertical = 12.dp)) { Txt(name, T.xs.medium.muted); Txt(value, T.xl2.num) } }
         figure(t("print.sessions"), "${s.sessions}", Modifier.weight(1f)); Box(Modifier.width(1.dp).fillMaxHeight().background(C.border)); figure(t("print.practiceDays"), s.practiced, Modifier.weight(1f))
     }
-    if (s.sessions > 0) Box(Modifier.padding(bottom = 16.dp)) { ReviewLink(ReviewOf(subject = subjectId, from = model.period.from, to = model.period.to)) }
+    if (s.sessions > 0) Box(Modifier.padding(bottom = 16.dp)) { ReviewLink(ReviewOf(subject = subjectId, from = model.period.from, to = model.period.to.takeIf { it < today() })) }
     val part = @Composable { title: String, content: @Composable ColumnScope.() -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) { Heading(title, T.xl.serif, Modifier.padding(bottom = 8.dp)); content() } }
     part(t("print.pieces")) {
         if (s.pieces.isEmpty()) return@part Txt(t("print.noPieces"), T.sm.muted)

@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
 
 // ---------- What is asked ----------
 
-@Serializable class HomeworkRequest(val language: String, val today: String, val homework: List<HomeworkAskRow>, val subjects: List<SubjectAsk>, val materials: List<HomeworkMaterial>, val days: List<DayAsk>)
+@Serializable class HomeworkRequest(val language: String, val today: String, val musician: String? = null, val homework: List<HomeworkAskRow>, val subjects: List<SubjectAsk>, val materials: List<HomeworkMaterial>, val days: List<DayAsk>)
 @Serializable class HomeworkAskRow(val id: String, val text: String, val subject: String, val lesson: String, val nextLesson: String? = null, /** Tied by the musician. */ val materials: List<String> = emptyList())
 @Serializable class HomeworkMaterial(val id: String, val subject: String, val title: String, val composer: String? = null, val catalogue: String? = null, val lastTempo: String? = null, val target: String? = null, val sections: List<SectionAsk> = emptyList())
 @Serializable class SectionAsk(val id: String, val label: String, val bars: String? = null)
@@ -59,7 +59,7 @@ fun checkHomework(text: String, asked: HomeworkAsk): Checked<List<HomeworkPlan>>
     val plans = rows.groupBy { it.homework }.map { (id, all) ->
         val given = asked.homework.getValue(id); val tied = given.homework.about.orEmpty()
         fun entry(p: PlanAnswer, picked: Picked?) = PlanEntry(
-            picked, said(p.why, WHY), NoteVal.entries.find { it.key == p.note }?.takeIf { p.bpm in BPM_MIN..BPM_MAX && picked != null && asked.materials.values.find { it.id == picked.item }?.kind?.tempo != false }?.let { Tempo(p.bpm, it) },
+            picked, prose(p.why, WHY), NoteVal.entries.find { it.key == p.note }?.takeIf { p.bpm in BPM_MIN..BPM_MAX && picked != null && asked.materials.values.find { it.id == picked.item }?.kind?.tempo != false }?.let { Tempo(p.bpm, it) },
             p.minutes.takeIf { it in 5..60 } ?: 0, named(p.methods, asked.methods[given.subject].orEmpty()).filterNotNull().take(3), p.days.filter { it in given.days }.distinct().sorted(),
         )
         fun PlanAnswer.picked() = asked.materials[material]?.let { item -> Picked(item.id, sections.mapNotNull { asked.sections[it] }.filter { it.itemId == item.id }.map { it.id }.distinct()) }

@@ -34,11 +34,17 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Automation
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
+import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_ABOUT
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WISH
 import com.virtuoso.practicejournal.feature.maestro.domain.PlanEntry
 import com.virtuoso.practicejournal.feature.maestro.domain.Proposal
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewPoint
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.Told
 import com.virtuoso.practicejournal.feature.maestro.domain.allowed
 import com.virtuoso.practicejournal.feature.maestro.domain.isKey
 import com.virtuoso.practicejournal.feature.maestro.domain.isModel
@@ -124,6 +130,9 @@ class MaestroModels(
     val used by live { store.usage.on(calendar.today) }
     val notes get() = store.notes
     fun sendNotes(on: Boolean) { feedback.attempt { store.notes = on } }
+    /** What the musician says of themselves. */
+    val about get() = store.about
+    fun tellAbout(words: String) = feedback.attempt { store.about = words.trim().take(MOST_ABOUT) }
     fun byItself(what: Automation) = what in store.byItself
     /** From now on: homework given before stays as it is. The first one switched on says what it costs. */
     fun setByItself(what: Automation, on: Boolean) { feedback.attempt {
@@ -137,7 +146,6 @@ class MaestroModels(
     /** The button of Today; null when there is nothing to say. */
     val row by live { if (!shown) null else when (stand) {
         Stand.connect -> AdviceRow(t("maestro.connect", "name" to name), leads = true)
-        Stand.untested -> null
         Stand.key, Stand.refused -> AdviceRow(t("maestro.fail.$stand"), leads = true)
         else -> { val result = desk.advice(null); val left = result?.proposals.orEmpty().size; when {
             desk.waiting?.kind == Work.Kind.advice -> AdviceRow(t("maestro.working"), busy = true)
@@ -158,9 +166,28 @@ class MaestroModels(
 
     // ---------- The history ----------
 
-    fun review(of: ReviewOf) = ReviewModel(of, this, desk)
-    /** The last days, for whoever asks from no page of theirs. */
-    val month get() = ReviewOf(from = shiftDay(calendar.today, -29), to = calendar.today)
+    fun review(of: ReviewOf) = ReviewModel(of, this, store, desk, questions, feedback, t)
+    /** The last days, for whoever asks from no page of theirs: the same analysis whatever the day it is opened on. */
+    val month = ReviewOf(days = 30)
+
+    // ---------- A session told in words, a score read ----------
+
+    /** What is being asked now. */
+    val doing by live { desk.waiting?.kind }
+    /** Something else is being asked, or nothing may be for now. */
+    val blocked by live { desk.waiting != null || desk.pausedUntil != null }
+    fun tell(text: String, log: LogFacts) = desk.ask(Work(Work.Kind.log, text = text, log = log))
+    val told get() = desk.told
+    /** The pages of a score, for the material that is open. */
+    fun read(pages: List<ByteArray>, facts: ScoreFacts) = desk.ask(Work(Work.Kind.score, score = facts, pages = pages))
+    val score get() = desk.score
+    /** What was made for a page is there now, or no longer wanted. */
+    fun taken() { desk.told = null; desk.score = null }
+
+    // ---------- Where it stops ----------
+
+    /** Said of a task of today whose tempo has stopped growing, from the journal alone; null without one. */
+    fun stopped(task: Task): String? = if (!advises(task)) null else extract.stopped(task)?.let { (section, count) -> t("maestro.stopped", "name" to (section ?: task.title), "count" to count) }
 
     // ---------- From a text ----------
 
@@ -189,15 +216,22 @@ class MaestroModels(
 
 /** What the sessions of a material, or of a period, say. */
 @Stable
-class ReviewModel(private val of: ReviewOf, private val models: MaestroModels, private val desk: MaestroDesk) {
-    val result by live { desk.review(of) }
+class ReviewModel(private val of: ReviewOf, private val models: MaestroModels, private val store: MaestroStore, private val desk: MaestroDesk, private val questions: QuestionRepository, private val feedback: Feedback, private val t: Texts) {
+    private val review by live { desk.review(of) }
+    val result by live { review?.said }
     val busy by live { desk.waiting?.of == of }
-    /** Something else is being asked, or nothing may be for now. */
-    val blocked by live { desk.waiting != null || desk.pausedUntil != null }
-    val heading by live { result?.let { "${models.moment(it.at)} · ${it.model}" } }
+    val blocked get() = models.blocked
+    val heading by live { listOfNotNull(of.days?.let { t("maestro.review.days", "count" to it) }, review?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ").orNull() }
     val trouble by live { models.trouble?.takeIf { it.first.of == of && !busy }?.second }
-    val unchanged by live { if (desk.unchanged) result?.let { t -> models.moment(t.at) } else null }
+    val unchanged by live { if (desk.unchanged) review?.let { models.moment(it.at) } else null }
     fun ask() = desk.ask(Work(Work.Kind.review, of = of))
+    /** A question for the teacher, as corrected: kept with the others, and no longer offered here. */
+    fun save(question: ReviewPoint, text: String) {
+        val before = store.reviews
+        feedback.undoable(t("help.questionSaved"), {
+            questions.ask(question.item, text.trim(), question.segment, of.subject).also { store.reviews = before.map { r -> if (r.of == of) r.copy(said = r.said.copy(questions = r.said.questions - question)) else r } }
+        }) { questions.delete(it); store.reviews = before }
+    }
 }
 
 /** A proposal as it is drawn: what it is `about`, whether it still can be accepted. */
@@ -211,8 +245,11 @@ class AdviceModel(
 ) {
     private val result by live { desk.advice(task) }
     val busy by live { desk.waiting?.let { it.kind == Work.Kind.advice && it.task == task } == true }
-    /** Something else is being asked, or nothing may be for now. */
-    val blocked by live { desk.waiting != null || desk.pausedUntil != null }
+    val blocked get() = models.blocked
+    /** Whether something can be said about the day: not where the question is about one task. */
+    val wishes get() = task == null && first == null
+    /** What was said before this advice. */
+    val wish get() = result?.wish.orEmpty()
     val heading by live { listOfNotNull(tasks[task]?.title ?: t("maestro.today"), result?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ") }
     /** What stands out; null before there is an answer. */
     val reading by live { result?.reading }
@@ -220,13 +257,13 @@ class AdviceModel(
     /** Said when the same question would be asked again. */
     val unchanged by live { if (desk.unchanged) result?.let { t("maestro.unchanged", "time" to models.moment(it.at)) } else null }
     val cards by live { result?.proposals.orEmpty().sortedBy { it.task != first }.map(::cardOf) }
-    fun ask() = desk.ask(Work(Work.Kind.advice, task))
+    fun ask(wish: String = this.wish) = desk.ask(Work(Work.Kind.advice, task, text = wish.trim().take(MOST_WISH)))
 
     private fun Task.isOpen() = active && !done && skipped != true && date == calendar.today
     private fun cardOf(p: Proposal): AdviceCard {
         val on = p.task?.let { tasks[it] }; val item = library[p.item]; val sections = library.sections(p.entry.members); val there = item?.active == true && sections.size == p.entry.members.size && sections.all { it.active }
-        return AdviceCard(p, (if (p.kind == ProposalKind.start) on?.title else null) ?: item?.title ?: on?.title.orEmpty(), entryLabel(p.entry, sections).takeIf { p.kind != ProposalKind.start }, when (p.kind) {
-            ProposalKind.start -> on?.isOpen() == true
+        return AdviceCard(p, (if (p.kind.ofTask) on?.title else null) ?: item?.title ?: on?.title.orEmpty(), entryLabel(p.entry, sections).takeIf { !p.kind.ofTask }, when (p.kind) {
+            ProposalKind.start, ProposalKind.later -> on?.isOpen() == true
             ProposalKind.add -> there && desk.advice(task)?.day == calendar.today
             ProposalKind.ask -> there && profiles.shows(Feature.lessons)
             else -> on?.isOpen() == true && on.plan.ifEmpty { listOf(SegmentEntry()) }.entryFor(p.entry) == p.entry
@@ -240,6 +277,7 @@ class AdviceModel(
         val before = store.advice; fun <R> write(message: String, change: () -> R, back: (R) -> Unit) = feedback.undoable(message, { change().also { leave(p) } }) { back(it); store.advice = before }
         return when (p.kind) {
             ProposalKind.start -> feedback.attempt { leave(p) }
+            ProposalKind.later -> { val old = tasks[p.task]!!; write(t("diary.bulkMoved", "count" to 1), { tasks.moveTasks(listOf(old.id), shiftDay(calendar.today, 1)) }) { tasks.restore(old) } }
             ProposalKind.add -> { val item = library[p.item]!!; val made = bulkTasks(listOf(item), library.sections(p.entry.members), p.entry.members, calendar.today, null).single()
                 write(t("assignments.created", "count" to 1), { tasks.createTask(made.copy(plan = made.plan.map { it.copy(minutes = p.minutes) })) }) { tasks.removeTasks(listOf(it)) } }
             ProposalKind.ask -> text.isNotBlank() && write(t("help.questionSaved"), { questions.ask(p.item, text.trim(), p.entry.segmentId) }) { questions.delete(it) }
@@ -251,8 +289,8 @@ class AdviceModel(
                 write(t("maestro.applied"), { tasks.updateTask(old.id) { it.copy(plan = plan.replacing(new)).byHand() }; follow(p.task!!, p.entry, new) }) { tasks.restore(old) } }
         }
     }
-    /** Turned down: for two weeks neither sent as new nor shown again. */
-    fun decline(p: Proposal) { val before = store.advice; feedback.undoable(t("maestro.declined"), { store.decline(p.about, calendar.today); leave(p) }) { store.allow(p.about); store.advice = before } }
+    /** Turned down: for two weeks neither sent as new nor shown again; whether to put a task off is a matter of the day alone. */
+    fun decline(p: Proposal): Unit = if (p.kind == ProposalKind.later) { feedback.attempt { leave(p) }; Unit } else { val before = store.advice; feedback.undoable(t("maestro.declined"), { store.decline(p.about, calendar.today); leave(p) }) { store.allow(p.about); store.advice = before }; Unit }
     private fun change(change: (List<Proposal>) -> List<Proposal>) { store.advice = store.advice.map { a -> if (a.task == task) a.copy(proposals = change(a.proposals), answered = change(a.proposals).isEmpty()) else a } }
     private fun leave(p: Proposal) = change { all -> all.filter { it.about != p.about } }
     /** The other proposals on a line just changed by one of them still hold. */

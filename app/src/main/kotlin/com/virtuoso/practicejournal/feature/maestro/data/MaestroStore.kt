@@ -24,7 +24,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 
 /** Grows when a later version sends more than was agreed to: then the consent is asked again. */
-private const val SENT = 1
+private const val SENT = 2
 private const val DECLINED_DAYS = 14
 
 /** A key as it is kept: encrypted, for one `origin` alone, and `end`, all of it that is ever shown. */
@@ -77,6 +77,8 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
 
     // ---------- Choices ----------
 
+    /** What the musician says of themselves, sent with every question. */
+    var about by kept("about", "")
     /** Whether notes, all homework and the teacher's answers may be sent. */
     var notes by kept("notes", false)
     var limits by kept("limits", Limits())

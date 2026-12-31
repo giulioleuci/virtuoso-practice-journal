@@ -261,9 +261,9 @@ def library_editor():
     tap(f"^{t('common.more')}: {t(BALLADE)}")
     tap(f"^{t('common.edit')}$")
     back()  # the keyboard
-    reach(f"{t('mm. 1–8 — Introduction')}$")
-    tap(f"{t('mm. 1–8 — Introduction')}$")
-    reach(f"{t('mm. 1–8 — Introduction')}$", 890)
+    reach(f"{t('mm. 1–8 — Introduction')} · ")
+    tap(f"{t('mm. 1–8 — Introduction')} · ")
+    reach(f"{t('mm. 1–8 — Introduction')} · ", 890)
     shot("library-editor")
 
 
@@ -534,6 +534,7 @@ def maestro():
         tap(f"^{t('maestro.text.title')}$")
         tap(f"^{t('maestro.text.words')}$", which=-1)
         typed(TEXTS[language].get(WISH, WISH))
+        tap(f"^{t('maestro.text.options')}$")
         shot("maestro-text")
         reach(f"^{t('maestro.text.run')}$")
         tap(f"^{t('maestro.text.run')}$")

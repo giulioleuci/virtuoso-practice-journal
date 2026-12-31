@@ -114,7 +114,7 @@ Auf dem Tablet bleibt das Menü an der Seite, und die Seiten nutzen die ganze Br
 - **Werkzeuge.** Enthält ein Stimmgerät, eine eigene Metronom-Seite, Sitzungsverlauf, Auswertungen und eine druckbare Wochenübersicht.
 - **Eine Erinnerung am Tag.** Zu deiner Uhrzeit, mit dem, was in dem Moment stimmt: offene Aufgaben, ein leerer Tag oder die Tage, die du ausgelassen hast.
 - **Backup und Übertragbarkeit.** Exportiere und importiere JSON-Backups. CSV-Export gibt es auch. Audioaufnahmen sind in keinem Backup: Teile die, die du behalten willst.
-- **Maestro AI (optional).** Mit deinem eigenen API-Schlüssel schlägt ein Sprachmodell vor, was sich am Tag ändern lässt, und macht aus Hausaufgaben oder einem Text von dir Materialien, Aufgaben, Serien, Routinen und Auftritte. Änderungen zeigen vorher und nachher, und ohne einen Tipp wird nichts gespeichert.
+- **Maestro AI (optional).** Mit deinem eigenen API-Schlüssel schlägt ein Sprachmodell vor, was sich am Tag ändern lässt, und macht aus Hausaufgaben oder einem Text von dir Materialien, Aufgaben, Serien, Routinen und Auftritte. Aus Fotos oder einer PDF der Noten füllt es ein Stück und seine Abschnitte mit ihren Takten aus. Änderungen zeigen vorher und nachher, und ohne einen Tipp wird nichts gespeichert.
 - **Standardmäßig lokal.** Daten werden auf dem Gerät gespeichert (SQLite). In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
 - **Android.** Eine native App für Telefone und Tablets.
 

@@ -57,6 +57,7 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_ABOUT
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_A_DAY
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
@@ -76,7 +77,7 @@ fun MaestroScreen() = Page {
     val part = @Composable { title: String, content: @Composable () -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 32.dp)) { SectionHeader(title); content() } }
     Column(Modifier.widthIn(max = 720.dp)) {
         BackLink(t("common.back")) { nav.back(Screen.Settings()) }; PageHeader(models.name)
-        Column(Modifier.padding(bottom = 32.dp)) { Name(models) }
+        Column(Modifier.padding(bottom = 32.dp)) { Name(models); About(models) }
         part(t("maestro.connection")) { Connection(models, agreed) }
         part(t("maestro.use")) {
             val used = models.used; val limits = models.limits
@@ -85,7 +86,7 @@ fun MaestroScreen() = Page {
             SettingRow(t("maestro.automaticAtMost")) { NumberInput(limits.automatic, { n -> if (n != null && n in 0..limits.all) models.limit(limits.automatic(n)) }, t("maestro.automaticAtMost"), Modifier.width(80.dp), max = 2, style = T.control.num) }
         }
         part(t("maestro.sends")) {
-            Txt("${t("maestro.always")}: ${t("maestro.sent.names")}; ${t("maestro.sent.figures")}; ${t("maestro.sent.homework")}.", T.sm.muted, Modifier.padding(bottom = 12.dp))
+            Txt("${t("maestro.always")}: ${t("maestro.sent.names")}; ${t("maestro.sent.figures")}; ${t("maestro.sent.homework")}; ${t("maestro.sent.about")}; ${t("maestro.sent.pages")}.", T.sm.muted, Modifier.padding(bottom = 12.dp))
             SettingRow(t("maestro.notes")) { Toggle(models.notes, models::sendNotes, t("maestro.notes")) }
             if (models.consent) RowButton(t("maestro.withdraw"), about = t("maestro.withdrawHint"), icon = Icons.Close) { models.agree(false) }
         }
@@ -107,6 +108,16 @@ private fun Name(models: MaestroModels) {
     if (naming) {
         var name by remember { mutableStateOf(models.name) }; val keep = { if (models.rename(name)) naming = false }
         CenterDialog(t("common.name"), { naming = false }, t("maestro.nameHint"), footer = { SaveRow({ naming = false }, t("common.save"), true, keep) }) { Input(name, { name = it }, t("common.name"), placeholder = t("maestro.name"), max = MAESTRO_NAME, autoFocus = true, onSubmit = keep) }
+    }
+}
+
+/** What fits every answer to who asks. */
+@Composable
+private fun About(models: MaestroModels) {
+    var telling by remember { mutableStateOf(false) }; RowButton(t("maestro.about"), models.about.ifEmpty { null }, about = t("maestro.aboutHint").takeIf { models.about.isEmpty() }) { telling = true }
+    if (telling) {
+        var words by remember { mutableStateOf(models.about) }; val keep = { if (models.tellAbout(words)) telling = false }
+        CenterDialog(t("maestro.about"), { telling = false }, t("maestro.aboutHint"), footer = { SaveRow({ telling = false }, t("common.save"), true, keep) }) { Input(words, { words = it }, t("maestro.about"), placeholder = t("maestro.about.example"), multiline = true, minHeight = 112.dp, max = MOST_ABOUT, autoFocus = true) }
     }
 }
 
@@ -132,7 +143,7 @@ private fun Connection(models: MaestroModels, agreed: (() -> Unit) -> Unit) {
     }
     Txt(t("maestro.keyHint"), T.xs.muted, Modifier.padding(top = 8.dp))
     if (addressing) OneLine(t("maestro.address"), t("maestro.addressHint"), to.address, "https://", Typing.address, t("maestro.badAddress"), { addressing = false }, models::setAddress)
-    if (keying) OneLine(t("maestro.key"), t("maestro.keyKept"), "", "", Typing.password, t("maestro.badKey"), { keying = false }, models::saveKey)
+    if (keying) OneLine(t("maestro.key"), t("maestro.keyKept"), "", "", Typing.password, t("maestro.badKey"), { keying = false }) { key -> models.saveKey(key).also { if (it && to.model.isNotEmpty()) agreed {} } }
     if (picking) Models(models, { picking = false }) { agreed { scope.launch { models.listModels() } } }
 }
 
@@ -165,7 +176,7 @@ private fun Consent(models: MaestroModels, onClose: () -> Unit, onAgree: () -> U
         Btn(t("update.notNow"), look = Look.ghost, onClick = onClose); Btn(t("maestro.consent.agree"), enabled = adult, onClick = onAgree)
     } }) {
         Txt(t("maestro.consent.what", "host" to host), T.sm)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { listOf("names", "figures", "homework").forEach { Txt("· ${t("maestro.sent.$it")}", T.sm) } }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { listOf("names", "figures", "homework", "about", "pages").forEach { Txt("· ${t("maestro.sent.$it")}", T.sm) } }
         Txt(t("maestro.consent.ifAllowed"), T.sm); Txt("· ${t("maestro.sent.notes")}", T.sm)
         Txt(t("maestro.consent.never"), T.sm)
         Txt(listOfNotNull(t("maestro.consent.terms", "provider" to who), if (to.provider.freeKeys) t("maestro.consent.free") else null).joinToString(" "), T.sm.muted)

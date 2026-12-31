@@ -2,8 +2,18 @@ package com.virtuoso.practicejournal.feature.maestro
 
 import com.virtuoso.practicejournal.Bench
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.LibraryKind
+import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.PerformanceEvent
+import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.Segment
+import com.virtuoso.practicejournal.core.domain.SegmentEntry
+import com.virtuoso.practicejournal.core.domain.SegmentMark
+import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.Task
+import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -12,12 +22,15 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
+import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
 import com.virtuoso.practicejournal.feature.maestro.state.Stand
 import com.virtuoso.practicejournal.feature.maestro.state.Work
+import com.virtuoso.practicejournal.feature.practice.data.SessionInput
 import com.virtuoso.practicejournal.fixture
 import java.time.LocalDate
 import java.time.ZoneId
@@ -42,6 +55,8 @@ private const val SECRET = "made-up-key-4f2a"
 fun adviceOf(vararg proposals: String) = Reply.Text("""{"reading":"The theme has stopped growing.","proposals":[${proposals.joinToString()}]}""")
 fun proposalOf(kind: String, task: String = "", line: String = "", methods: String = "", minutes: Int = 0, bpm: Int = 0, text: String = "") =
     """{"kind":"$kind","task":"$task","line":"$line","why":"Because","methods":[$methods],"minutes":$minutes,"bpm":$bpm,"text":"$text"}"""
+/** A first section told, and one that is not there. */
+private fun toldOn(r: JsonObject) = (r["sections"] as JsonArray).firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content.orEmpty().let { """{"marks":[{"section":"$it","bpm":61,"note":"none","minutes":0,"confidence":0,"relaxation":2,"fromMemory":"unsaid","methods":["Invented"]},{"section":"s99","bpm":70}],"minutes":20,"notes":"Only once","next":""}""" }
 /** Switches the part on and connects it, as the settings do. */
 fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, true) }; graph.maestroModels.saveKey(SECRET); graph.maestroModels.agree(true) }
 
@@ -50,7 +65,7 @@ fun Bench.answerMaestro() { reply = { ask ->
     val r = if (ask.user.startsWith('{')) json.parseToJsonElement(ask.user).jsonObject else null
     fun JsonElement?.first(): JsonObject = (this as JsonArray)[0].jsonObject
     fun JsonObject.id() = getValue("id").jsonPrimitive.content
-    if (r == null) Reply.Text("""{"ok":true}""") else if ("materials" in r && "days" in r && "sessions" in r) Reply.Text("""{"reading":"Steady work.","going":["The theme is cleaner."],"stuck":[],"next":["Slow down the coda."]}""") else if ("allowed" in r) suggestionsOn(r) else if ("tasks" in r) {
+    if (r == null) Reply.Text("""{"ok":true}""") else if ("materials" in r && "days" in r && "sessions" in r) r["materials"].first()["lines"].first().id().let { l -> Reply.Text("""{"reading":"Steady work.","going":[{"line":"$l","text":"The theme is cleaner."}],"stuck":[],"next":[{"line":"$l","text":"Slow down the coda."}],"questions":[{"line":"$l","text":"Which fingering suits the last bars?"}]}""") } else if ("text" in r && "sections" in r) Reply.Text(toldOn(r)) else if ("allowed" in r) suggestionsOn(r) else if ("tasks" in r) {
         val task = (r["tasks"] as JsonArray).map { it.jsonObject }.first { t -> "Ballade" in "${t["title"]}" }; val line = task["lines"].first(); val outside = r["outside"].first().id()
         adviceOf(proposalOf("start", task.id()), proposalOf("minutes", task.id(), line.id(), minutes = 25), proposalOf("add", line = outside, minutes = 10), proposalOf("ask", line = outside, text = "Which fingering is best in the last bars?"))
     } else { val days = (r["days"] as JsonArray).map { it.jsonObject }.filter { it["off"] == null }.take(2).joinToString { "${it["date"]}" }
@@ -85,7 +100,7 @@ class MaestroTest {
     @Test fun `the connection says what the last request found`() {
         graph.profiles.update { it.show(Feature.maestro, true) }; assertEquals(Stand.connect, models.stand); assertFalse(models.saveKey("no good")); assertTrue(models.saveKey(" $SECRET ")); assertEquals("4f2a", models.keyEnd)
         assertEquals(Stand.connect, models.stand); models.test(); work(); assertEquals(0, bench.asked.size) // no consent, nothing sent
-        models.agree(true); assertEquals(Stand.untested, models.stand); assertNull(models.row)
+        models.agree(true); assertEquals(Stand.untested, models.stand); assertEquals(graph.texts("maestro.today"), models.row!!.text) // the first thing asked for is the test
         fun after(reply: Reply): Stand { answers(reply); models.test(); work(); return models.stand }
         assertEquals(Stand.works, after(Reply.Text("{}"))); assertEquals(SECRET, bench.asked.single().second); assertEquals(1, models.used.all)
         assertEquals(Stand.key, after(Reply.Failed(Failure.key, status = 401))); assertTrue(models.row!!.leads); assertTrue("wait a minute" in models.trouble!!.second)
@@ -131,10 +146,66 @@ class MaestroTest {
     }
     @Test fun `the history is read, without notes unless allowed, and the analysis kept`() {
         connected(); bench.answerMaestro(); val piece = graph.library.active().first { it.title.startsWith("Ballade") }; val of = ReviewOf(item = piece.id); val model = models.review(of); model.ask(); work()
-        assertEquals("The theme is cleaner.", model.result!!.going.single()); assertEquals(listOf(piece.title), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse("\"notes\"" in bench.asked.last().first.user)
+        assertEquals("The theme is cleaner.", model.result!!.going.single().text); assertTrue(model.result!!.going.single().name.startsWith(piece.title)); assertEquals(piece.id, model.result!!.going.single().item); assertEquals(listOf(piece.title), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse("\"notes\"" in bench.asked.last().first.user)
         model.ask(); work(); assertEquals(1, bench.asked.size); assertNotNull(model.unchanged)
         models.review(models.month).ask(); work(); assertTrue(sent().getValue("materials").jsonArray.size > 1); assertTrue(bench.asked.last().first.user.length <= MOST_SENT)
         models.review(ReviewOf(from = "1990-01-01", to = "1990-01-02")).ask(); work(); assertEquals(2, bench.asked.size); assertEquals(graph.texts("maestro.fail.nothing"), models.trouble!!.second)
+    }
+    @Test fun `the analysis of the last days is still there the day after`() {
+        connected(); bench.answerMaestro(); models.review(models.month).ask(); work(); assertNotNull(models.review(models.month).result); now += 86_400_000; assertNotNull(models.review(models.month).result)
+    }
+    @Test fun `a question of the analysis goes to the teacher, once`() {
+        connected(); bench.answerMaestro(); val piece = graph.library.active().first { it.title.startsWith("Ballade") }; val model = models.review(ReviewOf(item = piece.id)); model.ask(); work(); val before = graph.questions.all().size
+        val q = model.result!!.questions.single(); model.save(q, " ${q.text} "); assertEquals(0, model.result!!.questions.size); graph.questions.all().maxBy { it.id }.let { assertEquals(piece.id, it.itemId); assertEquals(q.text, it.question) }
+        undo(); assertEquals(before, graph.questions.all().size); assertEquals(1, model.result!!.questions.size); model.save(q, q.text)
+        // The line has a question waiting now: it is said, and another one on it is not taken.
+        model.ask(); work(); assertTrue(""""asked":true""" in bench.asked.last().first.user); assertEquals(0, model.result!!.questions.size)
+        graph.profiles.update { it.show(Feature.lessons, false) }; model.ask(); work(); assertNull(sent()["teacher"]); assertEquals(0, model.result!!.questions.size)
+    }
+    @Test fun `what to study first follows the programme of a performance`() {
+        connected(); bench.answerMaestro(); val studied = graph.library.active().first { it.title.startsWith("Ballade") }; val fresh = graph.library.saveItem(studied.copy(id = 0, title = "Never opened"), emptyList())
+        val id = graph.performances.save(PerformanceEvent(name = "Secret recital", kind = PerformanceKind.concert, date = shiftDay(bench.today, 20), venue = "Hidden hall", createdAt = 1), listOf(studied.id, fresh)).id
+        val model = models.review(ReviewOf(event = id)); model.ask(); work(); assertNotNull(model.result); assertEquals("concert in 20 days", sent().getValue("performance").jsonPrimitive.content); assertEquals(setOf(studied.title, "Never opened"), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }.toSet())
+        listOf("Secret recital", "Hidden hall").forEach { assertFalse(it in bench.asked.last().first.user, it) }
+        val asked = bench.asked.size; graph.profiles.update { it.show(Feature.performances, false) }; model.ask(); work(); assertEquals(asked, bench.asked.size)
+    }
+    @Test fun `what is said about today is sent, and a task can be put off`() {
+        connected(); adviseWith { adviceOf() }; assertNull(sent()["wish"]); val model = models.advice()
+        bench.reply = { ask -> val r = json.parseToJsonElement(ask.user).jsonObject; adviceOf(proposalOf("later", r.lines().first().first)) }; model.ask(" Only 30 minutes "); work(); assertEquals("Only 30 minutes", sent().getValue("wish").jsonPrimitive.content); assertEquals("Only 30 minutes", model.wish)
+        val later = model.cards.single().proposal; assertEquals(ProposalKind.later, later.kind); val task = graph.tasks[later.task]!!; assertTrue(model.accept(later)); assertEquals(shiftDay(bench.today, 1), graph.tasks[task.id]!!.date); assertEquals(0, model.cards.size); undo(); assertEquals(task, graph.tasks[task.id])
+        // Not turned down for two weeks: it was a matter of today.
+        model.decline(later); assertEquals(0, model.cards.size); model.ask(); work(); assertNull(sent()["declined"])
+    }
+    @Test fun `what the musician says of themselves goes with every question`() {
+        connected(); bench.answerMaestro(); assertTrue(models.tellAbout("  Piano, sixth year ")); models.advice(); work(); models.review(models.month).ask(); work(); models.compose(null).ask("A new piece"); work()
+        assertEquals(3, bench.asked.size); bench.asked.forEach { (ask) -> assertEquals("Piano, sixth year", json.parseToJsonElement(ask.user).jsonObject.getValue("musician").jsonPrimitive.content) }; assertFalse("sixth year" in graph.backup.export())
+    }
+    @Test fun `a session told in words fills in the log, and leaves the rest to be said`() {
+        connected(); bench.answerMaestro(); val task = graph.tasks.on(bench.today).first { t -> !t.done && t.itemId != null && t.plan.count { it.segmentId != null } > 1 }; val form = graph.practiceModels.logTask(task.id)!!; val before = form.marks
+        models.tell("First at 61, stiff hands", LogFacts(task.title, form.sections, form.options.methods, form.options.tempo)); work(); val told = models.told!!; form.fill(told.marks, told.minutes, told.notes, told.next); models.taken(); assertNull(models.told)
+        val first = form.marks.first { it.segmentId == form.sections[0].first }; assertEquals(61, first.bpm); assertNotNull(first.noteVal); assertEquals(2, first.relaxation); assertNull(first.confidence); assertEquals(before.filter { it.segmentId != first.segmentId }, form.marks.filter { it.segmentId != first.segmentId })
+        assertEquals("Only once", form.draft.value.notes); assertEquals(20 * 60_000L, form.draft.value.durationMs); assertTrue(form.errors.isNotEmpty()) // the confidence was not said: the form asks for it
+        form.fill(emptyList(), null, "And again", ""); assertEquals("Only once\nAnd again", form.draft.value.notes); assertEquals(20 * 60_000L, form.draft.value.durationMs)
+    }
+    @Test fun `a score fills in what is empty, and nothing else of the journal goes with it`() {
+        connected(); val form = graph.libraryModels.itemForm(0, LibraryKind.piece)!!; val page = byteArrayOf(1); fun ask() { models.read(listOf(page), ScoreFacts(form.draft.title, form.draft.composer, form.sections, form.techniques.map { it.id to it.name })); work() }
+        bench.reply = { Reply.Text("""{"systems":[{"page":1,"first":1,"last":30}],"type":"study","title":"Étude","composer":"Chopin","catalogue":"Op. 10","bpm":176,"note":"quarter","techniques":[],"sections":[{"id":"","label":"A","from":1,"to":16},{"id":"","label":"B","from":17,"to":30}],"doubts":""}""") }
+        ask(); assertEquals(listOf(page), bench.asked.last().first.images); assertEquals(setOf("language", "pages", "sections", "techniques"), sent().keys); models.score!!.let { form.fill(it.item, it.parts) }; models.taken(); assertNull(models.score)
+        assertEquals("Étude", form.draft.title); assertEquals(LibraryKind.study, form.draft.kind); assertEquals(176, form.draft.targetBpm); assertEquals(listOf(1 to 16, 17 to 30), form.sections.map { it.barStart to it.barEnd }); assertTrue(form.errors.isEmpty()); assertTrue(form.save())
+        // What is there stays, sections that had no bars get them, and a new one takes its place among them.
+        val again = graph.libraryModels.itemForm(form.savedId!!, LibraryKind.study)!!; again.updateSection(1, again.sections[1].copy(barStart = null, barEnd = null)); val ids = again.sections.map { it.id }
+        again.fill(LibraryItem(subjectId = 0, kind = LibraryKind.piece, title = "Other", composer = "Nobody", targetBpm = 60, noteVal = NoteVal.half, createdAt = 0), listOf(0 to Segment(label = "x", position = 0, barStart = 2, barEnd = 3), 1 to Segment(label = "y", position = 0, barStart = 20, barEnd = 30), null to Segment(label = "Bridge", position = 0, barStart = 17, barEnd = 19)))
+        assertEquals("Étude", again.draft.title); assertEquals("Chopin", again.draft.composer); assertEquals(176, again.draft.targetBpm); assertEquals(LibraryKind.study, again.draft.kind); assertEquals(listOf("A", "Bridge", "B"), again.sections.map { it.label }); assertEquals(listOf(1, 17, 20), again.sections.map { it.barStart }); assertEquals(listOf(ids[0], 0, ids[1]), again.sections.map { it.id })
+    }
+    @Test fun `a model that reads no images leaves the connection as it was`() {
+        connected(); val before = models.stand; bench.reply = { Reply.Failed(Failure.refused, status = 400) }; models.read(listOf(ByteArray(1)), ScoreFacts("", null, emptyList(), emptyList())); work()
+        assertEquals(graph.texts("maestro.fail.blind"), models.trouble!!.second); assertEquals(before, models.stand); models.compose(null).ask("Words"); work(); assertEquals(Stand.refused, models.stand)
+    }
+    @Test fun `a tempo that has stopped is told without asking anyone`() {
+        connected(); val item = graph.library.active().first { it.title.startsWith("Ballade") }; val id = graph.tasks.createTask(Task(date = bench.today, subjectId = item.subjectId, linkType = TaskLinkType.item, itemId = item.id, title = "Whole", plan = listOf(SegmentEntry(bpm = 200, noteVal = NoteVal.quarter)))); val task = graph.tasks[id]!!
+        fun play(bpm: Int) = graph.log.logSession(SessionTarget(subjectId = item.subjectId, linkType = TaskLinkType.item, itemId = item.id, title = item.title), SessionInput(bench.today, listOf(SegmentMark(bpm = bpm, noteVal = NoteVal.quarter, confidence = 4, relaxation = 4)), "", null, null, emptyList(), null, null)).also { now += 1000 }
+        play(180); repeat(4) { play(170) }; assertNull(models.stopped(task)); play(180); assertTrue("5" in models.stopped(task)!!); assertEquals(0, bench.asked.size)
+        play(181); assertNull(models.stopped(task)); repeat(5) { play(181) }; assertNotNull(models.stopped(task)); graph.tasks.updateTask(id) { it.copy(plan = listOf(SegmentEntry(bpm = 180, noteVal = NoteVal.quarter))) }; assertNull(models.stopped(graph.tasks[id]!!)) // the target was reached
     }
     @Test fun `the same question is not asked twice`() {
         connected(); adviseWith { adviceOf() }; assertTrue(graph.texts("maestro.nothing") in models.row!!.text); val model = models.advice(); model.ask(); work(); assertEquals(1, bench.asked.size); assertNotNull(model.unchanged)

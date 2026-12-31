@@ -134,6 +134,7 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.ui.MarkResult
+import com.virtuoso.practicejournal.feature.maestro.ui.StoppedHint
 import com.virtuoso.practicejournal.feature.metronome.ui.BeatDots
 import com.virtuoso.practicejournal.feature.metronome.ui.ClickOptions
 import com.virtuoso.practicejournal.feature.metronome.ui.KeepAwake
@@ -205,6 +206,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                 }
             }
             PieceHints(task.id, onMethods = model::adopt) { model.go(0) }
+            StoppedHint(task)
             model.lastFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.xs.muted, lines = 2) }
             if (marks.size > 1 || name != null) SectionPager(marks, at, sections, model::go) { m -> model.skipOf(m)?.let { SkipMark(it) } }
             else model.skipOf(mark)?.let { SkipMark(it) }

@@ -82,6 +82,6 @@
   "maestro.text.again": "Analyse again",
   "maestro.stale": "This has changed since the analysis. Analyse again.",
   "maestro.field.catalogue": "Catalogue",
-  "maestro.sent.figures": "tempos, ratings, minutes, dates, and the kind and programme of upcoming performances",
+  "maestro.sent.figures": "tempos, ratings, minutes, dates, also of the next lesson, the kind and programme of upcoming performances with the sections still behind, and whether a question to the teacher is open",
   "maestro.do.method": "Practise it with: {{methods}}"
 }

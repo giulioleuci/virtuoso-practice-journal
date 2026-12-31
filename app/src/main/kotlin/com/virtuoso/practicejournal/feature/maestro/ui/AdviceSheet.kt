@@ -37,6 +37,7 @@ import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
+import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
@@ -48,6 +49,8 @@ import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Evidence
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WISH
 import com.virtuoso.practicejournal.feature.maestro.domain.Proposal
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.state.AdviceCard
@@ -80,8 +83,11 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
         }
         Ruled(cards, pad = 16.dp, id = { it.proposal.about }) { card -> Card(card, model) { onClose(); onPractice(card.proposal.task!!) } }
         if (reading != null) Txt(t("maestro.byAi"), T.xs.muted)
+        // The day as it is: less time, stiff hands. It goes with the next question.
+        var wish by remember { mutableStateOf(model.wish) }
+        if (reading != null && model.wishes && !model.busy) Small(t("maestro.wish")) { Input(wish, { wish = it }, t("maestro.wish"), placeholder = t("maestro.wish.example"), max = MOST_WISH) }
         if (!model.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Btn(t(if (reading == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked, onClick = model::ask)
+            Btn(t(if (reading == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked) { model.ask(wish) }
             TextLink(t("maestro.settings", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
         }
         ByItself(Automation.today, t("maestro.autoToday"))
@@ -92,13 +98,13 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
 private fun Card(card: AdviceCard, model: AdviceModel, onPractice: () -> Unit) = Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(6.dp)) {
     val p = card.proposal; val what = changeOf(p); var text by remember { mutableStateOf(p.text) }; val about = listOfNotNull(card.title, card.part).joinToString(" · ")
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(about, T.sm.semibold); Txt(t(if (p.kind == ProposalKind.add) "maestro.outside" else "common.today"), T.xs.muted) }
-    evidenceOf(p).ifEmpty { null }?.let { Txt(it, T.xs.num.muted) }
+    evidenceOf(p.evidence).ifEmpty { null }?.let { Txt(it, T.xs.num.muted) }
     Txt(what, T.sm.medium)
     if (p.kind == ProposalKind.ask) Input(text, { text = it }, t("rate.question"), multiline = true, max = 300, minHeight = 64.dp)
     Txt(p.why, T.sm)
     if (!card.valid) Txt(t("maestro.changed"), T.xs.warning)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val yes = t(when (p.kind) { ProposalKind.start -> "practice.start"; ProposalKind.ask -> "rate.ask"; else -> "common.add" }); val no = t("maestro.no")
+        val yes = t(when (p.kind) { ProposalKind.start -> "practice.start"; ProposalKind.ask -> "rate.ask"; ProposalKind.later -> "common.confirm"; else -> "common.add" }); val no = t("maestro.no")
         Btn(yes, size = Size.sm, enabled = card.valid && (p.kind != ProposalKind.ask || text.isNotBlank()), label = "$yes: $what, $about") { if (model.accept(p, text) && p.kind == ProposalKind.start) onPractice() }
         Btn(no, look = Look.outline, size = Size.sm, label = "$no: $what, $about") { model.decline(p) }
     }
@@ -107,16 +113,17 @@ private fun Card(card: AdviceCard, model: AdviceModel, onPractice: () -> Unit) =
 @Composable
 private fun changeOf(p: Proposal): String = when (p.kind) {
     ProposalKind.start -> t("maestro.do.start")
+    ProposalKind.later -> t("task.toTomorrow")
     ProposalKind.method -> t("maestro.do.method", "methods" to p.methods.joinToString())
     ProposalKind.minutes -> t("maestro.do.minutes", "count" to p.minutes)
     ProposalKind.tempo -> t("maestro.do.tempo", "tempo" to p.tempo?.label)
     ProposalKind.add -> t("maestro.do.add", "count" to p.minutes)
     else -> t("rate.question")
 }
-/** The figures of the journal a proposal rests on, never the ones the model wrote: tempos in the note value of the last. */
+/** The figures of the journal something rests on, never the ones the model wrote: tempos in the note value of the last. */
 @Composable
-private fun evidenceOf(p: Proposal): String {
-    val e = p.evidence; val unit = e.clean.lastOrNull()?.noteVal ?: NoteVal.quarter; fun Tempo.plain() = "${inUnits(unit).roundToInt()}"
+internal fun evidenceOf(e: Evidence): String {
+    val unit = e.clean.lastOrNull()?.noteVal ?: NoteVal.quarter; fun Tempo.plain() = "${inUnits(unit).roundToInt()}"
     return listOfNotNull(
         e.days?.let { if (it == 0) t("maestro.data.today") else t("maestro.data.days", "count" to it) }, e.clean.ifEmpty { null }?.let { all -> t("maestro.data.clean", "tempos" to all.dropLast(1).joinToString("") { "${it.plain()} · " } + all.last().label) },
         e.withMethods?.let { t("maestro.data.methods", "tempo" to it.label) }, e.confidence?.let { t("maestro.data.confidence", "value" to it) },

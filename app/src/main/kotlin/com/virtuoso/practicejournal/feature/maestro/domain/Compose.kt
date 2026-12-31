@@ -60,7 +60,7 @@ import kotlinx.serialization.json.JsonObject
 // ---------- What is asked ----------
 
 @Serializable class ComposeRequest(
-    val language: String, val today: String, val text: String, val from: String, val allowed: List<String>, val subject: String? = null, val nextLesson: String? = null, val subjects: List<ComposeSubject>, val materials: List<ComposeMaterial>,
+    val language: String, val today: String, val text: String, val from: String, val musician: String? = null, val allowed: List<String>, val subject: String? = null, val nextLesson: String? = null, val subjects: List<ComposeSubject>, val materials: List<ComposeMaterial>,
     val series: List<ComposeSeries> = emptyList(), val routines: List<ComposeRoutine> = emptyList(), val performances: List<ComposeEvent> = emptyList(),
 )
 @Serializable class ComposeSubject(val id: String, val name: String, val methods: List<String> = emptyList())
@@ -148,7 +148,7 @@ fun checkCompose(text: String, asked: ComposeAsk): Checked<Pair<String, List<Sug
         val found = if (good.size >= MOST) Result.failure(IllegalStateException("one too many")) else runCatching { check.suggestion(at + 1, s) }
         found.onSuccess { good[at] = it }.onFailure { wrong += "${said(s.kind, 20)} ${said(s.title.ifEmpty { s.target }, 40)}: ${it.message}" }
     }
-    return if (real.isNotEmpty() && good.isEmpty()) Checked(null, wrong) else Checked(said(answer.reading, 500) to good.values.toList(), wrong)
+    return if (real.isNotEmpty() && good.isEmpty()) Checked(null, wrong) else Checked(prose(answer.reading, 500) to good.values.toList(), wrong)
 }
 
 private class Composer(private val asked: ComposeAsk) {
@@ -159,7 +159,7 @@ private class Composer(private val asked: ComposeAsk) {
 
     fun suggestion(id: Int, s: Suggested): Suggestion {
         val isNew = !s.kind.startsWith("change_"); val made = Made.entries.find { it.name == s.kind.removePrefix("change_") } ?: error("unknown kind")
-        check(asked.scope.allows(made, isNew)) { "this kind is not allowed" }; check(isNew || touched.add(s.target)) { "changed twice: put it all in one" }; val base = Suggestion(id, said(s.why, WHY))
+        check(asked.scope.allows(made, isNew)) { "this kind is not allowed" }; check(isNew || touched.add(s.target)) { "changed twice: put it all in one" }; val base = Suggestion(id, prose(s.why, WHY))
         return when (made) {
             Made.item -> if (isNew) base.copy(item = newItem(s)) else asked.materials[s.target].let { was -> was ?: error("unknown material"); base.copy(item = changed(was, s), wasItem = was) }
             Made.task -> { check(isNew) { "tasks are only made new" }; base.copy(task = task(s)) }

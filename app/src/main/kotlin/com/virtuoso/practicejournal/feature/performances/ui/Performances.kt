@@ -94,6 +94,8 @@ import com.virtuoso.practicejournal.feature.library.domain.coverage
 import com.virtuoso.practicejournal.feature.library.ui.ComposerFilter
 import com.virtuoso.practicejournal.feature.library.ui.TempoTimeline
 import com.virtuoso.practicejournal.feature.library.ui.plan
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.ui.ReviewLink
 import com.virtuoso.practicejournal.feature.performances.state.EventModel
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
 import com.virtuoso.practicejournal.feature.practice.ui.PlanOrStudy
@@ -195,6 +197,7 @@ fun EventScreen(id: Int) = Page {
     BackLink(t("event.back")) { nav.up(Screen.Performances) }
     PageHeader(event.name) { Btn(t("event.editProgramme"), Icons.Pencil, look = Look.outline, onClick = edit); IconBtn(Icons.Trash, t("common.delete")) { deleting = true } }
     SectionHeader(t("event.programme")) { if (model.toCome && rows.isNotEmpty()) Btn(t("rehearsal.title"), Icons.Play) { nav.go(Screen.Rehearsal(id)) }; if (model.ahead) Btn(t("routine.create"), Icons.Plus, look = Look.outline) { nav.go(Screen.Routine(event = id)) } }; Txt(t("event.programmeHint"), T.sm.muted, Modifier.padding(bottom = 16.dp).widthIn(max = 560.dp))
+    if (model.toCome && rows.isNotEmpty()) ReviewLink(ReviewOf(event = id), t("maestro.review.first"))
     if (rows.isEmpty()) EmptyState(t("event.emptyProgramme"), t("event.emptyProgrammeHint"), action = t("event.editProgramme"), actionIcon = Icons.Pencil, onAction = edit)
     else Column(Modifier.ruleTop()) {
         rows.forEach { (item, e) ->

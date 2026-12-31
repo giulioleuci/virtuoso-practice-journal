@@ -116,7 +116,7 @@ On a tablet the menu stays at the side and the pages use the whole width, so the
 - **Tools.** Includes a tuner, a standalone metronome page, session history, analytics, and a printable weekly summary.
 - **One reminder a day.** At your time, with what is true when it rings: the tasks still open, an empty day, or the days you have skipped.
 - **Backup and portability.** Export and import JSON backups. CSV export too. Audio recordings are in no backup: share the ones you want to keep.
-- **Maestro AI (optional).** With your own API key, a language model suggests what to change in the day, and turns homework or a text of yours into materials, tasks, series, routines and performances, and reads the history of your sessions back to you. Changes show before and after, and nothing is saved without a tap.
+- **Maestro AI (optional).** With your own API key, a language model suggests what to change in the day, and turns homework or a text of yours into materials, tasks, series, routines and performances, reads the history of your sessions back to you, and fills in a piece and its sections, with their bars, from photos or a PDF of the score. Changes show before and after, and nothing is saved without a tap.
 - **Local-first by default.** Data is stored on the device (SQLite). There is no account and no server-side database in this repository.
 - **Android.** A native app for phones and tablets.
 

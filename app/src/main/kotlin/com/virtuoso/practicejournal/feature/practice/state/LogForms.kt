@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.LibraryItem
+import com.virtuoso.practicejournal.core.domain.NoteVal
+import com.virtuoso.practicejournal.core.domain.SESSION_NOTES
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SessionTarget
@@ -84,6 +86,18 @@ abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: S
     protected open fun afterwards(onPlan: () -> Unit) {}
 
     fun rate(next: List<SegmentMark>) = draft.update { it.copy(marks = next) }
+    /** Fills in what was `told` in words, over what is there: what was not said stays as it is, to complete by hand. */
+    fun fill(told: List<SegmentMark>, minutes: Int?, notes: String, next: String) {
+        val now = marks; val filled = told.mapNotNull { m -> (now.find { it.segmentId == m.segmentId } ?: m.segmentId?.let(::seed))?.let { old ->
+            old.copy(bpm = m.bpm ?: old.bpm, noteVal = if (m.bpm == null) old.noteVal else m.noteVal ?: old.noteVal ?: old.targetNoteVal ?: NoteVal.quarter, minutes = m.minutes ?: old.minutes, confidence = m.confidence ?: old.confidence, relaxation = m.relaxation ?: old.relaxation,
+                fromMemory = m.fromMemory ?: old.fromMemory, methods = m.methods ?: old.methods, assisted = m.assisted ?: old.assisted)
+        } }
+        fun add(old: String?, new: String) = listOf(old.orEmpty(), new).filter { it.isNotBlank() }.joinToString("\n")
+        draft.update { d -> d.copy(
+            marks = now.map { old -> filled.find { it.segmentId == old.segmentId } ?: old } + filled.filter { f -> now.none { it.segmentId == f.segmentId } }, durationMs = minutes?.let { it * 60_000L } ?: d.durationMs,
+            notes = add(d.notes, notes).take(SESSION_NOTES), nextFocus = add(d.nextFocus, next).ifEmpty { null },
+        ) }
+    }
     /** How often saving was tried with something missing. */
     var attempts by mutableIntStateOf(0); private set
     private var logged by mutableStateOf<Logged?>(null)

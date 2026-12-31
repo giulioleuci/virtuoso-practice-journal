@@ -20,6 +20,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Base64
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -33,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
@@ -43,13 +45,15 @@ import kotlinx.serialization.json.putJsonObject
 
 private const val MOST_BYTES = 1_000_000
 private const val TOTAL_MS = 120_000L
+/** Twenty pages take a while to send, and to read. */
+private const val PAGES_MS = 300_000L
 private const val DAY_MS = 86_400_000L
 
 /** Answers one question with one HTTP request: no retries, no redirects (one would carry the key to another host). `base`: elsewhere only in a test. */
 fun connect(to: Endpoint, key: String, base: String = to.base): Send = { ask ->
     val path = when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; Provider.anthropic -> "/messages"; else -> "/chat/completions" }
     if (!allowed(base) || !isModel(to.model)) Reply.Failed(Failure.refused, sent = false)
-    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}")) { is Got.Answer -> read(to.provider, got); is Got.Nothing -> Reply.Failed(Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
+    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", if (ask.images.isEmpty()) TOTAL_MS else PAGES_MS)) { is Got.Answer -> read(to.provider, got); is Got.Nothing -> Reply.Failed(Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
 }
 /** The models a key can use; null without an answer. It generates nothing, so it is not counted. */
 suspend fun models(of: Endpoint, key: String, base: String = of.base): List<String>? {
@@ -73,27 +77,31 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
     when (to.provider) {
         Provider.google -> {
             putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", ask.system) } } }
-            putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { addJsonObject { put("text", ask.user) } } } }
+            putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { ask.images.forEach { page -> addJsonObject { putJsonObject("inlineData") { put("mimeType", JPEG); put("data", base64(page)) } } }; addJsonObject { put("text", ask.user) } } } }
             putJsonObject("generationConfig") {
                 put("responseMimeType", "application/json"); put("responseJsonSchema", ask.schema); put("maxOutputTokens", ask.maxTokens)
-                // The models before the third answer it with an error.
-                if ("gemini-3" in to.model) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
+                // The models before the third answer it with an error. Counting bars takes all the thought there is.
+                if ("gemini-3" in to.model && ask.images.isEmpty()) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
             }
         }
         Provider.anthropic -> {
-            put("model", to.model); put("max_tokens", ask.maxTokens); put("system", ask.system); messages("user" to ask.user)
+            put("model", to.model); put("max_tokens", ask.maxTokens); put("system", ask.system); messages("user" to ask.seen { page -> put("type", "image"); putJsonObject("source") { put("type", "base64"); put("media_type", JPEG); put("data", base64(page)) } })
             // Haiku 4.5 is the one model on offer that knows no effort.
-            putJsonObject("output_config") { if ("haiku-4" !in to.model) put("effort", "low"); putJsonObject("format") { put("type", "json_schema"); put("schema", ask.schema) } }
+            putJsonObject("output_config") { if ("haiku-4" !in to.model && ask.images.isEmpty()) put("effort", "low"); putJsonObject("format") { put("type", "json_schema"); put("schema", ask.schema) } }
         }
         else -> {
-            put("model", to.model); put(if (to.provider == Provider.openai) "max_completion_tokens" else "max_tokens", ask.maxTokens); messages("system" to ask.system, "user" to ask.user)
+            put("model", to.model); put(if (to.provider == Provider.openai) "max_completion_tokens" else "max_tokens", ask.maxTokens); messages("system" to JsonPrimitive(ask.system), "user" to ask.seen { page -> put("type", "image_url"); putJsonObject("image_url") { put("url", "data:$JPEG;base64,${base64(page)}"); put("detail", "high") } })
             putJsonObject("response_format") { put("type", "json_schema"); putJsonObject("json_schema") { put("name", "answer"); put("strict", true); put("schema", ask.schema) } }
             // Without the first it may ignore the schema; the second leaves out who keeps what it is sent.
             if (to.provider == Provider.openrouter) putJsonObject("provider") { put("require_parameters", true); put("data_collection", "deny") }
         }
     }
 }
-private fun JsonObjectBuilder.messages(vararg all: Pair<String, String>) = putJsonArray("messages") { all.forEach { (role, text) -> addJsonObject { put("role", role); put("content", text) } } }
+private fun JsonObjectBuilder.messages(vararg all: Pair<String, JsonElement>) = putJsonArray("messages") { all.forEach { (role, content) -> addJsonObject { put("role", role); put("content", content) } } }
+private const val JPEG = "image/jpeg"
+private fun base64(page: ByteArray) = Base64.getEncoder().encodeToString(page)
+/** The words of the musician, after the images when there are any, each written as `image` does. */
+private fun Ask.seen(image: JsonObjectBuilder.(ByteArray) -> Unit): JsonElement = if (images.isEmpty()) JsonPrimitive(user) else buildJsonArray { images.forEach { page -> addJsonObject { image(page) } }; addJsonObject { put("type", "text"); put("text", user) } }
 
 // ---------- What is answered ----------
 
@@ -168,16 +176,16 @@ private sealed interface Got {
 }
 
 /** One request. Giving up closes the connection, on a thread of its own: the one that gives up may be the one that draws. */
-private suspend fun exchange(address: String, headers: Map<String, String>, body: String?): Got = try {
-    withContext(Dispatchers.IO) { withTimeout(TOTAL_MS) { suspendCancellableCoroutine { go ->
+private suspend fun exchange(address: String, headers: Map<String, String>, body: String?, patience: Long = TOTAL_MS): Got = try {
+    withContext(Dispatchers.IO) { withTimeout(patience) { suspendCancellableCoroutine { go ->
         val connection = URI(address).toURL().openConnection() as HttpURLConnection
         go.invokeOnCancellation { thread { try { connection.disconnect() } catch (e: RuntimeException) { Log.w("Virtuoso", e) } } }
-        go.resumeWith(runCatching { connection.exchange(headers, body) })
+        go.resumeWith(runCatching { connection.exchange(headers, body, patience) })
     } } }
 } catch (_: TimeoutCancellationException) { Got.Nothing(true) }
 
-private fun HttpURLConnection.exchange(headers: Map<String, String>, body: String?): Got {
-    connectTimeout = 10_000; readTimeout = 90_000; instanceFollowRedirects = false; useCaches = false
+private fun HttpURLConnection.exchange(headers: Map<String, String>, body: String?, patience: Long): Got {
+    connectTimeout = 10_000; readTimeout = (patience - 30_000).toInt(); instanceFollowRedirects = false; useCaches = false
     headers.forEach { (name, value) -> setRequestProperty(name, value) }
     val bytes = body?.toByteArray()
     // A length given beforehand also keeps Java from sending the request a second time by itself.

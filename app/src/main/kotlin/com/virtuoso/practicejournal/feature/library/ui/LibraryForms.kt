@@ -109,6 +109,8 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.domain.hasBadBars
 import com.virtuoso.practicejournal.feature.library.state.ItemForm
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
+import com.virtuoso.practicejournal.feature.maestro.ui.ScoreButton
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -130,7 +132,7 @@ fun ItemEditor(form: ItemForm, saved: () -> Unit = {}, back: () -> Unit) {
     val errors = form.errors; val leave = rememberPageLeave(form.changed, onBack = back)
     Page(narrow = true, bar = { Btn(t("common.cancel"), look = Look.ghost) { leave(back) }; Btn(t(if (form.everyKey) "technique.create" else if (form.isNew) "library.saveToLibrary" else "collections.saveChanges"), Icons.Check, enabled = errors.isEmpty()) { if (form.save()) { saved(); back() } } }) {
         PageHeader(t(if (form.isNew) "library.add" else "library.editItem"))
-        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Txt(t("library.captureHint"), T.sm.muted); ItemFields(form, several = form.isNew); FormErrors(errors) } }
+        FormCard { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Txt(t("library.captureHint"), T.sm.muted); if (!form.everyKey) ScoreButton({ ScoreFacts(form.draft.title, form.draft.composer, form.sections, form.techniques.map { it.id to it.name }) }) { form.fill(it.item, it.parts) }; ItemFields(form, several = form.isNew); FormErrors(errors) } }
     }
 }
 /** All there is to say of a material. `several`: one in every key can be made of it. */
@@ -189,7 +191,8 @@ fun NoteKey(note: NoteVal, on: Boolean, onClick: () -> Unit) = Box(Modifier.fill
 @Composable
 private fun SectionsEditor(form: ItemForm, layers: List<Pair<String, String>>, techniques: List<Pair<Int, String>>) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     val sections = form.sections; val item = form.draft; val last = remember { BringIntoViewRequester() }; var count by remember { mutableIntStateOf(sections.size) }
-    LaunchedEffect(sections.size) { if (sections.size > count) last.bringIntoView(); count = sections.size }
+    // To the one just added; what a score fills in is looked at from the top.
+    LaunchedEffect(sections.size) { if (sections.size == count + 1) last.bringIntoView(); count = sections.size }
     Txt(t("segments.label"), T.xs.medium)
     Row(Modifier.fillMaxWidth().paperCard().padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Input(form.sectionName, { form.sectionName = it }, t("segments.label"), Modifier.weight(1f), t("segments.placeholder"), max = 140, onSubmit = form::addSection); IconBtn(Icons.Plus, t("common.add"), onClick = form::addSection) }
     if (sections.isEmpty()) return@Column
@@ -197,7 +200,7 @@ private fun SectionsEditor(form: ItemForm, layers: List<Pair<String, String>>, t
         sections.forEachIndexed { i, s -> key(s.id.takeIf { it != 0 } ?: "new-$i") {
             val update = { next: Segment -> form.updateSection(i, next) }; val badBars = hasBadBars(s)
             Column(Modifier.fillMaxWidth().then(if (i == sections.lastIndex) Modifier.bringIntoViewRequester(last) else Modifier).ruleBottom().padding(vertical = 12.dp)) {
-                Details(s.label.ifBlank { t("segments.labelRequired") }, style = T.sm.medium) {
+                Details(listOfNotNull(s.label.ifBlank { t("segments.labelRequired") }, s.barStart?.let { t("segments.bars", "start" to it, "end" to (s.barEnd ?: "")) }).joinToString(" · "), style = T.sm.medium) {
                     Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Input(s.label, { update(s.copy(label = it)) }, t("segments.label"), Modifier.weight(1f), max = 140, invalid = t("segments.labelRequired").takeIf { s.label.isBlank() })

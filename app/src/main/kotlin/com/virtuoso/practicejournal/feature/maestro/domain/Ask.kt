@@ -6,8 +6,8 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** One question to a model. `schema`: the form of the answer, in JSON Schema. */
-class Ask(val system: String, val user: String, val schema: JsonObject, val maxTokens: Int = 8192)
+/** One question to a model. `schema`: the form of the answer, in JSON Schema. `images`: JPEG, in the order they are to be read. */
+class Ask(val system: String, val user: String, val schema: JsonObject, val maxTokens: Int = 8192, val images: List<ByteArray> = emptyList())
 
 /** What came back. Nothing of a provider is in it: its own words are never shown nor logged. */
 sealed interface Reply {
@@ -25,6 +25,8 @@ typealias Send = suspend (Ask) -> Reply
 fun answerIn(text: String): String { val from = text.indexOf('{'); val to = text.lastIndexOf('}'); return if (from in 0..<to) text.substring(from, to + 1) else "" }
 /** Words of a model as they may be shown: one line of plain text, without the characters that draw nothing or turn the line around. */
 fun said(text: String, max: Int) = text.replace(Regex("[\\p{Cc}\\p{Cf}\\s]+"), " ").trim().take(max).trim()
+/** Sentences of a model: too long, they end at a word and show that they went on. */
+fun prose(text: String, max: Int) = said(text, Int.MAX_VALUE).let { if (it.length <= max) it else it.take(max).substringBeforeLast(' ') + "…" }
 
 // ---------- Schemas ----------
 // Only what every provider accepts: all properties required, nothing optional, null or alternative, no limits on values (the validator has them).

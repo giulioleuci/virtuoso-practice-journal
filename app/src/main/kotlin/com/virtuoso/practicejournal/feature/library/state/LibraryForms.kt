@@ -22,6 +22,7 @@ import com.virtuoso.practicejournal.core.domain.collectionLink
 import com.virtuoso.practicejournal.core.domain.keyName
 import com.virtuoso.practicejournal.core.domain.keys
 import com.virtuoso.practicejournal.core.domain.moved
+import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.plain
 import com.virtuoso.practicejournal.core.domain.problems
 import com.virtuoso.practicejournal.core.domain.techniqueTitle
@@ -82,6 +83,14 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
     fun removeSection(section: Segment) = place(sections - section)
     /** Starts from what was suggested: nothing is saved yet. Ids below zero are of what is not in the library. */
     fun take(item: LibraryItem, all: List<Segment>) { draft = item.copy(id = maxOf(item.id, 0)); place(all) }
+    /** Fills in what was read from the score, only where nothing is written: `item` for the material, `parts` for the sections, each with its place among those of the page or null for a new one. */
+    fun fill(item: LibraryItem, parts: List<Pair<Int?, Segment>>) {
+        val kind = if (isNew && draft.title.isBlank()) item.kind else draft.kind; val tempo = item.goal?.takeIf { kind.tempo && draft.targetBpm == null && draft.noteVal == null }
+        draft = draft.copy(kind = kind, title = draft.title.ifBlank { item.title }, composer = draft.composer.orNull() ?: item.composer, catalog = draft.catalog.orNull() ?: item.catalog, targetBpm = tempo?.bpm ?: draft.targetBpm, noteVal = tempo?.noteVal ?: draft.noteVal, techniqueIds = draft.techniqueIds.orEmpty().ifEmpty { item.techniqueIds })
+        val all = sections.mapIndexed { i, own -> parts.find { it.first == i }?.second?.takeIf { own.barStart == null && own.barEnd == null }?.let { own.copy(barStart = it.barStart, barEnd = it.barEnd) } ?: own } + parts.filter { it.first == null }.map { (_, s) -> if (kind.tempo) s else s.copy(targetBpm = null, noteVal = null) }
+        // New ones among the old: in the order of the score, once every one has its bars. Movements that count from 1 again stay as they were read.
+        place(if (sections.isNotEmpty() && all.all { it.barStart != null }) all.sortedBy { it.barStart } else all)
+    }
     fun updateSection(i: Int, section: Segment) { sections = sections.with(i, section) }
     private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i) } }
 

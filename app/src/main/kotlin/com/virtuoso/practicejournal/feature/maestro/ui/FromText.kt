@@ -26,6 +26,7 @@ import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
+import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -63,26 +64,30 @@ import com.virtuoso.practicejournal.feature.planning.ui.EditSeries
 import com.virtuoso.practicejournal.feature.planning.ui.RoutineEditor
 import com.virtuoso.practicejournal.feature.planning.ui.TaskEditor
 
-/** The way to the suggestions from a text or, with its id and words, from a homework; not there while Maestro AI is switched off. */
+/** The way to the suggestions from a text; not there while Maestro AI is switched off. */
 @Composable
-fun FromTextButton(homework: Int? = null, words: String? = null) {
-    val nav = LocalNav.current; if (LocalMaestro.current.shown) IconBtn(Icons.Lightbulb, listOfNotNull(t("maestro.text.title"), words).joinToString(": "), tint = C.mutedForeground) { nav.go(Screen.FromText(homework)) }
+fun FromTextButton() {
+    val nav = LocalNav.current; if (LocalMaestro.current.shown) IconBtn(Icons.Lightbulb, t("maestro.text.title"), tint = C.mutedForeground) { nav.go(Screen.FromText()) }
 }
 
-/** A text, what may be made of it, and what Maestro AI suggests: each thing to save, to change first in its own editor, or to leave out. */
+/** A text, what may be made of it, and what Maestro AI suggests: each thing to save, to change first in its own editor, or to leave out. `given`: words that come from another page or another app. */
 @Composable
-fun FromTextScreen(homework: Int?) {
+fun FromTextScreen(homework: Int?, given: String?) {
     val nav = LocalNav.current; val models = LocalMaestro.current; if (!models.shown) return Page { Missing(t("maestro.off"), t("nav.settings"), Screen.Settings()) }
     val model = remember(homework) { models.compose(homework) }; if (model.missing) return Page { Missing(t("maestro.text.gone"), t("nav.plan"), Screen.Plan()) }
-    var text by rememberSaveable(homework) { mutableStateOf(model.words) }; val result = model.result; val scope = model.scope
+    // What was made of an earlier text does not stand under a new one.
+    val old = rememberSaveable(homework, given) { if (given != null && given != model.result?.text) model.result?.at ?: 0 else 0 }
+    var text by rememberSaveable(homework, given) { mutableStateOf(given ?: model.words) }; val result = model.result?.takeIf { it.at != old }; val scope = model.scope
     val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(text.isNotBlank() && text != model.words && text != result?.text, onBack = back)
     Page(narrow = true) {
         BackLink(t("common.back")) { leave(back) }; PageHeader(t("maestro.text.title"))
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
             Txt(t("maestro.text.hint"), T.sm.muted)
             Small(t("maestro.text.words")) { Input(text, { text = it }, t("maestro.text.words"), placeholder = t("maestro.text.example"), multiline = true, minHeight = 112.dp, max = MOST_WRITTEN) }
+            Details(t("maestro.text.options"), startOpen = scope.kinds.isEmpty()) { Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(20.dp)) {
             Small(t("maestro.text.make")) { FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { model.kinds.forEach { kind -> CheckBox(kind in scope.made, { model.allow(kind, it) }, text = t("maestro.made.$kind")) } } }
             Small(t("maestro.text.reach")) { Choices(t("maestro.text.reach"), scope.reach, Reach.entries.map { Choice(it, t("maestro.reach.$it")) }, model::reach, if (wide) 4 else 2); Txt(t("maestro.reachHint.${scope.reach}"), T.xs.muted) }
+            } }
             if (scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
             if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb) { nav.go(Screen.Maestro) }
             else if (!model.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {

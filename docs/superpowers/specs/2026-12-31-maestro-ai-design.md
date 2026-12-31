@@ -159,7 +159,7 @@ One value, worked out and never typed by hand:
 |---|---|---|
 | **off** | The feature is off | Nothing anywhere |
 | **to connect** | No key, or no consent for this provider and address | Settings: "To connect". On Today a single card, "Connect Maestro AI", which can be dismissed for good |
-| **to test** | Key saved, no successful request yet | Settings: "Not tested yet" and the Test button. No buttons elsewhere |
+| **to test** | Key saved and consent given, no successful request yet | Settings: "Not tested yet" and the Test button. Everything can be asked: the first request is the test. Automations wait for one that worked |
 | **working** | The last request succeeded | Settings: "Works", model, date and time. Buttons and automations are active |
 | **key refused** | 401, 403, or an error that names the key | Settings: "Key refused". Elsewhere one notice that leads to the settings. Automations stop |
 | **quota used up** | See 8.4 | "Back at 09:00", or "Check your plan with the provider" when no time is known. Buttons visible and disabled, with the time |
@@ -248,7 +248,7 @@ What this does not protect from: someone with a rooted and unlocked phone, or ma
 
 ### 5.3 Consent
 
-Asked at the first "Test" and at the first request to a provider or an address not agreed to yet. A sheet, not a line at the bottom:
+Asked as soon as a key is saved, and at the first request to a provider or an address not agreed to yet. A sheet, not a line at the bottom:
 
 ```
 Before connecting to Google
@@ -295,6 +295,7 @@ The request is built field by field from dedicated classes. No record of the jou
 | Performance: kind, days left, materials | always, if the feature is on | Not its name, venue or notes |
 | Text of the homework being planned | in flow 3 | It is what the flow is about |
 | Session, section and task notes, next focus, other homework, teacher's answers | only if allowed | Off at first |
+| Pages of a score, as JPEG without the data of the photo; the title, composer, sections and techniques in the editor | when they are read | Chosen one by one by the musician |
 | Mood and focus ratings | no | Personal, and of little use to the advice |
 | Musician's name, teachers' names, the name given to Maestro AI | never | |
 | Recordings, database ids, tags, days off, app settings | never | |
@@ -1085,6 +1086,20 @@ Added on 2026-12-31 at the author's request. From a homework, or from words type
 **What is shown.** New or change, in words. A change has a line for every field that differs, before and after. Each can be saved, opened in its usual editor already filled in, or discarded; all of them can be saved at once, all or none. Saving and discarding can be undone. What depends on a material not saved yet waits for it, and follows it if it was changed in the editor. A change whose original has changed meanwhile can no longer be saved.
 
 **Asked again** on every tap, also for the same text: after discarding, the musician may want another answer.
+
+### 16.5 Added after 0.10.1
+
+Asked for by the author on 2026-12-31, after a review of the flows above. Not in any release yet, and still without a trial on a real provider (18.2).
+
+- **Flow 2**, in part: the musician writes a line about the day under the advice and asks again. The model may then also propose `later`, a task moved to tomorrow with `moveTasks`. A refusal is not remembered for two weeks.
+- **Flow 4**: the analysis since the last lesson, from "Prepare the lesson", with up to three questions that a tap saves. An analysis is the same flow wherever it is opened, so it has no automation of its own.
+- **Flow 7**: the signal counts five sessions after the best result, below the target. It opens the advice about that task. The closed list of causes was not built.
+- **Flow 11**: as designed. The words and the names of the sections are sent, the journal is not. What was not said stays as it was in the log, and the usual form asks for it.
+- **Flow 12**: the analysis works on lines with the figures of the app, and each point names its line. "What to try" goes to flow 20 as text instead of having proposals of its own.
+- **Flow 16**, in part: the order in which to study a programme, from the readiness the app works out. No milestones and no routine.
+- **About the musician**: a free text in `MaestroStore`, sent with every flow but the test and flow 11. With the next lesson, the sections behind and the open questions it raised `SENT` to 2, so the consent is asked again.
+- **Flow 6**, asked for by the author the same day, and wider than designed: photos and PDFs, up to 20 pages, for the whole material (title, composer, catalogue number, type, printed metronome mark, techniques of the subject) and its sections. It fills in the open editor, which is the check and the confirmation. How to divide is left to the model. The ten pages to try beforehand have not been tried: how well bars are counted is unknown, so the editor says every time to check them and shows them beside each name. Left out: harmony, melody and rhythm, which the app does not use; scales in many keys from one page; the pages of a longer volume, which are photographed or cut out first.
+- **Homework**: "Propose tasks" is the way in. Flow 20 is offered there only for a homework whose material the library does not have.
 
 ---
 

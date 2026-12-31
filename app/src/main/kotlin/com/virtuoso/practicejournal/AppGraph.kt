@@ -87,7 +87,7 @@ class AppGraph(
     val liveLesson = LiveLesson(storage)
 
     private val maestroStore = MaestroStore(maestroStorage, safe)
-    private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock) { texts.lang }
+    private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock, { texts.lang }) { maestroStore.about.ifBlank { null } }
     val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect)
 
     // What the screens are given: state to draw and what can be done with it.

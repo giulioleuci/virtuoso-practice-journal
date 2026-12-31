@@ -24,11 +24,14 @@ import com.virtuoso.practicejournal.core.domain.members
 import com.virtuoso.practicejournal.core.domain.orNull
 import com.virtuoso.practicejournal.core.domain.sectionIds
 import com.virtuoso.practicejournal.core.domain.shiftDay
+import com.virtuoso.practicejournal.core.domain.speed
 import com.virtuoso.practicejournal.core.domain.tempo
 import com.virtuoso.practicejournal.feature.lessons.data.LessonRepository
 import com.virtuoso.practicejournal.feature.lessons.domain.homeworkMatches
 import com.virtuoso.practicejournal.feature.lessons.domain.isOpenAssignment
 import com.virtuoso.practicejournal.feature.library.data.LibraryRepository
+import com.virtuoso.practicejournal.feature.library.domain.PieceEvidence
+import com.virtuoso.practicejournal.feature.library.domain.behind
 import com.virtuoso.practicejournal.feature.maestro.domain.AdviceAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.AdviceRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.ComposeAsk
@@ -53,16 +56,24 @@ import com.virtuoso.practicejournal.feature.maestro.domain.ItemDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.LineAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.LineFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.LineResult
+import com.virtuoso.practicejournal.feature.maestro.domain.LogAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.LogRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WRITTEN
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.MaterialAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.PastAsk
-import com.virtuoso.practicejournal.feature.maestro.domain.PastResult
+import com.virtuoso.practicejournal.feature.maestro.domain.PastFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.PastLine
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.ResultAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.SectionAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.SubjectAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.TaskAsk
@@ -94,18 +105,29 @@ private const val HOMEWORK_DAYS = 14
 private const val MOST_PIECES = 20
 /** How many materials are sent, and of how many the sections, until it all fits. */
 private val FEWER = listOf(150 to 40, 150 to 15, 80 to 8, 40 to 4, 15 to 0, 5 to 0)
-/** Of a history: how many materials, and how many results of each. */
-private val PAST = listOf(1 to 120, 40 to 30, 30 to 15, 20 to 8, 10 to 4, 5 to 2, 3 to 1, 1 to 1)
+/** Of a history: how many materials, and how many results of each of their lines. */
+private val PAST = listOf(1 to 40, 1 to 20, 1 to 12, 40 to 8, 30 to 5, 20 to 4, 15 to 3, 10 to 2, 5 to 2, 3 to 1, 1 to 1)
+/** How many lines of a material, and names of sections left behind. */
+private const val LINES = 12
+private const val BEHIND = 8
+/** Clean results from the best tempo on after which it has stopped: the best and five more. */
+private const val STOPPED = 6
 
 /** Reads the journal and writes what is sent, field by field: nothing leaves the device because a record happened to hold it. */
 class Extract(
     private val tasks: TaskRepository, private val sessions: SessionRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository,
-    private val questions: QuestionRepository, private val performances: PerformanceRepository, private val routines: RoutineRepository, private val profiles: ProfileRepository, private val clock: Clock, private val lang: () -> Lang,
+    private val questions: QuestionRepository, private val performances: PerformanceRepository, private val routines: RoutineRepository, private val profiles: ProfileRepository, private val clock: Clock, private val lang: () -> Lang, /** What the musician says of themselves. */ private val musician: () -> String?,
 ) {
     private val language get() = Locale.forLanguageTag(lang().locale).getDisplayName(Locale.ENGLISH)
     private fun note(text: String?) = text.orNull()?.trim()?.take(NOTE)
     private fun methodsOf(subjectId: Int?) = subjects[subjectId]?.practiceModifiers.orEmpty()
-    private fun subjectsOf(ids: Collection<Int>) = ids.distinct().mapNotNull(subjects::get).map { SubjectAsk(it.name, it.practiceModifiers.orEmpty()) }
+    private fun subjectsOf(ids: Collection<Int>) = ids.distinct().mapNotNull(subjects::get).map { SubjectAsk(it.name, it.practiceModifiers.orEmpty(), if (taught) lessons.nextLesson(it.id, clock.today()) else null) }
+    private val taught get() = profiles.shows(Feature.lessons)
+    /** The keys of what has a question waiting for the teacher, by material. */
+    private fun waitingOn(itemId: Int) = if (!taught) emptySet() else questions.of(itemId).filter { !it.resolved }.map { SegmentEntry(it.segmentId).key }.toSet()
+    private fun PieceEvidence.neverStudied() = toDo.take(BEHIND)
+    private fun PieceEvidence.weak() = lowConfidence.take(BEHIND).map { it.ifEmpty { "all of it" } }
+    private fun said(event: PerformanceEvent) = "${event.kind.name} in ${daysBetween(clock.today(), event.date)} days"
 
     // ---------- Advice ----------
 
@@ -127,8 +149,8 @@ class Extract(
         for (n in listOf(MOST_TASKS, 10, 5, 2, 1)) yield(Shape(2, 0, 0, false, n))
     }
 
-    /** The question about today, or about one `task` of it; null with nothing to read. */
-    fun advice(notes: Boolean, task: Int? = null, declined: List<String> = emptyList()): AdviceAsk? {
+    /** The question about today, or about one `task` of it; null with nothing to read. `wish`: what the musician says of the day. */
+    fun advice(notes: Boolean, task: Int? = null, declined: List<String> = emptyList(), wish: String = ""): AdviceAsk? {
         val today = clock.today(); val planned = tasks.on(today); val open = openTasks().filter { task == null || it.id == task }.ifEmpty { return null }
         val named = library.sections(planned.flatMap { it.plan.sectionIds() }).associateBy { it.id }
         fun itemOf(t: Task, e: SegmentEntry) = e.segmentId?.let { named[it]?.itemId } ?: t.itemId
@@ -153,25 +175,25 @@ class Extract(
         val outside = sections.filter { it.itemId in pieces && it.itemId !in whole && it.id !in named }.map { s -> items.getValue(s.itemId).let { item -> val e = entryOf(s, item); Line(null, item, e, entryLabel(e, listOf(s))!!, resultsOf(item, e), today, "same piece", s) } }
             .sortedWith(compareBy({ eventOf(it.item.id) == null }, { it.figures.evidence.confidence ?: 0 }, { -(it.figures.daysSince ?: Int.MAX_VALUE) })).take(OUTSIDE)
         val beside = linked.map { (item, why) -> val e = SegmentEntry(bpm = item.targetBpm, noteVal = item.noteVal); Line(null, item, e, item.title, resultsOf(item, e), today, why) }
-        val materials = Around(items.values, events.isNotEmpty(), notes, ::eventOf, today)
-        val skipped = tasks.skips(today)
+        val materials = Around(items.values, events.isNotEmpty(), notes, ::eventOf)
+        val skipped = tasks.skips(today); val waiting = items.keys.associateWith(::waitingOn)
 
         lateinit var last: AdviceAsk
         for (shape in shapes(notes)) {
             val some = open.take(shape.tasks); val ids = LinkedHashMap<Line, String>(); (some.flatMap { lines.getValue(it) } + outside.take(shape.outside) + beside.take(shape.linked)).forEach { ids[it] = "l${ids.size + 1}" }
             val shown = ids.keys.map { it.item }.distinctBy { it.id }; val m = shown.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }; val t = some.withIndex().associate { (i, x) -> x.id to "t${i + 1}" }
-            fun ask(line: Line) = line.asked(ids.getValue(line), m.getValue(line.item.id), shape, today)
+            fun ask(line: Line) = line.asked(ids.getValue(line), m.getValue(line.item.id), shape, today, line.facts(waiting))
             val turned = declined.mapNotNull { gone -> val kind = ProposalKind.entries.find { gone.startsWith("$it:") } ?: return@mapNotNull null
                 ids.entries.find { (l) -> aboutOf(kind, l.item.id, l.entry.key, l.task?.id) == gone }?.let { DeclinedAsk(kind.name, line = it.value) } ?: some.find { aboutOf(kind, it.itemId, SegmentEntry().key, it.id) == gone }?.let { DeclinedAsk(kind.name, task = t[it.id]) }
             }.takeLast(MOST_TASKS)
             val text = json.encodeToString(AdviceRequest(
-                language, today, if (task == null) "day" else "task", subjectsOf(some.map { it.subjectId } + shown.map { it.subjectId }),
+                language, today, if (task == null) "day" else "task", musician(), wish.orNull(), subjectsOf(some.map { it.subjectId } + shown.map { it.subjectId }),
                 some.map { x -> TaskAsk(t.getValue(x.id), subjects[x.subjectId]?.name.orEmpty(), x.title, skipped[x.id]?.notice?.level ?: 0, note(x.executionNotes).takeIf { shape.notes }, lines.getValue(x).map(::ask)) },
                 shown.map { materials.asked(it, m.getValue(it.id), shape.notes) }, ids.keys.filter { it.task == null }.map(::ask), turned,
             ))
             last = AdviceAsk(
-                text, ids.entries.associate { (line, id) -> id to LineFacts(line.task?.id, line.item.id, line.item.subjectId, line.entry, line.item.kind.tempo, line.figures, line.ruled) }, some.associate { t.getValue(it.id) to (it.id to it.itemId) },
-                some.associate { x -> x.id to x.plan.sumOf { it.minutes ?: 0 } }, (some.map { it.subjectId } + shown.map { it.subjectId }).distinct().associateWith(::methodsOf), declined.toSet(), profiles.shows(Feature.lessons), some.size < open.size,
+                text, ids.entries.associate { (line, id) -> id to line.facts(waiting) }, some.associate { t.getValue(it.id) to (it.id to it.itemId) },
+                some.associate { x -> x.id to x.plan.sumOf { it.minutes ?: 0 } }, (some.map { it.subjectId } + shown.map { it.subjectId }).distinct().associateWith(::methodsOf), declined.toSet(), taught, some.size < open.size, wish.isNotBlank(),
             )
             if (text.length <= MOST_SENT) return last
         }
@@ -181,12 +203,13 @@ class Extract(
     private fun entryOf(s: Segment, item: LibraryItem) = SegmentEntry(segmentId = s.id, bpm = s.targetBpm ?: item.targetBpm, noteVal = if (s.targetBpm != null) s.noteVal else item.noteVal)
     private fun minutesOf(s: Session) = s.durationMs?.takeIf { s.marks.size == 1 }?.let { Math.round(it / 60000.0).toInt() }
     private fun notesOf(s: Session, own: String?) = listOfNotNull(own.orNull(), s.notes.orNull(), s.nextFocus.orNull()).joinToString(" · ").ifEmpty { null }
-    private fun Line.asked(id: String, material: String, shape: Shape, today: String): LineAsk {
+    private fun Line.facts(waiting: Map<Int, Set<String>>) = LineFacts(task?.id, item.id, item.subjectId, entry, item.kind.tempo, figures, ruled, entry.key in waiting[item.id].orEmpty())
+    private fun Line.asked(id: String, material: String, shape: Shape, today: String, facts: LineFacts): LineAsk {
         val f = figures; val month = shiftDay(today, -28)
         return LineAsk(
-            id, material, label, why, (entry.tempo ?: section?.goal ?: item.goal)?.takeIf { item.kind.tempo }?.asked, entry.minutes ?: 0, entry.methods.orEmpty(), ruled, f.daysSince, f.held, f.cleanBest?.asked,
+            id, material, label, why, (entry.tempo ?: section?.goal ?: item.goal)?.takeIf { item.kind.tempo }?.asked, facts.note?.key, facts.asked, entry.minutes ?: 0, entry.methods.orEmpty(), ruled, f.daysSince, f.held, f.cleanBest?.asked,
             f.methodBest?.let { "${it.tempo!!.asked} with ${it.methods.orEmpty().joinToString()}" }, all.filter { it.date > month }.sumOf { it.minutes ?: 0 }, note(section?.notes).takeIf { shape.notes },
-            f.results.takeLast(shape.results).map { r -> ResultAsk(r.date, r.mark.tempo?.asked, r.mark.confidence, r.mark.relaxation, r.mark.fromMemory, r.mark.methods.orEmpty().takeIf { !r.mark.isClean }.orEmpty(), r.minutes, note(r.notes).takeIf { shape.notes }) },
+            f.results.takeLast(shape.results).map { it.said(shape.notes) },
         )
     }
     /** Materials practiced lately that share a technique or a collection with `pieces`, each with the name of what it shares; the most related first. */
@@ -203,40 +226,77 @@ class Extract(
     }
 
     /** What lies around the materials: homework, the teacher's answers, performances. */
-    private inner class Around(items: Collection<LibraryItem>, private val onStage: Boolean, notes: Boolean, private val eventOf: (Int) -> PerformanceEvent?, private val today: String) {
-        private val taught = profiles.shows(Feature.lessons)
+    private inner class Around(items: Collection<LibraryItem>, private val onStage: Boolean, notes: Boolean, private val eventOf: (Int) -> PerformanceEvent?) {
         private val homework = if (!taught) emptyMap() else lessons.withTasks(lessons.assignments().filter { !it.about.isNullOrEmpty() }).filter { (a, tasks) -> isOpenAssignment(a, tasks) }.flatMap { (a) -> a.about!!.map { it.item to a.text } }.groupBy({ it.first }, { it.second })
         private val answers = if (!taught) emptyMap() else items.associate { item -> item.id to questions.of(item.id).filter { !it.answer.isNullOrBlank() } }
+        /** How ready what is played is, by performance and material. */
+        private val ready = if (!onStage) emptyMap() else items.mapNotNull { eventOf(it.id) }.distinctBy { it.id }.associate { e -> e.id to performances.readiness(e.id).associate { (item, how) -> item.id to how } }
+        private fun readyFor(item: LibraryItem) = eventOf(item.id)?.let { ready[it.id]?.get(item.id) }
         fun asked(item: LibraryItem, id: String, notes: Boolean) = MaterialAsk(
-            id, item.title, item.composer.orNull(), item.catalog.orNull(), item.kind.name, item.id in homework, eventOf(item.id)?.takeIf { onStage }?.let { "${it.kind.name} in ${daysBetween(today, it.date)} days" }, answers[item.id].orEmpty().size,
+            id, item.title, item.composer.orNull(), item.catalog.orNull(), item.kind.name, item.id in homework, eventOf(item.id)?.takeIf { onStage }?.let(::said), readyFor(item)?.neverStudied().orEmpty(), readyFor(item)?.weak().orEmpty(), answers[item.id].orEmpty().size,
             note(item.notes).takeIf { notes }, homework[item.id].orEmpty().mapNotNull(::note).takeIf { notes }.orEmpty(), answers[item.id].orEmpty().takeLast(3).mapNotNull { note("${it.question} — ${it.answer}") }.takeIf { notes }.orEmpty(),
         )
     }
 
     // ---------- The history ----------
 
-    private class Played(val item: Int?, val session: Session, val mark: SegmentMark?)
-    /** The sessions of `of`, gathered by material; null without any. */
-    fun history(of: ReviewOf, notes: Boolean): String? {
-        val all = (if (of.item != null) sessions.between(null, null, Studied(listOf(of.item), library.sectionIds(of.item), true)) else sessions.between(of.from, of.to)).filter { of.subject == null || it.subjectId == of.subject }
+    private class Played(val item: Int?, val session: Session, val mark: SegmentMark?) { val key = (mark ?: SegmentMark()).key }
+    /** A material with the results it has, none for one of a programme that was never studied; `how` ready it is, for a performance. */
+    private class Past(val item: LibraryItem?, val rows: List<Played>, val how: PieceEvidence? = null)
+    /** The sessions of `of`, gathered by material and by line; null without any. */
+    fun history(of: ReviewOf, notes: Boolean): ReviewAsk? {
+        val today = clock.today(); val event = of.event?.let { performances[it] }?.takeIf { profiles.shows(Feature.performances) }; if (of.event != null && event == null) return null
+        val programme = event?.let { performances.readiness(it.id).sortedByDescending { (_, how) -> how.behind } }; val about = of.item?.let(::listOf) ?: programme?.map { it.first.id }
+        val from = if (event != null) shiftDay(today, -WINDOW) else of.days?.let { shiftDay(today, 1 - it) } ?: of.from
+        val all = sessions.between(from, of.to, about?.let { ids -> Studied(ids, ids.flatMap(library::sectionIds), true) }).filter { of.subject == null || it.subjectId == of.subject }
         val sections = library.sections(all.flatMap { s -> s.marks.flatMap { it.members } }.distinct()).associateBy { it.id }
-        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: s.itemId, s, m) } }.filter { of.item == null || it.item == of.item }.ifEmpty { return null }
-        val items = library[played.mapNotNull { it.item }.distinct()].associateBy { it.id }
-        val groups = played.groupBy { it.item?.toString() ?: it.session.snapshot?.taskTitle.orEmpty() }.values.sortedByDescending { it.size }
+        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: s.itemId, s, m) } }.filter { about == null || it.item in about }.ifEmpty { return null }
+        val items = library[played.mapNotNull { it.item }.distinct()].associateBy { it.id }; val byItem = played.groupBy { it.item }
+        val groups = programme?.map { (item, how) -> Past(item, byItem[item.id].orEmpty(), how) } ?: played.groupBy { it.item?.toString() ?: it.session.snapshot?.taskTitle.orEmpty() }.values.sortedByDescending { it.size }.map { Past(items[it[0].item], it) }
+        fun nameOf(p: Past) = p.item?.title ?: p.rows[0].session.snapshot.let { it?.itemTitle ?: it?.taskTitle.orEmpty() }
+        val waiting = groups.mapNotNull { it.item?.id }.associateWith(::waitingOn)
         // Fewer materials first when there is only one to speak of: all of the results it has.
-        for ((many, results) in PAST.drop(if (groups.size == 1) 0 else 1)) for (words in listOf(notes, false).distinct()) {
-            val text = json.encodeToString(ReviewRequest(language, clock.today(), played.distinctBy { it.session.id }.size, played.distinctBy { it.session.date }.size, groups.take(many).map { rows ->
-                val item = items[rows[0].item]; val s = rows[0].session
+        for ((many, results) in PAST.drop(if (groups.size == 1) 0 else 3)) for (words in listOf(notes, false).distinct()) {
+            val lines = LinkedHashMap<String, PastFacts>()
+            val text = json.encodeToString(ReviewRequest(language, today, musician(), event?.let(::said), taught, played.distinctBy { it.session.id }.size, played.distinctBy { it.session.date }.size, groups.take(many).map { p ->
+                val item = p.item; val rows = p.rows; val tempo = item?.kind?.tempo != false
                 PastAsk(
-                    item?.title ?: s.snapshot?.itemTitle ?: s.snapshot?.taskTitle.orEmpty(), subjects[item?.subjectId ?: s.subjectId]?.name, item?.composer.orNull(), item?.kind?.name, item?.goal?.takeIf { item.kind.tempo }?.asked,
-                    rows.distinctBy { it.session.id }.size, rows.sumOf { it.mark?.minutes ?: minutesOf(it.session) ?: 0 }, rows.first().session.date, rows.last().session.date,
-                    rows.takeLast(results).map { r -> val m = r.mark; PastResult(r.session.date, m?.members?.mapNotNull { sections[it]?.label }?.joinToString(" + ")?.orNull(), m?.tempo?.asked, m?.confidence, m?.relaxation, m?.fromMemory, m?.takeIf { !it.isClean }?.methods.orEmpty(), m?.minutes ?: minutesOf(r.session), note(notesOf(r.session, m?.notes)).takeIf { words }) },
+                    nameOf(p), subjects[item?.subjectId ?: rows[0].session.subjectId]?.name, item?.composer.orNull(), item?.kind?.name, item?.goal?.takeIf { tempo }?.asked, rows.distinctBy { it.session.id }.size, rows.sumOf { it.mark?.minutes ?: minutesOf(it.session) ?: 0 },
+                    rows.firstOrNull()?.session?.date, rows.lastOrNull()?.session?.date, p.how?.neverStudied().orEmpty(), p.how?.weak().orEmpty(),
+                    rows.groupBy { it.key }.values.sortedByDescending { it.size }.take(LINES).ifEmpty { listOf(emptyList()) }.map { own ->
+                        val mark = own.lastOrNull()?.mark; val label = mark?.members?.mapNotNull { sections[it]?.label }?.joinToString(" + ")?.orNull(); val entry = SegmentEntry(mark?.segmentId, mark?.with); val id = "l${lines.size + 1}"
+                        val f = Figures(own.map { r -> LineResult(r.session.date, r.mark ?: SegmentMark(), r.mark?.minutes ?: minutesOf(r.session), notesOf(r.session, r.mark?.notes)) }, today); val asked = entry.key in item?.let { waiting[it.id] }.orEmpty()
+                        // How long ago it was will not be true any more when the analysis is read again.
+                        lines[id] = PastFacts(listOfNotNull(nameOf(p), label).joinToString(" · "), item?.id, entry, f.evidence.copy(days = null), asked)
+                        PastLine(id, label, own.size, f.firstClean?.asked, f.cleanBest?.asked, f.methodBest?.tempo?.asked, f.held, f.daysSince, asked, f.results.takeLast(results).map { it.said(words) })
+                    },
                 )
             }))
-            if (text.length <= MOST_SENT) return text
+            if (text.length <= MOST_SENT) return ReviewAsk(text, lines, PastFacts("", of.item), of.subject, taught)
         }
         return null
     }
+    private fun LineResult.said(words: Boolean) = ResultAsk(date, mark.tempo?.asked, mark.confidence, mark.relaxation, mark.fromMemory, mark.methods.orEmpty().takeIf { !mark.isClean }.orEmpty(), minutes, note(notes).takeIf { words })
+
+    /** The line of a task whose clean tempo has stopped below its target, by name (null for the whole), and the sessions since its best; null without one. Nothing is sent to know it. */
+    fun stopped(task: Task): Pair<String?, Int>? {
+        val item = library[task.itemId]?.takeIf { it.kind.tempo && !tasks.hasTempoRule(task) } ?: return null; val sections = library.sectionsOf(item.id); val today = clock.today()
+        val past = sessions.between(shiftDay(today, -WINDOW), null, Studied(listOf(item.id), sections.map { it.id }, true)).sortedWith(chronological)
+        return task.plan.ifEmpty { listOf(SegmentEntry()) }.filter { it.progression == null }.mapNotNull { e ->
+            val section = sections.find { it.id == e.segmentId }; val goal = e.tempo ?: section?.goal ?: item.goal ?: return@mapNotNull null
+            val f = Figures(past.mapNotNull { s -> resultFor(e, s.marks)?.let { LineResult(s.date, it, null) } }, today)
+            if (f.held >= STOPPED && f.cleanBest!!.speed < goal.speed) entryLabel(e, sections) to f.held - 1 else null
+        }.maxByOrNull { it.second }
+    }
+
+    // ---------- A session told in words ----------
+
+    fun log(text: String, facts: LogFacts): LogAsk { val ids = facts.sections.withIndex().associate { (i, s) -> "s${i + 1}" to s }
+        return LogAsk(json.encodeToString(LogRequest(language, text.trim().take(MOST_WRITTEN), facts.title, ids.map { (id, s) -> SectionAsk(id, s.second) }, facts.methods, facts.tempo)), facts, ids.mapValues { it.value.first }) }
+
+    /** The question about the pages of a score. With them go the names the editor holds, and nothing else of the journal. */
+    fun score(facts: ScoreFacts, pages: Int): ScoreAsk { val ids = facts.sections.indices.associateBy { "s${it + 1}" }
+        return ScoreAsk(json.encodeToString(ScoreRequest(language, pages, facts.title.trim().orNull(), facts.composer.orNull(), ids.map { (id, i) -> facts.sections[i].let { s -> SectionAsk(id, s.label, s.barStart?.let { "$it-${s.barEnd}" }) } }, facts.techniques.map { it.second })), facts, ids) }
 
     // ---------- Homework ----------
 
@@ -270,7 +330,7 @@ class Extract(
             val shown = shelf.ordered.take(many); val m = shown.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }
             val open = shelf.detailed(shown, detailed); val s = sections.filter { it.itemId in open }.withIndex().associate { (i, x) -> "s${i + 1}" to x }; val parts = s.entries.groupBy { it.value.itemId }
             val text = json.encodeToString(HomeworkRequest(
-                language, today, some.mapIndexed { i, a -> val l = given.getValue(a.lessonId); HomeworkAskRow("h${i + 1}", a.text.take(HOMEWORK_TEXT), subjects[l.subjectId]!!.name, l.date, lessons.nextLesson(l.subjectId, l.date), a.about.orEmpty().mapNotNull { m[it.item] }) }, subjectsOf(taught),
+                language, today, musician(), some.mapIndexed { i, a -> val l = given.getValue(a.lessonId); HomeworkAskRow("h${i + 1}", a.text.take(HOMEWORK_TEXT), subjects[l.subjectId]!!.name, l.date, lessons.nextLesson(l.subjectId, l.date), a.about.orEmpty().mapNotNull { m[it.item] }) }, subjectsOf(taught),
                 shown.map { item -> HomeworkMaterial(
                     m.getValue(item.id), subjects[item.subjectId]!!.name, item.title, item.composer.orNull(), item.catalog.orNull(), shelf.lately[item.id]?.takeIf { item.id in named }?.sortedWith(chronological)?.lastOrNull { x -> x.marks.any { it.isClean && it.tempo != null } }?.let { resultFor(SegmentEntry(), it.marks)?.tempo?.asked },
                     item.goal?.takeIf { item.id in named && item.kind.tempo }?.asked, parts[item.id].orEmpty().map { (id, x) -> SectionAsk(id, x.label, x.barStart?.let { "$it-${x.barEnd ?: it}" }) },
@@ -296,7 +356,7 @@ class Extract(
             val g = d.flatMap { (id, x) -> x.groups.map { id to it } }.withIndex().associate { (i, x) -> "g${i + 1}" to x }
             fun tempo(item: LibraryItem, goal: Tempo?) = goal?.takeIf { item.kind.tempo }?.asked
             val request = json.encodeToString(ComposeRequest(
-                language, today, words, if (homework == null) "the musician" else "homework given in a lesson", scope.kinds, lesson?.let { p[it.subjectId] }, next, taught.map { ComposeSubject(p.getValue(it.id), it.name, it.practiceModifiers.orEmpty()) },
+                language, today, words, if (homework == null) "the musician" else "homework given in a lesson", musician(), scope.kinds, lesson?.let { p[it.subjectId] }, next, taught.map { ComposeSubject(p.getValue(it.id), it.name, it.practiceModifiers.orEmpty()) },
                 shown.map { item -> ComposeMaterial(m.getValue(item.id), p.getValue(item.subjectId), item.kind.name, item.title, item.composer.orNull(), item.catalog.orNull(), tempo(item, item.goal), parts[item.id].orEmpty().filter { it.id in s }.map { x -> ComposeSection(s.getValue(x.id), x.label, x.barStart?.let { "$it-${x.barEnd ?: it}" }, tempo(item, x.goal)) }) },
                 r.map { (id, x) -> ComposeSeries(id, x.title, m[x.itemId], x.plan.sectionIds().mapNotNull(s::get), x.rule.days.orEmpty(), x.rule.everyXDays ?: 0, x.rule.endDate, x.plan.firstOrNull()?.tempo?.asked, x.plan.sumOf { it.minutes ?: 0 }, x.plan.flatMap { it.methods.orEmpty() }.distinct()) },
                 d.map { (id, x) -> ComposeRoutine(id, x.name.orEmpty(), p.getValue(x.subjectId), x.weeksAhead, g.filterValues { it.first == id }.map { (own, pair) -> val group = pair.second

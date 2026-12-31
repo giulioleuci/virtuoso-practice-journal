@@ -1,8 +1,10 @@
 package com.virtuoso.practicejournal
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Color
@@ -17,6 +19,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.virtuoso.practicejournal.core.domain.I18n
 import com.virtuoso.practicejournal.core.ui.Screen
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WRITTEN
 import com.virtuoso.practicejournal.feature.reminders.dismissReminder
 import kotlinx.coroutines.launch
 
@@ -32,12 +35,15 @@ fun Context.offerShortcuts(t: I18n) {
     }
 }
 
+/** Whether the app is among those a text can be shared with: only while Maestro AI is there to read it. */
+private fun Context.offerText(on: Boolean) = packageManager.setComponentEnabledSetting(ComponentName(this, "com.virtuoso.practicejournal.ShareText"), if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         dress(graph.appearance.dark)
-        setContent { val dark = graph.appearance.dark; LaunchedEffect(dark) { dress(dark) }; Virtuoso(graph) }
+        setContent { val dark = graph.appearance.dark; LaunchedEffect(dark) { dress(dark) }; val takesText = graph.maestroModels.shown; LaunchedEffect(takesText) { offerText(takesText) }; Virtuoso(graph) }
         // Once per launch.
         if (savedInstanceState != null) return
         follow(intent)
@@ -66,6 +72,8 @@ class MainActivity : ComponentActivity() {
             "today" -> Screen.Today(practice = intent.getIntExtra(TASK, 0).takeIf { it > 0 }).also { dismissReminder() }
             "metronome" -> Screen.Metronome
             "log" -> Screen.Log()
+            // Words shared by another app: shown in the page, and sent nowhere before a tap.
+            Intent.ACTION_SEND -> Screen.FromText(text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()?.take(MOST_WRITTEN)?.takeIf { it.isNotEmpty() && graph.maestroModels.shown } ?: return)
             else -> return
         }
     }

@@ -10,6 +10,21 @@ import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.feature.maestro.domain.*
+import com.virtuoso.practicejournal.feature.maestro.domain.Ask
+import com.virtuoso.practicejournal.feature.maestro.domain.LOG_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.LogAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.Scope
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.checkScore
+import com.virtuoso.practicejournal.feature.maestro.domain.checkTold
+import com.virtuoso.practicejournal.feature.maestro.domain.composeSchema
+import com.virtuoso.practicejournal.feature.maestro.domain.fitting
+import com.virtuoso.practicejournal.feature.maestro.domain.prose
+import com.virtuoso.practicejournal.feature.maestro.domain.repair
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -60,7 +75,7 @@ class RulesTest {
             }
             (schema["items"] as? JsonObject)?.let(::walk)
         }
-        listOf(TEST.schema, ADVICE_SCHEMA, HOMEWORK_SCHEMA).forEach(::walk)
+        listOf(TEST.schema, ADVICE_SCHEMA, HOMEWORK_SCHEMA, REVIEW_SCHEMA, LOG_SCHEMA, SCORE_SCHEMA, composeSchema(Scope())).forEach(::walk)
     }
 
     // ---------- Advice ----------
@@ -84,9 +99,35 @@ class RulesTest {
         assertEquals(3, f.held); assertEquals(Tempo(72, NoteVal.quarter), f.cleanBest); assertEquals(84, f.methodBest?.bpm); assertEquals(17, f.daysSince)
         assertEquals(listOf(60, 72, 70, 72), f.evidence.clean.map { it.bpm }); assertEquals(0, figures().held); assertNull(figures().daysSince)
     }
+    @Test fun `a sentence too long ends at a word and says so`() { assertEquals("one two", prose("one\ntwo", 7)); assertEquals("one…", prose("one two", 6)); assertEquals("onetwo…", prose("onetwothree", 6)) }
+    @Test fun `a task is put off only when the day is said to be short, and then not worked on`() {
+        assertNull(check(proposal("later", line = "")).value); val short = AdviceAsk("", asked.lines, asked.tasks, asked.minutes, asked.methods, emptySet(), true, false, wish = true)
+        assertEquals(listOf(ProposalKind.later, ProposalKind.start), kept(proposal("later", line = ""), proposal("minutes", minutes = 15), proposal("start", "t2", line = ""), asked = short).map { it.kind }); assertEquals(listOf(ProposalKind.minutes), kept(proposal("minutes", minutes = 15), proposal("later", line = ""), asked = short).map { it.kind })
+    }
+    @Test fun `a question is not asked again while it waits, and a tempo counts the note of its line`() {
+        val waiting = AdviceAsk("", mapOf("l2" to LineFacts(null, 1, 5, SegmentEntry(segmentId = 6), true, figures(mark(60)), asked = true)), asked.tasks, asked.minutes, asked.methods, emptySet(), true, false); assertNull(check(proposal("ask", "", "l2", text = "Which fingering here?"), asked = waiting).value)
+        assertEquals(NoteVal.quarter, asked.lines.getValue("l3").note); assertNull(asked.lines.getValue("l4").note); val halves = LineFacts(11, 1, 5, SegmentEntry(bpm = 40, noteVal = NoteVal.half), true, figures(mark(72))); assertEquals(NoteVal.half, halves.note)
+        assertEquals(Tempo(36, NoteVal.half), kept(proposal("tempo", bpm = 36), asked = AdviceAsk("", mapOf("l1" to halves), asked.tasks, asked.minutes, asked.methods, emptySet(), true, false)).single().tempo)
+    }
+    @Test fun `a score gives only what the app keeps, and bars that can be`() {
+        val ask = ScoreAsk("", ScoreFacts("", null, listOf(Segment(id = 4, label = "Theme", position = 0)), listOf(7 to "Octaves", 8 to "Trills")), mapOf("s1" to 0))
+        fun read(sections: String, more: String = "") = checkScore("""{"systems":[{"page":1,"first":1,"last":4},{"page":1,"first":5,"last":40}],"type":"study","title":" Étude ","composer":"Chopin","catalogue":"Op. 10","bpm":176,"note":"quarter","techniques":["octaves","Invented"],"sections":[$sections]$more}""", ask).value!!
+        read("""{"id":"s1","label":"","from":1,"to":16,"bpm":0,"note":"none"},{"id":"","label":"Coda","from":33,"to":41},{"id":"","label":"Middle","from":17,"to":32,"bpm":80,"note":"half"},{"id":"","label":"Bad","from":9,"to":3},{"id":"s9","label":"Whose","from":1,"to":2},{"id":"","label":""}""", ""","doubts":"Page 2 is blurred."""").let { score ->
+            assertEquals(LibraryKind.study, score.item.kind); assertEquals("Étude", score.item.title); assertEquals("Op. 10", score.item.catalog); assertEquals(Tempo(176, NoteVal.quarter), score.item.goal); assertEquals(listOf(7), score.item.techniqueIds); assertEquals("Page 2 is blurred.", score.doubts)
+            assertEquals(listOf(0 to "Theme", null to "Coda", null to "Middle", null to "Bad"), score.parts.map { (at, s) -> at to s.label }); assertEquals(listOf(1 to 16, null to null, 17 to 32, null to null), score.parts.map { (_, s) -> s.barStart to s.barEnd }); assertEquals(Tempo(80, NoteVal.half), score.parts[2].second.goal) }
+        assertNull(checkScore("""{"title":"","sections":[]}""", ask).value); assertNull(checkScore("no", ask).value)
+        assertEquals(20, fitting(List(25) { ByteArray(10) }).size); assertEquals(2, fitting(List(5) { ByteArray(6_000_000) }).size); assertEquals(1, TEST.repair("", emptyList()).let { Ask(it.system, it.user, it.schema, images = listOf(ByteArray(1))) }.repair("", emptyList()).images.size)
+    }
+    @Test fun `only what was told is written down`() {
+        val ask = LogAsk("", LogFacts("Ballade", listOf(4 to "Theme", 5 to "Coda"), listOf("Hands apart"), true), mapOf("s1" to 4, "s2" to 5)); fun told(marks: String, more: String = "", asked: LogAsk = ask) = checkTold("""{"marks":[$marks]$more}""", asked).value
+        told("""{"section":"s1","bpm":76,"note":"none","confidence":9,"relaxation":2,"fromMemory":"yes","methods":["hands apart","Invented"]},{"section":"s1","bpm":80},{"section":"","bpm":90},{"section":"s2","bpm":9999}""")!!.marks.let { (theme, coda) ->
+            assertEquals(76, theme.bpm); assertNull(theme.noteVal); assertNull(theme.confidence); assertEquals(2, theme.relaxation); assertEquals(true, theme.fromMemory); assertEquals(listOf("Hands apart"), theme.methods); assertEquals(true, theme.assisted); assertNull(coda.bpm); assertNull(coda.assisted) }
+        assertNull(told("")); assertNull(told("""{"section":"s9","bpm":76}""")); assertEquals("All of it", told("", ""","notes":"All of it"""")!!.notes)
+        val whole = LogAsk("", LogFacts("Scales", emptyList(), emptyList(), false), emptyMap()); told("""{"section":"","bpm":76,"confidence":4}""", asked = whole)!!.marks.single().let { assertNull(it.segmentId); assertNull(it.bpm); assertEquals(4, it.confidence) }
+    }
     @Test fun `what is good is kept, with the ids of the journal`() {
         val all = kept(proposal("start", line = ""), proposal("method", methods = "piu lento"), proposal("minutes", minutes = 15), proposal("tempo", bpm = 76), proposal("add", "", "l2", minutes = 10), proposal("ask", "", "l2", text = "Which fingering here?"))
-        assertEquals(ProposalKind.entries - ProposalKind.none, all.map { it.kind }); assertEquals(listOf("Più lento"), all[1].methods); assertEquals(11, all[1].task); assertEquals(line, all[1].entry); assertEquals(Tempo(76, NoteVal.quarter), all[3].tempo); assertNull(all[4].task)
+        assertEquals(ProposalKind.entries - ProposalKind.none - ProposalKind.later, all.map { it.kind }); assertEquals(listOf("Più lento"), all[1].methods); assertEquals(11, all[1].task); assertEquals(line, all[1].entry); assertEquals(Tempo(76, NoteVal.quarter), all[3].tempo); assertNull(all[4].task)
         // Nothing to change is an answer too.
         assertEquals("Read" to emptyList(), check().value); assertEquals(emptyList(), check(proposal("none")).value?.second)
     }

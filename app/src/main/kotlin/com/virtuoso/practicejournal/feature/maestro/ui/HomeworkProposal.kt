@@ -23,9 +23,12 @@ import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.IconBtn
+import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.T
+import com.virtuoso.practicejournal.core.ui.TextLink
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
@@ -69,6 +72,8 @@ fun HomeworkProposal(given: HomeworkPlan, more: () -> Unit) = Column(Modifier.fi
         DayChips(((0..6).map { shiftDay(today, it) } + entry.days).distinct().sorted(), entry.days) { date, on -> plan = plan.copy(entries = plan.entries.mapIndexed { at, e -> if (at == i) e.copy(days = (if (on) e.days + date else e.days - date).sorted()) else e }) }
         if (entry.why.isNotEmpty()) Txt(entry.why, T.sm.muted)
     } }
+    // What the library does not have yet is made from the same words.
+    if (plan.entries.any { it.picked == null }) { val nav = LocalNav.current; TextLink(t("maestro.missing"), Icons.Lightbulb) { nav.go(Screen.FromText(plan.homework.id)) } }
     Txt(t("maestro.byAi"), T.xs.muted); val count = models.countOf(plan)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Btn(t("assignments.create", "count" to maxOf(1, count)), Icons.Plus, size = Size.sm, enabled = count > 0) { models.create(plan) }

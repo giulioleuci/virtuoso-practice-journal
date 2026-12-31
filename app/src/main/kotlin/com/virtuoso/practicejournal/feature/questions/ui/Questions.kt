@@ -110,10 +110,10 @@ private fun Answer(question: HelpRequest, editing: Boolean, heading: String, onD
     }
 }
 
-/** The questions on a material: a new one to write, then the open and the answered ones. */
+/** The questions on a material: a new one to write, begun with `words`, then the open and the answered ones. */
 @Composable
-fun ItemQuestions(itemId: Int, section: Int? = null) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    val models = LocalQuestions.current; var draft by remember { mutableStateOf("") }; var about by remember { mutableStateOf(section) }
+fun ItemQuestions(itemId: Int, section: Int? = null, words: String = "") = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val models = LocalQuestions.current; var draft by remember { mutableStateOf(words) }; var about by remember { mutableStateOf(section) }
     var open by remember { mutableStateOf<Int?>(null) }; var answering by remember { mutableStateOf<Int?>(null) }; var deleting by remember { mutableStateOf<Int?>(null) }
     val questions by remember(itemId) { models.of(itemId) }
     Column(Modifier.fillMaxWidth().clip(R4.md).background(C.card).padding(16.dp), Arrangement.spacedBy(12.dp)) {
@@ -159,7 +159,7 @@ fun RowAction(text: String, icon: Char, main: Boolean, modifier: Modifier, onCli
 private fun RowScope.AnswerAction(q: HelpRequest, onClick: () -> Unit) = RowAction(t(if (q.answer != null) "recap.editAnswer" else "recap.recordAnswer"), Icons.MessageSquareQuote, true, Modifier.weight(1f), onClick)
 
 @Composable
-fun QuestionsSheet(itemId: Int, title: String, section: Int? = null, onClose: () -> Unit) = Sheet(t("recap.title"), onClose, title, tall = true) { ItemQuestions(itemId, section) }
+fun QuestionsSheet(itemId: Int, title: String, section: Int? = null, words: String = "", onClose: () -> Unit) = Sheet(t("recap.title"), onClose, title, tall = true) { ItemQuestions(itemId, section, words) }
 
 /** The teacher's recorded answers on a material, at hand during practice. */
 @Composable

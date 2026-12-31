@@ -62,7 +62,6 @@ import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.state.Given
 import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
-import com.virtuoso.practicejournal.feature.maestro.ui.FromTextButton
 import com.virtuoso.practicejournal.feature.maestro.ui.HomeworkProposal
 import com.virtuoso.practicejournal.feature.maestro.ui.LocalMaestro
 import com.virtuoso.practicejournal.feature.maestro.ui.ProposalNews
@@ -105,7 +104,7 @@ fun HomeworkRow(given: Given, subjectId: Int?, mark: @Composable () -> Unit, und
     val actions = @Composable {
         if (given.tasks.isEmpty()) Btn(t("assignments.makeTask"), Icons.CalendarDays, Modifier.expandable(planning) { planning = !planning }, if (planning) Look.secondary else Look.outline, Size.sm) { planning = !planning }
         else Txt(t("homework.tasksLinked", "count" to given.tasks.size), T.xs.primary)
-        if (!given.done) { FromTextButton(a.id, a.text); IconBtn(Icons.Pencil, "${t("common.edit")}: ${a.text}", tint = C.mutedForeground) { editing = true }; IgnoreButton(a) }
+        if (!given.done) { IconBtn(Icons.Pencil, "${t("common.edit")}: ${a.text}", tint = C.mutedForeground) { editing = true }; IgnoreButton(a) }
     }
     if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); actions() }
     else { words(Modifier.fillMaxWidth()); Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { actions() } }

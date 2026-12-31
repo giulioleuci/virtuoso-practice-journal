@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer
 import com.virtuoso.practicejournal.feature.maestro.data.connect
 import com.virtuoso.practicejournal.feature.maestro.data.failed
 import com.virtuoso.practicejournal.feature.maestro.data.models
+import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Test
@@ -64,6 +66,12 @@ class ProvidersTest {
         val config = body()["output_config"]!!.jsonObject; assertEquals("\"low\"", "${config["effort"]}"); assertEquals(TEST.schema, config["format"]!!.jsonObject["schema"]); assertFalse("temperature" in body() || "thinking" in body())
         ask(Provider.anthropic, "claude-haiku-4-5"); assertFalse("effort" in got.last().body)
         answer = """{"content":[],"stop_reason":"refusal"}"""; assertEquals(Failure.refused, ask(Provider.anthropic).why()); answer = """{"content":[],"stop_reason":"max_tokens"}"""; assertEquals(Failure.cut, ask(Provider.anthropic).why())
+    }
+    @Test fun `the pages of a score go before the words, in the form of each`() {
+        val pages = Ask("Read.", "The data", TEST.schema, images = listOf(byteArrayOf(1, 2, 3), byteArrayOf(4))); fun sent(of: Provider, model: String) = runBlocking { connect(Endpoint(of, base, model), KEY, base)(pages) }.let { body() }
+        sent(Provider.google, "gemini-3.8-flash").let { b -> assertEquals("""[{"inlineData":{"mimeType":"image/jpeg","data":"AQID"}},{"inlineData":{"mimeType":"image/jpeg","data":"BA=="}},{"text":"The data"}]""", "${b["contents"]!!.jsonArray[0].jsonObject["parts"]}"); assertFalse("thinkingConfig" in "$b") }
+        sent(Provider.anthropic, "claude-sonnet-5-6").let { b -> assertEquals("""[{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"AQID"}},{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"BA=="}},{"type":"text","text":"The data"}]""", "${b["messages"]!!.jsonArray[0].jsonObject["content"]}"); assertFalse("effort" in "$b") }
+        sent(Provider.openai, "gpt").let { b -> assertEquals("""[{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,AQID","detail":"high"}},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,BA==","detail":"high"}},{"type":"text","text":"The data"}]""", "${b["messages"]!!.jsonArray[1].jsonObject["content"]}") }
     }
     @Test fun `all the others are asked in the format of OpenAI`() {
         answer = """{"choices":[{"message":{"content":"{\"ok\":true}"},"finish_reason":"stop"}]}"""

@@ -116,6 +116,8 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.unfold
 import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.ui.ReviewLink
 import com.virtuoso.practicejournal.feature.planning.domain.days
 import com.virtuoso.practicejournal.feature.progress.domain.Activity
 import com.virtuoso.practicejournal.feature.progress.domain.HistoryGrouping
@@ -158,6 +160,8 @@ fun ProgressScreen() {
             FilterSelect(t("repertoire.title"), model.inRepertoire, kinds) { model.inRepertoire = it }
             FilterDates(model.period.from, model.period.to) { a, b -> pick(Period(a, b)) }
         }
+        // Of the days chosen or, like the charts, of the last twelve weeks. It stays out of the file.
+        if (model.total > 0) ReviewLink(model.period.run { if (model.isRanged) ReviewOf(from = from.orNull(), to = to.orNull()) else ReviewOf(days = 84) })
         // The file is on light paper, whatever the theme.
         CompositionLocalProvider(LocalPalette provides if (exporting) Light else C) { Theme { Column(Modifier.drawWithContent { if (exporting) picture.record { drawRect(Light.background); this@drawWithContent.drawContent() }; drawContent() }) { Activity(model); Trends(model) } } }
     }
