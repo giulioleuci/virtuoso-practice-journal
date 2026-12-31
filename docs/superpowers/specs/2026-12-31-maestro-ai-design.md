@@ -1087,9 +1087,9 @@ Added on 2026-12-31 at the author's request. From a homework, or from words type
 
 **Asked again** on every tap, also for the same text: after discarding, the musician may want another answer.
 
-### 16.5 Added after 0.10.1
+### 16.5 Added in 0.10.2
 
-Asked for by the author on 2026-12-31, after a review of the flows above. Not in any release yet, and still without a trial on a real provider (18.2).
+Asked for by the author on 2026-12-31, after a review of the flows above. Still without a trial on a real provider (18.2).
 
 - **Flow 2**, in part: the musician writes a line about the day under the advice and asks again. The model may then also propose `later`, a task moved to tomorrow with `moveTasks`. A refusal is not remembered for two weeks.
 - **Flow 4**: the analysis since the last lesson, from "Prepare the lesson", with up to three questions that a tap saves. An analysis is the same flow wherever it is opened, so it has no automation of its own.
