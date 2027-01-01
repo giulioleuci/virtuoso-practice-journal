@@ -74,6 +74,11 @@ class ComposeTest {
         assertEquals(listOf(sonatina.id), graph.performances.programmeIds(graph.performances.active().single { it.name == "School concert" }.id)); assertTrue(graph.library.sections().any { it.label == "Last page" })
         undo(); assertEquals(before, journal); assertEquals(6, model.cards.size)
     }
+    @Test fun `a new section is kept whatever id the model gives it`() {
+        // "s1" is also the id the request gives to a section of another material, "made-up" is nobody's.
+        analyse { r -> suggestionsOf("""{"kind":"item","ref":"n1","subject":"${r.list("materials").first().of("subject")}","type":"piece","title":"Sonatina in C","sections":[{"id":"s1","label":"Exposition"},{"id":"made-up","label":"Development"}]}""") }
+        assertTrue(model.save(model.ready)); assertEquals(listOf("Exposition", "Development"), graph.library.sectionsOf(graph.library.active().single { it.title == "Sonatina in C" }.id).map { it.label })
+    }
     @Test fun `a change says what was and what would be`() {
         val item = graph.library.active().first { it.kind.tempo && graph.library.sectionsOf(it.id).size > 1 }; val before = journal
         analyse(text = item.title) { r -> val m = r.list("materials").first { it.of("title") == item.title }; suggestionsOf("""{"kind":"change_item","target":"${m.of("id")}","composer":"Somebody Else","sections":[{"id":"${m.list("sections")[0].of("id")}","label":"Opening"}]}""") }

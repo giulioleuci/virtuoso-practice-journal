@@ -188,9 +188,10 @@ private class Composer(private val asked: ComposeAsk) {
     private fun sections(s: Suggested, item: LibraryItem, old: List<Segment>): List<Segment> {
         val all = old.toMutableList()
         s.sections.take(MOST_SECTIONS).forEach { x ->
-            val label = said(x.label, 140); val tempo = tempoOf(x.bpm, x.note)?.takeIf { item.kind.tempo }; val bars = (x.from to x.to).takeIf { (a, b) -> a in 1..b }; val at = asked.sections[x.id]?.let { own -> all.indexOfFirst { it.id == own.id } } ?: all.indexOfFirst { plain(it.label) == plain(label) }
+            val label = said(x.label, 140); val tempo = tempoOf(x.bpm, x.note)?.takeIf { item.kind.tempo }; val bars = (x.from to x.to).takeIf { (a, b) -> a in 1..b }; val at = asked.sections[x.id]?.let { own -> all.indexOfFirst { it.id == own.id } }?.takeIf { it >= 0 } ?: all.indexOfFirst { plain(it.label) == plain(label) }
             if (at >= 0) all[at] = all[at].let { it.copy(label = label.ifEmpty { it.label }, barStart = bars?.first ?: it.barStart, barEnd = bars?.second ?: it.barEnd, targetBpm = tempo?.bpm ?: it.targetBpm, noteVal = tempo?.noteVal ?: it.noteVal) }
-            else if (label.isNotEmpty() && x.id.isEmpty()) all += Segment(--fresh, maxOf(item.id, 0), label, all.size, bars?.first, bars?.second, targetBpm = tempo?.bpm, noteVal = tempo?.noteVal)
+            // An id that names nothing here is one the model made up for a section of its own.
+            else if (label.isNotEmpty()) all += Segment(--fresh, maxOf(item.id, 0), label, all.size, bars?.first, bars?.second, targetBpm = tempo?.bpm, noteVal = tempo?.noteVal)
         }
         return all
     }
