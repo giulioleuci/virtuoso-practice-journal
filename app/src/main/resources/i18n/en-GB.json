@@ -40,7 +40,6 @@
   "library.favoritesFirst": "Favourites first",
   "library.addFavorite": "Add to favourites",
   "library.removeFavorite": "Remove from favourites",
-  "subjects.layersHelp": "Aspects you work on, such as hands together, understanding or listening. Customise them for each subject; they are not ordered levels.",
   "filters.favoritesOnly": "Favourites only",
   "tempo.excludedCustomized": "Customised",
   "tempo.releaseClickHint": "Off: the metronome stays, at the target tempo or the logged one if faster. You can still practise without it in any session.",
@@ -61,7 +60,6 @@
   "widget.practice": "Practise",
   "routine.programmeOf": "Programme: {{name}}",
   "event.routineGivesUp": "Remove the materials in the programme",
-  "holidays.hint": "What you do not practise on these days does not count as skipped, and does not break your streak. Switch off the days to count like any other.",
   "holidays.christmasEve": "24 December, Christmas Eve",
   "holidays.christmas": "25 December, Christmas Day",
   "holidays.stStephen": "26 December, Boxing Day",
@@ -83,5 +81,7 @@
   "maestro.stale": "This has changed since the analysis. Analyse again.",
   "maestro.field.catalogue": "Catalogue",
   "maestro.sent.figures": "tempos, ratings, minutes, dates, also of the next lesson, the kind and programme of upcoming performances with the sections still behind, and whether a question to the teacher is open",
-  "maestro.do.method": "Practise it with: {{methods}}"
+  "maestro.do.method": "Practise it with: {{methods}}",
+  "holidays.hint": "What you do not practise on these days does not count as skipped, and does not break your streak. Switch off the days to count like any other.",
+  "subjects.layersHelp": "Aspects you work on, such as hands together, understanding or listening. Customise them for each subject; they are not ordered levels."
 }

@@ -893,9 +893,24 @@ Per Google, Anthropic e OpenAI la finestra del modello ne elenca alcuni, ognuno 
 
 Per un tuo server scegli **Altro** e scrivi il suo **Indirizzo**. Deve cominciare con `https://`. Il semplice `http://` funziona solo con l'indirizzo numerico di un dispositivo della tua rete, per esempio `http://192.168.1.20:11434/v1`. La chiave vale per quell'indirizzo: se cambi il server, la porta o `https`, la inserisci di nuovo.
 
+### Decisioni rapide
+
+Sotto **Decisioni rapide** puoi aggiungere un secondo modello. Non scrive niente: riceve una domanda con le risposte possibili e dice quanto è probabile ciascuna. Per questo risponde in un attimo e costa pochissimo; alcuni modelli sono gratuiti. Passa sempre da OpenRouter. Se OpenRouter è già il tuo fornitore usa la stessa chiave, altrimenti incolla qui la sua. L'app ti chiede di accettare anche per questo collegamento.
+
+Con un modello scelto qui:
+
+- mentre scrivi un compito, **Riconosci i materiali** cerca di che cosa parla anche quando le parole non sono quelle del titolo, per esempio "la ballata di Chopin" per una *Ballade*. Ti propone materiali e sezioni: li colleghi con un tocco;
+- **Racconta com'è andata** compila i risultati quasi subito. Il testo che hai scritto resta nelle note;
+- **Proponi attività** prepara così i compiti più chiari, senza una spiegazione scritta;
+- i **Suggerimenti da un testo** partono già dai materiali giusti.
+
+Quando il secondo modello non è sicuro, o non risponde, la richiesta passa al modello principale. Lo stesso vale se non ne scegli nessuno: tutto funziona come prima. Le decisioni rapide non contano tra le richieste del giorno, e sono al massimo 50.
+
 ### Che cosa viene inviato
 
-Una richiesta contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
+Al modello delle decisioni rapide arrivano solo i nomi di materiali, autori, sezioni e metodi, e il testo del compito o quello che hai scritto tu.
+
+Una richiesta al modello principale contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
 
@@ -943,7 +958,7 @@ Quello che salvi a partire da un compito conta come pianificato per quel compito
 
 ### Leggere uno spartito
 
-Nella pagina di un materiale nuovo, o di uno che modifichi, **Leggi lo spartito** la compila a partire dalle pagine. **Scatta una foto** aggiunge una pagina alla volta. **Foto o PDF** apre dei file, anche più d'uno insieme. Metti le pagine in ordine, cominciando da quella con il titolo; la croce sotto una pagina la toglie. Su Android 8 scatta tenendo il telefono in verticale. Poi tocca **Compila dallo spartito** e aspetta qualche minuto.
+Nella pagina di un materiale nuovo, o di uno che modifichi, **Leggi lo spartito** la compila a partire dalle pagine. **Scatta una foto** aggiunge una pagina alla volta. **Foto o PDF** apre dei file, anche più d'uno insieme. Metti le pagine in ordine, cominciando da quella con il titolo; la croce sotto una pagina la toglie. Su Android 8 scatta tenendo il telefono in verticale. Poi tocca **Compila dallo spartito**. Potrebbero volerci molti minuti.
 
 Maestro AI cerca il titolo, il compositore, il numero di catalogo, il tipo di materiale, l'indicazione di metronomo se è stampata, e quali tecniche della materia servono per il brano. Lo divide anche in sezioni, ognuna con il nome, la prima e l'ultima battuta e un tempo proprio se lo spartito lo indica. Decide dove tagliare da quello che vede sulla pagina: movimenti, lettere di richiamo, doppie stanghette, cambi di tempo o di tonalità, temi che ritornano.
 
@@ -977,7 +992,7 @@ In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e te
 
 ### Limiti e richieste automatiche
 
-Mentre aspetta una risposta, il pulsante che hai toccato ha un bordo colorato in movimento. L'attesa è di 2 minuti: la cambi in **Secondi di attesa per una risposta**, da 30 a 600. Per le pagine di uno spartito è sempre di almeno 5 minuti. Se la risposta non arriva, o la richiesta fallisce, un messaggio in basso dice perché.
+Mentre aspetta una risposta, il pulsante che hai toccato mostra delle stelline e un riflesso lungo il bordo, e i margini dello schermo si illuminano. Se sul telefono hai tolto le animazioni, le luci restano ferme. L'attesa è di 2 minuti: la cambi in **Secondi di attesa per una risposta**, da 30 a 600. Le pagine di uno spartito potrebbero richiedere molti minuti, e lì l'app aspetta di più. Se la risposta non arriva, o la richiesta fallisce, un messaggio in basso dice perché.
 
 **Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta.
 

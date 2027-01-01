@@ -62,6 +62,7 @@ import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.state.Given
 import com.virtuoso.practicejournal.feature.library.ui.MaterialsSheet
+import com.virtuoso.practicejournal.feature.maestro.state.Work
 import com.virtuoso.practicejournal.feature.maestro.ui.HomeworkProposal
 import com.virtuoso.practicejournal.feature.maestro.ui.LocalMaestro
 import com.virtuoso.practicejournal.feature.maestro.ui.ProposalNews
@@ -71,11 +72,12 @@ import com.virtuoso.practicejournal.feature.maestro.ui.ProposeButton
 @Composable
 fun AboutField(subjectId: Int?, text: String, about: List<Picked>, onChange: (List<Picked>) -> Unit) {
     if (text.isBlank() && about.isEmpty()) return
-    val models = LocalLessons.current; val field = remember(subjectId) { models.about(subjectId) }; var searching by remember { mutableStateOf(false) }; val matches = remember(field, text, about) { field.matches(text, about) }
+    val models = LocalLessons.current; val field = remember(subjectId) { models.about(subjectId) }; var searching by remember { mutableStateOf(false) }; val maestro = LocalMaestro.current; val seen = maestro.recognized(text); val matches = remember(field, text, about, seen) { field.matches(text, about, seen) }
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Txt(t("homework.about"), T.xs.medium.muted)
         about.forEach { p -> field.nameOf(p)?.let { name -> Chip(name) { onChange(about - p) } } }
         matches.forEach { p -> field.nameOf(p)?.let { name -> Btn(name, Icons.Plus, look = Look.outline, size = Size.sm, label = t("homework.tie", "title" to name)) { onChange(about.filter { it.item != p.item } + p) } } }
+        if (maestro.recognizes && text.isNotBlank()) (maestro.doing == Work.Kind.tie).let { busy -> Btn(t("homework.recognize"), Icons.Lightbulb, look = Look.outline, size = Size.sm, enabled = maestro.waiting == null, busy = busy) { maestro.recognize(text, subjectId) } }
         TextLink(t("homework.other"), style = T.xs.medium.primary) { searching = true }
     }
     if (searching) MaterialsSheet(field.search, about.map { it.item }.toSet(), { searching = false }) { ids, on -> onChange(if (on) about + (ids - about.map { it.item }.toSet()).map { Picked(it) } else about.filter { it.item !in ids }) }

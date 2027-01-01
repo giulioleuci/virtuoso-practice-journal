@@ -15,7 +15,8 @@ import kotlinx.serialization.Serializable
     val model get() = catalog(this).default
 }
 
-@Serializable data class Endpoint(val provider: Provider = Provider.google, val address: String = "", val model: String = provider.model) {
+/** `decides`: the model only chooses among the answers it is given (`Decide.kt`), at an address of its own. */
+@Serializable data class Endpoint(val provider: Provider = Provider.google, val address: String = "", val model: String = provider.model, val decides: Boolean = false) {
     val base get() = if (provider == Provider.other) address.trim().trimEnd('/') else provider.base
     /** Who receives the data; null while the address is not one that may be used. */
     val host get() = base.takeIf(::allowed)?.let { URI(it).host }
@@ -25,7 +26,7 @@ import kotlinx.serialization.Serializable
     val keyless get() = provider == Provider.other
 }
 
-private val MODEL = Regex("[\\w.:/@+-]{1,200}")
+private val MODEL = Regex("[\\w.:/@+~-]{1,200}")
 /** The name of a model goes in an address: nothing that could change where it leads. */
 fun isModel(name: String) = MODEL.matches(name) && ".." !in name
 

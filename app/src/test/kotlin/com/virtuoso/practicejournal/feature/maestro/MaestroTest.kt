@@ -52,13 +52,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val SECRET = "made-up-key-4f2a"
+private const val QUICK = "another-made-up-2b1c"
 fun adviceOf(vararg proposals: String) = Reply.Text("""{"reading":"The theme has stopped growing.","proposals":[${proposals.joinToString()}]}""")
 fun proposalOf(kind: String, task: String = "", line: String = "", methods: String = "", minutes: Int = 0, bpm: Int = 0, text: String = "") =
     """{"kind":"$kind","task":"$task","line":"$line","why":"Because","methods":[$methods],"minutes":$minutes,"bpm":$bpm,"text":"$text"}"""
 /** A first section told, and one that is not there. */
 private fun toldOn(r: JsonObject) = (r["sections"] as JsonArray).firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content.orEmpty().let { """{"marks":[{"section":"$it","bpm":61,"note":"none","minutes":0,"confidence":0,"relaxation":2,"fromMemory":"unsaid","methods":["Invented"]},{"section":"s99","bpm":70}],"minutes":20,"notes":"Only once","next":""}""" }
 /** Switches the part on and connects it, as the settings do. */
-fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, true) }; graph.maestroModels.saveKey(SECRET); graph.maestroModels.agree(true) }
+fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, true) }; graph.maestroModels.main.saveKey(SECRET); graph.maestroModels.main.agree(true) }
 
 /** A provider with something to say about whatever it is asked: a proposal of each kind on the first lines, two days for each homework. */
 fun Bench.answerMaestro() { reply = { ask ->
@@ -80,7 +81,7 @@ class MaestroTest {
     private val graph = bench.graph; private val models = graph.maestroModels; private val desk = graph.maestroDesk
     private fun work() = runBlocking { desk.work() }
     private fun undo() = graph.feedback.toasts.last().onAction()
-    private fun connected() { bench.connectMaestro(); bench.reply = { Reply.Text("""{"ok":true}""") }; models.test(); work(); bench.asked.clear(); assertEquals(Stand.works, models.stand) }
+    private fun connected() { bench.connectMaestro(); bench.reply = { Reply.Text("""{"ok":true}""") }; models.main.test(); work(); bench.asked.clear(); assertEquals(Stand.works, models.stand) }
     private fun sent(i: Int = bench.asked.lastIndex) = json.parseToJsonElement(bench.asked[i].first.user).jsonObject
     private fun answers(vararg replies: Reply) { val left = replies.toMutableList(); bench.reply = { if (left.size > 1) left.removeAt(0) else left[0] } }
     private fun advise() { models.advice(); work() }
@@ -98,34 +99,34 @@ class MaestroTest {
         assertTrue(models.rename("  Il mio\n maestro ")); assertEquals("Il mio maestro", models.name); models.rename(" "); assertEquals("Maestro AI", models.name); assertNull(graph.profiles.profile!!.maestroName)
     }
     @Test fun `the connection says what the last request found`() {
-        graph.profiles.update { it.show(Feature.maestro, true) }; assertEquals(Stand.connect, models.stand); assertFalse(models.saveKey("no good")); assertTrue(models.saveKey(" $SECRET ")); assertEquals("4f2a", models.keyEnd)
-        assertEquals(Stand.connect, models.stand); models.test(); work(); assertEquals(0, bench.asked.size) // no consent, nothing sent
-        models.agree(true); assertEquals(Stand.untested, models.stand); assertEquals(graph.texts("maestro.today"), models.row!!.text) // the first thing asked for is the test
-        fun after(reply: Reply): Stand { answers(reply); models.test(); work(); return models.stand }
+        graph.profiles.update { it.show(Feature.maestro, true) }; assertEquals(Stand.connect, models.stand); assertFalse(models.main.saveKey("no good")); assertTrue(models.main.saveKey(" $SECRET ")); assertEquals("4f2a", models.main.keyEnd)
+        assertEquals(Stand.connect, models.stand); models.main.test(); work(); assertEquals(0, bench.asked.size) // no consent, nothing sent
+        models.main.agree(true); assertEquals(Stand.untested, models.stand); assertEquals(graph.texts("maestro.today"), models.row!!.text) // the first thing asked for is the test
+        fun after(reply: Reply): Stand { answers(reply); models.main.test(); work(); return models.stand }
         assertEquals(Stand.works, after(Reply.Text("{}"))); assertEquals(SECRET, bench.asked.single().second); assertEquals(1, models.used.all)
         assertEquals(Stand.key, after(Reply.Failed(Failure.key, status = 401))); assertTrue(models.row!!.leads); assertTrue("wait a minute" in models.trouble!!.second)
         assertEquals(Stand.refused, after(Reply.Failed(Failure.refused, status = 404))); assertEquals(Stand.works, after(Reply.Failed(Failure.cut)))
         assertEquals(5 - 1, models.used.all); assertEquals(Stand.offline, after(Reply.Failed(Failure.offline, sent = false))); assertEquals(4, models.used.all) // it never left the phone
-        assertEquals(Stand.quota, after(Reply.Failed(Failure.quota, now + 60_000))); assertFalse(models.row!!.enabled); val before = bench.asked.size; models.test(); work(); assertEquals(before, bench.asked.size)
+        assertEquals(Stand.quota, after(Reply.Failed(Failure.quota, now + 60_000))); assertFalse(models.row!!.enabled); val before = bench.asked.size; models.main.test(); work(); assertEquals(before, bench.asked.size)
         now += 61_000; graph.shell.follow(); assertEquals(Stand.works, models.stand); assertEquals(Stand.quota, after(Reply.Failed(Failure.quota))); assertTrue(models.row!!.enabled); assertEquals(Stand.works, after(Reply.Text("{}")))
         // Another address is another agreement, and the key does not follow it.
-        models.choose(Provider.openai); assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd); assertFalse(models.consent); models.choose(Provider.google); assertEquals("4f2a", models.keyEnd)
+        models.main.choose(Provider.openai); assertEquals(Stand.connect, models.stand); assertNull(models.main.keyEnd); assertFalse(models.main.consent); models.main.choose(Provider.google); assertEquals("4f2a", models.main.keyEnd)
         // So is the same machine without encryption, or behind another port.
-        models.choose(Provider.other); models.setAddress("https://10.0.0.5/v1"); models.saveKey(SECRET); models.agree(true); assertEquals("4f2a", models.keyEnd); listOf("http://10.0.0.5/v1", "https://10.0.0.5:8443/v1").forEach { models.setAddress(it); assertNull(models.keyEnd, it); assertFalse(models.consent, it) }
-        models.setAddress("https://10.0.0.5/v2"); assertEquals("4f2a", models.keyEnd); assertTrue(models.consent); models.choose(Provider.google); models.saveKey(SECRET)
-        models.agree(true); bench.opens = false; val used = models.used.all; models.test(); work(); assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd); assertEquals(used, models.used.all)
+        models.main.choose(Provider.other); models.main.setAddress("https://10.0.0.5/v1"); models.main.saveKey(SECRET); models.main.agree(true); assertEquals("4f2a", models.main.keyEnd); listOf("http://10.0.0.5/v1", "https://10.0.0.5:8443/v1").forEach { models.main.setAddress(it); assertNull(models.main.keyEnd, it); assertFalse(models.main.consent, it) }
+        models.main.setAddress("https://10.0.0.5/v2"); assertEquals("4f2a", models.main.keyEnd); assertTrue(models.main.consent); models.main.choose(Provider.google); models.main.saveKey(SECRET)
+        models.main.agree(true); bench.opens = false; val used = models.used.all; models.main.test(); work(); assertEquals(Stand.connect, models.stand); assertNull(models.main.keyEnd); assertEquals(used, models.used.all)
     }
     @Test fun `an answer is waited for as chosen, and who stops waiting is told`() {
-        connected(); models.waitFor(5); assertEquals(30, models.limits.wait); models.waitFor(90); answers(Reply.Failed(Failure.slow)); models.test(); work()
-        assertEquals(90, bench.asked.last().first.seconds); assertEquals(Stand.offline, models.stand); assertTrue(graph.feedback.toasts.last().text.startsWith("No answer within 90 seconds."))
+        connected(); models.waitFor(5); assertEquals(30, models.limits.wait); models.waitFor(90); answers(Reply.Failed(Failure.slow)); models.main.test(); work()
+        assertEquals(90, bench.asked.last().first.seconds); assertEquals(Stand.offline, models.stand); assertEquals(graph.texts("maestro.fail.slow", "name" to "Maestro AI"), graph.feedback.toasts.last().text)
     }
     @Test fun `every model offered has its file and its words`() {
-        Provider.entries.forEach { models.choose(it); assertTrue(it.model.isEmpty() || it.model in models.offered); models.offered.forEach { id -> assertTrue(models.aboutModel(id)!!.isNotEmpty()) }; models.aboutCatalog }
-        models.choose(Provider.google); assertEquals("gemini-flash-latest", models.endpoint.model); assertTrue("20 requests a day" in models.aboutModel(models.endpoint.model)!!)
+        Provider.entries.forEach { models.main.choose(it); assertTrue(it.model.isEmpty() || it.model in models.main.offered); models.main.offered.forEach { id -> assertTrue(models.main.aboutModel(id)!!.isNotEmpty()) }; models.main.aboutCatalog }
+        models.main.choose(Provider.google); assertEquals("gemini-flash-latest", models.main.endpoint.model); assertTrue("20 requests a day" in models.main.aboutModel(models.main.endpoint.model)!!)
     }
     @Test fun `a pause for quota is of the model that refused, not of the next one`() {
-        connected(); answers(Reply.Failed(Failure.quota, now + 3_600_000)); models.test(); work(); assertNotNull(desk.pausedUntil)
-        models.setModel("another-model"); assertNull(desk.pausedUntil)
+        connected(); answers(Reply.Failed(Failure.quota, now + 3_600_000)); models.main.test(); work(); assertNotNull(desk.pausedUntil)
+        models.main.setModel("another-model"); assertNull(desk.pausedUntil)
     }
     @Test fun `the limit of the day is never passed`() {
         connected(); models.limit(Limits(3, 1)); answers(Reply.Text("nonsense")); advise(); assertEquals(2, bench.asked.size) // the first and one repair
@@ -228,7 +229,7 @@ class MaestroTest {
     @Test fun `an answer about a journal that was replaced is thrown away`() {
         connected(); bench.reply = { graph.settingsModels.import(fixture()); adviceOf() }; advise(); assertNull(desk.advice(null)); assertEquals(Stand.works, models.stand)
         bench.reply = { now += 86_400_000; adviceOf() }; advise(); assertNull(desk.advice(null))
-        graph.settingsModels.wipe(); graph.backup.import(fixture()); graph.profiles.update { it.show(Feature.maestro, true) }; assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd); assertFalse(models.consent); assertEquals(0, models.used.all)
+        graph.settingsModels.wipe(); graph.backup.import(fixture()); graph.profiles.update { it.show(Feature.maestro, true) }; assertEquals(Stand.connect, models.stand); assertNull(models.main.keyEnd); assertFalse(models.main.consent); assertEquals(0, models.used.all)
     }
 
     // ---------- Homework ----------
@@ -246,13 +247,65 @@ class MaestroTest {
         models.refuse(plan); assertNull(models.planFor(homework)); assertTrue(models.canPropose); models.setByItself(Automation.homework, true); desk.follow(); assertNull(desk.waiting)
     }
 
+    // ---------- Quick decisions ----------
+
+    /** A model that decides beside the one that writes: `picks` says the answer to a question by its words, null for one it is not sure of. `written` answers for the other. */
+    private fun quick(written: Reply = Reply.Failed(Failure.offline), picks: (String, Map<String, String>) -> String?) {
+        models.quick.saveKey(QUICK); models.quick.setModel("a/b:free"); models.quick.agree(true)
+        bench.reply = { ask -> if (ask.system.isNotEmpty()) written else Reply.Text(ask.schema.entries.joinToString(",", "{", "}") { (id, q) ->
+            val offered = q.jsonObject.getValue("criteria").jsonObject.mapValues { it.value.jsonPrimitive.content }; val pick = picks(q.jsonObject.getValue("instructions").jsonPrimitive.content, offered)
+            """"$id":{"type":"choice","probabilities":{${offered.keys.joinToString { k -> """"$k":${if (pick == null) 1.0 / offered.size else if (k == pick) 0.98 else 0.0}""" }}}}"""
+        }) }
+    }
+    private val ballade get() = graph.library.active().first { it.title.startsWith("Ballade") }
+    /** What fits nothing in particular: none of the materials, nothing said. */
+    private fun nothing(offered: Map<String, String>) = listOf("none", "unsaid", "nothing", "other", "no", "past").first { it in offered }
+    private fun Map<String, String>.saying(words: String) = entries.find { words in it.value }?.key
+    private val written get() = bench.asked.count { it.first.system.isNotEmpty() }
+
+    @Test fun `a second model has its own key, consent and count, and without one nothing changes`() {
+        connected(); assertFalse(models.recognizes); assertEquals(Stand.connect, models.quick.stand); models.recognize("Ballade", ballade.subjectId); work(); assertEquals(0, bench.asked.size)
+        quick { _, offered -> offered.keys.first() }; assertEquals(Stand.untested, models.quick.stand); models.quick.test(); work(); assertEquals(Stand.works, models.quick.stand); assertEquals(QUICK, bench.asked.single().second); assertEquals(1, models.used.quick); assertEquals(1, models.used.all)
+        assertEquals("2b1c", models.quick.keyEnd); assertEquals("4f2a", models.main.keyEnd); models.quick.agree(false); assertFalse(models.recognizes); assertTrue(models.main.consent); models.quick.agree(true); models.withdraw(); assertFalse(models.main.consent || models.quick.consent)
+        // The key of the other serves here too, when it is of the same provider.
+        models.quick.removeKey(); assertFalse(models.quick.hasKey); models.main.choose(Provider.openrouter); models.main.saveKey(SECRET); assertEquals("4f2a", models.quick.keyEnd); assertFalse(models.quick.ownsKey); models.quick.setNone(); assertFalse(models.recognizes); assertFalse(QUICK in graph.backup.export())
+    }
+    @Test fun `what a homework is about is recognized by more than its words`() {
+        connected(); val text = "la coda della ballata, lenta"; assertTrue(graph.lessonModels.about(ballade.subjectId).matches(text, emptyList()).isEmpty())
+        quick { ask, offered -> if ("Which material" in ask) offered.saying("Ballade") else offered.saying("Coda") ?: nothing(offered) }; models.recognize(text, ballade.subjectId); work()
+        val coda = graph.library.sectionsOf(ballade.id).first { "Coda" in it.label }.id; assertEquals(listOf(Picked(ballade.id, listOf(coda))), models.recognized(text)); assertEquals(emptyList(), models.recognized("other words")); assertEquals(2, bench.asked.size)
+        val field = graph.lessonModels.about(ballade.subjectId); assertEquals(models.recognized(text), field.matches(text, emptyList(), models.recognized(text))); assertEquals(emptyList(), field.matches(text, models.recognized(text), models.recognized(text)))
+        quick { _, _ -> null }; models.recognize("something else", ballade.subjectId); work(); assertEquals(graph.texts("maestro.fail.unsure"), models.trouble!!.second)
+    }
+    @Test fun `a session is read by the quick model, and by the other when it is not clear`() {
+        connected(); val facts = LogFacts("Ballade", listOf(4 to "First theme", 5 to "Coda"), listOf("Hands apart"), true); val text = "First theme at 76, stiff hands. Tomorrow the coda."
+        val sure = { ask: String, offered: Map<String, String> -> when { "the number 76" in ask -> offered.saying("tempo of the section «First theme»"); "First theme" in ask && "How relaxed" in ask -> "2"; "Tomorrow" in ask && "next" in offered -> "next"; else -> nothing(offered) } }
+        quick(picks = sure); models.tell(text, facts); work(); val told = models.told!!; assertEquals(0, written); models.taken()
+        told.marks.single().let { m -> assertEquals(4, m.segmentId); assertEquals(76, m.bpm); assertEquals(2, m.relaxation); assertNull(m.confidence); assertNull(m.fromMemory); assertNull(m.methods) }; assertEquals("First theme at 76, stiff hands.", told.notes); assertEquals("Tomorrow the coda.", told.next); assertNull(told.minutes)
+        val other = Reply.Text("""{"marks":[{"section":"s1","bpm":70}],"minutes":0,"notes":"","next":""}"""); quick(other) { ask, offered -> if ("letters" in offered) "letters" else sure(ask, offered) }; models.tell(text, facts); work(); assertEquals(70, models.told!!.marks.single().bpm); assertEquals(1, written); models.taken()
+        // Whatever goes wrong with it, the other answers; a refused key is not tried again.
+        val before = bench.asked.size; bench.reply = { ask -> if (ask.system.isEmpty()) Reply.Failed(Failure.key, status = 401) else other }; repeat(2) { models.tell(text, facts); work(); assertEquals(70, models.told!!.marks.single().bpm); models.taken() }; assertEquals(before + 3, bench.asked.size); assertEquals(Stand.key, models.quick.stand); assertEquals(Stand.works, models.stand)
+    }
+    @Test fun `clear homework is planned by the quick model, the rest by the other`() {
+        connected(); graph.lessons.homeworkToPlan().forEach { graph.lessons.ignoreAssignment(it.id, true) }; val clear = give("la coda della ballata a 90, ogni giorno"); val dark = give("quella cosa dell'altra volta")
+        quick(Reply.Text("""{"plans":[{"homework":"h1","material":"","sections":[],"why":"Later","bpm":0,"note":"none","minutes":0,"methods":[],"days":[]}]}""")) { ask, offered -> when { "altra volta" in ask -> null; "Which material" in ask -> offered.saying("Ballade"); "which section" in ask -> offered.saying("Coda"); "How often" in ask -> "daily"; "the number 90" in ask -> "i0"; else -> nothing(offered) } }
+        models.propose(); work(); val all = graph.lessons.homeworkToPlan().associateBy { it.id }; val plan = assertNotNull(models.planFor(all.getValue(clear))).entries.single(); assertEquals(1, written)
+        assertEquals(ballade.id, plan.picked!!.item); assertEquals(1, plan.picked!!.sections.size); assertEquals(90, plan.tempo!!.bpm); assertTrue(plan.days.isNotEmpty()); assertEquals("", plan.why); assertEquals("Later", models.planFor(all.getValue(dark))!!.entries.single().why)
+        assertFalse("ballata" in bench.asked.last().first.user) // the other is asked only about what is left
+    }
+    @Test fun `the quick model is given only names and the words written for it`() {
+        graph.backup.import(marked(json.parseToJsonElement(graph.backup.export())).toString()); connected(); models.sendNotes(true); quick { _, offered -> offered.keys.first() }; models.recognize("Something", ballade.subjectId); work(); models.propose(); work(); models.compose(null).ask("Words"); work()
+        val sent = bench.asked.filter { it.first.system.isEmpty() }.also { assertTrue(it.size > 3) }.joinToString { "${it.first.schema}${it.first.user}" }; val found = Regex("<([.\\w]+)>").findAll(sent).map { it.groupValues[1] }.toSet(); assertTrue(found.isNotEmpty())
+        assertEquals(emptyList(), found.filter { !Regex("^\\.data\\.(library\\.(title|composer)|segments\\.label|subjects\\.practiceModifiers|assignments\\.text)$").matches(it) })
+    }
+
     // ---------- By itself ----------
 
     @Test fun `nothing is asked by itself unless all of it is so`() {
         connected(); desk.follow(); assertNull(desk.waiting); models.setByItself(Automation.today, true); fun starts(): Boolean { desk.follow(); return (desk.waiting?.byItself == true).also { desk.cancel() } }
         graph.profiles.update { it.show(Feature.maestro, false) }; assertFalse(starts()); graph.profiles.update { it.show(Feature.maestro, true) }
-        models.limit(Limits(10, 0)); assertFalse(starts()); models.limit(Limits()); models.agree(false); assertFalse(starts()); models.agree(true)
-        models.test(); desk.follow(); assertFalse(desk.waiting!!.byItself); answers(Reply.Failed(Failure.quota, now + 60_000)); work(); assertFalse(starts()); now += 61_000
+        models.limit(Limits(10, 0)); assertFalse(starts()); models.limit(Limits()); models.main.agree(false); assertFalse(starts()); models.main.agree(true)
+        models.main.test(); desk.follow(); assertFalse(desk.waiting!!.byItself); answers(Reply.Failed(Failure.quota, now + 60_000)); work(); assertFalse(starts()); now += 61_000
         val open = graph.tasks.on(bench.today).filter { !it.done }; graph.tasks.setSkipped(open.map { it.id }, true); assertFalse(starts()); graph.tasks.setSkipped(open.map { it.id }, false)
         assertTrue(starts()); assertFalse(starts()) // once a day, even when given up
     }

@@ -11,6 +11,8 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.SOON
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST
+import com.virtuoso.practicejournal.feature.maestro.domain.TEST_DECISION
+import com.virtuoso.practicejournal.feature.maestro.domain.oddsIn
 import java.net.InetSocketAddress
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -81,6 +83,13 @@ class ProvidersTest {
         ask(Provider.other, key = ""); assertNull(got.last().headers["authorization"])
         answer = """{"choices":[{"message":{"content":null,"refusal":"No"},"finish_reason":"stop"}]}"""; assertEquals(Failure.refused, ask(Provider.openai).why())
         answer = """{"error":{"code":402,"message":"More credits"}}"""; assertEquals(Failure.quota, ask(Provider.openrouter).why())
+    }
+    @Test fun `a model that only decides is asked at an address of its own`() {
+        answer = """{"answers":{"ok":{"type":"choice","choice":"yes","probabilities":{"yes":0.9,"no":0.1}}},"usage":{"input_tokens":9}}"""; val to = Endpoint(Provider.openrouter, base, "~a/b:free", decides = true)
+        val said = runBlocking { connect(to, KEY, base)(TEST_DECISION) } as Reply.Text; assertEquals("yes", oddsIn(said.json)!!.top("ok")); assertEquals("/decisions", got[0].address); assertEquals("Bearer $KEY", got[0].headers["authorization"])
+        assertEquals(setOf("model", "state", "questions", "provider"), body().keys); assertEquals("""{"data_collection":"deny"}""", "${body()["provider"]}"); assertEquals(TEST_DECISION.schema, body()["questions"]); assertTrue(body()["state"] is JsonObject)
+        answer = """{"error":{"code":402,"message":"More credits"}}"""; assertEquals(Failure.quota, runBlocking { connect(to, KEY, base)(TEST_DECISION) }.why()); answer = "{}"; assertEquals(Failure.refused, runBlocking { connect(to, KEY, base)(TEST_DECISION) }.why())
+        answer = """{"data":[{"id":"a/b"}]}"""; assertEquals(listOf("a/b"), runBlocking { models(to, KEY, base) }); assertEquals("/models?output_modalities=decisions", got.last().address)
     }
     @Test fun `the key is a header, and never leaves for another address`() {
         status = 302; extra = mapOf("Location" to "$base/elsewhere"); Provider.entries.forEach { assertEquals(Failure.refused, ask(it).why(), "$it") }

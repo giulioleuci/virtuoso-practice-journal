@@ -1101,6 +1101,13 @@ Asked for by the author on 2026-12-31, after a review of the flows above. Still 
 - **Flow 6**, asked for by the author the same day, and wider than designed: photos and PDFs, up to 20 pages, for the whole material (title, composer, catalogue number, type, printed metronome mark, techniques of the subject) and its sections. It fills in the open editor, which is the check and the confirmation. How to divide is left to the model. The ten pages to try beforehand have not been tried: how well bars are counted is unknown, so the editor says every time to check them and shows them beside each name. Left out: harmony, melody and rhythm, which the app does not use; scales in many keys from one page; the pages of a longer volume, which are photographed or cut out first.
 - **Homework**: "Propose tasks" is the way in. Flow 20 is offered there only for a homework whose material the library does not have.
 
+### 16.6 Added in 0.10.3
+
+Asked for by the author on 2027-01-01.
+
+- **Quick decisions**: an optional second model that only chooses among answers, at OpenRouter's `/decisions`, with its own consent and its own count (50 a day). It ties a homework, fills in a session told, plans clear homework and puts the right materials first in a text. Anything unsure goes to the main model. Tried on the free Decider Flash 1.3 with Italian texts, where the thresholds come from; going on to a real Gemini never finished (503, then out of time) and is covered by tests alone.
+- **The look of the wait**, chosen by the author from a page of options: stars, a light along the border, the margins of the screen lit (`core/ui/Thinking.kt`).
+
 ---
 
 ## 17. Left to the builder

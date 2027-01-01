@@ -113,7 +113,9 @@ class HomeworkAbout(subjectId: Int?, private val lessons: LessonRepository, priv
     init { search.filter = LibraryFilter(subjectId = subjectId) }
     private val items by live { library.active().filter { it.subjectId == subjectId } }
     private val sections by live { library.sectionsOf(items.map { it.id }.toSet()) }
-    fun matches(text: String, about: List<Picked>) = homeworkMatches(text, items, sections, search.recent, about)
+    /** What the words of the library find in the text and, before it, what was `seen` there by Maestro AI: only what is not tied yet. */
+    fun matches(text: String, about: List<Picked>, seen: List<Picked> = emptyList()) = (seen.filter { p -> items.any { it.id == p.item } }.mapNotNull { p -> val tied = about.find { it.item == p.item }; p.copy(sections = (tied?.sections.orEmpty() + p.sections).distinct()).takeIf { it != tied } } +
+        homeworkMatches(text, items, sections, search.recent, about)).distinctBy { it.item }
     /** Null for what the library no longer has. */
     fun nameOf(picked: Picked) = lessons.materialsOf(listOf(picked)).firstOrNull()?.let { (item, sections) -> nameOf(item, sections) }
 }

@@ -6,6 +6,7 @@
 - `default`: the model proposed when the provider is chosen (none = the musician picks). `lighter`: the one suggested when the free quota ends.
 - `freePerDay`, `freePerDayWithCredits` (of the whole provider): requests a day to its free models.
 - `models`, in the order shown. `id`; `kind`: `newest`, `fast`, `balanced` or `strong` (`maestro.model.kind.*`); `freePerDay`: requests a day with a free key; `paid`: no free key reaches it; `usdIn`, `usdOut`: dollars per million tokens.
+- `decisions` (only `openrouter.json`): the models that only choose among answers, in the same form. Listed by `GET /api/v1/models?output_modalities=decisions`.
 
 Where the figures come from:
 

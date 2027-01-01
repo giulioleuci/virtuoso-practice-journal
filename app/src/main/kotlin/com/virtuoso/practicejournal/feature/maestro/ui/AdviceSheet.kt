@@ -64,7 +64,7 @@ fun MaestroButton(open: (AdviceModel) -> Unit) {
     val nav = LocalNav.current; val models = LocalMaestro.current; val row = models.row ?: return
     Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         // One that cannot act leads to the page that says why.
-        IconBtn(if (row.busy) Icons.Spinner else Icons.Lightbulb, "${models.name}: ${row.text}", look = Look.outline, busy = row.busy) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else open(models.advice()) }
+        IconBtn(Icons.Lightbulb, "${models.name}: ${row.text}", look = Look.outline, busy = row.busy) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else open(models.advice()) }
         if (row.fresh) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(C.background, R4.full).padding(2.dp).background(C.primary, R4.full))
     }
 }

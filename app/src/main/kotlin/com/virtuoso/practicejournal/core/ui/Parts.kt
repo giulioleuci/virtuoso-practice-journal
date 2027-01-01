@@ -80,9 +80,17 @@ fun WithAside(main: @Composable ColumnScope.() -> Unit, aside: @Composable Colum
 fun Entry(words: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit) =
     if (wide) Row(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Box(Modifier.weight(1f)) { words() }; actions() }
     else Column(Modifier.fillMaxWidth().ruleBottom().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp)) { words(); Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically, content = actions) }
-/** One setting: its name, a hint and the control that changes it. */
+/** One setting: its name, a hint and the control that changes it. `tip`: what one need not read to use it. */
 @Composable
-fun SettingRow(label: String, hint: String? = null, control: @Composable () -> Unit) = Beside(Modifier.ruleTop().padding(vertical = 8.dp).heightIn(min = 40.dp), words = { Column { Txt(label, T.sm.medium); hint?.let { Txt(it, T.xs.muted) } } }, control = control)
+fun SettingRow(label: String, hint: String? = null, tip: String? = null, control: @Composable () -> Unit) = Beside(Modifier.ruleTop().padding(vertical = 8.dp).heightIn(min = 40.dp), words = {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f, fill = false)) { Txt(label, T.sm.medium); hint?.let { Txt(it, T.xs.muted) } }; tip?.let { Tip(label, it) } }
+}, control = control)
+/** What is worth knowing once, behind an "i": `words` explain `about`. */
+@Composable
+fun Tip(about: String, words: String) {
+    var open by remember { mutableStateOf(false) }; IconBtn(Icons.Info, t("common.tip", "name" to about), tint = C.mutedForeground) { open = true }
+    if (open) CenterDialog(about, { open = false }, words) {}
+}
 @Composable
 fun SectionHeader(title: String, color: Color = Color.Unspecified, action: (@Composable FlowRowScope.() -> Unit)? = null) = FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Heading(title, T.xl2.serif.copy(color = color)); if (action != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically, content = action)

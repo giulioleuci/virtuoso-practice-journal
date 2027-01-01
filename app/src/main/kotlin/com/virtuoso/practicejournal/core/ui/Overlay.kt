@@ -119,7 +119,7 @@ fun Overlay(onClose: () -> Unit, solid: Boolean = false, outside: Boolean = true
     val dark = C.dark
     LaunchedEffect(window, dark) { window?.let { it.setDimAmount(0f); WindowCompat.getInsetsController(it, it.decorView).apply { isAppearanceLightStatusBars = solid && !dark; if (solid) isAppearanceLightNavigationBars = !dark } } }
     Box(Modifier.fillMaxSize().background(if (solid) C.background else C.scrim).then(if (solid) Modifier else Modifier.pointerInput(outside) { detectTapGestures { if (outside) onClose() } })) {
-        Theme { content(); if (solid) StatusGuard(); Toaster() }
+        Theme { content(); if (solid) StatusGuard(); Glow(Modifier.matchParentSize()); Toaster() }
     }
 }
 /** Swallows taps meant for the panel itself. */
@@ -189,6 +189,7 @@ fun Sheet(title: String, onClose: () -> Unit, description: String? = null, foote
                 if (footer != null) Column(Modifier.fillMaxWidth().ruleTop().navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp), content = footer)
             }
             CloseButton { if (asks) onClose() else scope.launch { state.hide() }.invokeOnCompletion { close() } }
+            Glow(Modifier.matchParentSize(), 10.dp, 24.dp) // from the top of the handle
             Toaster()
         } }
     }

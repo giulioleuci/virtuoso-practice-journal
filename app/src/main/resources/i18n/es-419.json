@@ -58,7 +58,6 @@
   "library.addFavorite": "Agregar a favoritos",
   "rating.optionalContext": "Agregar ánimo y concentración (opcionales)",
   "rating.sectionNote": "Agregar una nota para esta sección (opcional)",
-  "draft.kept": "El borrador se conserva en este dispositivo. Guarda la sesión para agregar los resultados al historial.",
   "lessonLive.addNote": "Agregar nota",
   "tempo.invalidRule": "Verifica los valores: la ventana debe cubrir los éxitos necesarios y la reducción porcentual debe ser inferior al 100%.",
   "reps.configure": "Agrega los modificadores de la materia en la configuración de estudio.",
@@ -121,5 +120,6 @@
   "collection.addNext": "Agregar y seguir",
   "profile.reminderIncludeContext": "Agregar los días de continuidad",
   "performances.toCome": "Próximas presentaciones",
+  "draft.kept": "El borrador se conserva en este dispositivo. Guarda la sesión para agregar los resultados al historial.",
   "rehearsal.hint": "Toca el programa en orden, como el día de la presentación. La app cronometra cada pieza; al final indicas cómo te fue."
 }

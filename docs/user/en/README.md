@@ -893,9 +893,24 @@ For Google, Anthropic and OpenAI the model window lists a few, each with its pri
 
 For a server of your own choose **Other** and type its **Address**. It must begin with `https://`. Plain `http://` works only with the numeric address of a device on your network, such as `http://192.168.1.20:11434/v1`. The key belongs to that address: if you change the server, the port or `https`, you enter it again.
 
+### Quick decisions
+
+Under **Quick decisions** you can add a second model. It writes nothing: it gets a question with the possible answers and says how likely each of them is. That makes it very fast and very cheap, and some of these models are free. It always goes through OpenRouter. If OpenRouter is already your provider it uses the same key, otherwise you paste one here. The app asks you to agree for this connection too.
+
+With a model chosen here:
+
+- while you type homework, **Recognize the materials** looks for what it is about even when the words are not those of the title, such as "the Chopin ballad" for a *Ballade*. It offers materials and sections, and you tie them with a tap;
+- **Tell how it went** fills in the log almost at once. What you wrote stays in the notes;
+- **Propose tasks** prepares the clearest homework this way, without a written explanation;
+- **Suggestions from a text** start from the right materials.
+
+When the second model is not sure, or does not answer, the request goes to the main model. The same holds if you choose none: everything works as before. Quick decisions do not count among the requests of the day, and there are 50 at most.
+
 ### What is sent
 
-A request always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
+The model for quick decisions only gets the names of materials, composers, sections and methods, and the text of the homework or the one you wrote.
+
+A request to the main model always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
 
 Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
 
@@ -943,7 +958,7 @@ What you save from a homework counts as planned for that homework.
 
 ### Reading a score
 
-On the page of a new material, or of one you edit, **Read the score** fills it in from the pages. **Take a photo** adds one page at a time. **Photos or PDF** opens files, several at once if you like. Put the pages in order, beginning with the one that has the title; the cross under a page takes it away. On Android 8, take photos with the phone upright. Then tap **Fill in from the score** and give it a few minutes.
+On the page of a new material, or of one you edit, **Read the score** fills it in from the pages. **Take a photo** adds one page at a time. **Photos or PDF** opens files, several at once if you like. Put the pages in order, beginning with the one that has the title; the cross under a page takes it away. On Android 8, take photos with the phone upright. Then tap **Fill in from the score**. It may take many minutes.
 
 Maestro AI looks for the title, the composer, the catalog number, the type of material, the metronome mark if one is printed, and which techniques of the subject the piece needs. It also divides the piece into sections, each with its name, its first and last bar and its own tempo if the score gives one. It decides where to cut from what it sees on the page: movements, rehearsal marks, double bars, changes of tempo or key, themes that return.
 
@@ -977,7 +992,7 @@ On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tem
 
 ### Limits and automatic requests
 
-While it waits for an answer, the button you tapped has a moving colored border. It waits 2 minutes: change that in **Seconds to wait for an answer**, from 30 to 600. The pages of a score always get at least 5 minutes. If no answer comes, or the request fails, a message at the bottom says why.
+While it waits for an answer, the button you tapped shows small stars and a light running along its border, and the margins of the screen glow. If animations are off on your phone, the lights stay still. It waits 2 minutes: change that in **Seconds to wait for an answer**, from 30 to 600. The pages of a score may take many minutes, and there the app waits longer. If no answer comes, or the request fails, a message at the bottom says why.
 
 **Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request.
 

@@ -2,5 +2,11 @@
   "checked": "2027-01-01",
   "freePerDay": 50,
   "freePerDayWithCredits": 1000,
-  "models": []
+  "models": [],
+  "decisions": [
+    { "id": "perplexity/pplx-decider-flash-v1.3:free", "kind": "fast", "freePerDay": 50 },
+    { "id": "perplexity/pplx-decider-v1.3:free", "kind": "balanced", "freePerDay": 50 },
+    { "id": "~perplexity/pplx-decider-latest", "kind": "newest", "paid": true, "usdIn": 0.02, "usdOut": 0 },
+    { "id": "~typesafe/jev-latest", "kind": "newest", "paid": true, "usdIn": 0.042, "usdOut": 0 }
+  ]
 }

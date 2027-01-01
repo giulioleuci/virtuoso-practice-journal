@@ -21,10 +21,13 @@ private const val LONGEST = 25 * 60 * MINUTE
     fun wait(seconds: Int) = copy(wait = seconds.coerceIn(WAITS))
 }
 
-/** The requests made on `day`, one by one, and until when the provider asked to wait. `refusals`: how many times in a row it did without saying for how long. */
-@Serializable data class Usage(val day: String = "", val all: Int = 0, val automatic: Int = 0, val pausedUntil: Long = 0, val refusals: Int = 0) {
+/** Quick decisions a day: as many as OpenRouter gives to its free models. They cost next to nothing and do not count among the requests. */
+const val MOST_QUICK = 50
+
+/** The requests made on `day`, one by one, the `quick` decisions apart, and until when the provider asked to wait. `refusals`: how many times in a row it did without saying for how long. */
+@Serializable data class Usage(val day: String = "", val all: Int = 0, val automatic: Int = 0, val pausedUntil: Long = 0, val refusals: Int = 0, val quick: Int = 0) {
     /** A new count on a later day: a clock set back by a day gives no more requests, one that had run far ahead does not stop them for years. */
-    fun on(today: String) = if (today > day || day > shiftDay(today, 1)) copy(day = today, all = 0, automatic = 0) else this
+    fun on(today: String) = if (today > day || day > shiftDay(today, 1)) copy(day = today, all = 0, automatic = 0, quick = 0) else this
     fun left(limits: Limits, byItself: Boolean) = minOf(limits.all - all, if (byItself) limits.automatic - automatic else Int.MAX_VALUE).coerceAtLeast(0)
     /** No pause is longer than a day: a later one comes from a clock that was wrong. */
     fun paused(now: Long) = pausedUntil - now in 1..LONGEST

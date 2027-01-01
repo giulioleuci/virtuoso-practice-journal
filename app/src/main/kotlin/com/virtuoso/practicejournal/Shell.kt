@@ -71,11 +71,13 @@ import com.virtuoso.practicejournal.core.domain.plan
 import com.virtuoso.practicejournal.core.ui.Align
 import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Fonts
+import com.virtuoso.practicejournal.core.ui.Glow
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.LocalBarHeight
 import com.virtuoso.practicejournal.core.ui.LocalLeaving
 import com.virtuoso.practicejournal.core.ui.LocalNav
+import com.virtuoso.practicejournal.core.ui.LocalThinking
 import com.virtuoso.practicejournal.core.ui.LocalWindow
 import com.virtuoso.practicejournal.core.ui.MenuRow
 import com.virtuoso.practicejournal.core.ui.Nav
@@ -130,7 +132,7 @@ private val lessonOpen: Screen.LiveLesson? @Composable get() = openLesson.takeIf
 fun Virtuoso(graph: AppGraph, nav: @Composable () -> Nav = { rememberNav() }) = Provide(graph) { Theme { if (graph.shell.isOnboarded) AppShell(graph.shell, nav()) else Onboarding() } }
 
 @Composable
-private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(LocalNav provides nav) { CompositionLocalProvider(LocalBarHeight provides if (lessonOpen != null) 116.dp else 72.dp) {
+private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(LocalNav provides nav) { CompositionLocalProvider(LocalBarHeight provides if (lessonOpen != null) 116.dp else 72.dp, LocalThinking provides (shell.maestro.waiting?.byItself == false)) {
     val teaching = LocalLessons.current
     val today = Place(Tab.today, Icons.CalendarDays, t("nav.today")); val plan = Place(Tab.plan, Icons.ListChecks, t("nav.plan"), t("nav.planShort")); val library = Place(Tab.library, Icons.BookMarked, t("nav.library"))
     val lessons = Place(Tab.lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size).takeIf { teaching.shown }
@@ -165,7 +167,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
             if (!wide) BottomBar(listOfNotNull(plan, lessons, today, library), listOfNotNull(performances, progress) + more)
             Toaster()
         }
-    }; StatusGuard() }
+    }; StatusGuard(); Glow(Modifier.matchParentSize()) }
 } }
 
 /** A page gives way to another: the old one fades, then the new one comes in from the side it lies on (1 ahead, -1 behind). The phone's "Remove animations" leaves only the change. Short, as the page left lies deaf over the next one until all of it has ended. */

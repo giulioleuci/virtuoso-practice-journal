@@ -45,6 +45,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.ComposeSeries
 import com.virtuoso.practicejournal.feature.maestro.domain.ComposeSubject
 import com.virtuoso.practicejournal.feature.maestro.domain.DayAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.DeclinedAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.DetailAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.EventDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.Figures
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkAsk
@@ -62,6 +63,8 @@ import com.virtuoso.practicejournal.feature.maestro.domain.LogRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WRITTEN
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.MaterialAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.Named
+import com.virtuoso.practicejournal.feature.maestro.domain.Naming
 import com.virtuoso.practicejournal.feature.maestro.domain.PastAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.PastFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.PastLine
@@ -77,8 +80,11 @@ import com.virtuoso.practicejournal.feature.maestro.domain.ScoreRequest
 import com.virtuoso.practicejournal.feature.maestro.domain.SectionAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.SubjectAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.TaskAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.TieAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.aboutOf
 import com.virtuoso.practicejournal.feature.maestro.domain.asked
+import com.virtuoso.practicejournal.feature.maestro.domain.isShort
+import com.virtuoso.practicejournal.feature.maestro.domain.partsOf
 import com.virtuoso.practicejournal.feature.maestro.domain.resultFor
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
@@ -292,11 +298,27 @@ class Extract(
     // ---------- A session told in words ----------
 
     fun log(text: String, facts: LogFacts): LogAsk { val ids = facts.sections.withIndex().associate { (i, s) -> "s${i + 1}" to s }
-        return LogAsk(json.encodeToString(LogRequest(language, text.trim().take(MOST_WRITTEN), facts.title, ids.map { (id, s) -> SectionAsk(id, s.second) }, facts.methods, facts.tempo)), facts, ids.mapValues { it.value.first }) }
+        val said = text.trim().take(MOST_WRITTEN); return LogAsk(json.encodeToString(LogRequest(language, said, facts.title, ids.map { (id, s) -> SectionAsk(id, s.second) }, facts.methods, facts.tempo)), said, facts, ids.mapValues { it.value.first }) }
 
     /** The question about the pages of a score. With them go the names the editor holds, and nothing else of the journal. */
     fun score(facts: ScoreFacts, pages: Int): ScoreAsk { val ids = facts.sections.indices.associateBy { "s${it + 1}" }
         return ScoreAsk(json.encodeToString(ScoreRequest(language, pages, facts.title.trim().orNull(), facts.composer.orNull(), ids.map { (id, i) -> facts.sections[i].let { s -> SectionAsk(id, s.label, s.barStart?.let { "$it-${s.barEnd}" }) } }, facts.techniques.map { it.second })), facts, ids) }
+
+    // ---------- Quick decisions ----------
+
+    /** Which materials these texts name, each with the subject it is of (null: any). All together when that is not too long, else one by one and, if need be, among fewer materials. */
+    fun ties(texts: List<Pair<String, Int?>>): List<TieAsk> {
+        val today = clock.today(); val all = subjects.active().map { it.id }; val shelf = Shelf(texts.flatMap { (_, subject) -> subject?.let(::listOf) ?: all }.distinct(), texts, emptyList(), today)
+        fun ask(some: List<Pair<String, Int?>>, most: Int): TieAsk { val of = some.map { (_, subject) -> shelf.ordered.filter { subject == null || it.subjectId == subject } }
+            return TieAsk(some.map { (text) -> text.trim().take(MOST_WRITTEN).let { it to partsOf(it, lang().and) } }, of.map { items -> items.take(most).withIndex().associate { (i, item) -> "m$i" to item } }, of.any { it.size > most }) }
+        return ask(texts, Int.MAX_VALUE).takeIf { it.ask.isShort }?.let(::listOf) ?: texts.map { one -> FEWER.map { it.first }.distinct().firstNotNullOfOrNull { most -> ask(listOf(one), most).takeIf { it.ask.isShort } } ?: ask(listOf(one), 1) }
+    }
+    /** The sections of what they name; with `planning`, also when and how to practice it. */
+    fun details(of: List<Naming>, planning: List<HomeworkFacts>? = null) = DetailAsk(of, library.sectionsOf(of.flatMap { it.named.items.keys }.map { it.id }.toSet()).groupBy { it.itemId }, planning?.map { methodsOf(it.subject) })
+    /** The materials tied to a homework by hand, as if its words had named them. */
+    fun tied(homework: Assignment): Naming? = homework.about?.takeIf { it.isNotEmpty() }?.let { about -> val parts = partsOf(homework.text, lang().and); Naming(homework.text, parts, Named(library[about.map { it.item }].filter { it.active }.associateWith { parts }, true), about) }
+    /** What planning these homework needs to know of each, at most [HOMEWORK] of them. */
+    fun facts(of: List<Assignment>): List<HomeworkFacts> = of.take(HOMEWORK).let { some -> val given = lessons[some.map { it.lessonId }].associateBy { it.id }; some.map { a -> given.getValue(a.lessonId).let { HomeworkFacts(a, it.subjectId, daysFor(it.subjectId, it.date, clock.today()).toSet()) } } }
 
     // ---------- Homework ----------
 
@@ -321,10 +343,10 @@ class Extract(
     /** The days the tasks of a homework may fall on: until the day before the next lesson, days off left out. */
     private fun daysFor(subjectId: Int, given: String, today: String): List<String> = lessons.nextLesson(subjectId, given).let { next -> (0..HOMEWORK_DAYS).map { shiftDay(today, it) }.filter { (next == null || next <= today || it < next) && profiles.profile?.isOff(it) != true } }
 
-    /** The question about these homework, at most [HOMEWORK] of them; null without any. */
-    fun homework(of: List<Assignment>): HomeworkAsk? {
+    /** The question about these homework, at most [HOMEWORK] of them; null without any. `named`: materials already recognized in them. */
+    fun homework(of: List<Assignment>, named: Collection<Int> = emptyList()): HomeworkAsk? {
         val some = of.take(HOMEWORK).ifEmpty { return null }; val today = clock.today(); val given = lessons[some.map { it.lessonId }].associateBy { it.id }
-        val taught = some.map { given.getValue(it.lessonId).subjectId }.distinct(); val shelf = Shelf(taught, some.map { it.text to given.getValue(it.lessonId).subjectId }, some.flatMap { a -> a.about.orEmpty().map { it.item } }, today); val sections = shelf.sections; val named = shelf.named
+        val taught = some.map { given.getValue(it.lessonId).subjectId }.distinct(); val shelf = Shelf(taught, some.map { it.text to given.getValue(it.lessonId).subjectId }, some.flatMap { a -> a.about.orEmpty().map { it.item } } + named, today); val sections = shelf.sections; val known = shelf.named
         val days = some.associate { a -> given.getValue(a.lessonId).let { l -> a.id to daysFor(l.subjectId, l.date, today) } }; val busy = tasks.between(today, shiftDay(today, HOMEWORK_DAYS + 1)).groupingBy { it.date }.eachCount()
         for ((many, detailed) in FEWER) {
             val shown = shelf.ordered.take(many); val m = shown.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }
@@ -332,8 +354,8 @@ class Extract(
             val text = json.encodeToString(HomeworkRequest(
                 language, today, musician(), some.mapIndexed { i, a -> val l = given.getValue(a.lessonId); HomeworkAskRow("h${i + 1}", a.text.take(HOMEWORK_TEXT), subjects[l.subjectId]!!.name, l.date, lessons.nextLesson(l.subjectId, l.date), a.about.orEmpty().mapNotNull { m[it.item] }) }, subjectsOf(taught),
                 shown.map { item -> HomeworkMaterial(
-                    m.getValue(item.id), subjects[item.subjectId]!!.name, item.title, item.composer.orNull(), item.catalog.orNull(), shelf.lately[item.id]?.takeIf { item.id in named }?.sortedWith(chronological)?.lastOrNull { x -> x.marks.any { it.isClean && it.tempo != null } }?.let { resultFor(SegmentEntry(), it.marks)?.tempo?.asked },
-                    item.goal?.takeIf { item.id in named && item.kind.tempo }?.asked, parts[item.id].orEmpty().map { (id, x) -> SectionAsk(id, x.label, x.barStart?.let { "$it-${x.barEnd ?: it}" }) },
+                    m.getValue(item.id), subjects[item.subjectId]!!.name, item.title, item.composer.orNull(), item.catalog.orNull(), shelf.lately[item.id]?.takeIf { item.id in known }?.sortedWith(chronological)?.lastOrNull { x -> x.marks.any { it.isClean && it.tempo != null } }?.let { resultFor(SegmentEntry(), it.marks)?.tempo?.asked },
+                    item.goal?.takeIf { item.id in known && item.kind.tempo }?.asked, parts[item.id].orEmpty().map { (id, x) -> SectionAsk(id, x.label, x.barStart?.let { "$it-${x.barEnd ?: it}" }) },
                 ) }, (0..HOMEWORK_DAYS).map { shiftDay(today, it) }.map { DayAsk(it, busy[it] ?: 0, profiles.profile?.isOff(it) == true) },
             ))
             if (text.length <= MOST_SENT) return HomeworkAsk(text, some.withIndex().associate { (i, a) -> "h${i + 1}" to HomeworkFacts(a, given.getValue(a.lessonId).subjectId, days.getValue(a.id).toSet()) }, shown.associateBy { m.getValue(it.id) }, s, taught.associateWith(::methodsOf))
@@ -343,13 +365,13 @@ class Extract(
 
     // ---------- From a text to the library and the plan ----------
 
-    /** The question about words of the musician's, or about a `homework`; null when that is gone, or is too long. */
-    fun compose(text: String, homework: Assignment?, scope: Scope): ComposeAsk? {
+    /** The question about words of the musician's, or about a `homework`; null when that is gone, or is too long. `named`: materials already recognized in them. */
+    fun compose(text: String, homework: Assignment?, scope: Scope, named: Collection<Int> = emptyList()): ComposeAsk? {
         val lesson = homework?.let { lessons[it.lessonId] ?: return null }; val today = clock.today(); val words = text.trim().take(MOST_WRITTEN).ifEmpty { return null }
         val taught = subjects.active().filter { lesson == null || it.id == lesson.subjectId }.ifEmpty { return null }; val p = taught.withIndex().associate { (i, s) -> s.id to "p${i + 1}" }
         val running = if (Made.series in scope.made) tasks.series().filter { it.subjectId in p && it.collectionId == null && !tasks.isOver(it) } else emptyList(); val drawn = if (Made.routine in scope.made) routines.active().filter { it.subjectId in p } else emptyList()
         val events = if (Made.event in scope.made && profiles.shows(Feature.performances)) performances.active().filter { it.date >= today }.sortedBy { it.date }.map { EventDraft(it, performances.programmeIds(it.id)) } else emptyList()
-        val shelf = Shelf(taught.map { it.id }, (words.split(',', ';', '\n').filter { it.isNotBlank() }.take(MOST_PIECES) + words).map { it to lesson?.subjectId }, homework?.about.orEmpty().map { it.item }, today); val parts = shelf.sections.groupBy { it.itemId }; val next = lesson?.let { lessons.nextLesson(it.subjectId, it.date) }?.takeIf { it > today }
+        val shelf = Shelf(taught.map { it.id }, (words.split(',', ';', '\n').filter { it.isNotBlank() }.take(MOST_PIECES) + words).map { it to lesson?.subjectId }, homework?.about.orEmpty().map { it.item } + named, today); val parts = shelf.sections.groupBy { it.itemId }; val next = lesson?.let { lessons.nextLesson(it.subjectId, it.date) }?.takeIf { it > today }
         for ((many, detailed) in FEWER) {
             val shown = shelf.ordered.take(many); val m = shown.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }; val open = shelf.detailed(shown, detailed); val s = shelf.sections.filter { it.itemId in open }.withIndex().associate { (i, x) -> x.id to "s${i + 1}" }
             val some = running.takeLast(many); val drawing = drawn.take(many); val coming = events.take(many); val r = some.withIndex().associate { (i, x) -> "r${i + 1}" to x }; val d = drawing.withIndex().associate { (i, x) -> "d${i + 1}" to x }; val e = coming.withIndex().associate { (i, x) -> "e${i + 1}" to x }

@@ -81,6 +81,7 @@ import com.virtuoso.practicejournal.core.ui.Select
 import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.T
+import com.virtuoso.practicejournal.core.ui.Tip
 import com.virtuoso.practicejournal.core.ui.ToggleRow
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.Typing
@@ -117,9 +118,9 @@ import com.virtuoso.practicejournal.feature.planning.state.Rules
 
 // ---------- Rows of an editor ----------
 
-/** A tappable row: what it sets over what is set now, or without a `summary` one line saying what it does, which `about` explains. */
+/** A tappable row: what it sets over what is set now, or without a `summary` one line saying what it does, which `about` explains, or `tip` behind an "i". */
 @Composable
-fun RowButton(label: String, summary: String? = null, hint: String? = null, modifier: Modifier = Modifier, icon: Char = Icons.Pencil, danger: Boolean = false, dot: Color? = null, about: String? = null, onClick: () -> Unit) =
+fun RowButton(label: String, summary: String? = null, hint: String? = null, modifier: Modifier = Modifier, icon: Char = Icons.Pencil, danger: Boolean = false, dot: Color? = null, about: String? = null, tip: String? = null, onClick: () -> Unit) =
     Row(modifier.fillMaxWidth().ruleTop().press(onClick = onClick).heightIn(min = 56.dp).padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(label, if (summary != null) T.xs.medium.muted else if (danger) T.sm.medium.destructive else T.sm.medium)
@@ -127,6 +128,7 @@ fun RowButton(label: String, summary: String? = null, hint: String? = null, modi
             about?.let { Txt(it, T.xs.muted, Modifier.padding(top = 2.dp)) }
             hint?.let { Txt(it, T.xs.warning, Modifier.padding(top = 4.dp)) }
         }
+        tip?.let { Tip(label, it) }
         Box(Modifier.size(44.dp).clip(R4.md).background(C.background).border(1.dp, if (danger) C.destructive.alpha(0.4f) else C.input, R4.md), Alignment.Center) { Ic(icon, color = if (danger) C.destructive else C.foreground) }
     }
 /** A row and the sheet it opens. The sheet holds the controls for that one job and edits the page's draft live, so "done" only closes it. `asked`: opens it too, each time it grows. */

@@ -14,6 +14,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Review
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
 import com.virtuoso.practicejournal.feature.maestro.domain.Usage
@@ -52,29 +53,39 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
 
     // ---------- The connection ----------
 
-    private var chosen by kept("endpoint", Endpoint())
-    private var key by kept<SealedKey?>("key", null)
-    private var agreed by kept("agreed", "")
-    /** The last request on this connection; null = none yet. */
-    var last by kept<Last?>("last", null)
-    /** Whether it has ever answered. */
-    var worked by kept("worked", false)
-    /** Another provider, address or model has still to prove itself. The key stays with its own server, whatever is chosen. */
-    var endpoint get() = chosen; set(value) { if (value != chosen) { chosen = value; untested() } }
-    /** A pause for quota was of what refused: it goes with it. */
-    private fun untested() { last = null; worked = false; usage = usage.refused(null, 0) }
+    /** One way to a model: where it is, its key and what was agreed to. `lends`: the way whose key serves here too, when it is of the same origin. */
+    inner class Way internal constructor(name: String, first: Endpoint, private val lends: Way? = null) {
+        private var chosen by kept("${name}endpoint", first)
+        private var key by kept<SealedKey?>("${name}key", null)
+        private var agreed by kept("${name}agreed", "")
+        /** The last request on this connection; null = none yet. */
+        var last by kept<Last?>("${name}last", null)
+        /** Another provider, address or model has still to prove itself. The key stays with its own server, whatever is chosen. */
+        var endpoint get() = chosen; set(value) { if (value != chosen) { chosen = value; untested() } }
+        /** A pause for quota was of what refused: it goes with it. */
+        private fun untested() { last = null; if (this === main) usage = usage.refused(null, 0) }
 
-    private val own get() = key?.takeIf { it.origin == endpoint.origin }
-    val hasKey get() = endpoint.host != null && (own != null || endpoint.keyless)
-    /** The last characters of the key, for the musician to know it by. */
-    val keyEnd get() = own?.end
-    fun saveKey(text: String) { key = SealedKey(endpoint.origin ?: return, safe.seal(text), text.takeLast(4)); untested() }
-    fun removeKey() { key = null; untested() }
-    /** What reads the key, away from the thread that draws: "" without one, null when the phone can no longer open it. */
-    fun opener(): () -> String? = own.let { k -> { if (k == null) "" else safe.unseal(k.sealed) } }
+        private fun keyFor(origin: String?): SealedKey? = key?.takeIf { it.origin == origin } ?: lends?.keyFor(origin)
+        private val held get() = keyFor(endpoint.origin)
+        val hasKey get() = endpoint.host != null && (held != null || endpoint.keyless)
+        /** The last characters of the key, for the musician to know it by. */
+        val keyEnd get() = held?.end
+        /** Whether that key was given here, and not lent. */
+        val ownsKey get() = held != null && held == key
+        fun saveKey(text: String) { key = SealedKey(endpoint.origin ?: return, safe.seal(text), text.takeLast(4)); untested() }
+        fun removeKey() { key = null; untested() }
+        /** What reads the key, away from the thread that draws: "" without one, null when the phone can no longer open it. */
+        fun opener(): () -> String? = held.let { k -> { if (k == null) "" else safe.unseal(k.sealed) } }
 
-    private val terms get() = "$SENT ${endpoint.provider} ${endpoint.origin}"
-    var consent get() = agreed == terms; set(on) { agreed = if (on) terms else "" }
+        private val terms get() = "$SENT ${endpoint.provider} ${endpoint.origin}"
+        var consent get() = agreed == terms; set(on) { agreed = if (on) terms else "" }
+        /** A request may be made. */
+        val ready get() = endpoint.model.isNotEmpty() && hasKey && consent
+    }
+    /** The model that reads and writes. */
+    val main = Way("", Endpoint())
+    /** The one that only decides, quickly; not [Way.ready] until the musician chooses one. */
+    val quick = Way("quick.", Endpoint(Provider.openrouter, decides = true), main)
 
     // ---------- Choices ----------
 

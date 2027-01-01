@@ -59,7 +59,6 @@ import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 import com.virtuoso.practicejournal.feature.maestro.domain.catalog
-import com.virtuoso.practicejournal.feature.maestro.domain.patience
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -90,63 +89,25 @@ class MaestroModels(
 
     // ---------- The connection ----------
 
-    val endpoint get() = store.endpoint
-    val hasKey get() = store.hasKey
-    val keyEnd get() = store.keyEnd
-    val consent get() = store.consent
+    /** The model that reads and writes, and the one that only decides. */
+    val main = Connecting(store.main, Work.Kind.test, desk, list, feedback, t, ::moment)
+    val quick = Connecting(store.quick, Work.Kind.quick, desk, list, feedback, t, ::moment)
     val stand by live { desk.stand }
+    val standing get() = main.standing
     /** What is being done, and why the last thing asked for came to nothing. */
     val waiting get() = desk.waiting
-    val trouble by live { desk.trouble?.let { (work, why) -> work to words(work, why) + if (work.kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
-    init { desk.onTrouble = { work, why -> feedback.toast(words(work, why), TOLD_MS) } }
-    private fun words(work: Work?, why: Trouble) = if (why == Trouble.slow) t("maestro.fail.slow", "seconds" to patience(store.limits.wait, work?.kind == Work.Kind.score), "name" to name) else if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
+    val trouble by live { desk.trouble?.let { (work, why) -> work to words(why) + if ((work.kind == Work.Kind.test || work.kind == Work.Kind.quick) && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
+    init { desk.onTrouble = { work, why -> feedback.toast(words(why), TOLD_MS) } }
+    private fun words(why: Trouble) = if (why == Trouble.slow) t("maestro.fail.slow", "name" to name) else if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
     fun understood() = desk.understood()
-    /** How the connection stands, in words: never by a colour alone. */
-    val standing by live { listOfNotNull(t("maestro.stand.$stand"), store.last?.let { "${it.model} · ${moment(it.at)}" }.takeIf { stand != Stand.connect }).joinToString(" · ") }
     /** An hour of today, or a day and an hour. */
     fun moment(at: Long): String {
         val zone = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()); val here = Locale.forLanguageTag(t.lang.locale); val hour = zone.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(here))
         return if (dayOf(at) == calendar.today) hour else "${zone.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(here))}, $hour"
     }
 
-    fun choose(provider: Provider) { feedback.attempt { store.endpoint = Endpoint(provider); models = null } }
-    /** False for one that may not be used, which is not kept. */
-    fun setAddress(address: String): Boolean = allowed(address.trim()) && feedback.attempt { store.endpoint = store.endpoint.copy(address = address.trim().trimEnd('/')); models = null }
-    fun setModel(model: String): Boolean = isModel(model.trim()) && feedback.attempt { store.endpoint = store.endpoint.copy(model = model.trim()) }
-    fun saveKey(key: String): Boolean = isKey(key.trim()) && feedback.attempt { store.saveKey(key.trim()) }
-    fun removeKey() { desk.cancel(); feedback.attempt { store.removeKey() } }
-    fun agree(on: Boolean) { if (!on) desk.cancel(); feedback.attempt { store.consent = on } }
-    /** The models to choose from, once read. */
-    var models by mutableStateOf<List<String>?>(null); private set
-    var listing by mutableStateOf(false); private set
-    /** Reads the list from the provider: it generates nothing, so it is not counted. */
-    suspend fun listModels() {
-        if (listing || !store.hasKey || !store.consent) return
-        listing = true; val of = store.endpoint
-        try {
-            val key = withContext(Dispatchers.IO) { store.opener()() }; val found = key?.let { list(of, it) }
-            if (store.endpoint == of) { models = found.orEmpty().distinct().sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
-        } finally { listing = false }
-    }
-    fun test() = desk.ask(Work(Work.Kind.test))
-
-    // ---------- What is known of the models ----------
-
-    /** The models the app knows of this provider, the first to try first. */
-    val offered get() = catalog(store.endpoint.provider).models.map { it.id }
-    /** The one to suggest when the free quota has ended; null when it is the one in use. */
-    val lighter get() = catalog(store.endpoint.provider).lighter?.takeIf { it != store.endpoint.model }
-    /** What a model is, costs and gives for free, in a line; null for one the app knows nothing of. */
-    fun aboutModel(id: String): String? = catalog(store.endpoint.provider).models.find { it.id == id }?.let { m -> listOfNotNull(
-        m.kind?.let { t("maestro.model.kind.$it") }, m.freePerDay?.let { t("maestro.model.free", "requests" to it) }, t("maestro.model.paid").takeIf { m.paid },
-        m.usdIn?.let { input -> m.usdOut?.let { t("maestro.model.price", "input" to money(input), "output" to money(it)) } },
-    ).joinToString(" · ") }
-    private fun money(dollars: Double) = NumberFormat.getInstance(Locale.forLanguageTag(t.lang.locale)).format(dollars)
-    /** What holds for the provider as a whole, and from when the figures are; null when the app knows none. */
-    val aboutCatalog: String? get() = catalog(store.endpoint.provider).let { c -> if (c.checked.isEmpty()) null else listOfNotNull(
-        c.freePerDay?.let { t("maestro.model.freeRouter", "requests" to it, "more" to c.freePerDayWithCredits) },
-        t("maestro.model.checked", "date" to LocalDate.parse(c.checked).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(t.lang.locale)))),
-    ).joinToString(" ") }
+    /** Nothing more is sent to anyone. */
+    fun withdraw() { main.agree(false); quick.agree(false) }
     fun cancel() = desk.cancel()
 
     // ---------- Limits, data, automations ----------
@@ -179,7 +140,7 @@ class MaestroModels(
             left > 0 -> AdviceRow("${t("maestro.suggestions", "count" to left)} · ${moment(result!!.at)}", fresh = true)
             result != null && !result.answered -> AdviceRow("${t("maestro.nothing")} · ${moment(result.at)}")
             extract.openTasks().isEmpty() -> null
-            desk.pausedUntil != null || stand == Stand.quota -> AdviceRow(words(null, Trouble.quota), enabled = false).let { if (desk.pausedUntil == null) AdviceRow(it.text) else it }
+            desk.pausedUntil != null || stand == Stand.quota -> AdviceRow(words(Trouble.quota), enabled = false).let { if (desk.pausedUntil == null) AdviceRow(it.text) else it }
             !extract.hasResults() -> AdviceRow(t("maestro.fail.nothing"), enabled = false)
             else -> AdviceRow(t("maestro.today"))
         } }
@@ -203,6 +164,11 @@ class MaestroModels(
     val doing by live { desk.waiting?.kind }
     /** Something else is being asked, or nothing may be for now. */
     val blocked by live { desk.waiting != null || desk.pausedUntil != null }
+    /** Whether the model that only decides can be asked, and what a homework of a subject is about, by its words. */
+    val recognizes by live { shown && quick.ready }
+    fun recognize(text: String, subject: Int?) = desk.ask(Work(Work.Kind.tie, text = text, subject = subject))
+    /** What it recognized in these very words. */
+    fun recognized(text: String) = desk.seen(text)
     fun tell(text: String, log: LogFacts) = desk.ask(Work(Work.Kind.log, text = text, log = log))
     val told get() = desk.told
     /** The pages of a score, for the material that is open. */
@@ -239,6 +205,65 @@ class MaestroModels(
         store.plans = store.plans.filter { it.homework.id != plan.homework.id }
         store.tried += Automation.homework to (store.tried[Automation.homework] ?: Tried()).let { it.copy(what = (it.what + "${plan.homework.id}").distinct()) }
     } }
+}
+
+/** One of the connections, as it is set up: `testing` is what its test is called. */
+@Stable
+class Connecting(private val way: MaestroStore.Way, private val testing: Work.Kind, private val desk: MaestroDesk, private val list: suspend (Endpoint, String) -> List<String>?, private val feedback: Feedback, private val t: Texts, private val moment: (Long) -> String) {
+    val endpoint get() = way.endpoint
+    val hasKey get() = way.hasKey
+    val keyEnd get() = way.keyEnd
+    val ownsKey get() = way.ownsKey
+    val consent get() = way.consent
+    val ready get() = way.ready
+    val stand by live { desk.standOf(way) }
+    /** How it stands, in words: never by a colour alone. */
+    val standing by live { listOfNotNull(t("maestro.stand.$stand"), way.last?.let { "${it.model} · ${moment(it.at)}" }.takeIf { stand != Stand.connect }).joinToString(" · ") }
+    val busy by live { desk.waiting?.kind == testing }
+    /** Whether a trouble came from the test of this one. */
+    fun tested(work: Work) = work.kind == testing
+
+    fun choose(provider: Provider) { feedback.attempt { way.endpoint = Endpoint(provider); models = null } }
+    /** False for one that may not be used, which is not kept. */
+    fun setAddress(address: String): Boolean = allowed(address.trim()) && feedback.attempt { way.endpoint = way.endpoint.copy(address = address.trim().trimEnd('/')); models = null }
+    /** None, for the one that can be done without. */
+    fun setNone() { feedback.attempt { way.endpoint = way.endpoint.copy(model = "") } }
+    fun setModel(model: String): Boolean = isModel(model.trim()) && feedback.attempt { way.endpoint = way.endpoint.copy(model = model.trim()) }
+    fun saveKey(key: String): Boolean = isKey(key.trim()) && feedback.attempt { way.saveKey(key.trim()) }
+    fun removeKey() { desk.cancel(); feedback.attempt { way.removeKey() } }
+    fun agree(on: Boolean) { if (!on) desk.cancel(); feedback.attempt { way.consent = on } }
+    /** The models to choose from, once read. */
+    var models by mutableStateOf<List<String>?>(null); private set
+    var listing by mutableStateOf(false); private set
+    /** Reads the list from the provider: it generates nothing, so it is not counted. */
+    suspend fun listModels() {
+        if (listing || !way.hasKey || !way.consent) return
+        listing = true; val of = way.endpoint
+        try {
+            val key = withContext(Dispatchers.IO) { way.opener()() }; val found = key?.let { list(of, it) }
+            if (way.endpoint == of) { models = found.orEmpty().distinct().sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
+        } finally { listing = false }
+    }
+    fun test() = desk.ask(Work(testing))
+
+    // ---------- What is known of the models ----------
+
+    private val known get() = catalog(way.endpoint.provider).let { if (way.endpoint.decides) it.decisions else it.models }
+    /** The models the app knows of this provider, the first to try first. */
+    val offered get() = known.map { it.id }
+    /** The one to suggest when the free quota has ended; null when it is the one in use. */
+    val lighter get() = catalog(way.endpoint.provider).lighter?.takeIf { it != way.endpoint.model }
+    /** What a model is, costs and gives for free, in a line; null for one the app knows nothing of. */
+    fun aboutModel(id: String): String? = known.find { it.id == id }?.let { m -> listOfNotNull(
+        m.kind?.let { t("maestro.model.kind.$it") }, m.freePerDay?.let { t("maestro.model.free", "requests" to it) }, t("maestro.model.paid").takeIf { m.paid },
+        m.usdIn?.let { input -> m.usdOut?.let { t("maestro.model.price", "input" to money(input), "output" to money(it)) } },
+    ).joinToString(" · ") }
+    private fun money(dollars: Double) = NumberFormat.getInstance(Locale.forLanguageTag(t.lang.locale)).format(dollars)
+    /** What holds for the provider as a whole, and from when the figures are; null when the app knows none. */
+    val aboutCatalog: String? get() = catalog(way.endpoint.provider).let { c -> if (c.checked.isEmpty()) null else listOfNotNull(
+        c.freePerDay?.let { t("maestro.model.freeRouter", "requests" to it, "more" to c.freePerDayWithCredits) },
+        t("maestro.model.checked", "date" to LocalDate.parse(c.checked).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(t.lang.locale)))),
+    ).joinToString(" ") }
 }
 
 /** What the sessions of a material, or of a period, say. */

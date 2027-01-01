@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
 /** What the log can take: its sections by id and name (none for a whole), the methods of its subject, whether it has a tempo. */
 class LogFacts(val title: String, val sections: List<Pair<Int, String>>, val methods: List<String>, val tempo: Boolean)
 @Serializable class LogRequest(val language: String, val text: String, val title: String, val sections: List<SectionAsk>, val methods: List<String>, val tempo: Boolean)
-class LogAsk(val text: String, val facts: LogFacts, val sections: Map<String, Int>)
+/** `said`: the words alone, as they were written. */
+class LogAsk(val text: String, val said: String, val facts: LogFacts, val sections: Map<String, Int>)
 
 @Serializable private class LogAnswer(val marks: List<MarkAnswer> = emptyList(), val minutes: Int = 0, val notes: String = "", val next: String = "")
 @Serializable private class MarkAnswer(val section: String = "", val bpm: Int = 0, val note: String = "none", val minutes: Int = 0, val confidence: Int = 0, val relaxation: Int = 0, val fromMemory: String = "unsaid", val methods: List<String> = emptyList())

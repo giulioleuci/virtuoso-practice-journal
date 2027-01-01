@@ -52,13 +52,13 @@ private const val DAY_MS = 86_400_000L
 
 /** Answers one question with one HTTP request: no retries, no redirects (one would carry the key to another host). `base`: elsewhere only in a test. */
 fun connect(to: Endpoint, key: String, base: String = to.base): Send = { ask ->
-    val path = when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; Provider.anthropic -> "/messages"; else -> "/chat/completions" }
+    val path = if (to.decides) "/decisions" else when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; Provider.anthropic -> "/messages"; else -> "/chat/completions" }
     if (!allowed(base) || !isModel(to.model)) Reply.Failed(Failure.refused, sent = false)
-    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", patience(ask.seconds, ask.images.isNotEmpty()) * 1000L)) { is Got.Answer -> read(to.provider, got); is Got.Nothing -> Reply.Failed(if (got.slow) Failure.slow else Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
+    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", patience(ask.seconds, ask.images.isNotEmpty()) * 1000L)) { is Got.Answer -> read(to, got); is Got.Nothing -> Reply.Failed(if (got.slow) Failure.slow else Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
 }
 /** The models a key can use; null without an answer. It generates nothing, so it is not counted. */
 suspend fun models(of: Endpoint, key: String, base: String = of.base): List<String>? {
-    val path = when (of.provider) { Provider.google -> "/models?pageSize=200"; Provider.anthropic -> "/models?limit=1000"; Provider.openrouter -> "/models?supported_parameters=structured_outputs"; else -> "/models" }
+    val path = if (of.decides) "/models?output_modalities=decisions" else when (of.provider) { Provider.google -> "/models?pageSize=200"; Provider.anthropic -> "/models?limit=1000"; Provider.openrouter -> "/models?supported_parameters=structured_outputs"; else -> "/models" }
     if (!allowed(base)) return null
     val got = exchange(base + path, headers(of.provider, key), null) as? Got.Answer ?: return null; if (got.status != 200) return null
     val root = parsed(got.body) ?: return null
@@ -75,7 +75,7 @@ private fun headers(of: Provider, key: String) = when (of) {
 // ---------- What is asked ----------
 
 private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
-    when (to.provider) {
+    if (to.decides) { put("model", to.model); put("state", parsed(ask.user) ?: JsonPrimitive(ask.user)); put("questions", ask.schema); putJsonObject("provider") { put("data_collection", "deny") } } else when (to.provider) {
         Provider.google -> {
             putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", ask.system) } } }
             putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { ask.images.forEach { page -> addJsonObject { putJsonObject("inlineData") { put("mimeType", JPEG); put("data", base64(page)) } } }; addJsonObject { put("text", ask.user) } } } }
@@ -113,14 +113,15 @@ private fun parsed(text: String) = try { Json.parseToJsonElement(text) as? JsonO
 
 private val UNSAFE = setOf("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII")
 
-private fun read(of: Provider, got: Got.Answer): Reply {
+private fun read(of: Endpoint, got: Got.Answer): Reply {
     if (got.status !in 200..299) return failed(got.status, got.body, got.header)
     if (got.cut) return Reply.Failed(Failure.cut)
     val root = parsed(got.body)
     // OpenRouter tells some errors inside a 200.
     root.at("error").takeIf { it is JsonObject }?.let { return failed(it.at("code").text?.toIntOrNull() ?: 500, got.body, got.header) }
     val refused = Reply.Failed(Failure.refused); val cut = Reply.Failed(Failure.cut)
-    return when (of) {
+    if (of.decides) return root.at("answers")?.let { Reply.Text("$it") } ?: refused
+    return when (of.provider) {
         Provider.google -> {
             val first = root.list("candidates").firstOrNull(); val why = first.at("finishReason").text
             if (root.at("promptFeedback").at("blockReason").text != null || why in UNSAFE) refused else if (why == "MAX_TOKENS") cut

@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Picked
 import com.virtuoso.practicejournal.feature.lessons.data.LiveLesson
 import com.virtuoso.practicejournal.feature.maestro.data.Extract
 import com.virtuoso.practicejournal.feature.maestro.data.Last
@@ -25,11 +27,15 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_PROMPT
+import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
 import com.virtuoso.practicejournal.feature.maestro.domain.homeworkSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LOG_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_QUICK
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
+import com.virtuoso.practicejournal.feature.maestro.domain.Naming
+import com.virtuoso.practicejournal.feature.maestro.domain.Odds
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
@@ -41,7 +47,9 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Score
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST
+import com.virtuoso.practicejournal.feature.maestro.domain.TEST_DECISION
 import com.virtuoso.practicejournal.feature.maestro.domain.Told
+import com.virtuoso.practicejournal.feature.maestro.domain.ToldAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.checkAdvice
 import com.virtuoso.practicejournal.feature.maestro.domain.checkCompose
 import com.virtuoso.practicejournal.feature.maestro.domain.checkHomework
@@ -49,6 +57,8 @@ import com.virtuoso.practicejournal.feature.maestro.domain.checkReview
 import com.virtuoso.practicejournal.feature.maestro.domain.checkScore
 import com.virtuoso.practicejournal.feature.maestro.domain.checkTold
 import com.virtuoso.practicejournal.feature.maestro.domain.composeSchema
+import com.virtuoso.practicejournal.feature.maestro.domain.isShort
+import com.virtuoso.practicejournal.feature.maestro.domain.oddsIn
 import com.virtuoso.practicejournal.feature.maestro.domain.repair
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
@@ -56,6 +66,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val AGAIN_MS = 15 * 60_000L
+/** How long a quick model is left alone after it had no quota left. */
+private const val QUOTA_MS = 60 * 60_000L
 private const val MOST_COMPOSED = 8
 private const val MOST_REVIEWS = 8
 /** A new book of studies has many sections to list. */
@@ -64,12 +76,14 @@ private const val COMPOSE_TOKENS = 16_384
 private const val SCORE_TOKENS = 32_768
 
 /** What Maestro AI is asked to do. `byItself`: by an automation, which may try `again` after a failure of the network. */
-class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false, val again: Automation? = null, /** What to read, with the `homework` it is when it is one; for an advice, what the musician says of the day. */ val text: String = "", val homework: Int? = null, /** What a review is of. */ val of: ReviewOf? = null, /** The log to fill in. */ val log: LogFacts? = null, /** The material to fill in, from `pages`. */ val score: ScoreFacts? = null, val pages: List<ByteArray> = emptyList()) { enum class Kind { test, advice, homework, compose, review, log, score } }
+class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false, val again: Automation? = null, /** What to read, with the `homework` it is when it is one and, for a tie, its `subject`; for an advice, what the musician says of the day. */ val text: String = "", val homework: Int? = null, val subject: Int? = null, /** What a review is of. */ val of: ReviewOf? = null, /** The log to fill in. */ val log: LogFacts? = null, /** The material to fill in, from `pages`. */ val score: ScoreFacts? = null, val pages: List<ByteArray> = emptyList()) { /** `quick` is the test of the model that only decides, `tie` asks it what a homework is about. */ enum class Kind { test, quick, tie, advice, homework, compose, review, log, score } }
 /** How the connection stands, worked out from the last real request: nothing asks the provider just to know. */
 /** `untested`: the first thing asked for is the test. */
 enum class Stand(val usable: Boolean = false) { connect, untested(true), works(true), key, quota(true), offline(true), refused }
 /** What the last work came to, when it is not a result: the end of a key `maestro.fail.…`. */
-enum class Trouble { key, quota, offline, slow, refused, cut, unusable, limit, lost, unsaved, nothing, noTasks, tooLong, blind }
+enum class Trouble { key, quota, offline, slow, refused, cut, unusable, limit, lost, unsaved, nothing, noTasks, tooLong, blind, unsure, spent }
+/** What the `text` of a homework seems to name, in the journal that was there. */
+class Seen(val text: String, val journal: Int, val about: List<Picked>)
 
 /** The one request at a time: who may ask, how often, and what an answer is worth. A tap or an automation puts a [Work] in the slot; the shell runs [work] whenever it changes. */
 @Stable
@@ -91,11 +105,16 @@ class MaestroDesk(
     /** The same, of what was read in the pages of a score. */
     var score by mutableStateOf<Score?>(null)
 
-    val stand get() = store.last.let { last -> when {
-        !store.hasKey || !store.consent || store.endpoint.model.isEmpty() -> Stand.connect
+    /** What the last homework asked about seems to name. */
+    private var seen by mutableStateOf<Seen?>(null)
+    fun seen(text: String) = seen?.takeIf { it.text == text.trim() && it.journal == store.journal }?.about.orEmpty()
+
+    val stand get() = standOf(store.main)
+    fun standOf(way: MaestroStore.Way) = way.last.let { last -> when {
+        !way.ready -> Stand.connect
         last == null -> Stand.untested
         // A pause with an end is over by itself.
-        last.why == Failure.quota -> if (store.usage.pausedUntil in 1..now()) Stand.works else Stand.quota
+        last.why == Failure.quota -> if (way === store.quick) Stand.quota else if (store.usage.pausedUntil in 1..now()) Stand.works else Stand.quota
         last.why == Failure.key -> Stand.key
         last.why == Failure.offline || last.why == Failure.slow -> Stand.offline
         last.why == Failure.refused -> Stand.refused
@@ -123,29 +142,36 @@ class MaestroDesk(
         fun late() = store.journal != journal || clock.today() != day
         when (work.kind) {
             Work.Kind.test -> send(work, TEST)
+            Work.Kind.quick -> if (decide(TEST_DECISION, test = true) == null) undecided(work)
+            Work.Kind.tie -> {
+                val said = work.text.trim(); val named = named(listOf(said to work.subject))?.single() ?: return undecided(work); val details = extract.details(listOf(named)); val odds = details.ask?.let { decide(it) ?: return undecided(work) }
+                val about = details.picked(0, odds).first; if (about.isEmpty()) fail(work, Trouble.unsure) else if (!late()) seen = Seen(said, journal, about)
+            }
             Work.Kind.advice -> {
                 val asked = extract.advice(store.notes, work.task, store.declined(day), work.text) ?: return fail(work, Trouble.nothing); val sha = sha(asked.text)
                 if (advice(work.task)?.sha == sha) { unchanged = true; return }
                 val (reading, proposals) = answered(work, Ask(ADVICE_PROMPT, asked.text, ADVICE_SCHEMA)) { checkAdvice(it, asked) } ?: return
-                if (!late()) store.advice = store.advice.filter { it.day == day && it.task != work.task } + Advice(work.task, day, clock.now(), store.endpoint.model, reading, proposals, sha, asked.cut, wish = work.text)
+                if (!late()) store.advice = store.advice.filter { it.day == day && it.task != work.task } + Advice(work.task, day, clock.now(), store.main.endpoint.model, reading, proposals, sha, asked.cut, wish = work.text)
             }
             Work.Kind.homework -> {
-                val asked = extract.homework(if (work.byItself) newHomework() else unproposed()) ?: return fail(work, Trouble.noTasks)
-                val plans = answered(work, Ask(HOMEWORK_PROMPT, asked.text, homeworkSchema(asked.homework.keys))) { checkHomework(it, asked) } ?: return
+                val all = if (work.byItself) newHomework() else unproposed(); val (quick, named) = planned(all); val done = quick.map { it.homework.id }.toSet()
+                val asked = extract.homework(all.filter { it.id !in done }, named) ?: if (quick.isEmpty()) return fail(work, Trouble.noTasks) else null
+                val plans = quick + (asked?.let { answered(work, Ask(HOMEWORK_PROMPT, it.text, homeworkSchema(it.homework.keys))) { answer -> checkHomework(answer, it) } } ?: if (quick.isEmpty()) return else emptyList())
                 if (!late()) { val now = extract.waiting().associateBy { it.id }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + plans.filter { it.fits(now[it.homework.id], day) }; if (plans.isEmpty()) fail(work, Trouble.noTasks) }
             }
             Work.Kind.review -> {
                 val of = work.of ?: return; val asked = extract.history(of, store.notes) ?: return fail(work, Trouble.nothing); val sha = sha(asked.text)
                 if (review(of)?.sha == sha) { unchanged = true; return }
                 val said = answered(work, Ask(REVIEW_PROMPT, asked.text, REVIEW_SCHEMA)) { checkReview(it, asked) } ?: return
-                if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, clock.now(), store.endpoint.model, said, sha)).takeLast(MOST_REVIEWS)
+                if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, clock.now(), store.main.endpoint.model, said, sha)).takeLast(MOST_REVIEWS)
             }
-            Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = answered(work, Ask(LOG_PROMPT, asked.text, logSchema(asked.sections.keys))) { checkTold(it, asked) } }
+            Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = ToldAsk(asked).let { quick -> decide(quick.ask)?.let(quick::read) } ?: answered(work, Ask(LOG_PROMPT, asked.text, logSchema(asked.sections.keys))) { checkTold(it, asked) } }
             Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(SCORE_PROMPT, asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages)) { checkScore(it, asked) } }
             Work.Kind.compose -> {
-                val scope = scope; val asked = extract.compose(work.text, work.homework?.let { extract.assignment(it) ?: return fail(work, Trouble.noTasks) }, scope) ?: return fail(work, Trouble.tooLong)
+                val scope = scope; val homework = work.homework?.let { extract.assignment(it) ?: return fail(work, Trouble.noTasks) }; val named = named(listOf(work.text to homework?.let { extract.facts(listOf(it)).single().subject })).orEmpty().flatMap { one -> one.named.items.keys.map { it.id } }
+                val asked = extract.compose(work.text, homework, scope, named) ?: return fail(work, Trouble.tooLong)
                 val (reading, suggestions) = answered(work, Ask(COMPOSE_PROMPT, asked.text, composeSchema(scope), COMPOSE_TOKENS)) { checkCompose(it, asked) } ?: return
-                if (!late()) store.composed = (store.composed.filter { it.homework != work.homework } + Composed(work.homework, work.text, scope, clock.now(), store.endpoint.model, reading, suggestions)).takeLast(MOST_COMPOSED)
+                if (!late()) store.composed = (store.composed.filter { it.homework != work.homework } + Composed(work.homework, work.text, scope, clock.now(), store.main.endpoint.model, reading, suggestions)).takeLast(MOST_COMPOSED)
             }
         }
     }
@@ -157,23 +183,54 @@ class MaestroDesk(
         val second = if (left(work.byItself) > 0) send(work, ask.repair(first, checked.wrong)) ?: return null else null
         return second?.let { check(it).value }.also { if (it == null) fail(work, Trouble.unusable) }
     }
+
+    // ---------- Quick decisions ----------
+
+    /** What the model that only decides answers; null without one, or when it gave nothing: whoever asks goes on with the other. `store.quick.last` says how it went. */
+    private suspend fun decide(ask: Ask, test: Boolean = false): Odds? {
+        val way = store.quick; if (!way.ready || usage.quick >= MOST_QUICK || !ask.isShort) return null
+        // One that refuses the key goes on refusing it, and a quota takes its time: only a test asks all the same.
+        if (!test && way.last.let { it?.why == Failure.key || it?.why == Failure.quota && clock.now() - it.at in 0..QUOTA_MS }) return null
+        val journal = store.journal; val to = way.endpoint; val open = way.opener(); store.usage = usage.copy(quick = usage.quick + 1)
+        val reply = withContext(Dispatchers.IO) { open()?.let { connect(to, it)(ask) } }
+        if (store.journal != journal || way.endpoint != to) return null
+        val odds = (reply as? Reply.Text)?.let { oddsIn(it.json) }; val why = if (reply == null) Failure.key else (reply as? Reply.Failed)?.why ?: Failure.refused.takeIf { odds == null }
+        if ((reply as? Reply.Failed)?.sent == false) store.usage = usage.copy(quick = maxOf(usage.quick - 1, 0))
+        way.last = Last(clock.now(), to.model, why); return odds
+    }
+    /** Says why a decision was not made, where there is no other model to go on with. */
+    private fun undecided(work: Work) = fail(work, if (usage.quick >= MOST_QUICK) Trouble.spent else store.quick.last?.why?.let { Trouble.valueOf(it.name) } ?: Trouble.unsure)
+    /** The materials each of these texts names, with the subject it is of; null without an answer. */
+    private suspend fun named(texts: List<Pair<String, Int?>>): List<Naming>? {
+        if (!store.quick.ready) return null
+        return extract.ties(texts).flatMap { asked -> val odds = decide(asked.ask) ?: return null; asked.read(odds).zip(asked.texts) { named, (text, parts) -> Naming(text, parts, named) } }
+    }
+    /** The proposals for the homework that leaves nothing in doubt, and the materials recognized in the rest. */
+    private suspend fun planned(all: List<Assignment>): Pair<List<HomeworkPlan>, List<Int>> {
+        if (!store.quick.ready || all.isEmpty()) return emptyList<HomeworkPlan>() to emptyList()
+        val facts = extract.facts(all); val tied = facts.map { extract.tied(it.homework) }; val open = facts.filterIndexed { i, _ -> tied[i] == null }
+        val found = (if (open.isEmpty()) emptyList() else named(open.map { it.homework.text to it.subject }) ?: return emptyList<HomeworkPlan>() to emptyList()).iterator(); val namings = tied.map { it ?: found.next() }
+        val clear = facts.zip(namings).filter { it.second.named.sure }; val details = if (clear.isEmpty()) null else extract.details(clear.map { it.second }, clear.map { it.first }); val odds = details?.ask?.let { decide(it) }
+        return (if (odds == null) emptyList() else clear.mapIndexedNotNull { i, (of) -> details.plan(i, odds, of) }) to namings.flatMap { one -> one.named.items.keys.map { it.id } }
+    }
+
     /** One request, counted before it leaves. Null when it gave nothing, and then `trouble` says why. */
     private suspend fun send(work: Work, ask: Ask): String? {
-        if (!store.consent || !store.hasKey) return null
+        if (!store.main.consent || !store.main.hasKey) return null
         if (pausedUntil != null) { fail(work, Trouble.quota); return null }
         if (left(work.byItself) == 0) { fail(work, Trouble.limit); return null }
-        val journal = store.journal; val to = store.endpoint; val open = store.opener(); store.usage = usage.counted(work.byItself)
+        val journal = store.journal; val to = store.main.endpoint; val open = store.main.opener(); store.usage = usage.counted(work.byItself)
         // The key is read only here, and kept nowhere.
         val reply = withContext(Dispatchers.IO) { open()?.let { connect(to, it)(ask.waiting(store.limits.wait)) } }
-        if (store.journal != journal || store.endpoint != to) return null
-        if (reply == null) { store.usage = usage.counted(work.byItself, -1); store.removeKey(); fail(work, Trouble.lost); return null }
+        if (store.journal != journal || store.main.endpoint != to) return null
+        if (reply == null) { store.usage = usage.counted(work.byItself, -1); store.main.removeKey(); fail(work, Trouble.lost); return null }
         val failed = reply as? Reply.Failed
         if (failed?.sent == false) store.usage = usage.counted(work.byItself, -1)
         store.usage = if (failed?.why == Failure.quota) usage.refused(failed.retryAt, clock.now()) else if (failed == null) usage.answered() else usage
         // A model that reads no images refuses the pages alone: the connection is as it was.
         if (failed?.why == Failure.refused && failed.status != null && ask.images.isNotEmpty()) { fail(work, Trouble.blind); return null }
         // An answer that was cut, or held back for what it says, came from a connection that works.
-        store.last = Last(clock.now(), to.model, failed?.why?.takeUnless { it == Failure.cut || it == Failure.refused && failed.status == null && failed.sent }); if (store.last?.why == null) store.worked = true
+        store.main.last = Last(clock.now(), to.model, failed?.why?.takeUnless { it == Failure.cut || it == Failure.refused && failed.status == null && failed.sent })
         if (failed != null) fail(work, Trouble.valueOf(failed.why.name))
         if ((failed?.why == Failure.offline || failed?.why == Failure.slow) && work.again != null) store.tried[work.again]?.let { store.tried += work.again to it.copy(again = clock.now() + AGAIN_MS) }
         return (reply as? Reply.Text)?.json
