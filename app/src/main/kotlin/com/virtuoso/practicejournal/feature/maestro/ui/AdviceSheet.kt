@@ -64,7 +64,7 @@ fun MaestroButton(open: (AdviceModel) -> Unit) {
     val nav = LocalNav.current; val models = LocalMaestro.current; val row = models.row ?: return
     Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         // One that cannot act leads to the page that says why.
-        IconBtn(if (row.busy) Icons.Spinner else Icons.Lightbulb, "${models.name}: ${row.text}", look = Look.outline) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else open(models.advice()) }
+        IconBtn(if (row.busy) Icons.Spinner else Icons.Lightbulb, "${models.name}: ${row.text}", look = Look.outline, busy = row.busy) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else open(models.advice()) }
         if (row.fresh) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(C.background, R4.full).padding(2.dp).background(C.primary, R4.full))
     }
 }
@@ -86,8 +86,8 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
         // The day as it is: less time, stiff hands. It goes with the next question.
         var wish by remember { mutableStateOf(model.wish) }
         if (reading != null && model.wishes && !model.busy) Small(t("maestro.wish")) { Input(wish, { wish = it }, t("maestro.wish"), placeholder = t("maestro.wish.example"), max = MOST_WISH) }
-        if (!model.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Btn(t(if (reading == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked) { model.ask(wish) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Btn(t(if (reading == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked && !model.busy, busy = model.busy) { model.ask(wish) }
             TextLink(t("maestro.settings", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
         }
         ByItself(Automation.today, t("maestro.autoToday"))

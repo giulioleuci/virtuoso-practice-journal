@@ -10,11 +10,13 @@ import com.virtuoso.practicejournal.feature.maestro.domain.SOON
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.domain.allowed
 import com.virtuoso.practicejournal.feature.maestro.domain.isModel
+import com.virtuoso.practicejournal.feature.maestro.domain.patience
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpRetryException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.time.Instant
 import java.time.ZoneId
@@ -44,16 +46,15 @@ import kotlinx.serialization.json.putJsonObject
 // The only file that knows how a provider is spoken to: Gemini, Anthropic, and the format of OpenAI for all the others.
 
 private const val MOST_BYTES = 1_000_000
-private const val TOTAL_MS = 120_000L
-/** Twenty pages take a while to send, and to read. */
-private const val PAGES_MS = 300_000L
+/** For the list of the models, which takes no thought. */
+private const val LIST_MS = 60_000L
 private const val DAY_MS = 86_400_000L
 
 /** Answers one question with one HTTP request: no retries, no redirects (one would carry the key to another host). `base`: elsewhere only in a test. */
 fun connect(to: Endpoint, key: String, base: String = to.base): Send = { ask ->
     val path = when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; Provider.anthropic -> "/messages"; else -> "/chat/completions" }
     if (!allowed(base) || !isModel(to.model)) Reply.Failed(Failure.refused, sent = false)
-    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", if (ask.images.isEmpty()) TOTAL_MS else PAGES_MS)) { is Got.Answer -> read(to.provider, got); is Got.Nothing -> Reply.Failed(Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
+    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", patience(ask.seconds, ask.images.isNotEmpty()) * 1000L)) { is Got.Answer -> read(to.provider, got); is Got.Nothing -> Reply.Failed(if (got.slow) Failure.slow else Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
 }
 /** The models a key can use; null without an answer. It generates nothing, so it is not counted. */
 suspend fun models(of: Endpoint, key: String, base: String = of.base): List<String>? {
@@ -81,7 +82,7 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
             putJsonObject("generationConfig") {
                 put("responseMimeType", "application/json"); put("responseJsonSchema", ask.schema); put("maxOutputTokens", ask.maxTokens)
                 // The models before the third answer it with an error. Counting bars takes all the thought there is.
-                if ("gemini-3" in to.model && ask.images.isEmpty()) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
+                if (("gemini-3" in to.model || to.model.endsWith("-latest")) && ask.images.isEmpty()) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
             }
         }
         Provider.anthropic -> {
@@ -172,20 +173,20 @@ private fun retryTime(body: String, header: (String) -> String?, now: Long): Lon
 private sealed interface Got {
     class Answer(val status: Int, val body: String, val cut: Boolean, val header: (String) -> String?) : Got
     /** `sent`: it had left the phone. */
-    class Nothing(val sent: Boolean) : Got
+    class Nothing(val sent: Boolean, val slow: Boolean = false) : Got
 }
 
 /** One request. Giving up closes the connection, on a thread of its own: the one that gives up may be the one that draws. */
-private suspend fun exchange(address: String, headers: Map<String, String>, body: String?, patience: Long = TOTAL_MS): Got = try {
+private suspend fun exchange(address: String, headers: Map<String, String>, body: String?, patience: Long = LIST_MS): Got = try {
     withContext(Dispatchers.IO) { withTimeout(patience) { suspendCancellableCoroutine { go ->
         val connection = URI(address).toURL().openConnection() as HttpURLConnection
         go.invokeOnCancellation { thread { try { connection.disconnect() } catch (e: RuntimeException) { Log.w("Virtuoso", e) } } }
         go.resumeWith(runCatching { connection.exchange(headers, body, patience) })
     } } }
-} catch (_: TimeoutCancellationException) { Got.Nothing(true) }
+} catch (_: TimeoutCancellationException) { Got.Nothing(true, slow = true) }
 
 private fun HttpURLConnection.exchange(headers: Map<String, String>, body: String?, patience: Long): Got {
-    connectTimeout = 10_000; readTimeout = (patience - 30_000).toInt(); instanceFollowRedirects = false; useCaches = false
+    connectTimeout = 10_000; readTimeout = patience.toInt(); instanceFollowRedirects = false; useCaches = false
     headers.forEach { (name, value) -> setRequestProperty(name, value) }
     val bytes = body?.toByteArray()
     // A length given beforehand also keeps Java from sending the request a second time by itself.
@@ -195,7 +196,7 @@ private fun HttpURLConnection.exchange(headers: Map<String, String>, body: Strin
         if (bytes != null) outputStream.use { it.write(bytes) }
         val status = responseCode; val (text, cut) = (if (status >= 400) errorStream else inputStream)?.use { it.limited() } ?: ("" to false)
         Got.Answer(status, text, cut, ::getHeaderField)
-    } catch (e: HttpRetryException) { Got.Answer(e.responseCode(), "", false) { null } } catch (_: IOException) { Got.Nothing(true) } finally { disconnect() }
+    } catch (e: HttpRetryException) { Got.Answer(e.responseCode(), "", false) { null } } catch (_: SocketTimeoutException) { Got.Nothing(true, slow = true) } catch (_: IOException) { Got.Nothing(true) } finally { disconnect() }
 }
 /** At most [MOST_BYTES] of an answer, and whether there was more. */
 private fun InputStream.limited(): Pair<String, Boolean> {

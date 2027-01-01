@@ -25,9 +25,9 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_PROMPT
-import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.homeworkSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LOG_PROMPT
-import com.virtuoso.practicejournal.feature.maestro.domain.LOG_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_PROMPT
@@ -69,7 +69,7 @@ class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false,
 /** `untested`: the first thing asked for is the test. */
 enum class Stand(val usable: Boolean = false) { connect, untested(true), works(true), key, quota(true), offline(true), refused }
 /** What the last work came to, when it is not a result: the end of a key `maestro.fail.…`. */
-enum class Trouble { key, quota, offline, refused, cut, unusable, limit, lost, unsaved, nothing, noTasks, tooLong, blind }
+enum class Trouble { key, quota, offline, slow, refused, cut, unusable, limit, lost, unsaved, nothing, noTasks, tooLong, blind }
 
 /** The one request at a time: who may ask, how often, and what an answer is worth. A tap or an automation puts a [Work] in the slot; the shell runs [work] whenever it changes. */
 @Stable
@@ -81,6 +81,8 @@ class MaestroDesk(
     val waiting get() = slot?.takeIf { profiles.shows(Feature.maestro) }
     /** Why the last work gave nothing new, and which it was. */
     var trouble by mutableStateOf<Pair<Work, Trouble>?>(null); private set
+    /** Told of each trouble as it happens, also to who has left the page that asked. */
+    var onTrouble: (Work, Trouble) -> Unit = { _, _ -> }
     /** The last question was the same as the one already answered. */
     var unchanged by mutableStateOf(false); private set
     fun understood() { trouble = null; unchanged = false }
@@ -95,7 +97,7 @@ class MaestroDesk(
         // A pause with an end is over by itself.
         last.why == Failure.quota -> if (store.usage.pausedUntil in 1..now()) Stand.works else Stand.quota
         last.why == Failure.key -> Stand.key
-        last.why == Failure.offline -> Stand.offline
+        last.why == Failure.offline || last.why == Failure.slow -> Stand.offline
         last.why == Failure.refused -> Stand.refused
         else -> Stand.works
     } }
@@ -129,7 +131,7 @@ class MaestroDesk(
             }
             Work.Kind.homework -> {
                 val asked = extract.homework(if (work.byItself) newHomework() else unproposed()) ?: return fail(work, Trouble.noTasks)
-                val plans = answered(work, Ask(HOMEWORK_PROMPT, asked.text, HOMEWORK_SCHEMA)) { checkHomework(it, asked) } ?: return
+                val plans = answered(work, Ask(HOMEWORK_PROMPT, asked.text, homeworkSchema(asked.homework.keys))) { checkHomework(it, asked) } ?: return
                 if (!late()) { val now = extract.waiting().associateBy { it.id }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + plans.filter { it.fits(now[it.homework.id], day) }; if (plans.isEmpty()) fail(work, Trouble.noTasks) }
             }
             Work.Kind.review -> {
@@ -138,7 +140,7 @@ class MaestroDesk(
                 val said = answered(work, Ask(REVIEW_PROMPT, asked.text, REVIEW_SCHEMA)) { checkReview(it, asked) } ?: return
                 if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, clock.now(), store.endpoint.model, said, sha)).takeLast(MOST_REVIEWS)
             }
-            Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = answered(work, Ask(LOG_PROMPT, asked.text, LOG_SCHEMA)) { checkTold(it, asked) } }
+            Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = answered(work, Ask(LOG_PROMPT, asked.text, logSchema(asked.sections.keys))) { checkTold(it, asked) } }
             Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(SCORE_PROMPT, asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages)) { checkScore(it, asked) } }
             Work.Kind.compose -> {
                 val scope = scope; val asked = extract.compose(work.text, work.homework?.let { extract.assignment(it) ?: return fail(work, Trouble.noTasks) }, scope) ?: return fail(work, Trouble.tooLong)
@@ -148,7 +150,7 @@ class MaestroDesk(
         }
     }
     /** What was not asked for fails in silence: the state of the connection is enough. */
-    private fun fail(work: Work, why: Trouble) { if (!work.byItself) trouble = work to why }
+    private fun fail(work: Work, why: Trouble) { if (!work.byItself) { trouble = work to why; onTrouble(work, why) } }
     /** The answer to a question once it holds something, asking a second time and no more. */
     private suspend fun <T> answered(work: Work, ask: Ask, check: (String) -> Checked<T>): T? {
         val first = send(work, ask) ?: return null; val checked = check(first); checked.value?.let { return it }
@@ -162,7 +164,7 @@ class MaestroDesk(
         if (left(work.byItself) == 0) { fail(work, Trouble.limit); return null }
         val journal = store.journal; val to = store.endpoint; val open = store.opener(); store.usage = usage.counted(work.byItself)
         // The key is read only here, and kept nowhere.
-        val reply = withContext(Dispatchers.IO) { open()?.let { connect(to, it)(ask) } }
+        val reply = withContext(Dispatchers.IO) { open()?.let { connect(to, it)(ask.waiting(store.limits.wait)) } }
         if (store.journal != journal || store.endpoint != to) return null
         if (reply == null) { store.usage = usage.counted(work.byItself, -1); store.removeKey(); fail(work, Trouble.lost); return null }
         val failed = reply as? Reply.Failed
@@ -173,7 +175,7 @@ class MaestroDesk(
         // An answer that was cut, or held back for what it says, came from a connection that works.
         store.last = Last(clock.now(), to.model, failed?.why?.takeUnless { it == Failure.cut || it == Failure.refused && failed.status == null && failed.sent }); if (store.last?.why == null) store.worked = true
         if (failed != null) fail(work, Trouble.valueOf(failed.why.name))
-        if (failed?.why == Failure.offline && work.again != null) store.tried[work.again]?.let { store.tried += work.again to it.copy(again = clock.now() + AGAIN_MS) }
+        if ((failed?.why == Failure.offline || failed?.why == Failure.slow) && work.again != null) store.tried[work.again]?.let { store.tried += work.again to it.copy(again = clock.now() + AGAIN_MS) }
         return (reply as? Reply.Text)?.json
     }
 

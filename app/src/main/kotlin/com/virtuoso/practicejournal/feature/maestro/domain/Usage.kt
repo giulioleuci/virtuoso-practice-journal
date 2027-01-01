@@ -6,14 +6,19 @@ import kotlinx.serialization.Serializable
 /** What can be prepared without a tap. */
 enum class Automation { today, homework }
 const val MOST_A_DAY = 50
+/** Seconds an answer is waited for: as chosen, and never less than [PAGES_WAIT] for the pages of a score. */
+val WAITS = 30..600
+const val PAGES_WAIT = 300
+fun patience(seconds: Int, pages: Boolean) = if (pages) maxOf(seconds, PAGES_WAIT) else seconds
 private const val MINUTE = 60_000L
 /** A day of 25 hours, when the clocks change. */
 private const val LONGEST = 25 * 60 * MINUTE
 
-/** Requests a day, and how many of them the automations may make. */
-@Serializable data class Limits(val all: Int = 10, val automatic: Int = 4) {
-    fun all(n: Int) = Limits(n.coerceIn(1, MOST_A_DAY), minOf(automatic, n.coerceIn(1, MOST_A_DAY)))
+/** Requests a day, how many of them the automations may make, and the seconds each is waited for. */
+@Serializable data class Limits(val all: Int = 10, val automatic: Int = 4, val wait: Int = 120) {
+    fun all(n: Int) = copy(all = n.coerceIn(1, MOST_A_DAY), automatic = minOf(automatic, n.coerceIn(1, MOST_A_DAY)))
     fun automatic(n: Int) = copy(automatic = n.coerceIn(0, all))
+    fun wait(seconds: Int) = copy(wait = seconds.coerceIn(WAITS))
 }
 
 /** The requests made on `day`, one by one, and until when the provider asked to wait. `refusals`: how many times in a row it did without saying for how long. */

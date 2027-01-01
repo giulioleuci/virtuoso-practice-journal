@@ -60,6 +60,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Automation
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_ABOUT
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_A_DAY
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
+import com.virtuoso.practicejournal.feature.maestro.domain.WAITS
 import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
 import com.virtuoso.practicejournal.feature.maestro.state.Stand
 import com.virtuoso.practicejournal.feature.maestro.state.Work
@@ -81,7 +82,7 @@ fun MaestroScreen() = Page {
         part(t("maestro.connection")) { Connection(models, agreed) }
         part(t("maestro.use")) {
             val used = models.used; val limits = models.limits
-            Txt(t("maestro.used", "used" to used.all, "all" to limits.all, "automatic" to used.automatic), T.sm.muted, Modifier.padding(bottom = 12.dp))
+            Txt(t("maestro.used", "count" to used.all, "all" to limits.all, "automatic" to used.automatic), T.sm.muted, Modifier.padding(bottom = 12.dp))
             SettingRow(t("maestro.aDay")) { NumberInput(limits.all, { n -> if (n != null && n in 1..MOST_A_DAY) models.limit(limits.all(n)) }, t("maestro.aDay"), Modifier.width(80.dp), max = 2, style = T.control.num) }
             SettingRow(t("maestro.automaticAtMost")) { NumberInput(limits.automatic, { n -> if (n != null && n in 0..limits.all) models.limit(limits.automatic(n)) }, t("maestro.automaticAtMost"), Modifier.width(80.dp), max = 2, style = T.control.num) }
         }
@@ -129,15 +130,19 @@ private fun Connection(models: MaestroModels, agreed: (() -> Unit) -> Unit) {
             Dot(when (models.stand) { Stand.works -> C.success; Stand.connect, Stand.untested -> C.mutedForeground; Stand.quota, Stand.offline -> C.warning; else -> C.destructive }, size = 12.dp); Txt(models.standing, T.sm.medium)
         }
         models.trouble?.takeIf { it.first.kind == Work.Kind.test }?.let { (_, words) -> Txt(words, T.sm.muted) }
-        if (models.stand == Stand.quota && to.provider == Provider.google) Txt(t("maestro.lighter", "model" to "gemini-3.5-flash-lite"), T.xs.muted)
+        models.lighter?.takeIf { models.stand == Stand.quota }?.let { Txt(t("maestro.lighter", "model" to it), T.xs.muted) }
     }
     SettingRow(t("maestro.provider")) { Select(to.provider, Provider.entries.map { it to it.label.ifEmpty { t("maestro.other") } }, models::choose, t("maestro.provider"), Modifier.width(216.dp.grown)) }
     if (to.provider == Provider.other) RowButton(t("maestro.address"), to.address.ifEmpty { t("maestro.none") }) { addressing = true }
     RowButton(t("maestro.key"), models.keyEnd?.let { "••••••••$it" } ?: t(if (to.keyless) "maestro.keyOptional" else "maestro.none")) { keying = true }
-    RowButton(t("maestro.model"), to.model.ifEmpty { t("maestro.none") }) { picking = true }
+    RowButton(t("maestro.model"), to.model.ifEmpty { t("maestro.none") }, about = models.aboutModel(to.model)) { picking = true }
+    models.aboutCatalog?.let { Txt(it, T.xs.muted) }
+    val limits = models.limits
+    SettingRow(t("maestro.wait"), t("maestro.waitHint")) { NumberInput(limits.wait, { n -> if (n != null && n in WAITS) models.waitFor(n) }, t("maestro.wait"), Modifier.width(80.dp), max = 3, style = T.control.num) }
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        if (models.waiting?.kind == Work.Kind.test) Btn(t("common.cancel"), look = Look.outline, onClick = models::cancel)
-        else Btn(t("maestro.test"), enabled = models.hasKey && to.model.isNotEmpty() && models.waiting == null) { agreed(models::test) }
+        val testing = models.waiting?.kind == Work.Kind.test
+        Btn(t("maestro.test"), enabled = models.hasKey && to.model.isNotEmpty() && models.waiting == null, busy = testing) { agreed(models::test) }
+        if (testing) Btn(t("common.cancel"), look = Look.outline, onClick = models::cancel)
         if (models.keyEnd != null) Btn(t("maestro.removeKey"), look = Look.ghost, onClick = models::removeKey)
         to.provider.keys?.let { page -> TextLink(t("maestro.getKey"), Icons.ArrowRight) { browser.openUri(page) } }
     }
@@ -161,8 +166,10 @@ private fun OneLine(title: String, hint: String, now: String, sample: String, ty
 @Composable
 private fun Models(models: MaestroModels, onClose: () -> Unit, read: () -> Unit) {
     var typed by remember { mutableStateOf(models.endpoint.model) }; val found = models.models; var bad by remember { mutableStateOf(false) }; var listed by remember { mutableStateOf(false) }
-    if (listed && !found.isNullOrEmpty()) return ChoiceSheet(t("maestro.model"), found.map { it to it }, { listed = false }) { model, _ -> MenuRow({ if (models.setModel(model)) onClose() }, chosen = model == models.endpoint.model, tick = true) { Txt(model, T.sm) } }
+    val row = @Composable { model: String -> MenuRow({ if (models.setModel(model)) onClose() }, chosen = model == models.endpoint.model, tick = true) { Column { Txt(model, T.sm); models.aboutModel(model)?.let { Txt(it, T.xs.muted) } } } }
+    if (listed && !found.isNullOrEmpty()) return ChoiceSheet(t("maestro.model"), found.map { it to it }, { listed = false }) { model, _ -> row(model) }
     CenterDialog(t("maestro.model"), onClose, footer = { SaveRow(onClose, t("common.save"), typed.isNotBlank()) { if (models.setModel(typed)) onClose() else bad = true } }) {
+        if (models.offered.isNotEmpty()) Column { models.offered.forEach { row(it) }; models.aboutCatalog?.let { Txt(it, T.xs.muted, Modifier.padding(8.dp, 6.dp)) } }
         Small(t("maestro.modelId")) { Input(typed, { typed = it; bad = false }, t("maestro.modelId"), typing = Typing.address, max = 200, invalid = if (bad) t("maestro.badModel") else null); if (bad) Txt(t("maestro.badModel"), T.xs.copy(color = C.destructive)) }
         if (models.hasKey) Btn(t(if (models.listing) "maestro.listing" else "maestro.list"), look = Look.outline, enabled = !models.listing) { listed = true; if (found.isNullOrEmpty()) read() }
     }

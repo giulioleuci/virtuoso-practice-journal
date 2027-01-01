@@ -115,6 +115,18 @@ class MaestroTest {
         models.setAddress("https://10.0.0.5/v2"); assertEquals("4f2a", models.keyEnd); assertTrue(models.consent); models.choose(Provider.google); models.saveKey(SECRET)
         models.agree(true); bench.opens = false; val used = models.used.all; models.test(); work(); assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd); assertEquals(used, models.used.all)
     }
+    @Test fun `an answer is waited for as chosen, and who stops waiting is told`() {
+        connected(); models.waitFor(5); assertEquals(30, models.limits.wait); models.waitFor(90); answers(Reply.Failed(Failure.slow)); models.test(); work()
+        assertEquals(90, bench.asked.last().first.seconds); assertEquals(Stand.offline, models.stand); assertTrue(graph.feedback.toasts.last().text.startsWith("No answer within 90 seconds."))
+    }
+    @Test fun `every model offered has its file and its words`() {
+        Provider.entries.forEach { models.choose(it); assertTrue(it.model.isEmpty() || it.model in models.offered); models.offered.forEach { id -> assertTrue(models.aboutModel(id)!!.isNotEmpty()) }; models.aboutCatalog }
+        models.choose(Provider.google); assertEquals("gemini-flash-latest", models.endpoint.model); assertTrue("20 requests a day" in models.aboutModel(models.endpoint.model)!!)
+    }
+    @Test fun `a pause for quota is of the model that refused, not of the next one`() {
+        connected(); answers(Reply.Failed(Failure.quota, now + 3_600_000)); models.test(); work(); assertNotNull(desk.pausedUntil)
+        models.setModel("another-model"); assertNull(desk.pausedUntil)
+    }
     @Test fun `the limit of the day is never passed`() {
         connected(); models.limit(Limits(3, 1)); answers(Reply.Text("nonsense")); advise(); assertEquals(2, bench.asked.size) // the first and one repair
         assertTrue("could not be used" in bench.asked[1].first.user); assertEquals(3, models.used.all); advise(); assertEquals(2, bench.asked.size); assertTrue("3" in models.trouble!!.second)

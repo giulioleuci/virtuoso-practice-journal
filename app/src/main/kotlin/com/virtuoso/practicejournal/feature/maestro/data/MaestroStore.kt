@@ -61,7 +61,8 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     var worked by kept("worked", false)
     /** Another provider, address or model has still to prove itself. The key stays with its own server, whatever is chosen. */
     var endpoint get() = chosen; set(value) { if (value != chosen) { chosen = value; untested() } }
-    private fun untested() { last = null; worked = false }
+    /** A pause for quota was of what refused: it goes with it. */
+    private fun untested() { last = null; worked = false; usage = usage.refused(null, 0) }
 
     private val own get() = key?.takeIf { it.origin == endpoint.origin }
     val hasKey get() = endpoint.host != null && (own != null || endpoint.keyless)

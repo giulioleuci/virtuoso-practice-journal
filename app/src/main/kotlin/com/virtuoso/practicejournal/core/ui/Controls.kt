@@ -3,7 +3,13 @@ package com.virtuoso.practicejournal.core.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.DialogInterface
+import android.graphics.Matrix
 import android.view.ContextThemeWrapper
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,13 +58,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as Area
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.SweepGradientShader
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
@@ -159,18 +170,32 @@ enum class Look(val fill: (Palette) -> Color, val ink: (Palette) -> Color, val l
 enum class Size(val side: Dp) { normal(16.dp), sm(12.dp), icon(0.dp) }
 
 private val Pill = Dim(R4.full)
-/** A pill of any content. `label` replaces what it shows for a screen reader. */
+/** The colours of an AI at work. */
+private val Thinking = listOf(Color(0xFF4285F4), Color(0xFF9B72CB), Color(0xFFD96570), Color(0xFFF2A83B), Color(0xFF4285F4))
+/** A border whose colours go round a pill while an answer is waited for. Compose itself holds it still where the phone has animations off. */
 @Composable
-fun Btn(onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.dimmed(!enabled).defaultMinSize(if (size == Size.icon) 48.dp else if (look == Look.ghost) 0.dp else 72.dp, 48.dp).clip(R4.full).background(look.fill(C)).then(look.line?.let { Modifier.border(1.dp, it(C), R4.full) } ?: Modifier)
-        .clickable(null, Pill, enabled, role = Role.Button, onClick = onClick).label(label).padding(horizontal = size.side),
+private fun Modifier.working(on: Boolean): Modifier {
+    if (!on) return this
+    val turn = rememberInfiniteTransition("working").animateFloat(0f, 360f, infiniteRepeatable(tween(1600, easing = LinearEasing)), "turn")
+    return drawWithContent {
+        drawContent()
+        val line = 2.5.dp.toPx()
+        val brush = object : ShaderBrush() { override fun createShader(size: Area) = SweepGradientShader(size.center, Thinking).apply { setLocalMatrix(Matrix().apply { setRotate(turn.value, size.width / 2, size.height / 2) }) } }
+        drawRoundRect(brush, Offset(line / 2, line / 2), Area(size.width - line, size.height - line), CornerRadius(size.height / 2), style = Stroke(line))
+    }
+}
+/** A pill of any content. `label` replaces what it shows for a screen reader. `busy`: what it asked for is on its way; it takes no second tap. */
+@Composable
+fun Btn(onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, busy: Boolean = false, content: @Composable RowScope.() -> Unit) = Row(
+    modifier.dimmed(!enabled && !busy).defaultMinSize(if (size == Size.icon) 48.dp else if (look == Look.ghost) 0.dp else 72.dp, 48.dp).clip(R4.full).background(look.fill(C)).then(look.line?.let { Modifier.border(1.dp, it(C), R4.full) } ?: Modifier)
+        .working(busy).clickable(null, Pill, enabled && !busy, role = Role.Button, onClick = onClick).label(label).padding(horizontal = size.side),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) { ProvideTextStyle((if (size == Size.sm) T.of(12, 16, Fonts.control) else T.control).medium.center.copy(color = look.ink(C))) { content() } }
 @Composable
-fun Btn(text: String, icon: Char? = null, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, onClick: () -> Unit) =
-    Btn(onClick, modifier, look, size, enabled, label) { icon?.let { Ic(it) }; Text(text, Modifier.weight(1f, fill = false)) }
+fun Btn(text: String, icon: Char? = null, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, busy: Boolean = false, onClick: () -> Unit) =
+    Btn(onClick, modifier, look, size, enabled, label, busy) { icon?.let { Ic(it) }; Text(text, Modifier.weight(1f, fill = false)) }
 @Composable
-fun IconBtn(icon: Char, label: String, modifier: Modifier = Modifier, look: Look = Look.ghost, enabled: Boolean = true, tint: Color = Color.Unspecified, onClick: () -> Unit) = Btn(onClick, modifier, look, Size.icon, enabled, label) { Ic(icon, color = tint) }
+fun IconBtn(icon: Char, label: String, modifier: Modifier = Modifier, look: Look = Look.ghost, enabled: Boolean = true, tint: Color = Color.Unspecified, busy: Boolean = false, onClick: () -> Unit) = Btn(onClick, modifier, look, Size.icon, enabled, label, busy) { Ic(icon, color = tint) }
 
 /** Any content that acts when pressed, without a look of its own; `round` for circles and pills, so that the ring of the focus follows them. */
 fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, round: Boolean = false, onClick: () -> Unit) =

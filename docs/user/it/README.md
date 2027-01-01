@@ -889,6 +889,8 @@ In **Che cosa deve sapere di te** puoi scrivere lo strumento, il livello, l'obie
 
 Puoi cambiare il **Modello**, e il nome che Maestro AI ha sulle tue schermate. Se passi a un altro fornitore o a un altro indirizzo, l'app ti chiede di nuovo di accettare.
 
+Per Google, Anthropic e OpenAI la finestra del modello ne elenca alcuni, ognuno con il prezzo e, per Google, le richieste gratuite al giorno. Sotto il modello c'è la data in cui quei dati sono stati verificati: il fornitore può cambiarli. Puoi comunque scrivere un altro nome, o scegliere dall'elenco che la tua chiave mette a disposizione. Con Google l'app propone `gemini-flash-latest`, che punta sempre all'ultimo modello Flash.
+
 Per un tuo server scegli **Altro** e scrivi il suo **Indirizzo**. Deve cominciare con `https://`. Il semplice `http://` funziona solo con l'indirizzo numerico di un dispositivo della tua rete, per esempio `http://192.168.1.20:11434/v1`. La chiave vale per quell'indirizzo: se cambi il server, la porta o `https`, la inserisci di nuovo.
 
 ### Che cosa viene inviato
@@ -974,6 +976,8 @@ Nella pagina in cui registri una sessione, **Racconta com'è andata** accetta po
 In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e tempo per ogni compito senza attività. Se serve cambia i giorni o i materiali, poi crea le attività. Per un brano che non hai in libreria, **Manca in libreria? Suggerimenti dal testo** apre la pagina che può aggiungerlo.
 
 ### Limiti e richieste automatiche
+
+Mentre aspetta una risposta, il pulsante che hai toccato ha un bordo colorato in movimento. L'attesa è di 2 minuti: la cambi in **Secondi di attesa per una risposta**, da 30 a 600. Per le pagine di uno spartito è sempre di almeno 5 minuti. Se la risposta non arriva, o la richiesta fallisce, un messaggio in basso dice perché.
 
 **Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta.
 

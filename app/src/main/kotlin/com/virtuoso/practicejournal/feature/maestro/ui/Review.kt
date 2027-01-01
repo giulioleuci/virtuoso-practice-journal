@@ -81,7 +81,7 @@ fun ReviewSheet(model: ReviewModel, onClose: () -> Unit) {
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
-            else if (!model.busy) Btn(t(if (result == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked, onClick = model::ask)
+            else Btn(t(if (result == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked && !model.busy, busy = model.busy, onClick = model::ask)
             TextLink(t("maestro.settings", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
         }
     }

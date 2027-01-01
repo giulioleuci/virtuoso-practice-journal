@@ -3,13 +3,16 @@ package com.virtuoso.practicejournal.feature.maestro.domain
 import java.net.URI
 import kotlinx.serialization.Serializable
 
-/** Who can answer. `base`: where it is, typed by the musician for `other`. `model`: the one proposed; none where the names change too often. `keys`: the page that gives a key. `freeKeys`: it gives some without payment, under other terms. */
-@Serializable enum class Provider(val label: String, val base: String, val model: String = "", val keys: String? = null, val freeKeys: Boolean = false) {
-    google("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta", "gemini-3.8-flash", "https://aistudio.google.com/apikey", freeKeys = true),
-    anthropic("Anthropic (Claude)", "https://api.anthropic.com/v1", "claude-sonnet-5-6", "https://platform.claude.com/keys/api-keys"),
+/** Who can answer. `base`: where it is, typed by the musician for `other`. `keys`: the page that gives a key. `freeKeys`: it gives some without payment, under other terms. */
+@Serializable enum class Provider(val label: String, val base: String, val keys: String? = null, val freeKeys: Boolean = false) {
+    google("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta", "https://aistudio.google.com/apikey", freeKeys = true),
+    anthropic("Anthropic (Claude)", "https://api.anthropic.com/v1", "https://platform.claude.com/keys/api-keys"),
     openai("OpenAI", "https://api.openai.com/v1", keys = "https://platform.openai.com/api-keys"),
     openrouter("OpenRouter", "https://openrouter.ai/api/v1", keys = "https://openrouter.ai/settings/keys", freeKeys = true),
-    other("", ""),
+    other("", ""),;
+
+    /** The one proposed (`resources/models`); none where the names change too often. */
+    val model get() = catalog(this).default
 }
 
 @Serializable data class Endpoint(val provider: Provider = Provider.google, val address: String = "", val model: String = provider.model) {

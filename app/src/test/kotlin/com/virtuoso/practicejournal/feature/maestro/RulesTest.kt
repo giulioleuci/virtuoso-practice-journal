@@ -11,7 +11,7 @@ import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.feature.maestro.domain.*
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
-import com.virtuoso.practicejournal.feature.maestro.domain.LOG_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LogAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
@@ -75,7 +75,8 @@ class RulesTest {
             }
             (schema["items"] as? JsonObject)?.let(::walk)
         }
-        listOf(TEST.schema, ADVICE_SCHEMA, HOMEWORK_SCHEMA, REVIEW_SCHEMA, LOG_SCHEMA, SCORE_SCHEMA, composeSchema(Scope())).forEach(::walk)
+        assertTrue("\"enum\":[\"s1\",\"s2\"]" in "${logSchema(listOf("s1", "s2"))}" && "\"enum\":[\"h1\"]" in "${homeworkSchema(listOf("h1"))}")
+        listOf(TEST.schema, ADVICE_SCHEMA, homeworkSchema(listOf("h1")), REVIEW_SCHEMA, logSchema(emptyList()), SCORE_SCHEMA, composeSchema(Scope())).forEach(::walk)
     }
 
     // ---------- Advice ----------

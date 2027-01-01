@@ -15,8 +15,9 @@ class LogAsk(val text: String, val facts: LogFacts, val sections: Map<String, In
 
 @Serializable private class LogAnswer(val marks: List<MarkAnswer> = emptyList(), val minutes: Int = 0, val notes: String = "", val next: String = "")
 @Serializable private class MarkAnswer(val section: String = "", val bpm: Int = 0, val note: String = "none", val minutes: Int = 0, val confidence: Int = 0, val relaxation: Int = 0, val fromMemory: String = "unsaid", val methods: List<String> = emptyList())
-val LOG_SCHEMA = schema("marks" to listOfEach(schema(
-    "section" to STRING, "bpm" to INTEGER, "note" to oneOf(NoteVal.entries.map { it.key } + "none"), "minutes" to INTEGER, "confidence" to INTEGER, "relaxation" to INTEGER, "fromMemory" to oneOf(listOf("yes", "no", "unsaid")), "methods" to listOfEach(STRING),
+/** `sections`: the ids of the question. Free to write, a model puts the name of a section there, and its results are lost. */
+fun logSchema(sections: Collection<String>) = schema("marks" to listOfEach(schema(
+    "section" to if (sections.isEmpty()) STRING else oneOf(sections.toList()), "bpm" to INTEGER, "note" to oneOf(NoteVal.entries.map { it.key } + "none"), "minutes" to INTEGER, "confidence" to INTEGER, "relaxation" to INTEGER, "fromMemory" to oneOf(listOf("yes", "no", "unsaid")), "methods" to listOfEach(STRING),
 )), "minutes" to INTEGER, "notes" to STRING, "next" to STRING)
 
 /** What was said, and only that: every field left out is null or empty, for the musician to fill in. */

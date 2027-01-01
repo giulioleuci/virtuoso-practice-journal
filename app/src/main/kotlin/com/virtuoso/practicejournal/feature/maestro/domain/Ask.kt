@@ -6,8 +6,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** One question to a model. `schema`: the form of the answer, in JSON Schema. `images`: JPEG, in the order they are to be read. */
-class Ask(val system: String, val user: String, val schema: JsonObject, val maxTokens: Int = 8192, val images: List<ByteArray> = emptyList())
+/** One question to a model. `schema`: the form of the answer, in JSON Schema. `images`: JPEG, in the order they are to be read. `seconds`: how long its answer is waited for. */
+class Ask(val system: String, val user: String, val schema: JsonObject, val maxTokens: Int = 8192, val images: List<ByteArray> = emptyList(), val seconds: Int = Limits().wait) {
+    fun waiting(seconds: Int) = Ask(system, user, schema, maxTokens, images, seconds)
+}
 
 /** What came back. Nothing of a provider is in it: its own words are never shown nor logged. */
 sealed interface Reply {
@@ -15,7 +17,8 @@ sealed interface Reply {
     /** `retryAt`: when it makes sense to ask again, [SOON] when the provider does not say; null when waiting changes nothing. `status`: of HTTP. `sent` false: the question never left the phone. */
     class Failed(val why: Failure, val retryAt: Long? = null, val status: Int? = null, val sent: Boolean = true) : Reply
 }
-enum class Failure { key, quota, offline, refused, cut }
+/** `slow`: it did not come within the time it was given. */
+enum class Failure { key, quota, offline, slow, refused, cut }
 const val SOON = 0L
 
 /** One call is one HTTP request, always: who counts, waits and asks again is outside. */

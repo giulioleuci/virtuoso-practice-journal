@@ -1,0 +1,9 @@
+{
+  "checked": "2027-01-01",
+  "models": [
+    { "id": "gpt-6.2-sol", "kind": "balanced", "usdIn": 2, "usdOut": 10 },
+    { "id": "gpt-6-luna", "kind": "fast", "usdIn": 0.1, "usdOut": 0.5 },
+    { "id": "gpt-6.1-terra", "kind": "balanced", "usdIn": 1, "usdOut": 5 },
+    { "id": "gpt-6.3-astra", "kind": "strong", "usdIn": 8, "usdOut": 40 }
+  ]
+}

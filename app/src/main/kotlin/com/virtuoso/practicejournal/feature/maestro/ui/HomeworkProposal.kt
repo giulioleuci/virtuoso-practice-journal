@@ -45,7 +45,7 @@ import com.virtuoso.practicejournal.feature.maestro.state.Work
 
 /** Asks for tasks for all the homework without any; not there while it cannot. `then`: what follows the tap. */
 @Composable
-fun ProposeButton(then: () -> Unit = {}) { val models = LocalMaestro.current; if (models.canPropose) Btn(t("maestro.propose"), Icons.Lightbulb, look = Look.outline, size = Size.sm) { models.propose(); then() } }
+fun ProposeButton(then: () -> Unit = {}) { val models = LocalMaestro.current; if (models.canPropose || models.proposing) Btn(t("maestro.propose"), Icons.Lightbulb, look = Look.outline, size = Size.sm, enabled = models.canPropose, busy = models.proposing) { models.propose(); then() } }
 
 /** How that is going, above the list, and the switch to have it done without asking. */
 @Composable

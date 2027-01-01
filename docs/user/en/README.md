@@ -889,6 +889,8 @@ In **What it should know about you** you can write your instrument, your level, 
 
 You can change the **Model**, and the name Maestro AI has on your screens. Connecting to another provider, or to another address, asks for your agreement again.
 
+For Google, Anthropic and OpenAI the model window lists a few, each with its price and, for Google, its free requests a day. Under the model you see the date those figures were checked: the provider may change them. You can still type another name, or pick from the list your key gives access to. With Google the app proposes `gemini-flash-latest`, which always points to the newest Flash model.
+
 For a server of your own choose **Other** and type its **Address**. It must begin with `https://`. Plain `http://` works only with the numeric address of a device on your network, such as `http://192.168.1.20:11434/v1`. The key belongs to that address: if you change the server, the port or `https`, you enter it again.
 
 ### What is sent
@@ -974,6 +976,8 @@ On the page where you log a session, **Tell how it went** takes a few words, typ
 On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tempo for every homework without a task. Change the days or the materials if you need to, then create the tasks. For a piece that is not in your library, **Not in the library? Suggestions from the text** opens the page that can add it.
 
 ### Limits and automatic requests
+
+While it waits for an answer, the button you tapped has a moving colored border. It waits 2 minutes: change that in **Seconds to wait for an answer**, from 30 to 600. The pages of a score always get at least 5 minutes. If no answer comes, or the request fails, a message at the bottom says why.
 
 **Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request.
 

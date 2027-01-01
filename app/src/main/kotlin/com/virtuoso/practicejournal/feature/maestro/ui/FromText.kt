@@ -90,8 +90,8 @@ fun FromTextScreen(homework: Int?, given: String?) {
             } }
             if (scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
             if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb) { nav.go(Screen.Maestro) }
-            else if (!model.busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Btn(t(if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked) { model.ask(text) }
+            else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Btn(t(if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
                 TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
             }
             Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {

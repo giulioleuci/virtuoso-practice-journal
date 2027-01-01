@@ -110,6 +110,8 @@ class FlowsTest : UiTest() {
         tap("Discard: New routine, Mornings"); assertFalse(shows("New routine")); assertTrue(shows("Analyze again"))
         // What went wrong with one text is not told on the page of another.
         app.reply = { Reply.Text("sorry") }; go(Screen.FromText(null)); write("Text", "Something else"); tap("Analyze again"); until("The answer could not be used")
+        // Also told in a short message, which is gone here before looking at the other page.
+        ui.runOnIdle { assertTrue("The answer could not be used" in graph.feedback.toasts.map { it.text }); graph.feedback.clear() }
         go(Screen.FromText(graph.lessons.assignments().first().id)); assertTrue(shows("Suggestions from a text")); assertFalse(shows("The answer could not be used"))
     }
     @Test fun `a new user is welcomed, then sees an empty day`() {

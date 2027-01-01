@@ -83,5 +83,6 @@ fun TellButton(facts: () -> LogFacts, onTold: (Told) -> Unit) {
 internal fun Asking(models: MaestroModels, kind: Work.Kind, working: String, words: String, ready: Boolean, ask: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     val busy = models.doing == kind
     Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) { if (busy) Txt(working, T.sm.muted) else models.trouble?.takeIf { it.first.kind == kind }?.let { (_, why) -> Txt(why, T.sm.warning) } }
-    if (busy) Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) else Btn(words, Icons.Lightbulb, enabled = ready && !models.blocked, onClick = ask)
+    Btn(words, Icons.Lightbulb, enabled = ready && !models.blocked, busy = busy, onClick = ask)
+    if (busy) Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel)
 }

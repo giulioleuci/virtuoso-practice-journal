@@ -31,8 +31,9 @@ class HomeworkAsk(val text: String, val homework: Map<String, HomeworkFacts>, va
 
 @Serializable private class PlansAnswer(val plans: List<PlanAnswer> = emptyList())
 @Serializable private class PlanAnswer(val homework: String = "", val material: String = "", val sections: List<String> = emptyList(), val why: String = "", val bpm: Int = 0, val note: String = "", val minutes: Int = 0, val methods: List<String> = emptyList(), val days: List<String> = emptyList())
-val HOMEWORK_SCHEMA = schema("plans" to listOfEach(schema(
-    "homework" to STRING, "material" to STRING, "sections" to listOfEach(STRING), "why" to STRING, "bpm" to INTEGER, "note" to oneOf(NoteVal.entries.map { it.key } + "none"), "minutes" to INTEGER, "methods" to listOfEach(STRING), "days" to listOfEach(STRING),
+/** `homework`: the ids of the question. Free to write, a model puts the words of the homework there. */
+fun homeworkSchema(homework: Collection<String>) = schema("plans" to listOfEach(schema(
+    "homework" to oneOf(homework.toList()), "material" to STRING, "sections" to listOfEach(STRING), "why" to STRING, "bpm" to INTEGER, "note" to oneOf(NoteVal.entries.map { it.key } + "none"), "minutes" to INTEGER, "methods" to listOfEach(STRING), "days" to listOfEach(STRING),
 )))
 
 /** What to do for one material of a homework; without a `picked` it is a task of its text alone. */

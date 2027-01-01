@@ -56,6 +56,7 @@ class ProvidersTest {
         assertEquals("/models/gemini-3.8-flash:generateContent", got[0].address); assertEquals(KEY, got[0].headers["x-goog-api-key"])
         val config = body()["generationConfig"]!!.jsonObject; assertEquals(TEST.schema, config["responseJsonSchema"]); assertTrue("LOW" in "${config["thinkingConfig"]}"); assertTrue(TEST.system in "${body()["systemInstruction"]}")
         ask(Provider.google, "gemini-2.5-flash"); assertFalse("thinkingConfig" in got.last().body)
+        ask(Provider.google, "gemini-flash-latest"); assertTrue("thinkingConfig" in got.last().body)
         answer = """{"promptFeedback":{"blockReason":"SAFETY"}}"""; assertEquals(Failure.refused, ask(Provider.google).why())
         answer = """{"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"{"}]}}]}"""; assertEquals(Failure.cut, ask(Provider.google).why())
     }
@@ -94,6 +95,8 @@ class ProvidersTest {
         waits = 5000; val began = System.currentTimeMillis(); val job = launch(Dispatchers.Default) { connect(Endpoint(Provider.other, base, "m"), KEY)(TEST) }
         while (got.isEmpty()) delay(10)
         job.cancelAndJoin(); assertTrue(System.currentTimeMillis() - began < 4000)
+        // And one given too little time says that it was slow, not that nothing is there.
+        val late = connect(Endpoint(Provider.other, base, "m"), KEY)(TEST.waiting(1)) as Reply.Failed; assertEquals(Failure.slow, late.why); assertTrue(late.sent)
     }
     @Test fun `the models a key can use`() = runBlocking {
         answer = """{"models":[{"name":"models/a","supportedGenerationMethods":["generateContent"]},{"name":"models/b","supportedGenerationMethods":["embedContent"]}]}"""; assertEquals(listOf("a"), models(Endpoint(Provider.google), KEY, base)); assertFalse(KEY in got[0].address)
