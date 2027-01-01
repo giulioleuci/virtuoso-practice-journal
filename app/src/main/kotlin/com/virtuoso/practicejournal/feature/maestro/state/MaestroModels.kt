@@ -59,13 +59,20 @@ import com.virtuoso.practicejournal.feature.planning.domain.byHand
 import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
+import com.virtuoso.practicejournal.feature.maestro.domain.CAPS
+import com.virtuoso.practicejournal.feature.maestro.domain.SUGGESTED
+import com.virtuoso.practicejournal.feature.maestro.domain.WARN
 import com.virtuoso.practicejournal.feature.maestro.domain.catalog
+import com.virtuoso.practicejournal.feature.maestro.domain.isFree
+import com.virtuoso.practicejournal.feature.maestro.domain.price
+import com.virtuoso.practicejournal.feature.maestro.domain.typical
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Currency
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -92,7 +99,7 @@ class MaestroModels(
 
     /** The four jobs, each with its model. */
     val ways = store.ways.map { Connecting(store, it, desk, list, feedback, t, ::moment) }
-    val main = ways[Job.main.ordinal]; val scores = ways[Job.score.ordinal]; val quick = ways[Job.quick.ordinal]; val spare = ways[Job.spare.ordinal]
+    val main = ways[Job.main.ordinal]; val scores = ways[Job.score.ordinal]; val quick = ways[Job.quick.ordinal]; val spare = ways[Job.spare.ordinal]; val quickSpare = ways[Job.quickSpare.ordinal]
     // A key and an address are of a provider, typed once for all the jobs it does.
     val address get() = store.address
     fun keyEnd(of: Provider) = store.keyEnd(of)
@@ -105,7 +112,7 @@ class MaestroModels(
     /** What is being done, and why the last thing asked for came to nothing. */
     val waiting get() = desk.waiting
     val trouble by live { desk.trouble?.let { (work, why) -> work to words(why) + if (work.kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
-    init { desk.onTrouble = { work, why -> feedback.toast(words(why), TOLD_MS) } }
+    init { desk.onTrouble = { work, why -> feedback.toast(words(why), TOLD_MS) }; desk.onSpent = { feedback.toast(t("maestro.spend.warn"), TOLD_MS) } }
     private fun words(why: Trouble) = if (why == Trouble.slow) t("maestro.fail.slow", "name" to name) else if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
     fun understood() = desk.understood()
     /** An hour of today, or a day and an hour. */
@@ -113,6 +120,24 @@ class MaestroModels(
         val zone = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()); val here = Locale.forLanguageTag(t.lang.locale); val hour = zone.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(here))
         return if (dayOf(at) == calendar.today) hour else "${zone.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(here))}, $hour"
     }
+
+    fun consented(to: Endpoint) = store.agreed(to)
+    fun agree(to: Endpoint) { feedback.attempt { store.agree(to) } }
+
+    // ---------- Money ----------
+
+    /** Dollars of this month, as far as Virtuoso can tell. */
+    val spent by live { store.spend.on(calendar.today).usd }
+    val cap get() = store.cap
+    fun limitSpend(dollars: Int) { feedback.attempt { store.cap = dollars.coerceIn(CAPS) } }
+    /** Past the line the musician is warned at. */
+    val nearCap get() = spent > cap * WARN
+    val spentWords get() = t("maestro.spend", "spent" to money(spent, t), "cap" to money(cap.toDouble(), t))
+    /** Who has a page where the real figures are, among those with a key. */
+    val usagePages get() = Provider.entries.filter { it.usage != null && store.keyEnd(it) != null }
+    /** What waits for a yes or a no, and in which words. */
+    val costly get() = desk.costly
+    fun words(costly: Costly) = t(if (costly.over) "maestro.confirm.over" else "maestro.confirm.near", "cost" to (costly.cost?.let { money(it, t) } ?: t("maestro.price.unknown")), "spent" to money(costly.spent, t), "cap" to money(costly.cap.toDouble(), t))
 
     /** Nothing more is sent to anyone. */
     fun withdraw() { desk.cancel(); feedback.attempt { Provider.entries.forEach(store::withdraw) } }
@@ -217,6 +242,9 @@ class MaestroModels(
     } }
 }
 
+/** Dollars as the language writes them, with the cents a single request needs. */
+private fun money(usd: Double, t: Texts): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(t.lang.locale)).apply { currency = Currency.getInstance("USD"); minimumFractionDigits = 2; maximumFractionDigits = if (usd > 0 && usd < 0.1) 4 else 2 }.format(usd)
+
 /** One of the four jobs and the model chosen for it, as the settings show it. */
 @Stable
 class Connecting(private val store: MaestroStore, private val way: MaestroStore.Way, private val desk: MaestroDesk, private val list: suspend (Endpoint, String) -> List<String>?, private val feedback: Feedback, private val t: Texts, private val moment: (Long) -> String) {
@@ -224,9 +252,21 @@ class Connecting(private val store: MaestroStore, private val way: MaestroStore.
     val provider get() = way.provider
     val endpoint get() = way.endpoint
     /** Who can do this job: a server of one's own only writes. */
-    val providers get() = Provider.entries.filter { job != Job.quick || it != Provider.other }
+    val providers get() = Provider.entries.filter { !job.decides || it != Provider.other }
     val hasKey get() = way.hasKey
     val consent get() = provider != null && store.agreed(endpoint)
+    /** The app picks the model; `better`: one it would pick once its provider is agreed to. */
+    val suggested get() = way.suggested
+    val better get() = way.better
+    fun suggest() { if (way.suggested) return; feedback.attempt { way.choose(Endpoint(model = SUGGESTED, decides = job.decides)); models = null } }
+    /** The providers this job asks for the permission to pay: those a suggestion could pick, or the one chosen. A server of one's own charges nothing here. */
+    val payable get() = if (way.suggested && job.isSpare) emptyList() else if (way.suggested) Provider.entries.filter { it != Provider.other && store.keyEnd(it) != null } else listOfNotNull(provider?.takeIf { it != Provider.other })
+    fun paid(of: Provider) = store.paid(job, of)
+    fun allowPaid(of: Provider, on: Boolean) { feedback.attempt { store.allowPaid(job, of, on); models = null } }
+    /** What one request of this job costs, roughly; null without a model. */
+    val cost: String? get() = provider?.let { of -> val (input, output) = typical(job); price(endpoint, input, output, store.paid(job, of)).let { usd -> if (usd == 0.0) t("maestro.price.free") else if (usd == null) t("maestro.price.unknown") else t("maestro.price.about", "cost" to money(usd, t)) } }
+    /** A model may be offered: free, or paying is allowed. Whatever name is typed is taken all the same. */
+    private fun offers(of: Provider, model: String) = store.paid(job, of) || isFree(of, model)
     val ready get() = way.ready
     val stand by live { desk.standOf(way) }
     /** How it stands, in words: never by a colour alone. */
@@ -237,9 +277,9 @@ class Connecting(private val store: MaestroStore, private val way: MaestroStore.
 
     /** Null: none, for a job that can be done without. */
     fun choose(provider: Provider?) {
-        if (provider == way.provider) return
+        if (!way.suggested && provider == way.provider) return
         // A provider with one model that decides needs no choosing of it.
-        val to = provider?.let { if (job == Job.quick) Endpoint(it, model = catalog(it).decisions.singleOrNull()?.id.orEmpty(), decides = true) else Endpoint(it) }
+        val to = provider?.let { if (job.decides) Endpoint(it, model = catalog(it).decisions.singleOrNull()?.id.orEmpty(), decides = true) else Endpoint(it) }
         feedback.attempt { way.choose(to); models = null }
     }
     fun setModel(model: String): Boolean = provider != null && isModel(model.trim()) && feedback.attempt { way.choose(endpoint.copy(model = model.trim())) }
@@ -254,7 +294,7 @@ class Connecting(private val store: MaestroStore, private val way: MaestroStore.
         listing = true; val of = endpoint
         try {
             val key = withContext(Dispatchers.IO) { store.opener(of.provider)() }; val found = key?.let { list(of, it) }
-            if (endpoint == of) { models = found.orEmpty().distinct().sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
+            if (endpoint == of) { models = found.orEmpty().distinct().filter { offers(of.provider, it) }.sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
         } finally { listing = false }
     }
     fun test() = desk.ask(Work(Work.Kind.test, job = job))
@@ -263,15 +303,15 @@ class Connecting(private val store: MaestroStore, private val way: MaestroStore.
 
     private val known get() = catalog(way.endpoint.provider).let { if (way.endpoint.decides) it.decisions else it.models }
     /** The models the app knows of this provider, the first to try first. */
-    val offered get() = known.map { it.id }
+    val offered get() = known.map { it.id }.filter { offers(way.endpoint.provider, it) }
     /** The one to suggest when the free quota has ended; null when it is the one in use. */
     val lighter get() = catalog(way.endpoint.provider).lighter?.takeIf { !way.endpoint.decides && it != way.endpoint.model }
     /** What a model is, costs and gives for free, in a line; null for one the app knows nothing of. */
     fun aboutModel(id: String): String? = known.find { it.id == id }?.let { m -> listOfNotNull(
         m.kind?.let { t("maestro.model.kind.$it") }, m.freePerDay?.let { t("maestro.model.free", "requests" to it) }, t("maestro.model.paid").takeIf { m.paid },
-        m.usdIn?.let { input -> m.usdOut?.let { t("maestro.model.price", "input" to money(input), "output" to money(it)) } },
+        m.usdIn?.let { input -> m.usdOut?.let { t("maestro.model.price", "input" to number(input), "output" to number(it)) } },
     ).joinToString(" · ") }
-    private fun money(dollars: Double) = NumberFormat.getInstance(Locale.forLanguageTag(t.lang.locale)).format(dollars)
+    private fun number(dollars: Double) = NumberFormat.getInstance(Locale.forLanguageTag(t.lang.locale)).format(dollars)
     /** What holds for the provider as a whole, and from when the figures are; null when the app knows none. */
     val aboutCatalog: String? get() = catalog(way.endpoint.provider).let { c -> if (c.checked.isEmpty()) null else listOfNotNull(
         c.freePerDay?.let { t("maestro.model.freeRouter", "requests" to it, "more" to c.freePerDayWithCredits) },

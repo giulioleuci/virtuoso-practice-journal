@@ -13,9 +13,10 @@ class Ask(val system: String, val user: String, val schema: JsonObject, val maxT
 
 /** What came back. Nothing of a provider is in it: its own words are never shown nor logged. */
 sealed interface Reply {
-    class Text(val json: String) : Reply
+    val used: Used? get() = null
+    class Text(val json: String, override val used: Used? = null) : Reply
     /** `retryAt`: when it makes sense to ask again, [SOON] when the provider does not say; null when waiting changes nothing. `status`: of HTTP. `sent` false: the question never left the phone. */
-    class Failed(val why: Failure, val retryAt: Long? = null, val status: Int? = null, val sent: Boolean = true) : Reply
+    class Failed(val why: Failure, val retryAt: Long? = null, val status: Int? = null, val sent: Boolean = true, override val used: Used? = null) : Reply
 }
 /** `slow`: it did not come within the time it was given. */
 enum class Failure { key, quota, offline, slow, refused, cut }

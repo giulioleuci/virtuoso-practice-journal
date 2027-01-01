@@ -1121,6 +1121,17 @@ Asked for by the author on 2027-01-01. Where it differs from the sections above,
 - **A model that chooses the model**, from a list of up to ten, was weighed and left out: one more request and one more thing to fail, to pick what the job already says.
 - **From 0.10.3**: keys and consents move to their provider at the first start; those of Anthropic and OpenAI are deleted.
 
+### 16.8 Suggested model and spending
+
+Asked for by the author on 2027-01-01. Where it differs from the sections above, this holds.
+
+- **Suggested**, for each job: the app picks provider and model from a ranking kept in `resources/models/suggested.json` (one strict order, best quality for the price first), among the providers with a key and within what may be paid for. Texts and scores start on it. How the ranking was made is in the folder's README.
+- **Paid models** are off until switched on, for each job and provider. A typed name is always taken.
+- **Spending**: the month's dollars, as OpenRouter says them (`usage.cost`) or from Google's tokens and prices; a monthly cap (2 dollars at first), a warning and a question from 80% of it, nothing paid past that line by itself. The app says everywhere these are estimates.
+- **Outside services**: the settings, the consent, the manual, the READMEs and the website say that the AI services are others', need the internet and may change or stop without notice.
+- **Two backups**, for texts (scores too) and for quick decisions, both on Suggested and then always free. A backup chosen by hand for each job was weighed and left out: too much to set for what it gives.
+- **Found while measuring**: a single sentence about next time was read as a session done, and a method was written on too little certainty. One sentence is now asked about too, and a method needs the higher threshold.
+
 ## 17. Left to the builder
 
 - Names inside the files, how the holders are divided, the glyph.

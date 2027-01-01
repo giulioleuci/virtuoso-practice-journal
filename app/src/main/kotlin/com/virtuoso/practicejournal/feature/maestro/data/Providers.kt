@@ -8,6 +8,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.SOON
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
+import com.virtuoso.practicejournal.feature.maestro.domain.Used
 import com.virtuoso.practicejournal.feature.maestro.domain.allowed
 import com.virtuoso.practicejournal.feature.maestro.domain.isModel
 import com.virtuoso.practicejournal.feature.maestro.domain.patience
@@ -119,22 +120,31 @@ private fun read(of: Endpoint, ask: Ask, got: Got.Answer): Reply {
     val root = parsed(got.body)
     // OpenRouter tells some errors inside a 200.
     root.at("error").takeIf { it is JsonObject }?.let { return failed(it.at("code").text?.toIntOrNull() ?: 500, got.body, got.header) }
-    val refused = Reply.Failed(Failure.refused); val cut = Reply.Failed(Failure.cut)
+    // What was refused or cut short is billed all the same.
+    val used = used(root); val refused = Reply.Failed(Failure.refused, used = used); val cut = Reply.Failed(Failure.cut, used = used)
     if (of.decides) {
         val answers = root.at("answers") as? JsonObject ?: return refused; val names = ask.schema.keys.toList()
-        return Reply.Text("${if (of.provider == Provider.google) JsonObject(answers.mapKeys { names.getOrNull(it.key.removePrefix("q").toIntOrNull() ?: -1) ?: it.key }) else answers}")
+        return Reply.Text("${if (of.provider == Provider.google) JsonObject(answers.mapKeys { names.getOrNull(it.key.removePrefix("q").toIntOrNull() ?: -1) ?: it.key }) else answers}", used)
     }
     return when (of.provider) {
         Provider.google -> {
             val first = root.list("candidates").firstOrNull(); val why = first.at("finishReason").text
             if (root.at("promptFeedback").at("blockReason").text != null || why in UNSAFE) refused else if (why == "MAX_TOKENS") cut
-            else Reply.Text(first.at("content").list("parts").filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() })
+            else Reply.Text(first.at("content").list("parts").filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() }, used)
         }
         else -> {
             val first = root.list("choices").firstOrNull(); val message = first.at("message"); val why = first.at("finish_reason").text
-            if (message.at("refusal").text != null || why == "content_filter") refused else if (why == "length") cut else Reply.Text(message.at("content").text.orEmpty())
+            if (message.at("refusal").text != null || why == "content_filter") refused else if (why == "length") cut else Reply.Text(message.at("content").text.orEmpty(), used)
         }
     }
+}
+
+/** Google counts tokens (`usageMetadata`, `usage`); OpenRouter also says the dollars (`usage.cost`). */
+private fun used(root: JsonObject?): Used {
+    val metadata = root.at("usageMetadata"); val usage = root.at("usage")
+    fun count(of: JsonElement?, vararg names: String) = names.sumOf { of.at(it).text?.toIntOrNull() ?: 0 }
+    return Used(count(metadata, "promptTokenCount") + count(usage, "prompt_tokens", "input_tokens", "total_input_tokens"), count(metadata, "candidatesTokenCount", "thoughtsTokenCount") + count(usage, "completion_tokens", "output_tokens"),
+        usage.at("cost").text?.toDoubleOrNull()?.takeIf { it >= 0 })
 }
 
 private val BILLING = setOf("credit_balance_exhausted", "billing_not_active", "insufficient_quota", "enforced_spend_limit_reached")

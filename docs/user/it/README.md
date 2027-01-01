@@ -875,14 +875,16 @@ Se nessuna di queste cose è vera, la notifica non arriva. **Avvia** apre la pri
 
 Maestro AI chiede a un modello linguistico di leggere una piccola parte del diario e di suggerire che cosa fare. È disattivato finché non lo attivi tu. Richiede una connessione a Internet e una tua chiave API di Google, di OpenRouter o di un server tuo che usa lo stesso formato di OpenAI. Il fornitore può addebitarti l'uso. Devi avere almeno 18 anni.
 
+> **I servizi di intelligenza artificiale non fanno parte di Virtuoso.** Li gestiscono altre aziende. Richiedono internet e non sono in alcun modo garantiti: un modello, un prezzo, una quota gratuita o il servizio stesso possono cambiare o cessare in qualsiasi momento, senza preavviso. In quel caso le funzioni di Maestro AI che li usano smettono di funzionare, anche per sempre. Il resto dell'app non dipende da loro.
+
 Non modifica mai il diario da solo. Ogni suggerimento aspetta un tuo tocco, e dopo il tocco il messaggio in basso offre **Disfai**.
 
 ### Collegarlo
 
 1. Nelle Impostazioni, sotto **Parti dell'app**, attiva **Maestro AI: consigli di un modello di AI, con una tua chiave API**. Lo trovi anche al primo avvio. Poi tocca **Maestro AI** lì sotto, o aprilo da **Altro**.
-2. Sotto **Chiavi API** tocca il fornitore di cui hai la chiave, **Google (Gemini)** o **OpenRouter**, e incollala. **Come ottenere una chiave** apre la pagina dove ne crei una. Imposta lì un limite di spesa: l'app non può vedere quanto ti viene addebitato.
-3. Sotto **Testi** scegli **Fornitore** e **Modello**. Con Google sono già scelti.
-4. L'app elenca che cosa viene inviato e ti chiede di accettare: con Google subito dopo la chiave, altrimenti quando tocchi **Prova**.
+2. Sotto **Chiavi API** tocca il fornitore di cui hai la chiave, **Google (Gemini)** o **OpenRouter**, e incollala. **Come ottenere una chiave** apre la pagina dove ne crei una. Imposta lì un limite di spesa: l'app può solo stimare quanto spendi.
+3. Sotto **Testi**, **Fornitore** è già **Suggerito**: il modello lo sceglie l'app, che ne mostra il nome e il costo di una richiesta.
+4. L'app elenca che cosa viene inviato e ti chiede di accettare.
 
 Basta questo per cominciare. **Prova** controlla il collegamento con una breve richiesta.
 
@@ -894,26 +896,39 @@ Per un tuo server compila **Altro · Indirizzo**, e **Altro · Chiave API** se i
 
 I modelli di Anthropic e di OpenAI si usano attraverso OpenRouter. Se avevi collegato direttamente uno di questi due, la sua chiave viene cancellata e scegli un altro fornitore.
 
-### I quattro modelli
+### I modelli
 
-Per ogni lavoro scegli **Fornitore** e **Modello**. Solo il primo è obbligatorio.
+Per ogni lavoro scegli il **Fornitore**: **Suggerito**, oppure uno dei tuoi con un **Modello**. Solo il primo lavoro è obbligatorio.
 
 | Lavoro | A che cosa serve | Se non scegli niente |
 |---|---|---|
-| **Testi** | consigli, piani, analisi, suggerimenti | è obbligatorio |
-| **Spartiti** | legge le pagine di uno spartito | **Come per i testi** |
+| **Testi** | consigli, piani, analisi, suggerimenti | **Suggerito** |
+| **Spartiti** | legge le pagine di uno spartito | **Suggerito**; **Come per i testi** se non c'è niente da suggerire |
 | **Decisioni rapide** | sceglie tra risposte già pronte | **Nessuna** |
-| **Riserva** | subentra se il primo dà errore | **Nessuna** |
+| **Riserva dei testi** | subentra se un modello dei testi o degli spartiti dà errore | **Suggerito**, gratuito |
+| **Riserva delle decisioni** | subentra se il modello delle decisioni rapide non risponde | **Suggerito**, gratuito |
 
-La finestra del modello ne elenca alcuni, ognuno con il prezzo e, per Google, le richieste gratuite al giorno. Sotto c'è la data in cui quei dati sono stati verificati: il fornitore può cambiarli. Puoi scrivere un altro nome, o scegliere dall'elenco che la tua chiave mette a disposizione. Per i testi con Google l'app propone `gemini-flash-latest`, che punta sempre all'ultimo modello Flash.
+Con **Suggerito** l'app sceglie da una sua classifica, costruita provando i modelli sulle richieste che invia davvero, dal migliore per qualità e prezzo. Guarda solo i fornitori di cui hai inserito la chiave, e passa a un altro solo dopo che ne hai accettato le condizioni: un collegamento sotto il modello dice quando un altro farebbe meglio.
+
+**OpenRouter: modelli a pagamento**, e lo stesso per Google, è spento all'inizio per ogni lavoro. Finché è spento l'app suggerisce ed elenca solo modelli gratuiti. Accendilo dove accetti di pagare. Puoi sempre scrivere il nome di qualsiasi modello.
+
+La finestra del modello ne elenca alcuni, ognuno con il prezzo e, per Google, le richieste gratuite al giorno. Sotto c'è la data in cui quei dati sono stati verificati. Puoi anche scegliere dall'elenco che la tua chiave mette a disposizione.
 
 Quando scegli un fornitore a cui non hai ancora dato il consenso, **Prova** te lo chiede. Senza consenso quel lavoro resta **Da collegare** e non riceve niente.
 
-Il modello per gli spartiti deve leggere le immagini. Quello di riserva riceve ciò che avrebbe ricevuto il primo, quando il primo dà un errore o ha esaurito la quota. La sua richiesta conta tra quelle del giorno.
+Il modello per gli spartiti deve leggere le immagini. Una riserva riceve ciò che avrebbe ricevuto il primo, quando il primo dà un errore o ha esaurito la quota, e la sua richiesta conta tra quelle del giorno. La riserva suggerita è sempre un modello gratuito, anche dove hai acceso quelli a pagamento. Per una riserva a pagamento scegli tu fornitore e modello. **Riserva delle decisioni** compare quando hai scelto un modello per le decisioni rapide. Entrambe le riserve si possono mettere su **Nessuna**.
+
+### Spesa
+
+**Spesa** mostra i dollari del mese rispetto al **Tetto mensile in dollari**, che all'inizio è 2. Virtuoso somma quello che OpenRouter dichiara per ogni richiesta. Per Google lo calcola dal listino, e solo per i lavori in cui hai acceso i modelli a pagamento.
+
+Quando una richiesta porterebbe il mese oltre l'80% del tetto, l'app mostra il costo stimato e chiede prima di inviarla. **Invia comunque** la invia, anche oltre il tetto. Niente che costi va oltre l'80% da solo.
+
+Sono stime e possono essere sbagliate. Controlla quanto hai davvero usato e pagato nelle pagine del tuo fornitore, collegate sotto le cifre.
 
 ### Decisioni rapide
 
-Un modello per le decisioni rapide non scrive niente: riceve una domanda con le risposte possibili e dice quanto è probabile ciascuna. Per questo risponde in un attimo e costa pochissimo. Lo offrono Google e OpenRouter.
+Un modello per le decisioni rapide non scrive niente: riceve una domanda con le risposte possibili e dice quanto è probabile ciascuna. Per questo risponde in un attimo e costa pochissimo. Ne offrono Google e OpenRouter.
 
 Con un modello scelto qui:
 
@@ -928,7 +943,7 @@ Quando non è sicuro, o non risponde, la richiesta passa al modello dei testi. L
 
 Al modello delle decisioni rapide arrivano solo i nomi di materiali, autori, sezioni e metodi, e il testo del compito o quello che hai scritto tu.
 
-Una richiesta al modello dei testi, a quello degli spartiti o a quello di riserva contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
+Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei testi contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
 

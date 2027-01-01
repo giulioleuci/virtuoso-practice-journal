@@ -1,0 +1,33 @@
+{
+  "checked": "2027-01-01",
+  "main": [
+    "openrouter:openai/gpt-6-luna",
+    "openrouter:anthropic/claude-haiku-5.5",
+    "openrouter:~deepseek/deepseek-flash-latest",
+    "openrouter:qwen/qwen4-35b-a3b",
+    "google:gemini-flash-lite-latest",
+    "openrouter:anthropic/claude-sonnet-5.5",
+    "google:gemini-3.8-flash",
+    "google:gemini-flash-latest",
+    "openrouter:~z-ai/glm-latest:free"
+  ],
+  "score": [
+    "google:gemini-helium",
+    "openrouter:google/gemini-helium",
+    "openrouter:google/gemini-4-neon",
+    "openrouter:google/gemini-3.8-flash",
+    "openrouter:openai/gpt-6.1-terra",
+    "google:gemini-3.8-flash",
+    "openrouter:anthropic/claude-sonnet-5.5",
+    "google:gemini-flash-latest",
+    "openrouter:openai/gpt-6-luna",
+    "google:gemini-flash-lite-latest"
+  ],
+  "quick": [
+    "openrouter:~perplexity/pplx-decider-latest",
+    "openrouter:liquid/d1.3",
+    "google:gemini-decision-2",
+    "openrouter:~typesafe/jev-latest",
+    "openrouter:openai/gpt-6-luna-decisions"
+  ]
+}

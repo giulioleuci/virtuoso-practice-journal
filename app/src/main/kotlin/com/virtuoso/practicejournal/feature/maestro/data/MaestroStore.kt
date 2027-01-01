@@ -8,6 +8,7 @@ import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.maestro.domain.Advice
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.CAP
 import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.Declined
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
@@ -17,8 +18,11 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Review
+import com.virtuoso.practicejournal.feature.maestro.domain.SUGGESTED
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
+import com.virtuoso.practicejournal.feature.maestro.domain.Spend
 import com.virtuoso.practicejournal.feature.maestro.domain.Usage
+import com.virtuoso.practicejournal.feature.maestro.domain.suggestion
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 import kotlinx.serialization.KSerializer
@@ -47,12 +51,22 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
         private var held: Result<T>? = null
         init { all += this }
         // One of another version of the app is as if it were not there.
-        private fun load() = try { storage[name]?.let { json.decodeFromString(form, it) } ?: empty } catch (_: IllegalArgumentException) { empty }
+        private fun load() = try { storage[name].let { if (it == null) empty else json.decodeFromString(form, it) } } catch (_: IllegalArgumentException) { empty }
         override fun getValue(thisRef: Any?, property: KProperty<*>): T { version; return (held ?: Result.success(load()).also { held = it }).getOrThrow() }
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) { storage[name] = if (value == empty) null else json.encodeToString(form, value); held = Result.success(value); version++ }
         fun forget() { held = null; version++ }
     }
     private inline fun <reified T> kept(name: String, empty: T) = Kept(name, serializer<T>(), empty)
+
+    // ---------- Money ----------
+
+    private var paying by kept("paid", emptySet<String>())
+    /** Whether this job may be done by a model of this provider that is paid for: off until the musician says so. */
+    fun paid(job: Job, of: Provider) = "$job:$of" in paying
+    fun allowPaid(job: Job, of: Provider, on: Boolean) { paying = if (on) paying + "$job:$of" else paying - "$job:$of" }
+    var spend by kept("spend", Spend())
+    /** Dollars a month. */
+    var cap by kept("cap", CAP)
 
     // ---------- The connections ----------
 
@@ -89,10 +103,20 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
         private var chosen by kept("${name}endpoint", first)
         /** The last request of this job; null = none yet. */
         var last by kept<Last?>("${name}last", null)
-        /** The provider chosen; null = no model for this job. */
-        val provider get() = chosen?.provider
-        /** Where it goes and with which model; no model without a provider. */
-        val endpoint get() = at(chosen ?: Endpoint(model = "", decides = job == Job.quick))
+        /** The app picks the model, among those of its ranking. */
+        val suggested: Boolean get() = chosen?.model == SUGGESTED
+        /** Of the spare: what it stands in for reads pages, which another ranking is about. Set while one such request is sent. */
+        var forPages = false
+        private fun pick(agreed: (Endpoint) -> Boolean): Endpoint? = suggestion(
+            if (job == Job.spare && forPages) Job.score else job, { held(it) != null }, { !job.isSpare && paid(job, it) }, agreed,
+            when (job) { Job.spare -> (if (forPages && score.ready) score else main).endpoint; Job.quickSpare -> quick.endpoint; else -> null },
+        )
+        /** The provider chosen or picked; null = no model for this job. */
+        val provider: Provider? get() = if (suggested) endpoint.takeIf { it.model.isNotEmpty() }?.provider else chosen?.provider
+        /** Where it goes and with which model; no model without a provider. A suggestion holds to what was agreed to. */
+        val endpoint: Endpoint get() = (if (suggested) pick(::agreed) else chosen?.let(::at)) ?: Endpoint(model = "", decides = job.decides)
+        /** A model the ranking puts first, on a provider that was not agreed to yet. */
+        val better: Endpoint? get() = if (suggested) pick { true }?.takeIf { it != endpoint && !agreed(it) } else null
         /** Another provider or model has still to prove itself. */
         fun choose(to: Endpoint?) { val bare = to?.copy(address = ""); if (bare != chosen) { chosen = bare; untested() } }
         /** A pause for quota was of what refused: it goes with it. */
@@ -102,11 +126,13 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
         val ready get() = endpoint.model.isNotEmpty() && hasKey && agreed(endpoint)
     }
     /** The model that reads and writes. */
-    val main = Way(Job.main, Endpoint())
-    val score = Way(Job.score, null)
+    val main = Way(Job.main, Endpoint(model = SUGGESTED))
+    /** Reading pages takes a better model than the texts: it starts on the app's choice, not on theirs. */
+    val score = Way(Job.score, Endpoint(model = SUGGESTED))
     val quick = Way(Job.quick, null)
-    val spare = Way(Job.spare, null)
-    val ways = listOf(main, score, quick, spare)
+    val spare = Way(Job.spare, Endpoint(model = SUGGESTED))
+    val quickSpare = Way(Job.quickSpare, Endpoint(model = SUGGESTED, decides = true))
+    val ways = listOf(main, score, quick, spare, quickSpare)
     fun way(job: Job) = ways.first { it.job == job }
     private fun untested(of: Provider) = ways.filter { it.provider == of }.forEach { it.untested() }
 

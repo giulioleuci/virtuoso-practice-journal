@@ -154,7 +154,8 @@ fun checkCompose(text: String, asked: ComposeAsk): Checked<Pair<String, List<Sug
 private class Composer(private val asked: ComposeAsk) {
     /** Every material that can be named, as it would be after the suggestions so far. */
     private val materials = asked.materials.toMutableMap(); private var fresh = 0; private val touched = mutableSetOf<String>()
-    private fun tempoOf(bpm: Int, note: String) = NoteVal.entries.find { it.key == note }?.takeIf { bpm in BPM_MIN..BPM_MAX }?.let { Tempo(bpm, it) }
+    /** A tempo said without its note value takes the one already used there: dropping it would leave the old number in its place. */
+    private fun tempoOf(bpm: Int, note: String, usual: NoteVal?) = bpm.takeIf { it in BPM_MIN..BPM_MAX }?.let { Tempo(it, NoteVal.entries.find { n -> n.key == note } ?: usual ?: NoteVal.quarter) }
     private fun valid(found: List<String>) = check(found.isEmpty()) { found.first() }
 
     fun suggestion(id: Int, s: Suggested): Suggestion {
@@ -175,11 +176,11 @@ private class Composer(private val asked: ComposeAsk) {
         val subject = asked.subjects[s.subject] ?: asked.subjects.values.singleOrNull() ?: error("unknown subject"); val kind = LibraryKind.entries.find { it.name == s.type } ?: error("unknown type"); val title = said(s.title, ITEM_TITLE); val composer = said(s.composer, 120).orNull()
         check(asked.library.none { it.subjectId == subject.id && plain(it.title) == plain(title) && (composer == null || it.composer == null || plain(it.composer) == plain(composer)) }) { "it is in the library already" }
         check(materials.values.none { it.item.id < 0 && it.item.subjectId == subject.id && plain(it.item.title) == plain(title) }) { "suggested twice" }
-        val tempo = tempoOf(s.bpm, s.note)?.takeIf { kind.tempo }; val item = LibraryItem(--fresh, subject.id, kind, title, composer, said(s.catalogue, 60).orNull(), targetBpm = tempo?.bpm, noteVal = tempo?.noteVal, createdAt = 0)
+        val tempo = tempoOf(s.bpm, s.note, null)?.takeIf { kind.tempo }; val item = LibraryItem(--fresh, subject.id, kind, title, composer, said(s.catalogue, 60).orNull(), targetBpm = tempo?.bpm, noteVal = tempo?.noteVal, createdAt = 0)
         return ItemDraft(item, sections(s, item, emptyList())).also { valid(problems { libraryItem(item); each("sections", it.sections) { x -> segment(x) } }); if (s.ref.isNotEmpty() && s.ref !in materials) materials[s.ref] = it }
     }
     private fun changed(was: ItemDraft, s: Suggested): ItemDraft {
-        val old = was.item; val tempo = tempoOf(s.bpm, s.note)?.takeIf { old.kind.tempo }
+        val old = was.item; val tempo = tempoOf(s.bpm, s.note, old.noteVal)?.takeIf { old.kind.tempo }
         val item = old.copy(title = said(s.title, ITEM_TITLE).orNull() ?: old.title, composer = said(s.composer, 120).orNull() ?: old.composer, catalog = said(s.catalogue, 60).orNull() ?: old.catalog, targetBpm = tempo?.bpm ?: old.targetBpm, noteVal = tempo?.noteVal ?: old.noteVal)
         val now = ItemDraft(item, sections(s, item, was.sections)); check(now != was) { "nothing would change" }; valid(problems { libraryItem(item); each("sections", now.sections) { segment(it) } })
         materials[s.target] = now; return now
@@ -188,7 +189,8 @@ private class Composer(private val asked: ComposeAsk) {
     private fun sections(s: Suggested, item: LibraryItem, old: List<Segment>): List<Segment> {
         val all = old.toMutableList()
         s.sections.take(MOST_SECTIONS).forEach { x ->
-            val label = said(x.label, 140); val tempo = tempoOf(x.bpm, x.note)?.takeIf { item.kind.tempo }; val bars = (x.from to x.to).takeIf { (a, b) -> a in 1..b }; val at = asked.sections[x.id]?.let { own -> all.indexOfFirst { it.id == own.id } }?.takeIf { it >= 0 } ?: all.indexOfFirst { plain(it.label) == plain(label) }
+            val label = said(x.label, 140); val bars = (x.from to x.to).takeIf { (a, b) -> a in 1..b }; val at = asked.sections[x.id]?.let { own -> all.indexOfFirst { it.id == own.id } }?.takeIf { it >= 0 } ?: all.indexOfFirst { plain(it.label) == plain(label) }
+            val tempo = tempoOf(x.bpm, x.note, all.getOrNull(at)?.noteVal ?: item.noteVal)?.takeIf { item.kind.tempo }
             if (at >= 0) all[at] = all[at].let { it.copy(label = label.ifEmpty { it.label }, barStart = bars?.first ?: it.barStart, barEnd = bars?.second ?: it.barEnd, targetBpm = tempo?.bpm ?: it.targetBpm, noteVal = tempo?.noteVal ?: it.noteVal) }
             // An id that names nothing here is one the model made up for a section of its own.
             else if (label.isNotEmpty()) all += Segment(--fresh, maxOf(item.id, 0), label, all.size, bars?.first, bars?.second, targetBpm = tempo?.bpm, noteVal = tempo?.noteVal)
@@ -202,7 +204,7 @@ private class Composer(private val asked: ComposeAsk) {
         val draft = if (s.material.isEmpty()) null else materials[s.material] ?: error("unknown material"); val subject = draft?.item?.subjectId ?: (asked.subjects[s.subject] ?: asked.subjects.values.singleOrNull() ?: error("unknown subject")).id; val title = said(s.title, ITEM_TITLE)
         val day = s.start.ifEmpty { asked.today }; check(isDay(day) && day >= asked.today && day <= shiftDay(asked.today, FAR)) { "not a day to come" }
         val task = if (draft == null) { check(title.isNotEmpty()) { "without a material it needs a title" }; Task(date = day, subjectId = subject, linkType = TaskLinkType.free, title = title) } else bulkTasks(listOf(draft.item), draft.sections.map { it.copy(itemId = draft.item.id) }, parts(s, draft), day, null).single()
-        return task.copy(plan = task.plan.aimed(tempoOf(s.bpm, s.note)?.takeIf { draft?.item?.kind?.tempo == true }, minutes(s), methods(s, subject)), executionNotes = said(s.text, TASK_NOTES).orNull() ?: asked.words?.take(TASK_NOTES).takeIf { draft != null })
+        return task.copy(plan = task.plan.aimed(tempoOf(s.bpm, s.note, task.plan.firstOrNull()?.noteVal ?: draft?.item?.noteVal)?.takeIf { draft?.item?.kind?.tempo == true }, minutes(s), methods(s, subject)), executionNotes = said(s.text, TASK_NOTES).orNull() ?: asked.words?.take(TASK_NOTES).takeIf { draft != null })
     }
     private fun parts(s: Suggested, draft: ItemDraft) = s.parts.map { part -> draft.sections.find { it.id == asked.sections[part]?.id || plain(it.label) == plain(part) }?.id ?: error("unknown section") }.distinct()
     private fun minutes(s: Suggested) = s.minutes.takeIf { it in 5..180 } ?: 0
@@ -216,7 +218,7 @@ private class Composer(private val asked: ComposeAsk) {
     }
     private fun happens(s: Series) = check(expandTaskRecurrence(s.rule, asked.isOff).any { it >= asked.today }) { "it would have no days" }
     private fun changed(was: Series, s: Suggested): Series {
-        val tempo = tempoOf(s.bpm, s.note)?.takeIf { asked.library.find { it.id == was.itemId }?.kind?.tempo == true && was.tempoRule == null }
+        val item = asked.library.find { it.id == was.itemId }; val tempo = tempoOf(s.bpm, s.note, was.plan.firstOrNull()?.noteVal ?: item?.noteVal)?.takeIf { item?.kind?.tempo == true && was.tempoRule == null }
         val now = was.copy(title = said(s.title, ITEM_TITLE).orNull() ?: was.title, executionNotes = said(s.text, TASK_NOTES).orNull() ?: was.executionNotes, rule = rule(s, was.rule), plan = if (tempo == null && minutes(s) == 0 && s.methods.isEmpty()) was.plan else was.plan.aimed(tempo, minutes(s), methods(s, was.subjectId)))
         check(now != was) { "nothing would change" }; happens(now); return now
     }

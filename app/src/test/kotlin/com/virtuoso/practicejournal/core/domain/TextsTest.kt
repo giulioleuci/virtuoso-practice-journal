@@ -19,6 +19,8 @@ class TextsTest {
 
     @Test fun `every language has every text, with the same blanks to fill`() {
         fun blanks(text: String) = Regex("""\{\{(\w+)\}\}""").findAll(text).map { it.value }.sorted().toList()
+        // A blank written with one brace is never filled.
+        texts.forEach { (lang, own) -> assertEquals(emptyList(), own.filter { Regex("""(?<!\{)\{\w+\}(?!\})""") in it.value }.keys.toList(), "$lang") }
         for ((lang, own) in texts) {
             assertEquals(emptySet(), (english.keys - own.keys) + (own.keys - english.keys), "$lang")
             assertEquals(emptyList(), own.filter { (key, text) -> text.isBlank() || blanks(text) != blanks(english.getValue(key)) }.keys.toList(), "$lang")

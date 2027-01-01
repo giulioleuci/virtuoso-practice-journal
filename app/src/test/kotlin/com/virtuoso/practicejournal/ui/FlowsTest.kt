@@ -68,6 +68,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import com.virtuoso.practicejournal.feature.maestro.connectMaestro
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -81,6 +83,11 @@ class FlowsTest : UiTest() {
     private fun menu(task: Task, entry: String) { tap("More: ${task.title}"); tap(entry) }
     private fun theme() = journal.tasks.active("{date} = ?", today()).first { it.title.startsWith("Ballade — first theme") }
 
+    @Test fun `a request near the monthly cap waits for a yes`() {
+        start(); app.answerMaestro(); app.maestroStorage["spend"] = """{"month":"${today().take(7)}","usd":0.9}"""; app.connectMaestro(); graph.maestroModels.main.allowPaid(Provider.google, true); graph.maestroModels.main.setModel("gemini-3.1-pro-preview"); graph.maestroModels.limitSpend(1)
+        go(Screen.Maestro); assertTrue(shows("This month: \$0.90 of \$1.00", exact = false))
+        tap("Test: Texts"); assertTrue(shows("Send it?")); assertTrue(shows("you pass 80% of the cap of \$1.00", exact = false)); assertEquals(0, app.asked.size); tap("Send anyway"); ui.waitUntil(5000) { app.asked.size == 1 }
+    }
     @Test fun `Maestro AI is switched on, connected, asked and followed`() {
         start(); app.answerMaestro(); val until = { words: String -> ui.waitUntil(5000) { shows(words, exact = false) } }
         assertFalse(shows("Maestro AI", exact = false)); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); tap("Maestro AI"); assertTrue(shows("To connect"))

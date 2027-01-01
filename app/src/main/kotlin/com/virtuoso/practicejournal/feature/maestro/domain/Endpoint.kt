@@ -4,17 +4,22 @@ import java.net.URI
 import kotlinx.serialization.Serializable
 
 /** Who can answer. `base`: where it is, typed by the musician for `other`. `keys`: the page that gives a key. `freeKeys`: it gives some without payment, under other terms. */
-@Serializable enum class Provider(val label: String, val base: String, val keys: String? = null, val freeKeys: Boolean = false) {
-    google("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta", "https://aistudio.google.com/apikey", freeKeys = true),
-    openrouter("OpenRouter", "https://openrouter.ai/api/v1", keys = "https://openrouter.ai/settings/keys", freeKeys = true),
+/** `usage`: the page where the musician sees what was really used and spent. */
+@Serializable enum class Provider(val label: String, val base: String, val keys: String? = null, val freeKeys: Boolean = false, val usage: String? = null) {
+    google("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta", "https://aistudio.google.com/apikey", freeKeys = true, usage = "https://aistudio.google.com/usage"),
+    openrouter("OpenRouter", "https://openrouter.ai/api/v1", keys = "https://openrouter.ai/settings/keys", freeKeys = true, usage = "https://openrouter.ai/activity"),
     other("", ""),;
 
     /** The one proposed (`resources/models`); none where the names change too often. */
     val model get() = catalog(this).default
 }
 
-/** What a model is chosen for. Only `main` cannot be done without: `score` left empty is done by it, `spare` takes over when a model gives an error. */
-enum class Job { main, score, quick, spare }
+/** What a model is chosen for. Only `main` cannot be done without: `score` left empty is done by it. `spare` takes over when a model that writes gives an error, `quickSpare` when the one that decides does. */
+enum class Job { main, score, quick, spare, quickSpare;
+    val decides get() = this == quick || this == quickSpare
+    /** Picked by the app, a spare is a free model: it is asked without anyone looking. */
+    val isSpare get() = this == spare || this == quickSpare
+}
 
 /** `decides`: the model only chooses among the answers it is given (`Decide.kt`), at an address of its own. */
 @Serializable data class Endpoint(val provider: Provider = Provider.google, val address: String = "", val model: String = provider.model, val decides: Boolean = false) {

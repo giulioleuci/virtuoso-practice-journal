@@ -169,7 +169,8 @@ class RulesTest {
     @Test fun `what a homework cannot be is left out of its tasks`() {
         assertNull(plans(plan("h9")).value); assertNull(plans(plan(material = "m9")).value); assertNull(plans(plan(material = "m3")).value); assertEquals(emptyList(), plans().value)
         fun one(text: String) = plans(text).value!!.single().entries.single()
-        assertNull(one(plan(bpm = 0)).tempo); assertNull(one(plan(note = "none")).tempo); assertNull(one(plan(bpm = 900)).tempo); assertNull(one(plan(material = "m4", sections = "")).tempo); assertEquals(0, one(plan(minutes = 90)).minutes); assertEquals(emptyList(), one(plan(days = "\"2027-02-01\"")).days)
+        assertNull(one(plan(bpm = 0)).tempo); // A tempo said without its note value keeps its number.
+        assertEquals(Tempo(96, NoteVal.quarter), one(plan(note = "none")).tempo); assertNull(one(plan(bpm = 900)).tempo); assertNull(one(plan(material = "m4", sections = "")).tempo); assertEquals(0, one(plan(minutes = 90)).minutes); assertEquals(emptyList(), one(plan(days = "\"2027-02-01\"")).days)
         val free = plans(plan(material = "")).value!!.single(); assertNull(free.entries.single().picked); assertEquals(listOf("Hanon 18 at 96"), free.tasks(emptyList(), emptyList()).map { it.title }.distinct())
         // The materials the musician tied stay, whatever was answered.
         assertEquals(listOf(Picked(2, listOf(32))), plans(plan(), asked = homework(listOf(Picked(2, listOf(32))))).value!!.single().about)

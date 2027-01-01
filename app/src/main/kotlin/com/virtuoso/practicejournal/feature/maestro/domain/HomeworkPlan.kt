@@ -59,10 +59,10 @@ fun checkHomework(text: String, asked: HomeworkAsk): Checked<List<HomeworkPlan>>
     }.take(MOST_ENTRIES)
     val plans = rows.groupBy { it.homework }.map { (id, all) ->
         val given = asked.homework.getValue(id); val tied = given.homework.about.orEmpty()
-        fun entry(p: PlanAnswer, picked: Picked?) = PlanEntry(
-            picked, prose(p.why, WHY), NoteVal.entries.find { it.key == p.note }?.takeIf { p.bpm in BPM_MIN..BPM_MAX && picked != null && asked.materials.values.find { it.id == picked.item }?.kind?.tempo != false }?.let { Tempo(p.bpm, it) },
+        fun entry(p: PlanAnswer, picked: Picked?) = asked.materials.values.find { it.id == picked?.item }.let { item -> PlanEntry(
+            picked, prose(p.why, WHY), p.bpm.takeIf { it in BPM_MIN..BPM_MAX && picked != null && item?.kind?.tempo != false }?.let { Tempo(it, NoteVal.entries.find { n -> n.key == p.note } ?: item?.noteVal ?: NoteVal.quarter) },
             p.minutes.takeIf { it in 5..60 } ?: 0, named(p.methods, asked.methods[given.subject].orEmpty()).filterNotNull().take(3), p.days.filter { it in given.days }.distinct().sorted(),
-        )
+        ) }
         fun PlanAnswer.picked() = asked.materials[material]?.let { item -> Picked(item.id, sections.mapNotNull { asked.sections[it] }.filter { it.itemId == item.id }.map { it.id }.distinct()) }
         // What the musician tied by hand stays, with the sections they chose.
         val entries = if (tied.isEmpty()) all.distinctBy { it.material }.map { entry(it, it.picked()) }

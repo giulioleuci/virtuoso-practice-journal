@@ -110,6 +110,7 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.lessons.ui.LocalLessons
 import com.virtuoso.practicejournal.feature.lessons.ui.openLesson
+import com.virtuoso.practicejournal.feature.maestro.ui.CostlyDialog
 import com.virtuoso.practicejournal.feature.maestro.ui.LocalMaestro
 import com.virtuoso.practicejournal.feature.performances.ui.LocalPerformances
 import com.virtuoso.practicejournal.feature.reminders.arm
@@ -143,6 +144,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     LaunchedEffect(nav.visits.last()) { nav.barHidden = false }
     LaunchedEffect(Unit) { while (true) { delay(60_000); shell.follow() } }
     LaunchedEffect(shell.maestro.waiting) { shell.maestro.work() }
+    CostlyDialog()
     LaunchedEffect(shell.asked) { shell.asked?.let { nav.leave { nav.open(it) }; shell.asked = null } }
     LifecycleResumeEffect(Unit) { shell.resume(); onPauseOrDispose { } }
     KeepReminder(shell.reminder)

@@ -23,6 +23,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
+import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
@@ -30,6 +31,10 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.Used
+import com.virtuoso.practicejournal.feature.maestro.domain.catalog
+import com.virtuoso.practicejournal.feature.maestro.domain.isFree
+import com.virtuoso.practicejournal.feature.maestro.domain.ranking
 import com.virtuoso.practicejournal.feature.maestro.state.Stand
 import com.virtuoso.practicejournal.feature.maestro.state.Trouble
 import com.virtuoso.practicejournal.feature.maestro.state.Work
@@ -43,6 +48,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -62,7 +69,9 @@ fun proposalOf(kind: String, task: String = "", line: String = "", methods: Stri
 /** A first section told, and one that is not there. */
 private fun toldOn(r: JsonObject) = (r["sections"] as JsonArray).firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content.orEmpty().let { """{"marks":[{"section":"$it","bpm":61,"note":"none","minutes":0,"confidence":0,"relaxation":2,"fromMemory":"unsaid","methods":["Invented"]},{"section":"s99","bpm":70}],"minutes":20,"notes":"Only once","next":""}""" }
 /** Switches the part on and connects it, as the settings do. */
-fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, true) }; graph.maestroModels.saveKey(Provider.google, SECRET); graph.maestroModels.main.agree(true) }
+fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, true) }; graph.maestroModels.saveKey(Provider.google, SECRET); graph.maestroModels.main.agree(true)
+    // One model for each thing: the spares have their own test.
+    graph.maestroModels.spare.choose(null); graph.maestroModels.quickSpare.choose(null) }
 
 /** A provider with something to say about whatever it is asked: a proposal of each kind on the first lines, two days for each homework. */
 fun Bench.answerMaestro() { reply = { ask ->
@@ -94,6 +103,35 @@ class MaestroTest {
     private fun adviseWith(answer: (JsonObject) -> Reply) { bench.reply = { ask -> answer(json.parseToJsonElement(ask.user).jsonObject) }; advise() }
     private fun minutesFor(ask: JsonObject) = ask.lines().first { it.second["tempoRule"] == null }.let { (task, line) -> proposalOf("minutes", task, line.id(), minutes = 17) }
 
+    @Test fun `the ranking is one order of models the app knows`() {
+        Job.entries.forEach { job -> val all = ranking(job).map { it.provider to it.model }; assertTrue(all.isNotEmpty()); assertEquals(all.distinct(), all, "$job")
+            all.forEach { (of, id) -> assertTrue(id in catalog(of).let { c -> (if (job.decides) c.decisions else c.models).map { it.id } }, "$job $of $id") }
+            // Who pays nothing has something to be suggested for every job.
+            assertTrue(all.any { (of, id) -> isFree(of, id) }, "$job") }
+    }
+    @Test fun `the suggestion follows the keys and what may be paid for`() {
+        graph.profiles.update { it.show(Feature.maestro, true) }; assertTrue(models.main.suggested); assertNull(models.main.provider)
+        models.saveKey(Provider.google, SECRET); assertEquals("gemini-flash-lite-latest", models.main.endpoint.model); models.agree(models.main.endpoint); assertTrue(models.main.ready)
+        // A second key: what costs nothing on it until paying is allowed, and nothing moves before its terms are read.
+        models.saveKey(Provider.openrouter, QUICK); assertEquals(Provider.google, models.main.provider); models.main.allowPaid(Provider.openrouter, true)
+        assertEquals(Provider.google, models.main.provider); assertEquals("openai/gpt-6-luna", models.main.better!!.model); models.agree(models.main.better!!); assertEquals("openai/gpt-6-luna", models.main.endpoint.model); assertNull(models.main.better)
+        // The spare is another model, of the other provider first; nothing is paid for unless allowed for it too.
+        models.spare.suggest(); assertEquals("gemini-flash-lite-latest", models.spare.endpoint.model)
+        models.main.choose(Provider.openrouter); assertEquals(10, models.main.offered.size); models.main.allowPaid(Provider.openrouter, false); assertEquals(listOf("~z-ai/glm-latest:free"), models.main.offered)
+        assertTrue(models.main.setModel("openai/gpt-6.1-terra")) // any name may still be typed
+        // The pages start on the app's choice too, and "as for texts" is kept once chosen.
+        assertEquals("gemini-helium", models.scores.endpoint.model); models.scores.choose(null); assertFalse(models.scores.suggested); assertNull(MaestroStore(bench.maestroStorage, bench.safe).score.provider)
+    }
+    @Test fun `past the warning line nothing is sent without a yes`() {
+        connected(); models.main.allowPaid(Provider.google, true); models.main.setModel("gemini-3.1-pro-preview"); models.limitSpend(1)
+        answers(Reply.Text("{}", Used(100_000, 50_000))); models.main.test(); work(); assertEquals(1, bench.asked.size); assertNull(desk.costly)
+        assertEquals(0.8, models.spent, 1e-9); assertFalse(models.nearCap) // 100,000 in at $2 and 50,000 out at $12 a million
+        fun asking(go: Boolean) = runBlocking { models.main.test(); val job = launch { desk.work() }; yield(); val costly = assertNotNull(desk.costly); assertFalse(costly.over); costly.answer(go); job.join() }
+        asking(false); assertEquals(1, bench.asked.size); assertNull(desk.costly); assertNull(desk.waiting); assertNull(models.trouble)
+        answers(Reply.Text("{}", Used(usd = 0.3))); asking(true); assertEquals(2, bench.asked.size); assertEquals(1.1, models.spent, 1e-9); assertTrue(models.nearCap)
+        // What is free asks nothing.
+        models.main.allowPaid(Provider.google, false); models.main.setModel("gemini-flash-lite-latest"); models.main.test(); work(); assertEquals(3, bench.asked.size)
+    }
     @Test fun `it starts off, and nothing of it shows`() {
         assertFalse(models.shown); assertNull(models.row); assertFalse(models.canPropose); desk.ask(Work(Work.Kind.test)); assertNull(desk.waiting); work(); desk.follow(); assertEquals(0, bench.asked.size)
         graph.profiles.update { it.show(Feature.maestro, true) }; assertNull(graph.profiles.profile!!.hiddenFeatures); assertEquals(listOf(Feature.maestro), graph.profiles.profile!!.shownFeatures)
@@ -110,6 +148,8 @@ class MaestroTest {
         assertEquals(Stand.key, after(Reply.Failed(Failure.key, status = 401))); assertTrue(models.row!!.leads); assertTrue("wait a minute" in models.trouble!!.second)
         assertEquals(Stand.refused, after(Reply.Failed(Failure.refused, status = 404))); assertEquals(Stand.works, after(Reply.Failed(Failure.cut)))
         assertEquals(5 - 1, models.used.all); assertEquals(Stand.offline, after(Reply.Failed(Failure.offline, sent = false))); assertEquals(4, models.used.all) // it never left the phone
+        // With a spare, a quota of the first stops nothing.
+        models.spare.choose(null)
         assertEquals(Stand.quota, after(Reply.Failed(Failure.quota, now + 60_000))); assertFalse(models.row!!.enabled); val before = bench.asked.size; models.main.test(); work(); assertEquals(before, bench.asked.size)
         now += 61_000; graph.shell.follow(); assertEquals(Stand.works, models.stand); assertEquals(Stand.quota, after(Reply.Failed(Failure.quota))); assertTrue(models.row!!.enabled); assertEquals(Stand.works, after(Reply.Text("{}")))
         // Another provider has its own key and agreement; each is found again on coming back.
@@ -119,6 +159,17 @@ class MaestroTest {
         listOf("http://10.0.0.5/v1", "https://10.0.0.5:8443/v1").forEach { models.setAddress(it); assertNull(models.keyEnd(Provider.other), it); assertFalse(models.main.consent, it) }
         models.setAddress("https://10.0.0.5/v2"); assertEquals("4f2a", models.keyEnd(Provider.other)); assertTrue(models.main.consent)
         models.main.choose(Provider.google); bench.opens = false; val used = models.used.all; models.main.test(); work(); assertEquals(Stand.connect, models.stand); assertNull(models.keyEnd(Provider.google)); assertEquals(used, models.used.all)
+    }
+    @Test fun `the spares the app picks are free and stand in from the start`() {
+        connected(); models.spare.suggest(); models.spare.allowPaid(Provider.google, true); assertEquals(emptyList(), models.spare.payable); assertEquals("gemini-3.8-flash", models.spare.endpoint.model)
+        answers(Reply.Failed(Failure.offline), adviceOf()); advise(); assertEquals(2, bench.asked.size); assertNull(models.trouble); assertEquals("gemini-3.8-flash", desk.advice(null)!!.model)
+        // A key that is refused would be refused again.
+        bench.asked.clear(); answers(Reply.Failed(Failure.key, status = 401), adviceOf()); models.compose(null).ask("Words"); work(); assertEquals(1, bench.asked.size); assertNotNull(models.trouble); assertEquals(Stand.key, models.stand)
+    }
+    @Test fun `the spare for decisions answers when the first does not`() {
+        connected(); models.saveKey(Provider.openrouter, QUICK); models.quick.choose(Provider.openrouter); models.quick.setModel("a/b"); models.quick.agree(true); models.quickSpare.suggest(); assertEquals("gemini-decision-2", models.quickSpare.endpoint.model); assertTrue(models.quickSpare.ready)
+        bench.reply = { ask -> if (bench.asked.last().second == QUICK) Reply.Failed(Failure.offline) else Reply.Text(ask.schema.entries.joinToString(",", "{", "}") { (id, q) -> val yes = q.jsonObject.getValue("criteria").jsonObject.entries.find { "Ballade" in it.value.jsonPrimitive.content }?.key ?: "none"; """"$id":{"type":"choice","probabilities":{"$yes":0.98}}""" }) }
+        models.recognize("la ballata", ballade.subjectId); work(); assertEquals(ballade.id, models.recognized("la ballata").single().item); assertEquals(QUICK, bench.asked.first().second); assertEquals(SECRET, bench.asked[1].second)
     }
     @Test fun `a score has its model, and the spare one takes over from the one that fails`() {
         connected(); models.saveKey(Provider.openrouter, QUICK); models.spare.choose(Provider.openrouter); models.spare.setModel("spare/one"); assertEquals(Stand.connect, models.spare.stand)
@@ -319,6 +370,8 @@ class MaestroTest {
         quick(picks = sure); models.tell(text, facts); work(); val told = models.told!!; assertEquals(0, written); models.taken()
         told.marks.single().let { m -> assertEquals(4, m.segmentId); assertEquals(76, m.bpm); assertEquals(2, m.relaxation); assertNull(m.confidence); assertNull(m.fromMemory); assertNull(m.methods) }; assertEquals("First theme at 76, stiff hands.", told.notes); assertEquals("Tomorrow the coda.", told.next); assertNull(told.minutes)
         val other = Reply.Text("""{"marks":[{"section":"s1","bpm":70}],"minutes":0,"notes":"","next":""}"""); quick(other) { ask, offered -> if ("letters" in offered) "letters" else sure(ask, offered) }; models.tell(text, facts); work(); assertEquals(70, models.told!!.marks.single().bpm); assertEquals(1, written); models.taken()
+        // One sentence, and about next time: nothing was done, which is for the other model to say.
+        quick(other) { ask, offered -> if ("speak of" in ask) "next" else sure(ask, offered) }; models.tell("Next time the coda at 76.", facts); work(); assertEquals(2, written); models.taken()
         // Whatever goes wrong with it, the other answers; a refused key is not tried again.
         val before = bench.asked.size; bench.reply = { ask -> if (ask.system.isEmpty()) Reply.Failed(Failure.key, status = 401) else other }; repeat(2) { models.tell(text, facts); work(); assertEquals(70, models.told!!.marks.single().bpm); models.taken() }; assertEquals(before + 3, bench.asked.size); assertEquals(Stand.key, models.quick.stand); assertEquals(Stand.works, models.stand)
     }

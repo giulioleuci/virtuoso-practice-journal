@@ -18,10 +18,10 @@ import kotlinx.serialization.json.putJsonObject
 // Questions for a model that only decides: each comes with the answers to choose from, and what comes back is how likely each of them is. It writes nothing.
 // What it is not sure of is left to the model that writes, so every check here says null rather than guess.
 
-// ponytail: one set of thresholds for every model, found on Italian texts with Perplexity's Decider Flash 1.3, whose wrong answers all stayed below. Another model may need its own.
+// ponytail: one set of thresholds for every model, found on Italian texts with Perplexity's Decider Flash 1.3 and tried on the others (models/README.md). Another model may need its own.
 /** From here on an answer is believed. */
 private const val SURE = 0.6
-/** That nothing fits, or that something was done, has to be clearer. */
+/** That nothing fits, that something was done or that a method was used has to be clearer. */
 private const val CERTAIN = 0.8
 /** Of sections named together each has a share, and together they make nearly all. */
 private const val SHARE = 0.25
@@ -149,7 +149,7 @@ class DetailAsk(private val all: List<Naming>, private val sections: Map<Int, Li
             // Of several tempos the first: the others are for the weeks after.
             val bpm = numbers.find { it.first == "i$j" }?.second?.takeIf { item.kind.tempo && it in BPM_MIN..BPM_MAX }
             PlanEntry(picked[j], tempo = bpm?.let { Tempo(it, noteIn(one.text) ?: item.noteVal ?: NoteVal.quarter) }, minutes = numbers.find { it.first == "min$j" }?.second?.takeIf { it in 5..60 } ?: 0,
-                methods = methods?.get(at).orEmpty().filterIndexed { n, _ -> odds.of("t$at.i$j.m$n", YES) >= SURE }.take(3), days = on)
+                methods = methods?.get(at).orEmpty().filterIndexed { n, _ -> odds.of("t$at.i$j.m$n", YES) >= CERTAIN }.take(3), days = on)
         }.ifEmpty { listOf(PlanEntry(days = on)) })
     }
 }
@@ -177,17 +177,19 @@ class ToldAsk(private val asked: LogAsk) {
         numbers.forEachIndexed { n, (_, ask) -> put("n$n", choice(ask, kinds)) }
         if (facts.tempo && numbers.isNotEmpty()) put("note", namesNote(words))
         askLetters("l", parts)
-        if (sentences.size > 1) sentences.forEachIndexed { n, s -> put("w$n", choice("What does this sentence speak of: «$s»?", mapOf("next" to "Only of what to work on next time", "past" to "Of what was done, or how it went"))) }
+        sentences.forEachIndexed { n, s -> put("w$n", choice("What does this sentence speak of: «$s»?", mapOf("next" to "Only of what to work on next time", "past" to "Of what was done, or how it went"))) }
     })
     /** Null when something that was said is not clear: the other model reads it then. */
     fun read(odds: Odds): Told? {
         if (odds.inLetters("l", parts) || odds.of("note", YES) > 1 - SURE) return null
+        // All of it about next time: nothing was done that this could mark.
+        val next = sentences.filterIndexed { n, _ -> odds.top("w$n") == "next" }; if (next.size == sentences.size) return null
         val said = numbers.mapIndexed { n, (value, _) -> (odds.top("n$n") ?: return null) to value }; val note = noteIn(words)
         // The last one is the one reached.
         fun number(kind: String, most: IntRange) = said.lastOrNull { it.first == kind }?.second?.takeIf { it in most }
         val all = number("bpm", BPM_MIN..BPM_MAX)
         val marks = places.keys.mapNotNull { id ->
-            val bpm = number("$id.bpm", BPM_MIN..BPM_MAX); val minutes = number("$id.minutes", 1..180); val methods = facts.methods.filterIndexed { n, _ -> odds.of("$id.m$n", YES) >= SURE }
+            val bpm = number("$id.bpm", BPM_MIN..BPM_MAX); val minutes = number("$id.minutes", 1..180); val methods = facts.methods.filterIndexed { n, _ -> odds.of("$id.m$n", YES) >= CERTAIN }
             val memory = odds.top("$id.memory", CERTAIN)?.takeIf { it != UNSAID }; val confidence = odds.rating("$id.confidence"); val relaxation = odds.rating("$id.relaxation")
             // What is said of a section says that it was studied, also where the model does not put the two together; not where it is certain of the contrary.
             val told = bpm != null || minutes != null || (memory != null || confidence != null || relaxation != null || methods.isNotEmpty()) && odds.of("$id.done", "no") < CERTAIN
@@ -195,7 +197,6 @@ class ToldAsk(private val asked: LogAsk) {
             if (id.isEmpty() && !told && all == null) return@mapNotNull null
             (bpm ?: all).let { tempo -> SegmentMark(asked.sections[id], bpm = tempo, noteVal = note.takeIf { tempo != null }, minutes = minutes, confidence = confidence, relaxation = relaxation, fromMemory = memory?.let { it == YES }, methods = methods.ifEmpty { null }, assisted = if (methods.isEmpty()) null else true) }
         }
-        val next = sentences.filterIndexed { n, _ -> sentences.size > 1 && odds.top("w$n") == "next" }
         return Told(marks, number("minutes", 1..600), if (next.isEmpty()) words else (sentences - next.toSet()).joinToString(" "), next.joinToString(" "))
     }
 }

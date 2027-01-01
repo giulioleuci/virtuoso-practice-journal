@@ -75,6 +75,8 @@ Library, teacher questions, repertoire and events.
 
 An optional part that asks a language model for suggestions, with an API key of your own from Google, OpenRouter or a compatible server. It starts switched off. It reads the tasks still open today and what you did lately on them, and suggests what to begin with, a study method, a tempo or a question for the teacher. From homework, or from a few lines you write, it prepares library items, tasks, series, routines and performances; you choose which of these it may suggest, and whether it may change what you already have.
 
+> The AI services are run by other companies, not by Virtuoso. They need the internet and are not guaranteed: they may change or stop at any time without notice, and these functions with them.
+
 Each suggestion can be saved, edited first or discarded. A change shows the value before and after. The app lists what is sent before the first request, and the [user manual](docs/user/en/README.md#maestro-ai) explains it in full. The answers in these images are examples.
 
 <table>

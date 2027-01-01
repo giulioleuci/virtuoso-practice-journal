@@ -46,8 +46,13 @@ import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.Score
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.WARN
+import com.virtuoso.practicejournal.feature.maestro.domain.price
+import com.virtuoso.practicejournal.feature.maestro.domain.tokens
+import com.virtuoso.practicejournal.feature.maestro.domain.typical
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST_DECISION
 import com.virtuoso.practicejournal.feature.maestro.domain.Told
 import com.virtuoso.practicejournal.feature.maestro.domain.ToldAsk
@@ -63,6 +68,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.oddsIn
 import com.virtuoso.practicejournal.feature.maestro.domain.repair
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -86,6 +92,13 @@ enum class Trouble { key, quota, offline, slow, refused, cut, unusable, limit, l
 /** What the `text` of a homework seems to name, in the journal that was there. */
 class Seen(val text: String, val journal: Int, val about: List<Picked>)
 
+/** A request that would take the month past the line the musician is warned at, waiting to be told whether to send it. `cost`: as estimated, null for a model without a known price. */
+class Costly(val cost: Double?, val spent: Double, val cap: Int, private val answered: CompletableDeferred<Boolean>) {
+    /** With it the month would pass the cap, not only the warning line. */
+    val over get() = spent + (cost ?: 0.0) > cap
+    fun answer(go: Boolean) { answered.complete(go) }
+}
+
 /** The one request at a time: who may ask, how often, and what an answer is worth. A tap or an automation puts a [Work] in the slot; the shell runs [work] whenever it changes. */
 @Stable
 class MaestroDesk(
@@ -100,6 +113,29 @@ class MaestroDesk(
     var onTrouble: (Work, Trouble) -> Unit = { _, _ -> }
     /** The last question was the same as the one already answered. */
     var unchanged by mutableStateOf(false); private set
+    /** What waits to be said yes or no to, for the money. */
+    var costly by mutableStateOf<Costly?>(null); private set
+    /** Told when the month passes the line the musician is warned at. */
+    var onSpent: () -> Unit = {}
+    /** The work that was already said yes to: its second request asks nothing more. */
+    private var cleared: Work? = null
+    fun spent() = store.spend.on(clock.today()).usd
+    private fun near(usd: Double) = usd > store.cap * WARN
+    private fun cost(way: MaestroStore.Way, input: Int, output: Int) = way.endpoint.let { price(it, input, output, store.paid(way.job, it.provider)) }
+    /** Whether it may be sent: what costs nothing or stays below the warning line asks nothing; an automation never goes past it by itself. */
+    private suspend fun affordable(work: Work, way: MaestroStore.Way, ask: Ask): Boolean {
+        val cost = cost(way, ask.tokens, typical(if (ask.images.isEmpty()) Job.main else Job.score).second)
+        if (cost == 0.0 || !near(spent() + (cost ?: 0.0)) || cleared === work) return true
+        if (work.byItself) return false
+        val answer = CompletableDeferred<Boolean>(); costly = Costly(cost, spent(), store.cap, answer)
+        return try { answer.await().also { if (it) cleared = work } } finally { costly = null }
+    }
+    /** Writes down what a request cost: as the provider says, else from the tokens it counted. */
+    private fun charge(way: MaestroStore.Way, reply: Reply) {
+        val used = reply.used ?: return; val usd = used.usd ?: cost(way, used.input, used.output) ?: return; if (usd <= 0) return
+        val month = store.spend.on(clock.today()); store.spend = month.copy(usd = month.usd + usd)
+        if (!near(month.usd) && near(month.usd + usd)) onSpent()
+    }
     fun understood() { trouble = null; unchanged = false }
     /** What was told of a session, for the page that asked to take. It is kept nowhere. */
     var told by mutableStateOf<Told?>(null)
@@ -111,10 +147,13 @@ class MaestroDesk(
     fun seen(text: String) = seen?.takeIf { it.text == text.trim() && it.journal == store.journal }?.about.orEmpty()
 
     /** How the texts stand: with a spare that answers, what ails the first model does not stop them. */
-    val stand get() = standOf(store.main).let { first -> if (first == Stand.connect || first == Stand.works || first == Stand.untested || standOf(store.spare).let { it != Stand.works && it != Stand.untested }) first else Stand.works }
+    val stand get() = standOf(store.main).let { first -> if (first == Stand.connect || first == Stand.works || first == Stand.untested || !covers(first)) first else Stand.works }
+    /** One the app picked has to have answered: it is there before anyone has seen it work. A key that is refused is its key too. */
+    private fun covers(first: Stand) = standOf(store.spare).let { it == Stand.works || it == Stand.untested && !store.spare.suggested } && !(first == Stand.key && store.spare.provider == store.main.provider)
     fun standOf(way: MaestroStore.Way) = way.last.let { last -> when {
         !way.ready -> Stand.connect
-        last == null -> Stand.untested
+        // A suggestion moves with the keys and with what may be paid for.
+        last == null || last.model != way.endpoint.model -> Stand.untested
         // A pause with an end is over by itself.
         last.why == Failure.quota -> if (way !== store.main) Stand.quota else if (store.usage.pausedUntil in 1..now()) Stand.works else Stand.quota
         last.why == Failure.key -> Stand.key
@@ -143,7 +182,7 @@ class MaestroDesk(
         // The journal was replaced or the day turned meanwhile: the answer is about something else.
         fun late() = store.journal != journal || clock.today() != day
         when (work.kind) {
-            Work.Kind.test -> if (work.job != Job.quick) send(work, TEST, store.way(work.job)) else if (decide(TEST_DECISION, test = true) == null) undecided(work)
+            Work.Kind.test -> store.way(work.job).let { way -> if (!work.job.decides) send(work, TEST, way) else if (decide(TEST_DECISION, way) == null) undecided(work, way) }
             Work.Kind.tie -> {
                 val said = work.text.trim(); val named = named(listOf(said to work.subject))?.single() ?: return undecided(work); val details = extract.details(listOf(named)); val odds = details.ask?.let { decide(it) ?: return undecided(work) }
                 val about = details.picked(0, odds).first; if (about.isEmpty()) fail(work, Trouble.unsure) else if (!late()) seen = Seen(said, journal, about)
@@ -188,19 +227,29 @@ class MaestroDesk(
     // ---------- Quick decisions ----------
 
     /** What the model that only decides answers; null without one, or when it gave nothing: whoever asks goes on with the other. `store.quick.last` says how it went. */
-    private suspend fun decide(ask: Ask, test: Boolean = false): Odds? {
-        val way = store.quick; if (!way.ready || usage.quick >= MOST_QUICK || !ask.isShort) return null
+    private suspend fun decide(ask: Ask): Odds? {
+        if (!store.quick.ready) return null
+        // The spare is for an answer that did not come, not for one that is not sure.
+        val journal = store.journal
+        return decide(ask, store.quick) ?: if (store.journal == journal) decide(ask, store.quickSpare) else null
+    }
+    /** `way`: asked for by its test, it is tried whatever went before. */
+    private suspend fun decide(ask: Ask, way: MaestroStore.Way): Odds? {
+        val test = ask === TEST_DECISION; if (!way.ready || usage.quick >= MOST_QUICK || !ask.isShort) return null
         // One that refuses the key goes on refusing it, and a quota takes its time: only a test asks all the same.
         if (!test && way.last.let { it?.why == Failure.key || it?.why == Failure.quota && clock.now() - it.at in 0..QUOTA_MS }) return null
+        // Near the cap a decision that is paid for is left to the other model, which asks the musician.
+        val cost = cost(way, ask.tokens, 0); if (!test && cost != 0.0 && near(spent() + (cost ?: 0.0))) return null
         val journal = store.journal; val to = way.endpoint; val open = store.opener(to.provider); store.usage = usage.copy(quick = usage.quick + 1)
         val reply = withContext(Dispatchers.IO) { open()?.let { connect(to, it)(ask) } }
+        reply?.let { charge(way, it) }
         if (store.journal != journal || way.endpoint != to) return null
         val odds = (reply as? Reply.Text)?.let { oddsIn(it.json) }; val why = if (reply == null) Failure.key else (reply as? Reply.Failed)?.why ?: Failure.refused.takeIf { odds == null }
         if ((reply as? Reply.Failed)?.sent == false) store.usage = usage.copy(quick = maxOf(usage.quick - 1, 0))
         way.last = Last(clock.now(), to.model, why); return odds
     }
     /** Says why a decision was not made, where there is no other model to go on with. */
-    private fun undecided(work: Work) = fail(work, if (usage.quick >= MOST_QUICK) Trouble.spent else store.quick.last?.why?.let { Trouble.valueOf(it.name) } ?: Trouble.unsure)
+    private fun undecided(work: Work, way: MaestroStore.Way = store.quick) = fail(work, if (usage.quick >= MOST_QUICK) Trouble.spent else way.last?.why?.let { Trouble.valueOf(it.name) } ?: Trouble.unsure)
     /** The materials each of these texts names, with the subject it is of; null without an answer. */
     private suspend fun named(texts: List<Pair<String, Int?>>): List<Naming>? {
         if (!store.quick.ready) return null
@@ -220,17 +269,27 @@ class MaestroDesk(
 
     /** One question to `to`, and to the spare one when that gives an error. Each request is counted before it leaves. Null when nothing came, and then `trouble` says why. */
     private suspend fun send(work: Work, ask: Ask, to: MaestroStore.Way): String? {
-        var why: Trouble? = null
+        store.spare.forPages = ask.images.isNotEmpty()
+        try { return sent(work, ask, to) } finally { store.spare.forPages = false }
+    }
+    private suspend fun sent(work: Work, ask: Ask, to: MaestroStore.Way): String? {
+        var why: Trouble? = null; var shut: Provider? = null
         for (way in listOfNotNull(to, store.spare.takeIf { it !== to && work.kind != Work.Kind.test && it.ready })) {
-            val at = way.endpoint; if (!store.agreed(at) || !way.hasKey) break
+            val at = way.endpoint; if (!store.agreed(at) || !way.hasKey || at.provider == shut) break
             if (way === store.main && usage.paused(now())) { why = Trouble.quota; continue }
             if (left(work.byItself) == 0) { why = why ?: Trouble.limit; break }
+            // A no to the money ends it here, with nothing to tell.
+            val before = store.journal; if (!affordable(work, way, ask)) break
+            if (store.journal != before || way.endpoint != at) return null
             val journal = store.journal; val open = store.opener(at.provider); store.usage = usage.counted(work.byItself)
             // The key is read only here, and kept nowhere.
             val reply = withContext(Dispatchers.IO) { open()?.let { connect(at, it)(ask.waiting(store.limits.wait)) } }
+            reply?.let { charge(way, it) }
             if (store.journal != journal || way.endpoint != at) return null
             if (reply == null) { store.usage = usage.counted(work.byItself, -1); store.removeKey(at.provider); why = Trouble.lost; continue }
             val failed = reply as? Reply.Failed
+            // A key refused for one model is refused for the next of that provider.
+            if (failed?.why == Failure.key) shut = at.provider
             if (failed?.sent == false) store.usage = usage.counted(work.byItself, -1)
             // Only the first model is paused: the others are asked when it gives nothing, or for what it does not do.
             if (way === store.main) store.usage = if (failed?.why == Failure.quota) usage.refused(failed.retryAt, clock.now()) else if (failed == null) usage.answered() else usage

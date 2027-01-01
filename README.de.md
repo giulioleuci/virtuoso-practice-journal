@@ -73,6 +73,8 @@ Bibliothek, Fragen an die Lehrkraft, Repertoire und Auftritte.
 
 Ein optionaler Teil, der ein Sprachmodell um Vorschläge bittet, mit deinem eigenen API-Schlüssel von Google, OpenRouter oder einem kompatiblen Server. Er ist anfangs aus. Er liest die heute noch offenen Aufgaben und was du zuletzt daran getan hast, und schlägt vor, womit du beginnst, eine Übemethode, ein Tempo oder eine Frage an die Lehrkraft. Aus Hausaufgaben oder ein paar Zeilen von dir bereitet er Einträge der Bibliothek, Aufgaben, Serien, Routinen und Auftritte vor; du wählst, was davon er vorschlagen darf und ob er Vorhandenes ändern darf.
 
+> Die KI-Dienste gehören anderen Unternehmen, nicht Virtuoso. Sie brauchen das Internet und sind nicht garantiert: Sie können sich jederzeit ohne Vorwarnung ändern oder enden, und mit ihnen diese Funktionen.
+
 Jeden Vorschlag kannst du speichern, vorher bearbeiten oder verwerfen. Eine Änderung zeigt den Wert vorher und nachher. Vor der ersten Anfrage listet die App auf, was gesendet wird. Die Antworten in diesen Bildern sind Beispiele.
 
 <table>
