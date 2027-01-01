@@ -99,6 +99,7 @@ import com.virtuoso.practicejournal.core.ui.serif
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
+import com.virtuoso.practicejournal.feature.maestro.ui.AskButton
 import com.virtuoso.practicejournal.feature.maestro.ui.ReviewLink
 import com.virtuoso.practicejournal.feature.library.domain.tempoPoints
 import com.virtuoso.practicejournal.feature.library.state.Clip
@@ -117,7 +118,7 @@ fun ItemScreen(id: Int, first: ItemTab) = Page {
     val nav = LocalNav.current; val models = LocalLibrary.current; val model = remember(id) { models.item(id) }; var picked by rememberSaveable { mutableStateOf(first) }; val study = rememberStudy()
     val item = model.item ?: return@Page Missing(t("item.notFound"), t("item.back"), Screen.Library); val edit = { nav.go(Screen.EditItem(id, item.kind)) }
     Row(Modifier.fillMaxWidth().ruleBottom().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { TextLink(t("item.back"), Icons.ChevronLeft) { nav.up(Screen.Library) }; Btn(t("common.edit"), Icons.Pencil, look = Look.outline, onClick = edit) }
-    Box(Modifier.height(20.dp)); PageHeader(item.title)
+    Box(Modifier.height(20.dp)); PageHeader(item.title) { AskButton(item.title) }
     val tabs = if (LocalQuestions.current.shown) ItemTab.entries else ItemTab.entries - ItemTab.questions; val tab = picked.takeIf { it in tabs } ?: ItemTab.overview
     val counts = mapOf(ItemTab.segments to model.sections.size, ItemTab.sessions to model.sessions.size, ItemTab.questions to model.openQuestions)
     Tabs(tab, tabs.map { it to t("item.tab.$it") }, { picked = it }, Modifier.label(item.title)) { of -> counts[of]?.takeIf { it > 0 }?.let { { Txt("$it", T.xs.num) } } }

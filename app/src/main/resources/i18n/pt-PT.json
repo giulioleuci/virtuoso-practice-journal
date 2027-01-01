@@ -464,7 +464,7 @@
   "maestro.limit_plural": "Usaste os {{count}} pedidos de hoje",
   "maestro.paused": "Quota esgotada, disponível de novo: {{time}}",
   "maestro.review.stuck": "Onde estás bloqueado",
-  "maestro.sent.figures": "andamentos, avaliações, minutos, datas, também da próxima aula, o tipo e o programa das próximas apresentações com as secções ainda atrasadas, e se há uma pergunta ao professor em aberto",
+  "maestro.sent.figures": "andamentos, avaliações, minutos, datas, também da próxima aula, que tarefas estavam previstas, feitas ou saltadas, o tipo e o programa das próximas apresentações com as secções ainda atrasadas, e se há uma pergunta ao professor em aberto",
   "maestro.sent.about": "o que escreves sobre ti",
   "maestro.about": "O que deve saber sobre ti",
   "maestro.aboutHint": "Instrumento, nível, objetivos, tempo que tens. Vai com cada pedido: não escrevas nomes. Fica fora das cópias de segurança.",
@@ -506,5 +506,9 @@
   "maestro.past.removed": "Eliminada do histórico",
   "maestro.past.removeAll": "Eliminar o histórico",
   "maestro.past.removeAllHint": "Todas as respostas guardadas aqui são eliminadas para sempre. O que guardaste no diário fica.",
-  "maestro.past.planned": "Este trabalho de casa já está planeado ou mudou"
+  "maestro.past.planned": "Este trabalho de casa já está planeado ou mudou",
+  "maestro.review.change": "Preparar a alteração",
+  "maestro.review.changeText": "Altera a rotina “{{name}}”. {{text}}",
+  "maestro.review.skipped": "Também as tarefas saltadas",
+  "maestro.review.skippedHint": "Compara o que estava previsto com o que fizeste e vê o que saltas com mais frequência."
 }

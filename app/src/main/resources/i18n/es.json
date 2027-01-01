@@ -1711,7 +1711,7 @@
   "maestro.automaticAtMost": "De ellas, automáticas como máximo",
   "maestro.sends": "Qué puede enviar",
   "maestro.sent.names": "nombres de materias, materiales, secciones, métodos, técnicas, colecciones, tareas, series y rutinas",
-  "maestro.sent.figures": "tempos, valoraciones, minutos, fechas, también de la próxima clase, el tipo y el programa de las próximas actuaciones con las secciones aún pendientes, y si hay una pregunta al profesor sin responder",
+  "maestro.sent.figures": "tempos, valoraciones, minutos, fechas, también de la próxima clase, qué tareas estaban previstas, hechas u omitidas, el tipo y el programa de las próximas actuaciones con las secciones aún pendientes, y si hay una pregunta al profesor sin responder",
   "maestro.sent.homework": "el texto de un deber o el que escribes tú, cuando pides algo a partir de él",
   "maestro.sent.notes": "tus notas, los demás deberes, tus preguntas y las respuestas del profesor",
   "maestro.notes": "También notas, deberes y respuestas del profesor",
@@ -1894,5 +1894,12 @@
   "maestro.past.removeAll": "Eliminar el historial",
   "maestro.past.removeAllHint": "Todas las respuestas guardadas aquí se eliminan para siempre. Lo que guardaste en el diario se queda.",
   "maestro.past.propose": "Proponer de nuevo",
-  "maestro.past.planned": "Estos deberes ya están planificados o han cambiado"
+  "maestro.past.planned": "Estos deberes ya están planificados o han cambiado",
+  "maestro.review.today": "Análisis de hoy",
+  "maestro.review.routine": "¿Funciona esta rutina?",
+  "maestro.review.change": "Preparar el cambio",
+  "maestro.review.changeText": "Cambia la rutina «{{name}}». {{text}}",
+  "maestro.review.window": "Días que analizar",
+  "maestro.review.skipped": "También las tareas omitidas",
+  "maestro.review.skippedHint": "Compara lo previsto con lo que has hecho y mira qué omites más a menudo."
 }

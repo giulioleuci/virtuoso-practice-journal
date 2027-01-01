@@ -2,27 +2,32 @@ package com.virtuoso.practicejournal.feature.maestro
 
 import com.virtuoso.practicejournal.Bench
 import com.virtuoso.practicejournal.core.domain.Feature
+import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.NoteVal
 import com.virtuoso.practicejournal.core.domain.PerformanceEvent
 import com.virtuoso.practicejournal.core.domain.PerformanceKind
 import com.virtuoso.practicejournal.core.domain.Picked
+import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.StudyGroup
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.maestro.data.MOST_SENT
-import com.virtuoso.practicejournal.feature.maestro.domain.Call
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
-import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Call
+import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
@@ -48,9 +53,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -251,11 +256,11 @@ class MaestroTest {
         connected(); bench.answerMaestro(); val piece = graph.library.active().first { it.title.startsWith("Ballade") }; val of = ReviewOf(item = piece.id); val model = models.review(of); model.ask(); work()
         assertEquals("The theme is cleaner.", model.result!!.going.single().text); assertTrue(model.result!!.going.single().name.startsWith(piece.title)); assertEquals(piece.id, model.result!!.going.single().item); assertEquals(listOf(piece.title), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse("\"notes\"" in bench.asked.last().first.user)
         model.ask(); work(); assertEquals(1, bench.asked.size); assertNotNull(model.unchanged)
-        models.review(models.month).ask(); work(); assertTrue(sent().getValue("materials").jsonArray.size > 1); assertTrue(bench.asked.last().first.user.length <= MOST_SENT)
+        models.review(models.recent).ask(); work(); assertTrue(sent().getValue("materials").jsonArray.size > 1); assertTrue(bench.asked.last().first.user.length <= MOST_SENT)
         models.review(ReviewOf(from = "1990-01-01", to = "1990-01-02")).ask(); work(); assertEquals(2, bench.asked.size); assertEquals(graph.texts("maestro.fail.nothing"), models.trouble!!.second)
     }
     @Test fun `the analysis of the last days is still there the day after`() {
-        connected(); bench.answerMaestro(); models.review(models.month).ask(); work(); assertNotNull(models.review(models.month).result); now += 86_400_000; assertNotNull(models.review(models.month).result)
+        connected(); bench.answerMaestro(); models.review(models.recent).ask(); work(); assertNotNull(models.review(models.recent).result); now += 86_400_000; assertNotNull(models.review(models.recent).result)
     }
     @Test fun `a question of the analysis goes to the teacher, once`() {
         connected(); bench.answerMaestro(); val piece = graph.library.active().first { it.title.startsWith("Ballade") }; val model = models.review(ReviewOf(item = piece.id)); model.ask(); work(); val before = graph.questions.all().size
@@ -272,6 +277,36 @@ class MaestroTest {
         listOf("Secret recital", "Hidden hall").forEach { assertFalse(it in bench.asked.last().first.user, it) }
         val asked = bench.asked.size; graph.profiles.update { it.show(Feature.performances, false) }; model.ask(); work(); assertEquals(asked, bench.asked.size)
     }
+    private fun JsonObject.row(name: String) = getValue("plan").jsonObject.let { p -> listOf(p.getValue("all")) + p.getValue("weekdays").jsonArray + p.getValue("tasks").jsonArray }.map { it.jsonObject }.first { it.getValue("name").jsonPrimitive.content == name }
+    private fun JsonObject.count(of: String) = get(of)?.jsonPrimitive?.content?.toInt() ?: 0
+    @Test fun `a routine is measured by what was planned, done and skipped, and its changes start from a text`() {
+        connected(); bench.reply = { Reply.Text("""{"reading":"Saturdays are left out.","next":[{"line":"","text":"Take Saturday out."}]}""") }
+        val event = PerformanceEvent(name = "Secret recital", kind = PerformanceKind.concert, date = shiftDay(bench.today, 20), createdAt = 1); val subject = graph.subjects.active().first().id; val piece = graph.library.saveItem(graph.library.ofSubject(subject).first().copy(id = 0, title = "Only here"), emptyList())
+        graph.performances.save(event, listOf(piece)); val days = (1..3).map { shiftDay(bench.today, -it) }
+        val id = bench.journal.studyRoutines.add(StudyRoutine(name = event.name, subjectId = subject, groups = listOf(StudyGroup("g", event.name, listOf(StudyPoolEntry(PoolType.item, piece)))), matrix = mapOf("6" to mapOf("g" to 2)), weeksAhead = 1, repetitionCap = 7, startDate = days.last()))
+        graph.profiles.update { it.copy(countedHolidays = Holiday.entries) }
+        fun task(date: String, done: Boolean = false, skipped: Boolean? = null) = bench.journal.tasks.add(Task(date = date, subjectId = subject, title = event.name, plan = listOf(SegmentEntry(minutes = 10)), studyRoutineId = id, done = done, skipped = skipped))
+        task(days[0]); task(days[1], done = true).let { t -> graph.sessions.between(null, null).last().let { s -> bench.journal.sessions.add(s.copy(id = 0, date = days[1], taskId = t, itemId = null, marks = emptyList(), notes = null, snapshot = s.snapshot!!.copy(taskTitle = event.name, itemTitle = null))) } }; task(days[2], skipped = true); task(shiftDay(bench.today, 1))
+        val model = models.review(ReviewOf(routine = id)); model.ask(); work(); val all = sent().row("all"); assertEquals(listOf(3, 1, 2, 30), listOf("planned", "done", "skipped", "minutes").map { all.count(it) }); assertEquals(3, sent().row("concert").count("planned"))
+        val group = sent().getValue("routine").jsonArray.single().jsonObject; assertEquals("concert", group.getValue("name").jsonPrimitive.content); assertEquals(listOf("Only here"), group.getValue("materials").jsonArray.map { it.jsonPrimitive.content }); assertEquals(2, group.getValue("weekdays").jsonObject.count("saturday"))
+        assertEquals(listOf("concert"), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse(event.name in bench.asked.last().first.user); assertEquals(graph.texts("maestro.review.changeText", "name" to event.name, "text" to "Take Saturday out."), model.wordsOf(model.result!!.next.single()))
+        // The day of a performance asks for nothing.
+        graph.performances.save(event.copy(id = 0, name = "Past", date = days[0]), emptyList()); model.ask(); work(); assertEquals(1, sent().row("all").count("skipped"))
+        val asked = bench.asked.size; graph.routines.removeRoutine(id); model.ask(); work(); assertEquals(asked, bench.asked.size)
+    }
+    @Test fun `the last days are as many as chosen, with what was skipped unless left out`() {
+        connected(); bench.answerMaestro(); assertEquals(ReviewOf(days = 30, skipped = true), models.recent); models.review(models.recent).ask(); work(); assertNotNull(sent()["plan"])
+        models.readDays(0); assertEquals(1, models.recent.days); models.readDays(60); models.readSkipped(false); assertEquals(ReviewOf(days = 60), models.recent); models.review(models.recent).ask(); work(); assertNull(sent()["plan"])
+        assertEquals(60, MaestroStore(bench.maestroStorage, bench.safe).window)
+    }
+    @Test fun `the button of Today is there all day, and reads the day once it is over`() {
+        connected(); bench.answerMaestro(); assertNull(models.row!!.review); val open = graph.tasks.on(bench.today).filter { !it.done }
+        graph.sessions.between(bench.today, bench.today).forEach { s -> bench.journal.sessions.update(s.id) { it.copy(date = shiftDay(bench.today, -1)) } }
+        graph.tasks.setSkipped(open.map { it.id }, true); models.row!!.let { assertFalse(it.enabled); assertNull(it.review); assertEquals("", it.text) }
+        val last = graph.sessions.between(null, null).last { it.itemId != null && it.marks.isNotEmpty() }; bench.journal.sessions.add(last.copy(id = 0, date = bench.today, taskId = null)); val day = models.row!!.review!!; assertEquals(bench.today, day.day)
+        models.review(day).ask(); assertTrue(models.row!!.busy); work(); assertEquals(bench.today, sent().getValue("day").jsonPrimitive.content); assertEquals(1, sent().count("sessions")); assertTrue(sent().row("all").count("skipped") > 0)
+        graph.profiles.update { it.show(Feature.maestro, false) }; assertNull(models.row)
+    }
     @Test fun `what is said about today is sent, and a task can be put off`() {
         connected(); adviseWith { adviceOf() }; assertNull(sent()["wish"]); val model = models.advice()
         bench.reply = { ask -> val r = json.parseToJsonElement(ask.user).jsonObject; adviceOf(proposalOf("later", r.lines().first().first)) }; model.ask(" Only 30 minutes "); work(); assertEquals("Only 30 minutes", sent().getValue("wish").jsonPrimitive.content); assertEquals("Only 30 minutes", model.wish)
@@ -280,7 +315,7 @@ class MaestroTest {
         model.decline(later); assertEquals(0, model.cards.size); model.ask(); work(); assertNull(sent()["declined"])
     }
     @Test fun `what the musician says of themselves goes with every question`() {
-        connected(); bench.answerMaestro(); assertTrue(models.tellAbout("  Piano, sixth year ")); models.advice(); work(); models.review(models.month).ask(); work(); models.compose(null).ask("A new piece"); work()
+        connected(); bench.answerMaestro(); assertTrue(models.tellAbout("  Piano, sixth year ")); models.advice(); work(); models.review(models.recent).ask(); work(); models.compose(null).ask("A new piece"); work()
         assertEquals(3, bench.asked.size); bench.asked.forEach { (ask) -> assertEquals("Piano, sixth year", json.parseToJsonElement(ask.user).jsonObject.getValue("musician").jsonPrimitive.content) }; assertFalse("sixth year" in graph.backup.export())
     }
     @Test fun `a session told in words fills in the log, and leaves the rest to be said`() {
@@ -365,6 +400,7 @@ class MaestroTest {
         quick { ask, offered -> if ("Which material" in ask) offered.saying("Ballade") else offered.saying("Coda") ?: nothing(offered) }; models.recognize(text, ballade.subjectId); work()
         val coda = graph.library.sectionsOf(ballade.id).first { "Coda" in it.label }.id; assertEquals(listOf(Picked(ballade.id, listOf(coda))), models.recognized(text)); assertEquals(emptyList(), models.recognized("other words")); assertEquals(2, bench.asked.size)
         val field = graph.lessonModels.about(ballade.subjectId); assertEquals(models.recognized(text), field.matches(text, emptyList(), models.recognized(text))); assertEquals(emptyList(), field.matches(text, models.recognized(text), models.recognized(text)))
+        graph.profiles.update { it.show(Feature.maestro, false) }; assertEquals(emptyList(), models.recognized(text)); graph.profiles.update { it.show(Feature.maestro, true) }
         quick { _, _ -> null }; models.recognize("something else", ballade.subjectId); work(); assertEquals(graph.texts("maestro.fail.unsure"), models.trouble!!.second)
     }
     @Test fun `a session is read by the quick model, and by the other when it is not clear`() {

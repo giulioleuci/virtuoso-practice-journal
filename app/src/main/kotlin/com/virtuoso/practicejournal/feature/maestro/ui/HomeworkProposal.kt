@@ -45,7 +45,7 @@ import com.virtuoso.practicejournal.feature.maestro.state.Work
 
 /** Asks for tasks for all the homework without any; not there while it cannot. `then`: what follows the tap. */
 @Composable
-fun ProposeButton(then: () -> Unit = {}) { val models = LocalMaestro.current; if (models.canPropose || models.proposing) Btn(t("maestro.propose"), Icons.Lightbulb, look = Look.outline, size = Size.sm, enabled = models.canPropose, busy = models.proposing) { models.propose(); then() } }
+fun ProposeButton(then: () -> Unit = {}) { val models = LocalMaestro.current; if (models.canPropose || models.proposing) Btn(t("maestro.propose"), Icons.Sparkles, look = Look.outline, size = Size.sm, enabled = models.canPropose, busy = models.proposing) { models.propose(); then() } }
 
 /** How that is going, above the list, and the switch to have it done without asking. */
 @Composable
@@ -73,7 +73,7 @@ fun HomeworkProposal(given: HomeworkPlan, more: () -> Unit) = Column(Modifier.fi
         if (entry.why.isNotEmpty()) Txt(entry.why, T.sm.muted)
     } }
     // What the library does not have yet is made from the same words.
-    if (plan.entries.any { it.picked == null }) { val nav = LocalNav.current; TextLink(t("maestro.missing"), Icons.Lightbulb) { nav.go(Screen.FromText(plan.homework.id)) } }
+    if (plan.entries.any { it.picked == null }) { val nav = LocalNav.current; TextLink(t("maestro.missing"), Icons.Sparkles) { nav.go(Screen.FromText(plan.homework.id)) } }
     Txt(t("maestro.byAi"), T.xs.muted); val count = models.countOf(plan)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Btn(t("assignments.create", "count" to maxOf(1, count)), Icons.Plus, size = Size.sm, enabled = count > 0) { models.create(plan) }

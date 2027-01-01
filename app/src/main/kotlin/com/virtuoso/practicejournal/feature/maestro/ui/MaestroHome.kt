@@ -31,18 +31,19 @@ import com.virtuoso.practicejournal.feature.planning.ui.RowButton
 @Composable
 fun MaestroHomeScreen() = Page(narrow = true) {
     val nav = LocalNav.current; val models = LocalMaestro.current; if (!models.shown) return@Page Missing(t("maestro.off"), t("nav.settings"), Screen.Settings())
-    var advising by remember { mutableStateOf<AdviceModel?>(null) }; var reading by remember { mutableStateOf<ReviewModel?>(null) }
+    var choosing by remember { mutableStateOf(false) }; var advising by remember { mutableStateOf<AdviceModel?>(null) }; var reading by remember { mutableStateOf<ReviewModel?>(null) }
     Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
         PageHeader(models.name)
         Txt(models.standing, T.sm.muted, Modifier.padding(bottom = 16.dp))
-        if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb, Modifier.padding(bottom = 16.dp)) { nav.go(Screen.Maestro) }
+        if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Sparkles, Modifier.padding(bottom = 16.dp)) { nav.go(Screen.Maestro) }
         else {
             val row = models.row
-            if (row != null) RowButton(t("maestro.today"), row.text.takeIf { it != t("maestro.today") }, icon = Icons.Lightbulb) { advising = models.advice() }
+            if (row?.review != null) RowButton(row.text, icon = Icons.Sparkles) { reading = review(models, row.review) }
+            else if (!row?.text.isNullOrEmpty()) RowButton(t("maestro.today"), row.text.takeIf { it != t("maestro.today") }, icon = Icons.Sparkles) { advising = models.advice() }
             RowButton(t("maestro.question"), about = t("maestro.question.hint"), icon = Icons.MessageCircleQuestion) { nav.go(Screen.FromText(question = true)) }
             RowButton(t("maestro.text.title"), about = t("maestro.text.hint"), icon = Icons.ArrowRight) { nav.go(Screen.FromText()) }
             RowButton(t("maestro.score"), about = t("maestro.score.home"), icon = Icons.Music) { nav.go(Screen.EditItem(kind = LibraryKind.piece)) }
-            RowButton(t("maestro.review.title"), about = t("maestro.review.days", "count" to 30), icon = Icons.BarChart) { reading = review(models, models.month) }
+            RowButton(t("maestro.review.title"), about = t("maestro.review.days", "count" to models.recent.days), icon = Icons.BarChart) { choosing = true }
             if (models.about.isEmpty()) RowButton(t("maestro.about"), about = t("maestro.aboutHint"), icon = Icons.Pencil) { nav.go(Screen.Maestro) }
             if (models.teaches) RowButton(t("maestro.homeHomework"), icon = Icons.ClipboardList) { nav.go(Screen.Homework) }
         }
@@ -51,4 +52,5 @@ fun MaestroHomeScreen() = Page(narrow = true) {
     }
     advising?.let { AdviceSheet(it, { advising = null }) { task -> nav.open(Screen.Today(practice = task)) } }
     reading?.let { ReviewSheet(it) { reading = null } }
+    if (choosing) ReviewSheet(remember(models.recent) { models.review(models.recent) }, { RecentChoices(models) }) { choosing = false }
 }

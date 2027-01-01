@@ -1711,7 +1711,7 @@
   "maestro.automaticAtMost": "Davon höchstens automatisch",
   "maestro.sends": "Was gesendet werden darf",
   "maestro.sent.names": "Namen von Fächern, Materialien, Abschnitten, Methoden, Techniken, Sammlungen, Aufgaben, Serien und Routinen",
-  "maestro.sent.figures": "Tempi, Bewertungen, Minuten, Daten, auch das der nächsten Stunde, Art und Programm der nächsten Auftritte mit den Abschnitten, die noch zurückliegen, und ob eine Frage an die Lehrkraft offen ist",
+  "maestro.sent.figures": "Tempi, Bewertungen, Minuten, Daten, auch das der nächsten Stunde, welche Aufgaben geplant, erledigt oder ausgelassen waren, Art und Programm der nächsten Auftritte mit den Abschnitten, die noch zurückliegen, und ob eine Frage an die Lehrkraft offen ist",
   "maestro.sent.homework": "der Text einer Hausaufgabe oder dein eigener, wenn du daraus etwas möchtest",
   "maestro.sent.notes": "deine Notizen, die übrigen Hausaufgaben, deine Fragen und die Antworten der Lehrkraft",
   "maestro.notes": "Auch Notizen, Hausaufgaben und Antworten der Lehrkraft",
@@ -1894,5 +1894,12 @@
   "maestro.past.removeAll": "Verlauf löschen",
   "maestro.past.removeAllHint": "Alle hier aufbewahrten Antworten werden endgültig gelöscht. Was du im Tagebuch gespeichert hast, bleibt.",
   "maestro.past.propose": "Erneut vorschlagen",
-  "maestro.past.planned": "Diese Hausaufgabe ist schon geplant oder hat sich geändert"
+  "maestro.past.planned": "Diese Hausaufgabe ist schon geplant oder hat sich geändert",
+  "maestro.review.today": "Analyse von heute",
+  "maestro.review.routine": "Funktioniert diese Routine?",
+  "maestro.review.change": "Änderung vorbereiten",
+  "maestro.review.changeText": "Ändere die Routine „{{name}}“. {{text}}",
+  "maestro.review.window": "Tage für die Analyse",
+  "maestro.review.skipped": "Auch ausgelassene Aufgaben",
+  "maestro.review.skippedHint": "Vergleicht das Geplante mit dem, was du geübt hast, und zeigt, was du am häufigsten auslässt."
 }

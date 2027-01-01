@@ -47,7 +47,7 @@ fun ScoreButton(facts: () -> ScoreFacts, onRead: (Score) -> Unit) {
     val models = LocalMaestro.current; if (!models.shown || !models.stand.usable) return
     var open by remember { mutableStateOf(false) }; var doubts by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-        TextLink(t("maestro.score"), Icons.Lightbulb) { open = true }
+        TextLink(t("maestro.score"), Icons.Sparkles) { open = true }
         // A model can miscount: said every time, whatever it says of itself.
         doubts?.let { Txt(listOf(t("maestro.score.check"), it).filter { x -> x.isNotEmpty() }.joinToString(" "), T.sm.warning) }
     }

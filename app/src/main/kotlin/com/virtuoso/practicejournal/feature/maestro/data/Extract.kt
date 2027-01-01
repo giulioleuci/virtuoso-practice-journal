@@ -12,6 +12,8 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
+import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.Tempo
 import com.virtuoso.practicejournal.core.domain.active
@@ -49,6 +51,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.DetailAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.EventDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.Figures
 import com.virtuoso.practicejournal.feature.maestro.domain.Found
+import com.virtuoso.practicejournal.feature.maestro.domain.GroupAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkAskRow
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkFacts
@@ -70,6 +73,8 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Naming
 import com.virtuoso.practicejournal.feature.maestro.domain.PastAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.PastFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.PastLine
+import com.virtuoso.practicejournal.feature.maestro.domain.PlanAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.PlanRow
 import com.virtuoso.practicejournal.feature.maestro.domain.PlannedAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.ResultAsk
@@ -98,10 +103,13 @@ import com.virtuoso.practicejournal.feature.maestro.domain.word
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
+import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.questions.data.QuestionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.SessionRepository
 import com.virtuoso.practicejournal.feature.sessions.data.Studied
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.util.Locale
 
 /** Longest text sent: about 8,000 tokens. */
@@ -132,6 +140,8 @@ private const val MOST_PLANS = 200
 private const val MOST_FOUND = 8
 /** Clean results from the best tempo on after which it has stopped: the best and five more. */
 private const val STOPPED = 6
+/** Longest name of a routine or of a group: that of a performance is cut there. */
+private const val NAMED = 80
 
 /** Reads the journal and writes what is sent, field by field: nothing leaves the device because a record happened to hold it. */
 class Extract(
@@ -155,6 +165,9 @@ class Extract(
     fun openTasks(): List<Task> = tasks.on(clock.today()).filter { !it.done && it.skipped != true }
     /** Whether anything was ever logged on what is planned today: without it there is nothing to read. */
     fun hasResults() = openTasks().any { t -> (listOfNotNull(t.itemId) + library.sections(t.plan.sectionIds()).map { it.itemId }).distinct().any { sessions.isStudied(it, library.sectionIds(it)) } }
+
+    /** Whether anything was logged today. */
+    fun hasStudied() = clock.today().let { sessions.count(it, it) > 0 }
 
     private class Line(val task: Task?, val item: LibraryItem, val entry: SegmentEntry, val label: String, val all: List<LineResult>, today: String, val why: String? = null, val section: Segment? = null, val ruled: Boolean = false) {
         val figures = Figures(all.takeLast(RESULTS), today)
@@ -260,28 +273,50 @@ class Extract(
 
     // ---------- The history ----------
 
-    private class Played(val item: Int?, val session: Session, val mark: SegmentMark?) { val key = (mark ?: SegmentMark()).key }
+    private class Played(val item: Int?, val session: Session, val mark: SegmentMark?) { val key = (mark ?: SegmentMark()).key; val of = item?.toString() ?: session.snapshot?.taskTitle.orEmpty() }
     /** A material with the results it has, none for one of a programme that was never studied; `how` ready it is, for a performance. */
     private class Past(val item: LibraryItem?, val rows: List<Played>, val how: PieceEvidence? = null)
-    /** The sessions of `of`, gathered by material and by line; null without any. */
+    /** The names of performances never leave: a routine made for one, its group and the tasks of that are called like it. */
+    private fun nameless(): (String) -> String { val kinds = performances.active().associate { it.name.take(NAMED).trim().lowercase() to it.kind.name }; return { text -> kinds[text.trim().lowercase()] ?: text } }
+    /** What became of these tasks, the most skipped first; null without any. Days off and those of performances ask for nothing: only what was done on them counts. */
+    private fun planOf(all: List<Task>, hidden: (String) -> String): PlanAsk? {
+        val today = clock.today(); val onStage = performances.days(); val studied = tasks.studied(all)
+        val counted = all.filter { it.done || it.id in studied || (it.skipped == true || it.date < today) && it.date !in onStage && !profiles.isOff(it.date) }.ifEmpty { return null }
+        fun row(name: String, some: List<Task>) = some.filter { !it.done }.partition { it.id in studied }.let { (begun, skipped) -> PlanRow(name, some.distinctBy { it.date }.size, some.size, some.count { it.done }, begun.size, skipped.size, some.sumOf { t -> t.plan.sumOf { it.minutes ?: 0 } }) }
+        return PlanAsk(row("all", counted), counted.groupBy { LocalDate.parse(it.date).dayOfWeek }.toSortedMap().map { (day, some) -> row(day.name.lowercase(), some) }, counted.groupBy { hidden(it.title) }.map { (title, some) -> row(title, some) }.sortedByDescending { it.skipped })
+    }
+    /** The groups of a routine, with at most `most` materials each. */
+    private fun groupsOf(routine: StudyRoutine, most: Int, hidden: (String) -> String): List<GroupAsk> {
+        val parts = library.sections(routine.groups.flatMap { g -> g.pool.filter { it.type == PoolType.segment }.flatMap { it.ref.members } }.distinct()).associateBy { it.id }
+        fun nameOf(e: StudyPoolEntry) = when (e.type) { PoolType.item -> library[e.id]?.title; PoolType.collection -> library.collection(e.id)?.name; PoolType.segment -> e.ref.members.mapNotNull { parts[it] }.ifEmpty { null }?.let { all -> "${library[all[0].itemId]?.title} · ${all.joinToString(" + ") { it.label }}" } }
+        return routine.groups.map { g -> GroupAsk(hidden(g.name), g.pool.take(most).mapNotNull(::nameOf), DayOfWeek.entries.mapNotNull { day -> routine.matrix["${day.value % 7}"]?.get(g.id)?.takeIf { it > 0 }?.let { day.name.lowercase() to it } }.toMap()) }
+    }
+    /** The sessions of `of`, gathered by material and by line, and what was planned where it is asked for; null without either. */
     fun history(of: ReviewOf, notes: Boolean): ReviewAsk? {
         val today = clock.today(); val event = of.event?.let { performances[it] }?.takeIf { profiles.shows(Feature.performances) }; if (of.event != null && event == null) return null
+        val routine = routines.active(of.routine); if (of.routine != null && routine == null) return null
         val programme = event?.let { performances.readiness(it.id).sortedByDescending { (_, how) -> how.behind } }; val about = of.item?.let(::listOf) ?: programme?.map { it.first.id }
-        val from = if (event != null) shiftDay(today, -WINDOW) else of.days?.let { shiftDay(today, 1 - it) } ?: of.from
-        val all = sessions.between(from, of.to, about?.let { ids -> Studied(ids, ids.flatMap(library::sectionIds), true) }).filter { of.subject == null || it.subjectId == of.subject }
+        // A day is compared with what came before it.
+        val from = if (event != null || routine != null) shiftDay(today, -WINDOW) else of.day?.let { shiftDay(it, -WINDOW) } ?: of.days?.let { shiftDay(today, 1 - it) } ?: of.from
+        val asked = if (routine == null && !of.skipped) emptyList() else tasks.between(of.day ?: from.orEmpty(), shiftDay(minOf(of.to ?: today, today), 1)).filter { (routine == null || it.studyRoutineId == routine.id) && (of.subject == null || it.subjectId == of.subject) }
+        val hidden = nameless(); val plan = planOf(asked, hidden); val own = asked.map { it.id }.toSet()
+        val all = sessions.between(from, of.to, about?.let { ids -> Studied(ids, ids.flatMap(library::sectionIds), true) }).filter { (of.subject == null || it.subjectId == of.subject) && (routine == null || it.taskId in own) }
         val sections = library.sections(all.flatMap { s -> s.marks.flatMap { it.members } }.distinct()).associateBy { it.id }
-        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: s.itemId, s, m) } }.filter { about == null || it.item in about }.ifEmpty { return null }
+        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: s.itemId, s, m) } }.filter { about == null || it.item in about }
+            .let { all -> if (of.day == null) all else all.filter { it.session.date == of.day }.map { it.of to it.key }.toSet().let { that -> all.filter { (it.of to it.key) in that } } }
+        if (played.isEmpty() && plan == null) return null
+        val counted = played.filter { of.day == null || it.session.date == of.day }
         val items = library[played.mapNotNull { it.item }.distinct()].associateBy { it.id }; val byItem = played.groupBy { it.item }
-        val groups = programme?.map { (item, how) -> Past(item, byItem[item.id].orEmpty(), how) } ?: played.groupBy { it.item?.toString() ?: it.session.snapshot?.taskTitle.orEmpty() }.values.sortedByDescending { it.size }.map { Past(items[it[0].item], it) }
+        val groups = programme?.map { (item, how) -> Past(item, byItem[item.id].orEmpty(), how) } ?: played.groupBy { it.of }.values.sortedByDescending { it.size }.map { Past(items[it[0].item], it) }
         fun nameOf(p: Past) = p.item?.title ?: p.rows[0].session.snapshot.let { it?.itemTitle ?: it?.taskTitle.orEmpty() }
         val waiting = groups.mapNotNull { it.item?.id }.associateWith(::waitingOn)
         // Fewer materials first when there is only one to speak of: all of the results it has.
         for ((many, results) in PAST.drop(if (groups.size == 1) 0 else 3)) for (words in listOf(notes, false).distinct()) {
             val lines = LinkedHashMap<String, PastFacts>()
-            val text = json.encodeToString(ReviewRequest(language, today, musician(), event?.let(::said), taught, played.distinctBy { it.session.id }.size, played.distinctBy { it.session.date }.size, groups.take(many).map { p ->
+            val text = json.encodeToString(ReviewRequest(language, today, musician(), event?.let(::said), of.day, taught, counted.distinctBy { it.session.id }.size, counted.distinctBy { it.session.date }.size, groups.take(many).map { p ->
                 val item = p.item; val rows = p.rows; val tempo = item?.kind?.tempo != false
                 PastAsk(
-                    nameOf(p), subjects[item?.subjectId ?: rows[0].session.subjectId]?.name, item?.composer.orNull(), item?.kind?.name, item?.goal?.takeIf { tempo }?.asked, rows.distinctBy { it.session.id }.size, rows.sumOf { it.mark?.minutes ?: minutesOf(it.session) ?: 0 },
+                    if (item == null) hidden(nameOf(p)) else item.title, subjects[item?.subjectId ?: rows[0].session.subjectId]?.name, item?.composer.orNull(), item?.kind?.name, item?.goal?.takeIf { tempo }?.asked, rows.distinctBy { it.session.id }.size, rows.sumOf { it.mark?.minutes ?: minutesOf(it.session) ?: 0 },
                     rows.firstOrNull()?.session?.date, rows.lastOrNull()?.session?.date, p.how?.neverStudied().orEmpty(), p.how?.weak().orEmpty(),
                     rows.groupBy { it.key }.values.sortedByDescending { it.size }.take(LINES).ifEmpty { listOf(emptyList()) }.map { own ->
                         val mark = own.lastOrNull()?.mark; val label = mark?.members?.mapNotNull { sections[it]?.label }?.joinToString(" + ")?.orNull(); val entry = SegmentEntry(mark?.segmentId, mark?.with); val id = "l${lines.size + 1}"
@@ -291,7 +326,7 @@ class Extract(
                         PastLine(id, label, own.size, f.firstClean?.asked, f.cleanBest?.asked, f.methodBest?.tempo?.asked, f.held, f.daysSince, asked, f.results.takeLast(results).map { it.said(words) })
                     },
                 )
-            }))
+            }, plan?.let { it.copy(tasks = it.tasks.take(maxOf(many, results, LINES))) }, routine?.let { groupsOf(it, maxOf(many, results, LINES), hidden) }))
             if (text.length <= MOST_SENT) return ReviewAsk(text, lines, PastFacts("", of.item), of.subject, taught)
         }
         return null

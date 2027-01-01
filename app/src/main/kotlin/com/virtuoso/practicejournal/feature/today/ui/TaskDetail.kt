@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
 
 private val TaskAction.look: Pair<String, Char> get() = when (this) {
     TaskAction.details -> "task.details" to Icons.Info
-    TaskAction.advice -> "maestro.askTask" to Icons.Lightbulb
+    TaskAction.advice -> "maestro.askTask" to Icons.Sparkles
     TaskAction.log -> "rate.logResults" to Icons.BookPlus
     TaskAction.openSession -> "toast.openSession" to Icons.NotebookText
     TaskAction.logAnother -> "task.logAnother" to Icons.BookPlus

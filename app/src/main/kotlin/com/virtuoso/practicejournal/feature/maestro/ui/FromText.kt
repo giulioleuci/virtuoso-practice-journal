@@ -78,7 +78,13 @@ import com.virtuoso.practicejournal.feature.planning.ui.TaskEditor
 /** The way to the suggestions from a text; not there while Maestro AI is switched off. */
 @Composable
 fun FromTextButton() {
-    val nav = LocalNav.current; if (LocalMaestro.current.shown) IconBtn(Icons.Lightbulb, t("maestro.text.title"), tint = C.mutedForeground) { nav.go(Screen.FromText()) }
+    val nav = LocalNav.current; if (LocalMaestro.current.shown) IconBtn(Icons.Sparkles, t("maestro.text.title"), tint = C.mutedForeground) { nav.go(Screen.FromText()) }
+}
+
+/** The way to a question about something, its name already written; not there while Maestro AI is switched off. */
+@Composable
+fun AskButton(about: String) {
+    val nav = LocalNav.current; val models = LocalMaestro.current; if (models.shown) Btn(t("maestro.ask"), Icons.Sparkles, look = Look.outline, label = t("maestro.askTask", "name" to models.name)) { nav.go(Screen.FromText(text = "$about: ", question = true)) }
 }
 
 /** A text, what may be made of it, and what Maestro AI suggests: each thing to save, to change first in its own editor, or to leave out. `given`: words that come from another page or another app. `question`: they are one, and its answer comes first. */
@@ -92,7 +98,7 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
     // With its last suggestion an answer leaves the page, and so do the words it was about; taken back, they come back.
     var asked by rememberSaveable(homework, given) { mutableStateOf(result?.text) }
     LaunchedEffect(result?.at) { if (result == null && asked != null && text == asked) text = model.words else if (result != null && text.isBlank()) text = result.text; asked = result?.text }
-    val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(text.isNotBlank() && text != model.words && text != result?.text, onBack = back)
+    val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(text.isNotBlank() && text != model.words && text != result?.text && !(question && text == given), onBack = back)
     Page(narrow = true) {
         BackLink(t("common.back")) { leave(back) }; PageHeader(t(if (question) "maestro.question" else "maestro.text.title"))
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
@@ -104,9 +110,9 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
             } }
             Online(models)
             if (!question && scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
-            if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb) { nav.go(Screen.Maestro) }
+            if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Sparkles) { nav.go(Screen.Maestro) }
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Btn(t(if (question) (if (result == null) "maestro.ask" else "maestro.askAgain") else if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
+                Btn(t(if (question) (if (result == null) "maestro.ask" else "maestro.askAgain") else if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Sparkles, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
                 TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
                 if (models.pasts.isNotEmpty()) TextLink(t("maestro.past"), Icons.History) { nav.go(Screen.MaestroPasts) }
             }

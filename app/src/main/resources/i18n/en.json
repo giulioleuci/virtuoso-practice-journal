@@ -1711,7 +1711,7 @@
   "maestro.automaticAtMost": "Of these, automatic at most",
   "maestro.sends": "What it may send",
   "maestro.sent.names": "names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines",
-  "maestro.sent.figures": "tempos, ratings, minutes, dates, also of the next lesson, the kind and program of upcoming performances with the sections still behind, and whether a question to the teacher is open",
+  "maestro.sent.figures": "tempos, ratings, minutes, dates, also of the next lesson, which tasks were planned, done or skipped, the kind and program of upcoming performances with the sections still behind, and whether a question to the teacher is open",
   "maestro.sent.homework": "the text of a homework or the one you write, when you ask for something from it",
   "maestro.sent.notes": "your notes, the other homework, your questions and the teacher’s answers",
   "maestro.notes": "Also notes, homework and the teacher’s answers",
@@ -1894,5 +1894,12 @@
   "maestro.past.removeAll": "Delete the history",
   "maestro.past.removeAllHint": "Every answer kept here is deleted, for good. What you saved in the journal stays.",
   "maestro.past.propose": "Propose again",
-  "maestro.past.planned": "This homework is already planned, or has changed"
+  "maestro.past.planned": "This homework is already planned, or has changed",
+  "maestro.review.today": "Analysis of today",
+  "maestro.review.routine": "Is this routine working?",
+  "maestro.review.change": "Prepare the change",
+  "maestro.review.changeText": "Change the routine “{{name}}”. {{text}}",
+  "maestro.review.window": "Days to analyze",
+  "maestro.review.skipped": "Skipped tasks too",
+  "maestro.review.skippedHint": "Compares what was planned with what you did, and looks at what you skip most."
 }

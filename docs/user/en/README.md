@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.11.2 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.11.3 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -113,7 +113,7 @@ The **Share** button beside a saved recording hands it to another app, so you ca
 
 ### Use a material
 
-Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Practice now** [starts at once](#practice-at-once), **Plan** creates a task for a day you choose. In the list, **Practice** does the same as **Practice now**. The star marks a favorite, and the menu with three dots has **Plan**, **Edit**, **Analysis**, **Add to repertoire** and **Delete**.
+Tap a title in the library to open its page, with an overview, its sections, its sessions, charts and your questions for the teacher. **Practice now** [starts at once](#practice-at-once), **Plan** creates a task for a day you choose. In the list, **Practice** does the same as **Practice now**. The star marks a favorite, and the menu with three dots has **Plan**, **Edit**, **Analysis**, **Add to repertoire** and **Delete**. While Maestro AI is switched on, **Ask** beside the title opens a [question](#asking-a-question) that already begins with the name of the material.
 
 Each row of the library also shows how the material is doing, as on Today: the bar toward the target tempo, the stars and the hearts. The figures come from the sessions of the last eight weeks, so a material you have not touched since then has none. On a phone, tags and techniques are left out of the row to make room. Search still finds them, and the page of the material lists them.
 
@@ -943,7 +943,7 @@ When it is not sure, or does not answer, the request goes to the model for texts
 
 The model for quick decisions only gets the names of materials, composers, sections and methods, and the text of the homework or the one you wrote.
 
-A request to the model for texts, for scores or for the backup of texts always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
+A request to the model for texts, for scores or for the backup of texts always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. Where an analysis needs it, it says which tasks were planned, done or skipped. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
 
 Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
 
@@ -957,7 +957,9 @@ This version can send more than earlier ones did, so it asks for your consent ag
 
 <img src="../../../landing-page/shots/en/maestro-advice.webp" alt="Advice for today: what to begin with, how long to give it and a question for the teacher, each with its buttons" width="260">
 
-On Today, tap the light bulb beside the metronome and the tuner. A dot on it means there are suggestions to read. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
+On Today, tap the three stars to the right of the metronome and the tuner. The button is there as long as Maestro AI is switched on. A dot on it means there are suggestions to read. Maestro AI reads the open tasks of the day and what you did lately on them. It can suggest which one to begin with, a study method, more or fewer minutes, a tempo for today, a few minutes on something that is not planned, or a question for the teacher. The figures under each suggestion come from your journal.
+
+When nothing is left to do and you have logged at least one session, the same button opens the **Analysis of today**: it compares the day with what was planned and with the times before. If today has neither open tasks nor sessions, it leads to the page of Maestro AI.
 
 Under the suggestions, **What is today like?** takes a line such as "I only have 30 minutes" or "stiff hands". Tap **Ask again** and the advice follows it. It can then also suggest **Move to tomorrow** for a task.
 
@@ -969,7 +971,7 @@ When the tempo of a task has not gone up for five sessions and is still below it
 
 <img src="../../../landing-page/shots/en/maestro-text.webp" alt="The page with the text, the kinds of things it may suggest and what it may do with what is there" width="260">
 
-Tap the light bulb at the top of Study plan or Library. Write what you want to study, or paste what the teacher asked for. If the homework came in a message, share its text from the other app and choose Virtuoso: this page opens with the text in it. Virtuoso is in that list only while Maestro AI is switched on.
+Tap the three stars at the top of Study plan or Library. Write what you want to study, or paste what the teacher asked for. If the homework came in a message, share its text from the other app and choose Virtuoso: this page opens with the text in it. Virtuoso is in that list only while Maestro AI is switched on.
 
 Tap **What it may suggest and change** to set limits. Under **What it may suggest**, tick what you want: **Library items**, **Single tasks**, **Recurring series**, **Routines** and **Performances**. All of them start ticked. Then choose **What it may do with what you have**:
 
@@ -1047,6 +1049,12 @@ Under each thing to try, **Turn into activities** takes it to the [suggestions f
 
 The same link is in **Prepare the lesson**, for what you studied since the last one, and in **Progress**, for the days chosen there or the last twelve weeks. On the page of a performance to come it is called **What to study first** and looks at the pieces of the program.
 
+On the page of **Maestro AI**, **Session analysis** reads the last 30 days. Before you tap **Ask** you can change the **Days to analyze**, from 1 to 365, and choose whether to look at **Skipped tasks too**, which starts switched on: the analysis then compares what was planned with what you did. Your choices are kept for the next time.
+
+In Study plan, under each routine, **Is this routine working?** compares the tasks planned in the last twelve weeks with the ones you did, began and skipped, and looks for what the skipped ones have in common: a day, a piece, too many minutes. If changes would help, they are under **What to try**. **Prepare the change** takes one to the [suggestions from a text](#suggestions-from-a-text): tap **Analyze**, check before and after, and save. There, **Routines** has to be ticked among the things it may suggest, and changes have to be allowed.
+
+Days off and the days of performances do not count as skipped. A task you put off counts as skipped on its day and as planned on the new one.
+
 Only your latest sessions are sent when there are too many for one request. Your notes go with them only if you allow it.
 
 ### Telling a session
@@ -1055,7 +1063,7 @@ On the page where you log a session, **Tell how it went** takes a few words, typ
 
 ### Its own page
 
-**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: questions, advice for today, suggestions from a text, the reading of a score, the analysis of the last 30 days, tasks from your homework, the history and the settings.
+**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: questions, advice for today, suggestions from a text, the reading of a score, the analysis of the last days, tasks from your homework, the history and the settings.
 
 ### Tasks for all your homework
 
@@ -1063,7 +1071,7 @@ On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tem
 
 ### Limits and automatic requests
 
-While it waits for an answer, the button you tapped shows small stars and a light running along its border, and the margins of the screen glow. If animations are off on your phone, the lights stay still. It waits 2 minutes: change that in **Seconds to wait for an answer**, from 30 to 600. The pages of a score may take many minutes, and there the app waits longer. If no answer comes, or the request fails, a message at the bottom says why.
+While it waits for an answer, the stars on the button you tapped twinkle, a light runs along its border, and the margins of the screen glow. If animations are off on your phone, the lights stay still. It waits 2 minutes: change that in **Seconds to wait for an answer**, from 30 to 600. The pages of a score may take many minutes, and there the app waits longer. If no answer comes, or the request fails, a message at the bottom says why.
 
 **Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request. When it looks something up before answering, in the journal or online, one answer may take up to 5 requests.
 

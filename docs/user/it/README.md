@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.11.2 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.11.3 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -113,7 +113,7 @@ Il pulsante **Condividi** accanto a una registrazione salvata la passa a un'altr
 
 ### Usare un materiale
 
-Tocca un titolo nella libreria per aprire la sua pagina, con panoramica, sezioni, sessioni, grafici e domande per il maestro. **Studia ora** [parte subito](#studiare-subito), **Pianifica** crea un'attività per il giorno che scegli. Nell'elenco, **Studia** fa la stessa cosa di **Studia ora**. La stella segna il materiale come preferito, e il menu con i tre puntini contiene **Pianifica**, **Modifica**, **Analisi**, **Aggiungi al repertorio** ed **Elimina**.
+Tocca un titolo nella libreria per aprire la sua pagina, con panoramica, sezioni, sessioni, grafici e domande per il maestro. **Studia ora** [parte subito](#studiare-subito), **Pianifica** crea un'attività per il giorno che scegli. Nell'elenco, **Studia** fa la stessa cosa di **Studia ora**. La stella segna il materiale come preferito, e il menu con i tre puntini contiene **Pianifica**, **Modifica**, **Analisi**, **Aggiungi al repertorio** ed **Elimina**. Se Maestro AI è attivo, **Chiedi** accanto al titolo apre una [domanda](#fare-una-domanda) che comincia già con il nome del materiale.
 
 Ogni riga della libreria mostra anche come va il materiale, come in Oggi: la barra verso il tempo obiettivo, le stelle e i cuori. I dati vengono dalle sessioni delle ultime otto settimane, quindi un materiale che non tocchi da allora non ne ha. Sul telefono le etichette e le tecniche lasciano la riga per fare spazio. La ricerca le trova comunque e la pagina del materiale le elenca.
 
@@ -943,7 +943,7 @@ Quando non è sicuro, o non risponde, la richiesta passa al modello dei testi. L
 
 Al modello delle decisioni rapide arrivano solo i nomi di materiali, autori, sezioni e metodi, e il testo del compito o quello che hai scritto tu.
 
-Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei testi contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
+Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei testi contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Quando serve a un'analisi, dice quali attività erano previste, fatte o saltate. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
 
@@ -957,7 +957,9 @@ Questa versione può inviare più cose delle precedenti, quindi al primo uso ti 
 
 <img src="../../../landing-page/shots/it/maestro-advice.webp" alt="Consigli per oggi: da che cosa cominciare, quanto tempo dedicargli e una domanda per il maestro, ognuno con i suoi pulsanti" width="260">
 
-In Oggi tocca la lampadina accanto al metronomo e all'accordatore. Un punto sopra significa che ci sono consigli da leggere. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
+In Oggi tocca le tre stelline, a destra del metronomo e dell'accordatore. Il pulsante c'è finché Maestro AI è attivo. Un punto sopra significa che ci sono consigli da leggere. Maestro AI legge le attività ancora aperte e quello che ci hai fatto di recente. Può suggerire da quale cominciare, un metodo di studio, più o meno minuti, un tempo per oggi, qualche minuto su qualcosa che non è in programma, o una domanda per il maestro. I numeri sotto ogni consiglio vengono dal tuo diario.
+
+Quando non resta niente da fare e hai registrato almeno una sessione, lo stesso pulsante apre l'**Analisi di oggi**: confronta la giornata con quello che era previsto e con le volte precedenti. Se oggi non hai né attività aperte né sessioni, porta alla pagina di Maestro AI.
 
 Sotto i consigli, in **Com'è la giornata di oggi?** puoi scrivere una riga come "Ho solo 30 minuti" o "mani rigide". Tocca **Chiedi di nuovo** e i consigli ne tengono conto. In questo caso può anche suggerire **Sposta a domani** per un'attività.
 
@@ -969,7 +971,7 @@ Quando il tempo di un'attività non sale da cinque sessioni ed è ancora sotto l
 
 <img src="../../../landing-page/shots/it/maestro-text.webp" alt="La pagina con il testo, i tipi di cose che può suggerire e che cosa può fare con ciò che hai già" width="260">
 
-Tocca la lampadina in cima al Piano di studio o alla Libreria. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Se i compiti ti sono arrivati in un messaggio, condividi il testo dall'altra app e scegli Virtuoso: si apre questa pagina, già con il testo. Virtuoso compare in quell'elenco solo se Maestro AI è attivo.
+Tocca le tre stelline in cima al Piano di studio o alla Libreria. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Se i compiti ti sono arrivati in un messaggio, condividi il testo dall'altra app e scegli Virtuoso: si apre questa pagina, già con il testo. Virtuoso compare in quell'elenco solo se Maestro AI è attivo.
 
 Tocca **Che cosa può suggerire e modificare** per mettere dei limiti. Sotto **Che cosa può suggerire** spunta quello che vuoi: **Elementi della libreria**, **Attività singole**, **Serie ricorrenti**, **Routine** ed **Esibizioni**. All'inizio sono spuntati tutti. Poi scegli **Che cosa può fare con ciò che hai già**:
 
@@ -1047,6 +1049,12 @@ Sotto ogni cosa da provare, **Trasforma in attività** la porta nei [suggeriment
 
 Lo stesso collegamento sta in **Prepara la lezione**, per quello che hai studiato dall'ultima, e in **Progressi**, per i giorni scelti lì o per le ultime dodici settimane. Nella pagina di un'esibizione in arrivo si chiama **Che cosa studiare prima** e guarda i brani del programma.
 
+Nella pagina di **Maestro AI**, **Analisi delle sessioni** legge gli ultimi 30 giorni. Prima di toccare **Chiedi** puoi cambiare i **Giorni da analizzare**, da 1 a 365, e scegliere se guardare **Anche le attività saltate**, che all'inizio è acceso: così l'analisi confronta quello che era previsto con quello che hai fatto. Le tue scelte restano per la volta dopo.
+
+Nel Piano di studio, sotto ogni routine, **Questa routine funziona?** confronta le attività previste nelle ultime dodici settimane con quelle fatte, cominciate e saltate, e cerca che cosa hanno in comune quelle saltate: un giorno, un brano, troppi minuti. Se serve, sotto **Che cosa provare** trovi delle modifiche alla routine. **Prepara la modifica** ne porta una nei [suggerimenti da un testo](#suggerimenti-da-un-testo): tocca **Analizza**, controlla prima e dopo, e salva. Lì **Routine** deve essere spuntato tra le cose che può suggerire, e le modifiche permesse.
+
+I giorni liberi e quelli delle esibizioni non contano come saltati. Un'attività rimandata conta come saltata nel suo giorno e come prevista in quello nuovo.
+
 Se le sessioni sono troppe per una sola richiesta, vengono inviate solo le più recenti. Le note partono con loro solo se lo permetti.
 
 ### Raccontare una sessione
@@ -1055,7 +1063,7 @@ Nella pagina in cui registri una sessione, **Racconta com'è andata** accetta po
 
 ### La sua pagina
 
-**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: le domande, i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi 30 giorni, le attività dai compiti, lo storico e le impostazioni.
+**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: le domande, i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi giorni, le attività dai compiti, lo storico e le impostazioni.
 
 ### Attività per tutti i compiti
 
@@ -1063,7 +1071,7 @@ In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e te
 
 ### Limiti e richieste automatiche
 
-Mentre aspetta una risposta, il pulsante che hai toccato mostra delle stelline e un riflesso lungo il bordo, e i margini dello schermo si illuminano. Se sul telefono hai tolto le animazioni, le luci restano ferme. L'attesa è di 2 minuti: la cambi in **Secondi di attesa per una risposta**, da 30 a 600. Le pagine di uno spartito potrebbero richiedere molti minuti, e lì l'app aspetta di più. Se la risposta non arriva, o la richiesta fallisce, un messaggio in basso dice perché.
+Mentre aspetta una risposta, le stelline del pulsante che hai toccato brillano, un riflesso ne percorre il bordo, e i margini dello schermo si illuminano. Se sul telefono hai tolto le animazioni, le luci restano ferme. L'attesa è di 2 minuti: la cambi in **Secondi di attesa per una risposta**, da 30 a 600. Le pagine di uno spartito potrebbero richiedere molti minuti, e lì l'app aspetta di più. Se la risposta non arriva, o la richiesta fallisce, un messaggio in basso dice perché.
 
 **Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta. Quando cerca qualcosa prima di rispondere, nel diario oppure online, una risposta può richiedere fino a 5 richieste.
 

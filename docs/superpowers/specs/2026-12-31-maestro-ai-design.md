@@ -1145,6 +1145,13 @@ Asked for by the author on 2027-01-01. Where it differs from the sections above,
 - The pages hold only what still waits for a decision. Everything else is in the history, where a suggestion can be used again or changed first.
 - Using again means doing today what the suggestion says, not putting back an old record: what was changed by hand since stays.
 
+### 16.11 Added in 0.11.3: what was planned
+
+- The analysis of the last days has a window to choose (30 days at first) and reads what was planned and skipped too, unless left out. Nothing is sent until the musician asks.
+- A routine can be analyzed: planned, done, begun and skipped tasks of twelve weeks, by weekday and by title. Its changes go through the suggestions from a text, with before and after to check.
+- The button of Today stays as long as Maestro AI is on. Once nothing is open it reads the day.
+- What was planned, done or skipped is in the consent, which is asked for again.
+
 ## 17. Left to the builder
 
 - Names inside the files, how the holders are divided, the glyph.

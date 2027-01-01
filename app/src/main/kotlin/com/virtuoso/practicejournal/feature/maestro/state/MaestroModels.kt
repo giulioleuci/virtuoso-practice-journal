@@ -82,8 +82,8 @@ import kotlinx.coroutines.withContext
 /** Long enough to read why nothing came. */
 private const val TOLD_MS = 8000L
 
-/** Maestro AI on Today. `leads`: it goes to the settings, where there is something to do; `fresh`: there are proposals to read. */
-class AdviceRow(val text: String, val leads: Boolean = false, val busy: Boolean = false, val enabled: Boolean = true, val fresh: Boolean = false)
+/** Maestro AI on Today. `leads`: it goes to the settings, where there is something to do; not `enabled`: to its own page; `fresh`: there are proposals to read; `review`: what to read instead, once the day is over. */
+class AdviceRow(val text: String, val leads: Boolean = false, val busy: Boolean = false, val enabled: Boolean = true, val fresh: Boolean = false, val review: ReviewOf? = null)
 
 /** Maestro AI as the screens see it: its settings, and the way to what it proposes. `list`: the models a key can use. */
 @Stable
@@ -171,16 +171,17 @@ class MaestroModels(
 
     // ---------- Advice ----------
 
-    /** The button of Today; null when there is nothing to say. */
+    /** The button of Today; null only while Maestro AI is switched off. */
     val row by live { if (!shown) null else when (stand) {
         Stand.connect -> AdviceRow(t("maestro.connect", "name" to name), leads = true)
         Stand.key, Stand.refused -> AdviceRow(t("maestro.fail.$stand"), leads = true)
-        else -> { val result = desk.advice(null); val left = result?.proposals.orEmpty().size; when {
-            desk.waiting?.kind == Work.Kind.advice -> AdviceRow(t("maestro.working"), busy = true)
-            left > 0 -> AdviceRow("${t("maestro.suggestions", "count" to left)} · ${moment(result!!.at)}", fresh = true)
-            result != null && !result.answered -> AdviceRow("${t("maestro.nothing")} · ${moment(result.at)}")
-            extract.openTasks().isEmpty() -> null
+        else -> { val result = desk.advice(null); val left = result?.proposals.orEmpty().size; val over = extract.openTasks().isEmpty(); val day = calendar.today.let { ReviewOf(from = it, to = it, skipped = true) }; when {
+            desk.waiting.let { it?.kind == Work.Kind.advice || it?.of == day } -> AdviceRow(t("maestro.working"), busy = true)
+            over && extract.hasStudied() && (desk.pausedUntil == null || desk.review(day) != null) -> AdviceRow(t("maestro.review.today"), review = day)
+            !over && left > 0 -> AdviceRow("${t("maestro.suggestions", "count" to left)} · ${moment(result!!.at)}", fresh = true)
+            !over && result != null && !result.answered -> AdviceRow("${t("maestro.nothing")} · ${moment(result.at)}")
             desk.pausedUntil != null || stand == Stand.quota -> AdviceRow(words(Trouble.quota), enabled = false).let { if (desk.pausedUntil == null) AdviceRow(it.text) else it }
+            over -> AdviceRow("", enabled = false)
             !extract.hasResults() -> AdviceRow(t("maestro.fail.nothing"), enabled = false)
             else -> AdviceRow(t("maestro.today"))
         } }
@@ -198,7 +199,8 @@ class MaestroModels(
     fun past(at: Long) = store.past(at)
     /** What was asked, in the words of the musician where there are any. */
     fun titleOf(p: Past): String = p.composed?.text ?: p.advice?.let { a -> a.wish.orNull() ?: tasks[a.task]?.title } ?: p.review?.of?.let(::nameOf) ?: p.plans.joinToString(" · ") { it.homework.text }.orNull() ?: t("maestro.today")
-    private fun nameOf(of: ReviewOf): String = library[of.item]?.title ?: performances[of.event]?.name ?: listOfNotNull(subjects[of.subject]?.name, of.days?.let { t("maestro.review.days", "count" to it) }, of.from?.let { from -> listOfNotNull(from, of.to).joinToString(" – ") { formatDate(it, t.lang) } }).joinToString(" · ").orNull() ?: t("maestro.review.title")
+    fun routineOf(of: ReviewOf): String? = routines[of.routine]?.let { it.name ?: subjects[it.subjectId]?.name }
+    private fun nameOf(of: ReviewOf): String = library[of.item]?.title ?: performances[of.event]?.name ?: routineOf(of) ?: listOfNotNull(subjects[of.subject]?.name, of.days?.let { t("maestro.review.days", "count" to it) }, of.from?.let { from -> listOfNotNull(from, of.to).distinct().joinToString(" – ") { formatDate(it, t.lang) } }).joinToString(" · ").orNull() ?: t("maestro.review.title")
     fun kindOf(p: Past): String = t(if (p.composed != null) (if (p.composed.question) "maestro.question.words" else "maestro.text.title") else if (p.advice != null) "maestro.today" else if (p.review != null) "maestro.review.title" else "maestro.homeHomework")
     fun adviceOf(p: Past) = model(p.advice!!.task, past = p.at)
     fun reviewOf(p: Past) = ReviewModel(p.review!!.of, p.at, this, store, desk, questions, feedback, t)
@@ -216,7 +218,9 @@ class MaestroModels(
 
     fun review(of: ReviewOf) = ReviewModel(of, null, this, store, desk, questions, feedback, t)
     /** The last days, for whoever asks from no page of theirs: the same analysis whatever the day it is opened on. */
-    val month = ReviewOf(days = 30)
+    val recent by live { ReviewOf(days = store.window, skipped = store.skipped) }
+    fun readDays(days: Int) { feedback.attempt { store.window = days.coerceIn(1, 365) } }
+    fun readSkipped(on: Boolean) { feedback.attempt { store.skipped = on } }
 
     // ---------- A session told in words, a score read ----------
 
@@ -228,7 +232,7 @@ class MaestroModels(
     val recognizes by live { shown && quick.ready }
     fun recognize(text: String, subject: Int?) = desk.ask(Work(Work.Kind.tie, text = text, subject = subject))
     /** What it recognized in these very words. */
-    fun recognized(text: String) = desk.seen(text)
+    fun recognized(text: String) = if (shown) desk.seen(text) else emptyList()
     fun tell(text: String, log: LogFacts) = desk.ask(Work(Work.Kind.log, text = text, log = log))
     val told get() = desk.told
     /** The pages of a score, for the material that is open. */
@@ -351,7 +355,11 @@ class ReviewModel(private val of: ReviewOf, private val past: Long?, private val
     val result by live { review?.said }
     val busy by live { desk.waiting?.of == of }
     val blocked get() = models.blocked
-    val heading by live { listOfNotNull(of.days?.let { t("maestro.review.days", "count" to it) }, review?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ").orNull() }
+    /** The name of the routine it is about: what to try is then a change of it. */
+    val routine by live { models.routineOf(of) }
+    /** What to try, as the words to start the suggestions from. */
+    fun wordsOf(p: ReviewPoint): String = listOf(p.name, p.text).filter { it.isNotEmpty() }.joinToString(": ").let { words -> routine?.let { t("maestro.review.changeText", "name" to it, "text" to words) } ?: words }
+    val heading by live { listOfNotNull(routine, of.days?.let { t("maestro.review.days", "count" to it) }, review?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ").orNull() }
     val trouble by live { models.trouble?.takeIf { it.first.of == of && !busy }?.second }
     val unchanged by live { if (desk.unchanged) review?.let { models.moment(it.at) } else null }
     fun ask() = desk.ask(Work(Work.Kind.review, of = of))

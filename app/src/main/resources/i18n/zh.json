@@ -1711,7 +1711,7 @@
   "maestro.automaticAtMost": "其中自动请求上限",
   "maestro.sends": "可发送的内容",
   "maestro.sent.names": "科目、素材、段落、方法、技巧、合集、任务、系列和练习方案的名称",
-  "maestro.sent.figures": "速度、评分、分钟数、日期（包括下次上课的日期）、即将到来的演出的类型和曲目及其中尚未跟上的段落，以及是否有等待老师回答的问题",
+  "maestro.sent.figures": "速度、评分、分钟数、日期（包括下次上课的日期）、哪些任务已安排、已完成或已跳过、即将到来的演出的类型和曲目及其中尚未跟上的段落，以及是否有等待老师回答的问题",
   "maestro.sent.homework": "当你据此提出请求时，作业的文字或你自己写的文字",
   "maestro.sent.notes": "你的笔记、其他作业、你的问题以及老师的回答",
   "maestro.notes": "同时发送笔记、作业和老师的回答",
@@ -1894,5 +1894,12 @@
   "maestro.past.removeAll": "删除历史记录",
   "maestro.past.removeAllHint": "这里保存的所有回答都会被永久删除。你已保存到日志的内容会保留。",
   "maestro.past.propose": "再次提出",
-  "maestro.past.planned": "这项作业已经安排好，或者已有改动"
+  "maestro.past.planned": "这项作业已经安排好，或者已有改动",
+  "maestro.review.today": "今天的分析",
+  "maestro.review.routine": "这个方案有效吗？",
+  "maestro.review.change": "准备修改",
+  "maestro.review.changeText": "修改方案“{{name}}”。{{text}}",
+  "maestro.review.window": "分析的天数",
+  "maestro.review.skipped": "包括跳过的任务",
+  "maestro.review.skippedHint": "比较原定计划和实际完成的内容，并查看最常跳过的是什么。"
 }

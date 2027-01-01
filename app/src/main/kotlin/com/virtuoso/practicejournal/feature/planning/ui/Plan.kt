@@ -107,7 +107,9 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
 import com.virtuoso.practicejournal.core.ui.week
 import com.virtuoso.practicejournal.core.ui.wide
+import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.ui.FromTextButton
+import com.virtuoso.practicejournal.feature.maestro.ui.ReviewLink
 import com.virtuoso.practicejournal.feature.planning.domain.PlanFilter
 import com.virtuoso.practicejournal.feature.planning.domain.PlanStatus
 import com.virtuoso.practicejournal.feature.planning.domain.RoutineFile
@@ -306,7 +308,7 @@ private fun Routines(model: RoutinesModel) {
                     MenuItem(t("common.delete"), danger = true) { close(); deleting = r }
                 }
             }
-            PauseLine(pauses, owner, name)
+            PauseLine(pauses, owner, name); ReviewLink(ReviewOf(routine = r.id), t("maestro.review.routine"))
         }
     }
     PauseDialogs(pauses) { id -> routines.find { it.id == id }?.let(model::nameOf).orEmpty() }

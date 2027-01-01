@@ -3,13 +3,21 @@ package com.virtuoso.practicejournal.feature.maestro.domain
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import kotlinx.serialization.Serializable
 
-/** What the history is read of: one material, a period (the last `days`, when they are to follow the calendar), of one subject or of all, or the programme of an `event` to come. */
-@Serializable data class ReviewOf(val item: Int? = null, val subject: Int? = null, val from: String? = null, val to: String? = null, val days: Int? = null, val event: Int? = null)
+/** What the history is read of: one material, a period (the last `days`, when they are to follow the calendar), of one subject or of all, the programme of an `event` to come, or how a `routine` is kept to. `skipped`: also what was planned, done or not. */
+@Serializable data class ReviewOf(val item: Int? = null, val subject: Int? = null, val from: String? = null, val to: String? = null, val days: Int? = null, val event: Int? = null, val routine: Int? = null, val skipped: Boolean = false) {
+    /** The one day it is about, when it is. */
+    val day get() = from?.takeIf { it == to }
+}
 
 // ---------- What is asked ----------
 
-/** `teacher`: there is one to ask. */
-@Serializable class ReviewRequest(val language: String, val today: String, val musician: String? = null, val performance: String? = null, val teacher: Boolean = false, val sessions: Int, val days: Int, val materials: List<PastAsk>)
+/** `teacher`: there is one to ask; `day`: all of it is about that day alone; `routine`: the groups of the one it is about. */
+@Serializable class ReviewRequest(val language: String, val today: String, val musician: String? = null, val performance: String? = null, val day: String? = null, val teacher: Boolean = false, val sessions: Int, val days: Int, val materials: List<PastAsk>, val plan: PlanAsk? = null, val routine: List<GroupAsk>? = null)
+/** What was planned and what became of it, counted by the app: in all, by day of the week, by title. */
+@Serializable data class PlanAsk(val all: PlanRow, val weekdays: List<PlanRow>, val tasks: List<PlanRow>)
+/** `days`: on how many; `minutes`: as planned, of them all. */
+@Serializable data class PlanRow(val name: String, val days: Int, val planned: Int, val done: Int = 0, val begun: Int = 0, val skipped: Int = 0, val minutes: Int = 0)
+@Serializable class GroupAsk(val name: String, val materials: List<String>, val weekdays: Map<String, Int>)
 @Serializable class PastAsk(
     val title: String, val subject: String? = null, val composer: String? = null, val kind: String? = null, val target: String? = null, val sessions: Int, val minutes: Int, val first: String? = null, val last: String? = null,
     val neverStudied: List<String> = emptyList(), val weak: List<String> = emptyList(), val lines: List<PastLine>,

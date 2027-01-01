@@ -55,16 +55,18 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Proposal
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.state.AdviceCard
 import com.virtuoso.practicejournal.feature.maestro.state.AdviceModel
+import com.virtuoso.practicejournal.feature.maestro.state.ReviewModel
 import com.virtuoso.practicejournal.feature.maestro.state.Work
 import kotlin.math.roundToInt
 
-/** Maestro AI beside the metronome: what it can do, is doing or has done; not there when there is nothing to say. */
+/** Maestro AI beside the metronome: what it can do, is doing or has done. With nothing left to do today it reads the day, or leads to its own page. */
 @Composable
 fun MaestroButton(open: (AdviceModel) -> Unit) {
     val nav = LocalNav.current; val models = LocalMaestro.current; val row = models.row ?: return
+    var reading by remember { mutableStateOf<ReviewModel?>(null) }; reading?.let { ReviewSheet(it) { reading = null } }
     Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         // One that cannot act leads to the page that says why.
-        IconBtn(Icons.Lightbulb, "${models.name}: ${row.text}", look = Look.outline, busy = row.busy) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else open(models.advice()) }
+        IconBtn(Icons.Sparkles, listOf(models.name, row.text).filter { it.isNotEmpty() }.joinToString(": "), look = Look.outline, busy = row.busy) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else if (row.review != null) reading = review(models, row.review) else open(models.advice()) }
         if (row.fresh) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(C.background, R4.full).padding(2.dp).background(C.primary, R4.full))
     }
 }

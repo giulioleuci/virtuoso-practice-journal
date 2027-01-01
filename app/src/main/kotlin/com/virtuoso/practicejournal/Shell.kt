@@ -138,7 +138,7 @@ private fun AppShell(shell: ShellModel, nav: Nav) = CompositionLocalProvider(Loc
     val today = Place(Tab.today, Icons.CalendarDays, t("nav.today")); val plan = Place(Tab.plan, Icons.ListChecks, t("nav.plan"), t("nav.planShort")); val library = Place(Tab.library, Icons.BookMarked, t("nav.library"))
     val lessons = Place(Tab.lessons, Icons.GraduationCap, t("nav.lessons"), badge = teaching.toPlan.size).takeIf { teaching.shown }
     val performances = Place(Tab.performances, Icons.Flag, t("nav.performances")).takeIf { LocalPerformances.current.showsEvents }; val progress = Place(Tab.progress, Icons.BarChart, t("nav.progress"))
-    val maestro = LocalMaestro.current.let { m -> Place(Tab.maestro, Icons.Lightbulb, m.name).takeIf { m.shown } }
+    val maestro = LocalMaestro.current.let { m -> Place(Tab.maestro, Icons.Sparkles, m.name).takeIf { m.shown } }
     val more = listOfNotNull(maestro, Place(Tab.studySetup, Icons.Shapes, t("nav.studySetup")), Place(Tab.print, Icons.Printer, t("nav.weeklySummary")), Place(Tab.settings, Icons.Settings, t("nav.settings")))
     LaunchedEffect(shell.hiddenFeatures) { nav.forget(shell.hiddenFeatures) }
     LaunchedEffect(nav.visits.last()) { nav.barHidden = false }

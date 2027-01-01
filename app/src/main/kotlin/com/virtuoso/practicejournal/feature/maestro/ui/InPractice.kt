@@ -52,7 +52,7 @@ fun StoppedHint(task: Task) {
     // Worked out once: what is logged meanwhile ends this page.
     val words = remember(task.id, models.stand) { models.stopped(task) }
     if (words != null && !hidden) Row(Modifier.fillMaxWidth().paperCard(C.primary.alpha(0.05f), C.primary.alpha(0.3f)).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
-        Ic(Icons.Lightbulb, 14.dp, C.primary, modifier = Modifier.padding(top = 2.dp))
+        Ic(Icons.Sparkles, 14.dp, C.primary, modifier = Modifier.padding(top = 2.dp))
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             Txt(words, T.xs)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -67,7 +67,7 @@ fun StoppedHint(task: Task) {
 @Composable
 fun TellButton(facts: () -> LogFacts, onTold: (Told) -> Unit) {
     val models = LocalMaestro.current; if (!models.shown || !models.stand.usable) return
-    var open by remember { mutableStateOf(false) }; TextLink(t("maestro.tell"), Icons.Lightbulb, Modifier.padding(bottom = 12.dp)) { open = true }
+    var open by remember { mutableStateOf(false) }; TextLink(t("maestro.tell"), Icons.Sparkles, Modifier.padding(bottom = 12.dp)) { open = true }
     if (!open) return
     var text by rememberSaveable { mutableStateOf("") }; val close = { open = false }
     // However one leaves, an answer still to come must not fill in the log of something else.
@@ -83,6 +83,6 @@ fun TellButton(facts: () -> LogFacts, onTold: (Told) -> Unit) {
 internal fun Asking(models: MaestroModels, kind: Work.Kind, working: String, words: String, ready: Boolean, ask: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     val busy = models.doing == kind
     Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) { if (busy) Txt(working, T.sm.muted) else models.trouble?.takeIf { it.first.kind == kind }?.let { (_, why) -> Txt(why, T.sm.warning) } }
-    Btn(words, Icons.Lightbulb, enabled = ready && !models.blocked, busy = busy, onClick = ask)
+    Btn(words, Icons.Sparkles, enabled = ready && !models.blocked, busy = busy, onClick = ask)
     if (busy) Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel)
 }
