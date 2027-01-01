@@ -23,6 +23,7 @@ import com.virtuoso.practicejournal.feature.maestro.data.connect
 import com.virtuoso.practicejournal.feature.maestro.data.lookUp
 import com.virtuoso.practicejournal.feature.maestro.data.models
 import com.virtuoso.practicejournal.feature.maestro.data.page
+import com.virtuoso.practicejournal.feature.maestro.data.readPage
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.state.MaestroDesk
@@ -90,7 +91,7 @@ class AppGraph(
 
     private val maestroStore = MaestroStore(maestroStorage, safe)
     private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock, { texts.lang }) { maestroStore.about.ifBlank { null } }
-    val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect) { lookUp(texts.lang.code, page) }
+    val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect) { links -> listOfNotNull(lookUp(texts.lang.code, page), readPage(links, page)) }
 
     // What the screens are given: state to draw and what can be done with it.
     val subjectModels = SubjectModels(subjects, library, feedback, texts)

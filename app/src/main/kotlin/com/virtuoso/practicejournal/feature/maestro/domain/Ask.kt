@@ -11,15 +11,15 @@ import kotlinx.serialization.json.put
  * One question to a model. `schema`: the form of the answer, in JSON Schema. `images`: JPEG, in the order they are to be read. `seconds`: how long its answer is waited for.
  * `tools`: what it may look up first, `guide`: how, told only to a model that can; `turns`: what it looked up so far; `closing`: no more of that, it has to answer.
  * `doubtful`: an answer that is not taken before something was looked up online; then `must` is set, and it has to.
- * `links`: the servers whose pages it may read, `searches`: whether it may search the web.
+ * `searches`: whether it may search the web.
  */
 data class Ask(
     val system: String, val user: String, val schema: JsonObject, val maxTokens: Int = 8192, val images: List<ByteArray> = emptyList(), val seconds: Int = Limits().wait,
-    val tools: List<Tool> = emptyList(), val guide: String = "", val turns: List<Turn> = emptyList(), val closing: Boolean = false, val doubtful: (String) -> Boolean = { false }, val must: Boolean = false, val links: List<String> = emptyList(), val searches: Boolean = false,
+    val tools: List<Tool> = emptyList(), val guide: String = "", val turns: List<Turn> = emptyList(), val closing: Boolean = false, val doubtful: (String) -> Boolean = { false }, val must: Boolean = false, val searches: Boolean = false,
 ) {
     /** The same question to a model that looks nothing up. */
-    val bare get() = copy(tools = emptyList(), guide = "", turns = emptyList(), closing = false, doubtful = { false }, must = false, links = emptyList(), searches = false)
-    val looks get() = tools.isNotEmpty() || links.isNotEmpty() || searches
+    val bare get() = copy(tools = emptyList(), guide = "", turns = emptyList(), closing = false, doubtful = { false }, must = false, searches = false)
+    val looks get() = tools.isNotEmpty() || searches
 }
 
 /** What came back. Nothing of a provider is in it: its own words are never shown nor logged. */

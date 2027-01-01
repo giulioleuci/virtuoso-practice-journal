@@ -1004,7 +1004,7 @@ Sotto la risposta trovi le **Pagine lette**, se ha cercato online. Se gli chiedi
 **Cerca online** è spento all'inizio. Lo accendi nella pagina della domanda, in quella dei suggerimenti o nelle impostazioni di Maestro AI. Vale per le domande, i suggerimenti da un testo, le attività dai compiti e la lettura di uno spartito, mai per le richieste automatiche.
 
 - Cerca i brani su IMSLP e su Wikipedia, per trovare titolo, numero di catalogo, tonalità e movimenti. È gratuito.
-- Se nella domanda o nel testo scrivi il link di una pagina, per esempio il programma di un esame, la legge.
+- Se nella domanda o nel testo scrivi il link di una pagina, per esempio il programma di un esame, il telefono la apre e Maestro AI la legge. Deve cominciare con `https://` ed essere una pagina web: un PDF non va bene, copiane il testo.
 - Dove hai acceso i modelli a pagamento cerca anche nel resto del web. Questa ricerca ha un costo in più, che decide il fornitore.
 
 Prima di suggerire un brano nuovo, il modello deve cercarlo. Può comunque non trovarlo o confonderlo con un altro: apri le pagine lette e controlla. I server tuoi e i modelli Gemini più vecchi non cercano niente, e rispondono con quello che sanno.

@@ -119,7 +119,7 @@ class Costly(val cost: Double?, val spent: Double, val cap: Int, private val ans
 /** The one request at a time: who may ask, how often, and what an answer is worth. A tap or an automation puts a [Work] in the slot; the shell runs [work] whenever it changes. */
 @Stable
 class MaestroDesk(
-    private val store: MaestroStore, private val extract: Extract, private val profiles: ProfileRepository, private val liveLesson: LiveLesson, private val clock: Clock, private val connect: (Endpoint, String) -> Send, /** What looks a work up online. */ private val lookUp: () -> Tool,
+    private val store: MaestroStore, private val extract: Extract, private val profiles: ProfileRepository, private val liveLesson: LiveLesson, private val clock: Clock, private val connect: (Endpoint, String) -> Send, /** What looks things up online: the catalogues, and the pages at these addresses. */ private val lookUp: (List<String>) -> List<Tool>,
 ) {
     private var slot by mutableStateOf<Work?>(null)
     /** What is being done; none while the part is switched off, which stops it. */
@@ -237,7 +237,7 @@ class MaestroDesk(
     }
     /** With what may be looked up online, where the musician allows it and is there to ask: `how` says what it is for, `web` whether also outside the catalogues. */
     private fun Ask.online(work: Work, how: String, web: Boolean = false) = if (!store.online || work.byItself) this
-        else copy(tools = tools + lookUp(), guide = listOf(guide, ONLINE_GUIDE, how).filter { it.isNotEmpty() }.joinToString("\n\n"), links = if (web) linksIn(work.text) else emptyList(), searches = web, doubtful = if (web) ::namesWorks else doubtful)
+        else copy(tools = tools + lookUp(if (web) linksIn(work.text) else emptyList()), guide = listOf(guide, ONLINE_GUIDE, how).filter { it.isNotEmpty() }.joinToString("\n\n"), searches = web, doubtful = if (web) ::namesWorks else doubtful)
     /** What was not asked for fails in silence: the state of the connection is enough. */
     private fun fail(work: Work, why: Trouble) { if (!work.byItself) { trouble = work to why; onTrouble(work, why) } }
     /** The answer to a question once it holds something, asking a second time and no more. */

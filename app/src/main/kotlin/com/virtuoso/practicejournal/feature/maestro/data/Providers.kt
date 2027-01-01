@@ -97,13 +97,12 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
                 ask.turns.forEach { turn -> add(turn.said); addJsonObject { put("role", "user"); putJsonArray("parts") { turn.found.forEach { (call, text) -> addJsonObject { putJsonObject("functionResponse") { call.id?.let { put("id", it) }; put("name", call.name); putJsonObject("response") { put("result", text) } } } } } } }
             }
             if (ask.looks) {
-                val own = ask.links.isNotEmpty() || ask.searches
                 putJsonArray("tools") {
                     if (ask.tools.isNotEmpty()) addJsonObject { putJsonArray("functionDeclarations") { ask.tools.forEach { addJsonObject { put("name", it.name); put("description", it.about); put("parametersJsonSchema", it.takes) } } } }
-                    if (ask.links.isNotEmpty()) addJsonObject { putJsonObject("urlContext") {} }; if (ask.searches) addJsonObject { putJsonObject("googleSearch") {} }
+                    if (ask.searches) addJsonObject { putJsonObject("googleSearch") {} }
                 }
                 // What Google looks up by itself goes together with functions only if it is told in the answer, to be sent back with it.
-                putJsonObject("toolConfig") { if (ask.tools.isNotEmpty()) { if (own) put("includeServerSideToolInvocations", true); if (ask.closing || ask.must) putJsonObject("functionCallingConfig") { if (ask.closing) put("mode", "NONE") else { put("mode", "ANY"); putJsonArray("allowedFunctionNames") { add(LOOK_UP) } } } } }
+                putJsonObject("toolConfig") { if (ask.tools.isNotEmpty()) { if (ask.searches) put("includeServerSideToolInvocations", true); if (ask.closing || ask.must) putJsonObject("functionCallingConfig") { if (ask.closing) put("mode", "NONE") else { put("mode", "ANY"); putJsonArray("allowedFunctionNames") { add(LOOK_UP) } } } } }
             }
             putJsonObject("generationConfig") {
                 // Google refuses a schema beside a call it is made to give; nothing but the call can come back then.
@@ -119,7 +118,6 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
             if (ask.looks) {
                 putJsonArray("tools") {
                     ask.tools.forEach { addJsonObject { put("type", "function"); putJsonObject("function") { put("name", it.name); put("description", it.about); put("parameters", it.takes) } } }
-                    if (ask.links.isNotEmpty()) addJsonObject { put("type", "openrouter:web_fetch"); putJsonObject("parameters") { put("engine", "openrouter"); put("max_uses", SEARCHES); put("max_content_tokens", MOST_PAGE); putJsonArray("allowed_domains") { ask.links.forEach { add(it) } } } }
                     if (ask.searches) addJsonObject { put("type", "openrouter:web_search"); putJsonObject("parameters") { put("engine", "exa"); put("max_uses", SEARCHES); put("max_results", 5) } }
                 }
                 if (ask.closing) put("tool_choice", "none") else if (ask.must) putJsonObject("tool_choice") { put("type", "function"); putJsonObject("function") { put("name", LOOK_UP) } }
@@ -132,8 +130,6 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
 }
 private fun JsonArrayBuilder.message(role: String, content: JsonElement) = addJsonObject { put("role", role); put("content", content) }
 private val Ask.told get() = if (guide.isEmpty()) system else "$system\n\n$guide"
-/** Tokens read of a page the text links to. */
-private const val MOST_PAGE = 20_000
 private const val JPEG = "image/jpeg"
 private fun base64(page: ByteArray) = Base64.getEncoder().encodeToString(page)
 /** The words of the musician, after the images when there are any, each written as `image` does. */
@@ -166,8 +162,7 @@ private fun read(of: Endpoint, ask: Ask, got: Got.Answer): Reply {
             if (root.at("promptFeedback").at("blockReason").text != null || why in UNSAFE) refused else if (why == "MAX_TOKENS") cut
             else {
                 val parts = first.at("content").list("parts"); val calls = parts.mapNotNull { it["functionCall"] as? JsonObject }.map { Call(it["id"].text, it["name"].text.orEmpty(), it["args"] as? JsonObject ?: JsonObject(emptyMap())) }; val ground = first.at("groundingMetadata")
-                val read = first.at("urlContextMetadata").list("urlMetadata").filter { it["urlRetrievalStatus"].text == "URL_RETRIEVAL_STATUS_SUCCESS" }.mapNotNull { sourceOf(null, it["retrievedUrl"].text) }
-                val pages = Pages(read + ground.list("groundingChunks").mapNotNull { it["web"].let { web -> sourceOf(web.at("title").text, web.at("uri").text) } }, ground.at("searchEntryPoint").at("renderedContent").text.orEmpty())
+                val pages = Pages(ground.list("groundingChunks").mapNotNull { it["web"].let { web -> sourceOf(web.at("title").text, web.at("uri").text) } }, ground.at("searchEntryPoint").at("renderedContent").text.orEmpty())
                 if (calls.isNotEmpty()) Reply.Calls(first.at("content")!!, calls, used, pages) else Reply.Text(parts.filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() }, used, pages)
             }
         }

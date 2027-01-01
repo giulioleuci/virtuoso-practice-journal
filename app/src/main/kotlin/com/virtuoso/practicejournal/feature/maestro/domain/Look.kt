@@ -40,6 +40,6 @@ fun JsonObject.word(name: String) = (this[name] as? JsonPrimitive)?.contentOrNul
 fun JsonObject.number(name: String) = (this[name] as? JsonPrimitive)?.intOrNull ?: 0
 fun JsonObject.day(name: String) = word(name).takeIf(::isDay)
 
-private val LINK = Regex("https?://[^\\s<>\"]+")
-/** The servers of the pages a text links to: no other page is read by address. */
-fun linksIn(text: String): List<String> = LINK.findAll(text).mapNotNull { runCatching { java.net.URI(it.value.trimEnd('.', ',', ';', ')', '!', '?')).host?.lowercase() }.getOrNull() }.distinct().take(5).toList()
+private val LINK = Regex("https://[^\\s<>\"]+")
+/** The pages a text links to, which are the only ones read by address. */
+fun linksIn(text: String): List<String> = LINK.findAll(text).map { it.value.trimEnd('.', ',', ';', ')', '!', '?') }.distinct().take(5).toList()

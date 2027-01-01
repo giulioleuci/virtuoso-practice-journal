@@ -1004,7 +1004,7 @@ Below the answer are the **Pages read**, if it searched online. If you ask it to
 **Search online** is off at first. You switch it on where you ask a question, on the page of the suggestions or in the settings of Maestro AI. It works for questions, suggestions from a text, tasks from homework and the reading of a score, never for automatic requests.
 
 - It looks works up on IMSLP and Wikipedia to find the title, catalogue number, key and movements. This is free.
-- If your question or text holds the link to a page, such as the syllabus of an exam, it reads that page.
+- If your question or text holds the link to a page, such as the syllabus of an exam, the phone opens it and Maestro AI reads it. It has to start with `https://` and be a web page: with a PDF, copy its text instead.
 - Where you have switched on paid models it also searches the rest of the web. That search costs extra, at the provider's price.
 
 Before it suggests a new piece, the model has to look it up. It can still miss it or take it for another one, so open the pages it read and check. A server of your own and the older Gemini models look nothing up, and answer with what they know.

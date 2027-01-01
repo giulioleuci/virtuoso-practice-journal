@@ -6,6 +6,8 @@ import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.LibraryKind
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.feature.maestro.data.lookUp
+import com.virtuoso.practicejournal.feature.maestro.data.readPage
+import com.virtuoso.practicejournal.feature.maestro.data.textOf
 import com.virtuoso.practicejournal.feature.maestro.data.workInfo
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
@@ -81,7 +83,7 @@ class LookTest {
     }
     @Test fun `online it looks works up, tells the pages and pays for a search only where allowed`() {
         bench.page = imslp; models.goOnline(true); val look: suspend (Ask) -> Reply = { if (it.turns.isEmpty()) calls("look_up" to args("site" to "imslp", "words" to "Chopin Ballade")) else answer() }
-        ask("Is https://example.org/exam.pdf, for the Ballade?", look); assertEquals(listOf("example.org"), last.links); assertFalse(last.searches); assertTrue("Ballade No.1" in last.turns[0].found[0].second)
+        ask("Is https://example.org/exam, for the Ballade?", look); assertEquals(listOf("look_up", "read_page"), last.tools.map { it.name }.takeLast(2)); assertFalse(last.searches); assertTrue("Ballade No.1" in last.turns[0].found[0].second)
         assertEquals(listOf(Source("Ballade No.1, Op.23 (Chopin, Frédéric)", "https://imslp.org/wiki/Ballade_No.1%2C_Op.23_%28Chopin%2C_Fr%C3%A9d%C3%A9ric%29")), model.result!!.pages)
         models.main.allowPaid(Provider.google, true); ask(reply = look); assertTrue(last.searches)
         // The other flows that name works have it too, and without it they are what they were.
@@ -102,9 +104,15 @@ class LookTest {
         assertTrue(of("elsewhere", "x").pages.isEmpty()); assertEquals(3, asked.size); of("imslp", "Beethoven op 27 no. 2"); assertTrue("srsearch=Beethoven+op.27+no.2" in asked[3]); of("wikipedia", "x"); assertTrue(asked.last().startsWith("https://it.wikipedia.org/")); assertTrue("wikipedia_en" in "${it.takes}"); assertFalse("wikipedia_en" in "${lookUp("en-GB") { null }.takes}")
         assertEquals("The site does not answer now.", lookUp("en") { null }.run(args("site" to "imslp", "words" to "x")).text); assertEquals("The site does not answer now.", lookUp("en") { "<html>" }.run(args("site" to "imslp", "words" to "x")).text); assertEquals("Nothing found.", lookUp("en") { "[]" }.run(args("site" to "imslp", "words" to "x")).text)
     }
+    @Test fun `a page is read only at an address of the text`() = runBlocking {
+        val opened = mutableListOf<String>(); val tool = readPage(listOf("https://a.org/x")) { opened += it; "<html><style>p{}</style><script>var a = '<p>no</p>'</script><h1>Exam</h1><p>Two studies &amp; a sonata</p><script>open" }!!
+        tool.run(args("address" to "https://a.org/x")).let { assertEquals("Exam\nTwo studies & a sonata", it.text); assertEquals("https://a.org/x", it.pages.single().url) }
+        assertTrue(tool.run(args("address" to "https://a.org/x?told=secret")).pages.isEmpty()); assertEquals(listOf("https://a.org/x"), opened); assertNull(readPage(emptyList()) { null }); assertTrue(readPage(listOf("https://a.org/x")) { "%PDF-1.7" }!!.run(args("address" to "https://a.org/x")).pages.isEmpty())
+    }
+    @Test(timeout = 20_000) fun `a page made to keep the phone busy does not`() { for (bad in listOf("{{", "{{a|", "{{#subitem:", "<score>", "<", "[[", "a")) { workInfo("*****WORK INFO*****{{" + bad.repeat(150_000 / bad.length)); textOf("<script>".repeat(5000) + bad.repeat(5000)) } }
     @Test fun `words of a page and of a model are cleaned`() {
         assertEquals("Movements= 3 movements\n# Sonatina in C\nAdagio sostenuto\n* I:", workInfo("|X=1\n| *****WORK INFO*****\n|Movements='''3''' movements<br>\n{{#subitem:id=ab+1|level=1|number=1|title=Sonatina in {{Key|C}}}}\nAdagio [[x|sostenuto]]\n* I: <score>{ a\n|b= c }</score>\n|Tags=\n|External Links={{wp|a|b}}\n| *****END OF TEMPLATE*****"))
-        assertEquals("One two\n\nthree", paragraphs("One\u202E  two\n\n\n three ", 100)); assertEquals(listOf("a.org", "b.org"), linksIn("See https://A.org/x, and (http://b.org/y?z=1). ftp://c.org https://a.org/w"))
+        assertEquals("One two\n\nthree", paragraphs("One\u202E  two\n\n\n three ", 100)); assertEquals(listOf("https://A.org/x", "https://a.org/w"), linksIn("See https://A.org/x, and (http://b.org/y?z=1). ftp://c.org https://a.org/w"))
     }
     @Test fun `switched off it opens nothing`() { graph.profiles.update { it.show(Feature.maestro, false) }; model.ask("x"); assertNull(desk.waiting); assertFalse(graph.maestroModels.ways[Job.main.ordinal].busy) }
 }
