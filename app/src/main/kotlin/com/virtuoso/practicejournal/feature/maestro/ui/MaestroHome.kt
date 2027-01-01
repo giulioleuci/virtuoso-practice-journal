@@ -46,6 +46,7 @@ fun MaestroHomeScreen() = Page(narrow = true) {
             if (models.about.isEmpty()) RowButton(t("maestro.about"), about = t("maestro.aboutHint"), icon = Icons.Pencil) { nav.go(Screen.Maestro) }
             if (models.teaches) RowButton(t("maestro.homeHomework"), icon = Icons.ClipboardList) { nav.go(Screen.Homework) }
         }
+        if (models.pasts.isNotEmpty()) RowButton(t("maestro.past"), about = t("maestro.past.hint"), icon = Icons.History) { nav.go(Screen.MaestroPasts) }
         RowButton(t("maestro.settings", "name" to models.name), icon = Icons.Settings) { nav.go(Screen.Maestro) }
     }
     advising?.let { AdviceSheet(it, { advising = null }) { task -> nav.open(Screen.Today(practice = task)) } }

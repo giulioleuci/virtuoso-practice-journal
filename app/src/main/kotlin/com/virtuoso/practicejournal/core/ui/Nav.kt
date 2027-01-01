@@ -73,7 +73,10 @@ sealed interface Screen {
     /** What Maestro AI suggests from a text, of the musician's own or a homework, or answers to a `question`. */
     @Serializable data class FromText(val homework: Int? = null, val text: String? = null, val question: Boolean = false) : Screen
     /** One of its suggestions (`id`) in the editor of what it is, before it is saved. */
-    @Serializable data class Suggested(val homework: Int?, val id: Int, val question: Boolean = false) : Screen
+    @Serializable data class Suggested(val homework: Int?, val id: Int, val question: Boolean = false, /** From an answer of the history. */ val past: Long? = null) : Screen
+    /** What Maestro AI was asked and answered, and one answer by the moment it came. */
+    @Serializable data object MaestroPasts : Screen
+    @Serializable data class MaestroPast(val at: Long) : Screen
     @Serializable data class StudySetup(val subject: Int? = null) : Screen
 }
 
@@ -84,7 +87,7 @@ sealed interface Screen {
 private val Screen.place get() = when (this) { is Screen.Item -> Screen.Item(id); is Screen.Collections -> Screen.Collections(); is Screen.Plan -> Screen.Plan(); is Screen.History -> Screen.History(); else -> this }
 
 /** The feature a screen belongs to, for those that can be switched off. */
-private val Screen.feature get() = when (this) { is Screen.Performances, is Screen.Event, is Screen.EditEvent, is Screen.Readiness, is Screen.Rehearsal -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework, is Screen.PrepareLesson, is Screen.EditTeacher, is Screen.Questions -> Feature.lessons; is Screen.MaestroHome, is Screen.Maestro, is Screen.FromText, is Screen.Suggested -> Feature.maestro; else -> null }
+private val Screen.feature get() = when (this) { is Screen.Performances, is Screen.Event, is Screen.EditEvent, is Screen.Readiness, is Screen.Rehearsal -> Feature.performances; is Screen.Lessons, is Screen.LiveLesson, is Screen.Homework, is Screen.PrepareLesson, is Screen.EditTeacher, is Screen.Questions -> Feature.lessons; is Screen.MaestroHome, is Screen.Maestro, is Screen.FromText, is Screen.Suggested, is Screen.MaestroPasts, is Screen.MaestroPast -> Feature.maestro; else -> null }
 
 /** The places the bar, the sidebar and "More" lead to. Each has its own pages, kept as they were left. */
 enum class Tab(val root: Screen) { today(Screen.Today()), plan(Screen.Plan()), library(Screen.Library), lessons(Screen.Lessons), performances(Screen.Performances), progress(Screen.Progress), studySetup(Screen.StudySetup()), print(Screen.Print()), settings(Screen.Settings()), maestro(Screen.MaestroHome) }

@@ -37,6 +37,7 @@ import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.warning
+import com.virtuoso.practicejournal.feature.maestro.domain.Reading
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewPoint
 import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
@@ -65,18 +66,7 @@ fun ReviewSheet(model: ReviewModel, onClose: () -> Unit) {
             model.trouble?.let { Txt(it, T.sm.warning) }
             model.unchanged?.let { Txt(t("maestro.unchanged", "time" to it), T.sm.muted) }
             if (result != null) {
-                Txt(result.reading, T.sm)
-                listOf("going" to result.going, "stuck" to result.stuck, "next" to result.next).filter { it.second.isNotEmpty() }.forEach { (name, points) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Heading(t("maestro.review.$name"), T.sm.semibold)
-                        points.forEach { p -> Point(p) { if (name == "next") FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            val make = t("maestro.review.make"); val ask = t("library.askTeacher")
-                            Btn(make, look = Look.outline, size = Size.sm, label = "$make: ${p.text}") { onClose(); nav.go(Screen.FromText(text = listOf(p.name, p.text).filter { it.isNotEmpty() }.joinToString(": "))) }
-                            if (models.teaches && p.item != null) Btn(ask, look = Look.ghost, size = Size.sm, label = "$ask: ${p.text}") { asking = p }
-                        } } }
-                    }
-                }
-                if (models.teaches && result.questions.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Heading(t("lessons.questionsForTeacher"), T.sm.semibold); result.questions.forEach { q -> key(q) { Question(q, model) } } }
-                Txt(t("maestro.byAi"), T.xs.muted)
+                Findings(result, model, { asking = it }, onClose)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -86,6 +76,23 @@ fun ReviewSheet(model: ReviewModel, onClose: () -> Unit) {
         }
     }
     asking?.let { p -> QuestionsSheet(p.item!!, p.name, p.segment, p.text) { asking = null } }
+}
+/** What an analysis found. `ask`: a question for the teacher about a point; `leave`: closes what it is in, before going elsewhere. */
+@Composable
+internal fun Findings(result: Reading, model: ReviewModel, ask: (ReviewPoint) -> Unit, leave: () -> Unit) {
+    val models = LocalMaestro.current; val nav = LocalNav.current
+    Txt(result.reading, T.sm)
+    listOf("going" to result.going, "stuck" to result.stuck, "next" to result.next).filter { it.second.isNotEmpty() }.forEach { (name, points) ->
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Heading(t("maestro.review.$name"), T.sm.semibold)
+            points.forEach { p -> Point(p) { if (name == "next") FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                val make = t("maestro.review.make"); val teacher = t("library.askTeacher")
+                Btn(make, look = Look.outline, size = Size.sm, label = "$make: ${p.text}") { leave(); nav.go(Screen.FromText(text = listOf(p.name, p.text).filter { it.isNotEmpty() }.joinToString(": "))) }
+                if (models.teaches && p.item != null) Btn(teacher, look = Look.ghost, size = Size.sm, label = "$teacher: ${p.text}") { ask(p) }
+            } } }
+        }
+    }
+    if (models.teaches && result.questions.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Heading(t("lessons.questionsForTeacher"), T.sm.semibold); result.questions.forEach { q -> key(q) { Question(q, model) } } }
+    Txt(t("maestro.byAi"), T.xs.muted)
 }
 /** What was said of a line, under its name and over the figures the app has of it. */
 @Composable

@@ -16,12 +16,14 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
 import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
+import com.virtuoso.practicejournal.feature.maestro.domain.Past
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Review
 import com.virtuoso.practicejournal.feature.maestro.domain.SUGGESTED
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
 import com.virtuoso.practicejournal.feature.maestro.domain.Spend
 import com.virtuoso.practicejournal.feature.maestro.domain.Usage
+import com.virtuoso.practicejournal.feature.maestro.domain.kept
 import com.virtuoso.practicejournal.feature.maestro.domain.suggestion
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -34,6 +36,11 @@ private const val SENT = 3
 private const val DECLINED_DAYS = 14
 /** Ends an agreement given to a model that only decides. */
 private const val DECIDING = "decides"
+
+/** The answers of the history, which is one whatever the provider, the model or its key. Each is written by itself: how many, and for how long (the terms of Google, for what rests on its search). */
+private const val PAST = "past."
+private const val MOST_PAST = 500
+private const val PAST_MS = 730 * 86_400_000L
 
 /** A key as it is kept: encrypted, for one `origin` alone, and `end`, all of it that is ever shown. */
 @Serializable private data class SealedKey(val origin: String, val sealed: String, val end: String)
@@ -183,9 +190,29 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     fun decline(about: String, today: String) { refused = refused.filter { it.about != about && it.day > shiftDay(today, -DECLINED_DAYS) } + Declined(about, today) }
     fun allow(about: String) { refused = refused.filter { it.about != about } }
 
+    // ---------- The history ----------
+
+    private val read = mutableMapOf<Long, Past?>(); private var moments: List<Long>? = null
+    /** When each answer of the history came, the latest first. */
+    val pasts: List<Long> get() { version; return moments ?: storage.keys(PAST).mapNotNull { it.removePrefix(PAST).toLongOrNull() }.sortedDescending().also { moments = it } }
+    /** Read one at a time, when it is looked at: there may be hundreds. */
+    fun past(at: Long): Past? { version; return read.getOrPut(at) { storage["$PAST$at"]?.let { try { json.decodeFromString<Past>(it) } catch (_: IllegalArgumentException) { null } } } }
+    /** The moment of a new answer, which is also its name: no two have the same. */
+    fun moment(now: Long): Long { var at = now; while (at in pasts) at++; return at }
+    fun keep(past: Past) {
+        val all = (pasts - past.at + past.at).sortedDescending(); storage["$PAST${past.at}"] = json.encodeToString(past); read[past.at] = past; moments = all; version++
+        all.filterIndexed { i, at -> i >= MOST_PAST || at < all[0] - PAST_MS }.forEach(::drop)
+    }
+    fun drop(at: Long) { storage["$PAST$at"] = null; read -= at; moments = pasts - at; version++ }
+    /** Notes what became of a suggestion; returns what takes the note back. */
+    fun mark(at: Long?, change: (Past) -> Past): () -> Unit { val was = at?.let(::past) ?: return {}; keep(change(was)); return { if (was.at in pasts) keep(was) } }
+    /** What an earlier version had kept goes in the history once. */
+    private var gathered by kept("gathered", false)
+    init { if (!gathered) { composed.forEach { keep(Past(it.at, composed = it.kept)) }; advice.forEach { keep(Past(it.at, advice = it)) }; reviews.forEach { keep(Past(it.at, review = it)) }; gathered = true } }
+
     /** Grows when the journal is replaced: an answer still on its way was about the old one. */
     var journal = 0; private set
     /** Lets go of what names records of a journal that is no longer there. */
-    fun forgetResults() { journal++; advice = emptyList(); plans = emptyList(); composed = emptyList(); reviews = emptyList(); refused = emptyList(); tried = emptyMap() }
-    fun wipe() { journal++; storage.keys("").forEach { storage[it] = null }; all.forEach { it.forget() }; safe.forget() }
+    fun forgetResults() { journal++; advice = emptyList(); plans = emptyList(); composed = emptyList(); reviews = emptyList(); refused = emptyList(); tried = emptyMap(); pasts.forEach(::drop) }
+    fun wipe() { journal++; storage.keys("").forEach { storage[it] = null }; all.forEach { it.forget() }; read.clear(); moments = null; safe.forget() }
 }

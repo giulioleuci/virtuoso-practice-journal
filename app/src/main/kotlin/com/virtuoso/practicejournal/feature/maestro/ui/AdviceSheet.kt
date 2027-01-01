@@ -81,7 +81,7 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
             reading?.let { Txt(it.ifEmpty { t("maestro.nothing") }, T.sm) }
             if (model.isCut) Txt(t("maestro.cutDay"), T.xs.muted)
         }
-        Ruled(cards, pad = 16.dp, id = { it.proposal.about }) { card -> Card(card, model) { onClose(); onPractice(card.proposal.task!!) } }
+        Ruled(cards, pad = 16.dp, id = { it.proposal.about }) { card -> ProposalRow(card, model) { onClose(); onPractice(card.proposal.task!!) } }
         if (reading != null) Txt(t("maestro.byAi"), T.xs.muted)
         // The day as it is: less time, stiff hands. It goes with the next question.
         var wish by remember { mutableStateOf(model.wish) }
@@ -95,18 +95,19 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
 }
 
 @Composable
-private fun Card(card: AdviceCard, model: AdviceModel, onPractice: () -> Unit) = Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(6.dp)) {
+internal fun ProposalRow(card: AdviceCard, model: AdviceModel, onPractice: () -> Unit) = Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(6.dp)) {
     val p = card.proposal; val what = changeOf(p); var text by remember { mutableStateOf(p.text) }; val about = listOfNotNull(card.title, card.part).joinToString(" · ")
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(about, T.sm.semibold); Txt(t(if (p.kind == ProposalKind.add) "maestro.outside" else "common.today"), T.xs.muted) }
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { Txt(about, T.sm.semibold); Txt(t(if (p.kind == ProposalKind.add || p.task == null && p.kind != ProposalKind.ask) "maestro.outside" else "common.today"), T.xs.muted) }
     evidenceOf(p.evidence).ifEmpty { null }?.let { Txt(it, T.xs.num.muted) }
     Txt(what, T.sm.medium)
     if (p.kind == ProposalKind.ask) Input(text, { text = it }, t("rate.question"), multiline = true, max = 300, minHeight = 64.dp)
     Txt(p.why, T.sm)
-    if (!card.valid) Txt(t("maestro.changed"), T.xs.warning)
+    card.fate?.let { Txt(it, T.xs.medium) }
+    if (!card.valid) Txt(t(if (model.past == null) "maestro.changed" else "maestro.past.gone"), T.xs.warning)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val yes = t(when (p.kind) { ProposalKind.start -> "practice.start"; ProposalKind.ask -> "rate.ask"; ProposalKind.later -> "common.confirm"; else -> "common.add" }); val no = t("maestro.no")
         Btn(yes, size = Size.sm, enabled = card.valid && (p.kind != ProposalKind.ask || text.isNotBlank()), label = "$yes: $what, $about") { if (model.accept(p, text) && p.kind == ProposalKind.start) onPractice() }
-        Btn(no, look = Look.outline, size = Size.sm, label = "$no: $what, $about") { model.decline(p) }
+        if (model.past == null) Btn(no, look = Look.outline, size = Size.sm, label = "$no: $what, $about") { model.decline(p) }
     }
 }
 /** What a tap does, in the words of the app. */

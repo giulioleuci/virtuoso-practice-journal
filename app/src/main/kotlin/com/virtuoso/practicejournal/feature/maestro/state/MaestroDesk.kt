@@ -44,6 +44,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_QUESTION
 import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_SCORE
 import com.virtuoso.practicejournal.feature.maestro.domain.Odds
 import com.virtuoso.practicejournal.feature.maestro.domain.Pages
+import com.virtuoso.practicejournal.feature.maestro.domain.Past
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.QUESTION_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_PROMPT
@@ -75,9 +76,10 @@ import com.virtuoso.practicejournal.feature.maestro.domain.checkTold
 import com.virtuoso.practicejournal.feature.maestro.domain.composeSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.homeworkSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.isShort
+import com.virtuoso.practicejournal.feature.maestro.domain.kept
 import com.virtuoso.practicejournal.feature.maestro.domain.linksIn
-import com.virtuoso.practicejournal.feature.maestro.domain.namesWorks
 import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
+import com.virtuoso.practicejournal.feature.maestro.domain.namesWorks
 import com.virtuoso.practicejournal.feature.maestro.domain.oddsIn
 import com.virtuoso.practicejournal.feature.maestro.domain.price
 import com.virtuoso.practicejournal.feature.maestro.domain.repair
@@ -209,19 +211,19 @@ class MaestroDesk(
                 val asked = extract.advice(store.notes, work.task, store.declined(day), work.text) ?: return fail(work, Trouble.nothing); val sha = sha(asked.text)
                 if (advice(work.task)?.sha == sha) { unchanged = true; return }
                 val (reading, proposals) = answered(work, Ask(ADVICE_PROMPT, asked.text, ADVICE_SCHEMA)) { checkAdvice(it, asked) } ?: return
-                if (!late()) store.advice = store.advice.filter { it.day == day && it.task != work.task } + Advice(work.task, day, clock.now(), answerer.endpoint.model, reading, proposals, sha, asked.cut, wish = work.text)
+                if (!late()) store.advice = store.advice.filter { it.day == day && it.task != work.task } + Advice(work.task, day, store.moment(clock.now()), answerer.endpoint.model, reading, proposals, sha, asked.cut, wish = work.text).also { store.keep(Past(it.at, advice = it)) }
             }
             Work.Kind.homework -> {
                 val all = if (work.byItself) newHomework() else unproposed(); val (quick, named) = planned(all); val done = quick.map { it.homework.id }.toSet()
                 val asked = extract.homework(all.filter { it.id !in done }, named) ?: if (quick.isEmpty()) return fail(work, Trouble.noTasks) else null
                 val plans = quick + (asked?.let { answered(work, Ask(HOMEWORK_PROMPT, it.text, homeworkSchema(it.homework.keys)).online(work, ONLINE_HOMEWORK)) { answer -> checkHomework(answer, it) } } ?: if (quick.isEmpty()) return else emptyList())
-                if (!late()) { val now = extract.waiting().associateBy { it.id }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + plans.filter { it.fits(now[it.homework.id], day) }; if (plans.isEmpty()) fail(work, Trouble.noTasks) }
+                if (!late()) { val now = extract.waiting().associateBy { it.id }; val at = store.moment(clock.now()); val good = plans.filter { it.fits(now[it.homework.id], day) }.map { it.copy(at = at) }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + good; if (good.isNotEmpty()) store.keep(Past(at, plans = good)); if (plans.isEmpty()) fail(work, Trouble.noTasks) }
             }
             Work.Kind.review -> {
                 val of = work.of ?: return; val asked = extract.history(of, store.notes) ?: return fail(work, Trouble.nothing); val sha = sha(asked.text)
                 if (review(of)?.sha == sha) { unchanged = true; return }
                 val said = answered(work, Ask(REVIEW_PROMPT, asked.text, REVIEW_SCHEMA)) { checkReview(it, asked) } ?: return
-                if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, clock.now(), answerer.endpoint.model, said, sha)).takeLast(MOST_REVIEWS)
+                if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, store.moment(clock.now()), answerer.endpoint.model, said, sha).also { store.keep(Past(it.at, review = it)) }).takeLast(MOST_REVIEWS)
             }
             Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = ToldAsk(asked).let { quick -> decide(quick.ask)?.let(quick::read) } ?: answered(work, Ask(LOG_PROMPT, asked.text, logSchema(asked.sections.keys))) { checkTold(it, asked) } }
             Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(SCORE_PROMPT, asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages).online(work, ONLINE_SCORE), if (store.score.ready) store.score else store.main) { checkScore(it, asked) } }
@@ -231,7 +233,7 @@ class MaestroDesk(
                 val asked = extract.compose(work.text, homework, scope, named, question) ?: return fail(work, Trouble.tooLong)
                 val ask = Ask(if (question) QUESTION_PROMPT else COMPOSE_PROMPT, asked.text, composeSchema(scope), COMPOSE_TOKENS).let { if (question) it.copy(tools = extract.journal(asked, store.notes), guide = JOURNAL_GUIDE) else it }
                 val (reading, suggestions) = answered(work, ask.online(work, if (question) ONLINE_QUESTION else ONLINE_COMPOSE, web = true)) { checkCompose(it, asked) } ?: return
-                if (!late()) store.composed = (store.composed.filter { it.homework != work.homework || it.question != question } + Composed(work.homework, work.text, scope, clock.now(), answerer.endpoint.model, reading, suggestions, question, pages.all, pages.searches)).takeLast(MOST_COMPOSED)
+                if (!late()) store.composed = (store.composed.filter { it.homework != work.homework || it.question != question } + Composed(work.homework, work.text, scope, store.moment(clock.now()), answerer.endpoint.model, reading, suggestions, question, pages.all, pages.searches).also { store.keep(Past(it.at, composed = it.kept)) }).takeLast(MOST_COMPOSED)
             }
         }
     }

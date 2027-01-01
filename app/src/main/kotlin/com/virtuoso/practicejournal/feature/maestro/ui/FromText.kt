@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +89,9 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
     // What was made of an earlier text does not stand under a new one.
     val old = rememberSaveable(homework, given) { if (given != null && given != model.result?.text) model.result?.at ?: 0 else 0 }
     var text by rememberSaveable(homework, given) { mutableStateOf(given ?: model.words) }; val result = model.result?.takeIf { it.at != old }; val scope = model.scope
+    // With its last suggestion an answer leaves the page, and so do the words it was about; taken back, they come back.
+    var asked by rememberSaveable(homework, given) { mutableStateOf(result?.text) }
+    LaunchedEffect(result?.at) { if (result == null && asked != null && text == asked) text = model.words else if (result != null && text.isBlank()) text = result.text; asked = result?.text }
     val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(text.isNotBlank() && text != model.words && text != result?.text, onBack = back)
     Page(narrow = true) {
         BackLink(t("common.back")) { leave(back) }; PageHeader(t(if (question) "maestro.question" else "maestro.text.title"))
@@ -104,6 +108,7 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Btn(t(if (question) (if (result == null) "maestro.ask" else "maestro.askAgain") else if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
                 TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
+                if (models.pasts.isNotEmpty()) TextLink(t("maestro.past"), Icons.History) { nav.go(Screen.MaestroPasts) }
             }
             Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
                 if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t(if (question) "maestro.question.working" else "maestro.text.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
@@ -114,8 +119,9 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
             }
             if (result != null) Column(Modifier.fillMaxWidth()) {
                 if (!question) Answer(result, models)
-                Ruled(model.cards, pad = 16.dp, id = { it.suggestion.id }) { card -> Card(card, model) }
+                Ruled(model.cards, pad = 16.dp, id = { it.suggestion.id }) { card -> SuggestionRow(card, model) }
                 ReadIn(result); Txt(t("maestro.byAi"), T.xs.muted, Modifier.padding(top = 8.dp))
+                if (!model.busy) TextLink(t("maestro.past.clear"), Icons.Check, Modifier.padding(top = 8.dp), onClick = model::clear)
             }
         }
     }
@@ -123,11 +129,11 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
 
 /** What was understood of the text, or answered, and by whom. */
 @Composable
-private fun Answer(result: Composed, models: MaestroModels) { Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp)) }
+internal fun Answer(result: Composed, models: MaestroModels) { Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp)) }
 
 /** The pages it was looked up in, to open, and the searches Google asks to show as it writes them. */
 @Composable
-private fun ReadIn(result: Composed) {
+internal fun ReadIn(result: Composed) {
     val browser = LocalUriHandler.current; if (result.pages.isNotEmpty()) Column(Modifier.padding(top = 12.dp)) { Heading(t("maestro.pages"), T.sm.semibold); result.pages.forEach { page -> TextLink(page.title, Icons.Link) { browser.openUri(page.url) } } }
     if (result.searches.isNotEmpty()) key(result.at) { AndroidView({ context -> WebView(context).apply {
         setBackgroundColor(0); webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean { if (request.url.scheme == "https") browser.openUri("${request.url}"); return true } }
@@ -140,17 +146,18 @@ private fun ReadIn(result: Composed) {
 fun Online(models: MaestroModels) { val words = t("maestro.online"); SettingRow(words, tip = t("maestro.onlineHint")) { Toggle(models.online, models::goOnline, words) } }
 
 @Composable
-private fun Card(card: SuggestionCard, model: ComposeModel) = Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(6.dp)) {
-    val s = card.suggestion; val nav = LocalNav.current; val can = card.valid && card.waits.isEmpty(); val kind = t(if (s.isChange) "maestro.change.${s.made}" else "maestro.new.${s.made}")
+internal fun SuggestionRow(card: SuggestionCard, model: ComposeModel) = Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(6.dp)) {
+    val s = card.suggestion; val nav = LocalNav.current; val can = card.valid && card.waits.isEmpty(); val past = model.past != null; val kind = t(if (s.isChange) "maestro.change.${s.made}" else "maestro.new.${s.made}")
     Txt(kind, if (s.isChange) T.xs.semibold.warning else T.xs.semibold.muted); Txt(card.title, T.sm.semibold)
     card.lines.forEach { Line(it, s.isChange) }
     if (s.why.isNotEmpty()) Txt(s.why, T.sm.muted)
-    if (!card.valid) Txt(t("maestro.stale"), T.xs.warning) else if (card.waits.isNotEmpty()) Txt(t("maestro.waits", "names" to card.waits.joinToString()), T.xs.warning)
+    card.fate?.let { Txt(it, T.xs.medium) }
+    if (card.trouble != null) Txt(card.trouble, T.xs.warning) else if (card.waits.isNotEmpty()) Txt(t("maestro.waits", "names" to card.waits.joinToString()), T.xs.warning)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val about = "$kind, ${card.title}"; val save = t("common.save"); val edit = t("common.edit"); val no = t("form.discard")
+        val about = "$kind, ${card.title}"; val save = t(if (card.fate != null) "maestro.past.again" else "common.save"); val edit = t("common.edit"); val no = t("form.discard")
         Btn(save, size = Size.sm, enabled = can, label = "$save: $about") { model.save(listOf(s)) }
-        Btn(edit, look = Look.outline, size = Size.sm, enabled = can, label = "$edit: $about") { nav.go(Screen.Suggested(model.homework, s.id, model.question)) }
-        Btn(no, look = Look.ghost, size = Size.sm, label = "$no: $about") { model.discard(s) }
+        Btn(edit, look = Look.outline, size = Size.sm, enabled = card.editable && card.waits.isEmpty(), label = "$edit: $about") { nav.go(Screen.Suggested(model.homework, s.id, model.question, model.past)) }
+        if (!past) Btn(no, look = Look.ghost, size = Size.sm, label = "$no: $about") { model.discard(s) }
     }
 }
 /** What a change does is said in words, never by a colour or an arrow alone. */
@@ -164,9 +171,9 @@ private fun Line(line: Said, changes: Boolean) {
 
 /** A suggestion in the editor the app has for it, filled in and not saved. */
 @Composable
-fun SuggestedScreen(homework: Int?, id: Int, question: Boolean = false) {
-    val nav = LocalNav.current; val models = LocalMaestro.current; val page = Screen.FromText(homework, question = question); val model = remember { models.compose(homework, question) }; val s = remember { model.find(id) }; val back = { nav.back(page) }
-    val gone = @Composable { Page { Missing(t("maestro.stale"), t(if (question) "maestro.question" else "maestro.text.title"), page) } }
+fun SuggestedScreen(homework: Int?, id: Int, question: Boolean = false, past: Long? = null) {
+    val nav = LocalNav.current; val models = LocalMaestro.current; val page = if (past != null) Screen.MaestroPast(past) else Screen.FromText(homework, question = question); val model = remember { models.compose(homework, question, past) }; val s = remember { model.find(id) }; val back = { nav.back(page) }
+    val gone = @Composable { Page { Missing(t("maestro.stale"), t(if (past != null) "maestro.past" else if (question) "maestro.question" else "maestro.text.title"), page) } }
     if (!models.shown || s == null) return gone()
     when (s.made) {
         Made.item -> remember { model.itemForm(s) }?.let { form -> ItemEditor(form, { model.saved(s, form) }, back) } ?: gone()

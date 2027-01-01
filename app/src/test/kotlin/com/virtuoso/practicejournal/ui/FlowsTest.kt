@@ -122,6 +122,8 @@ class FlowsTest : UiTest() {
         go(Screen.MaestroHome); tap("Ask a question", exact = false); tap("Search online"); assertTrue(graph.maestroModels.online); write("Question", "How is the Ballade going?"); app.page = { if ("list=search" in it) """{"query":{"search":[{"title":"Ballade No.1"}]}}""" else """{"query":{"pages":{"7":{"title":"Ballade No.1","extract":"In G minor."}}}}""" }
         app.reply = { ask -> if (ask.turns.isEmpty()) Reply.Calls(JsonPrimitive(""), listOf(Call("1", "look_up", JsonObject(mapOf("site" to JsonPrimitive("wikipedia"), "words" to JsonPrimitive("Ballade")))))) else Reply.Text("""{"reading":"It goes well.","suggestions":[]}""") }
         tap("Ask"); until("It goes well."); assertTrue(shows("Pages read") && shows("Ballade No.1")); assertFalse(shows("Suggestions: 0")); assertTrue(shows("Ask again"))
+        // Taken off its page, an answer is in the history: a suggestion discarded before is changed and saved from there.
+        tap("Clear from this page"); assertFalse(shows("It goes well.")); tap("History"); assertTrue(shows("It goes well.")); tap("Clementi, Sonatina, every day", exact = false); assertTrue(shows("Discarded")); tap("Edit: New routine, Mornings"); tap("Create routine"); until("Save again"); assertTrue(graph.routines.active().any { it.name == "Mornings" }); assertTrue(nav.screen is Screen.MaestroPast)
         // What went wrong with one text is not told on the page of another.
         app.reply = { Reply.Text("sorry") }; go(Screen.FromText(null)); write("Text", "Something else"); tap("Analyze again"); until("The answer could not be used")
         // Also told in a short message, which is gone here before looking at the other page.

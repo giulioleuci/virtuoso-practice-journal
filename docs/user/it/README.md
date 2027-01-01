@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.11.1 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.11.2 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -991,13 +991,31 @@ Tocca **Analizza**. Ogni suggerimento dice se è una novità o una modifica. Una
 
 Un'attività su un brano nuovo aspetta che il brano sia salvato. Se nel diario è cambiato qualcosa dopo l'analisi, il suggerimento lo dice e non si può salvare. **Analizza di nuovo** ricomincia con il testo e le scelte del momento, e sostituisce i suggerimenti.
 
+Quando hai salvato o scartato l'ultimo suggerimento, il testo e la risposta lasciano la pagina, che torna vuota. **Togli da questa pagina** lo fa subito. Ritrovi tutto nello [storico](#lo-storico).
+
 Quello che salvi a partire da un compito conta come pianificato per quel compito.
 
 ### Fare una domanda
 
 Nella pagina di **Maestro AI** tocca **Fai una domanda** e scrivi: "Come va la Ballata?", "Che cosa ho in programma domani?", "In che tonalità è questo notturno?". Per rispondere Maestro AI può leggere le sessioni di un materiale o di un'esibizione, guardare che cosa è pianificato in certi giorni e cercare nella tua libreria. Legge soltanto.
 
-Sotto la risposta trovi le **Pagine lette**, se ha cercato online. Se gli chiedi di aggiungere o pianificare qualcosa, trovi anche i suggerimenti, da salvare come quelli [da un testo](#suggerimenti-da-un-testo). La risposta resta lì finché non fai un'altra domanda: ogni domanda è a sé, e Maestro AI non ricorda la precedente.
+Sotto la risposta trovi le **Pagine lette**, se ha cercato online. Se gli chiedi di aggiungere o pianificare qualcosa, trovi anche i suggerimenti, da salvare come quelli [da un testo](#suggerimenti-da-un-testo). Una risposta senza suggerimenti resta lì finché non fai un'altra domanda o tocchi **Togli da questa pagina**. Ogni domanda è a sé: Maestro AI non ricorda la precedente.
+
+### Lo storico
+
+**Storico**, nella pagina di **Maestro AI** e sotto le domande e i testi, raccoglie in un solo elenco tutto quello che hai chiesto: domande, testi, consigli, analisi e attività dai compiti, con le risposte e i suggerimenti. È lo stesso anche se cambi fornitore, modello o chiave. Ogni suggerimento dice se lo hai già usato o scartato.
+
+Da qui puoi usare di nuovo un suggerimento quando vuoi, anche dopo mesi:
+
+- **Salva**, o **Salva di nuovo** se lo avevi già usato, lo applica al diario com'è oggi. Le date passate ripartono da oggi, e una modifica tocca solo i campi che aveva cambiato.
+- **Modifica** lo apre prima nel suo editor.
+- Un consiglio su un'attività vale per quella di oggi sullo stesso materiale; se non c'è, ne crea una.
+- **Proponi di nuovo** rimette accanto al compito le attività che avevi rifiutato.
+- **Riusa questo testo** riporta le tue parole nella pagina da cui erano partite.
+
+Se una cosa è già nel diario il suggerimento lo dice: non serve salvarlo, ma **Modifica** apre quello che c'è. Se invece non c'è più, non si può riusare. Un'esibizione con la data passata va aperta con **Modifica** per darle un altro giorno.
+
+Lo storico tiene le ultime 500 risposte degli ultimi due anni, su questo dispositivo e fuori dai backup. Il cestino ne elimina una, **Elimina lo storico** tutte. Si svuota anche quando importi un backup, perché i suggerimenti parlano del diario che c'era prima. Non contiene le pagine degli spartiti né le sessioni raccontate. Di una risposta che viene dalla ricerca di Google resta il testo, senza i link.
 
 ### Cercare online
 
@@ -1037,7 +1055,7 @@ Nella pagina in cui registri una sessione, **Racconta com'è andata** accetta po
 
 ### La sua pagina
 
-**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: le domande, i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi 30 giorni, le attività dai compiti e le impostazioni.
+**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: le domande, i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi 30 giorni, le attività dai compiti, lo storico e le impostazioni.
 
 ### Attività per tutti i compiti
 

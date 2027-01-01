@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.11.1 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.11.2 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -991,13 +991,31 @@ Tap **Analyze**. Each suggestion says whether it is new or a change. A change li
 
 A task on a new piece waits until the piece is saved. If something has changed in the journal since the analysis, the suggestion says so and cannot be saved. **Analyze again** starts over with the text and the choices as they are now, and replaces the suggestions.
 
+Once you have saved or discarded the last suggestion, the text and the answer leave the page, which is empty again. **Clear from this page** does it at once. You find it all in the [history](#the-history).
+
 What you save from a homework counts as planned for that homework.
 
 ### Asking a question
 
 On the **Maestro AI** page tap **Ask a question** and write it: "How is the Ballade going?", "What have I planned for tomorrow?", "What key is this nocturne in?". To answer, Maestro AI can read the sessions of a material or a performance, see what is planned on certain days and search your library. It only reads.
 
-Below the answer are the **Pages read**, if it searched online. If you ask it to add or plan something, there are also suggestions, which you save like those [from a text](#suggestions-from-a-text). The answer stays until you ask something else. Each question stands alone: Maestro AI does not remember the one before.
+Below the answer are the **Pages read**, if it searched online. If you ask it to add or plan something, there are also suggestions, which you save like those [from a text](#suggestions-from-a-text). An answer without suggestions stays until you ask something else or tap **Clear from this page**. Each question stands alone: Maestro AI does not remember the one before.
+
+### The history
+
+**History**, on the **Maestro AI** page and below questions and texts, keeps everything you asked in a single list: questions, texts, advice, analyses and tasks from homework, with their answers and suggestions. It stays the same if you change provider, model or key. Each suggestion says whether you have used or discarded it.
+
+From here you can use a suggestion again whenever you want, even months later:
+
+- **Save**, or **Save again** if you had used it, applies it to the journal as it is today. Days gone by start from today, and a change touches only the fields it had changed.
+- **Edit** opens it in its editor first.
+- Advice about a task goes to today's task on the same material; if there is none, it creates one.
+- **Propose again** puts tasks you had turned down back beside their homework.
+- **Use this text again** takes your words back to the page they came from.
+
+If something is already in the journal the suggestion says so: there is nothing to save, but **Edit** opens what is there. If it is no longer there, the suggestion cannot be used. A performance whose date has gone by has to be opened with **Edit** and given another day.
+
+The history holds the last 500 answers of the last two years, on this device and out of backups. The bin deletes one, **Delete the history** all of them. It is also emptied when you import a backup, because its suggestions speak of the journal you had before. It does not hold the pages of scores or the sessions you told. Of an answer that comes from Google's web search it keeps the text, without the links.
 
 ### Searching online
 
@@ -1037,7 +1055,7 @@ On the page where you log a session, **Tell how it went** takes a few words, typ
 
 ### Its own page
 
-**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: questions, advice for today, suggestions from a text, the reading of a score, the analysis of the last 30 days, tasks from your homework and the settings.
+**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: questions, advice for today, suggestions from a text, the reading of a score, the analysis of the last 30 days, tasks from your homework, the history and the settings.
 
 ### Tasks for all your homework
 

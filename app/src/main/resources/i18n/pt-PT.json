@@ -497,5 +497,14 @@
   "maestro.question.hint": "Sobre o teu estudo, uma peça ou a técnica. Se o pedires, também sugere o que guardar.",
   "maestro.question.working": "À procura da resposta…",
   "maestro.onlineHint": "Para perguntas, textos, trabalhos de casa e partituras, procura as obras no IMSLP e na Wikipédia e lê as páginas cuja ligação escreves. Onde permites modelos pagos, também pesquisa na web: custa mais. As palavras pesquisadas vão para esses sítios. Uma resposta pode precisar de até 5 pedidos.",
-  "maestro.sent.online": "se ligares a pesquisa online, as palavras a procurar: vão para o IMSLP, a Wikipédia e a pesquisa na web do fornecedor"
+  "maestro.sent.online": "se ligares a pesquisa online, as palavras a procurar: vão para o IMSLP, a Wikipédia e a pesquisa na web do fornecedor",
+  "maestro.past.hint": "As tuas perguntas, as respostas e as sugestões, para usares de novo quando quiseres",
+  "maestro.past.kept": "As últimas 500 respostas dos últimos dois anos. Ficam neste dispositivo, fora das cópias de segurança.",
+  "maestro.past.again": "Guardar de novo",
+  "maestro.past.gone": "Aquilo de que trata já não existe",
+  "maestro.past.day": "O dia já passou: escolhe outro com {{edit}}",
+  "maestro.past.removed": "Eliminada do histórico",
+  "maestro.past.removeAll": "Eliminar o histórico",
+  "maestro.past.removeAllHint": "Todas as respostas guardadas aqui são eliminadas para sempre. O que guardaste no diário fica.",
+  "maestro.past.planned": "Este trabalho de casa já está planeado ou mudou"
 }

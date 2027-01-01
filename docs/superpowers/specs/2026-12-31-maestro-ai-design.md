@@ -1139,6 +1139,12 @@ Asked for by the author on 2027-01-01. Where it differs from the sections above,
 - Online search is a switch, off at first. IMSLP, Wikipedia and the pages linked in the text are read by the phone, free and the same for every provider. No model chooses an address: a hostile page could have it put the journal in one. The rest of the web is left to the provider, only where paying is allowed.
 - Left out: an MCP server, and running code on the pages of a score.
 
+### 16.10 Added in 0.11.2: the history
+
+- One history of what was asked, answered and suggested, not divided by provider or key: once the key is set, the musician need not think of it.
+- The pages hold only what still waits for a decision. Everything else is in the history, where a suggestion can be used again or changed first.
+- Using again means doing today what the suggestion says, not putting back an old record: what was changed by hand since stays.
+
 ## 17. Left to the builder
 
 - Names inside the files, how the holders are divided, the glyph.

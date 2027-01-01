@@ -3,6 +3,7 @@ package com.virtuoso.practicejournal.feature.maestro.state
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import com.virtuoso.practicejournal.core.data.ProfileRepository
+import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.PoolType
 import com.virtuoso.practicejournal.core.domain.Refused
@@ -14,6 +15,7 @@ import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
 import com.virtuoso.practicejournal.core.domain.active
+import com.virtuoso.practicejournal.core.domain.daysBetween
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.members
@@ -34,8 +36,10 @@ import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.domain.EventDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.ItemDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
+import com.virtuoso.practicejournal.feature.maestro.domain.Past
 import com.virtuoso.practicejournal.feature.maestro.domain.Reach
 import com.virtuoso.practicejournal.feature.maestro.domain.Suggestion
+import com.virtuoso.practicejournal.feature.maestro.domain.again
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.performances.state.PerformanceModels
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
@@ -44,21 +48,21 @@ import com.virtuoso.practicejournal.feature.planning.domain.DateRange
 import com.virtuoso.practicejournal.feature.planning.domain.changedTo
 import com.virtuoso.practicejournal.feature.planning.domain.on
 import com.virtuoso.practicejournal.feature.planning.domain.poolKey
-import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.domain.recurrenceSummary
+import com.virtuoso.practicejournal.feature.planning.domain.ref
 import com.virtuoso.practicejournal.feature.planning.state.PlanningModels
 import com.virtuoso.practicejournal.feature.subjects.data.SubjectRepository
 
 /** One thing a suggestion says: `was` is null for what is new, `now` for what is taken out. */
 data class Said(val label: String, val was: String?, val now: String?)
 /** A suggestion as it is drawn. `lines`: all there is to say of a new thing, only what changes of one that is there. `waits`: the materials to save before it. */
-class SuggestionCard(val suggestion: Suggestion, val title: String, val lines: List<Said>, val valid: Boolean, val waits: List<String>)
+class SuggestionCard(val suggestion: Suggestion, val title: String, val lines: List<Said>, /** Why it cannot be saved as it is; null when it can. */ val trouble: String?, val waits: List<String>, /** It can be changed first. */ val editable: Boolean, /** What became of it before, in the history. */ val fate: String? = null) { val valid get() = trouble == null }
 
-/** What is suggested from a text of the musician's or, with its id, from a `homework`: nothing is written before a tap, and each thing can be changed first in its own editor. */
+/** What is suggested from a text of the musician's or, with its id, from a `homework`: nothing is written before a tap, and each thing can be changed first in its own editor. With `past`, an answer of the history: its suggestions stay there, used or not, and are made again on the journal as it is today. */
 @Stable
 class ComposeModel(
-    val homework: Int?, /** The text is a question, to answer first. */ val question: Boolean, private val store: MaestroStore, private val desk: MaestroDesk, private val tasks: TaskRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val performances: PerformanceRepository,
-    private val profiles: ProfileRepository, private val libraryModels: LibraryModels, private val planning: PlanningModels, private val performanceModels: PerformanceModels, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
+    val homework: Int?, /** The text is a question, to answer first. */ val question: Boolean, val past: Long?, private val store: MaestroStore, private val desk: MaestroDesk, private val tasks: TaskRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val performances: PerformanceRepository,
+    private val profiles: ProfileRepository, private val libraryModels: LibraryModels, private val planning: PlanningModels, private val performanceModels: PerformanceModels, private val calendar: Calendar, private val clock: Clock, private val fateOf: (Past?, String) -> String?, private val feedback: Feedback, private val t: Texts,
 ) {
     /** The words to start from. */
     val words get() = homework?.let { lessons.assignment(it)?.text } ?: result?.text.orEmpty()
@@ -80,12 +84,15 @@ class ComposeModel(
 
     // ---------- What was suggested ----------
 
-    val result by live { desk.composed(homework, question) }
+    private val record by live { past?.let(store::past) }
+    val result by live { if (past == null) desk.composed(homework, question) else record?.let { p -> p.composed?.let { c -> standing(p).let { ids -> c.copy(suggestions = c.suggestions.mapNotNull { s -> s.resolved(ids)?.let { today(it, ids) } }) } } } }
     private val left by live { result?.suggestions.orEmpty().filter { it.made in kinds } }
+    /** Takes an answer off its page, where it has nothing more to give: the history has it. */
+    fun clear() { val before = store.composed; feedback.undoable(t("maestro.past.cleared"), { store.composed = before.filter { it.at != result?.at } }) { store.composed = before } }
     val cards by live { left.map(::cardOf) }
     fun find(id: Int) = left.find { it.id == id }
     /** What can be saved all at once. */
-    val ready by live { cards.filter { it.valid }.map { it.suggestion } }
+    val ready by live { cards.filter { it.valid && it.fate == null }.map { it.suggestion } }
 
     private val drafts by live { left.mapNotNull { it.item } }
     private fun nameOf(item: Int?) = library[item]?.title ?: drafts.find { it.item.id == item }?.item?.title ?: "—"
@@ -94,9 +101,12 @@ class ComposeModel(
 
     private fun cardOf(s: Suggestion) = SuggestionCard(
         s, when (s.made) { Made.item -> (s.wasItem ?: s.item)!!.item.title; Made.task -> s.task!!.title; Made.series -> (s.wasSeries ?: s.series)!!.title; Made.routine -> (s.wasRoutine ?: s.routine)!!.let { it.name ?: subjectOf(it.subjectId).orEmpty() }; Made.event -> (s.wasEvent ?: s.event)!!.event.name },
-        when (s.made) { Made.item -> said(s.wasItem, s.item!!); Made.task -> said(null, s.task!!.plan, s.task.executionNotes) + Said(t("common.date"), null, formatDate(s.task.date, t.lang)); Made.series -> said(s.wasSeries, s.series!!); Made.routine -> said(s.wasRoutine, s.routine!!); Made.event -> said(s.wasEvent, s.event!!) },
-        holds(s), s.needs.let { needs -> drafts.filter { d -> d.item.id in needs || d.sections.any { it.id in needs } }.map { it.item.title } },
+        // One that is in the journal already goes on saying what it was.
+        (if (isSame(s)) record?.composed?.suggestions?.find { it.id == s.id } ?: s else s).let(::linesOf),
+        troubleOf(s), s.needs.let { needs -> drafts.filter { d -> d.item.id in needs || d.sections.any { it.id in needs } }.map { it.item.title } }, holds(s),
+        fateOf(record, "${s.id}"),
     )
+    private fun linesOf(s: Suggestion) = when (s.made) { Made.item -> said(s.wasItem, s.item!!); Made.task -> said(null, s.task!!.plan, s.task.executionNotes) + Said(t("common.date"), null, formatDate(s.task.date, t.lang)); Made.series -> said(s.wasSeries, s.series!!); Made.routine -> said(s.wasRoutine, s.routine!!); Made.event -> said(s.wasEvent, s.event!!) }
     private fun subjectOf(id: Int?) = subjects[id]?.name
     private fun line(label: String, was: String?, now: String?) = Said(label, was.orNull(), now.orNull()).takeIf { it.was != it.now }
 
@@ -149,13 +159,43 @@ class ComposeModel(
         }
     }
 
+    // ---------- Once more, from the history ----------
+
+    /** What the new things of an answer are in the library now: null for a section that is gone, and nothing of a material that is, which can be made again. */
+    private fun standing(p: Past): Map<Int, Int?> = p.composed!!.suggestions.mapNotNull { it.item }.flatMap { d ->
+        val own = if (d.item.id > 0) d.item.id else p.ids[d.item.id]
+        if (library[own]?.active != true) emptyList() else { val parts = library.sectionsOf(own).map { it.id }; (if (d.item.id < 0) listOf(d.item.id to own) else emptyList()) + d.sections.filter { it.id < 0 && it.id in p.ids }.map { x -> x.id to p.ids[x.id]?.takeIf { it in parts } } }
+    }.toMap()
+    /** As it would be made today: a change on the record as it has become, what is new on the days still to come. One whose record is gone stays as it was. */
+    private fun today(s: Suggestion, ids: Map<Int, Int?>): Suggestion {
+        val day = calendar.today; fun ahead(date: String) = maxOf(date, day)
+        return when (s.made) {
+            Made.item -> { val was = s.wasItem ?: return s; val here = library[was.item.id]?.takeIf { it.active }?.let { ItemDraft(it, library.sectionsOf(it.id)) } ?: return s; s.copy(wasItem = here, item = again(was, s.item!!.let { d -> d.copy(sections = d.sections.map { x -> x.copy(id = ids[x.id] ?: x.id) }) }, here)) }
+            Made.task -> s.copy(task = s.task!!.let { it.copy(date = ahead(it.date)) })
+            Made.series -> { val was = s.wasSeries; val now = s.series!!
+                if (was == null) s.copy(series = now.copy(rule = now.rule.let { r -> val late = daysBetween(r.startDate, day).coerceAtLeast(0); r.copy(startDate = ahead(r.startDate), endDate = r.endDate?.let { shiftDay(it, late) }) }))
+                else { val here = tasks.series(was.id)?.takeIf { it.active } ?: return s; s.copy(wasSeries = here, series = again(was, now, here).let { x -> if (x.rule.endDate.let { it != null && it < day }) x.copy(rule = x.rule.copy(endDate = here.rule.endDate)) else x }) } }
+            Made.routine -> { val was = s.wasRoutine ?: return s.copy(routine = s.routine!!.let { r ->
+                // One made before keeps its groups for itself: skips and draws are counted by them.
+                val own = record?.saved?.get("${s.id}")?.let { at -> { id: String -> "$id-$at" } } ?: { it }
+                r.copy(startDate = ahead(r.startDate), groups = r.groups.map { it.copy(id = own(it.id)) }, matrix = r.matrix.mapValues { (_, counts) -> counts.mapKeys { own(it.key) } }) })
+                 val here = routines.active(was.id) ?: return s; s.copy(wasRoutine = here, routine = again(was, s.routine!!, here)) }
+            Made.event -> { val was = s.wasEvent ?: return s; val here = performances[was.event.id]?.takeIf { it.active }?.let { EventDraft(it, performances.programmeIds(it.id)) } ?: return s; val now = s.event!!
+                s.copy(wasEvent = here, event = EventDraft(again(was.event, now.event, here.event), (here.programme - (was.programme - now.programme.toSet()).toSet() + (now.programme - was.programme.toSet())).distinct())) }
+        }
+    }
+    /** Nothing would change: it is in the journal as it was suggested. */
+    private fun isSame(s: Suggestion) = record != null && when (s.made) { Made.item -> s.item == s.wasItem || s.wasItem == null && standing(record!!).containsKey(s.item!!.item.id); Made.series -> s.series == s.wasSeries; Made.routine -> s.routine == s.wasRoutine; Made.event -> s.event == s.wasEvent; Made.task -> false }
+    private fun troubleOf(s: Suggestion): String? = if (isSame(s)) t("maestro.past.same") else if (!holds(s)) t(if (past == null) "maestro.stale" else "maestro.past.gone")
+        else if (past != null && s.event != null && s.event.event.date < calendar.today && s.event.event.date != s.wasEvent?.event?.date) t("maestro.past.day", "edit" to t("common.edit")) else null
+
     // ---------- Saving ----------
 
     /** Saves some of them as they are, all or none, and offers to take them back. The materials go first: what is planned may be on them. */
     fun save(some: List<Suggestion>): Boolean {
-        val before = store.composed; val done = mutableListOf<() -> Unit>(); val back = { done.asReversed().forEach { it() }; store.composed = before }
+        val done = mutableListOf<() -> Unit>(); val back = { done.asReversed().forEach { it() } }
         return feedback.undoable(t("maestro.saved", "count" to some.size), {
-            try { some.sortedBy { it.made }.forEach { asked -> find(asked.id)?.let { s -> if (!holds(s) || s.needs.isNotEmpty()) throw Refused("maestro.stale"); val (undo, ids) = write(s); done += undo; leave(s, ids) } } } catch (e: Exception) { back(); throw e }
+            try { some.sortedBy { it.made }.forEach { asked -> find(asked.id)?.let { s -> if (troubleOf(s) != null || s.needs.isNotEmpty()) throw Refused("maestro.stale"); val (undo, ids) = write(s); done += undo; done += leave(s, ids, true) } } } catch (e: Exception) { back(); throw e }
         }) { back() }
     }
     /** Writes one; returns what takes it back and the ids of what was not there. */
@@ -176,17 +216,24 @@ class ComposeModel(
     }
     /** What stood for a material and its sections, with the ids they were saved with. */
     private fun ids(item: Int, sections: List<Segment>, saved: Int?): Map<Int, Int?> { val own = library.sectionsOf(saved); return (listOf(item to saved) + sections.mapIndexed { i, x -> x.id to own.getOrNull(i)?.id }).filter { it.first < 0 }.toMap() }
-    private fun leave(s: Suggestion, ids: Map<Int, Int?>) { store.composed = store.composed.map { c -> if (c.homework != homework || c.question != question) c else c.copy(suggestions = c.suggestions.filter { it.id != s.id }.mapNotNull { it.resolved(ids) }) } }
+    /** Off its page, `saved` or not, and noted in the history; the page is left empty with the last of them. Returns what puts it back. */
+    private fun leave(s: Suggestion, ids: Map<Int, Int?>, saved: Boolean): () -> Unit {
+        val at = past ?: result?.at; val before = store.composed; val gone = mutableSetOf<String>()
+        store.composed = before.mapNotNull { c -> if (c.at != at) c else c.suggestions.filter { it.id != s.id }.let { all -> val left = all.mapNotNull { it.resolved(ids) }; gone += all.map { "${it.id}" } - left.map { "${it.id}" }.toSet(); if (left.isEmpty()) null else c.copy(suggestions = left) } }
+        val back = store.mark(at) { p -> (if (saved) p.used("${s.id}", clock.now()) else p.copy(declined = p.declined + "${s.id}")).let { it.copy(declined = it.declined + gone, ids = it.ids + ids.mapNotNull { (id, now) -> now?.let { n -> id to n } }) } }
+        return { back(); store.composed = before }
+    }
     /** Left out, with whatever cannot stand without it. */
-    fun discard(s: Suggestion) { val before = store.composed; feedback.undoable(t("maestro.declined"), { leave(s, s.gives.associateWith { null }) }) { store.composed = before } }
+    fun discard(s: Suggestion) { feedback.undoable(t("maestro.past.cleared"), { leave(s, s.gives.associateWith { null }, false) }) { it() } }
 
     // ---------- Editing ----------
 
-    fun itemForm(s: Suggestion): ItemForm? = s.item!!.let { d -> libraryModels.itemForm(maxOf(d.item.id, 0), d.item.kind)?.apply { take(d.item, d.sections) } }
+    /** Of a new material that is in the library already, the one that is there. */
+    fun itemForm(s: Suggestion): ItemForm? = if (s.wasItem == null && isSame(s)) libraryModels.itemForm(record!!.ids.getValue(s.item!!.item.id), s.item.item.kind) else s.item!!.let { d -> libraryModels.itemForm(maxOf(d.item.id, 0), d.item.kind)?.apply { take(d.item, d.sections) } }
     fun taskForm(s: Suggestion) = s.series?.let { planning.newTask(it.on(it.rule.startDate), it.rule, homework) } ?: planning.newTask(s.task!!, null, homework)
     fun seriesForm(s: Suggestion) = planning.editSeries(s.series!!)
     fun routineForm(s: Suggestion) = planning.routine(s.routine!!.id, null, null, draft = s.routine)
     fun eventForm(s: Suggestion) = performanceModels.form(s.event!!.event.id)?.apply { take(s.event.event, s.event.programme) }
     /** It was saved in its editor: with what it became, `form`, when others wait for it. */
-    fun saved(s: Suggestion, form: ItemForm? = null) { feedback.attempt { leave(s, if (form == null) emptyMap() else s.gives.associateWith { null } + ids(s.item!!.item.id, form.sections, form.savedId)) } }
+    fun saved(s: Suggestion, form: ItemForm? = null) { feedback.attempt { leave(s, if (form == null) emptyMap() else s.gives.associateWith { null } + ids(s.item!!.item.id, form.sections, form.savedId), true) } }
 }

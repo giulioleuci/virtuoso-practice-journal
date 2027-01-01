@@ -39,7 +39,7 @@ fun homeworkSchema(homework: Collection<String>) = schema("plans" to listOfEach(
 /** What to do for one material of a homework; without a `picked` it is a task of its text alone. */
 @Serializable data class PlanEntry(val picked: Picked? = null, val why: String = "", val tempo: Tempo? = null, val minutes: Int = 0, val methods: List<String> = emptyList(), val days: List<String> = emptyList())
 /** The tasks proposed for a `homework`, kept as it was: once its words or its materials change, or it is planned, the proposal is gone. */
-@Serializable data class HomeworkPlan(val homework: Assignment, val subject: Int, val entries: List<PlanEntry>) {
+@Serializable data class HomeworkPlan(val homework: Assignment, val subject: Int, val entries: List<PlanEntry>, /** The answer it came with, in the history. */ val at: Long = 0) {
     /** It still speaks of the homework as it is, and has a day left. */
     fun fits(now: Assignment?, today: String) = now != null && now.text == homework.text && now.about == homework.about && entries.any { e -> e.days.isEmpty() || e.days.any { it >= today } }
     fun ahead(today: String) = copy(entries = entries.map { e -> e.copy(days = e.days.filter { it >= today }) })
