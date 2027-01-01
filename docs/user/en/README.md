@@ -462,7 +462,7 @@ Days of a pause with no task planned do not break **Continuity**. If other routi
 
 A group can follow a performance, so that you study its program until the day before.
 
-- From a performance: open it, and tap **Create routine**. The new routine has a group with the program, reaches the day of the event and uses the **Balanced** draw.
+- From a performance: open it, and tap **Create routine**. The new routine and its group take their name from the type of performance, such as "Exam", and you can change it. The group holds the program, and the routine reaches the day of the event and uses the **Balanced** draw.
 - From a routine: in **Groups**, choose the performance under **Follow a performance**. The field is there only if you have a performance ahead. Then pick the pieces in **Materials**, where a filter shows the program, and check in **Advanced** that the weeks reach the day.
 
 Once a group follows a performance, **Add group from** and its name creates another group with the pieces of the program that no group or other routine holds yet. This way you can split a program, for example into secure pieces and pieces to build up.
@@ -945,7 +945,7 @@ The model for quick decisions only gets the names of materials, composers, secti
 
 A request to the model for texts, for scores or for the backup of texts always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. Where an analysis needs it, it says which tasks were planned, done or skipped. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
 
-Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
+Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text. Up to version 0.11.3, a routine created from a performance took its name. As long as it follows the performance, only the type is sent in place of that name. If you have deleted the performance, the routine, its groups and their tasks may still have that name, and it is sent like any other title: change it in the routine and in its groups.
 
 If you switch on [Search online](#searching-online), the words searched for go to IMSLP and Wikipedia, and to the provider's web search where you allow paid models. The model is told to search only for works, composers, performers and musical terms, with nothing about you.
 

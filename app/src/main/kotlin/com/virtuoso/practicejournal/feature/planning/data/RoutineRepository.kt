@@ -90,6 +90,8 @@ class RoutineRepository(
     private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val planned: TaskRepository, private val performances: PerformanceRepository, private val clock: Clock, private val random: () -> Double,
 ) {
     fun active(): List<StudyRoutine> = routines.active()
+    /** The deleted ones too. */
+    fun all(): List<StudyRoutine> = routines.rows()
     /** A deleted one too. */
     operator fun get(id: Int?): StudyRoutine? = routines[id]
     fun active(id: Int?): StudyRoutine? = routines[id]?.takeIf { it.active }

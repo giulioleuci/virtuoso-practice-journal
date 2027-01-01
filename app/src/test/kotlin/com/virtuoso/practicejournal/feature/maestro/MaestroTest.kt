@@ -282,17 +282,35 @@ class MaestroTest {
     @Test fun `a routine is measured by what was planned, done and skipped, and its changes start from a text`() {
         connected(); bench.reply = { Reply.Text("""{"reading":"Saturdays are left out.","next":[{"line":"","text":"Take Saturday out."}]}""") }
         val event = PerformanceEvent(name = "Secret recital", kind = PerformanceKind.concert, date = shiftDay(bench.today, 20), createdAt = 1); val subject = graph.subjects.active().first().id; val piece = graph.library.saveItem(graph.library.ofSubject(subject).first().copy(id = 0, title = "Only here"), emptyList())
-        graph.performances.save(event, listOf(piece)); val days = (1..3).map { shiftDay(bench.today, -it) }
-        val id = bench.journal.studyRoutines.add(StudyRoutine(name = event.name, subjectId = subject, groups = listOf(StudyGroup("g", event.name, listOf(StudyPoolEntry(PoolType.item, piece)))), matrix = mapOf("6" to mapOf("g" to 2)), weeksAhead = 1, repetitionCap = 7, startDate = days.last()))
+        val on = graph.performances.save(event, listOf(piece)).id; val days = (1..3).map { shiftDay(bench.today, -it) }
+        val id = bench.journal.studyRoutines.add(StudyRoutine(name = event.name, subjectId = subject, groups = listOf(StudyGroup("g", event.name, listOf(StudyPoolEntry(PoolType.item, piece)), eventId = on)), matrix = mapOf("6" to mapOf("g" to 2)), weeksAhead = 1, repetitionCap = 7, startDate = days.last()))
         graph.profiles.update { it.copy(countedHolidays = Holiday.entries) }
         fun task(date: String, done: Boolean = false, skipped: Boolean? = null) = bench.journal.tasks.add(Task(date = date, subjectId = subject, title = event.name, plan = listOf(SegmentEntry(minutes = 10)), studyRoutineId = id, done = done, skipped = skipped))
         task(days[0]); task(days[1], done = true).let { t -> graph.sessions.between(null, null).last().let { s -> bench.journal.sessions.add(s.copy(id = 0, date = days[1], taskId = t, itemId = null, marks = emptyList(), notes = null, snapshot = s.snapshot!!.copy(taskTitle = event.name, itemTitle = null))) } }; task(days[2], skipped = true); task(shiftDay(bench.today, 1))
-        val model = models.review(ReviewOf(routine = id)); model.ask(); work(); val all = sent().row("all"); assertEquals(listOf(3, 1, 2, 30), listOf("planned", "done", "skipped", "minutes").map { all.count(it) }); assertEquals(3, sent().row("concert").count("planned"))
-        val group = sent().getValue("routine").jsonArray.single().jsonObject; assertEquals("concert", group.getValue("name").jsonPrimitive.content); assertEquals(listOf("Only here"), group.getValue("materials").jsonArray.map { it.jsonPrimitive.content }); assertEquals(2, group.getValue("weekdays").jsonObject.count("saturday"))
-        assertEquals(listOf("concert"), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse(event.name in bench.asked.last().first.user); assertEquals(graph.texts("maestro.review.changeText", "name" to event.name, "text" to "Take Saturday out."), model.wordsOf(model.result!!.next.single()))
+        val model = models.review(ReviewOf(routine = id)); model.ask(); work(); val all = sent().row("all"); assertEquals(listOf(3, 1, 2, 30), listOf("planned", "done", "skipped", "minutes").map { all.count(it) }); assertEquals(3, sent().row("Concert").count("planned"))
+        val group = sent().getValue("routine").jsonArray.single().jsonObject; assertEquals("Concert", group.getValue("name").jsonPrimitive.content); assertEquals(listOf("Only here"), group.getValue("materials").jsonArray.map { it.jsonPrimitive.content }); assertEquals(2, group.getValue("weekdays").jsonObject.count("saturday"))
+        assertEquals(listOf("Concert"), sent().getValue("materials").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }); assertFalse(event.name in bench.asked.last().first.user); assertEquals(graph.texts("maestro.review.changeText", "name" to "Concert", "text" to "Take Saturday out."), model.wordsOf(model.result!!.next.single()))
+        // Called otherwise since, its old name stays in the routine and still does not leave.
+        bench.journal.performances.update(on) { it.copy(name = "New name") }; models.review(models.recent).ask(); work(); assertFalse(event.name in bench.asked.last().first.user); models.tellAbout("Changed"); model.ask(); work(); assertFalse(event.name in bench.asked.last().first.user); assertEquals("Concert", sent().getValue("routine").jsonArray.single().jsonObject.getValue("name").jsonPrimitive.content)
         // The day of a performance asks for nothing.
         graph.performances.save(event.copy(id = 0, name = "Past", date = days[0]), emptyList()); model.ask(); work(); assertEquals(1, sent().row("all").count("skipped"))
         val asked = bench.asked.size; graph.routines.removeRoutine(id); model.ask(); work(); assertEquals(asked, bench.asked.size)
+    }
+    @Test fun `the name of a performance leaves with nothing, also where an old routine has it`() {
+        connected(); val name = "Secret recital"; val subject = graph.subjects.active().first().id; val task = graph.tasks.on(bench.today).first { models.advises(it) }; bench.journal.tasks.update(task.id) { it.copy(title = name) }
+        val on = graph.performances.save(PerformanceEvent(name = "Since renamed", kind = PerformanceKind.concert, date = shiftDay(bench.today, 20), createdAt = 1), emptyList()).id
+        val id = bench.journal.studyRoutines.add(StudyRoutine(name = name, subjectId = subject, groups = listOf(StudyGroup("g", name, eventId = on), StudyGroup("h", "Slow part", eventId = on)), weeksAhead = 1, repetitionCap = 1, startDate = bench.today))
+        fun JsonObject.mine() = getValue("routines").jsonArray.map { it.jsonObject }.single { r -> r.getValue("groups").jsonArray.size == 2 && r.getValue("name").jsonPrimitive.content in setOf("Concert", name) }
+        fun JsonObject.names() = getValue("groups").jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        models.advice(task); work(); models.tell("Well", LogFacts(name, emptyList(), emptyList(), true)); work()
+        bench.reply = { ask -> if (ask.turns.isEmpty()) Reply.Calls(JsonPrimitive("said"), listOf(Call("1", "tasks", JsonObject(emptyMap())))) else Reply.Text("""{"reading":"Well.","suggestions":[]}""") }
+        models.goOnline(true); models.compose(null, true).ask("How is it going?"); work(); assertTrue("\"Concert\"" in bench.asked.last().first.turns.single().found.single().second)
+        // The name comes back as it was sent: the routine keeps its own.
+        bench.reply = { ask -> val r = json.parseToJsonElement(ask.user).jsonObject.mine(); Reply.Text("""{"reading":"","suggestions":[{"kind":"change_routine","target":"${r.id()}","title":"Concert","weeks":9,"groups":[{"id":"${r.getValue("groups").jsonArray[1].jsonObject.id()}","name":"Concert 2","weekdays":[2],"perDay":1}]}]}""") }
+        val model = models.compose(null); model.ask("More weeks"); work(); assertEquals(listOf("Concert", "Concert 2"), sent().mine().names()); val changed = model.cards.single().suggestion.routine!!; assertEquals(listOf(name, name, "Slow part"), listOf(changed.name) + changed.groups.map { it.name }); assertEquals(9, changed.weeksAhead); assertEquals(id, changed.id)
+        assertEquals(6, bench.asked.size); bench.asked.forEach { (ask) -> assertFalse(name in "${ask.user}${ask.turns.map { it.found }}") }
+        // Who writes a name has it understood.
+        model.ask("Another day for the slow part"); work(); assertEquals(listOf("Concert", "Slow part"), sent().mine().names())
     }
     @Test fun `the last days are as many as chosen, with what was skipped unless left out`() {
         connected(); bench.answerMaestro(); assertEquals(ReviewOf(days = 30, skipped = true), models.recent); models.review(models.recent).ask(); work(); assertNotNull(sent()["plan"])

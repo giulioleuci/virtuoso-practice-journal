@@ -79,6 +79,7 @@ import kotlinx.serialization.json.JsonObject
 class ComposeAsk(
     val text: String, val scope: Scope, val today: String, val until: String?, val isOff: (String) -> Boolean, val library: List<LibraryItem>, val subjects: Map<String, Subject>, val materials: Map<String, ItemDraft>, val sections: Map<String, Segment>,
     val series: Map<String, Series>, val routines: Map<String, StudyRoutine>, val groups: Map<String, Pair<String, StudyGroup>>, val events: Map<String, EventDraft>, /** The words written, for the notes of what is planned from a homework. */ val words: String?, /** An answer is wanted, and not only suggestions. */ val question: Boolean = false, /** How many materials of the library the text does not hold. */ val left: Int = 0,
+    /** The name sent in place of another, for those of performances. */ val hidden: (String) -> String = { it },
 )
 /** A task of the plan, as a question may look it up. */
 @Serializable class PlannedAsk(val date: String, val title: String, val subject: String, val minutes: Int = 0, val done: Boolean = false, val skipped: Boolean = false)
@@ -235,15 +236,17 @@ private class Composer(private val asked: ComposeAsk) {
     // ---------- Routines ----------
 
     private fun entry(ref: String, subjectId: Int): StudyPoolEntry? = asked.sections[ref]?.let { x -> StudyPoolEntry(PoolType.segment, x.id).takeIf { materials.values.any { d -> d.item.id == x.itemId && d.item.subjectId == subjectId } } } ?: materials[ref]?.item?.takeIf { it.subjectId == subjectId }?.let { StudyPoolEntry(PoolType.item, it.id) }
+    /** Null when it is the name there `was`, given back as it was sent. */
+    private fun renamed(name: String, was: String?) = said(name, NAME).orNull()?.takeIf { was == null || it != asked.hidden(was) }
     private fun StudyRoutine.with(s: Suggested): StudyRoutine {
         var groups = groups; var matrix = matrix
         s.groups.take(10).forEach { g ->
             val old = asked.groups[g.id]?.second?.let { own -> groups.find { it.id == own.id } }; check(old != null || g.id.isEmpty()) { "unknown group" }; val drop = g.drop.mapNotNull { entry(it, subjectId)?.poolKey }.toSet()
-            val base = old ?: StudyGroup(UUID.randomUUID().toString(), said(g.name, NAME)); val now = base.copy(name = said(g.name, NAME).ifEmpty { base.name }, pool = (base.pool.filter { it.poolKey !in drop } + g.add.mapNotNull { entry(it, subjectId) }).distinctBy { it.poolKey })
+            val base = old ?: StudyGroup(UUID.randomUUID().toString(), said(g.name, NAME)); val now = base.copy(name = renamed(g.name, base.name) ?: base.name, pool = (base.pool.filter { it.poolKey !in drop } + g.add.mapNotNull { entry(it, subjectId) }).distinctBy { it.poolKey })
             check(now.pool.isNotEmpty() || now.eventId != null) { "a group without materials of the subject" }; groups = if (old == null) groups + now else groups.map { if (it.id == now.id) now else it }
             val days = g.weekdays.filter { it in 0..6 }.distinct(); if (days.isNotEmpty() || old == null) { check(days.isNotEmpty()) { "a group without days" }; val n = g.perDay.coerceIn(1, 20); matrix = (0..6).associate { "$it" to matrix["$it"].orEmpty() - now.id + if (it in days) mapOf(now.id to n) else emptyMap() }.filterValues { it.isNotEmpty() } }
         }
-        return copy(name = said(s.title, NAME).orNull() ?: name, groups = groups, matrix = matrix, weeksAhead = s.weeks.takeIf { it in 1..52 } ?: weeksAhead).also { r -> valid(problems { each("groups", r.groups) { group(it.copy(pool = it.pool.map { e -> e.copy(id = abs(e.id)) })) } }) }
+        return copy(name = renamed(s.title, name) ?: name, groups = groups, matrix = matrix, weeksAhead = s.weeks.takeIf { it in 1..52 } ?: weeksAhead).also { r -> valid(problems { each("groups", r.groups) { group(it.copy(pool = it.pool.map { e -> e.copy(id = abs(e.id)) })) } }) }
     }
     private fun routine(s: Suggested): StudyRoutine {
         val subject = asked.subjects[s.subject] ?: s.groups.flatMap { it.add }.firstNotNullOfOrNull { ref -> materials[ref]?.item?.subjectId?.let { id -> asked.subjects.values.find { it.id == id } } } ?: asked.subjects.values.singleOrNull() ?: error("unknown subject"); check(s.groups.isNotEmpty()) { "a routine without groups" }

@@ -1151,6 +1151,7 @@ Asked for by the author on 2027-01-01. Where it differs from the sections above,
 - A routine can be analyzed: planned, done, begun and skipped tasks of twelve weeks, by weekday and by title. Its changes go through the suggestions from a text, with before and after to check.
 - The button of Today stays as long as Maestro AI is on. Once nothing is open it reads the day.
 - What was planned, done or skipped is in the consent, which is asked for again.
+- After 0.11.3 a routine made for a performance is called by its kind and no longer like it: the name went out with the routine, its groups and their tasks. Where an older routine still has it, the kind is sent in its place.
 
 ## 17. Left to the builder
 

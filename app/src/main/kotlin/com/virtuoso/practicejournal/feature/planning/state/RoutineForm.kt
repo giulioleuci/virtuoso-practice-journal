@@ -65,7 +65,8 @@ class RoutineForm(private val id: Int, event: Int?, subject: Int?, copy: Int?, d
             startDate = shiftDay(calendar.today, 1), exceptions = null, pauses = null)
     }
     private val occasion = if (initial == null) performances[event] else null
-    var name by mutableStateOf(source?.name ?: occasion?.name.orEmpty().take(NAME_MAX))
+    /** Never the name of the performance, which Maestro AI must not send: its kind. */
+    var name by mutableStateOf(source?.name ?: occasion?.let { t("performances.kind.${it.kind}") }.orEmpty())
     var subjectId by mutableStateOf(source?.subjectId ?: subjectRepository.active().map { it.id }.let { own ->
         val pieces = occasion?.let { performances.programme(it.id) }.orEmpty().groupingBy { it.subjectId }.eachCount()
         listOfNotNull(subject, occasion?.subjectId, pieces.maxByOrNull { it.value }?.key).find { it in own } ?: own.firstOrNull()

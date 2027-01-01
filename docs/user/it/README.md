@@ -462,7 +462,7 @@ I giorni di pausa in cui non è prevista nessuna attività non interrompono **Co
 
 Un gruppo può seguire un'esibizione, così ne studi il programma fino al giorno prima.
 
-- Dall'esibizione: aprila e tocca **Crea routine**. La nuova routine ha un gruppo con il programma, arriva al giorno dell'evento e usa l'adattamento **Equilibrato**.
+- Dall'esibizione: aprila e tocca **Crea routine**. La nuova routine e il suo gruppo prendono il nome dal tipo di esibizione, per esempio "Esame", e puoi cambiarlo. Il gruppo contiene il programma, e la routine arriva al giorno dell'evento e usa l'adattamento **Equilibrato**.
 - Dalla routine: in **Gruppi**, scegli l'esibizione sotto **Segui un'esibizione**. Il campo c'è solo se hai un'esibizione in arrivo. Poi scegli i brani in **Materiali**, dove un filtro mostra il programma, e controlla in **Avanzate** che le settimane arrivino a quel giorno.
 
 Quando un gruppo segue un'esibizione, **Aggiungi gruppo da** con il suo nome crea un altro gruppo con i brani del programma che nessun gruppo e nessun'altra routine contiene ancora. Puoi così dividere un programma, per esempio tra brani sicuri e brani da costruire.
@@ -945,7 +945,7 @@ Al modello delle decisioni rapide arrivano solo i nomi di materiali, autori, sez
 
 Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei testi contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Quando serve a un'analisi, dice quali attività erano previste, fatte o saltate. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
 
-Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
+Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo. Fino alla versione 0.11.3 una routine creata da un'esibizione ne prendeva il nome. Finché segue l'esibizione, al posto di quel nome viene inviato solo il tipo. Se hai eliminato l'esibizione, la routine, i suoi gruppi e le loro attività possono avere ancora quel nome, che viene inviato come ogni altro titolo: cambialo nella routine e nei suoi gruppi.
 
 Se accendi [Cerca online](#cercare-online), le parole cercate vanno a IMSLP e a Wikipedia, e alla ricerca web del fornitore dove permetti i modelli a pagamento. Il modello ha l'istruzione di cercare solo brani, autori, interpreti e termini musicali, senza niente che ti riguardi.
 

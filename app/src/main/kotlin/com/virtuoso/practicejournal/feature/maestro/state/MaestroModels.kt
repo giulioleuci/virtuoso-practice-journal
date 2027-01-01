@@ -199,6 +199,7 @@ class MaestroModels(
     fun past(at: Long) = store.past(at)
     /** What was asked, in the words of the musician where there are any. */
     fun titleOf(p: Past): String = p.composed?.text ?: p.advice?.let { a -> a.wish.orNull() ?: tasks[a.task]?.title } ?: p.review?.of?.let(::nameOf) ?: p.plans.joinToString(" · ") { it.homework.text }.orNull() ?: t("maestro.today")
+    fun nameless() = extract.nameless()
     fun routineOf(of: ReviewOf): String? = routines[of.routine]?.let { it.name ?: subjects[it.subjectId]?.name }
     private fun nameOf(of: ReviewOf): String = library[of.item]?.title ?: performances[of.event]?.name ?: routineOf(of) ?: listOfNotNull(subjects[of.subject]?.name, of.days?.let { t("maestro.review.days", "count" to it) }, of.from?.let { from -> listOfNotNull(from, of.to).distinct().joinToString(" – ") { formatDate(it, t.lang) } }).joinToString(" · ").orNull() ?: t("maestro.review.title")
     fun kindOf(p: Past): String = t(if (p.composed != null) (if (p.composed.question) "maestro.question.words" else "maestro.text.title") else if (p.advice != null) "maestro.today" else if (p.review != null) "maestro.review.title" else "maestro.homeHomework")
@@ -358,7 +359,8 @@ class ReviewModel(private val of: ReviewOf, private val past: Long?, private val
     /** The name of the routine it is about: what to try is then a change of it. */
     val routine by live { models.routineOf(of) }
     /** What to try, as the words to start the suggestions from. */
-    fun wordsOf(p: ReviewPoint): String = listOf(p.name, p.text).filter { it.isNotEmpty() }.joinToString(": ").let { words -> routine?.let { t("maestro.review.changeText", "name" to it, "text" to words) } ?: words }
+    fun wordsOf(p: ReviewPoint): String { val hidden = models.nameless()
+        return listOf(hidden(p.name), p.text).filter { it.isNotEmpty() }.joinToString(": ").let { words -> routine?.let { t("maestro.review.changeText", "name" to hidden(it), "text" to words) } ?: words } }
     val heading by live { listOfNotNull(routine, of.days?.let { t("maestro.review.days", "count" to it) }, review?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ").orNull() }
     val trouble by live { models.trouble?.takeIf { it.first.of == of && !busy }?.second }
     val unchanged by live { if (desk.unchanged) review?.let { models.moment(it.at) } else null }

@@ -321,7 +321,7 @@ class RoutinesTest {
         val book = graph.library.saveCollection(Collection(kind = CollectionKind.collection, name = "Book", createdAt = 0, updatedAt = 0)); graph.library.addToCollection(book, listOf(inside))
         routine(StudyGroup("g", "Daily", listOf(whole(scales)))); routine(on(event(sooner, date = shiftDay(DAY, 5)), whole(sooner)))
         val e = event(sections, inside, plain, scales, sooner, theory); val form = form(e)
-        assertEquals("October concert", form.name); assertEquals(subject, form.subjectId); assertEquals(StudyAdaptivity.balanced, form.adaptivity); assertEquals(4, form.weeks); assertEquals("October concert", form.groups.single().name)
+        assertEquals("Concert", form.name); assertEquals(subject, form.subjectId); assertEquals(StudyAdaptivity.balanced, form.adaptivity); assertEquals(4, form.weeks); assertEquals("Concert", form.groups.single().name)
         assertEquals(listOf(sections, inside, plain, sooner), form.groups[0].ids())
         val first = form.groups[0].copy(pool = listOf(part(graph.library.sectionIds(sections)[0]), StudyPoolEntry(PoolType.collection, book))); form.patch(first); form.addGroup(e)
         assertEquals(listOf(plain, sooner), form.groups[1].ids()); assertEquals("", form.groups[1].name); assertEquals(first, form.groups[0])

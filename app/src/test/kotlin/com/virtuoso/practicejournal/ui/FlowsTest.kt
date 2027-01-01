@@ -407,8 +407,8 @@ class FlowsTest : UiTest() {
 
     @Test fun `a routine is made from a performance and goes with it`() {
         start(Screen.Performances); val event = graph.performances.active().first { it.name.startsWith("End-of-year") }; graph.routines.active().forEach { graph.routines.removeRoutine(it.id) }
-        tap(event.name); assertTrue(shows("In no routine")); tap("Create routine"); assertTrue(shows("New routine")); tap("Groups"); val name = event.name
-        assertTrue(shows("2 materials")); tap("Add group from “$name”"); write("Group 2 name", "Slowly"); assertTrue(shows("0 materials")); tap("Section"); tap("Done")
+        tap(event.name); assertTrue(shows("In no routine")); tap("Create routine"); assertTrue(shows("New routine")); tap("Groups"); val name = "Exam"
+        assertTrue(shows("2 materials")); tap("Add group from “${event.name}”"); write("Group 2 name", "Slowly"); assertTrue(shows("0 materials")); tap("Section"); tap("Done")
         tap("When"); tap("Mon–Fri"); tap("Done"); tap("Create routine"); assertEquals(Screen.Event(event.id), nav.screen)
         val routine = graph.routines.active().single(); assertEquals(listOf(name to event.id, "Slowly" to event.id), routine.groups.map { it.name to it.eventId }); assertEquals(true, routine.groups[0].perSection); assertTrue(shows("In routine: $name"))
         tap("Delete"); assertTrue(shows("Go on as before")); assertFalse(shows("the routine will be deleted too", false)); tap("Remove the materials in the program"); assertTrue(shows("the routine will be deleted too", false))
