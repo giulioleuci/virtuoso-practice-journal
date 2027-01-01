@@ -119,6 +119,8 @@ class MaestroTest {
         models.spare.suggest(); assertEquals("gemini-flash-lite-latest", models.spare.endpoint.model)
         models.main.choose(Provider.openrouter); assertEquals(10, models.main.offered.size); models.main.allowPaid(Provider.openrouter, false); assertEquals(listOf("~z-ai/glm-latest:free"), models.main.offered)
         assertTrue(models.main.setModel("openai/gpt-6.1-terra")) // any name may still be typed
+        // Pages go to Helium: on OpenRouter once paying is allowed there, else the free one of Google.
+        models.scores.allowPaid(Provider.openrouter, true); assertEquals(Provider.openrouter to "google/gemini-helium", models.scores.endpoint.let { it.provider to it.model }); models.scores.allowPaid(Provider.openrouter, false)
         // The pages start on the app's choice too, and "as for texts" is kept once chosen.
         assertEquals("gemini-helium", models.scores.endpoint.model); models.scores.choose(null); assertFalse(models.scores.suggested); assertNull(MaestroStore(bench.maestroStorage, bench.safe).score.provider)
     }

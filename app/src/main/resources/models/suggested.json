@@ -12,8 +12,8 @@
     "openrouter:~z-ai/glm-latest:free"
   ],
   "score": [
-    "google:gemini-helium",
     "openrouter:google/gemini-helium",
+    "google:gemini-helium",
     "openrouter:google/gemini-4-neon",
     "openrouter:google/gemini-3.8-flash",
     "openrouter:openai/gpt-6.1-terra",
