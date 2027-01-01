@@ -71,6 +71,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WRITTEN
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.MaterialAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.Named
+import com.virtuoso.practicejournal.feature.maestro.domain.namesOfApp
 import com.virtuoso.practicejournal.feature.maestro.domain.Naming
 import com.virtuoso.practicejournal.feature.maestro.domain.PastAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.PastFacts
@@ -151,6 +152,12 @@ class Extract(
     private val questions: QuestionRepository, private val performances: PerformanceRepository, private val routines: RoutineRepository, private val profiles: ProfileRepository, private val clock: Clock, private val lang: () -> Lang, /** What the musician says of themselves. */ private val musician: () -> String?,
 ) {
     private val language get() = Locale.forLanguageTag(lang().locale).getDisplayName(Locale.ENGLISH)
+    /** The app's own names for what is sent, in the language of the musician. */
+    fun names(): String { val t = I18n.of(lang()); return namesOfApp(language, listOf(
+        "quality, the stars of a result" to t("session.confidenceLabel"), "relaxation" to t("rating.relaxation"), "clean, a result without study methods" to t("methods.without"), "methods" to t("methods.title"), "from memory" to t("memory.played"), "target, a tempo to reach" to t("library.targetTempo"),
+        "materials" to t("library.materials"), "sections" to t("segments.label"), "the library" to t("nav.library"), "collections" to t("collections.title"), "tasks" to t("plan.tab.tasks"), "series" to t("plan.tab.series"), "routines" to t("plan.tab.routines"), "the groups of a routine" to t("routine.groups"),
+        "sessions" to t("item.tab.sessions"), "performances" to t("nav.performances"), "the programme of a performance" to t("performances.programme"), "homework" to t("homework.addShort"), "questions for the teacher" to t("lessons.questionsForTeacher"),
+    )) }
     private fun note(text: String?) = text.orNull()?.trim()?.take(NOTE)
     private fun methodsOf(subjectId: Int?) = subjects[subjectId]?.practiceModifiers.orEmpty()
     private fun subjectsOf(ids: Collection<Int>) = ids.distinct().mapNotNull(subjects::get).map { SubjectAsk(it.name, it.practiceModifiers.orEmpty(), if (taught) lessons.nextLesson(it.id, clock.today()) else null) }

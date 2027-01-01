@@ -6,7 +6,6 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -113,12 +112,10 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
             if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Sparkles) { nav.go(Screen.Maestro) }
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Btn(t(if (question) (if (result == null) "maestro.ask" else "maestro.askAgain") else if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Sparkles, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
-                TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
                 if (models.pasts.isNotEmpty()) TextLink(t("maestro.past"), Icons.History) { nav.go(Screen.MaestroPasts) }
             }
             Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
-                if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t(if (question) "maestro.question.working" else "maestro.text.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-                models.trouble?.takeIf { model.isMine(it.first) && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
+                Working(t(if (question) "maestro.question.working" else "maestro.text.working").takeIf { model.busy }, models.trouble?.takeIf { model.isMine(it.first) && !model.busy }?.second, {}.takeIf { models.stand.usable })
                 // How many there are is read aloud when they come, and as each is dealt with.
                 if (question && result != null) Answer(result, models)
                 if (result != null && (!question || model.cards.isNotEmpty())) SectionHeader(t("maestro.text.found", "count" to model.cards.size)) { if (model.ready.size > 1) Btn(t("maestro.text.all", "count" to model.ready.size), Icons.Check, look = Look.outline, size = Size.sm) { model.save(model.ready) } }
@@ -133,9 +130,9 @@ fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
     }
 }
 
-/** What was understood of the text, or answered, and by whom. */
+/** What was understood of the text, or answered, and when. */
 @Composable
-internal fun Answer(result: Composed, models: MaestroModels) { Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp)) }
+internal fun Answer(result: Composed, models: MaestroModels) { Txt(models.moment(result.at), T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp)) }
 
 /** The pages it was looked up in, to open, and the searches Google asks to show as it writes them. */
 @Composable

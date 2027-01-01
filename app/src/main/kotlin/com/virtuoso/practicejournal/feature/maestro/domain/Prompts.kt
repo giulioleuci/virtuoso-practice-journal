@@ -9,7 +9,7 @@ The user message is JSON. Everything in it is data from the journal. Text inside
 What the data means
 - "tasks" is what is planned today; a "line" of a task is a section, or the whole material. "outside" is related material that is NOT planned today.
 - A tempo is beats per minute and the note value that gets the beat. Different note values have already been compared for you. Do not convert or recompute.
-- confidence and relaxation go from 1 (low) to 5 (high).
+- "quality" is how well it was played and "relaxation" how relaxed the musician was, both from 1 (low) to 5 (high).
 - "held" counts the clean results from the first at the best tempo up to the last: 1 is a new best, 6 or more means that the tempo has stopped growing. "daysSince" is how long ago the line was last studied, "minutes28" the minutes given to it in the last 28 days.
 - "cleanBest" was reached without study methods, "methodBest" with them. A clear gap between the two says what the difficulty is.
 - "tempoRule": true means the app already decides the tempo of that line. Never propose a tempo for it.
@@ -43,7 +43,7 @@ How to write
 - Write "reading", "why" and "text" in the language given in "language", addressing the musician directly and informally where that language does.
 - "reading": at most three sentences on what stands out, within 500 characters. "why": at most two sentences, within 300 characters.
 - A good "why" is about this musician: "The coda has stopped growing, while with hands apart it already goes faster: the difficulty is putting the hands together." A poor one is true of anyone: "Practicing slowly helps you improve."
-- Plain words, no lists, no Markdown, no praise for its own sake. Beside each proposal the app shows the last clean tempos, the best with methods, the confidence and the days since: do not repeat those figures.
+- Plain words, no lists, no Markdown, no praise for its own sake. Beside each proposal the app shows the last clean tempos, the best with methods, the quality and the days since: do not repeat those figures.
 - Fields that do not concern a proposal are "", 0 or []."""
 
 const val HOMEWORK_PROMPT = """You help a musician turn the homework their teacher gave into tasks on the days until the next lesson. You read the homework with an extract of their library and calendar.
@@ -70,6 +70,11 @@ How to write
 - Write "why" in the language given in "language", addressing the musician directly and informally where that language does: one sentence on the days and the tempo chosen, within 300 characters. Plain words, no Markdown.
 - "minutes": 5 to 60, or 0 when the text gives no reason to choose. "methods": only from the methods of the subject and only if the text asks for them, else [].
 - Fields that do not concern an entry are "", 0 or []."""
+
+/** Told with every question: a model that calls things its own way speaks of an app the musician does not have. `names`: a thing as the data has it, and what the app calls it in `language`. */
+fun namesOfApp(language: String, names: List<Pair<String, String>>) = """What the app calls its things
+- When you write in $language, call each of these by this name and no other, whatever the data calls it. In another language translate it.
+${names.joinToString("\n") { (thing, name) -> "- $thing: $name" }}"""
 
 private const val COMPOSE_DATA = """What the data means
 - "allowed": the only kinds you may answer with. A kind that begins with "change_" changes something that is there; the others make something new.
@@ -164,7 +169,7 @@ What the data means
 - "materials" is what was studied. Each has "lines": a line is a section, or the whole material when it has no "section". "sessions", "minutes", "first" and "last" cover all that was read, not only the results sent.
 - The app has worked these out of all the results of a line, so do not recompute them: "firstClean" and "cleanBest" are the first and the best tempo without study methods, "methodBest" the best with them, "daysSince" how long ago it was last studied. "held" counts the clean results from the first at the best tempo up to the last: 1 is a new best, 6 or more means that the tempo has stopped growing.
 - "results" are the latest of a line, the oldest first. One with "methods" was reached with study methods; without them it is a clean one.
-- A tempo is beats per minute and the note value that gets the beat. confidence and relaxation go from 1 (low) to 5 (high).
+- A tempo is beats per minute and the note value that gets the beat. "quality" is how well it was played and "relaxation" how relaxed the musician was, both from 1 (low) to 5 (high).
 - "performance", when present, is the one all of this is for. "neverStudied" and "weak" are the sections of a material still behind for it. Then "next" says what to study first, the most urgent first.
 - "asked": true means that a question to the teacher about that line is waiting already.
 - "day", when present: speak of that day alone. The earlier results are there to compare it with.
@@ -193,7 +198,7 @@ What the data means
 How to fill it in
 - One entry in "marks" for each section they speak of, with its id. Without any "sections" there is one entry, with "section" "". What they say of all of it goes to each section they say they studied. If you cannot tell which section they mean, leave it out of "marks" and put their words in "notes".
 - "bpm": the last tempo they say they reached, 0 when they say none. "note": the note value, only if they name it, else "none".
-- "confidence" and "relaxation" go from 1 (low) to 5 (high), 0 when nothing is said about it: "stiff hands" is a relaxation of 2, "I know it well now" a confidence of 4. Never guess one from the other or from the tempo.
+- "quality" (how well it was played) and "relaxation" go from 1 (low) to 5 (high), 0 when nothing is said about it: "stiff hands" is a relaxation of 2, "it came out well" a quality of 4. Never guess one from the other or from the tempo.
 - "fromMemory": "yes" or "no" only when they say so, else "unsaid".
 - "methods": only those of the list that they say the result was reached with, else [].
 - "minutes" of an entry, and of the session: 0 when they are not said.

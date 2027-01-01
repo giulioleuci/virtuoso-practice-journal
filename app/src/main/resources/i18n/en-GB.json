@@ -79,7 +79,6 @@
   "maestro.text.run": "Analyse",
   "maestro.text.again": "Analyse again",
   "maestro.stale": "This has changed since the analysis. Analyse again.",
-  "maestro.field.catalogue": "Catalogue",
   "maestro.sent.figures": "tempos, ratings, minutes, dates, also of the next lesson, which tasks were planned, done or skipped, the kind and programme of upcoming performances with the sections still behind, and whether a question to the teacher is open",
   "maestro.do.method": "Practise it with: {{methods}}",
   "holidays.hint": "What you do not practise on these days does not count as skipped, and does not break your streak. Switch off the days to count like any other.",

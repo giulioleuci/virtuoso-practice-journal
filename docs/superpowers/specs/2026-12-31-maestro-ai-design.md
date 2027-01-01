@@ -1153,6 +1153,11 @@ Asked for by the author on 2027-01-01. Where it differs from the sections above,
 - What was planned, done or skipped is in the consent, which is asked for again.
 - After 0.11.3 a routine made for a performance is called by its kind and no longer like it: the name went out with the routine, its groups and their tasks. Where an older routine still has it, the kind is sent in its place.
 
+### 16.12 Changed in 0.11.4: words and pages
+
+- A result has a `quality`, no longer a `confidence`, in what is sent and in what is asked; every model that writes is told what the app calls its things (`Extract.names`).
+- The settings are behind the gear of the page of Maestro AI, and under a trouble they can mend: the other links to them went. The models nobody has to choose are folded.
+
 ## 17. Left to the builder
 
 - Names inside the files, how the holders are divided, the glyph.

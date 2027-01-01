@@ -210,12 +210,14 @@ fun generateRoutineTasks(routine: StudyRoutine, groupItems: Map<String, List<Poo
     return tasks.map { inheritTempoProgressions(it, run.progressions, routine.tempoRule, segments) }.sortedWith(compareBy({ it.date }, { routineTaskOrder(it, routine) }))
 }
 
+/** Where the group has what the task was drawn from; -1 when it is not of this group. */
+private fun StudyGroup.placeOf(task: Task) = if (combine == true && task.linkType == TaskLinkType.free && task.title == taskTitle) 0 else pool.indexOfFirst { entry ->
+    when (entry.type) { PoolType.item -> entry.id == task.itemId; PoolType.collection -> entry.id == task.collectionId; PoolType.segment -> task.plan.any { it.segmentId == entry.id } }
+}
 /** Position of the group that draws the task; last when none does. */
-fun routineTaskOrder(task: Task, routine: StudyRoutine): Int = routine.groups.indexOfFirst { group ->
-    (group.combine == true && task.linkType == TaskLinkType.free && task.title == group.taskTitle) || group.pool.any { entry ->
-        when (entry.type) { PoolType.item -> entry.id == task.itemId; PoolType.collection -> entry.id == task.collectionId; PoolType.segment -> task.plan.any { it.segmentId == entry.id } }
-    }
-}.let { if (it < 0) Int.MAX_VALUE else it }
+fun routineTaskOrder(task: Task, routine: StudyRoutine): Int = routine.groups.indexOfFirst { it.placeOf(task) >= 0 }.let { if (it < 0) Int.MAX_VALUE else it }
+/** Position of its material in that group. */
+fun groupTaskOrder(task: Task, routine: StudyRoutine): Int = routine.groups.firstNotNullOfOrNull { group -> group.placeOf(task).takeIf { it >= 0 } } ?: 0
 
 /** Schedule problems worth showing before a routine is saved: a day asking for more than the pool holds, or (no day) a weekly cap too low. */
 data class RoutineWarning(val day: Int?, val groupName: String)

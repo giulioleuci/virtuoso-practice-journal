@@ -105,7 +105,7 @@ class FlowsTest : UiTest() {
         go(Screen.Today()); tap("Maestro AI: ", exact = false); write("What is today like?", "Only 30 minutes"); tap("Ask again"); ui.waitUntil(5000) { graph.maestroModels.waiting == null }; assertTrue("Only 30 minutes" in app.asked.last().first.user && "Sixth year" in app.asked.last().first.user); tap("Close")
         // From what the analysis suggests to activities, with its words.
         go(Screen.Item(task.itemId!!, ItemTab.analysis)); tap("Analysis by Maestro AI"); until("Slow down the coda."); assertTrue(shows("Which fingering suits the last bars?")); tap("Ask: Which fingering suits the last bars?"); assertFalse(shows("Which fingering suits the last bars?")); assertEquals("Which fingering suits the last bars?", graph.questions.all().maxBy { it.id }.question)
-        tap("Turn into activities: Slow down the coda."); assertTrue((nav.screen as Screen.FromText).text!!.endsWith("Slow down the coda.")); assertTrue(shows("Slow down the coda.", exact = false)); back(); tap("Discard")
+        tap("Turn into tasks: Slow down the coda."); assertTrue((nav.screen as Screen.FromText).text!!.endsWith("Slow down the coda.")); assertTrue(shows("Slow down the coda.", exact = false)); back(); tap("Discard")
         // A session told in words waits in its log, to complete and save.
         go(Screen.Log(graph.tasks.on(today()).first { t -> !t.done && t.itemId != null && t.plan.count { it.segmentId != null } > 1 }.id)); tap("Tell how it went"); write("Tell how it went", "The first at 61, stiff hands"); tap("Fill in the log"); ui.waitUntil(5000) { !shows("Fill in the log") }; assertTrue(shows("61", exact = false)); assertTrue(shows("Only once", exact = false))
         // Whoever leaves before the answer is not found by it in the log of something else.
@@ -115,7 +115,7 @@ class FlowsTest : UiTest() {
         // Words not analysed yet are not lost by going back.
         go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Something else"); back(); assertTrue(shows("What you changed here has not been saved.")); tap("Discard"); assertFalse(nav.screen is Screen.FromText)
         // From words of one's own: saved as it is, changed first in its editor, or left out.
-        go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Clementi, Sonatina, every day"); tap("Analyze"); until("New library item"); tap("Save: New library item, Sonatina in C"); val sonatina = graph.library.active().single { it.title == "Sonatina in C" }
+        go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Clementi, Sonatina, every day"); tap("Analyze"); until("New material"); tap("Save: New material, Sonatina in C"); val sonatina = graph.library.active().single { it.title == "Sonatina in C" }
         tap("Edit: New series, Sonatina in C — Exposition"); tap("Save"); until("Suggestions from a text"); assertEquals(1, graph.tasks.series().count { it.itemId == sonatina.id }); assertFalse(shows("New series"))
         tap("Discard: New routine, Mornings"); assertFalse(shows("New routine")); assertTrue(shows("Analyze again"))
         // A question is answered on a page of its own, with the pages it was looked up in.

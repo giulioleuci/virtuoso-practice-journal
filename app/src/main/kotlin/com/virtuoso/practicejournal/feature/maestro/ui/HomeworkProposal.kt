@@ -13,9 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.label
 import com.virtuoso.practicejournal.core.domain.shiftDay
@@ -36,7 +33,6 @@ import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.today
-import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.feature.lessons.ui.AboutField
 import com.virtuoso.practicejournal.feature.lessons.ui.DayChips
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
@@ -52,10 +48,7 @@ fun ProposeButton(then: () -> Unit = {}) { val models = LocalMaestro.current; if
 fun ProposalNews() {
     val models = LocalMaestro.current; if (!models.shown || !models.stand.usable) return
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            if (models.proposing) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.workingHomework"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-            models.trouble?.takeIf { it.first.kind == Work.Kind.homework && !models.proposing }?.let { (_, words) -> Txt(words, T.sm.warning, Modifier.padding(bottom = 8.dp)) }
-        }
+        Working(t("maestro.workingHomework").takeIf { models.proposing }, models.troubleOf(Work.Kind.homework)) {}
         ByItself(Automation.homework, t("maestro.autoHomework"))
     }
 }

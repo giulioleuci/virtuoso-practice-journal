@@ -31,7 +31,7 @@ import kotlinx.serialization.Serializable
     val id: String, val material: String? = null, val label: String, val why: String? = null, val target: String? = null, /** The note value a tempo proposed for it counts; null: it takes none. */ val note: String? = null, /** A question about it waits for the teacher. */ val asked: Boolean = false, val minutes: Int = 0, val methods: List<String> = emptyList(), val tempoRule: Boolean = false,
     val daysSince: Int? = null, val held: Int = 0, val cleanBest: String? = null, val methodBest: String? = null, val minutes28: Int = 0, val notes: String? = null, val results: List<ResultAsk> = emptyList(),
 )
-@Serializable class ResultAsk(val date: String, val tempo: String? = null, val confidence: Int? = null, val relaxation: Int? = null, val fromMemory: Boolean? = null, val methods: List<String> = emptyList(), val minutes: Int? = null, val notes: String? = null)
+@Serializable class ResultAsk(val date: String, val tempo: String? = null, val quality: Int? = null, val relaxation: Int? = null, val fromMemory: Boolean? = null, val methods: List<String> = emptyList(), val minutes: Int? = null, val notes: String? = null)
 @Serializable class DeclinedAsk(val kind: String, val line: String? = null, val task: String? = null)
 
 /** A tempo as a model reads it. */

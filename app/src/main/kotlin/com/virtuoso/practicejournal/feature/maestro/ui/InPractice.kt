@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -25,7 +26,9 @@ import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.Ic
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
+import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.T
@@ -82,7 +85,13 @@ fun TellButton(facts: () -> LogFacts, onTold: (Told) -> Unit) {
 @Composable
 internal fun Asking(models: MaestroModels, kind: Work.Kind, working: String, words: String, ready: Boolean, ask: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
     val busy = models.doing == kind
-    Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) { if (busy) Txt(working, T.sm.muted) else models.trouble?.takeIf { it.first.kind == kind }?.let { (_, why) -> Txt(why, T.sm.warning) } }
+    Working(working.takeIf { busy }, models.troubleOf(kind))
     Btn(words, Icons.Sparkles, enabled = ready && !models.blocked, busy = busy, onClick = ask)
-    if (busy) Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel)
+}
+/** What is being done, with the way to stop it, or why nothing came of it. `mend`: on the way to the settings, when they can put that right; null where leaving would lose what is being written. */
+@Composable
+internal fun Working(doing: String?, trouble: String?, mend: (() -> Unit)? = null) = Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+    val models = LocalMaestro.current; val nav = LocalNav.current
+    if (doing != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(doing, T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
+    else if (trouble != null) { Txt(trouble, T.sm.warning); if (mend != null && models.mendable) TextLink(t("maestro.settings", "name" to models.name), Icons.Settings) { mend(); nav.go(Screen.Maestro) } }
 }

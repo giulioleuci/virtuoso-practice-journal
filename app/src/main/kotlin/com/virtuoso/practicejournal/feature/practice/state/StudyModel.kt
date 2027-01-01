@@ -64,7 +64,7 @@ class StudyModel(
     var choice by mutableStateOf<StudyChoice?>(null)
     var change by mutableStateOf<StudyChange?>(null)
 
-    private fun planned(fits: (Task) -> Boolean) = todaysTask(sortDiaryTasks(tasks.on(calendar.today), routines.active(), DiaryOrder.routine, t.lang.locale, tasks.skipCounts(calendar.today)), { drafts[it.draftScope] != null }, fits)
+    private fun planned(fits: (Task) -> Boolean) = todaysTask(sortDiaryTasks(tasks.on(calendar.today), routines.ordered(), DiaryOrder.routine, t.lang.locale), { drafts[it.draftScope] != null }, fits)
     /** `section`: only that one. */
     fun start(item: LibraryItem, section: Int? = null) {
         val sections = library.sectionsOf(item.id)

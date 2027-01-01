@@ -31,6 +31,7 @@ import com.virtuoso.practicejournal.core.ui.CenterDialog
 import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.ChoiceSheet
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
+import com.virtuoso.practicejournal.core.ui.Details
 import com.virtuoso.practicejournal.core.ui.Dot
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -85,14 +86,18 @@ fun MaestroScreen() = Page {
     var wanted by remember { mutableStateOf<Pair<Endpoint, () -> Unit>?>(null) }; val agreed = { to: Connecting -> { then: () -> Unit -> if (to.consent) then() else wanted = to.endpoint to then } }
     val part = @Composable { title: String, tip: String?, content: @Composable () -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 32.dp)) { SectionHeader(title) { tip?.let { Tip(title, it) } }; content() } }
     Column(Modifier.widthIn(max = 720.dp)) {
-        BackLink(t("common.back")) { nav.back(Screen.Settings()) }; PageHeader(models.name)
-        Txt(t("maestro.external"), T.sm.medium, Modifier.padding(bottom = 24.dp))
+        BackLink(t("common.back")) { nav.back(Screen.Settings()) }; PageHeader(t("maestro.settings", "name" to models.name))
+        Txt(t("maestro.external"), T.sm.muted, Modifier.padding(bottom = 24.dp))
         Column(Modifier.padding(bottom = 32.dp)) { Name(models); About(models) }
         part(t("maestro.keys"), t("maestro.keyHint")) {
             // Once a key is in, the first job of that provider asks for the agreement: one that writes before one that only decides.
             Provider.entries.forEach { of -> Key(models, of) { models.ways.map { it.better ?: it.endpoint }.filter { it.provider == of && it.model.isNotEmpty() }.minByOrNull { it.decides }?.let { if (!models.consented(it)) wanted = it to {} } } }
         }
-        models.ways.filter { it.job != Job.quickSpare || models.quick.provider != null }.forEach { way -> part(t("maestro.job.${way.job}"), t("maestro.job.${way.job}.hint")) { Connection(models, way, agreed(way)) { wanted = it to {} } } }
+        val job = @Composable { way: Connecting -> part(t("maestro.job.${way.job}"), t("maestro.job.${way.job}.hint")) { Connection(models, way, agreed(way)) { wanted = it to {} } } }
+        job(models.main)
+        // Nobody has to choose these: they stay folded unless one of them asks for something.
+        val others = models.ways.filter { it.job != Job.main && (it.job != Job.quickSpare || models.quick.provider != null) }
+        Details(t("maestro.jobs"), Modifier.padding(bottom = 32.dp), startOpen = others.any { it.provider != null && it.stand in AILING }) { Column(Modifier.padding(top = 16.dp)) { others.forEach { job(it) } } }
         part(t("maestro.money"), null) { Money(models) }
         part(t("maestro.use"), null) {
             val used = models.used; val limits = models.limits
@@ -110,6 +115,8 @@ fun MaestroScreen() = Page {
     }
     wanted?.let { (to, then) -> Consent(to, { wanted = null }) { models.agree(to); wanted = null; then() } }
 }
+/** How a model stands when there is something to do about it. */
+private val AILING = setOf(Stand.key, Stand.quota, Stand.offline, Stand.refused)
 /** What may always be sent to the model that writes, and to the one that only decides. */
 private val SENDS = listOf("names", "figures", "homework", "about", "pages")
 private val DECIDED = listOf("names", "homework")
@@ -131,10 +138,12 @@ private fun Name(models: MaestroModels) {
 @Composable
 private fun About(models: MaestroModels) {
     var telling by remember { mutableStateOf(false) }; RowButton(t("maestro.about"), models.about.ifEmpty { null }, tip = t("maestro.aboutHint")) { telling = true }
-    if (telling) {
-        var words by remember { mutableStateOf(models.about) }; val keep = { if (models.tellAbout(words)) telling = false }
-        CenterDialog(t("maestro.about"), { telling = false }, t("maestro.aboutHint"), footer = { SaveRow({ telling = false }, t("common.save"), true, keep) }) { Input(words, { words = it }, t("maestro.about"), placeholder = t("maestro.about.example"), multiline = true, minHeight = 112.dp, max = MOST_ABOUT, autoFocus = true) }
-    }
+    if (telling) AboutDialog(models) { telling = false }
+}
+@Composable
+internal fun AboutDialog(models: MaestroModels, close: () -> Unit) {
+    var words by remember { mutableStateOf(models.about) }; val keep = { if (models.tellAbout(words)) close() }
+    CenterDialog(t("maestro.about"), close, t("maestro.aboutHint"), footer = { SaveRow(close, t("common.save"), true, keep) }) { Input(words, { words = it }, t("maestro.about"), placeholder = t("maestro.about.example"), multiline = true, minHeight = 112.dp, max = MOST_ABOUT, autoFocus = true) }
 }
 
 /** A provider's key, typed once for all the jobs it does; the server of one's own has its address too. */
@@ -174,7 +183,7 @@ private fun Connection(models: MaestroModels, way: Connecting, agreed: (() -> Un
     if (way.provider == null) return
     way.cost?.takeIf { to.model.isNotEmpty() }?.let { Txt(it, T.xs.muted, Modifier.padding(top = 4.dp)) }
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Btn(t("maestro.test"), enabled = way.hasKey && to.model.isNotEmpty() && models.waiting == null, busy = way.busy, label = "${t("maestro.test")}: $name") { agreed(way::test) }
+        Btn(t("maestro.test"), look = if (way.stand == Stand.works) Look.outline else Look.primary, enabled = way.hasKey && to.model.isNotEmpty() && models.waiting == null, busy = way.busy, label = "${t("maestro.test")}: $name") { agreed(way::test) }
         if (way.busy) Btn(t("common.cancel"), look = Look.outline, onClick = models::cancel)
     }
     Picking(way, picking, { picking = false }) { agreed { scope.launch { way.listModels() } } }

@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.11.3 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.11.4 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -175,7 +175,7 @@ La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. 
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
-**Seleziona** agisce su più attività insieme: le completa, le sposta a domani o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine. Le attività della stessa routine con lo stesso **Quando nella sessione**, e allo stesso modo quelle fuori da ogni routine, vanno dalla più saltata in giù. Un giorno saltato per intero vale 1 e uno saltato in parte vale mezzo; a parità, viene prima l'attività con più giorni saltati per intero. Il conto arriva a 60 giorni indietro, come gli avvisi delle attività saltate.
+**Seleziona** agisce su più attività insieme: le completa, le sposta a domani o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale, **Per momento, poi routine**, segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine. Nello stesso momento, le attività di una routine tengono l'ordine del suo editor: un gruppo dopo l'altro e, in ogni gruppo, un materiale dopo l'altro. Quante volte le hai saltate non conta. Se vuoi prima quelle trascurate, ordina **Per momento, poi più saltate**: un giorno saltato per intero vale 1 e uno saltato in parte vale mezzo; a parità, viene prima l'attività con più giorni saltati per intero. Il conto arriva a 60 giorni indietro, come gli avvisi delle attività saltate.
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
@@ -348,7 +348,7 @@ Ogni riga dell'editor apre un pannello. **Fatto** chiude il pannello e tiene le 
 
 <img src="../../../landing-page/shots/it/routine-groups.webp" alt="Il pannello Gruppi con le impostazioni di un gruppo" width="260">
 
-L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di **Quando nella sessione** e di salti. Lo cambi con le frecce.
+L'ordine dei gruppi è quello in cui Oggi mostra le loro attività, a parità di **Quando nella sessione**. Lo cambi con le frecce.
 
 **Un'attività per ogni** stabilisce come ciò che è stato scelto diventa attività:
 
@@ -898,7 +898,7 @@ I modelli di Anthropic e di OpenAI si usano attraverso OpenRouter. Se avevi coll
 
 ### I modelli
 
-Per ogni lavoro scegli il **Fornitore**: **Suggerito**, oppure uno dei tuoi con un **Modello**. Solo il primo lavoro è obbligatorio.
+Per ogni lavoro scegli il **Fornitore**: **Suggerito**, oppure uno dei tuoi con un **Modello**. Solo il primo lavoro è obbligatorio. Gli altri stanno sotto **Altri modelli: spartiti, decisioni rapide, riserve**, che puoi lasciare chiuso.
 
 | Lavoro | A che cosa serve | Se non scegli niente |
 |---|---|---|
@@ -973,14 +973,14 @@ Quando il tempo di un'attività non sale da cinque sessioni ed è ancora sotto l
 
 Tocca le tre stelline in cima al Piano di studio o alla Libreria. Scrivi che cosa vuoi studiare o incolla quello che ha chiesto il maestro. Se i compiti ti sono arrivati in un messaggio, condividi il testo dall'altra app e scegli Virtuoso: si apre questa pagina, già con il testo. Virtuoso compare in quell'elenco solo se Maestro AI è attivo.
 
-Tocca **Che cosa può suggerire e modificare** per mettere dei limiti. Sotto **Che cosa può suggerire** spunta quello che vuoi: **Elementi della libreria**, **Attività singole**, **Serie ricorrenti**, **Routine** ed **Esibizioni**. All'inizio sono spuntati tutti. Poi scegli **Che cosa può fare con ciò che hai già**:
+Tocca **Che cosa può suggerire e modificare** per mettere dei limiti. Sotto **Che cosa può suggerire** spunta quello che vuoi: **Materiali**, **Attività singole**, **Serie ricorrenti**, **Routine** ed **Esibizioni**. All'inizio sono spuntati tutti. Poi scegli **Che cosa può fare con ciò che hai già**:
 
 | Scelta | Che cosa fa |
 |---|---|
 | **Creare e modificare** | Suggerisce cose nuove o modifiche a ciò che c'è. È la scelta iniziale |
 | **Solo creare** | Lascia com'è tutto quello che hai |
 | **Solo modificare** | Non crea niente di nuovo |
-| **Solo elementi esistenti** | Pianifica solo con i materiali già in libreria, senza toccarli |
+| **Solo materiali esistenti** | Pianifica solo con i materiali già in libreria, senza toccarli |
 
 <img src="../../../landing-page/shots/it/maestro-changes.webp" alt="Una modifica a un brano con il tempo prima e dopo, e sotto un brano nuovo" width="260">
 
@@ -1063,7 +1063,7 @@ Nella pagina in cui registri una sessione, **Racconta com'è andata** accetta po
 
 ### La sua pagina
 
-**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: le domande, i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi giorni, le attività dai compiti, lo storico e le impostazioni.
+**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina raccoglie tutto: i consigli per oggi, le domande, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi giorni, le attività dai compiti e lo storico. L'ingranaggio in alto apre le impostazioni. Se il collegamento ha un problema, la pagina lo dice sotto il titolo, e un messaggio sulla chiave, sul modello o sui limiti porta sotto di sé il link alle impostazioni.
 
 ### Attività per tutti i compiti
 
@@ -1075,7 +1075,7 @@ Mentre aspetta una risposta, le stelline del pulsante che hai toccato brillano, 
 
 **Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta. Quando cerca qualcosa prima di rispondere, nel diario oppure online, una risposta può richiedere fino a 5 richieste.
 
-Due interruttori fanno lavorare Maestro AI senza un tocco, mentre l'app è aperta: **Preparali da solo ogni giorno** e **Proponi da solo le attività dopo una lezione**. All'inizio sono spenti, e preparano soltanto qualcosa da guardare.
+Due interruttori fanno lavorare Maestro AI senza un tocco, mentre l'app è aperta: **Prepara da solo i consigli per oggi** e **Proponi da solo le attività dopo una lezione**. All'inizio sono spenti, e preparano soltanto qualcosa da guardare.
 
 Le risposte sono scritte da un modello di AI e possono essere sbagliate. Per dolori o infortuni parla con il maestro o con un medico.
 

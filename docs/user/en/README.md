@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.11.3 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.11.4 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -175,7 +175,7 @@ The bar under a title shows how much of the target tempo you have reached. The s
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
-**Select** works on several tasks at once: complete them, move them to tomorrow or delete them. The two buttons beside it filter and sort the list. The usual order follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end. Tasks of the same routine with the same **When in the session**, and likewise those of no routine, are listed from the most skipped. A day skipped whole counts 1 and a day skipped in part counts half; on a tie, the task with more whole days comes first. The count goes back 60 days, like the [skipped tasks](#skipped-tasks) notices.
+**Select** works on several tasks at once: complete them, move them to tomorrow or delete them. The two buttons beside it filter and sort the list. The usual order, **By moment, then routines**, follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end. Within the same moment, the tasks of a routine keep the order of its editor: group after group and, in each group, material after material. How often you skipped them does not count. If you want the neglected ones first, sort **By moment, then most skipped**: a day skipped whole counts 1 and a day skipped in part counts half; on a tie, the task with more whole days comes first. The count goes back 60 days, like the [skipped tasks](#skipped-tasks) notices.
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
@@ -348,7 +348,7 @@ Each row of the editor opens a panel. **Done** closes the panel and keeps your c
 
 <img src="../../../landing-page/shots/en/routine-groups.webp" alt="The Groups panel with the settings of one group" width="260">
 
-The order of the groups is the order of their tasks on Today among tasks with the same **When in the session** that were skipped as often. Change it with the arrows.
+The order of the groups is the order of their tasks on Today among tasks with the same **When in the session**. Change it with the arrows.
 
 **One task for each** decides how what was picked becomes tasks:
 
@@ -898,7 +898,7 @@ Models from Anthropic and OpenAI are used through OpenRouter. If you had connect
 
 ### The models
 
-For each job you choose a **Provider**: **Suggested**, or one of yours with a **Model**. Only the first job is required.
+For each job you choose a **Provider**: **Suggested**, or one of yours with a **Model**. Only the first job is required. The others are under **Other models: scores, quick decisions, backups**, which you can leave closed.
 
 | Job | What it is for | If you choose nothing |
 |---|---|---|
@@ -973,14 +973,14 @@ When the tempo of a task has not gone up for five sessions and is still below it
 
 Tap the three stars at the top of Study plan or Library. Write what you want to study, or paste what the teacher asked for. If the homework came in a message, share its text from the other app and choose Virtuoso: this page opens with the text in it. Virtuoso is in that list only while Maestro AI is switched on.
 
-Tap **What it may suggest and change** to set limits. Under **What it may suggest**, tick what you want: **Library items**, **Single tasks**, **Recurring series**, **Routines** and **Performances**. All of them start ticked. Then choose **What it may do with what you have**:
+Tap **What it may suggest and change** to set limits. Under **What it may suggest**, tick what you want: **Materials**, **Single tasks**, **Recurring series**, **Routines** and **Performances**. All of them start ticked. Then choose **What it may do with what you have**:
 
 | Choice | What it does |
 |---|---|
 | **Create and change** | Suggests new things, or changes to what is there. This is the starting choice |
 | **Only create** | Leaves everything you have as it is |
 | **Only change** | Makes nothing new |
-| **Existing items only** | Plans only with the materials already in your library, and does not touch them |
+| **Existing materials only** | Plans only with the materials already in your library, and does not touch them |
 
 <img src="../../../landing-page/shots/en/maestro-changes.webp" alt="A change to a piece with the tempo before and after, and a new piece below it" width="260">
 
@@ -1045,7 +1045,7 @@ One reading takes up to 20 pages, and of a longer PDF only the first ones. For a
 
 **Analysis by Maestro AI** is at the top of the **Analysis** tab of a material, and on the **Summary** page under the two figures. It reads the sessions logged on that material, or in the days of the summary, and answers with a few lines on how the work has gone, **What is going well**, **Where you are stuck** and **What to try**. Each point names the material or section it is about, with its figures from your journal. The analysis is kept, so opening it again costs no request until you tap **Ask again**.
 
-Under each thing to try, **Turn into activities** takes it to the [suggestions from a text](#suggestions-from-a-text), and **Ask the teacher** opens a question with those words in it. At the end there can be up to three questions for the teacher. Correct them if you like, then tap **Ask** to keep one for the lesson.
+Under each thing to try, **Turn into tasks** takes it to the [suggestions from a text](#suggestions-from-a-text), and **Ask the teacher** opens a question with those words in it. At the end there can be up to three questions for the teacher. Correct them if you like, then tap **Ask** to keep one for the lesson.
 
 The same link is in **Prepare the lesson**, for what you studied since the last one, and in **Progress**, for the days chosen there or the last twelve weeks. On the page of a performance to come it is called **What to study first** and looks at the pieces of the program.
 
@@ -1063,7 +1063,7 @@ On the page where you log a session, **Tell how it went** takes a few words, typ
 
 ### Its own page
 
-**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: questions, advice for today, suggestions from a text, the reading of a score, the analysis of the last days, tasks from your homework, the history and the settings.
+**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page has all of the above: advice for today, questions, suggestions from a text, the reading of a score, the analysis of the last days, tasks from your homework and the history. The gear at the top opens its settings. When something is wrong with the connection, the page says so under its title, and a message about the key, the model or the limits has a link to the settings below it.
 
 ### Tasks for all your homework
 
@@ -1075,7 +1075,7 @@ While it waits for an answer, the stars on the button you tapped twinkle, a ligh
 
 **Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request. When it looks something up before answering, in the journal or online, one answer may take up to 5 requests.
 
-Two switches let Maestro AI work without a tap, while the app is open: **Prepare it by itself every day** and **Propose tasks by itself after a lesson**. Both are off at first, and they only prepare something for you to look at.
+Two switches let Maestro AI work without a tap, while the app is open: **Prepare the advice for today by itself** and **Propose tasks by itself after a lesson**. Both are off at first, and they only prepare something for you to look at.
 
 The answers are written by an AI model and can be wrong. For pain or injuries, talk to your teacher or a doctor.
 

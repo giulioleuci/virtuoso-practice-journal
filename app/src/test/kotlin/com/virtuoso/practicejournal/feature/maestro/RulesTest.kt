@@ -123,10 +123,10 @@ class RulesTest {
     }
     @Test fun `only what was told is written down`() {
         val ask = LogAsk("", "", LogFacts("Ballade", listOf(4 to "Theme", 5 to "Coda"), listOf("Hands apart"), true), mapOf("s1" to 4, "s2" to 5)); fun told(marks: String, more: String = "", asked: LogAsk = ask) = checkTold("""{"marks":[$marks]$more}""", asked).value
-        told("""{"section":"s1","bpm":76,"note":"none","confidence":9,"relaxation":2,"fromMemory":"yes","methods":["hands apart","Invented"]},{"section":"s1","bpm":80},{"section":"","bpm":90},{"section":"s2","bpm":9999}""")!!.marks.let { (theme, coda) ->
+        told("""{"section":"s1","bpm":76,"note":"none","quality":9,"relaxation":2,"fromMemory":"yes","methods":["hands apart","Invented"]},{"section":"s1","bpm":80},{"section":"","bpm":90},{"section":"s2","bpm":9999}""")!!.marks.let { (theme, coda) ->
             assertEquals(76, theme.bpm); assertNull(theme.noteVal); assertNull(theme.confidence); assertEquals(2, theme.relaxation); assertEquals(true, theme.fromMemory); assertEquals(listOf("Hands apart"), theme.methods); assertEquals(true, theme.assisted); assertNull(coda.bpm); assertNull(coda.assisted) }
         assertNull(told("")); assertNull(told("""{"section":"s9","bpm":76}""")); assertEquals("All of it", told("", ""","notes":"All of it"""")!!.notes)
-        val whole = LogAsk("", "", LogFacts("Scales", emptyList(), emptyList(), false), emptyMap()); told("""{"section":"","bpm":76,"confidence":4}""", asked = whole)!!.marks.single().let { assertNull(it.segmentId); assertNull(it.bpm); assertEquals(4, it.confidence) }
+        val whole = LogAsk("", "", LogFacts("Scales", emptyList(), emptyList(), false), emptyMap()); told("""{"section":"","bpm":76,"quality":4}""", asked = whole)!!.marks.single().let { assertNull(it.segmentId); assertNull(it.bpm); assertEquals(4, it.confidence) }
     }
     @Test fun `what is good is kept, with the ids of the journal`() {
         val all = kept(proposal("start", line = ""), proposal("method", methods = "piu lento"), proposal("minutes", minutes = 15), proposal("tempo", bpm = 76), proposal("add", "", "l2", minutes = 10), proposal("ask", "", "l2", text = "Which fingering here?"))

@@ -73,7 +73,7 @@ fun adviceOf(vararg proposals: String) = Reply.Text("""{"reading":"The theme has
 fun proposalOf(kind: String, task: String = "", line: String = "", methods: String = "", minutes: Int = 0, bpm: Int = 0, text: String = "") =
     """{"kind":"$kind","task":"$task","line":"$line","why":"Because","methods":[$methods],"minutes":$minutes,"bpm":$bpm,"text":"$text"}"""
 /** A first section told, and one that is not there. */
-private fun toldOn(r: JsonObject) = (r["sections"] as JsonArray).firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content.orEmpty().let { """{"marks":[{"section":"$it","bpm":61,"note":"none","minutes":0,"confidence":0,"relaxation":2,"fromMemory":"unsaid","methods":["Invented"]},{"section":"s99","bpm":70}],"minutes":20,"notes":"Only once","next":""}""" }
+private fun toldOn(r: JsonObject) = (r["sections"] as JsonArray).firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content.orEmpty().let { """{"marks":[{"section":"$it","bpm":61,"note":"none","minutes":0,"quality":0,"relaxation":2,"fromMemory":"unsaid","methods":["Invented"]},{"section":"s99","bpm":70}],"minutes":20,"notes":"Only once","next":""}""" }
 /** Switches the part on and connects it, as the settings do. */
 fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, true) }; graph.maestroModels.saveKey(Provider.google, SECRET); graph.maestroModels.main.agree(true)
     // One model for each thing: the spares have their own test.
@@ -334,7 +334,7 @@ class MaestroTest {
     }
     @Test fun `what the musician says of themselves goes with every question`() {
         connected(); bench.answerMaestro(); assertTrue(models.tellAbout("  Piano, sixth year ")); models.advice(); work(); models.review(models.recent).ask(); work(); models.compose(null).ask("A new piece"); work()
-        assertEquals(3, bench.asked.size); bench.asked.forEach { (ask) -> assertEquals("Piano, sixth year", json.parseToJsonElement(ask.user).jsonObject.getValue("musician").jsonPrimitive.content) }; assertFalse("sixth year" in graph.backup.export())
+        assertEquals(3, bench.asked.size); bench.asked.forEach { (ask) -> assertTrue("quality, the stars of a result: ${graph.texts("session.confidenceLabel")}" in ask.system); assertFalse("confidence" in ask.system + ask.user); assertEquals("Piano, sixth year", json.parseToJsonElement(ask.user).jsonObject.getValue("musician").jsonPrimitive.content) }; assertFalse("sixth year" in graph.backup.export())
     }
     @Test fun `a session told in words fills in the log, and leaves the rest to be said`() {
         connected(); bench.answerMaestro(); val task = graph.tasks.on(bench.today).first { t -> !t.done && t.itemId != null && t.plan.count { it.segmentId != null } > 1 }; val form = graph.practiceModels.logTask(task.id)!!; val before = form.marks

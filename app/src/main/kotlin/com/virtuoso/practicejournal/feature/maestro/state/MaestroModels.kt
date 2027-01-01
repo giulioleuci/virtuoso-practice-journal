@@ -49,7 +49,6 @@ import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewPoint
 import com.virtuoso.practicejournal.feature.maestro.domain.SUGGESTED
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
-import com.virtuoso.practicejournal.feature.maestro.domain.Told
 import com.virtuoso.practicejournal.feature.maestro.domain.WARN
 import com.virtuoso.practicejournal.feature.maestro.domain.allowed
 import com.virtuoso.practicejournal.feature.maestro.domain.catalog
@@ -79,6 +78,8 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Troubles of the key, the model or the limits. */
+private val MENDED = setOf(Trouble.key, Trouble.lost, Trouble.quota, Trouble.slow, Trouble.refused, Trouble.blind, Trouble.limit)
 /** Long enough to read why nothing came. */
 private const val TOLD_MS = 8000L
 
@@ -110,13 +111,18 @@ class MaestroModels(
     fun saveKey(of: Provider, key: String): Boolean = isKey(key.trim()) && feedback.attempt { store.saveKey(of, key.trim()) }
     fun removeKey(of: Provider) { desk.cancel(); feedback.attempt { store.removeKey(of) } }
     val stand by live { desk.stand }
-    val standing get() = main.standing
+    /** What is not as it should be, for the page that leads to all the rest; null when there is nothing to say. */
+    val ailing by live { if (stand == Stand.connect || stand == Stand.untested || stand == Stand.works) null else if (stand == Stand.quota) words(Trouble.quota) else t("maestro.fail.$stand") }
     /** What is being done, and why the last thing asked for came to nothing. */
     val waiting get() = desk.waiting
     val trouble by live { desk.trouble?.let { (work, why) -> work to words(why) + if (work.kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
     init { desk.onTrouble = { work, why -> feedback.toast(words(why), TOLD_MS) }; desk.onSpent = { feedback.toast(t("maestro.spend.warn"), TOLD_MS) } }
     private fun words(why: Trouble) = if (why == Trouble.slow) t("maestro.fail.slow", "name" to name) else if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
     fun understood() = desk.understood()
+    /** Why the last thing of this kind came to nothing, unless it is being asked again. */
+    fun troubleOf(kind: Work.Kind) = trouble?.takeIf { it.first.kind == kind && doing != kind }?.second
+    /** Whether it is the settings that can put it right. */
+    val mendable by live { desk.trouble?.second in MENDED }
     /** An hour of today, or a day and an hour. */
     fun moment(at: Long): String {
         val zone = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()); val here = Locale.forLanguageTag(t.lang.locale); val hour = zone.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(here))
@@ -197,8 +203,8 @@ class MaestroModels(
 
     val pasts get() = store.pasts
     fun past(at: Long) = store.past(at)
-    /** What was asked, in the words of the musician where there are any. */
-    fun titleOf(p: Past): String = p.composed?.text ?: p.advice?.let { a -> a.wish.orNull() ?: tasks[a.task]?.title } ?: p.review?.of?.let(::nameOf) ?: p.plans.joinToString(" · ") { it.homework.text }.orNull() ?: t("maestro.today")
+    /** What was asked, in the words of the musician where there are any; null when its kind says it all. */
+    fun titleOf(p: Past): String? = p.composed?.text ?: p.advice?.let { a -> a.wish.orNull() ?: tasks[a.task]?.title } ?: p.review?.of?.let(::nameOf) ?: p.plans.joinToString(" · ") { it.homework.text }.orNull()
     fun nameless() = extract.nameless()
     fun routineOf(of: ReviewOf): String? = routines[of.routine]?.let { it.name ?: subjects[it.subjectId]?.name }
     private fun nameOf(of: ReviewOf): String = library[of.item]?.title ?: performances[of.event]?.name ?: routineOf(of) ?: listOfNotNull(subjects[of.subject]?.name, of.days?.let { t("maestro.review.days", "count" to it) }, of.from?.let { from -> listOfNotNull(from, of.to).distinct().joinToString(" – ") { formatDate(it, t.lang) } }).joinToString(" · ").orNull() ?: t("maestro.review.title")
@@ -361,7 +367,7 @@ class ReviewModel(private val of: ReviewOf, private val past: Long?, private val
     /** What to try, as the words to start the suggestions from. */
     fun wordsOf(p: ReviewPoint): String { val hidden = models.nameless()
         return listOf(hidden(p.name), p.text).filter { it.isNotEmpty() }.joinToString(": ").let { words -> routine?.let { t("maestro.review.changeText", "name" to hidden(it), "text" to words) } ?: words } }
-    val heading by live { listOfNotNull(routine, of.days?.let { t("maestro.review.days", "count" to it) }, review?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ").orNull() }
+    val heading by live { listOfNotNull(routine, of.days?.let { t("maestro.review.days", "count" to it) }, review?.let { models.moment(it.at) }).joinToString(" · ").orNull() }
     val trouble by live { models.trouble?.takeIf { it.first.of == of && !busy }?.second }
     val unchanged by live { if (desk.unchanged) review?.let { models.moment(it.at) } else null }
     fun ask() = desk.ask(Work(Work.Kind.review, of = of))
@@ -393,7 +399,7 @@ class AdviceModel(
     val wishes get() = task == null && first == null
     /** What was said before this advice. */
     val wish get() = result?.wish.orEmpty()
-    val heading by live { listOfNotNull(tasks[task]?.title ?: t("maestro.today"), result?.let { "${models.moment(it.at)} · ${it.model}" }).joinToString(" · ") }
+    val heading by live { listOfNotNull(tasks[task]?.title ?: t("maestro.today"), result?.let { models.moment(it.at) }).joinToString(" · ") }
     /** What stands out; null before there is an answer, empty once all it proposed was dealt with. */
     val reading by live { result?.let { if (it.answered) "" else it.reading } }
     val isCut by live { result?.cut == true }

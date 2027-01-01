@@ -226,19 +226,26 @@ class RoutinesTest {
         assertEquals(2, tasks(id).count { it.date == day })
     }
 
-    @Test fun `today starts from the most skipped task of a routine, a part skipped counting half`() {
+    @Test fun `today keeps the order of the routine, or starts from the most skipped when asked, a part counting half`() {
         val one = piece("One", "A", "B"); val id = routine(StudyGroup("g", "G", listOf(whole(one), whole(piece("Two")), whole(piece("Three")))), perDay = 3); val day = shiftDay(DAY, 2)
         fun first(title: String) = tasks(id).first { it.date == DAY && it.title == title }
         bench.journal.sessions.add(Session(taskId = first("One").id, date = DAY, subjectId = subject, marks = listOf(SegmentMark(graph.library.sectionIds(one).first())), createdAt = 0))
         bench.journal.tasks.update(first("Three").id) { it.copy(done = true) }
         bench.on(day)
         // Two: two whole days; One: a whole day and a part; Three: one whole day.
-        assertEquals(listOf("Two", "One", "Three"), graph.todayModels.list.map { it.title })
+        fun titles(order: DiaryOrder) = sortDiaryTasks(graph.tasks.on(day).reversed(), graph.routines.active(), order, "en", { graph.tasks.skipCounts(day) }).map { it.title }
+        assertEquals(listOf("Two", "One", "Three"), titles(DiaryOrder.skipped)); assertEquals(listOf("One", "Two", "Three"), titles(DiaryOrder.routine)); assertEquals(listOf("One", "Two", "Three"), graph.todayModels.list.map { it.title })
         // Days still to come are not skips.
         assertEquals(graph.tasks.skipCounts(day).values.map { it.halves }.max(), graph.tasks.skipCounts(shiftDay(day, 3)).values.map { it.halves }.max())
         // As much skipped: whole days come first.
         val (a, b) = graph.todayModels.list
-        assertEquals(listOf(b.id, a.id), sortDiaryTasks(listOf(a, b), emptyList(), DiaryOrder.routine, "en", mapOf(a.id to SkipCount(partial = 2), b.id to SkipCount(whole = 1))).map { it.id })
+        assertEquals(listOf(b.id, a.id), sortDiaryTasks(listOf(a, b), emptyList(), DiaryOrder.skipped, "en", { mapOf(a.id to SkipCount(partial = 2), b.id to SkipCount(whole = 1)) }).map { it.id })
+    }
+
+    @Test fun `today has the sections of a group as the editor shows them, also where they were chosen in another order`() {
+        val id = routine(StudyGroup("g", "G", graph.library.sectionIds(piece("One", "A", "B", "C")).reversed().map { part(it) }, perSection = true), perDay = 3); val pool = { graph.todayModels.list.map { it.plan.sectionIds().single() } }
+        val shown = graph.planningModels.routine(id, null, null).let { form -> form.studied(form.groups.single()).map { it.id } }
+        assertEquals(shown, pool()); graph.routines.updateRoutine(id) { it.copy(subtaskOrder = SubtaskOrder.custom) }; assertEquals(shown.reversed(), pool())
     }
 
     // ---------- Performances ----------

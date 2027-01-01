@@ -90,6 +90,10 @@ class RoutineRepository(
     private val sessions: SessionRepository, private val profiles: ProfileRepository, private val tempo: TempoRepository, private val planned: TaskRepository, private val performances: PerformanceRepository, private val clock: Clock, private val random: () -> Double,
 ) {
     fun active(): List<StudyRoutine> = routines.active()
+    /** The routines with the materials of each group in the order the editor shows them, which may not be the one they are kept in. */
+    fun ordered(): List<StudyRoutine> = routines.active().let { all -> val heads = heads(all.flatMap { it.groups }); all.map { r -> r.copy(groups = r.groups.map { it.copy(pool = it.studied(r.subtaskOrder, heads)) }) } }
+    /** The first section of an entry made of sections. */
+    private fun heads(groups: List<StudyGroup>): (StudyPoolEntry) -> Segment? = library.sections(groups.flatMap { it.pool }.filter { it.type == PoolType.segment }.map { it.id }).associateBy { it.id }.let { all -> { e -> all[e.id].takeIf { e.type == PoolType.segment } } }
     /** The deleted ones too. */
     fun all(): List<StudyRoutine> = routines.rows()
     /** A deleted one too. */
@@ -175,8 +179,7 @@ class RoutineRepository(
         val weekStart = profiles.profile.weekStart; val week = weekKey(from, weekStart)
         val own = tasks.active("{studyRoutineId} = ?", id)
         val entries = routine.groups.flatMap { it.pool }; val pool = resolvePool(entries)
-        val heads = library.sections(entries.filter { it.type == PoolType.segment }.map { it.id }).associateBy { it.id }
-        fun ordered(g: StudyGroup) = if (g.rotate == true) g.studied(routine.subtaskOrder) { e -> heads[e.id].takeIf { e.type == PoolType.segment } } else g.pool
+        val heads = heads(routine.groups); fun ordered(g: StudyGroup) = if (g.rotate == true) g.studied(routine.subtaskOrder, heads) else g.pool
         val drawn = generateRoutineTasks(routine, routine.groups.associate { g -> g.id to ordered(g).mapNotNull { pool[it.poolKey] } }, RoutineRun(
             from, clock.now(), until,
             stats = if (!routine.adapts) emptyMap() else poolStats(entries.map { it.poolKey } + pool.values.flatMap { item -> item.sections.map { it.key } }),

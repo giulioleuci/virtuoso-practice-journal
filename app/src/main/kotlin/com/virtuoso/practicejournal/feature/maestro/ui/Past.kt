@@ -63,7 +63,7 @@ fun PastsScreen() {
 private fun Row(p: Past) {
     val nav = LocalNav.current; val models = LocalMaestro.current; val count = p.composed?.suggestions?.size ?: p.advice?.proposals?.size ?: 0
     Column(Modifier.fillMaxWidth().press { nav.go(Screen.MaestroPast(p.at)) }.padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
-        Txt("${models.kindOf(p)} · ${models.moment(p.at)}", T.xs.num.muted); Txt(models.titleOf(p), T.sm.semibold, lines = 2)
+        Txt("${models.kindOf(p)} · ${models.moment(p.at)}", T.xs.num.muted); models.titleOf(p)?.let { Txt(it, T.sm.semibold, lines = 2) }
         (p.composed?.reading ?: p.advice?.reading ?: p.review?.said?.reading).orEmpty().orNull()?.let { Txt(it, T.sm.muted, lines = 2) }
         if (count > 0) Txt(t("maestro.text.found", "count" to count), T.xs.muted)
     }
@@ -77,7 +77,7 @@ fun PastScreen(at: Long) {
     Page(narrow = true) {
         BackLink(t("maestro.past"), up); PageHeader(models.kindOf(past)) { IconBtn(Icons.Trash, t("common.delete")) { models.drop(past); up() } }
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
-            if (past.plans.isEmpty()) Txt(models.titleOf(past), T.sm.semibold)
+            if (past.plans.isEmpty()) models.titleOf(past)?.let { Txt(it, T.sm.semibold) }
             past.composed?.let { c ->
                 val model = remember(at) { models.composeOf(past) }; val cards = model.cards
                 TextLink(t("maestro.past.words"), Icons.Pencil) { nav.go(Screen.FromText(text = c.text, question = c.question)) }
@@ -86,11 +86,11 @@ fun PastScreen(at: Long) {
                 Txt(t("maestro.byAi"), T.xs.muted)
             }
             past.advice?.let { a ->
-                val model = remember(at) { models.adviceOf(past) }; Txt("${models.moment(at)} · ${a.model}", T.xs.num.muted); if (a.reading.isNotEmpty()) Txt(a.reading, T.sm)
+                val model = remember(at) { models.adviceOf(past) }; Txt(models.moment(at), T.xs.num.muted); if (a.reading.isNotEmpty()) Txt(a.reading, T.sm)
                 Ruled(model.cards, pad = 16.dp, id = { it.proposal.about }) { card -> ProposalRow(card, model) { nav.open(Screen.Today(practice = card.proposal.task!!)) } }; Txt(t("maestro.byAi"), T.xs.muted)
             }
             past.review?.let { r ->
-                val model = remember(at) { models.reviewOf(past) }; var asking by remember { mutableStateOf<ReviewPoint?>(null) }; Txt("${models.moment(at)} · ${r.model}", T.xs.num.muted); Findings(r.said, model, { asking = it }) {}
+                val model = remember(at) { models.reviewOf(past) }; var asking by remember { mutableStateOf<ReviewPoint?>(null) }; Txt(models.moment(at), T.xs.num.muted); Findings(r.said, model, { asking = it }) {}
                 asking?.let { p -> QuestionsSheet(p.item!!, p.name, p.segment, p.text) { asking = null } }
             }
             if (past.plans.isNotEmpty()) { Txt(models.moment(at), T.xs.num.muted); Ruled(past.plans, pad = 16.dp, id = { it.homework.id }) { PlanRow(it, past) }; Txt(t("maestro.byAi"), T.xs.muted) }

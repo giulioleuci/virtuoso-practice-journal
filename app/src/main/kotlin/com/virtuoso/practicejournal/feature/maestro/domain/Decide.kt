@@ -26,7 +26,7 @@ private const val CERTAIN = 0.8
 /** Of sections named together each has a share, and together they make nearly all. */
 private const val SHARE = 0.25
 private const val TOGETHER = 0.75
-/** A rating is written only when it is as good as certain that one was given: the model guesses security from ease. */
+/** A rating is written only when it is as good as certain that one was given: the model guesses quality from ease. */
 private const val HINT = 0.05
 
 /** Seconds a decision is waited for: it takes less than one, and the other model is ready to take over. */
@@ -167,7 +167,7 @@ class ToldAsk(private val asked: LogAsk) {
     val ask = decision(buildJsonObject { put("what the musician says of the practice session", words); put("material", facts.title) }, buildMap {
         places.forEach { (id, place) ->
             if (id.isNotEmpty()) put("$id.done", choice("Did the musician practice $place in this session?", mapOf(YES to "Yes, it says so", "no" to "No, or it is not mentioned, or it is only planned for later")))
-            put("$id.confidence", choice("How secure was the playing of $place?", mapOf(UNSAID to "The text does not say how secure it was", "1" to "Very insecure", "2" to "Insecure", "3" to "Fair", "4" to "Secure", "5" to "Very secure")))
+            put("$id.quality", choice("What does the musician say of the quality of the playing of $place?", mapOf(UNSAID to "Nothing: the text gives no judgement of how well it was played", "1" to "Very poor", "2" to "Poor", "3" to "Fair", "4" to "Good", "5" to "Very good")))
             put("$id.relaxation", choice("How relaxed was the body while playing $place?", mapOf(UNSAID to "The text says nothing of tension or ease here", "1" to "Very tense or stiff", "2" to "Tense or stiff", "3" to "In between", "4" to "Relaxed", "5" to "Very relaxed")))
             put("$id.memory", choice("Was $place played from memory?", mapOf(YES to "Yes, from memory", "no" to "No, the text says it was not from memory", UNSAID to "The text does not say")))
             facts.methods.forEachIndexed { n, method -> put("$id.m$n", whether("Was $place practiced with the method «$method»?", "Yes, the text says so", "No, or the text does not say")) }
@@ -190,7 +190,7 @@ class ToldAsk(private val asked: LogAsk) {
         val all = number("bpm", BPM_MIN..BPM_MAX)
         val marks = places.keys.mapNotNull { id ->
             val bpm = number("$id.bpm", BPM_MIN..BPM_MAX); val minutes = number("$id.minutes", 1..180); val methods = facts.methods.filterIndexed { n, _ -> odds.of("$id.m$n", YES) >= CERTAIN }
-            val memory = odds.top("$id.memory", CERTAIN)?.takeIf { it != UNSAID }; val confidence = odds.rating("$id.confidence"); val relaxation = odds.rating("$id.relaxation")
+            val memory = odds.top("$id.memory", CERTAIN)?.takeIf { it != UNSAID }; val confidence = odds.rating("$id.quality"); val relaxation = odds.rating("$id.relaxation")
             // What is said of a section says that it was studied, also where the model does not put the two together; not where it is certain of the contrary.
             val told = bpm != null || minutes != null || (memory != null || confidence != null || relaxation != null || methods.isNotEmpty()) && odds.of("$id.done", "no") < CERTAIN
             if (id.isNotEmpty() && !told && odds.of("$id.done", YES) < CERTAIN) { if (odds.of("$id.done", "no") >= SURE) return@mapNotNull null else return null }

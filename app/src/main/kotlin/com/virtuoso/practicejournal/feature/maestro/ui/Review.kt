@@ -3,7 +3,6 @@ package com.virtuoso.practicejournal.feature.maestro.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -13,7 +12,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -40,7 +38,6 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.t
-import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.feature.maestro.domain.Reading
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewPoint
@@ -67,18 +64,12 @@ fun ReviewSheet(model: ReviewModel, choices: @Composable () -> Unit = {}, onClos
     Sheet(t("maestro.review.title"), { models.understood(); onClose() }, model.heading) {
         if (!model.busy) choices()
         Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
-            if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-            model.trouble?.let { Txt(it, T.sm.warning) }
+            Working(t("maestro.working").takeIf { model.busy }, model.trouble, onClose.takeIf { models.stand.usable })
             model.unchanged?.let { Txt(t("maestro.unchanged", "time" to it), T.sm.muted) }
-            if (result != null) {
-                Findings(result, model, { asking = it }, onClose)
-            }
+            if (result != null) Findings(result, model, { asking = it }, onClose)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
-            else Btn(t(if (result == null) "maestro.ask" else "maestro.askAgain"), look = Look.outline, enabled = !model.blocked && !model.busy, busy = model.busy, onClick = model::ask)
-            TextLink(t("maestro.settings", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
-        }
+        if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name)) { onClose(); nav.go(Screen.Maestro) }
+        else Btn(t(if (result == null) "maestro.ask" else "maestro.askAgain"), look = if (result == null) Look.primary else Look.outline, enabled = !model.blocked && !model.busy, busy = model.busy, onClick = model::ask)
     }
     asking?.let { p -> QuestionsSheet(p.item!!, p.name, p.segment, p.text) { asking = null } }
 }
@@ -108,7 +99,7 @@ internal fun RecentChoices(models: MaestroModels) = Column {
 /** What was said of a line, under its name and over the figures the app has of it. */
 @Composable
 private fun Point(p: ReviewPoint, more: @Composable () -> Unit = {}) = Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { isTraversalGroup = true }, Arrangement.spacedBy(4.dp)) {
-    if (p.name.isNotEmpty()) Txt(p.name, T.sm.medium); Txt(p.text, T.sm); evidenceOf(p.evidence).ifEmpty { null }?.let { Txt(it, T.xs.num.muted) }; more()
+    if (p.name.isNotEmpty()) Txt(p.name, T.sm.medium); Txt(p.text, T.sm); EvidenceRow(p.evidence); more()
 }
 /** A question to keep for the lesson, corrected first if one wants. */
 @Composable

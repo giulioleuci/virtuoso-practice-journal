@@ -209,7 +209,7 @@ fun TodayScreen(first: String?, startPractice: Int?) {
                 val subject = day.view.subjectId; val filter = { id: Int? -> day.view = day.view.copy(subjectId = id) }
                 if (tasks.isEmpty()) { if (!isToday) Box(Modifier.padding(bottom = 8.dp)) { lead() } } else FilterPanel(
                     lead = lead, active = listOfNotNull(subject?.let { ActiveFilter("${t("common.subject")}: ${day.subjectName(it)}") { filter(null) } }), onReset = { filter(null) }, results = shown.size,
-                    sorting = { FilterSelect(t("diary.sortTasks"), day.view.order, listOf(DiaryOrder.routine to t("diary.sortRoutine"), DiaryOrder.title to t("diary.sortTitle"), DiaryOrder.created to t("diary.sortCreated"))) { day.view = day.view.copy(order = it) } },
+                    sorting = { FilterSelect(t("diary.sortTasks"), day.view.order, listOf(DiaryOrder.routine to t("diary.sortRoutine"), DiaryOrder.skipped to t("diary.sortSkipped"), DiaryOrder.title to t("diary.sortTitle"), DiaryOrder.created to t("diary.sortCreated"))) { day.view = day.view.copy(order = it) } },
                     filters = if (day.present.size < 2) null else { { FilterSelect(t("common.subject"), subject, listOf(null to "${t("diary.allSubjects")} (${tasks.size})") + day.present.map { (s, count) -> s.id to "${s.name} ($count)" }, onChange = filter) } },
                 )
                 if (tasks.isNotEmpty()) ProgressBar(done.toFloat() / tasks.size, Modifier.padding(bottom = 12.dp).label(t("diary.doneSummary", "done" to done, "total" to tasks.size)), C.success, 6.dp)

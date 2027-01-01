@@ -115,7 +115,7 @@ class ComposeModel(
         fun Segment.words() = listOfNotNull(label, barStart?.let { t("segments.bars", "start" to it, "end" to barEnd) }, goal?.label).joinToString(" · ")
         return listOfNotNull(
             if (a == null) line(t("library.materialType"), null, t("library.kind.${b.kind}")) else line(t("common.title"), a.title, b.title), if (a == null) line(t("common.subject"), null, subjectOf(b.subjectId)) else null,
-            line(t("library.labelComposer"), a?.composer, b.composer), line(t("maestro.field.catalogue"), a?.catalog, b.catalog), line(t("library.targetTempo"), a?.goal?.label, b.goal?.label),
+            line(t("library.labelComposer"), a?.composer, b.composer), line(t("collections.labelCatalog"), a?.catalog, b.catalog), line(t("library.targetTempo"), a?.goal?.label, b.goal?.label),
         ) + now.sections.mapNotNull { x -> line(t("history.groupSegment"), old[x.id]?.words(), x.words()) }
     }
     private fun said(was: List<SegmentEntry>?, now: List<SegmentEntry>, notes: String?, wasNotes: String? = null): List<Said> {

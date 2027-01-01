@@ -243,7 +243,8 @@ class MaestroDesk(
     /** What was not asked for fails in silence: the state of the connection is enough. */
     private fun fail(work: Work, why: Trouble) { if (!work.byItself) { trouble = work to why; onTrouble(work, why) } }
     /** The answer to a question once it holds something, asking a second time and no more. */
-    private suspend fun <T> answered(work: Work, ask: Ask, to: MaestroStore.Way = store.main, check: (String) -> Checked<T>): T? {
+    private suspend fun <T> answered(work: Work, asked: Ask, to: MaestroStore.Way = store.main, check: (String) -> Checked<T>): T? {
+        val ask = asked.copy(system = "${asked.system}\n\n${extract.names()}")
         val first = send(work, ask, to) ?: return null; val checked = check(first); checked.value?.let { return it }
         // The second time nothing is looked up: what the first read still holds.
         val read = pages

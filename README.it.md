@@ -73,7 +73,7 @@ Libreria, domande al maestro, repertorio ed eventi.
 
 ### Maestro AI
 
-Una parte facoltativa che chiede suggerimenti a un modello linguistico, con una tua chiave API di Google, OpenRouter o di un server compatibile. All'inizio è disattivata. Legge le attività ancora aperte di oggi e quello che ci hai fatto di recente, e suggerisce da che cosa cominciare, un metodo di studio, un tempo o una domanda per il maestro. Da un compito, o da poche righe scritte da te, prepara elementi della libreria, attività, serie, routine ed esibizioni; scegli tu quali può suggerire e se può modificare ciò che hai già.
+Una parte facoltativa che chiede suggerimenti a un modello linguistico, con una tua chiave API di Google, OpenRouter o di un server compatibile. All'inizio è disattivata. Legge le attività ancora aperte di oggi e quello che ci hai fatto di recente, e suggerisce da che cosa cominciare, un metodo di studio, un tempo o una domanda per il maestro. Da un compito, o da poche righe scritte da te, prepara materiali, attività, serie, routine ed esibizioni; scegli tu quali può suggerire e se può modificare ciò che hai già.
 
 > I servizi di intelligenza artificiale sono di altre aziende, non di Virtuoso. Richiedono internet e non sono in alcun modo garantiti: possono cambiare o cessare in qualsiasi momento senza preavviso, e con loro queste funzioni.
 
