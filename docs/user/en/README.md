@@ -873,29 +873,47 @@ If none of these is true, no notification comes. **Start** opens the first task,
 
 ## Maestro AI
 
-Maestro AI asks a language model to read a small part of your journal and suggest what to do. It is off until you switch it on. It needs an internet connection and an API key of your own from Google, Anthropic, OpenAI, OpenRouter or a server that uses the same format as OpenAI. The provider may charge you for its use. You must be at least 18.
+Maestro AI asks a language model to read a small part of your journal and suggest what to do. It is off until you switch it on. It needs an internet connection and an API key of your own from Google, OpenRouter or a server of yours that uses the same format as OpenAI. The provider may charge you for its use. You must be at least 18.
 
 It never changes the journal by itself. Each suggestion waits for your tap, and after a tap the message at the bottom offers **Undo**.
 
 ### Connect it
 
 1. In Settings, under **Parts of the app**, switch on **Maestro AI: advice from an AI model, with your own API key**. The first launch offers it too. Then tap **Maestro AI** below it, or open it from **More**.
-2. Choose the **Provider**. **How to get a key** opens its page, where you create one. Set a spending limit there: the app cannot see what you are charged.
-3. Paste the key in **API key**. It is encrypted on this device and never enters a backup, so on a new phone you paste it again. The app then lists what is sent and asks you to agree.
+2. Under **API keys** tap the provider whose key you have, **Google (Gemini)** or **OpenRouter**, and paste it. **How to get a key** opens the page where you create one. Set a spending limit there: the app cannot see what you are charged.
+3. Under **Texts** choose the **Provider** and the **Model**. With Google they are chosen already.
+4. The app lists what is sent and asks you to agree: with Google right after the key, otherwise when you tap **Test**.
 
-That is enough to begin. **Test** checks the connection with a short request, if you want to be sure first.
+That is enough to begin. **Test** checks the connection with a short request.
 
-In **What it should know about you** you can write your instrument, your level, what you are working toward and how much time you have. Every request takes it into account. It stays on this device, out of backups.
+You enter a key once, and it serves everything that provider does. It is encrypted on this device and never enters a backup, so on a new phone you paste it again. Tap the provider again to replace or remove it.
 
-You can change the **Model**, and the name Maestro AI has on your screens. Connecting to another provider, or to another address, asks for your agreement again.
+In **What it should know about you** you can write your instrument, your level, what you are working toward and how much time you have. Every request takes it into account. It stays on this device, out of backups. You can also change the name Maestro AI has on your screens.
 
-For Google, Anthropic and OpenAI the model window lists a few, each with its price and, for Google, its free requests a day. Under the model you see the date those figures were checked: the provider may change them. You can still type another name, or pick from the list your key gives access to. With Google the app proposes `gemini-flash-latest`, which always points to the newest Flash model.
+For a server of your own fill in **Other · Address**, and **Other · API key** if the server asks for one. The address must begin with `https://`. Plain `http://` works only with the numeric address of a device on your network, such as `http://192.168.1.20:11434/v1`. The key belongs to that address: if you change the server, the port or `https`, you enter it again.
 
-For a server of your own choose **Other** and type its **Address**. It must begin with `https://`. Plain `http://` works only with the numeric address of a device on your network, such as `http://192.168.1.20:11434/v1`. The key belongs to that address: if you change the server, the port or `https`, you enter it again.
+Models from Anthropic and OpenAI are used through OpenRouter. If you had connected one of those two directly, its key is deleted and you choose another provider.
+
+### The four models
+
+For each job you choose a **Provider** and a **Model**. Only the first is required.
+
+| Job | What it is for | If you choose nothing |
+|---|---|---|
+| **Texts** | advice, plans, analyses, suggestions | it is required |
+| **Scores** | reads the pages of a score | **As for texts** |
+| **Quick decisions** | chooses among ready answers | **None** |
+| **Backup** | takes over when the first gives an error | **None** |
+
+The model window lists a few, each with its price and, for Google, its free requests a day. Below them is the date those figures were checked: the provider may change them. You can type another name, or pick from the list your key gives access to. For texts with Google the app proposes `gemini-flash-latest`, which always points to the newest Flash model.
+
+When you choose a provider you have not agreed to yet, **Test** asks you. Without your agreement that job stays **To connect** and receives nothing.
+
+The model for scores must read images. The backup model gets what the first would have got, when the first gives an error or has used up its quota. Its request counts among those of the day.
 
 ### Quick decisions
 
-Under **Quick decisions** you can add a second model. It writes nothing: it gets a question with the possible answers and says how likely each of them is. That makes it very fast and very cheap, and some of these models are free. It always goes through OpenRouter. If OpenRouter is already your provider it uses the same key, otherwise you paste one here. The app asks you to agree for this connection too.
+A model for quick decisions writes nothing: it gets a question with the possible answers and says how likely each of them is. That makes it very fast and very cheap. Google and OpenRouter offer one.
 
 With a model chosen here:
 
@@ -904,13 +922,13 @@ With a model chosen here:
 - **Propose tasks** prepares the clearest homework this way, without a written explanation;
 - **Suggestions from a text** start from the right materials.
 
-When the second model is not sure, or does not answer, the request goes to the main model. The same holds if you choose none: everything works as before. Quick decisions do not count among the requests of the day, and there are 50 at most.
+When it is not sure, or does not answer, the request goes to the model for texts. The same holds if you choose none: everything still works. Quick decisions do not count among the requests of the day, and there are 50 at most.
 
 ### What is sent
 
 The model for quick decisions only gets the names of materials, composers, sections and methods, and the text of the homework or the one you wrote.
 
-A request to the main model always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
+A request to the model for texts, for scores or for backup always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
 
 Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
 

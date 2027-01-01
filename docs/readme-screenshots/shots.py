@@ -498,7 +498,8 @@ class Provider(BaseHTTPRequestHandler):
 def maestro():
     """Maestro AI connected to `example`. It stays switched on, so whatever shows Today comes before."""
     def write(row, field, text):
-        tap(f"^{t(row)}$")
+        reach(f"^{row}$")
+        tap(f"^{row}$")
         tap(f"^{t(field)}$", which=-1)
         adb("shell", "input", "keyevent", "123", *["67"] * 30)  # to the end, and delete
         typed(text)
@@ -515,11 +516,15 @@ def maestro():
         if not find(f"^{t('maestro.name')}$", 0):
             tap(f"^{t('features.maestro')}$", 1)  # the switch, after its words
         tap(f"^{t('maestro.name')}$")
-        tap(f"^{t('maestro.provider')}$", which=-1)
+        write(f"{t('maestro.other')} · {t('maestro.address')}", "maestro.address", f"http://127.0.0.1:{PORT}")
+        texts_of = t("maestro.job.main")  # the first of the four jobs, the one that cannot be without a model
+        reach(f"^{t('maestro.provider')}: {texts_of}$")
+        tap(f"^{t('maestro.provider')}: {texts_of}$")
         tap(f"^{t('maestro.other')}$")
-        write("maestro.address", "maestro.address", f"http://127.0.0.1:{PORT}")
-        write("maestro.model", "maestro.modelId", "example-model")
-        tap(f"^{t('maestro.test')}$")
+        reach(f"^{t('maestro.model')}$")
+        write(t("maestro.model"), "maestro.modelId", "example-model")
+        reach(f"^{t('maestro.test')}: {texts_of}$")
+        tap(f"^{t('maestro.test')}: {texts_of}$")
         reach(f"^{t('maestro.consent.adult')}$")
         tap(f"^{t('maestro.consent.adult')}$")
         tap(f"^{t('maestro.consent.agree')}$")

@@ -873,29 +873,47 @@ Se nessuna di queste cose è vera, la notifica non arriva. **Avvia** apre la pri
 
 ## Maestro AI
 
-Maestro AI chiede a un modello linguistico di leggere una piccola parte del diario e di suggerire che cosa fare. È disattivato finché non lo attivi tu. Richiede una connessione a Internet e una tua chiave API di Google, Anthropic, OpenAI, OpenRouter o di un server che usa lo stesso formato di OpenAI. Il fornitore può addebitarti l'uso. Devi avere almeno 18 anni.
+Maestro AI chiede a un modello linguistico di leggere una piccola parte del diario e di suggerire che cosa fare. È disattivato finché non lo attivi tu. Richiede una connessione a Internet e una tua chiave API di Google, di OpenRouter o di un server tuo che usa lo stesso formato di OpenAI. Il fornitore può addebitarti l'uso. Devi avere almeno 18 anni.
 
 Non modifica mai il diario da solo. Ogni suggerimento aspetta un tuo tocco, e dopo il tocco il messaggio in basso offre **Disfai**.
 
 ### Collegarlo
 
 1. Nelle Impostazioni, sotto **Parti dell'app**, attiva **Maestro AI: consigli di un modello di AI, con una tua chiave API**. Lo trovi anche al primo avvio. Poi tocca **Maestro AI** lì sotto, o aprilo da **Altro**.
-2. Scegli il **Fornitore**. **Come ottenere una chiave** apre la sua pagina, dove ne crei una. Imposta lì un limite di spesa: l'app non può vedere quanto ti viene addebitato.
-3. Incolla la chiave in **Chiave API**. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo. Subito dopo l'app elenca che cosa viene inviato e ti chiede di accettare.
+2. Sotto **Chiavi API** tocca il fornitore di cui hai la chiave, **Google (Gemini)** o **OpenRouter**, e incollala. **Come ottenere una chiave** apre la pagina dove ne crei una. Imposta lì un limite di spesa: l'app non può vedere quanto ti viene addebitato.
+3. Sotto **Testi** scegli **Fornitore** e **Modello**. Con Google sono già scelti.
+4. L'app elenca che cosa viene inviato e ti chiede di accettare: con Google subito dopo la chiave, altrimenti quando tocchi **Prova**.
 
-Basta questo per cominciare. **Prova** controlla il collegamento con una breve richiesta, se prima vuoi esserne sicuro.
+Basta questo per cominciare. **Prova** controlla il collegamento con una breve richiesta.
 
-In **Che cosa deve sapere di te** puoi scrivere lo strumento, il livello, l'obiettivo a cui lavori e quanto tempo hai. Ogni richiesta ne tiene conto. Resta su questo dispositivo, fuori dai backup.
+La chiave si inserisce una volta sola e vale per tutto quello che quel fornitore fa. Resta cifrata su questo dispositivo e non entra mai in un backup, quindi su un telefono nuovo va incollata di nuovo. Si cambia o si rimuove toccando di nuovo il fornitore.
 
-Puoi cambiare il **Modello**, e il nome che Maestro AI ha sulle tue schermate. Se passi a un altro fornitore o a un altro indirizzo, l'app ti chiede di nuovo di accettare.
+In **Che cosa deve sapere di te** puoi scrivere lo strumento, il livello, l'obiettivo a cui lavori e quanto tempo hai. Ogni richiesta ne tiene conto. Resta su questo dispositivo, fuori dai backup. Puoi anche cambiare il nome che Maestro AI ha sulle tue schermate.
 
-Per Google, Anthropic e OpenAI la finestra del modello ne elenca alcuni, ognuno con il prezzo e, per Google, le richieste gratuite al giorno. Sotto il modello c'è la data in cui quei dati sono stati verificati: il fornitore può cambiarli. Puoi comunque scrivere un altro nome, o scegliere dall'elenco che la tua chiave mette a disposizione. Con Google l'app propone `gemini-flash-latest`, che punta sempre all'ultimo modello Flash.
+Per un tuo server compila **Altro · Indirizzo**, e **Altro · Chiave API** se il server la chiede. L'indirizzo deve cominciare con `https://`. Il semplice `http://` funziona solo con l'indirizzo numerico di un dispositivo della tua rete, per esempio `http://192.168.1.20:11434/v1`. La chiave vale per quell'indirizzo: se cambi il server, la porta o `https`, la inserisci di nuovo.
 
-Per un tuo server scegli **Altro** e scrivi il suo **Indirizzo**. Deve cominciare con `https://`. Il semplice `http://` funziona solo con l'indirizzo numerico di un dispositivo della tua rete, per esempio `http://192.168.1.20:11434/v1`. La chiave vale per quell'indirizzo: se cambi il server, la porta o `https`, la inserisci di nuovo.
+I modelli di Anthropic e di OpenAI si usano attraverso OpenRouter. Se avevi collegato direttamente uno di questi due, la sua chiave viene cancellata e scegli un altro fornitore.
+
+### I quattro modelli
+
+Per ogni lavoro scegli **Fornitore** e **Modello**. Solo il primo è obbligatorio.
+
+| Lavoro | A che cosa serve | Se non scegli niente |
+|---|---|---|
+| **Testi** | consigli, piani, analisi, suggerimenti | è obbligatorio |
+| **Spartiti** | legge le pagine di uno spartito | **Come per i testi** |
+| **Decisioni rapide** | sceglie tra risposte già pronte | **Nessuna** |
+| **Riserva** | subentra se il primo dà errore | **Nessuna** |
+
+La finestra del modello ne elenca alcuni, ognuno con il prezzo e, per Google, le richieste gratuite al giorno. Sotto c'è la data in cui quei dati sono stati verificati: il fornitore può cambiarli. Puoi scrivere un altro nome, o scegliere dall'elenco che la tua chiave mette a disposizione. Per i testi con Google l'app propone `gemini-flash-latest`, che punta sempre all'ultimo modello Flash.
+
+Quando scegli un fornitore a cui non hai ancora dato il consenso, **Prova** te lo chiede. Senza consenso quel lavoro resta **Da collegare** e non riceve niente.
+
+Il modello per gli spartiti deve leggere le immagini. Quello di riserva riceve ciò che avrebbe ricevuto il primo, quando il primo dà un errore o ha esaurito la quota. La sua richiesta conta tra quelle del giorno.
 
 ### Decisioni rapide
 
-Sotto **Decisioni rapide** puoi aggiungere un secondo modello. Non scrive niente: riceve una domanda con le risposte possibili e dice quanto è probabile ciascuna. Per questo risponde in un attimo e costa pochissimo; alcuni modelli sono gratuiti. Passa sempre da OpenRouter. Se OpenRouter è già il tuo fornitore usa la stessa chiave, altrimenti incolla qui la sua. L'app ti chiede di accettare anche per questo collegamento.
+Un modello per le decisioni rapide non scrive niente: riceve una domanda con le risposte possibili e dice quanto è probabile ciascuna. Per questo risponde in un attimo e costa pochissimo. Lo offrono Google e OpenRouter.
 
 Con un modello scelto qui:
 
@@ -904,17 +922,17 @@ Con un modello scelto qui:
 - **Proponi attività** prepara così i compiti più chiari, senza una spiegazione scritta;
 - i **Suggerimenti da un testo** partono già dai materiali giusti.
 
-Quando il secondo modello non è sicuro, o non risponde, la richiesta passa al modello principale. Lo stesso vale se non ne scegli nessuno: tutto funziona come prima. Le decisioni rapide non contano tra le richieste del giorno, e sono al massimo 50.
+Quando non è sicuro, o non risponde, la richiesta passa al modello dei testi. Lo stesso vale se non ne scegli nessuno: tutto funziona lo stesso. Le decisioni rapide non contano tra le richieste del giorno, e sono al massimo 50.
 
 ### Che cosa viene inviato
 
 Al modello delle decisioni rapide arrivano solo i nomi di materiali, autori, sezioni e metodi, e il testo del compito o quello che hai scritto tu.
 
-Una richiesta al modello principale contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
+Una richiesta al modello dei testi, a quello degli spartiti o a quello di riserva contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
 
-**Revoca il consenso** ferma subito tutto e conserva la chiave.
+**Revoca il consenso** ferma subito tutto, per ogni fornitore, e conserva le chiavi.
 
 ### Consigli per oggi
 

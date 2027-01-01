@@ -84,7 +84,7 @@ class FlowsTest : UiTest() {
     @Test fun `Maestro AI is switched on, connected, asked and followed`() {
         start(); app.answerMaestro(); val until = { words: String -> ui.waitUntil(5000) { shows(words, exact = false) } }
         assertFalse(shows("Maestro AI", exact = false)); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); tap("Maestro AI"); assertTrue(shows("To connect"))
-        tap("API key"); write("API key", "with a space"); tap("Save"); assertTrue(wrong("This does not look like a key: 8 to 512 characters, without spaces")); write("API key", "made-up-key-4f2a"); ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists(); tap("Save")
+        tap("Google (Gemini) · API key"); write("Google (Gemini) · API key", "with a space"); tap("Save"); assertTrue(wrong("This does not look like a key: 8 to 512 characters, without spaces")); write("Google (Gemini) · API key", "made-up-key-4f2a"); ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists(); tap("Save")
         // A key saved leads to the consent, and the first thing asked for is the test.
         assertTrue(shows("Before connecting to Google (Gemini)")); tap("I am 18 or older, and I accept that this data is sent"); tap("Connect"); assertTrue(shows("••••••••4f2a")); assertTrue(shows("Not tested yet")); assertEquals(0, app.asked.size)
         tap("What it should know about you"); write("What it should know about you", "Sixth year"); tap("Save"); assertTrue(shows("Sixth year"))

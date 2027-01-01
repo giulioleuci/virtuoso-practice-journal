@@ -71,7 +71,7 @@ Biblioteca, preguntas al maestro, repertorio y eventos.
 
 ### Maestro AI
 
-Una parte opcional que pide sugerencias a un modelo de lenguaje, con tu propia clave de API de Google, Anthropic, OpenAI, OpenRouter o un servidor compatible. Al principio está desactivada. Lee las tareas de hoy que siguen abiertas y lo que has hecho hace poco en ellas, y sugiere por dónde empezar, un método de estudio, un tempo o una pregunta para el maestro. A partir de los deberes, o de unas líneas que escribas, prepara elementos de la biblioteca, tareas, series, rutinas y actuaciones; tú eliges cuáles puede sugerir y si puede cambiar lo que ya tienes.
+Una parte opcional que pide sugerencias a un modelo de lenguaje, con tu propia clave de API de Google, OpenRouter o un servidor compatible. Al principio está desactivada. Lee las tareas de hoy que siguen abiertas y lo que has hecho hace poco en ellas, y sugiere por dónde empezar, un método de estudio, un tempo o una pregunta para el maestro. A partir de los deberes, o de unas líneas que escribas, prepara elementos de la biblioteca, tareas, series, rutinas y actuaciones; tú eliges cuáles puede sugerir y si puede cambiar lo que ya tienes.
 
 Cada sugerencia se puede guardar, editar antes o descartar. Un cambio muestra el valor antes y después. La app enumera lo que se envía antes de la primera petición. Las respuestas de estas imágenes son ejemplos.
 

@@ -33,6 +33,7 @@ import com.virtuoso.practicejournal.feature.maestro.data.Tried
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
+import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_ABOUT
@@ -89,14 +90,21 @@ class MaestroModels(
 
     // ---------- The connection ----------
 
-    /** The model that reads and writes, and the one that only decides. */
-    val main = Connecting(store.main, Work.Kind.test, desk, list, feedback, t, ::moment)
-    val quick = Connecting(store.quick, Work.Kind.quick, desk, list, feedback, t, ::moment)
+    /** The four jobs, each with its model. */
+    val ways = store.ways.map { Connecting(store, it, desk, list, feedback, t, ::moment) }
+    val main = ways[Job.main.ordinal]; val scores = ways[Job.score.ordinal]; val quick = ways[Job.quick.ordinal]; val spare = ways[Job.spare.ordinal]
+    // A key and an address are of a provider, typed once for all the jobs it does.
+    val address get() = store.address
+    fun keyEnd(of: Provider) = store.keyEnd(of)
+    /** False for one that may not be used, which is not kept. */
+    fun setAddress(address: String): Boolean = allowed(address.trim()) && feedback.attempt { store.address = address.trim().trimEnd('/') }
+    fun saveKey(of: Provider, key: String): Boolean = isKey(key.trim()) && feedback.attempt { store.saveKey(of, key.trim()) }
+    fun removeKey(of: Provider) { desk.cancel(); feedback.attempt { store.removeKey(of) } }
     val stand by live { desk.stand }
     val standing get() = main.standing
     /** What is being done, and why the last thing asked for came to nothing. */
     val waiting get() = desk.waiting
-    val trouble by live { desk.trouble?.let { (work, why) -> work to words(why) + if ((work.kind == Work.Kind.test || work.kind == Work.Kind.quick) && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
+    val trouble by live { desk.trouble?.let { (work, why) -> work to words(why) + if (work.kind == Work.Kind.test && why == Trouble.key) ". ${t("maestro.keyNew")}" else "" } }
     init { desk.onTrouble = { work, why -> feedback.toast(words(why), TOLD_MS) } }
     private fun words(why: Trouble) = if (why == Trouble.slow) t("maestro.fail.slow", "name" to name) else if (why == Trouble.limit) t("maestro.limit", "count" to store.limits.all) else if (why == Trouble.quota) desk.pausedUntil?.let { t("maestro.paused", "time" to moment(it)) } ?: t("maestro.fail.quota") else t("maestro.fail.$why")
     fun understood() = desk.understood()
@@ -107,7 +115,9 @@ class MaestroModels(
     }
 
     /** Nothing more is sent to anyone. */
-    fun withdraw() { main.agree(false); quick.agree(false) }
+    fun withdraw() { desk.cancel(); feedback.attempt { Provider.entries.forEach(store::withdraw) } }
+    /** Whether anything was agreed to. */
+    val agreed get() = ways.any { it.consent }
     fun cancel() = desk.cancel()
 
     // ---------- Limits, data, automations ----------
@@ -207,44 +217,47 @@ class MaestroModels(
     } }
 }
 
-/** One of the connections, as it is set up: `testing` is what its test is called. */
+/** One of the four jobs and the model chosen for it, as the settings show it. */
 @Stable
-class Connecting(private val way: MaestroStore.Way, private val testing: Work.Kind, private val desk: MaestroDesk, private val list: suspend (Endpoint, String) -> List<String>?, private val feedback: Feedback, private val t: Texts, private val moment: (Long) -> String) {
+class Connecting(private val store: MaestroStore, private val way: MaestroStore.Way, private val desk: MaestroDesk, private val list: suspend (Endpoint, String) -> List<String>?, private val feedback: Feedback, private val t: Texts, private val moment: (Long) -> String) {
+    val job get() = way.job
+    val provider get() = way.provider
     val endpoint get() = way.endpoint
+    /** Who can do this job: a server of one's own only writes. */
+    val providers get() = Provider.entries.filter { job != Job.quick || it != Provider.other }
     val hasKey get() = way.hasKey
-    val keyEnd get() = way.keyEnd
-    val ownsKey get() = way.ownsKey
-    val consent get() = way.consent
+    val consent get() = provider != null && store.agreed(endpoint)
     val ready get() = way.ready
     val stand by live { desk.standOf(way) }
     /** How it stands, in words: never by a colour alone. */
     val standing by live { listOfNotNull(t("maestro.stand.$stand"), way.last?.let { "${it.model} · ${moment(it.at)}" }.takeIf { stand != Stand.connect }).joinToString(" · ") }
-    val busy by live { desk.waiting?.kind == testing }
+    val busy by live { desk.waiting?.let(::tested) == true }
     /** Whether a trouble came from the test of this one. */
-    fun tested(work: Work) = work.kind == testing
+    fun tested(work: Work) = work.kind == Work.Kind.test && work.job == job
 
-    fun choose(provider: Provider) { feedback.attempt { way.endpoint = Endpoint(provider); models = null } }
-    /** False for one that may not be used, which is not kept. */
-    fun setAddress(address: String): Boolean = allowed(address.trim()) && feedback.attempt { way.endpoint = way.endpoint.copy(address = address.trim().trimEnd('/')); models = null }
-    /** None, for the one that can be done without. */
-    fun setNone() { feedback.attempt { way.endpoint = way.endpoint.copy(model = "") } }
-    fun setModel(model: String): Boolean = isModel(model.trim()) && feedback.attempt { way.endpoint = way.endpoint.copy(model = model.trim()) }
-    fun saveKey(key: String): Boolean = isKey(key.trim()) && feedback.attempt { way.saveKey(key.trim()) }
-    fun removeKey() { desk.cancel(); feedback.attempt { way.removeKey() } }
-    fun agree(on: Boolean) { if (!on) desk.cancel(); feedback.attempt { way.consent = on } }
+    /** Null: none, for a job that can be done without. */
+    fun choose(provider: Provider?) {
+        if (provider == way.provider) return
+        // A provider with one model that decides needs no choosing of it.
+        val to = provider?.let { if (job == Job.quick) Endpoint(it, model = catalog(it).decisions.singleOrNull()?.id.orEmpty(), decides = true) else Endpoint(it) }
+        feedback.attempt { way.choose(to); models = null }
+    }
+    fun setModel(model: String): Boolean = provider != null && isModel(model.trim()) && feedback.attempt { way.choose(endpoint.copy(model = model.trim())) }
+    /** Of the provider, so of every job it does. */
+    fun agree(on: Boolean) { if (!on) desk.cancel(); feedback.attempt { if (on) store.agree(endpoint) else store.withdraw(endpoint.provider) } }
     /** The models to choose from, once read. */
     var models by mutableStateOf<List<String>?>(null); private set
     var listing by mutableStateOf(false); private set
     /** Reads the list from the provider: it generates nothing, so it is not counted. */
     suspend fun listModels() {
-        if (listing || !way.hasKey || !way.consent) return
-        listing = true; val of = way.endpoint
+        if (listing || !hasKey || !consent) return
+        listing = true; val of = endpoint
         try {
-            val key = withContext(Dispatchers.IO) { way.opener()() }; val found = key?.let { list(of, it) }
-            if (way.endpoint == of) { models = found.orEmpty().distinct().sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
+            val key = withContext(Dispatchers.IO) { store.opener(of.provider)() }; val found = key?.let { list(of, it) }
+            if (endpoint == of) { models = found.orEmpty().distinct().sorted(); if (found.isNullOrEmpty()) feedback.toast(t("maestro.noList")) }
         } finally { listing = false }
     }
-    fun test() = desk.ask(Work(testing))
+    fun test() = desk.ask(Work(Work.Kind.test, job = job))
 
     // ---------- What is known of the models ----------
 
@@ -252,7 +265,7 @@ class Connecting(private val way: MaestroStore.Way, private val testing: Work.Ki
     /** The models the app knows of this provider, the first to try first. */
     val offered get() = known.map { it.id }
     /** The one to suggest when the free quota has ended; null when it is the one in use. */
-    val lighter get() = catalog(way.endpoint.provider).lighter?.takeIf { it != way.endpoint.model }
+    val lighter get() = catalog(way.endpoint.provider).lighter?.takeIf { !way.endpoint.decides && it != way.endpoint.model }
     /** What a model is, costs and gives for free, in a line; null for one the app knows nothing of. */
     fun aboutModel(id: String): String? = known.find { it.id == id }?.let { m -> listOfNotNull(
         m.kind?.let { t("maestro.model.kind.$it") }, m.freePerDay?.let { t("maestro.model.free", "requests" to it) }, t("maestro.model.paid").takeIf { m.paid },

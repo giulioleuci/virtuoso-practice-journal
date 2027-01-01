@@ -58,6 +58,7 @@ import com.virtuoso.practicejournal.core.ui.muted
 import com.virtuoso.practicejournal.core.ui.num
 import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_ABOUT
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_A_DAY
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_QUICK
@@ -75,23 +76,27 @@ val LocalMaestro = staticCompositionLocalOf<MaestroModels> { error("No Maestro A
 @Composable
 fun MaestroScreen() = Page {
     val nav = LocalNav.current; val models = LocalMaestro.current; if (!models.shown) return@Page Missing(t("maestro.off"), t("nav.settings"), Screen.Settings())
-    // What waits for the consent, asked the first time something is to be sent to an address, and for which connection.
+    // What waits for the consent, asked the first time something is to be sent to an address, and for which job.
     var wanted by remember { mutableStateOf<Pair<Connecting, () -> Unit>?>(null) }; val agreed = { to: Connecting -> { then: () -> Unit -> if (to.consent) then() else wanted = to to then } }
     val part = @Composable { title: String, tip: String?, content: @Composable () -> Unit -> Column(Modifier.fillMaxWidth().padding(bottom = 32.dp)) { SectionHeader(title) { tip?.let { Tip(title, it) } }; content() } }
     Column(Modifier.widthIn(max = 720.dp)) {
         BackLink(t("common.back")) { nav.back(Screen.Settings()) }; PageHeader(models.name)
         Column(Modifier.padding(bottom = 32.dp)) { Name(models); About(models) }
-        part(t("maestro.connection"), null) { Connection(models, models.main, agreed(models.main)) }
-        part(t("maestro.quick"), t("maestro.quick.hint")) { Connection(models, models.quick, agreed(models.quick)) }
+        part(t("maestro.keys"), t("maestro.keyHint")) {
+            // Once a key is in, the first job of that provider asks for the agreement: one that writes before one that only decides.
+            Provider.entries.forEach { of -> Key(models, of) { models.ways.filter { it.provider == of && it.endpoint.model.isNotEmpty() }.minByOrNull { it.endpoint.decides }?.let { agreed(it)({}) } } }
+        }
+        models.ways.forEach { way -> part(t("maestro.job.${way.job}"), t("maestro.job.${way.job}.hint")) { Connection(models, way, agreed(way)) } }
         part(t("maestro.use"), null) {
             val used = models.used; val limits = models.limits
             Txt(listOfNotNull(t("maestro.used", "count" to used.all, "all" to limits.all, "automatic" to used.automatic), if (models.recognizes) t("maestro.quick.used", "count" to used.quick, "all" to MOST_QUICK) else null).joinToString("\n"), T.sm.muted, Modifier.padding(bottom = 12.dp))
             SettingRow(t("maestro.aDay")) { NumberInput(limits.all, { n -> if (n != null && n in 1..MOST_A_DAY) models.limit(limits.all(n)) }, t("maestro.aDay"), Modifier.width(80.dp), max = 2, style = T.control.num) }
             SettingRow(t("maestro.automaticAtMost")) { NumberInput(limits.automatic, { n -> if (n != null && n in 0..limits.all) models.limit(limits.automatic(n)) }, t("maestro.automaticAtMost"), Modifier.width(80.dp), max = 2, style = T.control.num) }
+            SettingRow(t("maestro.wait"), tip = t("maestro.waitHint")) { NumberInput(limits.wait, { n -> if (n != null && n in WAITS) models.waitFor(n) }, t("maestro.wait"), Modifier.width(80.dp), max = 3, style = T.control.num) }
         }
         part(t("maestro.sends"), SENDS.map { "· ${t("maestro.sent.$it")}" }.joinToString("\n")) {
             SettingRow(t("maestro.notes")) { Toggle(models.notes, models::sendNotes, t("maestro.notes")) }
-            if (models.main.consent || models.quick.consent) RowButton(t("maestro.withdraw"), about = t("maestro.withdrawHint"), icon = Icons.Close, onClick = models::withdraw)
+            if (models.agreed) RowButton(t("maestro.withdraw"), about = t("maestro.withdrawHint"), icon = Icons.Close, onClick = models::withdraw)
         }
         part(t("maestro.byItself"), t("maestro.byItselfHint")) { ByItself(Automation.today, t("maestro.autoToday")); ByItself(Automation.homework, t("maestro.autoHomework")) }
     }
@@ -124,42 +129,50 @@ private fun About(models: MaestroModels) {
     }
 }
 
-/** One of the two: only the one that decides can have no model, and it is always reached through OpenRouter. */
+/** A provider's key, typed once for all the jobs it does; the server of one's own has its address too. */
+@Composable
+private fun Key(models: MaestroModels, of: Provider, saved: () -> Unit) {
+    val browser = LocalUriHandler.current; var keying by remember { mutableStateOf(false) }; var addressing by remember { mutableStateOf(false) }
+    val name = of.label.ifEmpty { t("maestro.other") }; val own = of == Provider.other; val end = models.keyEnd(of)
+    if (own) RowButton("$name · ${t("maestro.address")}", models.address.ifEmpty { t("maestro.none") }) { addressing = true }
+    RowButton("$name · ${t("maestro.key")}", end?.let { "••••••••$it" } ?: t(if (own) "maestro.keyOptional" else "maestro.none")) { keying = true }
+    if (addressing) OneLine(t("maestro.address"), t("maestro.addressHint"), models.address, "https://", Typing.address, t("maestro.badAddress"), { addressing = false }, models::setAddress)
+    if (keying) OneLine("$name · ${t("maestro.key")}", t("maestro.keyKept"), "", "", Typing.password, t("maestro.badKey"), { keying = false }, { key -> models.saveKey(of, key).also { if (it) saved() } }) {
+        of.keys?.let { page -> TextLink(t("maestro.getKey"), Icons.ArrowRight) { browser.openUri(page) } }
+        if (end != null) Btn(t("maestro.removeKey"), look = Look.ghost) { models.removeKey(of); keying = false }
+    }
+}
+
+/** One job and its model: only the one that writes cannot be without. */
 @Composable
 private fun Connection(models: MaestroModels, way: Connecting, agreed: (() -> Unit) -> Unit) {
-    val to = way.endpoint; val scope = rememberCoroutineScope(); val browser = LocalUriHandler.current; var keying by remember { mutableStateOf(false) }; var picking by remember { mutableStateOf(false) }; var addressing by remember { mutableStateOf(false) }; val none = to.decides && to.model.isEmpty()
-    if (!none) Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
+    val to = way.endpoint; val scope = rememberCoroutineScope(); var picking by remember { mutableStateOf(false) }; val name = t("maestro.job.${way.job}")
+    if (way.provider != null) Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Dot(when (way.stand) { Stand.works -> C.success; Stand.connect, Stand.untested -> C.mutedForeground; Stand.quota, Stand.offline -> C.warning; else -> C.destructive }, size = 12.dp); Txt(way.standing, T.sm.medium)
         }
         models.trouble?.takeIf { way.tested(it.first) }?.let { (_, words) -> Txt(words, T.sm.muted) }
         way.lighter?.takeIf { way.stand == Stand.quota }?.let { Txt(t("maestro.lighter", "model" to it), T.xs.muted) }
     }
-    if (!to.decides) SettingRow(t("maestro.provider")) { Select(to.provider, Provider.entries.map { it to it.label.ifEmpty { t("maestro.other") } }, way::choose, t("maestro.provider"), Modifier.width(216.dp.grown)) }
-    if (to.provider == Provider.other) RowButton(t("maestro.address"), to.address.ifEmpty { t("maestro.none") }) { addressing = true }
-    if (!none) RowButton(if (to.decides) "${t("maestro.key")} · ${to.provider.label}" else t("maestro.key"), way.keyEnd?.let { "••••••••$it" } ?: t(if (to.keyless) "maestro.keyOptional" else "maestro.none"), tip = t("maestro.keyHint")) { keying = true }
-    RowButton(t("maestro.model"), to.model.ifEmpty { t(if (to.decides) "maestro.quick.none" else "maestro.none") }, about = way.aboutModel(to.model)) { picking = true }
-    if (none) return Picking(way, picking, { picking = false }) { agreed { scope.launch { way.listModels() } } }
-    val limits = models.limits
-    if (!to.decides) SettingRow(t("maestro.wait"), tip = t("maestro.waitHint")) { NumberInput(limits.wait, { n -> if (n != null && n in WAITS) models.waitFor(n) }, t("maestro.wait"), Modifier.width(80.dp), max = 3, style = T.control.num) }
+    val none = if (way.job == Job.main) emptyList() else listOf<Pair<Provider?, String>>(null to t("maestro.job.${way.job}.none"))
+    SettingRow(t("maestro.provider")) { Select(way.provider, none + way.providers.map { it to it.label.ifEmpty { t("maestro.other") } }, way::choose, "${t("maestro.provider")}: $name", Modifier.width(216.dp.grown)) }
+    if (way.provider == null) return
+    RowButton(t("maestro.model"), to.model.ifEmpty { t("maestro.none") }, about = way.aboutModel(to.model)) { picking = true }
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Btn(t("maestro.test"), enabled = way.hasKey && to.model.isNotEmpty() && models.waiting == null, busy = way.busy, label = if (to.decides) "${t("maestro.test")}: ${t("maestro.quick")}" else null) { agreed(way::test) }
+        Btn(t("maestro.test"), enabled = way.hasKey && to.model.isNotEmpty() && models.waiting == null, busy = way.busy, label = "${t("maestro.test")}: $name") { agreed(way::test) }
         if (way.busy) Btn(t("common.cancel"), look = Look.outline, onClick = models::cancel)
-        if (way.ownsKey) Btn(t("maestro.removeKey"), look = Look.ghost, onClick = way::removeKey)
-        to.provider.keys?.let { page -> TextLink(t("maestro.getKey"), Icons.ArrowRight) { browser.openUri(page) } }
     }
-    if (addressing) OneLine(t("maestro.address"), t("maestro.addressHint"), to.address, "https://", Typing.address, t("maestro.badAddress"), { addressing = false }, way::setAddress)
-    if (keying) OneLine(t("maestro.key"), t("maestro.keyKept"), "", "", Typing.password, t("maestro.badKey"), { keying = false }) { key -> way.saveKey(key).also { if (it && to.model.isNotEmpty()) agreed {} } }
     Picking(way, picking, { picking = false }) { agreed { scope.launch { way.listModels() } } }
 }
 
 /** One value typed in a dialog; `save` answers false for one that cannot be. It is never saved with the page. */
 @Composable
-private fun OneLine(title: String, hint: String, now: String, sample: String, typing: Typing, wrong: String, onClose: () -> Unit, save: (String) -> Boolean) {
+private fun OneLine(title: String, hint: String, now: String, sample: String, typing: Typing, wrong: String, onClose: () -> Unit, save: (String) -> Boolean, more: @Composable () -> Unit = {}) {
     var text by remember { mutableStateOf(now) }; var bad by remember { mutableStateOf(false) }; val keep = { if (save(text)) onClose() else bad = true }
     CenterDialog(title, onClose, hint, footer = { SaveRow(onClose, t("common.save"), text.isNotBlank(), keep) }) {
         Input(text, { text = it; bad = false }, title, placeholder = sample, typing = typing, max = 2000, invalid = if (bad) wrong else null, autoFocus = true, onSubmit = keep)
         if (bad) Txt(wrong, T.xs.copy(color = C.destructive), Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+        more()
     }
 }
 
@@ -171,7 +184,7 @@ private fun Picking(models: Connecting, open: Boolean, onClose: () -> Unit, read
     val row = @Composable { model: String -> MenuRow({ if (models.setModel(model)) onClose() }, chosen = model == models.endpoint.model, tick = true) { Column { Txt(model, T.sm); models.aboutModel(model)?.let { Txt(it, T.xs.muted) } } } }
     if (listed && !found.isNullOrEmpty()) return ChoiceSheet(t("maestro.model"), found.map { it to it }, { listed = false }) { model, _ -> row(model) }
     CenterDialog(t("maestro.model"), onClose, footer = { SaveRow(onClose, t("common.save"), typed.isNotBlank()) { if (models.setModel(typed)) onClose() else bad = true } }) {
-        if (models.offered.isNotEmpty()) Column { if (models.endpoint.decides) MenuRow({ models.setNone(); onClose() }, chosen = models.endpoint.model.isEmpty(), tick = true) { Txt(t("maestro.quick.none"), T.sm) }; models.offered.forEach { row(it) }; models.aboutCatalog?.let { Txt(it, T.xs.muted, Modifier.padding(8.dp, 6.dp)) } }
+        if (models.offered.isNotEmpty()) Column { models.offered.forEach { row(it) }; models.aboutCatalog?.let { Txt(it, T.xs.muted, Modifier.padding(8.dp, 6.dp)) } }
         Small(t("maestro.modelId")) { Input(typed, { typed = it; bad = false }, t("maestro.modelId"), typing = Typing.address, max = 200, invalid = if (bad) t("maestro.badModel") else null); if (bad) Txt(t("maestro.badModel"), T.xs.copy(color = C.destructive)) }
         if (models.hasKey) Btn(t(if (models.listing) "maestro.listing" else "maestro.list"), look = Look.outline, enabled = !models.listing) { listed = true; if (found.isNullOrEmpty()) read() }
     }

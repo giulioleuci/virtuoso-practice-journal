@@ -7,5 +7,8 @@
     { "id": "gemini-flash-lite-latest", "kind": "fast", "freePerDay": 500, "usdIn": 0.3, "usdOut": 2.5 },
     { "id": "gemini-3.8-flash", "kind": "balanced", "freePerDay": 20, "usdIn": 1.5, "usdOut": 7.5 },
     { "id": "gemini-3.1-pro-preview", "kind": "strong", "paid": true, "usdIn": 2, "usdOut": 12 }
+  ],
+  "decisions": [
+    { "id": "gemini-decision-2", "kind": "fast", "freePerDay": 10000, "usdIn": 0.1, "usdOut": 0 }
   ]
 }

@@ -1110,6 +1110,17 @@ Asked for by the author on 2027-01-01.
 
 ---
 
+### 16.7 Added after 0.10.3: four jobs, three providers
+
+Asked for by the author on 2027-01-01. Where it differs from the sections above, this holds.
+
+- **Providers**: Google, OpenRouter and "Other". Anthropic and OpenAI direct are gone, with their wire formats; their models are reached through OpenRouter. A key, an address and a consent belong to the provider and are typed once.
+- **Four jobs**, each with a provider and a model: texts (required), scores (empty: the texts one), quick decisions (empty: none), backup (empty: none).
+- **Backup**: asked after any error of the first (key, quota, offline, slow, refused, cut, images refused), and at once while the first is paused for quota. Its request is counted like the others. It is not asked after an answer that cannot be used, nor by a test.
+- **Quick decisions** also at Google's `/v1beta/decisions` (`gemini-decision-2`).
+- **A model that chooses the model**, from a list of up to ten, was weighed and left out: one more request and one more thing to fail, to pick what the job already says.
+- **From 0.10.3**: keys and consents move to their provider at the first start; those of Anthropic and OpenAI are deleted.
+
 ## 17. Left to the builder
 
 - Names inside the files, how the holders are divided, the glyph.

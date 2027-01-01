@@ -6,14 +6,15 @@ import kotlinx.serialization.Serializable
 /** Who can answer. `base`: where it is, typed by the musician for `other`. `keys`: the page that gives a key. `freeKeys`: it gives some without payment, under other terms. */
 @Serializable enum class Provider(val label: String, val base: String, val keys: String? = null, val freeKeys: Boolean = false) {
     google("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta", "https://aistudio.google.com/apikey", freeKeys = true),
-    anthropic("Anthropic (Claude)", "https://api.anthropic.com/v1", "https://platform.claude.com/keys/api-keys"),
-    openai("OpenAI", "https://api.openai.com/v1", keys = "https://platform.openai.com/api-keys"),
     openrouter("OpenRouter", "https://openrouter.ai/api/v1", keys = "https://openrouter.ai/settings/keys", freeKeys = true),
     other("", ""),;
 
     /** The one proposed (`resources/models`); none where the names change too often. */
     val model get() = catalog(this).default
 }
+
+/** What a model is chosen for. Only `main` cannot be done without: `score` left empty is done by it, `spare` takes over when a model gives an error. */
+enum class Job { main, score, quick, spare }
 
 /** `decides`: the model only chooses among the answers it is given (`Decide.kt`), at an address of its own. */
 @Serializable data class Endpoint(val provider: Provider = Provider.google, val address: String = "", val model: String = provider.model, val decides: Boolean = false) {

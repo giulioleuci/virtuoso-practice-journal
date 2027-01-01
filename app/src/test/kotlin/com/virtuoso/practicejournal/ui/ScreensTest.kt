@@ -27,6 +27,7 @@ import com.virtuoso.practicejournal.core.ui.ItemTab
 import com.virtuoso.practicejournal.core.ui.PlanTab
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.en
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.answerMaestro
 import com.virtuoso.practicejournal.feature.maestro.connectMaestro
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
@@ -118,9 +119,9 @@ class ScreensTest : UiTest() {
                 go(Screen.Today()); tap("Maestro AI: ${graph.maestroModels.row!!.text}"); ui.waitUntil(5000) { graph.maestroDesk.advice(null) != null }; assertTrue(shows(t("maestro.byAi"))); read("${lang.code} advice"); tap(t("common.close"))
                 go(Screen.MaestroHome); read("${lang.code} Maestro page"); tap(t("maestro.review.title"), exact = false); ui.waitUntil(5000) { graph.maestroDesk.review(graph.maestroModels.month) != null }; assertTrue(shows(t("maestro.review.next"))); read("${lang.code} review"); tap(t("common.close"))
                 go(Screen.Homework); if (shows(t("maestro.propose"))) tap(t("maestro.propose")); ui.waitUntil(5000) { graph.maestroModels.waiting == null }; assertTrue(shows(t("maestro.proposes", "name" to "Maestro AI"))); read("${lang.code} proposal")
-                graph.maestroModels.quick.run { saveKey("another-made-up"); setModel("a/b:free"); agree(true) }; go(Screen.Maestro); assertTrue(shows(t("maestro.quick"))); read("${lang.code} quick decisions")
-                go(Screen.Homework); ui.onAllNodes(hasContentDescription(t("common.edit"), substring = true)).onFirst().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); assertTrue(shows(t("homework.recognize"))); read("${lang.code} recognize"); graph.maestroModels.quick.setNone()
-                go(Screen.EditItem(kind = LibraryKind.piece)); tap(t("maestro.score")); read("${lang.code} a score"); tap(t("common.close")); go(Screen.FromText()); tap(t("maestro.text.options")); read("${lang.code} a text"); ui.runOnIdle { graph.maestroModels.compose(null).ask("A new piece") }; ui.waitForIdle(); ui.waitUntil(5000) { graph.maestroModels.waiting == null }; assertTrue(shows(t("maestro.text.again"))); read("${lang.code} suggestions"); graph.maestroModels.main.removeKey(); graph.profiles.update { it.show(Feature.maestro, false) }
+                graph.maestroModels.run { saveKey(Provider.openrouter, "another-made-up"); quick.choose(Provider.openrouter); quick.setModel("a/b:free"); quick.agree(true) }; go(Screen.Maestro); assertTrue(shows(t("maestro.job.quick"))); read("${lang.code} quick decisions")
+                go(Screen.Homework); ui.onAllNodes(hasContentDescription(t("common.edit"), substring = true)).onFirst().performSemanticsAction(SemanticsActions.OnClick); ui.waitForIdle(); assertTrue(shows(t("homework.recognize"))); read("${lang.code} recognize"); graph.maestroModels.quick.choose(null)
+                go(Screen.EditItem(kind = LibraryKind.piece)); tap(t("maestro.score")); read("${lang.code} a score"); tap(t("common.close")); go(Screen.FromText()); tap(t("maestro.text.options")); read("${lang.code} a text"); ui.runOnIdle { graph.maestroModels.compose(null).ask("A new piece") }; ui.waitForIdle(); ui.waitUntil(5000) { graph.maestroModels.waiting == null }; assertTrue(shows(t("maestro.text.again"))); read("${lang.code} suggestions"); graph.maestroModels.removeKey(Provider.google); graph.profiles.update { it.show(Feature.maestro, false) }
                 graph.settingsModels.updates?.let { updates ->
                     runBlocking { updates.check() }; assertTrue(shows(t("update.ignore"))); read("${lang.code} update"); updates.close()
                     updates.atLaunch = false; runBlocking { updates.check() }; assertTrue(shows(t("update.notNow"))); read("${lang.code} update asked for"); updates.close(); updates.atLaunch = true

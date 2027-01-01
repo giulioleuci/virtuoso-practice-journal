@@ -42,8 +42,11 @@ class Bench(path: String = ":memory:", clips: File = File("build/none"), storage
     val asked = mutableListOf<Pair<Ask, String>>()
     /** Whether the phone can still open what it sealed. */
     var opens = true
+    /** What Maestro AI keeps, and how it seals a key. */
+    val maestroStorage = Storage(":memory:")
+    val safe = Safe({ it.reversed() }, { it.reversed().takeIf { opens } }, {})
     val graph = AppGraph(
-        journal, ClipStore(clips), Storage(storage), Clock { clock() }, { random() }, Storage(":memory:"), Safe({ it.reversed() }, { it.reversed().takeIf { opens } }, {}),
+        journal, ClipStore(clips), Storage(storage), Clock { clock() }, { random() }, maestroStorage, safe,
         { _, key -> { ask -> asked += ask to key; reply(ask) } }, { _, _ -> listOf("model-b", "model-a") },
     ) { release() }
     val today get() = graph.clock.today()

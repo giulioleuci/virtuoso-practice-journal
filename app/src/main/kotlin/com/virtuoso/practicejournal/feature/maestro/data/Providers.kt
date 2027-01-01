@@ -43,7 +43,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-// The only file that knows how a provider is spoken to: Gemini, Anthropic, and the format of OpenAI for all the others.
+// The only file that knows how a provider is spoken to: Gemini, and the format of OpenAI for all the others.
 
 private const val MOST_BYTES = 1_000_000
 /** For the list of the models, which takes no thought. */
@@ -52,30 +52,35 @@ private const val DAY_MS = 86_400_000L
 
 /** Answers one question with one HTTP request: no retries, no redirects (one would carry the key to another host). `base`: elsewhere only in a test. */
 fun connect(to: Endpoint, key: String, base: String = to.base): Send = { ask ->
-    val path = if (to.decides) "/decisions" else when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; Provider.anthropic -> "/messages"; else -> "/chat/completions" }
+    val path = if (to.decides) "/decisions" else when (to.provider) { Provider.google -> "/models/${to.model.removePrefix("models/")}:generateContent"; else -> "/chat/completions" }
     if (!allowed(base) || !isModel(to.model)) Reply.Failed(Failure.refused, sent = false)
-    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", patience(ask.seconds, ask.images.isNotEmpty()) * 1000L)) { is Got.Answer -> read(to, got); is Got.Nothing -> Reply.Failed(if (got.slow) Failure.slow else Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
+    else when (val got = exchange(base + path, headers(to.provider, key), "${body(to, ask)}", patience(ask.seconds, ask.images.isNotEmpty()) * 1000L)) { is Got.Answer -> read(to, ask, got); is Got.Nothing -> Reply.Failed(if (got.slow) Failure.slow else Failure.offline, sent = got.sent) }.also { if (it is Reply.Failed) Log.w("Virtuoso", "Maestro: ${to.provider} ${it.status} ${it.why}") }
 }
 /** The models a key can use; null without an answer. It generates nothing, so it is not counted. */
 suspend fun models(of: Endpoint, key: String, base: String = of.base): List<String>? {
-    val path = if (of.decides) "/models?output_modalities=decisions" else when (of.provider) { Provider.google -> "/models?pageSize=200"; Provider.anthropic -> "/models?limit=1000"; Provider.openrouter -> "/models?supported_parameters=structured_outputs"; else -> "/models" }
+    val path = when (of.provider) { Provider.google -> "/models?pageSize=200"; Provider.openrouter -> if (of.decides) "/models?output_modalities=decisions" else "/models?supported_parameters=structured_outputs"; else -> "/models" }
     if (!allowed(base)) return null
     val got = exchange(base + path, headers(of.provider, key), null) as? Got.Answer ?: return null; if (got.status != 200) return null
     val root = parsed(got.body) ?: return null
-    return if (of.provider == Provider.google) root.list("models").filter { m -> (m["supportedGenerationMethods"] as? JsonArray).orEmpty().any { it.text == "generateContent" } }.mapNotNull { it["name"].text?.removePrefix("models/") }
+    // Google says what generates, not what decides: that one goes by its name.
+    return if (of.provider == Provider.google) root.list("models").filter { m -> if (of.decides) "decision" in m["name"].text.orEmpty() else (m["supportedGenerationMethods"] as? JsonArray).orEmpty().any { it.text == "generateContent" } }.mapNotNull { it["name"].text?.removePrefix("models/") }
     else root.list("data").mapNotNull { it["id"].text }
 }
 
 private fun headers(of: Provider, key: String) = when (of) {
     Provider.google -> mapOf("x-goog-api-key" to key)
-    Provider.anthropic -> mapOf("x-api-key" to key, "anthropic-version" to "2026-10-21")
     else -> if (key.isEmpty()) emptyMap() else mapOf("Authorization" to "Bearer $key")
 }
 
 // ---------- What is asked ----------
 
 private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
-    if (to.decides) { put("model", to.model); put("state", parsed(ask.user) ?: JsonPrimitive(ask.user)); put("questions", ask.schema); putJsonObject("provider") { put("data_collection", "deny") } } else when (to.provider) {
+    if (to.decides) {
+        put("model", to.model)
+        // Google allows no dots in the names of the questions: they go by their place, and `read` names them again.
+        if (to.provider == Provider.google) { put("input", ask.user); putJsonObject("questions") { ask.schema.values.forEachIndexed { i, q -> put("q$i", q) } } }
+        else { put("state", parsed(ask.user) ?: JsonPrimitive(ask.user)); put("questions", ask.schema); putJsonObject("provider") { put("data_collection", "deny") } }
+    } else when (to.provider) {
         Provider.google -> {
             putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", ask.system) } } }
             putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { ask.images.forEach { page -> addJsonObject { putJsonObject("inlineData") { put("mimeType", JPEG); put("data", base64(page)) } } }; addJsonObject { put("text", ask.user) } } } }
@@ -85,13 +90,8 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
                 if (("gemini-3" in to.model || to.model.endsWith("-latest")) && ask.images.isEmpty()) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
             }
         }
-        Provider.anthropic -> {
-            put("model", to.model); put("max_tokens", ask.maxTokens); put("system", ask.system); messages("user" to ask.seen { page -> put("type", "image"); putJsonObject("source") { put("type", "base64"); put("media_type", JPEG); put("data", base64(page)) } })
-            // Haiku 4.5 is the one model on offer that knows no effort.
-            putJsonObject("output_config") { if ("haiku-4" !in to.model && ask.images.isEmpty()) put("effort", "low"); putJsonObject("format") { put("type", "json_schema"); put("schema", ask.schema) } }
-        }
         else -> {
-            put("model", to.model); put(if (to.provider == Provider.openai) "max_completion_tokens" else "max_tokens", ask.maxTokens); messages("system" to JsonPrimitive(ask.system), "user" to ask.seen { page -> put("type", "image_url"); putJsonObject("image_url") { put("url", "data:$JPEG;base64,${base64(page)}"); put("detail", "high") } })
+            put("model", to.model); put("max_tokens", ask.maxTokens); messages("system" to JsonPrimitive(ask.system), "user" to ask.seen { page -> put("type", "image_url"); putJsonObject("image_url") { put("url", "data:$JPEG;base64,${base64(page)}"); put("detail", "high") } })
             putJsonObject("response_format") { put("type", "json_schema"); putJsonObject("json_schema") { put("name", "answer"); put("strict", true); put("schema", ask.schema) } }
             // Without the first it may ignore the schema; the second leaves out who keeps what it is sent.
             if (to.provider == Provider.openrouter) putJsonObject("provider") { put("require_parameters", true); put("data_collection", "deny") }
@@ -113,23 +113,22 @@ private fun parsed(text: String) = try { Json.parseToJsonElement(text) as? JsonO
 
 private val UNSAFE = setOf("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII")
 
-private fun read(of: Endpoint, got: Got.Answer): Reply {
+private fun read(of: Endpoint, ask: Ask, got: Got.Answer): Reply {
     if (got.status !in 200..299) return failed(got.status, got.body, got.header)
     if (got.cut) return Reply.Failed(Failure.cut)
     val root = parsed(got.body)
     // OpenRouter tells some errors inside a 200.
     root.at("error").takeIf { it is JsonObject }?.let { return failed(it.at("code").text?.toIntOrNull() ?: 500, got.body, got.header) }
     val refused = Reply.Failed(Failure.refused); val cut = Reply.Failed(Failure.cut)
-    if (of.decides) return root.at("answers")?.let { Reply.Text("$it") } ?: refused
+    if (of.decides) {
+        val answers = root.at("answers") as? JsonObject ?: return refused; val names = ask.schema.keys.toList()
+        return Reply.Text("${if (of.provider == Provider.google) JsonObject(answers.mapKeys { names.getOrNull(it.key.removePrefix("q").toIntOrNull() ?: -1) ?: it.key }) else answers}")
+    }
     return when (of.provider) {
         Provider.google -> {
             val first = root.list("candidates").firstOrNull(); val why = first.at("finishReason").text
             if (root.at("promptFeedback").at("blockReason").text != null || why in UNSAFE) refused else if (why == "MAX_TOKENS") cut
             else Reply.Text(first.at("content").list("parts").filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() })
-        }
-        Provider.anthropic -> when (root.at("stop_reason").text) {
-            "refusal" -> refused; "max_tokens", "model_context_window_exceeded" -> cut; "schema_enforcement_failed" -> Reply.Text("")
-            else -> Reply.Text(root.list("content").filter { it["type"].text == "text" }.joinToString("") { it["text"].text.orEmpty() })
         }
         else -> {
             val first = root.list("choices").firstOrNull(); val message = first.at("message"); val why = first.at("finish_reason").text
