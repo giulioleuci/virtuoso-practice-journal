@@ -58,6 +58,9 @@ import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.en
 import com.virtuoso.practicejournal.feature.maestro.answerMaestro
+import com.virtuoso.practicejournal.feature.maestro.connectMaestro
+import com.virtuoso.practicejournal.feature.maestro.domain.Call
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.planning.domain.repeated
 import com.virtuoso.practicejournal.feature.practice.data.SessionInput
@@ -68,8 +71,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import com.virtuoso.practicejournal.feature.maestro.connectMaestro
-import com.virtuoso.practicejournal.feature.maestro.domain.Provider
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -115,6 +118,10 @@ class FlowsTest : UiTest() {
         go(Screen.Plan()); tap("Suggestions from a text"); write("Text", "Clementi, Sonatina, every day"); tap("Analyze"); until("New library item"); tap("Save: New library item, Sonatina in C"); val sonatina = graph.library.active().single { it.title == "Sonatina in C" }
         tap("Edit: New series, Sonatina in C — Exposition"); tap("Save"); until("Suggestions from a text"); assertEquals(1, graph.tasks.series().count { it.itemId == sonatina.id }); assertFalse(shows("New series"))
         tap("Discard: New routine, Mornings"); assertFalse(shows("New routine")); assertTrue(shows("Analyze again"))
+        // A question is answered on a page of its own, with the pages it was looked up in.
+        go(Screen.MaestroHome); tap("Ask a question", exact = false); tap("Search online"); assertTrue(graph.maestroModels.online); write("Question", "How is the Ballade going?"); app.page = { if ("list=search" in it) """{"query":{"search":[{"title":"Ballade No.1"}]}}""" else """{"query":{"pages":{"7":{"title":"Ballade No.1","extract":"In G minor."}}}}""" }
+        app.reply = { ask -> if (ask.turns.isEmpty()) Reply.Calls(JsonPrimitive(""), listOf(Call("1", "look_up", JsonObject(mapOf("site" to JsonPrimitive("wikipedia"), "words" to JsonPrimitive("Ballade")))))) else Reply.Text("""{"reading":"It goes well.","suggestions":[]}""") }
+        tap("Ask"); until("It goes well."); assertTrue(shows("Pages read") && shows("Ballade No.1")); assertFalse(shows("Suggestions: 0")); assertTrue(shows("Ask again"))
         // What went wrong with one text is not told on the page of another.
         app.reply = { Reply.Text("sorry") }; go(Screen.FromText(null)); write("Text", "Something else"); tap("Analyze again"); until("The answer could not be used")
         // Also told in a short message, which is gone here before looking at the other page.

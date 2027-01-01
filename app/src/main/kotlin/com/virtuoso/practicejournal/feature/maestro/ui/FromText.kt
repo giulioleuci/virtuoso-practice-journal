@@ -1,5 +1,8 @@
 package com.virtuoso.practicejournal.feature.maestro.ui
 
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -9,17 +12,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.virtuoso.practicejournal.core.ui.BackLink
 import com.virtuoso.practicejournal.core.ui.Btn
 import com.virtuoso.practicejournal.core.ui.C
@@ -27,6 +33,7 @@ import com.virtuoso.practicejournal.core.ui.CheckBox
 import com.virtuoso.practicejournal.core.ui.Choice
 import com.virtuoso.practicejournal.core.ui.Choices
 import com.virtuoso.practicejournal.core.ui.Details
+import com.virtuoso.practicejournal.core.ui.Heading
 import com.virtuoso.practicejournal.core.ui.IconBtn
 import com.virtuoso.practicejournal.core.ui.Icons
 import com.virtuoso.practicejournal.core.ui.Input
@@ -38,10 +45,12 @@ import com.virtuoso.practicejournal.core.ui.PageHeader
 import com.virtuoso.practicejournal.core.ui.Ruled
 import com.virtuoso.practicejournal.core.ui.Screen
 import com.virtuoso.practicejournal.core.ui.SectionHeader
+import com.virtuoso.practicejournal.core.ui.SettingRow
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.Small
 import com.virtuoso.practicejournal.core.ui.T
 import com.virtuoso.practicejournal.core.ui.TextLink
+import com.virtuoso.practicejournal.core.ui.Toggle
 import com.virtuoso.practicejournal.core.ui.Txt
 import com.virtuoso.practicejournal.core.ui.medium
 import com.virtuoso.practicejournal.core.ui.muted
@@ -52,13 +61,14 @@ import com.virtuoso.practicejournal.core.ui.t
 import com.virtuoso.practicejournal.core.ui.warning
 import com.virtuoso.practicejournal.core.ui.wide
 import com.virtuoso.practicejournal.feature.library.ui.ItemEditor
+import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_WRITTEN
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.Reach
 import com.virtuoso.practicejournal.feature.maestro.state.ComposeModel
+import com.virtuoso.practicejournal.feature.maestro.state.MaestroModels
 import com.virtuoso.practicejournal.feature.maestro.state.Said
 import com.virtuoso.practicejournal.feature.maestro.state.SuggestionCard
-import com.virtuoso.practicejournal.feature.maestro.state.Work
 import com.virtuoso.practicejournal.feature.performances.ui.EventEditor
 import com.virtuoso.practicejournal.feature.planning.ui.EditSeries
 import com.virtuoso.practicejournal.feature.planning.ui.RoutineEditor
@@ -70,44 +80,64 @@ fun FromTextButton() {
     val nav = LocalNav.current; if (LocalMaestro.current.shown) IconBtn(Icons.Lightbulb, t("maestro.text.title"), tint = C.mutedForeground) { nav.go(Screen.FromText()) }
 }
 
-/** A text, what may be made of it, and what Maestro AI suggests: each thing to save, to change first in its own editor, or to leave out. `given`: words that come from another page or another app. */
+/** A text, what may be made of it, and what Maestro AI suggests: each thing to save, to change first in its own editor, or to leave out. `given`: words that come from another page or another app. `question`: they are one, and its answer comes first. */
 @Composable
-fun FromTextScreen(homework: Int?, given: String?) {
+fun FromTextScreen(homework: Int?, given: String?, question: Boolean = false) {
     val nav = LocalNav.current; val models = LocalMaestro.current; if (!models.shown) return Page { Missing(t("maestro.off"), t("nav.settings"), Screen.Settings()) }
-    val model = remember(homework) { models.compose(homework) }; if (model.missing) return Page { Missing(t("maestro.text.gone"), t("nav.plan"), Screen.Plan()) }
+    val model = remember(homework, question) { models.compose(homework, question) }; if (model.missing) return Page { Missing(t("maestro.text.gone"), t("nav.plan"), Screen.Plan()) }
     // What was made of an earlier text does not stand under a new one.
     val old = rememberSaveable(homework, given) { if (given != null && given != model.result?.text) model.result?.at ?: 0 else 0 }
     var text by rememberSaveable(homework, given) { mutableStateOf(given ?: model.words) }; val result = model.result?.takeIf { it.at != old }; val scope = model.scope
     val back = { nav.back(Screen.Plan()) }; val leave = rememberPageLeave(text.isNotBlank() && text != model.words && text != result?.text, onBack = back)
     Page(narrow = true) {
-        BackLink(t("common.back")) { leave(back) }; PageHeader(t("maestro.text.title"))
+        BackLink(t("common.back")) { leave(back) }; PageHeader(t(if (question) "maestro.question" else "maestro.text.title"))
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
-            Txt(t("maestro.text.hint"), T.sm.muted)
-            Small(t("maestro.text.words")) { Input(text, { text = it }, t("maestro.text.words"), placeholder = t("maestro.text.example"), multiline = true, minHeight = 112.dp, max = MOST_WRITTEN) }
-            Details(t("maestro.text.options"), startOpen = scope.kinds.isEmpty()) { Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(20.dp)) {
+            val words = t(if (question) "maestro.question.words" else "maestro.text.words"); Txt(t(if (question) "maestro.question.hint" else "maestro.text.hint"), T.sm.muted)
+            Small(words) { Input(text, { text = it }, words, placeholder = t(if (question) "maestro.question.example" else "maestro.text.example"), multiline = true, minHeight = 112.dp, max = MOST_WRITTEN) }
+            Details(t("maestro.text.options"), startOpen = !question && scope.kinds.isEmpty()) { Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(20.dp)) {
             Small(t("maestro.text.make")) { FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) { model.kinds.forEach { kind -> CheckBox(kind in scope.made, { model.allow(kind, it) }, text = t("maestro.made.$kind")) } } }
             Small(t("maestro.text.reach")) { Choices(t("maestro.text.reach"), scope.reach, Reach.entries.map { Choice(it, t("maestro.reach.$it")) }, model::reach, if (wide) 4 else 2); Txt(t("maestro.reachHint.${scope.reach}"), T.xs.muted) }
             } }
-            if (scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
+            Online(models)
+            if (!question && scope.kinds.isEmpty()) Txt(t("maestro.text.pick"), T.sm.warning)
             if (!models.stand.usable) Btn(t("maestro.connect", "name" to models.name), Icons.Lightbulb) { nav.go(Screen.Maestro) }
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Btn(t(if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
+                Btn(t(if (question) (if (result == null) "maestro.ask" else "maestro.askAgain") else if (result == null) "maestro.text.run" else "maestro.text.again"), Icons.Lightbulb, look = if (result == null) Look.primary else Look.outline, enabled = text.isNotBlank() && !model.blocked && !model.busy, busy = model.busy) { model.ask(text) }
                 TextLink(t("maestro.settings", "name" to models.name)) { nav.go(Screen.Maestro) }
             }
             Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
-                if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t("maestro.text.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
-                models.trouble?.takeIf { it.first.kind == Work.Kind.compose && it.first.homework == homework && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
+                if (model.busy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(t(if (question) "maestro.question.working" else "maestro.text.working"), T.sm.muted, Modifier.weight(1f)); Btn(t("common.cancel"), look = Look.outline, size = Size.sm, onClick = models::cancel) }
+                models.trouble?.takeIf { model.isMine(it.first) && !model.busy }?.let { (_, words) -> Txt(words, T.sm.warning) }
                 // How many there are is read aloud when they come, and as each is dealt with.
-                if (result != null) SectionHeader(t("maestro.text.found", "count" to model.cards.size)) { if (model.ready.size > 1) Btn(t("maestro.text.all", "count" to model.ready.size), Icons.Check, look = Look.outline, size = Size.sm) { model.save(model.ready) } }
+                if (question && result != null) Answer(result, models)
+                if (result != null && (!question || model.cards.isNotEmpty())) SectionHeader(t("maestro.text.found", "count" to model.cards.size)) { if (model.ready.size > 1) Btn(t("maestro.text.all", "count" to model.ready.size), Icons.Check, look = Look.outline, size = Size.sm) { model.save(model.ready) } }
             }
             if (result != null) Column(Modifier.fillMaxWidth()) {
-                Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp))
+                if (!question) Answer(result, models)
                 Ruled(model.cards, pad = 16.dp, id = { it.suggestion.id }) { card -> Card(card, model) }
-                Txt(t("maestro.byAi"), T.xs.muted, Modifier.padding(top = 8.dp))
+                ReadIn(result); Txt(t("maestro.byAi"), T.xs.muted, Modifier.padding(top = 8.dp))
             }
         }
     }
 }
+
+/** What was understood of the text, or answered, and by whom. */
+@Composable
+private fun Answer(result: Composed, models: MaestroModels) { Txt("${models.moment(result.at)} · ${result.model}", T.xs.num.muted); if (result.reading.isNotEmpty()) Txt(result.reading, T.sm, Modifier.padding(vertical = 8.dp)) }
+
+/** The pages it was looked up in, to open, and the searches Google asks to show as it writes them. */
+@Composable
+private fun ReadIn(result: Composed) {
+    val browser = LocalUriHandler.current; if (result.pages.isNotEmpty()) Column(Modifier.padding(top = 12.dp)) { Heading(t("maestro.pages"), T.sm.semibold); result.pages.forEach { page -> TextLink(page.title, Icons.Link) { browser.openUri(page.url) } } }
+    if (result.searches.isNotEmpty()) key(result.at) { AndroidView({ context -> WebView(context).apply {
+        setBackgroundColor(0); webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean { if (request.url.scheme == "https") browser.openUri("${request.url}"); return true } }
+        loadDataWithBaseURL(null, result.searches, "text/html", "utf-8", null)
+    } }, Modifier.fillMaxWidth().padding(top = 8.dp)) }
+}
+
+/** Whether works may be looked up online: in the settings, and where it makes the most difference. */
+@Composable
+fun Online(models: MaestroModels) { val words = t("maestro.online"); SettingRow(words, tip = t("maestro.onlineHint")) { Toggle(models.online, models::goOnline, words) } }
 
 @Composable
 private fun Card(card: SuggestionCard, model: ComposeModel) = Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(6.dp)) {
@@ -119,7 +149,7 @@ private fun Card(card: SuggestionCard, model: ComposeModel) = Column(Modifier.fi
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val about = "$kind, ${card.title}"; val save = t("common.save"); val edit = t("common.edit"); val no = t("form.discard")
         Btn(save, size = Size.sm, enabled = can, label = "$save: $about") { model.save(listOf(s)) }
-        Btn(edit, look = Look.outline, size = Size.sm, enabled = can, label = "$edit: $about") { nav.go(Screen.Suggested(model.homework, s.id)) }
+        Btn(edit, look = Look.outline, size = Size.sm, enabled = can, label = "$edit: $about") { nav.go(Screen.Suggested(model.homework, s.id, model.question)) }
         Btn(no, look = Look.ghost, size = Size.sm, label = "$no: $about") { model.discard(s) }
     }
 }
@@ -134,9 +164,9 @@ private fun Line(line: Said, changes: Boolean) {
 
 /** A suggestion in the editor the app has for it, filled in and not saved. */
 @Composable
-fun SuggestedScreen(homework: Int?, id: Int) {
-    val nav = LocalNav.current; val models = LocalMaestro.current; val model = remember { models.compose(homework) }; val s = remember { model.find(id) }; val back = { nav.back(Screen.FromText(homework)) }
-    val gone = @Composable { Page { Missing(t("maestro.stale"), t("maestro.text.title"), Screen.FromText(homework)) } }
+fun SuggestedScreen(homework: Int?, id: Int, question: Boolean = false) {
+    val nav = LocalNav.current; val models = LocalMaestro.current; val page = Screen.FromText(homework, question = question); val model = remember { models.compose(homework, question) }; val s = remember { model.find(id) }; val back = { nav.back(page) }
+    val gone = @Composable { Page { Missing(t("maestro.stale"), t(if (question) "maestro.question" else "maestro.text.title"), page) } }
     if (!models.shown || s == null) return gone()
     when (s.made) {
         Made.item -> remember { model.itemForm(s) }?.let { form -> ItemEditor(form, { model.saved(s, form) }, back) } ?: gone()

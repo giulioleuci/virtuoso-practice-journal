@@ -20,7 +20,9 @@ import com.virtuoso.practicejournal.feature.maestro.data.KEYSTORE
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.data.Safe
 import com.virtuoso.practicejournal.feature.maestro.data.connect
+import com.virtuoso.practicejournal.feature.maestro.data.lookUp
 import com.virtuoso.practicejournal.feature.maestro.data.models
+import com.virtuoso.practicejournal.feature.maestro.data.page
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.state.MaestroDesk
@@ -54,11 +56,11 @@ import kotlin.random.Random
 
 /**
  * What the app is made of, put together by hand: each part is given what it needs and reaches for nothing else. Every table goes to the feature that
- * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines and of the rehearsals; `release`: see [UpdatesModel]. `maestroStorage`, `safe`, `connect` and `listModels` are for Maestro AI: its own file, how its key is kept, and the only ways to a provider.
+ * owns it; what one feature needs of another it asks of its repository. `random`: from 0 to 1, for the draws of the routines and of the rehearsals; `release`: see [UpdatesModel]. `maestroStorage`, `safe`, `connect` and `listModels` are for Maestro AI: its own file, how its key is kept, the only ways to a provider, and the one to the open catalogues (`page`).
  */
 class AppGraph(
     journal: Journal, clips: ClipStore, storage: Storage, val clock: Clock = Clock(), random: () -> Double = Random::nextDouble, maestroStorage: Storage, safe: Safe = KEYSTORE,
-    connect: (Endpoint, String) -> Send = ::connect, listModels: suspend (Endpoint, String) -> List<String>? = ::models, release: () -> String? = ::latestRelease,
+    connect: (Endpoint, String) -> Send = ::connect, listModels: suspend (Endpoint, String) -> List<String>? = ::models, page: suspend (String) -> String? = ::page, release: () -> String? = ::latestRelease,
 ) {
     private val db = journal.db
     val profiles = ProfileRepository(journal.profile)
@@ -88,7 +90,7 @@ class AppGraph(
 
     private val maestroStore = MaestroStore(maestroStorage, safe)
     private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock, { texts.lang }) { maestroStore.about.ifBlank { null } }
-    val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect)
+    val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect) { lookUp(texts.lang.code, page) }
 
     // What the screens are given: state to draw and what can be done with it.
     val subjectModels = SubjectModels(subjects, library, feedback, texts)

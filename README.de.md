@@ -116,7 +116,7 @@ Auf dem Tablet bleibt das Menü an der Seite, und die Seiten nutzen die ganze Br
 - **Werkzeuge.** Enthält ein Stimmgerät, eine eigene Metronom-Seite, Sitzungsverlauf, Auswertungen und eine druckbare Wochenübersicht.
 - **Eine Erinnerung am Tag.** Zu deiner Uhrzeit, mit dem, was in dem Moment stimmt: offene Aufgaben, ein leerer Tag oder die Tage, die du ausgelassen hast.
 - **Backup und Übertragbarkeit.** Exportiere und importiere JSON-Backups. CSV-Export gibt es auch. Audioaufnahmen sind in keinem Backup: Teile die, die du behalten willst.
-- **Maestro AI (optional).** Mit deinem eigenen API-Schlüssel schlägt ein Sprachmodell vor, was sich am Tag ändern lässt, und macht aus Hausaufgaben oder einem Text von dir Materialien, Aufgaben, Serien, Routinen und Auftritte. Aus Fotos oder einer PDF der Noten füllt es ein Stück und seine Abschnitte mit ihren Takten aus. Änderungen zeigen vorher und nachher, und ohne einen Tipp wird nichts gespeichert.
+- **Maestro AI (optional).** Mit deinem eigenen API-Schlüssel schlägt ein Sprachmodell vor, was sich am Tag ändern lässt, und macht aus Hausaufgaben oder einem Text von dir Materialien, Aufgaben, Serien, Routinen und Auftritte. Aus Fotos oder einer PDF der Noten füllt es ein Stück und seine Abschnitte mit ihren Takten aus. Änderungen zeigen vorher und nachher, und ohne einen Tipp wird nichts gespeichert. Es beantwortet Fragen zu deinem Üben und sucht Werke auf IMSLP und Wikipedia, wenn du es erlaubst.
 - **Standardmäßig lokal.** Daten werden auf dem Gerät gespeichert (SQLite). In diesem Repository gibt es keine Konten und keine serverseitige Datenbank.
 - **Android.** Eine native App für Telefone und Tablets.
 
@@ -175,7 +175,7 @@ Voraussetzungen: JDK 21 oder neuer und das Android SDK (Android 8.0 oder neuer a
 
 ## Hinweise zum Projekt
 
-- Übungsdaten bleiben auf dem Gerät, sofern du sie nicht exportierst oder Maestro AI verbindest. Dieser optionale Teil ist aus, bis du ihn einschaltest und deinen eigenen API-Schlüssel eingibst; dann sendet er dem gewählten Anbieter die Namen dessen, was du übst, mit Tempi, Bewertungen und Daten. Notizen werden nur gesendet, wenn du es erlaubst.
+- Übungsdaten bleiben auf dem Gerät, sofern du sie nicht exportierst oder Maestro AI verbindest. Dieser optionale Teil ist aus, bis du ihn einschaltest und deinen eigenen API-Schlüssel eingibst; dann sendet er dem gewählten Anbieter die Namen dessen, was du übst, mit Tempi, Bewertungen und Daten. Notizen werden nur gesendet, wenn du es erlaubst. Schaltest du die Online-Suche ein, gehen die Suchwörter an IMSLP, Wikipedia und bei kostenpflichtigen Modellen an eine Websuche.
 
 ## Lizenz
 

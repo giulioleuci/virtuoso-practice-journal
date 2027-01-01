@@ -70,10 +70,10 @@ sealed interface Screen {
     @Serializable data object MaestroHome : Screen
     /** The settings of Maestro AI. */
     @Serializable data object Maestro : Screen
-    /** What Maestro AI suggests from a text: of the musician's own, or a homework. */
-    @Serializable data class FromText(val homework: Int? = null, val text: String? = null) : Screen
+    /** What Maestro AI suggests from a text, of the musician's own or a homework, or answers to a `question`. */
+    @Serializable data class FromText(val homework: Int? = null, val text: String? = null, val question: Boolean = false) : Screen
     /** One of its suggestions (`id`) in the editor of what it is, before it is saved. */
-    @Serializable data class Suggested(val homework: Int?, val id: Int) : Screen
+    @Serializable data class Suggested(val homework: Int?, val id: Int, val question: Boolean = false) : Screen
     @Serializable data class StudySetup(val subject: Int? = null) : Screen
 }
 

@@ -40,6 +40,9 @@ class Bench(path: String = ":memory:", clips: File = File("build/none"), storage
     /** What a model would answer: no test ever reaches a provider. `asked`: the questions it got, with the key they came with. */
     var reply: suspend (Ask) -> Reply = { Reply.Failed(Failure.offline, sent = false) }
     val asked = mutableListOf<Pair<Ask, String>>()
+    /** What an open catalogue would answer, and where it was asked. */
+    var page: suspend (String) -> String? = { null }
+    val pages = mutableListOf<String>()
     /** Whether the phone can still open what it sealed. */
     var opens = true
     /** What Maestro AI keeps, and how it seals a key. */
@@ -47,7 +50,7 @@ class Bench(path: String = ":memory:", clips: File = File("build/none"), storage
     val safe = Safe({ it.reversed() }, { it.reversed().takeIf { opens } }, {})
     val graph = AppGraph(
         journal, ClipStore(clips), Storage(storage), Clock { clock() }, { random() }, maestroStorage, safe,
-        { _, key -> { ask -> asked += ask to key; reply(ask) } }, { _, _ -> listOf("model-b", "model-a") },
+        { _, key -> { ask -> asked += ask to key; reply(ask) } }, { _, _ -> listOf("model-b", "model-a") }, { pages += it; page(it) },
     ) { release() }
     val today get() = graph.clock.today()
 }

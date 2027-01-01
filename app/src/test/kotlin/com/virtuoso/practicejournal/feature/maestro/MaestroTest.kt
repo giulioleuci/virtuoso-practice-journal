@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.core.domain.active
 import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.maestro.data.MOST_SENT
+import com.virtuoso.practicejournal.feature.maestro.domain.Call
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
@@ -193,8 +194,8 @@ class MaestroTest {
         kept["key"] = kept["google.key"]; kept["google.key"] = null; kept["quick.key"] = kept["openrouter.key"]; kept["openrouter.key"] = null
         kept["agreed"] = "\"2 google $origin\""; kept["quick.agreed"] = "\"2 openrouter $router\""; kept["quick.endpoint"] = """{"provider":"openrouter","model":"a/b","decides":true}"""
         val store = MaestroStore(kept, bench.safe)
-        assertEquals("4f2a", store.keyEnd(Provider.google)); assertEquals("2b1c", store.keyEnd(Provider.openrouter)); assertTrue(store.main.ready); assertTrue(store.quick.ready)
-        assertFalse(store.agreed(Endpoint(Provider.openrouter, model = "x"))) // agreed only for deciding
+        assertEquals("4f2a", store.keyEnd(Provider.google)); assertEquals("2b1c", store.keyEnd(Provider.openrouter)); assertTrue(store.main.hasKey && store.quick.hasKey)
+        assertFalse(store.main.ready || store.quick.ready) // more is sent now than was agreed to then
         assertTrue(listOf("key", "agreed", "quick.key", "quick.agreed").all { kept[it] == null })
         // One of a provider no longer offered is let go of.
         kept["endpoint"] = """{"provider":"anthropic","model":"claude"}"""; kept["key"] = """{"origin":"https://api.anthropic.com:-1","sealed":"x","end":"zzzz"}"""
@@ -202,7 +203,7 @@ class MaestroTest {
         // The address of one's own server was part of the connection: it is found again, with its key and agreement.
         val own = "http://10.0.0.5:-1"; kept["address"] = null; kept["endpoint"] = """{"provider":"other","address":"http://10.0.0.5/v1","model":"m"}"""
         kept["key"] = """{"origin":"$own","sealed":"f2a4","end":"f2a4"}"""; kept["agreed"] = "\"2 other $own\""
-        MaestroStore(kept, bench.safe).let { assertEquals("http://10.0.0.5/v1", it.address); assertEquals("f2a4", it.keyEnd(Provider.other)); assertTrue(it.main.ready) }
+        MaestroStore(kept, bench.safe).let { assertEquals("http://10.0.0.5/v1", it.address); assertEquals("f2a4", it.keyEnd(Provider.other)); assertTrue(it.main.hasKey) }
     }
     @Test fun `an answer is waited for as chosen, and who stops waiting is told`() {
         connected(); models.waitFor(5); assertEquals(30, models.limits.wait); models.waitFor(90); answers(Reply.Failed(Failure.slow)); models.main.test(); work()
@@ -428,6 +429,10 @@ class MaestroTest {
         advise(); found().let { all -> assertTrue(all.isNotEmpty()); assertEquals(emptyList(), all.filter { !always.matches(it) }) }
         models.sendNotes(true); models.advice().ask(); work(); val notes = Regex("notes|executionNotes|nextFocus|text|question|answer|given"); found().let { all -> assertTrue(all.any { notes.containsMatchIn(it) }, "$all"); assertEquals(emptyList(), all.filter { !always.matches(it) && !notes.containsMatchIn(it) }) }
         models.sendNotes(false); models.propose(); work(); found().let { all -> assertTrue("given" in all); assertEquals(emptyList(), all.filter { !always.matches(it) && it != "given" && it != ".data.assignments.text" }) }
+        // All that a question may look up, without notes: the same that is sent elsewhere.
+        models.goOnline(true); bench.reply = { ask -> if (ask.turns.isEmpty()) Reply.Calls(JsonPrimitive("said"), listOf("material" to "m1", "performance" to "e1", "performance" to "").map { (what, id) -> Call("1", "sessions", JsonObject(mapOf(what to JsonPrimitive(id)))) } + Call("2", "tasks", JsonObject(emptyMap()))) else Reply.Text("""{"reading":"Well.","suggestions":[]}""") }
+        models.compose(null, true).ask("How is it going?"); work(); val looked = bench.asked.last().first.turns.single().found.map { it.second }; assertEquals(4, looked.size); assertTrue(looked.all { it.startsWith("{") || it.startsWith("[") }, "$looked")
+        val sent = Regex("<([.\\w]+)>").findAll(looked.joinToString()).map { it.groupValues[1] }.toSet(); assertTrue(sent.isNotEmpty()); val planned = Regex("^\\.data\\.(sessions\\.snapshot\\.taskTitle|series\\.title|studyRoutines\\.(groups\\.)?name)$"); assertEquals(emptyList(), (sent + found()).filter { !always.matches(it) && !planned.matches(it) })
         assertFalse(SECRET in graph.backup.export())
     }
     @Test fun `a request never grows past its limit`() {

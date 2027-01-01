@@ -1867,5 +1867,14 @@
   "maestro.quick.used": "Schnelle Entscheidungen: {{count}} von {{all}}",
   "homework.recognize": "Materialien erkennen",
   "maestro.fail.unsure": "Kein Material erkannt. Suche es selbst.",
-  "maestro.fail.spent": "Die schnellen Entscheidungen für heute sind aufgebraucht"
+  "maestro.fail.spent": "Die schnellen Entscheidungen für heute sind aufgebraucht",
+  "maestro.question": "Eine Frage stellen",
+  "maestro.question.hint": "Zu deinem Üben, einem Stück oder zur Technik. Auf Wunsch schlägt es auch vor, was du speichern kannst.",
+  "maestro.question.words": "Frage",
+  "maestro.question.example": "Wie läuft die Ballade? Und welche anderen Stücke von Chopin sind ähnlich schwer?",
+  "maestro.question.working": "Die Antwort wird gesucht…",
+  "maestro.pages": "Gelesene Seiten",
+  "maestro.online": "Online suchen",
+  "maestro.onlineHint": "Bei Fragen, Texten, Hausaufgaben und Noten sucht es Werke auf IMSLP und Wikipedia und liest die Seiten, die du verlinkst. Wo du kostenpflichtige Modelle erlaubst, sucht es auch im Web: das kostet extra. Die Suchwörter gehen an diese Seiten. Eine Antwort kann bis zu 5 Anfragen brauchen.",
+  "maestro.sent.online": "wenn du die Online-Suche einschaltest, die Suchwörter: sie gehen an IMSLP, Wikipedia und die Websuche des Anbieters"
 }

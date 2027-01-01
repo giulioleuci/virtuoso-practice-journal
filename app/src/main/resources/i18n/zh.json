@@ -1867,5 +1867,14 @@
   "maestro.quick.used": "快速判断：{{count}}/{{all}}",
   "homework.recognize": "识别素材",
   "maestro.fail.unsure": "没有识别出素材，请手动查找。",
-  "maestro.fail.spent": "今天的快速判断次数已用完"
+  "maestro.fail.spent": "今天的快速判断次数已用完",
+  "maestro.question": "提问",
+  "maestro.question.hint": "关于你的练习、某首作品或技巧。如果你要求，它也会建议可以保存的内容。",
+  "maestro.question.words": "问题",
+  "maestro.question.example": "叙事曲练得怎么样？肖邦还有哪些作品难度相当？",
+  "maestro.question.working": "正在寻找答案…",
+  "maestro.pages": "读过的页面",
+  "maestro.online": "在线搜索",
+  "maestro.onlineHint": "回答问题、分析文字、作业和乐谱时，它会在 IMSLP 和维基百科上查找作品，并阅读你附上链接的页面。在你允许付费模型的地方，它还会搜索网络，这会额外收费。搜索的词语会发送给这些网站。一次回答最多可能用 5 次请求。",
+  "maestro.sent.online": "如果你开启在线搜索，要查找的词语：会发送给 IMSLP、维基百科和服务商的网络搜索"
 }

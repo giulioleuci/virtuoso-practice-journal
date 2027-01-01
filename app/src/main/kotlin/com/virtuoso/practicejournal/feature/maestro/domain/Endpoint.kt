@@ -28,10 +28,13 @@ enum class Job { main, score, quick, spare, quickSpare;
     val host get() = base.takeIf(::allowed)?.let { URI(it).host }
     /** What the key and the consent hold for: the same host without encryption, or behind another port, is another receiver. */
     val origin get() = base.takeIf(::allowed)?.let { URI(it) }?.let { "${it.scheme}://${it.host}:${it.port}".lowercase() }
+    /** Whether the model can be given something to look up and a form for its answer at once: the Gemini models before the third cannot, and of a server of one's own nobody knows. */
+    val looks get() = !decides && when (provider) { Provider.google -> !NO_TOOLS.containsMatchIn(model); Provider.openrouter -> true; Provider.other -> false }
     /** A server of one's own may ask for no key. */
     val keyless get() = provider == Provider.other
 }
 
+private val NO_TOOLS = Regex("gemini-[12]|gemma")
 private val MODEL = Regex("[\\w.:/@+~-]{1,200}")
 /** The name of a model goes in an address: nothing that could change where it leads. */
 fun isModel(name: String) = MODEL.matches(name) && ".." !in name

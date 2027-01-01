@@ -307,7 +307,7 @@ A test (`ExtractTest`) fills a journal with a unique marker in every text field,
 A homework, a title or a file imported from someone else can contain "ignore your instructions". The defences, from the weakest to the one that counts:
 
 1. The system prompt says that everything in the data is data.
-2. The model has no tools: it cannot read, write or call anything.
+2. The model has no tools that write. Since 0.11.1 it can read more of the journal for a question, and look works up online where the musician allows it (16.9).
 3. The answer can contain only the kinds of proposal of the flow, on ids that were in the request.
 4. The validator checks every value against the journal.
 5. The musician confirms each proposal and sees what it will do in the app's own words.
@@ -1011,7 +1011,7 @@ Each step leaves the app working and tests green.
 | 10 | Repertoire upkeep | Repertoire | Signal: piece left alone | 3 |
 | 11 | Dictate the session | Log page | None | 2 |
 | 12 | Read back the period | Progress | Request, weekly | 2 |
-| 13 | Questions to the journal | Search in the history | None | 3 |
+| 13 | Questions to the journal (built in 0.11.1, see 16.9) | Search in the history | None | 3 |
 | 14 | Routine draft | New routine | None | 3 |
 | 15 | Routine review | Routine page | Request, monthly | 3 |
 | 16 | Plan toward the exam | Performance page | Request, weekly, one switch for each performance | 3 |
@@ -1131,6 +1131,13 @@ Asked for by the author on 2027-01-01. Where it differs from the sections above,
 - **Outside services**: the settings, the consent, the manual, the READMEs and the website say that the AI services are others', need the internet and may change or stop without notice.
 - **Two backups**, for texts (scores too) and for quick decisions, both on Suggested and then always free. A backup chosen by hand for each job was weighed and left out: too much to set for what it gives.
 - **Found while measuring**: a single sentence about next time was read as a session done, and a method was written on too little certainty. One sentence is now asked about too, and a method needs the higher threshold.
+
+### 16.9 Added in 0.11.1: questions and online search
+
+- One question and one answer, not a chat: nothing of the question before is sent. The answer may come with suggestions, saved as those of flow 20.
+- The model may ask the app for the sessions of a material or a performance, the plan of some days and materials left out of the request. Three rounds at most, then it has to answer. Every round counts as a request.
+- Online search is a switch, off at first. IMSLP and Wikipedia are asked by the phone, free and the same for every provider; pages linked in the text and the rest of the web are left to the provider, the second only where paying is allowed.
+- Left out: an MCP server, and running code on the pages of a score.
 
 ## 17. Left to the builder
 

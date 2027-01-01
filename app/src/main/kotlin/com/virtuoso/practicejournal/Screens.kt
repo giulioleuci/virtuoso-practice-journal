@@ -83,6 +83,6 @@ fun Show(screen: Screen) = when (screen) {
     Screen.Rhythms -> RhythmsScreen()
     Screen.MaestroHome -> MaestroHomeScreen()
     Screen.Maestro -> MaestroScreen()
-    is Screen.FromText -> FromTextScreen(screen.homework, screen.text)
-    is Screen.Suggested -> SuggestedScreen(screen.homework, screen.id)
+    is Screen.FromText -> FromTextScreen(screen.homework, screen.text, screen.question)
+    is Screen.Suggested -> SuggestedScreen(screen.homework, screen.id, screen.question)
 }

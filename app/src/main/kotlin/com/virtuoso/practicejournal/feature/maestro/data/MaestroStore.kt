@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 
 /** Grows when a later version sends more than was agreed to: then the consent is asked again. */
-private const val SENT = 2
+private const val SENT = 3
 private const val DECLINED_DAYS = 14
 /** Ends an agreement given to a model that only decides. */
 private const val DECIDING = "decides"
@@ -137,18 +137,17 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     private fun untested(of: Provider) = ways.filter { it.provider == of }.forEach { it.untested() }
 
     init {
-        // Up to 0.10.3 the address, the key and what was agreed to belonged to a way to a model, not to its provider.
+        // Up to 0.10.3 the address and the key belonged to a way to a model, not to its provider. So did what was agreed to, which was for less than is sent now.
         if (main.provider == Provider.other && typed.isEmpty()) legacyAddress()?.let { typed = it }
-        moved("", decides = false); moved("quick.", decides = true)
+        moved(""); moved("quick.")
     }
     private fun legacyAddress() = storage["endpoint"]?.let { try { json.decodeFromString<Endpoint>(it).address } catch (_: IllegalArgumentException) { null } }?.ifEmpty { null }
-    private fun moved(way: String, decides: Boolean) {
+    private fun moved(way: String) {
         var key by kept<SealedKey?>("${way}key", null); var agreed by kept("${way}agreed", "")
         // What was for a provider no longer offered is let go of.
         Provider.entries.forEach { of ->
             val origin = origin(of) ?: return@forEach; val account = accounts.getValue(of)
             key?.takeIf { it.origin == origin && account.key == null }?.let { account.key = it }
-            if (agreed == "$SENT $of $origin" && account.agreed.isEmpty()) account.agreed = if (decides) "$agreed $DECIDING" else agreed
         }
         key = null; agreed = ""
     }
@@ -159,6 +158,8 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     var about by kept("about", "")
     /** Whether notes, all homework and the teacher's answers may be sent. */
     var notes by kept("notes", false)
+    /** Whether works may be looked up online: off until the musician says so. */
+    var online by kept("online", false)
     var limits by kept("limits", Limits())
     var usage by kept("usage", Usage())
     var byItself by kept("byItself", emptySet<Automation>())

@@ -103,6 +103,7 @@ fun MaestroScreen() = Page {
         }
         part(t("maestro.sends"), SENDS.map { "· ${t("maestro.sent.$it")}" }.joinToString("\n")) {
             SettingRow(t("maestro.notes")) { Toggle(models.notes, models::sendNotes, t("maestro.notes")) }
+            Online(models)
             if (models.agreed) RowButton(t("maestro.withdraw"), about = t("maestro.withdrawHint"), icon = Icons.Close, onClick = models::withdraw)
         }
         part(t("maestro.byItself"), t("maestro.byItselfHint")) { ByItself(Automation.today, t("maestro.autoToday")); ByItself(Automation.homework, t("maestro.autoHomework")) }
@@ -231,7 +232,7 @@ private fun Consent(to: Endpoint, onClose: () -> Unit, onAgree: () -> Unit) {
     } }) {
         Txt(t("maestro.consent.what", "host" to host), T.sm)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { (if (to.decides) DECIDED else SENDS).forEach { Txt("· ${t("maestro.sent.$it")}", T.sm) } }
-        if (!to.decides) { Txt(t("maestro.consent.ifAllowed"), T.sm); Txt("· ${t("maestro.sent.notes")}", T.sm) }
+        if (!to.decides) { Txt(t("maestro.consent.ifAllowed"), T.sm); Txt("· ${t("maestro.sent.notes")}", T.sm); Txt("· ${t("maestro.sent.online")}", T.sm) }
         Txt(t("maestro.consent.never"), T.sm)
         Txt(t("maestro.external"), T.sm.medium)
         Txt(listOfNotNull(t("maestro.consent.terms", "provider" to who), if (to.provider.freeKeys) t("maestro.consent.free") else null).joinToString(" "), T.sm.muted)

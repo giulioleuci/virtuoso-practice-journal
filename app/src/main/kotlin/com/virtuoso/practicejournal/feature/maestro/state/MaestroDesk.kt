@@ -26,36 +26,46 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Checked
 import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
+import com.virtuoso.practicejournal.feature.maestro.domain.Found
 import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
+import com.virtuoso.practicejournal.feature.maestro.domain.JOURNAL_GUIDE
 import com.virtuoso.practicejournal.feature.maestro.domain.Job
-import com.virtuoso.practicejournal.feature.maestro.domain.homeworkSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LOG_PROMPT
-import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.MOST_CALLS
 import com.virtuoso.practicejournal.feature.maestro.domain.MOST_QUICK
 import com.virtuoso.practicejournal.feature.maestro.domain.Made
 import com.virtuoso.practicejournal.feature.maestro.domain.Naming
+import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_COMPOSE
+import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_GUIDE
+import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_HOMEWORK
+import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_QUESTION
+import com.virtuoso.practicejournal.feature.maestro.domain.ONLINE_SCORE
 import com.virtuoso.practicejournal.feature.maestro.domain.Odds
+import com.virtuoso.practicejournal.feature.maestro.domain.Pages
+import com.virtuoso.practicejournal.feature.maestro.domain.Provider
+import com.virtuoso.practicejournal.feature.maestro.domain.QUESTION_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.ROUNDS
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.Review
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.SEARCHES
+import com.virtuoso.practicejournal.feature.maestro.domain.SEARCH_USD
 import com.virtuoso.practicejournal.feature.maestro.domain.Score
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
-import com.virtuoso.practicejournal.feature.maestro.domain.WARN
-import com.virtuoso.practicejournal.feature.maestro.domain.price
-import com.virtuoso.practicejournal.feature.maestro.domain.tokens
-import com.virtuoso.practicejournal.feature.maestro.domain.typical
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST
-import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST_DECISION
 import com.virtuoso.practicejournal.feature.maestro.domain.Told
 import com.virtuoso.practicejournal.feature.maestro.domain.ToldAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.Tool
+import com.virtuoso.practicejournal.feature.maestro.domain.Turn
+import com.virtuoso.practicejournal.feature.maestro.domain.WARN
 import com.virtuoso.practicejournal.feature.maestro.domain.checkAdvice
 import com.virtuoso.practicejournal.feature.maestro.domain.checkCompose
 import com.virtuoso.practicejournal.feature.maestro.domain.checkHomework
@@ -63,9 +73,16 @@ import com.virtuoso.practicejournal.feature.maestro.domain.checkReview
 import com.virtuoso.practicejournal.feature.maestro.domain.checkScore
 import com.virtuoso.practicejournal.feature.maestro.domain.checkTold
 import com.virtuoso.practicejournal.feature.maestro.domain.composeSchema
+import com.virtuoso.practicejournal.feature.maestro.domain.homeworkSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.isShort
+import com.virtuoso.practicejournal.feature.maestro.domain.linksIn
+import com.virtuoso.practicejournal.feature.maestro.domain.namesWorks
+import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.oddsIn
+import com.virtuoso.practicejournal.feature.maestro.domain.price
 import com.virtuoso.practicejournal.feature.maestro.domain.repair
+import com.virtuoso.practicejournal.feature.maestro.domain.tokens
+import com.virtuoso.practicejournal.feature.maestro.domain.typical
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -83,7 +100,7 @@ private const val COMPOSE_TOKENS = 16_384
 private const val SCORE_TOKENS = 32_768
 
 /** What Maestro AI is asked to do. `byItself`: by an automation, which may try `again` after a failure of the network. */
-class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false, val again: Automation? = null, /** What to read, with the `homework` it is when it is one and, for a tie, its `subject`; for an advice, what the musician says of the day. */ val text: String = "", val homework: Int? = null, val subject: Int? = null, /** What a review is of. */ val of: ReviewOf? = null, /** The log to fill in. */ val log: LogFacts? = null, /** The material to fill in, from `pages`. */ val score: ScoreFacts? = null, val pages: List<ByteArray> = emptyList(), /** Whose connection is tested. */ val job: Job = Job.main) { /** `tie` asks the model that only decides what a homework is about. */ enum class Kind { test, tie, advice, homework, compose, review, log, score } }
+class Work(val kind: Kind, val task: Int? = null, val byItself: Boolean = false, val again: Automation? = null, /** What to read, with the `homework` it is when it is one and, for a tie, its `subject`; for an advice, what the musician says of the day. */ val text: String = "", val homework: Int? = null, val subject: Int? = null, /** What a review is of. */ val of: ReviewOf? = null, /** The log to fill in. */ val log: LogFacts? = null, /** The material to fill in, from `pages`. */ val score: ScoreFacts? = null, val pages: List<ByteArray> = emptyList(), /** Whose connection is tested. */ val job: Job = Job.main) { /** `question` wants an answer, where `compose` wants suggestions alone. `tie` asks the model that only decides what a homework is about. */ enum class Kind { test, tie, advice, homework, compose, question, review, log, score } }
 /** How the connection stands, worked out from the last real request: nothing asks the provider just to know. */
 /** `untested`: the first thing asked for is the test. */
 enum class Stand(val usable: Boolean = false) { connect, untested(true), works(true), key, quota(true), offline(true), refused }
@@ -102,7 +119,7 @@ class Costly(val cost: Double?, val spent: Double, val cap: Int, private val ans
 /** The one request at a time: who may ask, how often, and what an answer is worth. A tap or an automation puts a [Work] in the slot; the shell runs [work] whenever it changes. */
 @Stable
 class MaestroDesk(
-    private val store: MaestroStore, private val extract: Extract, private val profiles: ProfileRepository, private val liveLesson: LiveLesson, private val clock: Clock, private val connect: (Endpoint, String) -> Send,
+    private val store: MaestroStore, private val extract: Extract, private val profiles: ProfileRepository, private val liveLesson: LiveLesson, private val clock: Clock, private val connect: (Endpoint, String) -> Send, /** What looks a work up online. */ private val lookUp: () -> Tool,
 ) {
     private var slot by mutableStateOf<Work?>(null)
     /** What is being done; none while the part is switched off, which stops it. */
@@ -125,6 +142,7 @@ class MaestroDesk(
     /** Whether it may be sent: what costs nothing or stays below the warning line asks nothing; an automation never goes past it by itself. */
     private suspend fun affordable(work: Work, way: MaestroStore.Way, ask: Ask): Boolean {
         val cost = cost(way, ask.tokens, typical(if (ask.images.isEmpty()) Job.main else Job.score).second)
+            .let { if (ask.searches && way.endpoint.provider == Provider.openrouter) it?.plus(SEARCHES * SEARCH_USD) else it }
         if (cost == 0.0 || !near(spent() + (cost ?: 0.0)) || cleared === work) return true
         if (work.byItself) return false
         val answer = CompletableDeferred<Boolean>(); costly = Costly(cost, spent(), store.cap, answer)
@@ -196,7 +214,7 @@ class MaestroDesk(
             Work.Kind.homework -> {
                 val all = if (work.byItself) newHomework() else unproposed(); val (quick, named) = planned(all); val done = quick.map { it.homework.id }.toSet()
                 val asked = extract.homework(all.filter { it.id !in done }, named) ?: if (quick.isEmpty()) return fail(work, Trouble.noTasks) else null
-                val plans = quick + (asked?.let { answered(work, Ask(HOMEWORK_PROMPT, it.text, homeworkSchema(it.homework.keys))) { answer -> checkHomework(answer, it) } } ?: if (quick.isEmpty()) return else emptyList())
+                val plans = quick + (asked?.let { answered(work, Ask(HOMEWORK_PROMPT, it.text, homeworkSchema(it.homework.keys)).online(work, ONLINE_HOMEWORK)) { answer -> checkHomework(answer, it) } } ?: if (quick.isEmpty()) return else emptyList())
                 if (!late()) { val now = extract.waiting().associateBy { it.id }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + plans.filter { it.fits(now[it.homework.id], day) }; if (plans.isEmpty()) fail(work, Trouble.noTasks) }
             }
             Work.Kind.review -> {
@@ -206,21 +224,29 @@ class MaestroDesk(
                 if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, clock.now(), answerer.endpoint.model, said, sha)).takeLast(MOST_REVIEWS)
             }
             Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = ToldAsk(asked).let { quick -> decide(quick.ask)?.let(quick::read) } ?: answered(work, Ask(LOG_PROMPT, asked.text, logSchema(asked.sections.keys))) { checkTold(it, asked) } }
-            Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(SCORE_PROMPT, asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages), if (store.score.ready) store.score else store.main) { checkScore(it, asked) } }
-            Work.Kind.compose -> {
+            Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(SCORE_PROMPT, asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages).online(work, ONLINE_SCORE), if (store.score.ready) store.score else store.main) { checkScore(it, asked) } }
+            Work.Kind.compose, Work.Kind.question -> {
+                val question = work.kind == Work.Kind.question
                 val scope = scope; val homework = work.homework?.let { extract.assignment(it) ?: return fail(work, Trouble.noTasks) }; val named = named(listOf(work.text to homework?.let { extract.facts(listOf(it)).single().subject })).orEmpty().flatMap { one -> one.named.items.keys.map { it.id } }
-                val asked = extract.compose(work.text, homework, scope, named) ?: return fail(work, Trouble.tooLong)
-                val (reading, suggestions) = answered(work, Ask(COMPOSE_PROMPT, asked.text, composeSchema(scope), COMPOSE_TOKENS)) { checkCompose(it, asked) } ?: return
-                if (!late()) store.composed = (store.composed.filter { it.homework != work.homework } + Composed(work.homework, work.text, scope, clock.now(), answerer.endpoint.model, reading, suggestions)).takeLast(MOST_COMPOSED)
+                val asked = extract.compose(work.text, homework, scope, named, question) ?: return fail(work, Trouble.tooLong)
+                val ask = Ask(if (question) QUESTION_PROMPT else COMPOSE_PROMPT, asked.text, composeSchema(scope), COMPOSE_TOKENS).let { if (question) it.copy(tools = extract.journal(asked, store.notes), guide = JOURNAL_GUIDE) else it }
+                val (reading, suggestions) = answered(work, ask.online(work, if (question) ONLINE_QUESTION else ONLINE_COMPOSE, web = true)) { checkCompose(it, asked) } ?: return
+                if (!late()) store.composed = (store.composed.filter { it.homework != work.homework || it.question != question } + Composed(work.homework, work.text, scope, clock.now(), answerer.endpoint.model, reading, suggestions, question, pages.all, pages.searches)).takeLast(MOST_COMPOSED)
             }
         }
     }
+    /** With what may be looked up online, where the musician allows it and is there to ask: `how` says what it is for, `web` whether also outside the catalogues. */
+    private fun Ask.online(work: Work, how: String, web: Boolean = false) = if (!store.online || work.byItself) this
+        else copy(tools = tools + lookUp(), guide = listOf(guide, ONLINE_GUIDE, how).filter { it.isNotEmpty() }.joinToString("\n\n"), links = if (web) linksIn(work.text) else emptyList(), searches = web, doubtful = if (web) ::namesWorks else doubtful)
     /** What was not asked for fails in silence: the state of the connection is enough. */
     private fun fail(work: Work, why: Trouble) { if (!work.byItself) { trouble = work to why; onTrouble(work, why) } }
     /** The answer to a question once it holds something, asking a second time and no more. */
     private suspend fun <T> answered(work: Work, ask: Ask, to: MaestroStore.Way = store.main, check: (String) -> Checked<T>): T? {
         val first = send(work, ask, to) ?: return null; val checked = check(first); checked.value?.let { return it }
+        // The second time nothing is looked up: what the first read still holds.
+        val read = pages
         val second = if (left(work.byItself) > 0) send(work, ask.repair(first, checked.wrong), answerer) ?: return null else null
+        pages = read + pages
         return second?.let { check(it).value }.also { if (it == null) fail(work, Trouble.unusable) }
     }
 
@@ -266,6 +292,8 @@ class MaestroDesk(
 
     /** The connection that gave the last answer: its model is named beside a result, and a repair goes back to it. */
     private var answerer = store.main
+    /** What was read on the web for the last answer. */
+    private var pages = Pages()
 
     /** One question to `to`, and to the spare one when that gives an error. Each request is counted before it leaves. Null when nothing came, and then `trouble` says why. */
     private suspend fun send(work: Work, ask: Ask, to: MaestroStore.Way): String? {
@@ -274,31 +302,51 @@ class MaestroDesk(
     }
     private suspend fun sent(work: Work, ask: Ask, to: MaestroStore.Way): String? {
         var why: Trouble? = null; var shut: Provider? = null
-        for (way in listOfNotNull(to, store.spare.takeIf { it !== to && work.kind != Work.Kind.test && it.ready })) {
+        ways@ for (way in listOfNotNull(to, store.spare.takeIf { it !== to && work.kind != Work.Kind.test && it.ready })) {
             val at = way.endpoint; if (!store.agreed(at) || !way.hasKey || at.provider == shut) break
-            if (way === store.main && usage.paused(now())) { why = Trouble.quota; continue }
-            if (left(work.byItself) == 0) { why = why ?: Trouble.limit; break }
-            // A no to the money ends it here, with nothing to tell.
-            val before = store.journal; if (!affordable(work, way, ask)) break
-            if (store.journal != before || way.endpoint != at) return null
-            val journal = store.journal; val open = store.opener(at.provider); store.usage = usage.counted(work.byItself)
-            // The key is read only here, and kept nowhere.
-            val reply = withContext(Dispatchers.IO) { open()?.let { connect(at, it)(ask.waiting(store.limits.wait)) } }
-            reply?.let { charge(way, it) }
-            if (store.journal != journal || way.endpoint != at) return null
-            if (reply == null) { store.usage = usage.counted(work.byItself, -1); store.removeKey(at.provider); why = Trouble.lost; continue }
-            val failed = reply as? Reply.Failed
-            // A key refused for one model is refused for the next of that provider.
-            if (failed?.why == Failure.key) shut = at.provider
-            if (failed?.sent == false) store.usage = usage.counted(work.byItself, -1)
-            // Only the first model is paused: the others are asked when it gives nothing, or for what it does not do.
-            if (way === store.main) store.usage = if (failed?.why == Failure.quota) usage.refused(failed.retryAt, clock.now()) else if (failed == null) usage.answered() else usage
-            // A model that reads no images refuses the pages alone: the connection is as it was.
-            if (failed?.why == Failure.refused && failed.status != null && ask.images.isNotEmpty()) { why = Trouble.blind; continue }
-            // An answer that was cut, or held back for what it says, came from a connection that works.
-            way.last = Last(clock.now(), at.model, failed?.why?.takeUnless { it == Failure.cut || it == Failure.refused && failed.status == null && failed.sent })
-            if (reply is Reply.Text) { answerer = way; return reply.json }
-            why = Trouble.valueOf((reply as Reply.Failed).why.name)
+            // Another model starts from the question again: what the first one wrote while it looked things up means nothing to it.
+            var asking = if (at.looks) ask.copy(searches = ask.searches && store.paid(way.job, at.provider)) else ask.bare; var read = Pages()
+            while (true) {
+                if (way === store.main && usage.paused(now())) { why = Trouble.quota; continue@ways }
+                if (left(work.byItself) == 0) { why = why ?: Trouble.limit; break@ways }
+                // The last request there is has to bring the answer.
+                asking = asking.copy(closing = asking.looks && (asking.turns.size >= ROUNDS || left(work.byItself) == 1))
+                // A no to the money ends it here, with nothing to tell.
+                val before = store.journal; if (!affordable(work, way, asking)) break@ways
+                if (store.journal != before || way.endpoint != at) return null
+                val journal = store.journal; val open = store.opener(at.provider); store.usage = usage.counted(work.byItself)
+                // The key is read only here, and kept nowhere.
+                val reply = withContext(Dispatchers.IO) { open()?.let { connect(at, it)(asking.copy(seconds = store.limits.wait)) } }
+                reply?.let { charge(way, it) }
+                if (store.journal != journal || way.endpoint != at) return null
+                if (reply == null) { store.usage = usage.counted(work.byItself, -1); store.removeKey(at.provider); why = Trouble.lost; continue@ways }
+                val failed = reply as? Reply.Failed
+                // A key refused for one model is refused for the next of that provider.
+                if (failed?.why == Failure.key) shut = at.provider
+                if (failed?.sent == false) store.usage = usage.counted(work.byItself, -1)
+                // Only the first model is paused: the others are asked when it gives nothing, or for what it does not do.
+                if (way === store.main) store.usage = if (failed?.why == Failure.quota) usage.refused(failed.retryAt, clock.now()) else if (failed == null) usage.answered() else usage
+                // A model that looks nothing up may still answer.
+                if (failed?.why == Failure.refused && failed.status != null && asking.looks) { asking = ask.bare; read = Pages(); continue }
+                // A model that reads no images refuses the pages alone: the connection is as it was.
+                if (failed?.why == Failure.refused && failed.status != null && ask.images.isNotEmpty()) { why = Trouble.blind; continue@ways }
+                // An answer that was cut, or held back for what it says, came from a connection that works.
+                way.last = Last(clock.now(), at.model, failed?.why?.takeUnless { it == Failure.cut || it == Failure.refused && failed.status == null && failed.sent })
+                when (reply) {
+                    is Reply.Text -> {
+                        // Once, and only while there is a request left to answer with.
+                        if (!asking.closing && !asking.must && asking.turns.isEmpty() && left(work.byItself) > 1 && ask.doubtful(reply.json)) { asking = asking.copy(must = true); continue }
+                        answerer = way; pages = read + reply.pages; return reply.json }
+                    is Reply.Calls -> {
+                        // Asked for an answer, it still wants to look: that is no answer.
+                        if (asking.closing) { why = Trouble.unusable; continue@ways }
+                        val found = reply.calls.mapIndexed { i, call -> call to (if (i >= MOST_CALLS) Found("Too many at once.") else ask.tools.find { it.name == call.name }?.run(call.args) ?: Found("There is no such function.")) }
+                        if (store.journal != journal) return null
+                        read = read + reply.pages + Pages(found.flatMap { it.second.pages }); asking = asking.copy(must = false, turns = asking.turns + Turn(reply.said, found.map { (call, what) -> call to what.text }))
+                    }
+                    is Reply.Failed -> { why = Trouble.valueOf(reply.why.name); continue@ways }
+                }
+            }
         }
         why?.let { fail(work, it) }
         if ((why == Trouble.offline || why == Trouble.slow) && work.again != null) store.tried[work.again]?.let { store.tried += work.again to it.copy(again = clock.now() + AGAIN_MS) }
@@ -312,7 +360,7 @@ class MaestroDesk(
     /** What may be suggested from a text: performances only while they are part of the app. */
     val scope get() = store.scope.let { if (profiles.shows(Feature.performances)) it else it.copy(made = it.made - Made.event) }
     fun review(of: ReviewOf) = store.reviews.find { it.of == of }
-    fun composed(homework: Int?) = store.composed.find { it.homework == homework }
+    fun composed(homework: Int?, question: Boolean = false) = store.composed.find { it.homework == homework && it.question == question }
     /** Whether the same question would be asked again. */
     fun isCurrent(advice: Advice) = extract.advice(store.notes, advice.task, store.declined(clock.today()), advice.wish)?.let { sha(it.text) } == advice.sha
     /** The proposals that still speak of their homework as it is. */

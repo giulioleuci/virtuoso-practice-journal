@@ -18,7 +18,7 @@ const val CAP = 2
 const val WARN = 0.8
 
 /** Rough: three characters and a half a token, a page of a score some 2500. */
-val Ask.tokens get() = (system.length + user.length + "$schema".length) * 2 / 7 + images.size * 2500
+val Ask.tokens get() = (system.length + guide.length + user.length + "$schema".length + turns.sumOf { t -> "${t.said}".length + t.found.sumOf { it.second.length } }) * 2 / 7 + images.size * 2500
 
 /** Tokens in and out of a request of a job, as measured on the models of the ranking: to say beforehand what one costs. */
 fun typical(job: Job) = when (job) { Job.main, Job.spare -> 5000 to 2000; Job.score -> 14000 to 6000; Job.quick, Job.quickSpare -> 3000 to 0 }

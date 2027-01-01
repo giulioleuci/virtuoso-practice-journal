@@ -116,7 +116,7 @@ No tablet o menu fica ao lado e as páginas usam toda a largura: dá para deixá
 - **Ferramentas.** Inclui afinador, uma página própria para o metrônomo, histórico de sessões, análises e um resumo semanal para imprimir.
 - **Um lembrete por dia.** No horário que você escolher, com o que é verdade quando ele toca: as tarefas em aberto, um dia vazio ou os dias que você pulou.
 - **Backup e portabilidade.** Exporte e importe backups JSON. O app também exporta CSV. As gravações de áudio não entram em nenhum backup: compartilhe as que quiser guardar.
-- **Maestro AI (opcional).** Com sua própria chave de API, um modelo de linguagem sugere o que mudar no dia e transforma lições de casa ou um texto seu em materiais, tarefas, séries, rotinas e apresentações. A partir de fotos ou de um PDF da partitura, preenche uma peça e suas seções, com os compassos. As alterações mostram o antes e o depois, e nada é salvo sem um toque.
+- **Maestro AI (opcional).** Com sua própria chave de API, um modelo de linguagem sugere o que mudar no dia e transforma lições de casa ou um texto seu em materiais, tarefas, séries, rotinas e apresentações. A partir de fotos ou de um PDF da partitura, preenche uma peça e suas seções, com os compassos. As alterações mostram o antes e o depois, e nada é salvo sem um toque. Responde a perguntas sobre o seu estudo e, se você permitir, procura as obras no IMSLP e na Wikipédia.
 - **Local por padrão.** Os dados ficam no dispositivo (SQLite). Neste repositório não há contas nem banco de dados em servidor.
 - **Android.** Um app nativo para celulares e tablets.
 
@@ -175,7 +175,7 @@ Requisitos: JDK 21 ou mais recente e o Android SDK (Android 8.0 ou mais recente 
 
 ## Notas do projeto
 
-- Os dados de prática ficam no dispositivo, a menos que você os exporte ou conecte o Maestro AI. Essa parte opcional fica desativada até você ativá-la e informar sua própria chave de API; então envia ao provedor que você escolher os nomes do que estuda, com andamentos, avaliações e datas. Suas notas só são enviadas se você permitir.
+- Os dados de prática ficam no dispositivo, a menos que você os exporte ou conecte o Maestro AI. Essa parte opcional fica desativada até você ativá-la e informar sua própria chave de API; então envia ao provedor que você escolher os nomes do que estuda, com andamentos, avaliações e datas. Suas notas só são enviadas se você permitir. Se você ativar a pesquisa online, as palavras pesquisadas vão para o IMSLP, a Wikipédia e, com modelos pagos, uma pesquisa na web.
 
 ## Licença
 

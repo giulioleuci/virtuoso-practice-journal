@@ -492,5 +492,10 @@
   "routine.groupsHint": "Um grupo reúne materiais que estuda em conjunto, como Técnica ou Repertório. Crie o primeiro grupo.",
   "repertoire.emptyBody": "Adicione peças e estudos ao repertório a partir da biblioteca. As tarefas de estudo são criadas quando quiser.",
   "draw.hint": "Cada ensaio geral sorteia de novo entre estes materiais, como faria um júri. O que não entra num sorteio é sempre tocado.",
-  "maestro.cutDay": "O dia era demasiado longo para ser enviado inteiro: só parte das tarefas de hoje foi lida."
+  "maestro.cutDay": "O dia era demasiado longo para ser enviado inteiro: só parte das tarefas de hoje foi lida.",
+  "maestro.question": "Faz uma pergunta",
+  "maestro.question.hint": "Sobre o teu estudo, uma peça ou a técnica. Se o pedires, também sugere o que guardar.",
+  "maestro.question.working": "À procura da resposta…",
+  "maestro.onlineHint": "Para perguntas, textos, trabalhos de casa e partituras, procura as obras no IMSLP e na Wikipédia e lê as páginas cuja ligação escreves. Onde permites modelos pagos, também pesquisa na web: custa mais. As palavras pesquisadas vão para esses sítios. Uma resposta pode precisar de até 5 pedidos.",
+  "maestro.sent.online": "se ligares a pesquisa online, as palavras a procurar: vão para o IMSLP, a Wikipédia e a pesquisa na web do fornecedor"
 }

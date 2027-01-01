@@ -78,8 +78,10 @@ import kotlinx.serialization.json.JsonObject
 /** The way back from the ids of a question to the journal, and the rules the answer is held to. `until`: the last day before the next lesson. `library`: all of it, also what was not sent. */
 class ComposeAsk(
     val text: String, val scope: Scope, val today: String, val until: String?, val isOff: (String) -> Boolean, val library: List<LibraryItem>, val subjects: Map<String, Subject>, val materials: Map<String, ItemDraft>, val sections: Map<String, Segment>,
-    val series: Map<String, Series>, val routines: Map<String, StudyRoutine>, val groups: Map<String, Pair<String, StudyGroup>>, val events: Map<String, EventDraft>, /** The words written, for the notes of what is planned from a homework. */ val words: String?,
+    val series: Map<String, Series>, val routines: Map<String, StudyRoutine>, val groups: Map<String, Pair<String, StudyGroup>>, val events: Map<String, EventDraft>, /** The words written, for the notes of what is planned from a homework. */ val words: String?, /** An answer is wanted, and not only suggestions. */ val question: Boolean = false, /** How many materials of the library the text does not hold. */ val left: Int = 0,
 )
+/** A task of the plan, as a question may look it up. */
+@Serializable class PlannedAsk(val date: String, val title: String, val subject: String, val minutes: Int = 0, val done: Boolean = false, val skipped: Boolean = false)
 
 // ---------- What is answered ----------
 
@@ -124,8 +126,8 @@ fun composeSchema(scope: Scope): JsonObject = schema("reading" to STRING, "sugge
         )
     }
 }
-/** What came of a text; `homework`: the one it was, null for words written by hand. */
-@Serializable data class Composed(val homework: Int? = null, val text: String, val scope: Scope, val at: Long, val model: String, val reading: String, val suggestions: List<Suggestion>)
+/** What came of a text; `homework`: the one it was, null for words written by hand. `question`: the text was one, and `reading` is its answer. `searches`: see [Pages]. */
+@Serializable data class Composed(val homework: Int? = null, val text: String, val scope: Scope, val at: Long, val model: String, val reading: String, val suggestions: List<Suggestion>, val question: Boolean = false, val pages: List<Source> = emptyList(), val searches: String = "")
 
 /** The tempo, minutes and methods asked for on every line of a plan: the minutes are for all of it, and its lines share them. */
 fun List<SegmentEntry>.aimed(tempo: Tempo?, minutes: Int, methods: List<String>): List<SegmentEntry> = ifEmpty { listOf(SegmentEntry()) }.let { all -> all.mapIndexed { i, e ->
@@ -135,6 +137,8 @@ fun List<SegmentEntry>.aimed(tempo: Tempo?, minutes: Int, methods: List<String>)
 private const val MOST = 16
 /** Longest text of the musician's own. */
 const val MOST_WRITTEN = 4000
+/** Longest answer to a question. */
+private const val MOST_ANSWERED = 4000
 private const val MOST_SECTIONS = 60
 private const val NAME = 80
 private const val FAR = 730
@@ -148,8 +152,13 @@ fun checkCompose(text: String, asked: ComposeAsk): Checked<Pair<String, List<Sug
         val found = if (good.size >= MOST) Result.failure(IllegalStateException("one too many")) else runCatching { check.suggestion(at + 1, s) }
         found.onSuccess { good[at] = it }.onFailure { wrong += "${said(s.kind, 20)} ${said(s.title.ifEmpty { s.target }, 40)}: ${it.message}" }
     }
-    return if (real.isNotEmpty() && good.isEmpty()) Checked(null, wrong) else Checked(prose(answer.reading, 500) to good.values.toList(), wrong)
+    val reading = if (asked.question) paragraphs(answer.reading, MOST_ANSWERED) else prose(answer.reading, 500)
+    // An answer stands also when nothing it suggests does.
+    return if (if (asked.question) reading.isEmpty() else real.isNotEmpty() && good.isEmpty()) Checked(null, wrong.ifEmpty { listOf("\"reading\" is empty") }) else Checked(reading to good.values.toList(), wrong)
 }
+
+/** Whether an answer puts in the library a work someone wrote: models remember wrong numbers for those, and say them all the same. */
+fun namesWorks(text: String) = decoded<ComposeAnswer>(text)?.suggestions.orEmpty().any { it.kind == "${Made.item}" && it.type in listOf("${LibraryKind.piece}", "${LibraryKind.study}") }
 
 private class Composer(private val asked: ComposeAsk) {
     /** Every material that can be named, as it would be after the suggestions so far. */

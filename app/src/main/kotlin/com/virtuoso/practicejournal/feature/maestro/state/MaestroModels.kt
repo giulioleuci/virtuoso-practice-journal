@@ -153,6 +153,9 @@ class MaestroModels(
     fun waitFor(seconds: Int) = limit(limits.wait(seconds))
     val notes get() = store.notes
     fun sendNotes(on: Boolean) { feedback.attempt { store.notes = on } }
+    /** Whether works may be looked up online. */
+    val online get() = store.online
+    fun goOnline(on: Boolean) { feedback.attempt { store.online = on } }
     /** What the musician says of themselves. */
     val about get() = store.about
     fun tellAbout(words: String) = feedback.attempt { store.about = words.trim().take(MOST_ABOUT) }
@@ -219,8 +222,8 @@ class MaestroModels(
 
     // ---------- From a text ----------
 
-    /** Of a `homework`, or of words of the musician's own. */
-    fun compose(homework: Int?) = ComposeModel(homework, store, desk, tasks, routines, library, subjects, lessons, performances, profiles, libraryModels, planning, performanceModels, calendar, feedback, t)
+    /** Of a `homework`, or of words of the musician's own, which may be a `question`. */
+    fun compose(homework: Int?, question: Boolean = false) = ComposeModel(homework, question, store, desk, tasks, routines, library, subjects, lessons, performances, profiles, libraryModels, planning, performanceModels, calendar, feedback, t)
 
     // ---------- Homework ----------
 

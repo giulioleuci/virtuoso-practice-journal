@@ -116,7 +116,7 @@ En una tableta el menú queda a un lado y las páginas usan todo el ancho: puede
 - **Herramientas.** Incluye afinador, una página de metrónomo independiente, historial de sesiones, analíticas y un resumen semanal imprimible.
 - **Un recordatorio al día.** A la hora que elijas, con lo que es cierto cuando suena: las tareas pendientes, un día vacío o los días que te has saltado.
 - **Copia de seguridad y portabilidad.** Exporta e importa copias de seguridad JSON. También hay exportación CSV. Las grabaciones de audio no están en ninguna copia: comparte las que quieras conservar.
-- **Maestro AI (opcional).** Con tu propia clave de API, un modelo de lenguaje sugiere qué cambiar en el día y convierte los deberes o un texto tuyo en materiales, tareas, series, rutinas y actuaciones. A partir de fotos o de un PDF de la partitura rellena una obra y sus secciones, con sus compases. Los cambios muestran el antes y el después, y nada se guarda sin un toque.
+- **Maestro AI (opcional).** Con tu propia clave de API, un modelo de lenguaje sugiere qué cambiar en el día y convierte los deberes o un texto tuyo en materiales, tareas, series, rutinas y actuaciones. A partir de fotos o de un PDF de la partitura rellena una obra y sus secciones, con sus compases. Los cambios muestran el antes y el después, y nada se guarda sin un toque. Responde a preguntas sobre tu estudio y, si lo permites, busca las obras en IMSLP y Wikipedia.
 - **Local por defecto.** Los datos se guardan en el dispositivo (SQLite). En este repositorio no hay cuentas ni base de datos en servidor.
 - **Android.** Una app nativa para teléfonos y tabletas.
 
@@ -175,7 +175,7 @@ Requisitos: JDK 21 o posterior y el SDK de Android (Android 8.0 o posterior en e
 
 ## Notas del proyecto
 
-- Los datos de estudio permanecen en el dispositivo a menos que los exportes o conectes Maestro AI. Esta parte opcional está desactivada hasta que la actives y pongas tu propia clave de API; entonces envía al proveedor que elijas los nombres de lo que estudias, con tempos, valoraciones y fechas. Tus notas solo se envían si lo permites.
+- Los datos de estudio permanecen en el dispositivo a menos que los exportes o conectes Maestro AI. Esta parte opcional está desactivada hasta que la actives y pongas tu propia clave de API; entonces envía al proveedor que elijas los nombres de lo que estudias, con tempos, valoraciones y fechas. Tus notas solo se envían si lo permites. Si activas la búsqueda en línea, las palabras buscadas van a IMSLP, a Wikipedia y, con modelos de pago, a una búsqueda web.
 
 ## Licencia
 

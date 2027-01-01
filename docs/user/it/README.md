@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.11.0 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.11.1 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -947,6 +947,10 @@ Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei t
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo.
 
+Se accendi [Cerca online](#cercare-online), le parole cercate vanno a IMSLP e a Wikipedia, e alla ricerca web del fornitore dove permetti i modelli a pagamento. Il modello ha l'istruzione di cercare solo brani, autori, interpreti e termini musicali, senza niente che ti riguardi.
+
+Questa versione può inviare più cose delle precedenti, quindi al primo uso ti chiede di nuovo il consenso.
+
 **Revoca il consenso** ferma subito tutto, per ogni fornitore, e conserva le chiavi.
 
 ### Consigli per oggi
@@ -989,6 +993,22 @@ Un'attività su un brano nuovo aspetta che il brano sia salvato. Se nel diario �
 
 Quello che salvi a partire da un compito conta come pianificato per quel compito.
 
+### Fare una domanda
+
+Nella pagina di **Maestro AI** tocca **Fai una domanda** e scrivi: "Come va la Ballata?", "Che cosa ho in programma domani?", "In che tonalità è questo notturno?". Per rispondere Maestro AI può leggere le sessioni di un materiale o di un'esibizione, guardare che cosa è pianificato in certi giorni e cercare nella tua libreria. Legge soltanto.
+
+Sotto la risposta trovi le **Pagine lette**, se ha cercato online. Se gli chiedi di aggiungere o pianificare qualcosa, trovi anche i suggerimenti, da salvare come quelli [da un testo](#suggerimenti-da-un-testo). La risposta resta lì finché non fai un'altra domanda: ogni domanda è a sé, e Maestro AI non ricorda la precedente.
+
+### Cercare online
+
+**Cerca online** è spento all'inizio. Lo accendi nella pagina della domanda, in quella dei suggerimenti o nelle impostazioni di Maestro AI. Vale per le domande, i suggerimenti da un testo, le attività dai compiti e la lettura di uno spartito, mai per le richieste automatiche.
+
+- Cerca i brani su IMSLP e su Wikipedia, per trovare titolo, numero di catalogo, tonalità e movimenti. È gratuito.
+- Se nella domanda o nel testo scrivi il link di una pagina, per esempio il programma di un esame, la legge.
+- Dove hai acceso i modelli a pagamento cerca anche nel resto del web. Questa ricerca ha un costo in più, che decide il fornitore.
+
+Prima di suggerire un brano nuovo, il modello deve cercarlo. Può comunque non trovarlo o confonderlo con un altro: apri le pagine lette e controlla. I server tuoi e i modelli Gemini più vecchi non cercano niente, e rispondono con quello che sanno.
+
 ### Leggere uno spartito
 
 Nella pagina di un materiale nuovo, o di uno che modifichi, **Leggi lo spartito** la compila a partire dalle pagine. **Scatta una foto** aggiunge una pagina alla volta. **Foto o PDF** apre dei file, anche più d'uno insieme. Metti le pagine in ordine, cominciando da quella con il titolo; la croce sotto una pagina la toglie. Su Android 8 scatta tenendo il telefono in verticale. Poi tocca **Compila dallo spartito**. Potrebbero volerci molti minuti.
@@ -1017,7 +1037,7 @@ Nella pagina in cui registri una sessione, **Racconta com'è andata** accetta po
 
 ### La sua pagina
 
-**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi 30 giorni, le attività dai compiti e le impostazioni.
+**Maestro AI** si trova anche in **Altro**, o nella barra laterale su un tablet. La pagina mostra lo stato del collegamento e raccoglie tutto: le domande, i consigli per oggi, i suggerimenti da un testo, la lettura di uno spartito, l'analisi degli ultimi 30 giorni, le attività dai compiti e le impostazioni.
 
 ### Attività per tutti i compiti
 
@@ -1027,7 +1047,7 @@ In **Compiti da pianificare**, **Proponi attività** prepara giorni, minuti e te
 
 Mentre aspetta una risposta, il pulsante che hai toccato mostra delle stelline e un riflesso lungo il bordo, e i margini dello schermo si illuminano. Se sul telefono hai tolto le animazioni, le luci restano ferme. L'attesa è di 2 minuti: la cambi in **Secondi di attesa per una risposta**, da 30 a 600. Le pagine di uno spartito potrebbero richiedere molti minuti, e lì l'app aspetta di più. Se la risposta non arriva, o la richiesta fallisce, un messaggio in basso dice perché.
 
-**Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta.
+**Uso di oggi** mostra quante richieste hai fatto. Il limite è di 10 al giorno, di cui 4 automatiche, e puoi cambiarli entrambi. Se l'app non riesce a usare una risposta, la chiede un'altra volta, e questa conta come una seconda richiesta. Quando cerca qualcosa prima di rispondere, nel diario oppure online, una risposta può richiedere fino a 5 richieste.
 
 Due interruttori fanno lavorare Maestro AI senza un tocco, mentre l'app è aperta: **Preparali da solo ogni giorno** e **Proponi da solo le attività dopo una lezione**. All'inizio sono spenti, e preparano soltanto qualcosa da guardare.
 
@@ -1079,7 +1099,7 @@ Per vedere l'app con un diario pieno tocca **Informazioni su Virtuoso** in fondo
 
 **Serve una connessione a Internet?** Per cercare gli aggiornamenti e scaricarli, e per [Maestro AI](#maestro-ai) se lo attivi. Tutto il resto funziona senza rete.
 
-**L'app invia i miei dati da qualche parte?** No, a meno che tu non colleghi [Maestro AI](#maestro-ai). In quel caso la parte del diario indicata lì va al fornitore che hai scelto.
+**L'app invia i miei dati da qualche parte?** No, a meno che tu non colleghi [Maestro AI](#maestro-ai). In quel caso la parte del diario indicata lì va al fornitore che hai scelto, e le parole cercate vanno ai siti di [Cerca online](#cercare-online) se lo accendi.
 
 **Ho segnato un'attività come fatta per sbaglio.** Tocca di nuovo il cerchio e scegli **Riapri**. Così si eliminano le sessioni registrate per quell'attività, perciò l'app chiede prima conferma.
 

@@ -57,7 +57,7 @@ class SuggestionCard(val suggestion: Suggestion, val title: String, val lines: L
 /** What is suggested from a text of the musician's or, with its id, from a `homework`: nothing is written before a tap, and each thing can be changed first in its own editor. */
 @Stable
 class ComposeModel(
-    val homework: Int?, private val store: MaestroStore, private val desk: MaestroDesk, private val tasks: TaskRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val performances: PerformanceRepository,
+    val homework: Int?, /** The text is a question, to answer first. */ val question: Boolean, private val store: MaestroStore, private val desk: MaestroDesk, private val tasks: TaskRepository, private val routines: RoutineRepository, private val library: LibraryRepository, private val subjects: SubjectRepository, private val lessons: LessonRepository, private val performances: PerformanceRepository,
     private val profiles: ProfileRepository, private val libraryModels: LibraryModels, private val planning: PlanningModels, private val performanceModels: PerformanceModels, private val calendar: Calendar, private val feedback: Feedback, private val t: Texts,
 ) {
     /** The words to start from. */
@@ -71,13 +71,16 @@ class ComposeModel(
     fun allow(what: Made, on: Boolean) { feedback.attempt { store.scope = store.scope.copy(made = if (on) store.scope.made + what else store.scope.made - what) } }
     fun reach(reach: Reach) { feedback.attempt { store.scope = store.scope.copy(reach = reach) } }
 
-    val busy by live { desk.waiting?.let { it.kind == Work.Kind.compose && it.homework == homework } == true }
-    val blocked by live { desk.waiting != null || desk.pausedUntil != null || desk.scope.kinds.isEmpty() }
-    fun ask(text: String) = desk.ask(Work(Work.Kind.compose, text = text, homework = homework))
+    private val kind = if (question) Work.Kind.question else Work.Kind.compose
+    val busy by live { desk.waiting?.let { it.kind == kind && it.homework == homework } == true }
+    val blocked by live { desk.waiting != null || desk.pausedUntil != null || !question && desk.scope.kinds.isEmpty() }
+    /** Why the last request gave nothing. */
+    fun isMine(work: Work) = work.kind == kind && work.homework == homework
+    fun ask(text: String) = desk.ask(Work(kind, text = text, homework = homework))
 
     // ---------- What was suggested ----------
 
-    val result by live { desk.composed(homework) }
+    val result by live { desk.composed(homework, question) }
     private val left by live { result?.suggestions.orEmpty().filter { it.made in kinds } }
     val cards by live { left.map(::cardOf) }
     fun find(id: Int) = left.find { it.id == id }
@@ -173,7 +176,7 @@ class ComposeModel(
     }
     /** What stood for a material and its sections, with the ids they were saved with. */
     private fun ids(item: Int, sections: List<Segment>, saved: Int?): Map<Int, Int?> { val own = library.sectionsOf(saved); return (listOf(item to saved) + sections.mapIndexed { i, x -> x.id to own.getOrNull(i)?.id }).filter { it.first < 0 }.toMap() }
-    private fun leave(s: Suggestion, ids: Map<Int, Int?>) { store.composed = store.composed.map { c -> if (c.homework != homework) c else c.copy(suggestions = c.suggestions.filter { it.id != s.id }.mapNotNull { it.resolved(ids) }) } }
+    private fun leave(s: Suggestion, ids: Map<Int, Int?>) { store.composed = store.composed.map { c -> if (c.homework != homework || c.question != question) c else c.copy(suggestions = c.suggestions.filter { it.id != s.id }.mapNotNull { it.resolved(ids) }) } }
     /** Left out, with whatever cannot stand without it. */
     fun discard(s: Suggestion) { val before = store.composed; feedback.undoable(t("maestro.declined"), { leave(s, s.gives.associateWith { null }) }) { store.composed = before } }
 

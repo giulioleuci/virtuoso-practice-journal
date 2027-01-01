@@ -7,12 +7,17 @@ import com.virtuoso.practicejournal.feature.maestro.data.models
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
+import com.virtuoso.practicejournal.feature.maestro.domain.Found
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.SOON
+import com.virtuoso.practicejournal.feature.maestro.domain.Source
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST
 import com.virtuoso.practicejournal.feature.maestro.domain.TEST_DECISION
+import com.virtuoso.practicejournal.feature.maestro.domain.Tool
+import com.virtuoso.practicejournal.feature.maestro.domain.Turn
 import com.virtuoso.practicejournal.feature.maestro.domain.oddsIn
+import com.virtuoso.practicejournal.feature.maestro.domain.word
 import java.net.InetSocketAddress
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,6 +32,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +73,26 @@ class ProvidersTest {
         sent(Provider.google, "gemini-3.8-flash").let { b -> assertEquals("""[{"inlineData":{"mimeType":"image/jpeg","data":"AQID"}},{"inlineData":{"mimeType":"image/jpeg","data":"BA=="}},{"text":"The data"}]""", "${b["contents"]!!.jsonArray[0].jsonObject["parts"]}"); assertFalse("thinkingConfig" in "$b") }
         sent(Provider.other, "gpt").let { b -> assertEquals("""[{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,AQID","detail":"high"}},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,BA==","detail":"high"}},{"type":"text","text":"The data"}]""", "${b["messages"]!!.jsonArray[1].jsonObject["content"]}") }
     }
+    @Test fun `what may be looked up goes with the question, and what was found goes back`() {
+        val tool = Tool("look_up", "Looks a work up.", TEST.schema) { Found("") }; val asked = TEST.copy(tools = listOf(tool), guide = "How to look."); fun sent(of: Provider, ask: Ask) = runBlocking { connect(Endpoint(of, base, "gemini-3.8-flash"), KEY, base)(ask) }
+        // Google: the whole message goes back as it came, with what it signed.
+        val said = """{"role":"model","parts":[{"functionCall":{"id":"c1","name":"look_up","args":{"words":"Ballade"}},"thoughtSignature":"xyz"}]}"""
+        answer = """{"candidates":[{"content":$said,"finishReason":"STOP","urlContextMetadata":{"urlMetadata":[{"retrievedUrl":"https://a.org/x","urlRetrievalStatus":"URL_RETRIEVAL_STATUS_SUCCESS"},{"retrievedUrl":"https://b.org","urlRetrievalStatus":"URL_RETRIEVAL_STATUS_ERROR"}]}}],"usageMetadata":{"promptTokenCount":10,"toolUsePromptTokenCount":5}}"""
+        val calls = sent(Provider.google, asked.copy(links = listOf("a.org"), searches = true)) as Reply.Calls; assertEquals("Ballade", calls.calls.single().args.word("words")); assertEquals(listOf(Source("a.org", "https://a.org/x")), calls.pages.all); assertEquals(15, calls.used!!.input)
+        body().let { b -> assertEquals(listOf("functionDeclarations", "urlContext", "googleSearch"), b["tools"]!!.jsonArray.flatMap { it.jsonObject.keys }); assertEquals("""{"includeServerSideToolInvocations":true}""", "${b["toolConfig"]}"); assertTrue("How to look." in "${b["systemInstruction"]}") }
+        answer = """{"candidates":[{"content":{"parts":[{"text":"{}"}]},"finishReason":"STOP","groundingMetadata":{"searchEntryPoint":{"renderedContent":"<b>x</b>"},"groundingChunks":[{"web":{"uri":"https://c.org/p","title":"c.org"}},{"web":{"uri":"javascript:alert(1)","title":"no"}}]}}]}"""
+        val closed = sent(Provider.google, asked.copy(turns = listOf(Turn(calls.said, listOf(calls.calls[0] to "Op. 23"))), closing = true)) as Reply.Text; assertEquals("<b>x</b>", closed.pages.searches); assertEquals(listOf("https://c.org/p"), closed.pages.all.map { it.url })
+        body().let { b -> assertEquals(Json.parseToJsonElement(said), b["contents"]!!.jsonArray[1]); assertEquals("""{"role":"user","parts":[{"functionResponse":{"id":"c1","name":"look_up","response":{"result":"Op. 23"}}}]}""", "${b["contents"]!!.jsonArray[2]}"); assertEquals("""{"functionCallingConfig":{"mode":"NONE"}}""", "${b["toolConfig"]}") }
+        sent(Provider.google, asked.copy(must = true)); assertEquals("""{"functionCallingConfig":{"mode":"ANY","allowedFunctionNames":["look_up"]}}""", "${body()["toolConfig"]}"); assertFalse("responseJsonSchema" in body()["generationConfig"]!!.jsonObject); sent(Provider.openrouter, asked.copy(must = true)); assertTrue("response_format" in body()); assertEquals("""{"type":"function","function":{"name":"look_up"}}""", "${body()["tool_choice"]}")
+        // OpenRouter: the same with the words of OpenAI, and its own tools for the web.
+        val own = """{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"look_up","arguments":"{\"words\":\"Ballade\"}"}}]}"""; answer = """{"choices":[{"message":$own,"finish_reason":"tool_calls"}]}"""
+        val more = sent(Provider.openrouter, asked.copy(links = listOf("a.org"), searches = true)) as Reply.Calls; assertEquals("Ballade", more.calls.single().args.word("words")); assertEquals(listOf("function", "openrouter:web_fetch", "openrouter:web_search"), body()["tools"]!!.jsonArray.map { it.jsonObject["type"]!!.jsonPrimitive.content }); assertTrue(""""allowed_domains":["a.org"]""" in got.last().body); assertFalse("tool_choice" in body())
+        answer = """{"choices":[{"message":{"content":"{}","annotations":[{"type":"url_citation","url_citation":{"url":"https://d.org","title":"D"}}]},"finish_reason":"stop"}]}"""
+        assertEquals(listOf(Source("D", "https://d.org")), (sent(Provider.openrouter, asked.copy(turns = listOf(Turn(more.said, listOf(more.calls[0] to "Op. 23"))), closing = true)) as Reply.Text).pages.all)
+        body()["messages"]!!.jsonArray.let { m -> assertEquals(Json.parseToJsonElement(own), m[2]); assertEquals("""{"role":"tool","tool_call_id":"c1","content":"Op. 23"}""", "${m[3]}") }; assertEquals("none", body()["tool_choice"]!!.jsonPrimitive.content)
+        // Without anything to look up the request is the one it has always been.
+        sent(Provider.google, TEST); assertFalse("tools" in body() || "toolConfig" in body()); assertTrue(Endpoint(Provider.google, model = "gemini-helium").looks); assertFalse(Endpoint(Provider.google, model = "gemini-2.5-flash").looks || Endpoint(Provider.other, model = "x").looks)
+    }
     @Test fun `all the others are asked in the format of OpenAI`() {
         answer = """{"choices":[{"message":{"content":"{\"ok\":true}"},"finish_reason":"stop"}]}"""
         assertEquals("""{"ok":true}""", (ask(Provider.other) as Reply.Text).json); assertEquals("/chat/completions", got[0].address); assertEquals("Bearer $KEY", got[0].headers["authorization"]); assertTrue("max_tokens" in body()); assertFalse("provider" in body())
@@ -103,7 +129,7 @@ class ProvidersTest {
         while (got.isEmpty()) delay(10)
         job.cancelAndJoin(); assertTrue(System.currentTimeMillis() - began < 4000)
         // And one given too little time says that it was slow, not that nothing is there.
-        val late = connect(Endpoint(Provider.other, base, "m"), KEY)(TEST.waiting(1)) as Reply.Failed; assertEquals(Failure.slow, late.why); assertTrue(late.sent)
+        val late = connect(Endpoint(Provider.other, base, "m"), KEY)(TEST.copy(seconds = 1)) as Reply.Failed; assertEquals(Failure.slow, late.why); assertTrue(late.sent)
     }
     @Test fun `the models a key can use`() = runBlocking {
         answer = """{"models":[{"name":"models/a","supportedGenerationMethods":["generateContent"]},{"name":"models/b","supportedGenerationMethods":["embedContent"]}]}"""; assertEquals(listOf("a"), models(Endpoint(Provider.google), KEY, base)); assertFalse(KEY in got[0].address)

@@ -48,11 +48,13 @@ import com.virtuoso.practicejournal.feature.maestro.domain.DeclinedAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.DetailAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.EventDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.Figures
+import com.virtuoso.practicejournal.feature.maestro.domain.Found
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkAskRow
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkMaterial
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkRequest
+import com.virtuoso.practicejournal.feature.maestro.domain.INTEGER
 import com.virtuoso.practicejournal.feature.maestro.domain.ItemDraft
 import com.virtuoso.practicejournal.feature.maestro.domain.LineAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.LineFacts
@@ -68,11 +70,13 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Naming
 import com.virtuoso.practicejournal.feature.maestro.domain.PastAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.PastFacts
 import com.virtuoso.practicejournal.feature.maestro.domain.PastLine
+import com.virtuoso.practicejournal.feature.maestro.domain.PlannedAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.ResultAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewRequest
+import com.virtuoso.practicejournal.feature.maestro.domain.STRING
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreFacts
@@ -81,11 +85,16 @@ import com.virtuoso.practicejournal.feature.maestro.domain.SectionAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.SubjectAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.TaskAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.TieAsk
+import com.virtuoso.practicejournal.feature.maestro.domain.Tool
 import com.virtuoso.practicejournal.feature.maestro.domain.aboutOf
 import com.virtuoso.practicejournal.feature.maestro.domain.asked
+import com.virtuoso.practicejournal.feature.maestro.domain.day
 import com.virtuoso.practicejournal.feature.maestro.domain.isShort
+import com.virtuoso.practicejournal.feature.maestro.domain.number
 import com.virtuoso.practicejournal.feature.maestro.domain.partsOf
 import com.virtuoso.practicejournal.feature.maestro.domain.resultFor
+import com.virtuoso.practicejournal.feature.maestro.domain.schema
+import com.virtuoso.practicejournal.feature.maestro.domain.word
 import com.virtuoso.practicejournal.feature.performances.data.PerformanceRepository
 import com.virtuoso.practicejournal.feature.planning.data.RoutineRepository
 import com.virtuoso.practicejournal.feature.planning.data.TaskRepository
@@ -116,6 +125,11 @@ private val PAST = listOf(1 to 40, 1 to 20, 1 to 12, 40 to 8, 30 to 5, 20 to 4, 
 /** How many lines of a material, and names of sections left behind. */
 private const val LINES = 12
 private const val BEHIND = 8
+/** Of what a question may look up: days of sessions, days and tasks of the plan, materials of the library. */
+private const val MOST_DAYS = 365
+private const val MOST_PLANNED = 31
+private const val MOST_PLANS = 200
+private const val MOST_FOUND = 8
 /** Clean results from the best tempo on after which it has stopped: the best and five more. */
 private const val STOPPED = 6
 
@@ -365,30 +379,52 @@ class Extract(
 
     // ---------- From a text to the library and the plan ----------
 
-    /** The question about words of the musician's, or about a `homework`; null when that is gone, or is too long. `named`: materials already recognized in them. */
-    fun compose(text: String, homework: Assignment?, scope: Scope, named: Collection<Int> = emptyList()): ComposeAsk? {
+    /** The question about words of the musician's, or about a `homework`; null when that is gone, or is too long. `named`: materials already recognized in them. A `question` is told of all that is planned, whatever may be suggested, and names also the materials left out: [journal] finds them. */
+    fun compose(text: String, homework: Assignment?, scope: Scope, named: Collection<Int> = emptyList(), question: Boolean = false): ComposeAsk? {
         val lesson = homework?.let { lessons[it.lessonId] ?: return null }; val today = clock.today(); val words = text.trim().take(MOST_WRITTEN).ifEmpty { return null }
         val taught = subjects.active().filter { lesson == null || it.id == lesson.subjectId }.ifEmpty { return null }; val p = taught.withIndex().associate { (i, s) -> s.id to "p${i + 1}" }
-        val running = if (Made.series in scope.made) tasks.series().filter { it.subjectId in p && it.collectionId == null && !tasks.isOver(it) } else emptyList(); val drawn = if (Made.routine in scope.made) routines.active().filter { it.subjectId in p } else emptyList()
-        val events = if (Made.event in scope.made && profiles.shows(Feature.performances)) performances.active().filter { it.date >= today }.sortedBy { it.date }.map { EventDraft(it, performances.programmeIds(it.id)) } else emptyList()
+        val running = if (question || Made.series in scope.made) tasks.series().filter { it.subjectId in p && it.collectionId == null && !tasks.isOver(it) } else emptyList(); val drawn = if (question || Made.routine in scope.made) routines.active().filter { it.subjectId in p } else emptyList()
+        val events = if ((question || Made.event in scope.made) && profiles.shows(Feature.performances)) performances.active().filter { it.date >= today }.sortedBy { it.date }.map { EventDraft(it, performances.programmeIds(it.id)) } else emptyList()
         val shelf = Shelf(taught.map { it.id }, (words.split(',', ';', '\n').filter { it.isNotBlank() }.take(MOST_PIECES) + words).map { it to lesson?.subjectId }, homework?.about.orEmpty().map { it.item } + named, today); val parts = shelf.sections.groupBy { it.itemId }; val next = lesson?.let { lessons.nextLesson(it.subjectId, it.date) }?.takeIf { it > today }
         for ((many, detailed) in FEWER) {
-            val shown = shelf.ordered.take(many); val m = shown.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }; val open = shelf.detailed(shown, detailed); val s = shelf.sections.filter { it.itemId in open }.withIndex().associate { (i, x) -> x.id to "s${i + 1}" }
+            val shown = shelf.ordered.take(many); val known = if (question) shelf.ordered else shown; val m = known.withIndex().associate { (i, item) -> item.id to "m${i + 1}" }; val open = shelf.detailed(shown, detailed); val s = shelf.sections.filter { question || it.itemId in open }.withIndex().associate { (i, x) -> x.id to "s${i + 1}" }
             val some = running.takeLast(many); val drawing = drawn.take(many); val coming = events.take(many); val r = some.withIndex().associate { (i, x) -> "r${i + 1}" to x }; val d = drawing.withIndex().associate { (i, x) -> "d${i + 1}" to x }; val e = coming.withIndex().associate { (i, x) -> "e${i + 1}" to x }
             val g = d.flatMap { (id, x) -> x.groups.map { id to it } }.withIndex().associate { (i, x) -> "g${i + 1}" to x }
-            fun tempo(item: LibraryItem, goal: Tempo?) = goal?.takeIf { item.kind.tempo }?.asked
             val request = json.encodeToString(ComposeRequest(
-                language, today, words, if (homework == null) "the musician" else "homework given in a lesson", musician(), scope.kinds, lesson?.let { p[it.subjectId] }, next, taught.map { ComposeSubject(p.getValue(it.id), it.name, it.practiceModifiers.orEmpty()) },
-                shown.map { item -> ComposeMaterial(m.getValue(item.id), p.getValue(item.subjectId), item.kind.name, item.title, item.composer.orNull(), item.catalog.orNull(), tempo(item, item.goal), parts[item.id].orEmpty().filter { it.id in s }.map { x -> ComposeSection(s.getValue(x.id), x.label, x.barStart?.let { "$it-${x.barEnd ?: it}" }, tempo(item, x.goal)) }) },
+                language, today, words, if (question) "a question of the musician" else if (homework == null) "the musician" else "homework given in a lesson", musician(), scope.kinds, lesson?.let { p[it.subjectId] }, next, taught.map { ComposeSubject(p.getValue(it.id), it.name, it.practiceModifiers.orEmpty()) },
+                shown.map { item -> material(m.getValue(item.id), p.getValue(item.subjectId), item, parts[item.id].orEmpty().filter { item.id in open }, s) },
                 r.map { (id, x) -> ComposeSeries(id, x.title, m[x.itemId], x.plan.sectionIds().mapNotNull(s::get), x.rule.days.orEmpty(), x.rule.everyXDays ?: 0, x.rule.endDate, x.plan.firstOrNull()?.tempo?.asked, x.plan.sumOf { it.minutes ?: 0 }, x.plan.flatMap { it.methods.orEmpty() }.distinct()) },
                 d.map { (id, x) -> ComposeRoutine(id, x.name.orEmpty(), p.getValue(x.subjectId), x.weeksAhead, g.filterValues { it.first == id }.map { (own, pair) -> val group = pair.second
                     ComposeGroup(own, group.name, group.pool.mapNotNull { if (it.type == PoolType.item) m[it.id] else if (it.type == PoolType.segment) s[it.id] else null }.distinct(), (0..6).map { x.matrix["$it"]?.get(group.id) ?: 0 }) }) },
                 e.map { (id, x) -> ComposeEvent(id, x.event.kind.name, x.event.date, x.programme.mapNotNull(m::get)) },
             ))
             if (request.length <= MOST_SENT) return ComposeAsk(
-                request, scope, today, next?.let { shiftDay(it, -1) }, profiles::isOff, library.active(), taught.associateBy { p.getValue(it.id) }, shown.associate { m.getValue(it.id) to ItemDraft(it, parts[it.id].orEmpty()) }, shelf.sections.filter { it.id in s }.associateBy { s.getValue(it.id) }, r, d, g, e, homework?.text,
+                request, scope, today, next?.let { shiftDay(it, -1) }, profiles::isOff, library.active(), taught.associateBy { p.getValue(it.id) }, known.associate { m.getValue(it.id) to ItemDraft(it, parts[it.id].orEmpty()) }, shelf.sections.filter { it.id in s }.associateBy { s.getValue(it.id) }, r, d, g, e, homework?.text, question, known.size - shown.size,
             )
         }
         return null
+    }
+    private fun material(id: String, subject: String, item: LibraryItem, sections: List<Segment>, ids: Map<Int, String>): ComposeMaterial { fun tempo(goal: Tempo?) = goal?.takeIf { item.kind.tempo }?.asked
+        return ComposeMaterial(id, subject, item.kind.name, item.title, item.composer.orNull(), item.catalog.orNull(), tempo(item.goal), sections.map { x -> ComposeSection(ids.getValue(x.id), x.label, x.barStart?.let { "$it-${x.barEnd ?: it}" }, tempo(x.goal)) }) }
+
+    /** What a model may look up in the journal to answer a question: the same that is sent elsewhere, with the same ids, and never more than what `notes` allows. */
+    fun journal(asked: ComposeAsk, notes: Boolean): List<Tool> {
+        fun found(text: String?) = Found(text ?: "Nothing there.")
+        val subjectIds = asked.subjects.entries.associate { it.value.id to it.key }; val sectionIds = asked.sections.entries.associate { it.value.id to it.key }
+        return listOfNotNull(
+            Tool("sessions", "The practice sessions of one material (its id), of a performance to come (its id, with how ready each piece is), or of everything when both are \"\". \"days\": only the last so many, 0 for all of them.", schema("material" to STRING, "performance" to STRING, "days" to INTEGER)) { a ->
+                val item = a.word("material"); val event = a.word("performance"); val days = a.number("days").takeIf { it > 0 }?.coerceAtMost(MOST_DAYS)
+                if (item.isNotEmpty() && item !in asked.materials || event.isNotEmpty() && event !in asked.events) found("There is no such id.")
+                else found(history(ReviewOf(asked.materials[item]?.item?.id, days = days ?: MOST_DAYS.takeIf { item.isEmpty() && event.isEmpty() }, event = asked.events[event]?.event?.id.takeIf { item.isEmpty() }), notes)?.text)
+            },
+            Tool("tasks", "What is planned on the days from \"from\" to \"to\" (YYYY-MM-DD, at most $MOST_PLANNED days), and whether it was done.", schema("from" to STRING, "to" to STRING)) { a ->
+                val from = a.day("from") ?: clock.today(); val to = minOf(a.day("to") ?: from, shiftDay(from, MOST_PLANNED - 1)); val all = tasks.between(from, shiftDay(to, 1)).filter { it.subjectId in subjectIds }
+                found(json.encodeToString(all.map { PlannedAsk(it.date, it.title, subjects[it.subjectId]?.name.orEmpty(), it.plan.sumOf { e -> e.minutes ?: 0 }, it.done, it.skipped == true) }.take(MOST_PLANS)))
+            },
+            if (asked.left == 0) null else Tool("find_material", "Looks in the library for the materials these words name: title, composer, number. The message holds only part of it.", schema("words" to STRING)) { a ->
+                val items = asked.materials.entries.associate { it.value.item.id to it.key }; val all = homeworkMatches(a.word("words"), asked.materials.values.map { it.item }, asked.sections.values.toList(), emptyList())
+                found(all.map { it.item }.distinct().take(MOST_FOUND).mapNotNull { items[it] }.map { id -> asked.materials.getValue(id).let { (item, parts) -> material(id, subjectIds.getValue(item.subjectId), item, parts, sectionIds) } }.ifEmpty { null }?.let(json::encodeToString))
+            },
+        )
     }
 }

@@ -1867,5 +1867,14 @@
   "maestro.quick.used": "Quick decisions: {{count}} of {{all}}",
   "homework.recognize": "Recognize the materials",
   "maestro.fail.unsure": "No material recognized. Look for it by hand.",
-  "maestro.fail.spent": "You have used today’s quick decisions"
+  "maestro.fail.spent": "You have used today’s quick decisions",
+  "maestro.question": "Ask a question",
+  "maestro.question.hint": "On your practice, a piece or technique. If you ask for it, it also suggests what to save.",
+  "maestro.question.words": "Question",
+  "maestro.question.example": "How is the Ballade going? And which other pieces by Chopin are of the same difficulty?",
+  "maestro.question.working": "Looking for the answer…",
+  "maestro.pages": "Pages read",
+  "maestro.online": "Search online",
+  "maestro.onlineHint": "For questions, texts, homework and scores it looks works up on IMSLP and Wikipedia, and reads the pages you link. Where you allow paid models it also searches the web: that costs extra. The words searched for go to those sites. One answer may take up to 5 requests.",
+  "maestro.sent.online": "if you switch on the online search, the words to look for: they go to IMSLP, Wikipedia and the provider’s web search"
 }

@@ -1,17 +1,23 @@
 package com.virtuoso.practicejournal.feature.maestro.data
 
 import android.util.Log
+import com.virtuoso.practicejournal.BuildConfig
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
+import com.virtuoso.practicejournal.feature.maestro.domain.Call
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
+import com.virtuoso.practicejournal.feature.maestro.domain.LOOK_UP
+import com.virtuoso.practicejournal.feature.maestro.domain.Pages
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
+import com.virtuoso.practicejournal.feature.maestro.domain.SEARCHES
 import com.virtuoso.practicejournal.feature.maestro.domain.SOON
 import com.virtuoso.practicejournal.feature.maestro.domain.Send
 import com.virtuoso.practicejournal.feature.maestro.domain.Used
 import com.virtuoso.practicejournal.feature.maestro.domain.allowed
 import com.virtuoso.practicejournal.feature.maestro.domain.isModel
 import com.virtuoso.practicejournal.feature.maestro.domain.patience
+import com.virtuoso.practicejournal.feature.maestro.domain.sourceOf
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -32,10 +38,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonArrayBuilder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -49,6 +57,7 @@ import kotlinx.serialization.json.putJsonObject
 private const val MOST_BYTES = 1_000_000
 /** For the list of the models, which takes no thought. */
 private const val LIST_MS = 60_000L
+private const val PAGE_MS = 15_000L
 private const val DAY_MS = 86_400_000L
 
 /** Answers one question with one HTTP request: no retries, no redirects (one would carry the key to another host). `base`: elsewhere only in a test. */
@@ -83,23 +92,48 @@ private fun body(to: Endpoint, ask: Ask) = buildJsonObject {
         else { put("state", parsed(ask.user) ?: JsonPrimitive(ask.user)); put("questions", ask.schema); putJsonObject("provider") { put("data_collection", "deny") } }
     } else when (to.provider) {
         Provider.google -> {
-            putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", ask.system) } } }
-            putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { ask.images.forEach { page -> addJsonObject { putJsonObject("inlineData") { put("mimeType", JPEG); put("data", base64(page)) } } }; addJsonObject { put("text", ask.user) } } } }
+            putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", ask.told) } } }
+            putJsonArray("contents") { addJsonObject { put("role", "user"); putJsonArray("parts") { ask.images.forEach { page -> addJsonObject { putJsonObject("inlineData") { put("mimeType", JPEG); put("data", base64(page)) } } }; addJsonObject { put("text", ask.user) } } }
+                ask.turns.forEach { turn -> add(turn.said); addJsonObject { put("role", "user"); putJsonArray("parts") { turn.found.forEach { (call, text) -> addJsonObject { putJsonObject("functionResponse") { call.id?.let { put("id", it) }; put("name", call.name); putJsonObject("response") { put("result", text) } } } } } } }
+            }
+            if (ask.looks) {
+                val own = ask.links.isNotEmpty() || ask.searches
+                putJsonArray("tools") {
+                    if (ask.tools.isNotEmpty()) addJsonObject { putJsonArray("functionDeclarations") { ask.tools.forEach { addJsonObject { put("name", it.name); put("description", it.about); put("parametersJsonSchema", it.takes) } } } }
+                    if (ask.links.isNotEmpty()) addJsonObject { putJsonObject("urlContext") {} }; if (ask.searches) addJsonObject { putJsonObject("googleSearch") {} }
+                }
+                // What Google looks up by itself goes together with functions only if it is told in the answer, to be sent back with it.
+                putJsonObject("toolConfig") { if (ask.tools.isNotEmpty()) { if (own) put("includeServerSideToolInvocations", true); if (ask.closing || ask.must) putJsonObject("functionCallingConfig") { if (ask.closing) put("mode", "NONE") else { put("mode", "ANY"); putJsonArray("allowedFunctionNames") { add(LOOK_UP) } } } } }
+            }
             putJsonObject("generationConfig") {
-                put("responseMimeType", "application/json"); put("responseJsonSchema", ask.schema); put("maxOutputTokens", ask.maxTokens)
+                // Google refuses a schema beside a call it is made to give; nothing but the call can come back then.
+                if (!ask.must) { put("responseMimeType", "application/json"); put("responseJsonSchema", ask.schema) }; put("maxOutputTokens", ask.maxTokens)
                 // The models before the third answer it with an error. Counting bars takes all the thought there is.
-                if (("gemini-3" in to.model || to.model.endsWith("-latest")) && ask.images.isEmpty()) putJsonObject("thinkingConfig") { put("thinkingLevel", "LOW") }
+                if (("gemini-3" in to.model || to.model.endsWith("-latest")) && ask.images.isEmpty()) putJsonObject("thinkingConfig") { put("thinkingLevel", if (ask.looks) "MEDIUM" else "LOW") }
             }
         }
         else -> {
-            put("model", to.model); put("max_tokens", ask.maxTokens); messages("system" to JsonPrimitive(ask.system), "user" to ask.seen { page -> put("type", "image_url"); putJsonObject("image_url") { put("url", "data:$JPEG;base64,${base64(page)}"); put("detail", "high") } })
+            put("model", to.model); put("max_tokens", ask.maxTokens); putJsonArray("messages") { message("system", JsonPrimitive(ask.told)); message("user", ask.seen { page -> put("type", "image_url"); putJsonObject("image_url") { put("url", "data:$JPEG;base64,${base64(page)}"); put("detail", "high") } })
+                ask.turns.forEach { turn -> add(turn.said); turn.found.forEach { (call, text) -> addJsonObject { put("role", "tool"); put("tool_call_id", call.id.orEmpty()); put("content", text) } } }
+            }
+            if (ask.looks) {
+                putJsonArray("tools") {
+                    ask.tools.forEach { addJsonObject { put("type", "function"); putJsonObject("function") { put("name", it.name); put("description", it.about); put("parameters", it.takes) } } }
+                    if (ask.links.isNotEmpty()) addJsonObject { put("type", "openrouter:web_fetch"); putJsonObject("parameters") { put("engine", "openrouter"); put("max_uses", SEARCHES); put("max_content_tokens", MOST_PAGE); putJsonArray("allowed_domains") { ask.links.forEach { add(it) } } } }
+                    if (ask.searches) addJsonObject { put("type", "openrouter:web_search"); putJsonObject("parameters") { put("engine", "exa"); put("max_uses", SEARCHES); put("max_results", 5) } }
+                }
+                if (ask.closing) put("tool_choice", "none") else if (ask.must) putJsonObject("tool_choice") { put("type", "function"); putJsonObject("function") { put("name", LOOK_UP) } }
+            }
             putJsonObject("response_format") { put("type", "json_schema"); putJsonObject("json_schema") { put("name", "answer"); put("strict", true); put("schema", ask.schema) } }
             // Without the first it may ignore the schema; the second leaves out who keeps what it is sent.
             if (to.provider == Provider.openrouter) putJsonObject("provider") { put("require_parameters", true); put("data_collection", "deny") }
         }
     }
 }
-private fun JsonObjectBuilder.messages(vararg all: Pair<String, JsonElement>) = putJsonArray("messages") { all.forEach { (role, content) -> addJsonObject { put("role", role); put("content", content) } } }
+private fun JsonArrayBuilder.message(role: String, content: JsonElement) = addJsonObject { put("role", role); put("content", content) }
+private val Ask.told get() = if (guide.isEmpty()) system else "$system\n\n$guide"
+/** Tokens read of a page the text links to. */
+private const val MOST_PAGE = 20_000
 private const val JPEG = "image/jpeg"
 private fun base64(page: ByteArray) = Base64.getEncoder().encodeToString(page)
 /** The words of the musician, after the images when there are any, each written as `image` does. */
@@ -130,11 +164,21 @@ private fun read(of: Endpoint, ask: Ask, got: Got.Answer): Reply {
         Provider.google -> {
             val first = root.list("candidates").firstOrNull(); val why = first.at("finishReason").text
             if (root.at("promptFeedback").at("blockReason").text != null || why in UNSAFE) refused else if (why == "MAX_TOKENS") cut
-            else Reply.Text(first.at("content").list("parts").filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() }, used)
+            else {
+                val parts = first.at("content").list("parts"); val calls = parts.mapNotNull { it["functionCall"] as? JsonObject }.map { Call(it["id"].text, it["name"].text.orEmpty(), it["args"] as? JsonObject ?: JsonObject(emptyMap())) }; val ground = first.at("groundingMetadata")
+                val read = first.at("urlContextMetadata").list("urlMetadata").filter { it["urlRetrievalStatus"].text == "URL_RETRIEVAL_STATUS_SUCCESS" }.mapNotNull { sourceOf(null, it["retrievedUrl"].text) }
+                val pages = Pages(read + ground.list("groundingChunks").mapNotNull { it["web"].let { web -> sourceOf(web.at("title").text, web.at("uri").text) } }, ground.at("searchEntryPoint").at("renderedContent").text.orEmpty())
+                if (calls.isNotEmpty()) Reply.Calls(first.at("content")!!, calls, used, pages) else Reply.Text(parts.filter { it["thought"].text != "true" }.joinToString("") { it["text"].text.orEmpty() }, used, pages)
+            }
         }
         else -> {
             val first = root.list("choices").firstOrNull(); val message = first.at("message"); val why = first.at("finish_reason").text
-            if (message.at("refusal").text != null || why == "content_filter") refused else if (why == "length") cut else Reply.Text(message.at("content").text.orEmpty(), used)
+            if (message.at("refusal").text != null || why == "content_filter") refused else if (why == "length") cut
+            else {
+                val calls = message.list("tool_calls").mapNotNull { c -> c["function"]?.let { Call(c["id"].text, it.at("name").text.orEmpty(), parsed(it.at("arguments").text.orEmpty()) ?: JsonObject(emptyMap())) } }
+                val pages = Pages(message.list("annotations").mapNotNull { it["url_citation"].let { page -> sourceOf(page.at("title").text, page.at("url").text) } })
+                if (calls.isNotEmpty()) Reply.Calls(message!!, calls, used, pages) else Reply.Text(message.at("content").text.orEmpty(), used, pages)
+            }
         }
     }
 }
@@ -143,7 +187,7 @@ private fun read(of: Endpoint, ask: Ask, got: Got.Answer): Reply {
 private fun used(root: JsonObject?): Used {
     val metadata = root.at("usageMetadata"); val usage = root.at("usage")
     fun count(of: JsonElement?, vararg names: String) = names.sumOf { of.at(it).text?.toIntOrNull() ?: 0 }
-    return Used(count(metadata, "promptTokenCount") + count(usage, "prompt_tokens", "input_tokens", "total_input_tokens"), count(metadata, "candidatesTokenCount", "thoughtsTokenCount") + count(usage, "completion_tokens", "output_tokens"),
+    return Used(count(metadata, "promptTokenCount", "toolUsePromptTokenCount") + count(usage, "prompt_tokens", "input_tokens", "total_input_tokens"), count(metadata, "candidatesTokenCount", "thoughtsTokenCount") + count(usage, "completion_tokens", "output_tokens"),
         usage.at("cost").text?.toDoubleOrNull()?.takeIf { it >= 0 })
 }
 
@@ -186,6 +230,8 @@ private sealed interface Got {
     class Nothing(val sent: Boolean, val slow: Boolean = false) : Got
 }
 
+/** What is at an address of an open catalogue; null without an answer. The app says who it is, as those sites ask, and nothing of the phone. */
+suspend fun page(address: String): String? = (exchange(address, mapOf("User-Agent" to "Virtuoso/${BuildConfig.VERSION_NAME} (Android)"), null, PAGE_MS) as? Got.Answer)?.takeIf { it.status == 200 && !it.cut }?.body
 /** One request. Giving up closes the connection, on a thread of its own: the one that gives up may be the one that draws. */
 private suspend fun exchange(address: String, headers: Map<String, String>, body: String?, patience: Long = LIST_MS): Got = try {
     withContext(Dispatchers.IO) { withTimeout(patience) { suspendCancellableCoroutine { go ->

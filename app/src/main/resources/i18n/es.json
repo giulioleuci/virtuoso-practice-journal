@@ -1867,5 +1867,14 @@
   "maestro.quick.used": "Decisiones rápidas: {{count}} de {{all}}",
   "homework.recognize": "Reconocer los materiales",
   "maestro.fail.unsure": "No se ha reconocido ningún material. Búscalo a mano.",
-  "maestro.fail.spent": "Has usado las decisiones rápidas de hoy"
+  "maestro.fail.spent": "Has usado las decisiones rápidas de hoy",
+  "maestro.question": "Haz una pregunta",
+  "maestro.question.hint": "Sobre tu estudio, una obra o la técnica. Si lo pides, también sugiere qué guardar.",
+  "maestro.question.words": "Pregunta",
+  "maestro.question.example": "¿Cómo va la Balada? ¿Y qué otras obras de Chopin tienen la misma dificultad?",
+  "maestro.question.working": "Buscando la respuesta…",
+  "maestro.pages": "Páginas leídas",
+  "maestro.online": "Buscar en línea",
+  "maestro.onlineHint": "Para preguntas, textos, deberes y partituras busca las obras en IMSLP y Wikipedia, y lee las páginas que enlazas. Donde permites modelos de pago también busca en la web: cuesta más. Las palabras buscadas van a esos sitios. Una respuesta puede necesitar hasta 5 solicitudes.",
+  "maestro.sent.online": "si activas la búsqueda en línea, las palabras que buscar: van a IMSLP, a Wikipedia y a la búsqueda web del proveedor"
 }

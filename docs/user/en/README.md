@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.11.0 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.11.1 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -947,6 +947,10 @@ A request to the model for texts, for scores or for the backup of texts always h
 
 Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text.
 
+If you switch on [Search online](#searching-online), the words searched for go to IMSLP and Wikipedia, and to the provider's web search where you allow paid models. The model is told to search only for works, composers, performers and musical terms, with nothing about you.
+
+This version can send more than earlier ones did, so it asks for your consent again the first time you use it.
+
 **Withdraw consent** stops everything at once and keeps the key.
 
 ### Advice for today
@@ -989,6 +993,22 @@ A task on a new piece waits until the piece is saved. If something has changed i
 
 What you save from a homework counts as planned for that homework.
 
+### Asking a question
+
+On the **Maestro AI** page tap **Ask a question** and write it: "How is the Ballade going?", "What have I planned for tomorrow?", "What key is this nocturne in?". To answer, Maestro AI can read the sessions of a material or a performance, see what is planned on certain days and search your library. It only reads.
+
+Below the answer are the **Pages read**, if it searched online. If you ask it to add or plan something, there are also suggestions, which you save like those [from a text](#suggestions-from-a-text). The answer stays until you ask something else. Each question stands alone: Maestro AI does not remember the one before.
+
+### Searching online
+
+**Search online** is off at first. You switch it on where you ask a question, on the page of the suggestions or in the settings of Maestro AI. It works for questions, suggestions from a text, tasks from homework and the reading of a score, never for automatic requests.
+
+- It looks works up on IMSLP and Wikipedia to find the title, catalogue number, key and movements. This is free.
+- If your question or text holds the link to a page, such as the syllabus of an exam, it reads that page.
+- Where you have switched on paid models it also searches the rest of the web. That search costs extra, at the provider's price.
+
+Before it suggests a new piece, the model has to look it up. It can still miss it or take it for another one, so open the pages it read and check. A server of your own and the older Gemini models look nothing up, and answer with what they know.
+
 ### Reading a score
 
 On the page of a new material, or of one you edit, **Read the score** fills it in from the pages. **Take a photo** adds one page at a time. **Photos or PDF** opens files, several at once if you like. Put the pages in order, beginning with the one that has the title; the cross under a page takes it away. On Android 8, take photos with the phone upright. Then tap **Fill in from the score**. It may take many minutes.
@@ -1017,7 +1037,7 @@ On the page where you log a session, **Tell how it went** takes a few words, typ
 
 ### Its own page
 
-**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: advice for today, suggestions from a text, the reading of a score, the analysis of the last 30 days, tasks from your homework and the settings.
+**Maestro AI** is also in **More**, or in the sidebar on a tablet. The page shows how the connection stands and has all of the above: questions, advice for today, suggestions from a text, the reading of a score, the analysis of the last 30 days, tasks from your homework and the settings.
 
 ### Tasks for all your homework
 
@@ -1027,7 +1047,7 @@ On **Assignments to schedule**, **Propose tasks** prepares days, minutes and tem
 
 While it waits for an answer, the button you tapped shows small stars and a light running along its border, and the margins of the screen glow. If animations are off on your phone, the lights stay still. It waits 2 minutes: change that in **Seconds to wait for an answer**, from 30 to 600. The pages of a score may take many minutes, and there the app waits longer. If no answer comes, or the request fails, a message at the bottom says why.
 
-**Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request.
+**Use today** shows how many requests you have made. The limit is 10 a day, 4 of them automatic, and you can change both. An answer the app cannot use is asked for once more, which counts as a second request. When it looks something up before answering, in the journal or online, one answer may take up to 5 requests.
 
 Two switches let Maestro AI work without a tap, while the app is open: **Prepare it by itself every day** and **Propose tasks by itself after a lesson**. Both are off at first, and they only prepare something for you to look at.
 
@@ -1079,7 +1099,7 @@ To see the app with a full journal, tap **About** at the end of Settings, then *
 
 **Do I need an internet connection?** To check for updates and download them, and for [Maestro AI](#maestro-ai) if you switch it on. Everything else works offline.
 
-**Does the app send my data anywhere?** No, unless you connect [Maestro AI](#maestro-ai). Then the part of the journal listed there goes to the provider you chose.
+**Does the app send my data anywhere?** No, unless you connect [Maestro AI](#maestro-ai). Then the part of the journal listed there goes to the provider you chose, and the words searched for go to the sites of [Search online](#searching-online) if you switch it on.
 
 **I marked a task as done by mistake.** Tap its circle again and choose **Reopen**. This deletes the sessions logged for the task, so the app asks first.
 
