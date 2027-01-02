@@ -201,7 +201,7 @@ private fun LogPage(form: LogForm, title: String, back: (() -> Unit) -> Unit, fr
         TellButton({ LogFacts(form.item?.title ?: title, form.sections, form.options.methods, form.options.tempo) }) { form.fill(it.marks, it.minutes, it.notes, it.next) }
         FormCard(768.dp) {
             fields(problem)
-            Column(Modifier.part(), Arrangement.spacedBy(12.dp)) { Heading(t("audio.title"), T.sm.medium); ClipRecorder(recorder, form.sections); ClipDrafts(draft, form.sections) }
+            Column(Modifier.part(), Arrangement.spacedBy(12.dp)) { Heading(t("audio.title"), T.sm.medium); ClipRecorder(recorder, form.sections, form.whole); ClipDrafts(draft, form.sections) }
             SessionDetails(draft, form.item)
             if (form.attempts > 0) FormErrors(form.errors, Modifier.padding(top = 24.dp).focusTarget(list))
         }

@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.practice.data
 
+import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.feature.planning.domain.wholeItem
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Db
@@ -48,10 +49,12 @@ class SessionLog(
         )
     }
 
-    /** A result on no section, in a task on several materials, names the one it is of: nothing else would tell. */
+    /** The material studied whole in a task on several: what is on no section there is about it. */
+    fun wholeOf(taskId: Int?): LibraryItem? = tasks[taskId]?.let { task -> library[task.wholeItem(library.sections(task.plan.sectionIds()).map { it.itemId }.toSet())] }
+    /** A result or a clip on no section names that material: nothing else would tell. */
+    private fun placed(taskId: Int?, clips: List<AudioDraft>) = wholeOf(taskId)?.id.let { whole -> clips.map { if (it.segmentId == null) it.copy(itemId = whole) else it } }
     private fun named(taskId: Int?, marks: List<SegmentMark>): List<SegmentMark> {
-        val task = tasks[taskId] ?: return marks
-        val whole = task.wholeItem(library.sections(task.plan.sectionIds()).map { it.itemId }.toSet()) ?: return marks
+        val whole = wholeOf(taskId)?.id ?: return marks
         return marks.map { if (it.segmentId == null) it.copy(itemId = whole) else it }
     }
 
@@ -66,7 +69,7 @@ class SessionLog(
                 date = input.date, notes = input.notes.filled(), durationMs = input.durationMs, nextFocus = input.nextFocus.filled(),
                 // Labels of planned and studied sections alike.
                 notStudied = if (target.taskId == null) null else notStudiedIds(target.plan.sectionIds(), input.marks), snapshot = snapshot(target, target.plan + input.marks), createdAt = at,
-            ).withMarks(named(target.taskId, input.marks)), input.clips)
+            ).withMarks(named(target.taskId, input.marks)), placed(target.taskId, input.clips))
             target.taskId?.let(tasks::syncDone)
             input.question.filled()?.let { questions.ask(target, id, it, input.questionSegmentId, at) }
             id
@@ -75,6 +78,8 @@ class SessionLog(
     /** All of them or none. */
     fun logSessions(all: List<Pair<SessionTarget, SessionInput>>) = db.transaction { all.forEach { (target, input) -> logSession(target, input) } }
     private fun String?.filled() = this?.trim()?.ifEmpty { null }
+
+    fun addRecording(clip: AudioDraft, session: Session) = sessions.addRecording(placed(session.taskId, listOf(clip))[0], session)
 
     fun updateSession(id: Int, change: (Session) -> Session) = db.transaction {
         val before = sessions[id] ?: return@transaction

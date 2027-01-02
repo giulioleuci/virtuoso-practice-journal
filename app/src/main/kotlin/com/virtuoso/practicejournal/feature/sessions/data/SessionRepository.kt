@@ -54,7 +54,7 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     /** The days practiced, oldest first, read from the index alone. */
     fun practiceDays(from: String? = null, to: String? = null): List<String> = sessions.texts("date", "{date} >= ? AND {date} <= ?", from.orEmpty(), to ?: "\uffff")
     /** `segmentIds`: every section the material ever had, which a session on several materials names in its place. */
-    fun isStudied(itemId: Int, segmentIds: List<Int>): Boolean = sessions.count("{itemId} = ? OR $OF_SECTIONS", itemId, partsOf(itemId, segmentIds)) > 0
+    fun isStudied(itemId: Int, segmentIds: List<Int>): Boolean = sessions.count("{itemId} = ? OR $OF_SECTIONS", itemId, partsOf(itemId, segmentIds)) > 0 || recordings.count("{itemId} = ?", itemId) > 0
     /** Whether nothing newer was logged on the material of a session. */
     fun isLatest(session: Session) = isNewestOfMaterial(session, if (session.itemId != null) sessions.rows("{itemId} = ?", session.itemId) else ofTask(session.taskId ?: -1))
     /** Every saved session that studied one of `segmentIds` (alone or in a group), or the whole `itemId`. */
@@ -99,9 +99,9 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     // ---------- Recordings ----------
 
     fun recordings(sessionId: Int): List<Recording> = recordings.rows("{sessionId} = ?", sessionId, order = "{createdAt}")
-    /** The recordings of every session on a material, and those made on its `segmentIds` in a session on several. */
-    fun recordingsOf(itemId: Int, segmentIds: List<Int>): List<Recording> = recordings.rows("{sessionId} IN (SELECT id FROM sessions WHERE {itemId} = ?) OR {segmentId} IN ?", itemId, segmentIds)
-    private fun AudioDraft.of(sessionId: Int, date: String) = Recording(uid = uid, sessionId = sessionId, segmentId = segmentId, date = date, title = title, mimeType = mimeType, durationMs = durationMs, createdAt = clock.now())
+    /** The recordings of every session on a material, and those made on it in a session on several. */
+    fun recordingsOf(itemId: Int, segmentIds: List<Int>): List<Recording> = recordings.rows("{sessionId} IN (SELECT id FROM sessions WHERE {itemId} = ?) OR {segmentId} IN ? OR {itemId} = ?", itemId, segmentIds, itemId)
+    private fun AudioDraft.of(sessionId: Int, date: String) = Recording(uid = uid, sessionId = sessionId, segmentId = segmentId, itemId = itemId, date = date, title = title, mimeType = mimeType, durationMs = durationMs, createdAt = clock.now())
     fun addRecording(draft: AudioDraft, session: Session) { recordings.add(draft.of(session.id, session.date)) }
     fun renameRecording(id: Int, title: String?) { recordings.update(id) { it.copy(title = title) } }
     /** Metadata first: a failed audio delete leaves preserved audio, never a row that promises missing audio. */

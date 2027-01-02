@@ -144,7 +144,7 @@ private fun Results(model: SessionModel, session: Session) {
     }
     listOf("session.notes" to session.notes, "reflection.nextFocus" to session.nextFocus).forEach { (title, text) -> if (!text.isNullOrEmpty()) Column { SectionHeader(t(title)); Txt(text, T.sm, Modifier.fillMaxWidth().ruleTop().padding(top = 16.dp)) } }
     val recorder = rememberRecorder(model::record); val clips = @Composable { list: List<Recording> -> ClipList(session.snapshot?.let { it.itemTitle ?: it.taskTitle } ?: model.item?.title, list, sections, model::rename, model::remove) }
-    Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, sections); if (model.recordings.isNotEmpty()) Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) { clips(model.recordings); AudioNotice() } }
+    Column { SectionHeader(t("audio.title")); ClipRecorder(recorder, sections, model.whole); if (model.recordings.isNotEmpty()) Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) { clips(model.recordings); AudioNotice() } }
     if (model.others.isNotEmpty()) Column { SectionHeader(t("audio.other")); clips(model.others) }
 }
 

@@ -292,10 +292,15 @@ data class Recording(
     override val id: Int = 0, val uid: String, val sessionId: Int, val segmentId: Int? = null, val date: String, val title: String? = null, val mimeType: String,
     /** Clip length for the player; never study time. */
     val durationMs: Double, val createdAt: Long,
+    /** Of one on no section made in a session on several materials: the one it is of. */
+    val itemId: Int? = null,
 ) : Row<Recording> { override fun withId(id: Int) = copy(id = id) }
 
 /** A clip whose audio is already stored on the device while its metadata waits for the session save. */
-@Serializable data class AudioDraft(val uid: String, val mimeType: String, val durationMs: Double, val segmentId: Int? = null, val title: String? = null)
+@Serializable data class AudioDraft(val uid: String, val mimeType: String, val durationMs: Double, val segmentId: Int? = null, val title: String? = null,
+    /** Of one on no section made in a session on several materials: the one it is of. */
+    val itemId: Int? = null,
+)
 
 @Serializable
 data class HelpRequest(

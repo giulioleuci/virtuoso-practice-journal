@@ -84,12 +84,12 @@ fun ClipDrafts(draft: Draft, sections: List<Pair<Int, String>>) = Column(Modifie
         }
     }
 }
-/** Records a clip, of the whole or of one of the sections. */
+/** Records a clip, of the whole or of one of the sections. `whole`: the material a clip on no section is of, where the session is on several. */
 @Composable
-fun ClipRecorder(recorder: Recorder, sections: List<Pair<Int, String>>) {
+fun ClipRecorder(recorder: Recorder, sections: List<Pair<Int, String>>, whole: String? = null) {
     var section by remember { mutableStateOf<Int?>(null) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        if (sections.isNotEmpty()) Select(section, listOf(null to t("audio.noSegment")) + sections, { section = it }, t("audio.segment"), enabled = !recorder.on)
+        if (sections.isNotEmpty()) Select(section, listOf(null to (whole ?: t("audio.noSegment"))) + sections, { section = it }, t("audio.segment"), enabled = !recorder.on)
         if (recorder.on) { StopRecording(recorder); Txt(t("audio.recording"), T.sm.medium.destructive) } else Btn(t("audio.record"), Icons.Mic, look = Look.outline) { recorder.start(section) }
     }
 }

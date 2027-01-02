@@ -57,10 +57,12 @@ class SessionModel(
     /** Id and name of every section planned or studied, as they were. */
     val sections by live { session?.let { s -> loggedSections(s) { it.named(t.current) } }.orEmpty() }
 
+    /** What a clip on no section is of, when the task joined several materials and one was studied whole. */
+    val whole by live { log.wholeOf(session?.taskId)?.title }
     val recordings by live { sessions.recordings(id) }
     /** The recordings of the other sessions on the piece. */
     val others by live { session?.itemId?.let { library.recordingsOf(it) }.orEmpty().filter { it.sessionId != id } }
-    fun record(clip: AudioDraft) { if (!feedback.attempt { sessions.addRecording(clip, session!!) }) clips.discard(listOf(clip.uid)) }
+    fun record(clip: AudioDraft) { if (!feedback.attempt { log.addRecording(clip, session!!) }) clips.discard(listOf(clip.uid)) }
     fun rename(recording: Recording, title: String) { if (title.trim() != recording.title.orEmpty()) feedback.attempt { sessions.renameRecording(recording.id, title.trim().orNull()) } }
     fun remove(recording: Recording) = feedback.attempt { sessions.removeRecording(recording) }
 

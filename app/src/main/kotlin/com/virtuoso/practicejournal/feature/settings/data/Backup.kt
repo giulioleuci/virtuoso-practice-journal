@@ -207,7 +207,7 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
             for (id in s.notStudied.orEmpty() + s.snapshot?.segments.orEmpty().map { it.id.toInt() }) refer(id in sections && (s.itemId == null || itemOf(id) == s.itemId), "session segment")
         }
         unique(recordings, "recording UID") { it.uid }
-        for (r in recordings) { val s = byId[r.sessionId]; refer(s != null && (r.segmentId == null || r.segmentId in sections && (s.itemId == null || itemOf(r.segmentId) == s.itemId)), "recording") }
+        for (r in recordings) { val s = byId[r.sessionId]; refer(s != null && (r.segmentId == null || r.segmentId in sections && (s.itemId == null || itemOf(r.segmentId) == s.itemId)), "recording"); refer(r.itemId == null || r.itemId in items, "recording material") }
         for (h in homework) h.about.orEmpty().let { about -> about.forEach { p -> refer(p.item in items && p.sections.all { itemOf(it) == p.item }, "homework material") }; unique(about, "homework material") { it.item } }
         questions.forEach { refer(it.subjectId == null || it.subjectId in subjectIds, "question subject"); refer(it.segmentId == null || it.itemId != null && itemOf(it.segmentId) == it.itemId, "question section") }
     }

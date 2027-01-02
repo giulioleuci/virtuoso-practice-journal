@@ -68,6 +68,8 @@ abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: S
     /** Id and name of what can be rated on its own; none for a whole. */
     abstract val sections: List<Pair<Int, String>>
     abstract val marks: List<SegmentMark>
+    /** What a clip on no section is of, when the task joins several materials and one is studied whole. */
+    open val whole: String? get() = null
     val recall = Recall(library, profiles, { item?.id }) { marks }
     /** The sections left blank beside others that were not: taken as not studied, once the musician confirms it. */
     val blank by live { marks.filter { !it.hasContent }.takeIf { it.size < marks.size }.orEmpty() }
@@ -135,6 +137,7 @@ class TaskLogForm(
 ) : LogForm(draft, library, sessions, profiles, feedback, t) {
     val task by live { tasks[opened.id] ?: opened }
     override val item by live { library[task.itemId] }
+    override val whole by live { log.wholeOf(task.id)?.title }
     override val options by live { markOptions(subjects[task.subjectId], item, subjects, t.current) }
     private val planned by live { library.sections(task.plan.sectionIds()) }
     private val history by live { sessions.lastMarks(task.id, task.itemId, task.plan.sectionIds(), task.date) }

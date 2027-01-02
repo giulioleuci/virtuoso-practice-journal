@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.core.domain.SectionRef
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
+import com.virtuoso.practicejournal.core.domain.AudioDraft
 import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
@@ -161,10 +162,14 @@ class RoutinesTest {
         assertEquals(5.0, graph.tasks.dayProgress(DAY)[alone.id]?.confidence)
     }
 
-    @Test fun `a material without sections studied with others keeps its results`() {
+    @Test fun `a material without sections studied with others keeps its results and clips`() {
         val a = piece("One", "A"); val b = piece("Two"); val (sa) = graph.library.sectionIds(a)
         val merged = tasks(routine(StudyGroup("g", "G", listOf(part(sa)), combine = true, mergeInto = "Both"), StudyGroup("h", "H", listOf(whole(b)), combine = true, mergeInto = "Both"))).first { it.date == DAY }
-        graph.log.logSession(merged.target, SessionInput(DAY, listOf(SegmentMark(sa, confidence = 3), SegmentMark(bpm = 80, noteVal = NoteVal.quarter, confidence = 5))))
+        fun clip(uid: String, section: Int? = null) = AudioDraft(uid, "audio/mp4", 1.0, section)
+        val (onB, onA, later) = List(3) { java.util.UUID.randomUUID().toString() }
+        val session = graph.log.logSession(merged.target, SessionInput(DAY, listOf(SegmentMark(sa, confidence = 3), SegmentMark(bpm = 80, noteVal = NoteVal.quarter, confidence = 5)), clips = listOf(clip(onB), clip(onA, sa))))
+        graph.log.addRecording(clip(later), graph.sessions[session]!!)
+        assertEquals(setOf(onB, later), graph.library.recordingsOf(b).map { it.uid }.toSet()); assertEquals(listOf(onA), graph.library.recordingsOf(a).map { it.uid })
         assertEquals(listOf(listOf(80)), graph.library.sessionsOf(b).map { s -> s.marks.map { it.bpm } })
         assertEquals(listOf(listOf(sa)), graph.library.sessionsOf(a).map { s -> s.marks.map { it.segmentId } })
         assertEquals(5.0, graph.library.evidenceOf(graph.library[b]!!).standing.confidence)
@@ -173,7 +178,7 @@ class RoutinesTest {
         val alone = tasks(routine(StudyGroup("i", "I", listOf(whole(b))))).first { it.date == DAY }
         assertEquals(5.0, graph.tasks.dayProgress(DAY)[alone.id]?.confidence)
         // The backup keeps it, and the material stays for the history.
-        graph.backup.import(graph.backup.export()); assertTrue(graph.library.isStudied(b)); assertEquals(1, graph.library.sessionsOf(b).size)
+        graph.backup.import(graph.backup.export()); assertTrue(graph.library.isStudied(b)); assertEquals(1, graph.library.sessionsOf(b).size); assertEquals(2, graph.library.recordingsOf(b).size)
     }
 
     @Test fun `in rotation everything comes round before a repeat`() {
