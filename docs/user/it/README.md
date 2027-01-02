@@ -149,7 +149,7 @@ La schermata Oggi mostra le attività del giorno scelto, divise per materia, e c
 
 La riga in alto contiene la data e i pulsanti. **+** registra una sessione, e accanto ci sono il metronomo e l'accordatore. Le frecce vanno al giorno prima e al giorno dopo. Tocca la data per aprire la settimana: un punto segna i giorni con attività, e scorrendo col dito passi alla settimana prima o dopo. Quando il giorno non è oggi la data si colora, e torni a oggi con le frecce o dalla settimana. Su un telefono molto stretto i pulsanti stanno su una seconda riga.
 
-Le attività di una routine hanno nel margine una linea colorata, continua tra quelle vicine. Ogni routine ha una sfumatura del colore della sua materia, e sotto l'elenco una legenda dice quale è quale. Quando il maestro ha risposto su quel materiale, accanto ai tre puntini c'è un quadrato azzurro con il numero delle risposte: toccalo per leggerle.
+Le attività di una routine hanno nel margine una linea colorata, continua tra quelle vicine. Ogni routine ha una sfumatura del colore della sua materia, e sotto l'elenco una legenda dice quale è quale. Quando il maestro ha risposto su quel materiale, accanto ai tre puntini c'è un quadrato azzurro con il numero delle risposte: toccalo per leggerle. Un'attività fatta diventa grigia, tranne il segno di spunta verde.
 
 Su ogni attività puoi usare:
 

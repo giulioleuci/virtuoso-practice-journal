@@ -38,11 +38,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -308,16 +314,21 @@ private fun TaskRow(task: Task, actions: TaskActions, selecting: Boolean, picked
     // The colour alone tells the routine: a screen reader is given its name.
     val told = routine?.let { "${t("diary.routine")}: $it" }
     val title = @Composable { Txt(task.title, T.of(16, 22).medium.struck(task.done), Modifier.press { if (selecting) onPick(!picked) else actions.reading = task.id }.semantics { if (told != null) stateDescription = told }) }
-    val menu = @Composable { Row(beside, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { if (wide) start(); if (answers > 0) AnswersButton(answers) { actions.answers = task }; TaskMenu(task, actions) } }
+    val menu = @Composable { Row(beside.grey(task.done), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { if (wide) start(); if (answers > 0) AnswersButton(answers) { actions.answers = task }; TaskMenu(task, actions) } }
     Row(Modifier.fillMaxWidth().then(stripe).padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(12.dp)) {
         if (!wide) Column(Modifier.widthIn(min = 32.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { start(); tick() } else Box(Modifier.width(24.dp)) { tick() }
-        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).grey(task.done), Arrangement.spacedBy(4.dp)) {
             if (wide) title() else Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Box(Modifier.weight(1f)) { title() }; if (!selecting) menu() }
             notes()
         }
         if (wide && !selecting) menu()
     }
 }
+/** Without colour, as a task done is drawn: a little beyond the bounds too, where the taller buttons reach. */
+private fun Modifier.grey(on: Boolean) = if (!on) this else drawWithContent {
+    drawIntoCanvas { it.saveLayer(size.toRect().inflate(24.dp.toPx()), noColour); drawContent(); it.restore() }
+}
+private val noColour = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
 /** The shade a routine is told by: of its subject's colour, then lighter, then darker. */
 @Composable
 private fun shade(subject: Subject?, of: Int) = subject.tint.let { when (of % 3) { 0 -> it; 1 -> lerp(it, Color.White, 0.4f); else -> lerp(it, Color.Black, 0.35f) } }
