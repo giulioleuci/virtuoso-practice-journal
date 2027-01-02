@@ -57,6 +57,7 @@ import com.virtuoso.practicejournal.core.ui.Tab
 import com.virtuoso.practicejournal.core.ui.Visit
 import com.virtuoso.practicejournal.core.ui.rememberNav
 import com.virtuoso.practicejournal.en
+import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.answerMaestro
 import com.virtuoso.practicejournal.feature.maestro.connectMaestro
 import com.virtuoso.practicejournal.feature.maestro.domain.Call
@@ -91,6 +92,11 @@ class FlowsTest : UiTest() {
         go(Screen.Maestro); assertTrue(shows("This month: \$0.90 of \$1.00", exact = false))
         tap("Test: Texts"); assertTrue(shows("Send it?")); assertTrue(shows("you pass 80% of the cap of \$1.00", exact = false)); assertEquals(0, app.asked.size); tap("Send anyway"); ui.waitUntil(5000) { app.asked.size == 1 }
     }
+    @Test fun `a switch of Maestro AI turns off the kind it names`() {
+        start(); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); go(Screen.MaestroBehaviour); tap("Advice for today")
+        mapOf("A tempo" to ProposalKind.tempo, "Methods" to ProposalKind.method, "Minutes" to ProposalKind.minutes).forEach { (words, kind) -> tap(words); assertFalse(kind in graph.maestroModels.behaviour.proposals, words) }
+    }
+
     @Test fun `Maestro AI is switched on, connected, asked and followed`() {
         start(); app.answerMaestro(); val until = { words: String -> ui.waitUntil(5000) { shows(words, exact = false) } }
         assertFalse(shows("Maestro AI", exact = false)); go(Screen.Settings()); tap("Maestro AI: advice from an AI model, with your own API key"); tap("Maestro AI"); assertTrue(shows("To connect"))
