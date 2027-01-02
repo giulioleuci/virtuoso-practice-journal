@@ -126,6 +126,7 @@ Patterns to know:
 - Skips are counted per `Occurrence` (`StudyRoutine.occurrence`), not per title: a group with one task is the same task whatever it draws, sections with a task of their own are each their own. `Task.groups` names the groups a task is the one task of, so that renaming or merging them keeps the count; tasks older than that field are known by their title, and `updateRoutine` names them before it changes. The tasks a day had before their groups were merged count as one.
 - `Skips.kt` makes one `SkipNotice` per task, and one per subtask in practice mode. Each thing drawn says one thing: the symbol how it was skipped (`SkipShape`), the dots how many times in a row (`level`), the colour whether it concerns today (`SkipStand`: amber planned today, blue not planned today, grey made up for). How much was left out never counts. A part is what practice mode gives a tab; a piece without sections is one, as `-itemId`.
 - What is played from memory (`Memory.kt`): `SegmentMark.fromMemory` is null where it was not asked, `toMemorize` of an item or a section is null when it follows its kind or its item. `Recall` says for a form whether to ask and what the last answer was; a form saves what it shows (`answered`).
+- On Today a routine is told by a stripe in the margin, a shade of its subject's colour (`RoutineTag.shade`), named in the legend under the list and to a screen reader: its name is on no card.
 - Days off (`Holiday`, `holidayOn`) are never skipped or missed: whatever counts skips, the streak or missed days asks `Profile.isOff(date)`. The profile keeps the ones to count anyway (`countedHolidays`, absent = none).
 - `Task.drawn` keeps what a routine drew for a task (`type:id` keys) when it differs from what the task links to: rotation and "already used" read it first (`taskPoolKeys`). A group makes a task per piece, per section or one for all (`StudyGroup.per`), by draw or in rotation. Groups that make one task each and share a `mergeInto` make one together, called like it; each still draws its own amount.
 - Today keeps the order of the routine (`routineTaskOrder`: its groups, then `groupTaskOrder`: the materials of each), whatever was skipped, and reads it from `RoutineRepository.ordered`, as the editor shows it: the pools are kept as they were chosen; `DiaryOrder.skipped` is the choice that counts skips.
@@ -231,7 +232,7 @@ Procedure: start a 1080x2400, 420 dpi emulator, `./gradlew installDebug`, then `
 
 ## User manual
 
-`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.11.4**.
+`docs/user/en/README.md` and `docs/user/it/README.md` explain the app to the people who use it; the landing page and the READMEs link to them. They refer to version **0.11.5**.
 
 `docs/user/en/quick/README.md` and `docs/user/it/quick/README.md` are the quick-start guide: onboarding with piano, a piece, major and melodic minor scales, a routine in two groups, a series and an exam. The landing page and both manuals link to it. A change on that path updates both guides; `shots.py quickstart` walks it on an empty app and takes its `quick-*.webp` images, so it fails when a step no longer works.
 

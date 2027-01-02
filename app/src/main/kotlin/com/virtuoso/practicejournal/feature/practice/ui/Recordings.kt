@@ -26,6 +26,7 @@ import com.virtuoso.practicejournal.core.domain.clipFile
 import com.virtuoso.practicejournal.core.domain.formatDate
 import com.virtuoso.practicejournal.core.domain.segment
 import com.virtuoso.practicejournal.core.ui.Btn
+import com.virtuoso.practicejournal.core.ui.C
 import com.virtuoso.practicejournal.core.ui.ClipBar
 import com.virtuoso.practicejournal.core.ui.ConfirmDialog
 import com.virtuoso.practicejournal.core.ui.IconBtn
@@ -63,9 +64,9 @@ fun rememberRecorder(onClip: (AudioDraft) -> Unit): Recorder {
 }
 @Composable
 private fun StopRecording(recorder: Recorder) = Btn(t("audio.stop"), Icons.Square, look = Look.destructive, label = "${t("audio.stop")}. ${t("audio.recording")}") { recorder.stop() }
-/** For tight headers: the clip goes to section `segmentId`. */
+/** An icon alone, for a row of them: the clip goes to section `segmentId`. */
 @Composable
-fun RecordButton(recorder: Recorder, segmentId: Int?, modifier: Modifier = Modifier) = if (recorder.on) (if (wide) StopRecording(recorder) else IconBtn(Icons.Square, "${t("audio.stop")}. ${t("audio.recording")}", modifier, Look.destructive) { recorder.stop() }) else IconBtn(Icons.Mic, t("audio.record"), modifier, Look.outline) { recorder.start(segmentId) }
+fun RecordButton(recorder: Recorder, segmentId: Int?, modifier: Modifier = Modifier) = if (recorder.on) (if (wide) StopRecording(recorder) else IconBtn(Icons.Square, "${t("audio.stop")}. ${t("audio.recording")}", modifier, Look.destructive) { recorder.stop() }) else IconBtn(Icons.Mic, t("audio.record"), modifier, tint = C.foreground, glyph = 20.dp) { recorder.start(segmentId) }
 
 /** The clips of a session not saved yet: kept on the device already, discarded only on request. */
 @Composable

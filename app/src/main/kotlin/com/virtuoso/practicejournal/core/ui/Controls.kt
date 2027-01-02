@@ -171,7 +171,7 @@ fun Btn(onClick: () -> Unit, modifier: Modifier = Modifier, look: Look = Look.pr
 fun Btn(text: String, icon: Char? = null, modifier: Modifier = Modifier, look: Look = Look.primary, size: Size = Size.normal, enabled: Boolean = true, label: String? = null, busy: Boolean = false, onClick: () -> Unit) =
     Btn(onClick, modifier, look, size, enabled, label, busy) { if (busy) Stars() else icon?.let { Ic(it) }; Text(text, Modifier.weight(1f, fill = false)) }
 @Composable
-fun IconBtn(icon: Char, label: String, modifier: Modifier = Modifier, look: Look = Look.ghost, enabled: Boolean = true, tint: Color = Color.Unspecified, busy: Boolean = false, onClick: () -> Unit) = Btn(onClick, modifier, look, Size.icon, enabled, label, busy) { if (busy) Stars() else Ic(icon, color = tint) }
+fun IconBtn(icon: Char, label: String, modifier: Modifier = Modifier, look: Look = Look.ghost, enabled: Boolean = true, tint: Color = Color.Unspecified, busy: Boolean = false, glyph: Dp = 16.dp, onClick: () -> Unit) = Btn(onClick, modifier, look, Size.icon, enabled, label, busy) { if (busy) Stars() else Ic(icon, glyph, tint) }
 
 /** Any content that acts when pressed, without a look of its own; `round` for circles and pills, so that the ring of the focus follows them. */
 fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, round: Boolean = false, onClick: () -> Unit) =

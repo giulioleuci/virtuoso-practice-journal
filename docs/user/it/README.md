@@ -1,6 +1,6 @@
 # Manuale utente di Virtuoso
 
-Questo manuale descrive Virtuoso 0.11.4 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
+Questo manuale descrive Virtuoso 0.11.5 per telefoni e tablet Android. [Read it in English](../en/README.md). Se è la prima volta, parti dalla [guida rapida](quick/README.md).
 
 Virtuoso è un diario di studio per musicisti. Gli dici che cosa stai studiando, ti mostra che cosa fare oggi e tiene traccia di com'è andata ogni sessione. Tutto resta sul tuo dispositivo: non servono account e non c'è un server.
 
@@ -143,9 +143,13 @@ Se un materiale non è ancora in libreria, scrivi il titolo nella ricerca e tocc
 
 ## Oggi
 
-<img src="../../../landing-page/shots/it/today.webp" alt="Oggi, con la settimana, l'avviso dei compiti e le prime attività" width="260">
+<img src="../../../landing-page/shots/it/today.webp" alt="Oggi, con la data, gli strumenti e le prime attività" width="260">
 
-La schermata Oggi mostra la settimana, le attività del giorno scelto divise per materia e ciò che richiede attenzione. I pulsanti in alto servono a registrare una sessione, aprire il metronomo e aprire l'accordatore.
+La schermata Oggi mostra le attività del giorno scelto, divise per materia, e ciò che richiede attenzione.
+
+La riga in alto contiene la data e i pulsanti. **+** registra una sessione, e accanto ci sono il metronomo e l'accordatore. Le frecce vanno al giorno prima e al giorno dopo. Tocca la data per aprire la settimana: un punto segna i giorni con attività, e scorrendo col dito passi alla settimana prima o dopo. Quando il giorno non è oggi la data si colora, e torni a oggi con le frecce o dalla settimana. Su un telefono molto stretto i pulsanti stanno su una seconda riga.
+
+Le attività di una routine hanno nel margine una linea colorata, continua tra quelle vicine. Ogni routine ha una sfumatura del colore della sua materia, e sotto l'elenco una legenda dice quale è quale. Quando il maestro ha risposto su quel materiale, accanto ai tre puntini c'è un quadrato azzurro con il numero delle risposte: toccalo per leggerle.
 
 Su ogni attività puoi usare:
 
@@ -175,7 +179,7 @@ La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. 
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 
-**Seleziona** agisce su più attività insieme: le completa, le sposta a domani o le elimina. I due pulsanti accanto filtrano e ordinano l'elenco. L'ordine normale, **Per momento, poi routine**, segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine. Nello stesso momento, le attività di una routine tengono l'ordine del suo editor: un gruppo dopo l'altro e, in ogni gruppo, un materiale dopo l'altro. Quante volte le hai saltate non conta. Se vuoi prima quelle trascurate, ordina **Per momento, poi più saltate**: un giorno saltato per intero vale 1 e uno saltato in parte vale mezzo; a parità, viene prima l'attività con più giorni saltati per intero. Il conto arriva a 60 giorni indietro, come gli avvisi delle attività saltate.
+Sotto la riga in alto, una barra mostra quante attività del giorno sono fatte. Il menu con i tre puntini, lì accanto, contiene **Seleziona**, che agisce su più attività insieme (le completa, le sposta a domani o le elimina), e l'ordine dell'elenco. Se le attività sono di più materie compare anche un pulsante per filtrarle. L'ordine normale, **Per momento, poi routine**, segue **Quando nella sessione**: preparazione alla sessione, riscaldamento, tecnica, prima degli altri, normale, alla fine. Nello stesso momento, le attività di una routine tengono l'ordine del suo editor: un gruppo dopo l'altro e, in ogni gruppo, un materiale dopo l'altro. Quante volte le hai saltate non conta. Se vuoi prima quelle trascurate, ordina **Per momento, poi più saltate**: un giorno saltato per intero vale 1 e uno saltato in parte vale mezzo; a parità, viene prima l'attività con più giorni saltati per intero. Il conto arriva a 60 giorni indietro, come gli avvisi delle attività saltate.
 
 Sotto le attività, **Non completate** elenca ciò che è rimasto indietro negli ultimi due giorni. Tocca un titolo per leggerne il dettaglio, poi sposta l'attività a oggi o ignorala. Quelle ignorate si ripristinano dall'elenco che segue.
 
@@ -223,7 +227,7 @@ Un'attività mostra un solo avviso, il primo di questi che la riguarda:
 
 Una sezione smette di aspettare quando la studi, anche in un'altra attività o in una sessione senza attività, oppure 7 giorni dopo l'ultima volta che l'hai saltata. Anche gli avvisi grigi e blu spariscono dopo 7 giorni.
 
-In modalità pratica ogni sezione ha il suo simbolo e i suoi puntini, senza parole. Ambra significa che l'hai saltata l'ultima volta che era prevista, grigio che da allora l'hai studiata. Una sezione senza simbolo non è stata saltata di recente. Per esempio, se lasci sempre fuori la coda e studi il resto, dopo sei giorni in Oggi leggi **Saltata in parte 6 volte di fila**, e in modalità pratica solo la coda ha il cerchio barrato con tre puntini.
+In modalità pratica accanto al nome della sezione che hai davanti ci sono il suo simbolo e i suoi puntini, senza parole. Ambra significa che l'hai saltata l'ultima volta che era prevista, grigio che da allora l'hai studiata. Una sezione senza simbolo non è stata saltata di recente. Per esempio, se lasci sempre fuori la coda e studi il resto, dopo sei giorni in Oggi leggi **Saltata in parte 6 volte di fila**, e in modalità pratica solo la coda ha il cerchio barrato con tre puntini.
 
 Nelle Impostazioni, **Avviso attività saltate** cambia quanti salti accendono ogni puntino, per quanti giorni un salto continua a contare (**Salti contati (giorni)**) e per quanti giorni restano gli avvisi grigi e blu (**Guarda indietro (giorni)**, 0 per disattivarli). Una serie o una routine può avere numeri propri.
 
@@ -485,17 +489,17 @@ Un programma con brani di materie diverse richiede una routine per materia. Se d
 
 <img src="../../../landing-page/shots/it/practice.webp" alt="La modalità pratica con il metronomo e le ripetizioni" width="260">
 
-Tocca il triangolo di un'attività. Il cronometro in alto parte da solo. Toccalo per metterlo in pausa.
+Tocca il triangolo di un'attività. La ✕ in alto a sinistra chiude, il titolo si apre per mostrare brano e note. Il cronometro in alto parte da solo. Toccalo per metterlo in pausa: da fermo diventa azzurro.
 
-Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. Il pulsante con i cursori apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima qualità; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
+Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. **Avvia** sta in fondo, accanto a **Termina e registra sessione**. Il pulsante con i cursori, sotto il metronomo, apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima qualità; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
 
-Se l'attività ha più sezioni, passa dall'una all'altra con le frecce o toccandone il nome. Ognuna conserva il proprio tempo e i propri risultati.
+Se l'attività ha più sezioni, sopra il nome c'è una barra per ciascuna: verde quelle già valutate, colorata quella che stai suonando. Passa dall'una all'altra con le frecce o toccando una barra. Ognuna conserva il proprio tempo e i propri risultati. Se il maestro ha risposto sul materiale, il quadrato azzurro accanto al nome apre le risposte.
 
-Il microfono registra una clip, che viene salvata con la sessione. Mentre ascolti una clip la musica delle altre app si ferma; una chiamata mette in pausa la clip. Il punto interrogativo salva una domanda per il maestro.
+Sotto il metronomo c'è una fila di pulsanti: registra, domanda per il maestro, nota, accordatore e opzioni click. Il microfono registra una clip, che viene salvata con la sessione. Mentre ascolti una clip la musica delle altre app si ferma; una chiamata mette in pausa la clip. Il punto interrogativo salva una domanda per il maestro. L'accordatore si apre sopra la pagina; mentre registri è spento.
 
 La matita apre una **Nota** sulla sezione che stai suonando, sotto l'ultima che hai scritto. Il cronometro e il metronomo continuano, e il testo si salva mentre scrivi. Un puntino sulla matita indica che una nota c'è già. Se studi il brano intero, scrivi lì com'è andata la sessione. **Tutte le note** apre quelle passate.
 
-Sotto ci sono due schede:
+Più sotto scegli tra due viste:
 
 - **Ripetizioni** conta quante volte hai suonato un passaggio. Con **Aggiungi un passaggio** ne crei uno, per esempio le battute da 12 a 14 a un tempo più lento.
 - In **Esito** valuti la sezione.
@@ -533,7 +537,7 @@ Quando alcune sezioni vicine tengono tutte il tempo obiettivo con una qualità a
 
 ## Registrare una sessione
 
-Arrivi alla pagina di registrazione con **Registra i risultati** nel menu di un'attività, oppure con **Registra sessione** in Oggi per qualcosa che non avevi pianificato. In questo caso scegli un materiale o scrivi un titolo, e una data fino a tre giorni prima.
+Arrivi alla pagina di registrazione con **Registra i risultati** nel menu di un'attività, oppure con il pulsante **+** in Oggi per qualcosa che non avevi pianificato. In questo caso scegli un materiale o scrivi un titolo, e una data fino a tre giorni prima.
 
 Per ogni sezione:
 
@@ -632,7 +636,7 @@ Se usi Maestro AI, può [proporre le attività per tutti i compiti](#attività-p
 
 ### Domande
 
-Puoi scrivere una domanda dalla libreria, dalla modalità pratica, durante la registrazione o mentre prepari la lezione, e indicare a quale sezione si riferisce. **Riepilogo**, nella pagina Lezioni, mostra tutte le domande aperte e quelle con una risposta, divise per materia e brano. Da quando c'è una risposta, l'attività mostra **Risposte del maestro**, così le hai a portata di mano mentre studi.
+Puoi scrivere una domanda dalla libreria, dalla modalità pratica, durante la registrazione o mentre prepari la lezione, e indicare a quale sezione si riferisce. **Riepilogo**, nella pagina Lezioni, mostra tutte le domande aperte e quelle con una risposta, divise per materia e brano. Da quando c'è una risposta, l'attività in Oggi e la modalità pratica mostrano un quadrato azzurro con il numero delle risposte, così le hai a portata di mano mentre studi.
 
 ## Esibizioni e repertorio
 
@@ -828,7 +832,7 @@ Dal menu accanto a ogni preset puoi usare **Rinomina**, **Duplica** ed **Elimina
 
 ### Il metronomo in modalità pratica
 
-- Per battere il tempo tocca il quadrante. Il pulsante con i cursori, accanto ad **Avvia**, apre **Opzioni click**.
+- Per battere il tempo tocca il quadrante. Il pulsante con i cursori, sotto il metronomo, apre **Opzioni click**.
 - **Nota** è una scelta in più: la figura a cui si riferiscono i BPM, semplice o puntata. Viene registrata con il tempo e non cambia la velocità del click.
 - Ogni sezione conserva le proprie impostazioni. La volta dopo riparte da tempo, battiti, suddivisione, accenti, seconda voce, battute mute e interruttori delle suddivisioni dell'ultimo risultato senza metodi di studio.
 - **Click** vale solo per la sessione in corso. La successiva riparte da tutti i battiti, a meno che una [progressione del tempo](#progressione-del-tempo) non abbia portato la sezione a meno click.
@@ -845,7 +849,7 @@ Il metronomo continua quando passi a un'altra app o spegni lo schermo. Una notif
 
 ## Accordatore ed editor di ritmi
 
-L'accordatore si apre dai pulsanti in cima a Oggi e inizia subito ad ascoltare. È cromatico e mostra di quanti cent sei calante o crescente. Il pulsante in alto a destra cambia il diapason, con quelli storici da 392 a 466 Hz e spazio per i tuoi. A ogni apertura riparte da La = 440 Hz.
+L'accordatore si apre dai pulsanti in cima a Oggi o dalla modalità pratica e inizia subito ad ascoltare. È cromatico e mostra di quanti cent sei calante o crescente. Il pulsante in alto a destra cambia il diapason, con quelli storici da 392 a 466 Hz e spazio per i tuoi. A ogni apertura riparte da La = 440 Hz.
 
 L'editor di ritmi è nelle Impostazioni. Compone notazione ritmica da copiare e incollare in qualsiasi nota.
 

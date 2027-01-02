@@ -169,7 +169,7 @@ def load(code):
     tap("^Continue$")  # and every holiday off
     tap("^Piano$")
     tap("^Begin$")
-    find("^Hello", 20)
+    find("^More$", 20)
     tap("^More$")
     tap("^Settings$")
     reach("^Import backup$")
@@ -309,7 +309,7 @@ def teacher_questions():
 
 def teacher_answers():
     launch()
-    tap(f"^{t('teacherAnswers.openLabel')}$")
+    tap(f"^{t('teacherAnswers.openLabel')}: ")
     shot("teacher-answers")
 
 

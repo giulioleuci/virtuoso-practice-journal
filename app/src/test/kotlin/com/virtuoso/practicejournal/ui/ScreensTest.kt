@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.ui
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -131,6 +132,11 @@ class ScreensTest : UiTest() {
             }
         }
         assertEquals(emptySet(), broken)
+    }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w411dp-h914dp-420dpi", fontScale = 1.25f) fun `the date and the tools of the day share one line on a Pixel 7a`() {
+        start(); val date = formatDate(today(), Lang.en, DateStyle.weekdayLong)
+        val middles = listOf("Previous day", date, "Next day", "Log session", "Metronome", "Tuner").map { ui.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot.center.y }
+        assertTrue(middles.max() - middles.min() < 2f, "$middles")
     }
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w360dp-h780dp-xhdpi") fun `readable in large text`() = readable(1.3f)
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w320dp-h700dp-xhdpi") fun `readable on a narrow screen`() = readable(1f)

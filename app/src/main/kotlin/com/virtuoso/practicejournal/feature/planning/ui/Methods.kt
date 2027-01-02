@@ -97,7 +97,6 @@ fun MethodLine(options: List<String>, planned: List<String>, mark: SegmentMark, 
     if (shown.isEmpty() && more.isEmpty()) return
     var adding by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).label(t("methods.title")), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        Txt(t("methods.title"), T.xs.medium)
         shown.forEach { name -> Pill(name in methods, { onChange(mark.using(methods.toggled(name))) }) { Txt(name, T.xs.medium.copy(color = if (name in methods) C.foreground else C.mutedForeground)) } }
         if (more.isNotEmpty()) Box {
             Row(Modifier.heightIn(min = 32.dp).clip(R4.full).dashed(C.border, 32.dp).press(round = true) { adding = true }.padding(horizontal = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(Icons.Plus, 14.dp, C.mutedForeground); Txt(t("methods.add"), T.xs.medium.muted) }

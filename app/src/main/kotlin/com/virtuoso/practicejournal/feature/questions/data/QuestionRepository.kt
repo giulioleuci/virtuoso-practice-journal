@@ -19,7 +19,7 @@ class QuestionRepository(private val questions: Table<HelpRequest>, private val 
     fun countOpen(): Int = questions.count("COALESCE({resolved}, 0) = 0")
     fun countOpen(itemId: Int): Int = questions.count("{itemId} = ? AND COALESCE({resolved}, 0) = 0", itemId)
     /** The materials the teacher answered something about. */
-    fun answered(): Set<Int> = questions.rows("{answer} IS NOT NULL AND {itemId} IS NOT NULL").mapNotNull { q -> q.itemId.takeIf { !q.answer.isNullOrEmpty() } }.toSet()
+    fun answered(): Map<Int, Int> = questions.rows("{answer} IS NOT NULL AND {itemId} IS NOT NULL").filter { !it.answer.isNullOrEmpty() }.groupingBy { it.itemId!! }.eachCount()
 
     /** `subjectId`: of a question on no material. */
     fun ask(itemId: Int?, question: String, segmentId: Int? = null, subjectId: Int? = null) = questions.add(HelpRequest(itemId = itemId, segmentId = segmentId, subjectId = subjectId.takeIf { itemId == null }, question = question.trim(), createdAt = clock.now()))

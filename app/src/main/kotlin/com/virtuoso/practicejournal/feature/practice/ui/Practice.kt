@@ -2,7 +2,6 @@ package com.virtuoso.practicejournal.feature.practice.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +30,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,10 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -107,8 +105,8 @@ import com.virtuoso.practicejournal.core.ui.Sheet
 import com.virtuoso.practicejournal.core.ui.Size
 import com.virtuoso.practicejournal.core.ui.Slider
 import com.virtuoso.practicejournal.core.ui.T
-import com.virtuoso.practicejournal.core.ui.Tabs
 import com.virtuoso.practicejournal.core.ui.Txt
+import com.virtuoso.practicejournal.core.ui.center
 import com.virtuoso.practicejournal.core.ui.destructive
 import com.virtuoso.practicejournal.core.ui.drawerEnd
 import com.virtuoso.practicejournal.core.ui.i18n
@@ -124,7 +122,6 @@ import com.virtuoso.practicejournal.core.ui.primary
 import com.virtuoso.practicejournal.core.ui.rememberLeave
 import com.virtuoso.practicejournal.core.ui.rememberTouch
 import com.virtuoso.practicejournal.core.ui.rows
-import com.virtuoso.practicejournal.core.ui.ruleBottom
 import com.virtuoso.practicejournal.core.ui.ruleTop
 import com.virtuoso.practicejournal.core.ui.semibold
 import com.virtuoso.practicejournal.core.ui.serif
@@ -139,6 +136,7 @@ import com.virtuoso.practicejournal.feature.metronome.ui.BeatDots
 import com.virtuoso.practicejournal.feature.metronome.ui.ClickOptions
 import com.virtuoso.practicejournal.feature.metronome.ui.KeepAwake
 import com.virtuoso.practicejournal.feature.metronome.ui.Pendulum
+import com.virtuoso.practicejournal.feature.metronome.ui.TunerSheet
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberMetronome
 import com.virtuoso.practicejournal.feature.metronome.ui.rememberTap
 import com.virtuoso.practicejournal.feature.planning.domain.TempoSuggestion
@@ -151,12 +149,12 @@ import com.virtuoso.practicejournal.feature.planning.ui.struck
 import com.virtuoso.practicejournal.feature.planning.ui.words
 import com.virtuoso.practicejournal.feature.practice.state.PracticeModel
 import com.virtuoso.practicejournal.feature.practice.state.PracticeModels
+import com.virtuoso.practicejournal.feature.questions.ui.AnswersButton
 import com.virtuoso.practicejournal.feature.questions.ui.LocalQuestions
 import com.virtuoso.practicejournal.feature.questions.ui.QuestionsSheet
 import com.virtuoso.practicejournal.feature.reminders.noticeBlockEnd
 import com.virtuoso.practicejournal.feature.today.ui.SkipMark
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -164,10 +162,10 @@ val LocalPractice = staticCompositionLocalOf<PracticeModels> { error("No practic
 
 /** Practicing a task over the whole screen: the metronome of each section, its repetitions and its outcome, all kept in the draft until the session is logged. */
 @Composable
-fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShowAnswers: (() -> Unit)?) {
+fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, answers: Int, onShowAnswers: () -> Unit) {
     val models = LocalPractice.current; val context = LocalContext.current; val model = remember { models.practice(opened) }; val metronome = rememberMetronome(model.player)
     val task = model.task; val item = model.item; val draft = model.draft; val sections = model.sections; val marks = model.marks; val at = model.at; val mark = model.mark; val name = model.name; val setup = model.setup; val bpm = model.bpm
-    var about by remember { mutableStateOf(false) }; var asking by remember { mutableStateOf(false) }; var runs by remember { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }; var writing by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }; var asking by remember { mutableStateOf(false) }; var runs by remember { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }; var writing by remember { mutableStateOf(false) }; var tuning by remember { mutableStateOf(false) }
     val recorder = rememberRecorder(draft::addClip)
     KeepAwake(true)
 
@@ -183,13 +181,22 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
 
     val title = t("practice.practiceMode"); val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
+        // Start is under the thumb, beside Finish; in a short landscape, where that bar ends the page, it stays by the metronome.
+        val start = @Composable { modifier: Modifier ->
+            if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, modifier.heightIn(min = 56.dp), Look.secondary, onClick = model::toggleSkipTempo)
+            else if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), if (metronome.on) Icons.Square else Icons.Play, modifier.heightIn(min = 56.dp), onClick = model::toggleMetronome)
+        }
+
     CompositionLocalProvider(LocalListening provides recorder.on) { Overlay(leave, solid = true) {
         Column(Modifier.align(Alignment.TopCenter).imePadding().verticalScroll(rememberScrollState()).safeDrawingPadding().widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = title }
             .padding(if (roomy) 36.dp else 12.dp, if (roomy) 12.dp else 8.dp, if (roomy) 36.dp else 12.dp, if (low) 16.dp else if (roomy) 112.dp else 96.dp), Arrangement.spacedBy(if (roomy) 12.dp else 6.dp)) {
             if (draft.failed) Txt(t("draft.storageFailed"), T.xs.destructive)
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            val asked = @Composable { if (answers > 0) AnswersButton(answers, onShowAnswers) }
+            val sectioned = marks.size > 1 || name != null
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                IconBtn(Icons.Close, t("practice.close"), onClick = leave)
                 Column(Modifier.weight(1f)) {
-                    Row(Modifier.unfold(about) { about = !about }.heightIn(min = if (roomy) 44.dp else 36.dp).padding(top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    Row(Modifier.unfold(about) { about = !about }.heightIn(min = 48.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                         Heading(task.title, T.of(18, 22.5).serif.semibold, Modifier.weight(1f, false), if (about) Int.MAX_VALUE else 1); Ic(if (about) Icons.ChevronDown else Icons.ChevronRight, color = C.mutedForeground)
                     }
                     if (about) Column(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(4.dp)) {
@@ -199,63 +206,60 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
                         task.executionNotes?.let { Txt(it, T.xs.muted) }
                     }
                 }
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!sectioned) asked()
                     ClockChip(model)
-                    PracticeMenu(model, leave, onShowAnswers, if (model.noted.isEmpty()) null else ({ reading = true }))
-                    IconBtn(Icons.Close, t("practice.close"), onClick = leave)
+                    PracticeMenu(model, leave, if (model.noted.isEmpty()) null else ({ reading = true }))
                 }
             }
             PieceHints(task.id, onMethods = model::adopt) { model.go(0) }
             StoppedHint(task)
             model.lastFocus?.let { Txt("${t("reflection.lastNextFocus")}: $it", T.xs.muted, lines = 2) }
-            if (marks.size > 1 || name != null) SectionPager(marks, at, sections, model::go) { m -> model.skipOf(m)?.let { SkipMark(it) } }
-            else model.skipOf(mark)?.let { SkipMark(it) }
+            val skipped = @Composable { model.skipOf(mark)?.let { SkipMark(it) }; Unit }
+            if (sectioned) SectionPager(marks, at, sections, model::go) { skipped(); asked() } else skipped()
             key(mark.key) { MethodLine(model.methods, task.plan.entryFor(mark)?.methods.orEmpty(), mark, model::change) }
 
             val player = @Composable { modifier: Modifier ->
-                Column(modifier.fillMaxWidth().paperRaised().padding(if (low) 16.dp else if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
-                    // On a phone all five stay on one line, however narrow it is: a finger still has 48dp for each.
-                    val small = if (roomy) Modifier else Modifier.size(40.dp); val gap = Arrangement.spacedBy(if (roomy) 8.dp else 4.dp)
-                    Row(Modifier.fillMaxWidth().then(if (roomy) Modifier else Modifier.ruleBottom().padding(bottom = 6.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Row(horizontalArrangement = gap) {
-                            RecordButton(recorder, mark.segmentId, small)
-                            if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), small, Look.outline) { asking = true }
-                            NoteButton(model.note, small) { writing = true }
-                        }
-                        if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, look = Look.secondary, onClick = model::toggleSkipTempo)
-                        else Row(horizontalArrangement = gap) {
-                            ClickOptions(setup, { c -> model.changeClick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { model.change(mark.copy(noteVal = it)) },
-                                model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks, small) { model.change(mark.copy(subdivisionClicks = it)) }
-                            if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), null, if (roomy) Modifier.widthIn(min = 96.dp) else Modifier.height(40.dp).widthIn(min = 80.dp), size = if (roomy) Size.normal else Size.sm, onClick = model::toggleMetronome)
-                        }
-                    }
-                    if (!model.skipTempo) {
-                        TempoRow(bpm, mark.noteVal ?: NoteVal.quarter, metronome.count, model.offer != null) { model.change(mark.copy(bpm = it)) }
-                        Slider(minOf(bpm, SLIDER_BPM_MAX), { model.change(mark.copy(bpm = it)) }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"), valueText = "$bpm")
-                        BeatDots(metronome, setup.beatsPerBar, setup.click, setup.accents, setup.polyBeats, dense = true) { model.change(mark.copy(accents = it)) }
-                        val tapTempo = rememberTap { model.change(mark.copy(bpm = it)) }
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                            val tap = @Composable { Pendulum(metronome, bpm, setup.beatsPerBar, setup.meter, model.flash, Modifier.size(if (roomy) 64.dp else 36.dp)); Txt(t("metronome.tap"), T.of(11, 16.5).muted) }
-                            val press = Modifier.clip(R4.sm).press(t("metronome.tapTempo")) { tapTempo() }.heightIn(min = 44.dp)
-                            if (roomy) Column(press, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) { tap() } else Row(press, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { tap() }
-                            // Where the section stands: target, last tempo, last quality.
-                            FlowRow(Modifier.weight(1f), Arrangement.spacedBy(6.dp, Alignment.End), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                                mark.targetBpm?.let { target -> val note = (mark.targetNoteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.Target, "$note $target", t("diary.targetBpm", "note" to note, "bpm" to target)) }
-                                model.last?.bpm?.let { was -> val note = (model.last?.noteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.History, "$note $was", "${t("practice.lastBpm", "note" to note, "bpm" to was)}. ${t("methods.lastRuns")}") { runs = true } }
-                                model.last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastQuality", "stars" to it), true) }
+                Column(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                    if (!model.skipTempo || low) Column(Modifier.fillMaxWidth().paperRaised().padding(if (low) 16.dp else if (roomy) 24.dp else 12.dp), Arrangement.spacedBy(if (roomy) 10.dp else 6.dp)) {
+                        if (!model.skipTempo) {
+                            TempoRow(bpm, mark.noteVal ?: NoteVal.quarter, metronome.count, model.offer != null) { model.change(mark.copy(bpm = it)) }
+                            Slider(minOf(bpm, SLIDER_BPM_MAX), { model.change(mark.copy(bpm = it)) }, BPM_MIN..SLIDER_BPM_MAX, t("practice.bpmUnit"), valueText = "$bpm")
+                            BeatDots(metronome, setup.beatsPerBar, setup.click, setup.accents, setup.polyBeats, dense = true) { model.change(mark.copy(accents = it)) }
+                            val tapTempo = rememberTap { model.change(mark.copy(bpm = it)) }
+                            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                                val tap = @Composable { Pendulum(metronome, bpm, setup.beatsPerBar, setup.meter, model.flash, Modifier.size(if (roomy) 64.dp else 36.dp)); Txt(t("metronome.tap"), T.of(11, 16.5).muted) }
+                                val press = Modifier.clip(R4.sm).press(t("metronome.tapTempo")) { tapTempo() }.heightIn(min = 44.dp)
+                                if (roomy) Column(press, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) { tap() } else Row(press, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { tap() }
+                                // Where the section stands: target, last tempo, last quality.
+                                FlowRow(Modifier.weight(1f), Arrangement.spacedBy(6.dp, Alignment.End), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                                    mark.targetBpm?.let { target -> val note = (mark.targetNoteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.Target, "$note $target", t("diary.targetBpm", "note" to note, "bpm" to target)) }
+                                    model.last?.bpm?.let { was -> val note = (model.last?.noteVal ?: NoteVal.quarter).glyph; TempoBadge(Icons.History, "$note $was", "${t("practice.lastBpm", "note" to note, "bpm" to was)}. ${t("methods.lastRuns")}") { runs = true } }
+                                    model.last?.confidence?.let { TempoBadge(Icons.Star, "$it", t("practice.lastQuality", "stars" to it), true) }
+                                }
                             }
+                            model.offer?.let { TempoOffer(it, model.offerWords.orEmpty()) { model.accept(it) } }
                         }
-                        model.offer?.let { TempoOffer(it, model.offerWords.orEmpty()) { model.accept(it) } }
+                        if (low) start(Modifier.fillMaxWidth())
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        RecordButton(recorder, mark.segmentId)
+                        if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), tint = C.foreground, glyph = 20.dp) { asking = true }
+                        NoteButton(model.note) { writing = true }
+                        IconBtn(Icons.AudioLines, t("tuner.title"), tint = C.foreground, glyph = 20.dp, enabled = !recorder.on) { tuning = true }
+                        if (!model.skipTempo) ClickOptions(setup, { c -> model.changeClick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { model.change(mark.copy(noteVal = it)) },
+                            model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks, bare = true) { model.change(mark.copy(subdivisionClicks = it)) }
                     }
                 }
             }
             // Fragments and outcome share one place: counting while playing, rating after.
             val results = @Composable { modifier: Modifier ->
                 Column(modifier.fillMaxWidth()) {
-                    val count = @Composable { words: String -> Txt(words, T.sm.num.muted) }
-                    Tabs(model.onOutcome, listOf(false to t("reps.title"), true to t("practice.outcome")), { model.onOutcome = it }, lined = true, mark = { rating ->
-                        if (rating) mark.confidence?.let { { count("$it"); Ic(Icons.Star, 12.dp, C.mutedForeground, true) } } else mark.repetitions?.takeIf { it.isNotEmpty() }?.let { { count("${it.sumOf { r -> r.count }}") } }
-                    })
+                    Halves(model.onOutcome, { model.onOutcome = it }) { rating ->
+                        Txt(t(if (rating) "practice.outcome" else "reps.title"), LocalTextStyle.current)
+                        val count = if (rating) mark.confidence else mark.repetitions?.takeIf { it.isNotEmpty() }?.sumOf { r -> r.count }
+                        if (count != null) { Txt("· $count", LocalTextStyle.current); if (rating) Ic(Icons.Star, 12.dp, LocalContentColor.current, true) }
+                    }
                     key(mark.key) {
                         if (!model.onOutcome) RepetitionsEditor(mark.repetitions.orEmpty(), model.methods, mark.noteVal ?: mark.targetNoteVal, RepsMode.practice, model::changeRepetitions)
                         else Column(verticalArrangement = Arrangement.spacedBy(if (roomy) 16.dp else 8.dp)) {
@@ -270,11 +274,12 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, onShow
             if (low) ActionBar { FinishButton(recorder.on, finish) }
         }
         // On a short landscape screen the bar would cover the metronome: there it ends the page instead.
-        if (!low) ActionBar(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (roomy) 16.dp else 8.dp).widthIn(max = 760.dp)) { FinishButton(recorder.on, finish) }
+        if (!low) ActionBar(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (roomy) 16.dp else 8.dp).widthIn(max = 760.dp)) { start(Modifier.weight(1f)); FinishButton(recorder.on, finish) }
 
         PedalKeys(model::pedalStep, model::pedalToggle)
         if (runs) RecentRuns(mark, task.itemId, name) { runs = false }
         if (asking && item != null) QuestionsSheet(item.id, item.title, mark.segmentId) { asking = false }
+        if (tuning) TunerSheet { tuning = false }
         if (writing) NoteSheet(model, { writing = false }) { writing = false; reading = true }
         if (reading) Sheet(t("practice.notesHistory"), { reading = false }, scrolls = false) { NotesHistory(model.noted) }
     } }
@@ -287,18 +292,19 @@ private fun RowScope.FinishButton(recording: Boolean, onFinish: () -> Unit) = Bt
 private fun ClockChip(model: PracticeModel) {
     val blocks = model.blocks; var now by remember { mutableStateOf(model.time()) }; LaunchedEffect(Unit) { while (true) { now = model.time(); delay(250) } }
     val left = now.left; val time = if (left == null) formatClock(now.practiced) else if (now.isBreak) "${t("practice.break")} ${formatClock(left)}" else "−${formatClock(left)}"
-    Btn(model::toggleClock, look = Look.ghost, size = Size.icon, label = t(if (blocks.paused) "practice.resumeClock" else "practice.pauseClock", "time" to time)) {
-        Row(Modifier.padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(if (blocks.paused) Icons.Play else Icons.Pause); Txt(time, T.sm.num.muted) }
+    // A pill, filled while the clock is paused.
+    val paused = blocks.paused; val ink = if (paused) C.background else C.mutedForeground
+    Btn(model::toggleClock, look = Look.ghost, size = Size.icon, label = t(if (paused) "practice.resumeClock" else "practice.pauseClock", "time" to time)) {
+        Row(Modifier.heightIn(min = 36.dp).background(if (paused) C.info else Color.Transparent, R4.full).border(1.dp, if (paused) C.info else C.border, R4.full).padding(horizontal = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Ic(if (paused) Icons.Play else Icons.Pause, color = ink); Txt(time, T.sm.num.copy(color = ink)) }
     }
 }
 @Composable
-private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onAnswers: (() -> Unit)?, onNotes: (() -> Unit)?) = MenuButton(t("common.more")) { close ->
+private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onNotes: (() -> Unit)?) = MenuButton(t("common.more")) { close ->
     val blocks = model.blocks; val words = T.of(14, 20, Fonts.control)
     MenuItem(t("draft.leave"), Icons.Bookmark) { close(); onLeave() }
     MenuRule()
-    if (onAnswers != null) MenuItem(t("teacherAnswers.openLabel"), Icons.MessageSquareQuote) { close(); onAnswers() }
     if (onNotes != null) MenuItem(t("practice.notesHistory"), Icons.NotebookText) { close(); onNotes() }
-    if (onAnswers != null || onNotes != null) MenuRule()
+    if (onNotes != null) MenuRule()
     MenuRow({ model.toggleSkipTempo(); close() }, chosen = model.skipTempo, tick = true, role = Role.Checkbox) { Txt(t("practice.skipTempo"), words) }
     if (blocks.on) {
         MenuRule(); MenuLabel(t("practice.rounds"))
@@ -312,20 +318,36 @@ private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onAnswers: (
     }
 }
 
-/** The sections by name, the rated ones struck through, between the arrows that turn to the one before and after. */
+/** A bar for each section, the rated ones green and the one in hand inked, over its name between the arrows that turn to the one before and after. */
 @Composable
-private fun SectionPager(marks: List<SegmentMark>, at: Int, sections: List<Segment>, onGo: (Int) -> Unit, badge: @Composable (SegmentMark) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-    val scroll = rememberScrollState(); val places = remember { mutableStateMapOf<Int, Int>() }; val margin = with(LocalDensity.current) { 96.dp.roundToPx() }
-    LaunchedEffect(at) { scroll.animateScrollTo(maxOf(0, (places[at] ?: 0) - margin)) }
-    if (marks.size > 1) IconBtn(Icons.ChevronLeft, t("practice.prevSection"), enabled = at > 0) { onGo(at - 1) }
-    Row(Modifier.weight(1f).horizontalScroll(scroll).padding(horizontal = 4.dp).label(t("practice.segmentsLabel")), Arrangement.spacedBy(16.dp)) {
+private fun SectionPager(marks: List<SegmentMark>, at: Int, sections: List<Segment>, onGo: (Int) -> Unit, beside: @Composable () -> Unit) = Column(Modifier.fillMaxWidth()) {
+    val many = marks.size > 1; val mark = marks[at]
+    if (many) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).label(t("practice.segmentsLabel")), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
         marks.forEachIndexed { i, m ->
-            Row(Modifier.onPlaced { places[i] = it.positionInParent().x.roundToInt() }.press(role = Role.Tab) { onGo(i) }.semantics { selected = i == at }.heightIn(min = 44.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                Txt(entryLabel(m, sections).orEmpty(), (if (i == at) T.xs.semibold.primary else T.xs.muted).struck(m.confidence != null), lines = 1); badge(m)
+            Box(Modifier.weight(1f).height(24.dp).press(entryLabel(m, sections).orEmpty(), role = Role.Tab) { onGo(i) }.semantics { selected = i == at }, Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(6.dp).background(if (i == at) C.primary else if (m.confidence != null) C.success else C.secondary, R4.full))
             }
         }
+        Txt("${at + 1}/${marks.size}", T.xs.num.muted, Modifier.padding(start = 4.dp))
     }
-    if (marks.size > 1) IconBtn(Icons.ChevronRight, t("practice.nextSection"), enabled = at < marks.lastIndex) { onGo(at + 1) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        if (many) IconBtn(Icons.ChevronLeft, t("practice.prevSection"), enabled = at > 0) { onGo(at - 1) }
+        Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Txt(entryLabel(mark, sections).orEmpty(), T.sm.semibold.primary.center.struck(mark.confidence != null), Modifier.weight(1f, false), lines = 2)
+            beside()
+        }
+        if (many) IconBtn(Icons.ChevronRight, t("practice.nextSection"), enabled = at < marks.lastIndex) { onGo(at + 1) }
+    }
+}
+/** Repetitions and outcome: two halves of one capsule, the one shown filled. */
+@Composable
+private fun Halves(rating: Boolean, onChange: (Boolean) -> Unit, words: @Composable (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).border(1.dp, C.border, R4.full).padding(3.dp)) {
+    listOf(false, true).forEach { half ->
+        val on = half == rating; val ink = if (on) C.onPrimary else C.mutedForeground
+        Row(Modifier.weight(1f).heightIn(min = 40.dp).clip(R4.full).background(if (on) C.primary else Color.Transparent).selectable(on, role = Role.Tab) { onChange(half) }.padding(horizontal = 8.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides T.of(14, 17.5, Fonts.control).medium.copy(color = ink)) { words(half) }
+        }
+    }
 }
 @Composable
 private fun TempoRow(bpm: Int, note: NoteVal, count: Int, hinted: Boolean, onChange: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -368,9 +390,9 @@ private fun RecentRuns(entry: EntryRef, itemId: Int?, name: String?, onClose: ()
 }
 /** Opens the note on what is being played; a dot tells that there is one. */
 @Composable
-private fun NoteButton(note: String, modifier: Modifier, onClick: () -> Unit) = Box {
-    IconBtn(Icons.Pencil, listOf(t("log.noteShort"), note).filter { it.isNotBlank() }.joinToString(": "), modifier, Look.outline, onClick = onClick)
-    if (note.isNotBlank()) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(C.primary, R4.full))
+private fun NoteButton(note: String, onClick: () -> Unit) = Box {
+    IconBtn(Icons.Pencil, listOf(t("log.noteShort"), note).filter { it.isNotBlank() }.joinToString(": "), tint = C.foreground, glyph = 20.dp, onClick = onClick)
+    if (note.isNotBlank()) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(10.dp).background(C.primary, R4.full))
 }
 /** A note on the section in hand, or on the session when the whole is played, under the last one written; kept as it is typed, while the practice goes on. */
 @Composable

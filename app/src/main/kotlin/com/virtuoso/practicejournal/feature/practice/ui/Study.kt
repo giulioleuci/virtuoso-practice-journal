@@ -54,7 +54,7 @@ fun rememberStudy(): (LibraryItem, Int?) -> Unit {
     study.change?.let { Change(it, { study.change = null }, study::makeAnother, study::changeTask) }
     study.task?.let { task -> key(task.id) {
         val questions = LocalQuestions.current; val answered by remember { questions.answers(task.itemId ?: 0) }
-        PracticeMode(task, study::close, { study.finish(); nav.go(Screen.Log(task.id, fromPractice = true)) }, if (questions.shown && answered.isNotEmpty()) { { answers = true } } else null)
+        PracticeMode(task, study::close, { study.finish(); nav.go(Screen.Log(task.id, fromPractice = true)) }, if (questions.shown) answered.size else 0, { answers = true })
         if (answers) AnswersSheet(task.itemId!!, task.title) { answers = false }
     } }
     return remember(study) { { item, section -> study.start(item, section) } }

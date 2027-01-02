@@ -64,8 +64,8 @@ fun MaestroButton(open: (AdviceModel) -> Unit) {
     var reading by remember { mutableStateOf<ReviewModel?>(null) }; reading?.let { ReviewSheet(it) { reading = null } }
     Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         // One that cannot act leads to the page that says why.
-        IconBtn(Icons.Sparkles, listOf(models.name, row.text).filter { it.isNotEmpty() }.joinToString(": "), look = Look.outline, busy = row.busy) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else if (row.review != null) reading = review(models, row.review) else open(models.advice()) }
-        if (row.fresh) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(C.background, R4.full).padding(2.dp).background(C.primary, R4.full))
+        IconBtn(Icons.Sparkles, listOf(models.name, row.text).filter { it.isNotEmpty() }.joinToString(": "), busy = row.busy, glyph = 20.dp) { if (row.leads) nav.go(Screen.Maestro) else if (!row.enabled) nav.go(Screen.MaestroHome) else if (row.review != null) reading = review(models, row.review) else open(models.advice()) }
+        if (row.fresh) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(12.dp).background(C.background, R4.full).padding(2.dp).background(C.primary, R4.full))
     }
 }
 

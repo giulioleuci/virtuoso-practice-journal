@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,6 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.DateStyle
 import com.virtuoso.practicejournal.core.domain.HelpRequest
@@ -265,3 +267,10 @@ fun LessonLinks(subjectId: Int) {
         link(Icons.FileText, t("lessons.summaryShort"), 0) { nav.go(Screen.Print(subjectId)) }
     }
 }
+
+/** That the teacher has answered, and how many times: a tap reads the answers. */
+@Composable
+fun AnswersButton(count: Int, onClick: () -> Unit) = Row(
+    Modifier.minimumInteractiveComponentSize().press("${t("teacherAnswers.openLabel")}: $count", onClick = onClick).heightIn(min = 28.dp).background(C.info, R4.md).padding(horizontal = 7.dp),
+    Arrangement.spacedBy(3.dp), Alignment.CenterVertically,
+) { Ic(Icons.MessageSquareQuote, 16.dp, C.background); Txt("$count", T.xs.num.semibold.copy(color = C.background), Modifier.clearAndSetSemantics { }) }

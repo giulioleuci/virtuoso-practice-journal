@@ -1,6 +1,6 @@
 # Virtuoso user manual
 
-This manual describes Virtuoso 0.11.4 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
+This manual describes Virtuoso 0.11.5 for Android phones and tablets. [Leggilo in italiano](../it/README.md). New to the app? Start with the [quick-start guide](quick/README.md).
 
 Virtuoso is a practice journal for musicians. You tell it what you are studying, it shows you what to practice today, and it keeps a record of how each session went. Everything stays on your device: there is no account and no server.
 
@@ -143,9 +143,13 @@ If a material is not in the library yet, type its title in the search and tap **
 
 ## Today
 
-<img src="../../../landing-page/shots/en/today.webp" alt="Today, with the week, the homework notice and the first tasks" width="260">
+<img src="../../../landing-page/shots/en/today.webp" alt="Today, with the date, the tools and the first tasks" width="260">
 
-Today shows the week, the tasks of the chosen day grouped by subject, and what needs your attention. The buttons at the top log a session, open the metronome and open the tuner.
+Today shows the tasks of the chosen day grouped by subject, and what needs your attention.
+
+The top row holds the date and the buttons. **+** logs a session, and beside it are the metronome and the tuner. The arrows go to the day before and the day after. Tap the date to open the week: a dot marks the days that have tasks, and a swipe goes to the week before or after. On any day other than today the date is filled with colour, and you get back to today with the arrows or from the week. On a very narrow phone the buttons sit on a second row.
+
+The tasks of a routine have a coloured line in the margin, unbroken between neighbours. Each routine has a shade of its subject's colour, and a legend under the list says which is which. When the teacher has answered about the material, a blue square with the number of answers sits beside the three dots: tap it to read them.
 
 On each task you can use:
 
@@ -175,7 +179,7 @@ The bar under a title shows how much of the target tempo you have reached. The s
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 
-**Select** works on several tasks at once: complete them, move them to tomorrow or delete them. The two buttons beside it filter and sort the list. The usual order, **By moment, then routines**, follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end. Within the same moment, the tasks of a routine keep the order of its editor: group after group and, in each group, material after material. How often you skipped them does not count. If you want the neglected ones first, sort **By moment, then most skipped**: a day skipped whole counts 1 and a day skipped in part counts half; on a tie, the task with more whole days comes first. The count goes back 60 days, like the [skipped tasks](#skipped-tasks) notices.
+Under the top row, a bar shows how many of the day's tasks are done. The menu with three dots beside it has **Select**, which works on several tasks at once (complete them, move them to tomorrow or delete them), and the order of the list. With tasks on more than one subject, a button to filter them appears too. The usual order, **By moment, then routines**, follows **When in the session**: session prep, warm-up, technique, before the others, normal, at the end. Within the same moment, the tasks of a routine keep the order of its editor: group after group and, in each group, material after material. How often you skipped them does not count. If you want the neglected ones first, sort **By moment, then most skipped**: a day skipped whole counts 1 and a day skipped in part counts half; on a tie, the task with more whole days comes first. The count goes back 60 days, like the [skipped tasks](#skipped-tasks) notices.
 
 Under the tasks, **Unfinished** lists what was left over from the last two days. Tap a title to read its detail, then move the task to today or ignore it. Ignored tasks can be restored from the list below.
 
@@ -223,7 +227,7 @@ A task shows one notice at a time, the first of these that applies:
 
 A section stops waiting when you study it, also in another task or in a session without a task, or 7 days after you last skipped it. The gray and blue notices disappear after 7 days too.
 
-In practice mode each section has its own symbol and dots, without words. Amber means that you skipped it the last time it was planned, gray that you have studied it since. A section without a symbol was not skipped recently. For example, if you always leave out the coda and study the rest, after six days Today shows **Partly skipped 6 times in a row**, and in practice mode only the coda has a crossed circle with three dots.
+In practice mode the symbol and dots of the section in front of you sit beside its name, without words. Amber means that you skipped it the last time it was planned, gray that you have studied it since. A section without a symbol was not skipped recently. For example, if you always leave out the coda and study the rest, after six days Today shows **Partly skipped 6 times in a row**, and in practice mode only the coda has a crossed circle with three dots.
 
 In Settings, **Skipped-task notice** changes how many skips light each dot, how many days a skip keeps counting (**Count skips (days)**) and for how many days the gray and blue notices stay (**Look back (days)**, 0 to switch them off). A series or a routine can have numbers of its own.
 
@@ -485,17 +489,17 @@ A program with pieces from different subjects needs one routine per subject. If 
 
 <img src="../../../landing-page/shots/en/practice.webp" alt="Practice mode with the metronome and the repetitions" width="260">
 
-Tap the triangle on a task. The clock at the top starts by itself. Tap it to pause.
+Tap the triangle on a task. The ✕ at the top left closes, and the title opens to show the piece and the notes. The clock at the top starts by itself. Tap it to pause: it turns blue while stopped.
 
-The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. The button with the sliders opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last quality; tap the last tempo to see your last three sessions on that section.
+The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. **Start** is at the bottom, beside **Finish & log session**. The button with the sliders, under the metronome, opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last quality; tap the last tempo to see your last three sessions on that section.
 
-If a task has several sections, move between them with the arrows or by tapping their names. Each keeps its own tempo and results.
+If a task has several sections, there is a bar for each above the name: green for the rated ones, coloured for the one you are playing. Move between them with the arrows or by tapping a bar. Each keeps its own tempo and results. If the teacher has answered about the material, the blue square beside the name opens the answers.
 
-The microphone records a clip, which is saved with the session. While you listen to a clip, music from other apps pauses; a call pauses the clip. The question mark saves a question for the teacher.
+Under the metronome is a row of buttons: record, question for the teacher, note, tuner and click options. The microphone records a clip, which is saved with the session. While you listen to a clip, music from other apps pauses; a call pauses the clip. The question mark saves a question for the teacher. The tuner opens over the page; it is off while you record.
 
 The pencil opens a **Note** on the section you are playing, under the last one you wrote. Clock and metronome go on, and the text is saved as you type. A dot on the pencil means that there is a note already. When you practice the whole piece, this is where you write how the session went. **All notes** opens the earlier ones.
 
-Below are two tabs:
+Further down you switch between two views:
 
 - **Repetitions** counts how many times you played a passage. **Add a passage** creates one, for example bars 12 to 14 at a slower tempo.
 - **Outcome** is where you rate the section.
@@ -533,7 +537,7 @@ When neighboring sections all hold their target tempo with high quality, the app
 
 ## Log a session
 
-You reach the log page with **Log results** in the menu of a task, or with **Log session** on Today for something you had not planned. In that case choose a material or type a title, and a date up to three days back.
+You reach the log page with **Log results** in the menu of a task, or with the **+** button on Today for something you had not planned. In that case choose a material or type a title, and a date up to three days back.
 
 For each section:
 
@@ -632,7 +636,7 @@ If you use Maestro AI, it can [propose tasks for all of it](#tasks-for-all-your-
 
 ### Questions
 
-You can write a question from the library, from practice mode, while logging or while preparing a lesson, and say which section it is about. **Recap**, on the Lessons page, shows all open questions and the answered ones, by subject and piece. Once there is an answer, the task shows **Teacher's answers**, so you have them at hand while you practice.
+You can write a question from the library, from practice mode, while logging or while preparing a lesson, and say which section it is about. **Recap**, on the Lessons page, shows all open questions and the answered ones, by subject and piece. Once there is an answer, the task on Today and practice mode show a blue square with the number of answers, so you have them at hand while you practice.
 
 ## Performances and repertoire
 
@@ -828,7 +832,7 @@ The menu beside each preset can **Rename**, **Duplicate** or **Delete** it. **Ex
 
 ### The metronome in practice mode
 
-- Tap the dial to tap the tempo. The button with the sliders, beside **Start**, opens **Click options**.
+- Tap the dial to tap the tempo. The button with the sliders, under the metronome, opens **Click options**.
 - **Note** is an extra choice: the note value the BPM refers to, plain or dotted. It is logged with the tempo and does not change the speed of the click.
 - Each section keeps its own setup. Next time it starts from the tempo, beats, subdivision, accents, second voice, silent bars and subdivision switches of its last result without study methods.
 - **Click** applies only to the session you are in. The next one starts with every beat again, unless a [tempo progression](#tempo-progression) has moved the section to fewer clicks.
@@ -845,7 +849,7 @@ It keeps playing when you switch to another app or turn the screen off. A notifi
 
 ## Tuner and rhythm editor
 
-The tuner opens from the buttons at the top of Today and starts listening at once. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
+The tuner opens from the buttons at the top of Today or from practice mode, and starts listening at once. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
 
 The rhythm editor is in Settings. It composes rhythm notation that you can copy and paste into any note.
 

@@ -136,7 +136,7 @@ class FlowsTest : UiTest() {
         choose("Choose your language", "🇮🇹  Italiano"); assertTrue(shows("Benvenuto")); choose("Scegli la lingua", "🇺🇸  English (US)"); tap("Continue"); write("What should we call you?", "Ada"); tap("Continue")
         tap("Performances: concerts, exams and auditions"); tap("Continue"); tap("Easter Monday"); tap("Continue")
         tap("Piano"); write("New theory subject…", "Counterpoint"); tap("Add theory subject"); tap("Begin")
-        assertTrue(shows("Hello, Ada")); assertEquals(listOf("Counterpoint", "Piano"), journal.subjects.active().map { it.name }.sorted()); assertEquals("Ada", journal.profile.value!!.name)
+        assertEquals(listOf("Counterpoint", "Piano"), journal.subjects.active().map { it.name }.sorted()); assertEquals("Ada", journal.profile.value!!.name)
         assertEquals(listOf(Feature.performances), journal.profile.value!!.hiddenFeatures); assertEquals(listOf(Holiday.easterMonday), journal.profile.value!!.countedHolidays); assertTrue(shows("Lessons"))
     }
 
@@ -151,7 +151,7 @@ class FlowsTest : UiTest() {
     @Test fun `the name of a task opens its detail, and practice from there`() {
         start(); val task = theme(); tap(task.title); assertTrue(shows("To study")); tap("Practice"); assertTrue(shows("Finish & log session")); tap("Close practice mode")
         menu(task, "Move to tomorrow"); assertFalse(shows(task.title)); tap("Undo"); assertTrue(shows(task.title))
-        tap("Select"); tap(task.title); assertTrue(shows("1 selected"))
+        tap("Select and sort"); tap("Select"); tap(task.title); assertTrue(shows("1 selected"))
     }
 
     @Test fun `a click taken away in practice can be given back`() {
@@ -459,6 +459,11 @@ class FlowsTest : UiTest() {
         assertFalse(shows("performance", false)); assertFalse(shows(event.name, false)); assertTrue(shows("Until ", false)); tap("Remove the limit"); tap("Save routine"); assertNull(graph.routines[id]!!.groups[0].eventId); assertEquals(event.id, graph.routines[id]!!.groups[1].eventId)
     }
 
+    @Test fun `Today counts the teacher's answers, and practice turns to a section by its bar`() {
+        start(); graph.questions.run { repeat(2) { answer(ask(theme().itemId, "Which fingering?"), "The third.") } }; ui.waitForIdle(); assertTrue(shows("Teacher's answers: 2", false))
+        tap("Start practice: Ballade — Intro + First theme", false); assertTrue(shows("1/2") && shows("Tuner")); tap("mm. 9–36 — First theme (9-36)"); assertTrue(shows("2/2"))
+    }
+
     @Test fun `lessons are switched off, and the questions for the teacher with them`() {
         val lesson = "Lessons: schedule, homework and questions for the teacher"; val piece = "Ballade No. 1"
         start(Screen.Library); assertTrue(shows("Lessons")); assertTrue(shows("Ask the teacher", false)); val item = journal.library.rows().first { it.title.startsWith(piece) }
@@ -466,7 +471,7 @@ class FlowsTest : UiTest() {
         tap(lesson); assertFalse(shows("Lessons")); assertEquals(listOf(Screen.Library, Screen.Item(item.id, ItemTab.questions), Screen.Settings()), nav.visits.map { (it as Visit).screen })
         nav.back(); ui.waitForIdle(); assertFalse(shows("Questions")); assertTrue(shows("Studying this material")); nav.back(); ui.waitForIdle(); assertFalse(shows("Ask the teacher", false))
         nav.go(Screen.Log()); ui.waitForIdle(); assertFalse(shows("Ask the teacher")); nav.go(Screen.Print()); ui.waitForIdle(); assertFalse(shows("Since the last lesson")); assertFalse(shows("Assignment notes"))
-        nav.go(Screen.Today()); ui.waitForIdle(); assertFalse(shows("Teacher's answers")); assertEquals(kept, journal.helpRequests.count())
+        nav.go(Screen.Today()); ui.waitForIdle(); assertFalse(shows("Teacher's answers", false)); assertEquals(kept, journal.helpRequests.count())
         nav.go(Screen.Settings()); ui.waitForIdle(); tap(lesson); assertTrue(shows("Lessons"))
     }
 

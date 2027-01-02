@@ -64,6 +64,8 @@ class TodayModels(
 /** How the day is looked at. A `date` chosen stays; today is not one, so that it follows the clock. */
 @Serializable
 data class DayView(val date: String? = null, val subjectId: Int? = null, val order: DiaryOrder = DiaryOrder.routine, val selecting: Boolean = false)
+/** A routine as a task shows it: `shade` is which of its subject's it is, so that each keeps its colour. */
+data class RoutineTag(val id: Int, val name: String, val shade: Int)
 /** Tasks next to each other on the same subject, null for one that is gone. */
 data class DayGroup(val subject: Subject?, val tasks: List<Task>)
 
@@ -95,7 +97,7 @@ class DayModel(
     private val activeRoutines by live { routines.ordered() }
     val groups by live { diaryTaskGroups(shown, activeRoutines, this.view.order, t.lang.locale, { tasks.skipCounts(date) }).map { (id, them) -> DayGroup(bySubject[id], them) } }
     fun subjectName(id: Int) = bySubject[id]?.name ?: "$id"
-    fun routineOf(task: Task) = activeRoutines.find { it.id == task.studyRoutineId }?.name.orNull()
+    fun routineOf(task: Task) = activeRoutines.find { it.id == task.studyRoutineId }?.let { of -> of.name.orNull()?.let { RoutineTag(of.id, it, activeRoutines.filter { r -> r.subjectId == of.subjectId }.indexOf(of)) } }
     private val logged by live { sessions.byTask(all) }
     private val progress by live { tasks.dayProgress(date) }
     fun progressOf(task: Task) = progress[task.id]?.takeIf { it.attained != null || it.confidence != null || it.relaxation != null }
@@ -103,9 +105,9 @@ class DayModel(
     fun skipOf(task: Task) = skips[task.id]?.notice
     private val hints by live { tasks.methodHints(date) }
     fun hintsFor(task: Task) = hints[task.id]?.ifEmpty { null }
-    private val answered by live { if (profiles.shows(Feature.lessons)) questions.answered() else emptySet() }
-    /** Whether the teacher answered something about its material. */
-    fun hasAnswers(task: Task) = task.itemId in answered
+    private val answered by live { if (profiles.shows(Feature.lessons)) questions.answered() else emptyMap() }
+    /** How many times the teacher answered about its material. */
+    fun answersOf(task: Task) = answered[task.itemId] ?: 0
     /** Sessions logged without a task have no row of their own: listed so that a free session never vanishes from its day. */
     val free by live { sessions.freeOn(date) }
     fun task(id: Int?) = live { tasks[id] }
