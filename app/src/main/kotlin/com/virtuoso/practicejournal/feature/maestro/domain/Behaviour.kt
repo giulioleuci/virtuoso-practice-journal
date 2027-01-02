@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.maestro.domain
 
+import com.virtuoso.practicejournal.core.domain.Feature
 import kotlinx.serialization.Serializable
 
 // How the musician wants Maestro AI to behave: choices and set questions. What the app can check it enforces, the rest is asked of the model in the system prompt.
@@ -38,6 +39,8 @@ const val MOST_TOLD = 200
     val spread: Spread = Spread.few, val unasked: Boolean = false, val cut: Cut = Cut.medium,
     val answers: Map<Myself, String> = emptyMap(),
 ) {
+    /** Without putting first what belongs to a part of the app switched off: the choice stays for when it is back. */
+    fun within(shows: (Feature) -> Boolean) = if (priority == Priority.performance && !shows(Feature.performances) || priority == Priority.homework && !shows(Feature.lessons)) copy(priority = Priority.balance) else this
     /** A cap on the words of an answer. */
     fun room(most: Int) = if (length == Length.detailed) most * 2 else most
     /** What goes with a question, so that a changed choice makes it another question; null for the defaults. Not what leaves the answer as it is. */

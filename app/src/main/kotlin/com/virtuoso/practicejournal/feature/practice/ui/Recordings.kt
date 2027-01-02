@@ -104,7 +104,7 @@ fun ClipList(material: String?, recordings: List<Recording>, sections: List<Pair
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Input(title, { title = it }, t("audio.rename"), Modifier.weight(1f), name, max = 160, onBlur = { onRename(r, title) })
-                    ShareClip(r.uid, clipFile(material, r.title ?: section, r.date), r.title ?: name); IconBtn(Icons.Trash, t("audio.delete")) { deleting = r }
+                    ShareClip(r.uid, clipFile(material, r.title ?: section, r.date), r.title ?: name); IconBtn(Icons.Trash, "${t("audio.delete")}: ${r.title ?: name}") { deleting = r }
                 }
                 ClipBar(r.uid, r.title ?: name)
             }

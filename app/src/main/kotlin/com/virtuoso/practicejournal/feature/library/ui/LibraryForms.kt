@@ -75,6 +75,7 @@ import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Missing
+import com.virtuoso.practicejournal.core.ui.MoveButtons
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
@@ -197,15 +198,14 @@ private fun SectionsEditor(form: ItemForm, layers: List<Pair<String, String>>, t
     Row(Modifier.fillMaxWidth().paperCard().padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Input(form.sectionName, { form.sectionName = it }, t("segments.label"), Modifier.weight(1f), t("segments.placeholder"), max = 140, onSubmit = form::addSection); IconBtn(Icons.Plus, t("common.add"), onClick = form::addSection) }
     if (sections.isEmpty()) return@Column
     Column(Modifier.ruleTop()) {
-        sections.forEachIndexed { i, s -> key(s.id.takeIf { it != 0 } ?: "new-$i") {
+        sections.forEachIndexed { i, s -> key(s.id) {
             val update = { next: Segment -> form.updateSection(i, next) }; val badBars = hasBadBars(s)
             Column(Modifier.fillMaxWidth().then(if (i == sections.lastIndex) Modifier.bringIntoViewRequester(last) else Modifier).ruleBottom().padding(vertical = 12.dp)) {
                 Details(listOfNotNull(s.label.ifBlank { t("segments.labelRequired") }, s.barStart?.let { t("segments.bars", "start" to it, "end" to (s.barEnd ?: "")) }).joinToString(" · "), style = T.sm.medium) {
                     Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Input(s.label, { update(s.copy(label = it)) }, t("segments.label"), Modifier.weight(1f), max = 140, invalid = t("segments.labelRequired").takeIf { s.label.isBlank() })
-                            IconBtn(Icons.ArrowUp, t("segments.moveUp"), enabled = i > 0) { form.moveSection(i, i - 1) }
-                            IconBtn(Icons.ArrowDown, t("segments.moveDown"), enabled = i < sections.lastIndex) { form.moveSection(i, i + 1) }
+                            MoveButtons(s.label, i, sections.size) { form.moveSection(i, it) }
                             IconBtn(Icons.Close, "${t("common.delete")}: ${s.label}") { form.removeSection(s) }
                         }
                         if (s.label.isBlank()) Txt(t("segments.labelRequired"), T.xs.destructive)

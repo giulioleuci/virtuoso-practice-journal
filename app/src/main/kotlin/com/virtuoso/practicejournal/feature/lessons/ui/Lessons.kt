@@ -246,7 +246,7 @@ fun EditTeacherScreen(id: Int) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.schedules"), T.xs.medium); Btn(t("teacher.addSchedule"), Icons.Plus, look = Look.ghost, size = Size.sm) { form.addSlot() } }
                 slots.forEachIndexed { i, s -> Column(Modifier.fillMaxWidth().background(C.card.alpha(0.4f), R4.lg).border(1.dp, C.border.alpha(0.6f), R4.lg).padding(12.dp), Arrangement.spacedBy(12.dp)) {
                     val set = { next: LessonScheduleSlot -> form.updateSlot(i, next) }
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.scheduleN", "n" to i + 1).uppercase(), T.xs.muted.spaced); if (slots.size > 1) IconBtn(Icons.Trash, t("common.delete"), tint = muted) { form.removeSlot(i) } }
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("teacher.scheduleN", "n" to i + 1).uppercase(), T.xs.muted.spaced); if (slots.size > 1) IconBtn(Icons.Trash, "${t("common.delete")}: ${t("teacher.scheduleN", "n" to i + 1)}", tint = muted) { form.removeSlot(i) } }
                     Cells(listOf<@Composable () -> Unit>(
                         { Labeled(t("teacher.day")) { Select(s.dayOfWeek, week().map { it to t("weekday.$it") }, { set(s.copy(dayOfWeek = it)) }, t("teacher.day")) } },
                         { Labeled(t("teacher.frequency")) { Select(s.frequency, LessonFrequency.entries.map { it to t("teacher.freq.$it") }, { set(s.copy(frequency = it)) }, t("teacher.frequency")) } },

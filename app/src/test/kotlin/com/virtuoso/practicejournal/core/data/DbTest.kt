@@ -157,7 +157,7 @@ class DbTest {
     @Test fun `storage keeps small values between launches`() {
         val path = folder.root.resolve("ExpoSQLiteStorage").path
         Storage(path).apply { set("draft:1", "a"); set("draft:2", "b"); set("other", "c"); set("draft:1", "z"); set("draft:2", null) }
-        Storage(path).apply { assertEquals("z", get("draft:1")); assertNull(get("draft:2")); assertEquals(listOf("draft:1"), keys("draft:")) }
+        Storage(path).apply { assertEquals("z", get("draft:1")); assertNull(get("draft:2")); assertEquals(listOf("draft:1"), keys("draft:")); clear("draft:"); assertEquals(listOf("other"), keys("")) }
     }
 
     @Test fun `wiping erases records and recordings`() {

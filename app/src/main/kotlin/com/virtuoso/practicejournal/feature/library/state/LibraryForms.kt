@@ -92,7 +92,9 @@ class ItemForm(kind: LibraryKind, item: LibraryItem?, private val library: Libra
         place(if (sections.isNotEmpty() && all.all { it.barStart != null }) all.sortedBy { it.barStart } else all)
     }
     fun updateSection(i: Int, section: Segment) { sections = sections.with(i, section) }
-    private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i) } }
+    /** A section not saved yet has an id of its own, far from those of the suggestions, so that the page can follow it when it moves. */
+    private var fresh = Int.MIN_VALUE
+    private fun place(list: List<Segment>) { sections = list.mapIndexed { i, s -> s.copy(position = i, id = if (s.id == 0) fresh++ else s.id) } }
 
     val changed by changes { listOf(draft, sections, collectionIds, sectionName, allKeys, ticked, chromatic) }
     private val once = SaveOnce(feedback)

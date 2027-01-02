@@ -34,6 +34,7 @@ import com.virtuoso.practicejournal.core.ui.LinkRow
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Missing
+import com.virtuoso.practicejournal.core.ui.MoveButtons
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
@@ -64,7 +65,6 @@ import com.virtuoso.practicejournal.feature.library.ui.SearchField
 import com.virtuoso.practicejournal.feature.performances.domain.Stop
 import com.virtuoso.practicejournal.feature.performances.state.DrawForm
 import com.virtuoso.practicejournal.feature.performances.state.EventForm
-import com.virtuoso.practicejournal.feature.planning.ui.MoveButtons
 
 /** The editor of a concert, exam or audition, with its programme; `id` 0 is a new one. */
 @Composable

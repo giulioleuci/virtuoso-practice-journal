@@ -11,7 +11,6 @@ import com.virtuoso.practicejournal.core.domain.RecurrenceKind
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SegmentMark
-import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
 import com.virtuoso.practicejournal.core.domain.StudyRoutine

@@ -3,8 +3,7 @@ package com.virtuoso.practicejournal.feature.maestro.domain
 import java.net.URI
 import kotlinx.serialization.Serializable
 
-/** Who can answer. `base`: where it is, typed by the musician for `other`. `keys`: the page that gives a key. `freeKeys`: it gives some without payment, under other terms. */
-/** `usage`: the page where the musician sees what was really used and spent. */
+/** Who can answer. `base`: where it is, typed by the musician for `other`. `keys`: the page that gives a key. `freeKeys`: it gives some without payment, under other terms. `usage`: the page where the musician sees what was really used and spent. */
 @Serializable enum class Provider(val label: String, val base: String, val keys: String? = null, val freeKeys: Boolean = false, val usage: String? = null) {
     google("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta", "https://aistudio.google.com/apikey", freeKeys = true, usage = "https://aistudio.google.com/usage"),
     openrouter("OpenRouter", "https://openrouter.ai/api/v1", keys = "https://openrouter.ai/settings/keys", freeKeys = true, usage = "https://openrouter.ai/activity"),

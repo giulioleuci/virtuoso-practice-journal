@@ -90,7 +90,7 @@ class AppGraph(
     val liveLesson = LiveLesson(storage)
 
     private val maestroStore = MaestroStore(maestroStorage, safe)
-    private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock, { texts.lang }, { maestroStore.behaviour.musician(maestroStore.about) }) { maestroStore.behaviour }
+    private val extract = Extract(tasks, sessions, library, subjects, lessons, questions, performances, routines, profiles, clock, { texts.lang }, { maestroStore.behaviour.musician(maestroStore.about) }) { maestroStore.behaviour.within(profiles::shows) }
     val maestroDesk = MaestroDesk(maestroStore, extract, profiles, liveLesson, clock, connect) { links -> listOfNotNull(lookUp(texts.lang.code, page), readPage(links, page)) }
 
     // What the screens are given: state to draw and what can be done with it.

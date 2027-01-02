@@ -5,13 +5,11 @@ import com.virtuoso.practicejournal.core.domain.Collection
 import com.virtuoso.practicejournal.core.domain.Holiday
 import com.virtuoso.practicejournal.core.domain.MethodHint
 import com.virtuoso.practicejournal.core.domain.SectionRepetitions
-import com.virtuoso.practicejournal.core.domain.SegmentEntry
 import com.virtuoso.practicejournal.core.domain.SessionTarget
 import com.virtuoso.practicejournal.core.domain.SkipChoice
 import com.virtuoso.practicejournal.core.domain.SubtaskOrder
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskRecurrence
-import com.virtuoso.practicejournal.core.domain.dayOf
 import com.virtuoso.practicejournal.core.domain.difference
 import com.virtuoso.practicejournal.core.domain.entryFor
 import com.virtuoso.practicejournal.core.domain.json

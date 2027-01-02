@@ -182,10 +182,10 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, answer
     val title = t("practice.practiceMode"); val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
         // Start ends the row of controls; in a short landscape it stays by the metronome.
-        val start = @Composable { modifier: Modifier ->
-            if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, modifier, Look.secondary, Size.icon, onClick = model::toggleSkipTempo)
-            else if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), if (metronome.on) Icons.Square else Icons.Play, modifier, size = Size.icon, onClick = model::toggleMetronome)
-        }
+    val start = @Composable { modifier: Modifier ->
+        if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, modifier, Look.secondary, Size.icon, onClick = model::toggleSkipTempo)
+        else if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), if (metronome.on) Icons.Square else Icons.Play, modifier, size = Size.icon, onClick = model::toggleMetronome)
+    }
 
     CompositionLocalProvider(LocalListening provides recorder.on) { Overlay(leave, solid = true) {
         Column(Modifier.align(Alignment.TopCenter).imePadding().verticalScroll(rememberScrollState()).safeDrawingPadding().widthIn(max = if (low) Dp.Unspecified else if (big) 1100.dp else 760.dp).fillMaxWidth().semantics { paneTitle = title }

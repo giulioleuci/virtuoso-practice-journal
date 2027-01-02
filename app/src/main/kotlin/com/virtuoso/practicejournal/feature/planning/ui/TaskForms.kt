@@ -18,8 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentEntry
@@ -58,6 +56,7 @@ import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.Labeled
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
+import com.virtuoso.practicejournal.core.ui.MoveButtons
 import com.virtuoso.practicejournal.core.ui.Missing
 import com.virtuoso.practicejournal.core.ui.MultiPicker
 import com.virtuoso.practicejournal.core.ui.NumberInput
@@ -104,12 +103,6 @@ fun ImportanceSelect(value: TaskImportance?, label: String = t("importance.label
 @Composable
 fun OrderSelect(value: SubtaskOrder, onChange: (SubtaskOrder) -> Unit) = Small(t("tasks.subtaskOrder")) { Select(value, SubtaskOrder.entries.map { it to t(it.words) }, onChange, t("tasks.subtaskOrder")) }
 val SubtaskOrder.words get() = when (this) { SubtaskOrder.library -> "tasks.subtaskOrderLibrary"; SubtaskOrder.furthest -> "tasks.subtaskOrderFurthest"; SubtaskOrder.alphabetical -> "tasks.subtaskOrderAlphabetical"; SubtaskOrder.custom -> "tasks.subtaskOrderCustom" }
-@Composable
-fun MoveButtons(name: String, index: Int, count: Int, look: Look = Look.ghost, onMove: (Int) -> Unit) = Row {
-    val place = Modifier.semantics { stateDescription = "${index + 1}" } // said again once it has moved
-    IconBtn(Icons.ArrowUp, "${t("segments.moveUp")}: $name", place, look, enabled = index > 0) { onMove(index - 1) }
-    IconBtn(Icons.ArrowDown, "${t("segments.moveDown")}: $name", place, look, enabled = index < count - 1) { onMove(index + 1) }
-}
 
 /** What the plan holds on each chosen section: tempo, aspects, techniques, methods and repetitions. */
 @Composable

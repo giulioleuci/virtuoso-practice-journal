@@ -42,5 +42,5 @@ class Drafts(private val storage: Storage) {
     private val scopes get() = (storage.keys(DRAFT).map { it.removePrefix(DRAFT) } + kept.keys).distinct()
     /** The tasks with a session being written. */
     fun tasks(): Set<Int> { version; return scopes.mapNotNull { it.toIntOrNull() }.toSet() }
-    fun clear() { scopes.forEach { this[it] = null }; storage.keys(OLD_MARKS).forEach { storage[it] = null }; inWidget = null }
+    fun clear() { scopes.forEach { this[it] = null }; storage.clear(OLD_MARKS); inWidget = null }
 }

@@ -24,11 +24,9 @@ import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.maestro.data.MOST_SENT
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
-import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
 import com.virtuoso.practicejournal.feature.maestro.domain.Begin
 import com.virtuoso.practicejournal.feature.maestro.domain.Call
-import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.Job
 import com.virtuoso.practicejournal.feature.maestro.domain.Limits
@@ -352,7 +350,7 @@ class MaestroTest {
         // What is there stays, sections that had no bars get them, and a new one takes its place among them.
         val again = graph.libraryModels.itemForm(form.savedId!!, LibraryKind.study)!!; again.updateSection(1, again.sections[1].copy(barStart = null, barEnd = null)); val ids = again.sections.map { it.id }
         again.fill(LibraryItem(subjectId = 0, kind = LibraryKind.piece, title = "Other", composer = "Nobody", targetBpm = 60, noteVal = NoteVal.half, createdAt = 0), listOf(0 to Segment(label = "x", position = 0, barStart = 2, barEnd = 3), 1 to Segment(label = "y", position = 0, barStart = 20, barEnd = 30), null to Segment(label = "Bridge", position = 0, barStart = 17, barEnd = 19)))
-        assertEquals("Étude", again.draft.title); assertEquals("Chopin", again.draft.composer); assertEquals(176, again.draft.targetBpm); assertEquals(LibraryKind.study, again.draft.kind); assertEquals(listOf("A", "Bridge", "B"), again.sections.map { it.label }); assertEquals(listOf(1, 17, 20), again.sections.map { it.barStart }); assertEquals(listOf(ids[0], 0, ids[1]), again.sections.map { it.id })
+        assertEquals("Étude", again.draft.title); assertEquals("Chopin", again.draft.composer); assertEquals(176, again.draft.targetBpm); assertEquals(LibraryKind.study, again.draft.kind); assertEquals(listOf("A", "Bridge", "B"), again.sections.map { it.label }); assertEquals(listOf(1, 17, 20), again.sections.map { it.barStart }); assertEquals(listOf(ids[0], 0, ids[1]), again.sections.map { maxOf(it.id, 0) }) // below zero until it is saved
     }
     @Test fun `a model that reads no images leaves the connection as it was`() {
         connected(); val before = models.stand; bench.reply = { Reply.Failed(Failure.refused, status = 400) }; models.read(listOf(ByteArray(1)), ScoreFacts("", null, emptyList(), emptyList())); work()

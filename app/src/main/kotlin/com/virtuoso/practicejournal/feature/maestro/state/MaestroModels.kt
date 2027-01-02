@@ -102,14 +102,14 @@ class MaestroModels(
 
     // ---------- How it behaves ----------
 
-    val behaviour get() = store.behaviour
+    val behaviour get() = store.behaviour.within(profiles::shows)
     fun behave(change: Behaviour.() -> Behaviour) { feedback.attempt { store.behaviour = store.behaviour.change() } }
     /** The choices and the answers as they came; they can be taken back. */
     fun defaults() { val before = store.behaviour; if (before != Behaviour()) feedback.undoable(t("maestro.how.reset.done"), { store.behaviour = Behaviour() }) { store.behaviour = before } }
 
     // ---------- The connection ----------
 
-    /** The four jobs, each with its model. */
+    /** The jobs, each with its model. */
     val ways = store.ways.map { Connecting(store, it, desk, list, feedback, t, ::moment) }
     val main = ways[Job.main.ordinal]; val scores = ways[Job.score.ordinal]; val quick = ways[Job.quick.ordinal]; val spare = ways[Job.spare.ordinal]; val quickSpare = ways[Job.quickSpare.ordinal]
     // A key and an address are of a provider, typed once for all the jobs it does.
@@ -222,7 +222,7 @@ class MaestroModels(
     fun reviewOf(p: Past) = ReviewModel(p.review!!.of, p.at, this, store, desk, questions, feedback, t)
     fun composeOf(p: Past) = p.composed!!.let { compose(it.homework, it.question, p.at) }
     fun drop(p: Past) { feedback.undoable(t("maestro.past.removed"), { store.drop(p.at) }) { store.keep(p) } }
-    fun dropAll() = feedback.attempt { store.pasts.forEach(store::drop) }
+    fun dropAll() = feedback.attempt { store.dropAll() }
     /** The plan of a homework on the days still to come; null once it is planned, changed or gone. */
     fun planAgain(plan: HomeworkPlan): HomeworkPlan? = plan.ahead(calendar.today).takeIf { it.fits(lessons.assignment(plan.homework.id)?.takeIf { now -> extract.waiting().any { it.id == now.id } }, calendar.today) }
     /** Puts it back beside its homework, where its days and materials can be changed. */
@@ -290,7 +290,7 @@ class MaestroModels(
 /** Dollars as the language writes them, with the cents a single request needs. */
 private fun money(usd: Double, t: Texts): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(t.lang.locale)).apply { currency = Currency.getInstance("USD"); minimumFractionDigits = 2; maximumFractionDigits = if (usd > 0 && usd < 0.1) 4 else 2 }.format(usd)
 
-/** One of the four jobs and the model chosen for it, as the settings show it. */
+/** One of the jobs and the model chosen for it, as the settings show it. */
 @Stable
 class Connecting(private val store: MaestroStore, private val way: MaestroStore.Way, private val desk: MaestroDesk, private val list: suspend (Endpoint, String) -> List<String>?, private val feedback: Feedback, private val t: Texts, private val moment: (Long) -> String) {
     val job get() = way.job

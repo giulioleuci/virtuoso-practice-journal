@@ -359,7 +359,7 @@ private fun Missed(actions: TaskActions) {
                     FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) { SubjectDot(model.subjectOf(task)); Txt(nearDate(task.date, lang, today), T.xs.num.muted); planTempoLabel(task.plan)?.let { Txt(it, T.xs.num.muted) } }
                 }
                 Btn(t("common.today"), Icons.ArrowRightCircle, look = Look.outline, size = Size.sm, label = t("diary.moveToToday")) { model.move(task) }
-                IconBtn(Icons.EyeOff, t("common.ignore")) { actions.ignore(task) }
+                IconBtn(Icons.EyeOff, "${t("common.ignore")}: ${task.title}") { actions.ignore(task) }
             }
         } } }
     }

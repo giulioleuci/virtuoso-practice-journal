@@ -7,7 +7,6 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.Task
 import com.virtuoso.practicejournal.core.domain.TaskLinkType
 import com.virtuoso.practicejournal.core.domain.json
-import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.domain.Advice
 import com.virtuoso.practicejournal.feature.maestro.domain.Composed
@@ -112,5 +111,9 @@ class PastTest {
     @Test fun `what an earlier version held is gathered once, and links of a web search are not kept`() {
         val store = MaestroStore(bench.maestroStorage, bench.safe); val answer = Composed(text = "x", scope = Scope(), at = 5, model = "m", reading = "r", suggestions = emptyList(), pages = listOf(Source("a", "https://a.org"))); store.composed = listOf(answer); bench.maestroStorage["gathered"] = null
         val next = MaestroStore(bench.maestroStorage, bench.safe); assertEquals(Past(5, composed = answer), next.past(5)); next.drop(5); assertTrue(MaestroStore(bench.maestroStorage, bench.safe).pasts.isEmpty()); assertEquals(emptyList(), answer.copy(searches = "<b>").kept.pages); assertEquals("r", answer.copy(searches = "<b>").kept.reading)
+    }
+    @Test fun `the whole history goes at once, and nothing else with it`() {
+        analyse(); val store = MaestroStore(bench.maestroStorage, bench.safe); store.keep(Past(7)); store.dropAll(); assertTrue(store.pasts.isEmpty()); assertNull(store.past(7))
+        MaestroStore(bench.maestroStorage, bench.safe).let { assertTrue(it.pasts.isEmpty()); assertEquals(1, it.composed.size); assertEquals(50, it.limits.all) }
     }
 }

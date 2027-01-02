@@ -210,6 +210,7 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
         all.filterIndexed { i, at -> i >= MOST_PAST || at < all[0] - PAST_MS }.forEach(::drop)
     }
     fun drop(at: Long) { storage["$PAST$at"] = null; read -= at; moments = pasts - at; version++ }
+    fun dropAll() { storage.clear(PAST); read.clear(); moments = null; version++ }
     /** Notes what became of a suggestion; returns what takes the note back. */
     fun mark(at: Long?, change: (Past) -> Past): () -> Unit { val was = at?.let(::past) ?: return {}; keep(change(was)); return { if (was.at in pasts) keep(was) } }
     /** What an earlier version had kept goes in the history once. */
@@ -219,6 +220,6 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
     /** Grows when the journal is replaced: an answer still on its way was about the old one. */
     var journal = 0; private set
     /** Lets go of what names records of a journal that is no longer there. */
-    fun forgetResults() { journal++; advice = emptyList(); plans = emptyList(); composed = emptyList(); reviews = emptyList(); refused = emptyList(); tried = emptyMap(); pasts.forEach(::drop) }
-    fun wipe() { journal++; storage.keys("").forEach { storage[it] = null }; all.forEach { it.forget() }; read.clear(); moments = null; safe.forget() }
+    fun forgetResults() { journal++; advice = emptyList(); plans = emptyList(); composed = emptyList(); reviews = emptyList(); refused = emptyList(); tried = emptyMap(); dropAll() }
+    fun wipe() { journal++; storage.clear(""); all.forEach { it.forget() }; read.clear(); moments = null; safe.forget() }
 }

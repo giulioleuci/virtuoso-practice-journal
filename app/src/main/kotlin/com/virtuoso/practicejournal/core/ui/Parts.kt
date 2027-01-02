@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -263,3 +264,11 @@ fun SaveRow(onCancel: () -> Unit, save: String, enabled: Boolean, onSave: () -> 
 }
 @Composable
 fun Small(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Labeled(label, modifier.fillMaxWidth(), content = content)
+
+/** Moves `name` up or down a list. */
+@Composable
+fun MoveButtons(name: String, index: Int, count: Int, look: Look = Look.ghost, onMove: (Int) -> Unit) = Row {
+    val place = Modifier.semantics { stateDescription = "${index + 1}" } // said again once it has moved
+    IconBtn(Icons.ArrowUp, "${t("segments.moveUp")}: $name", place, look, enabled = index > 0) { onMove(index - 1) }
+    IconBtn(Icons.ArrowDown, "${t("segments.moveDown")}: $name", place, look, enabled = index < count - 1) { onMove(index + 1) }
+}

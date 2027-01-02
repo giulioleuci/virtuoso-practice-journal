@@ -69,6 +69,7 @@ import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.MenuButton
 import com.virtuoso.practicejournal.core.ui.MenuItem
 import com.virtuoso.practicejournal.core.ui.Missing
+import com.virtuoso.practicejournal.core.ui.MoveButtons
 import com.virtuoso.practicejournal.core.ui.Nav
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Page
@@ -304,8 +305,8 @@ fun CollectionScreen(id: Int) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    IconBtn(Icons.ArrowUp, t("segments.moveUp"), enabled = i > 0) { model.swap(i, i - 1) }; IconBtn(Icons.ArrowDown, t("segments.moveDown"), enabled = i < inside.lastIndex) { model.swap(i, i + 1) }
-                    IconBtn(Icons.Pencil, t("collection.editLink")) { model.linking = link }; Box(Modifier.weight(1f))
+                    MoveButtons(item.title, i, inside.size) { model.swap(i, it) }
+                    IconBtn(Icons.Pencil, "${t("collection.editLink")}: ${item.title}") { model.linking = link }; Box(Modifier.weight(1f))
                     IconBtn(Icons.Close, t("collection.removeNamed", "title" to item.title)) { model.remove(placed) }
                 }
                 model.linking?.takeIf { it.id == link.id }?.let { draft ->

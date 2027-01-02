@@ -64,4 +64,9 @@ class LibraryTest {
         val there = graph.library.active().first { it.title.startsWith("Ballade No. 1") }; val third = model.newMaterial("", second); assertTrue(third.use(there.id)); assertEquals("no. 3", model.inside.last().link.reference); val count = model.inside.size
         third.reference = null; third.page = 9; assertTrue(third.use(there.id)); assertEquals(count, model.inside.size); assertEquals("no. 3" to 9, model.inside.last().link.let { it.reference to it.pageStart })
     }
+    @Test fun `a section not saved yet keeps its identity when it moves`() {
+        val form = graph.libraryModels.itemForm(0, LibraryKind.piece)!!; form.draft = form.draft.copy(title = "New"); listOf("a", "b", "c").forEach { form.sectionName = it; form.addSection() }
+        val a = form.sections[0].id; assertEquals(3, form.sections.map { it.id }.toSet().size); form.moveSection(0, 1); form.moveSection(1, 2); assertEquals(a, form.sections[2].id)
+        assertTrue(form.save()); assertEquals(listOf("b", "c", "a"), graph.library.sectionsOf(form.savedId).map { it.label })
+    }
 }

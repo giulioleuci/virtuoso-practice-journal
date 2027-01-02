@@ -174,5 +174,7 @@ class Storage(path: String) {
         if (value == null) connection.query("DELETE FROM storage WHERE key = ?", arrayOf<Any?>(key)) {}
         else connection.query("INSERT INTO storage (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", arrayOf<Any?>(key, value)) {}
     }
+    /** Deletes all of them at once: one by one, each is a write of its own. */
+    fun clear(prefix: String) { connection.query("DELETE FROM storage WHERE substr(key, 1, ?) = ?", arrayOf<Any?>(prefix.length, prefix)) {} }
     fun keys(prefix: String): List<String> = connection.query("SELECT key FROM storage WHERE substr(key, 1, ?) = ?", arrayOf<Any?>(prefix.length, prefix)) { it.getText(0) }
 }

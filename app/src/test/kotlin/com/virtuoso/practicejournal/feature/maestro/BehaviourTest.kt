@@ -1,6 +1,7 @@
 package com.virtuoso.practicejournal.feature.maestro
 
 import com.virtuoso.practicejournal.Bench
+import com.virtuoso.practicejournal.core.domain.Feature
 import com.virtuoso.practicejournal.core.domain.Lesson
 import com.virtuoso.practicejournal.core.domain.LessonFrequency
 import com.virtuoso.practicejournal.core.domain.LessonScheduleSlot
@@ -16,6 +17,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.LineResult
 import com.virtuoso.practicejournal.feature.maestro.domain.Myself
 import com.virtuoso.practicejournal.feature.maestro.domain.Part
 import com.virtuoso.practicejournal.feature.maestro.domain.PastFacts
+import com.virtuoso.practicejournal.feature.maestro.domain.Priority
 import com.virtuoso.practicejournal.feature.maestro.domain.ProposalKind
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewAsk
@@ -82,5 +84,11 @@ class BehaviourTest {
         history().let { assertTrue("\"lessons\":[" in it && "\"minutes\":90" in it, it); assertFalse(teacher.teacher in it) }
         models.defaults(); assertEquals(Behaviour(), models.behaviour)
         assertNull(graph.maestroModels.behaviour.sent)
+    }
+    @Test fun `what belongs to a part switched off is not put first, and is again once it is back`() {
+        bench.connectMaestro(); val first = "Put first what serves the coming performances"; fun told(): Boolean { advise(); return first in bench.asked.last().first.system }
+        models.behave { copy(priority = Priority.performance) }; assertTrue(told())
+        graph.profiles.update { it.show(Feature.performances, false) }; assertEquals(Priority.balance, models.behaviour.priority); assertFalse(told())
+        graph.profiles.update { it.show(Feature.performances, true) }; assertEquals(Priority.performance, models.behaviour.priority)
     }
 }

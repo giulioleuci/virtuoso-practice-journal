@@ -132,7 +132,7 @@ private fun proposalOf(p: ProposalAnswer, asked: AdviceAsk, planned: Map<Int, In
     when (kind) {
         ProposalKind.method -> {
             val methods = named(p.methods, asked.methods[line.subject].orEmpty())
-            check(null !in methods) { "a method is not of the subject" }; check(methods.isNotEmpty() && (b.methods == 0 || methods.size <= b.methods)) { "one to ${b.methods} methods" }; check(methods.any { it !in e.methods.orEmpty() }) { "the methods are planned already" }
+            check(null !in methods) { "a method is not of the subject" }; check(methods.isNotEmpty() && (b.methods == 0 || methods.size <= b.methods)) { if (b.methods == 0) "one or more methods" else "one to ${b.methods} methods" }; check(methods.any { it !in e.methods.orEmpty() }) { "the methods are planned already" }
             base.copy(methods = methods.filterNotNull())
         }
         ProposalKind.minutes -> {

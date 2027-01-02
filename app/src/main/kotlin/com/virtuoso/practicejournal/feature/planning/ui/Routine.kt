@@ -88,6 +88,7 @@ import com.virtuoso.practicejournal.core.ui.Input
 import com.virtuoso.practicejournal.core.ui.LocalNav
 import com.virtuoso.practicejournal.core.ui.Look
 import com.virtuoso.practicejournal.core.ui.Missing
+import com.virtuoso.practicejournal.core.ui.MoveButtons
 import com.virtuoso.practicejournal.core.ui.NumberInput
 import com.virtuoso.practicejournal.core.ui.Overlay
 import com.virtuoso.practicejournal.core.ui.Page
