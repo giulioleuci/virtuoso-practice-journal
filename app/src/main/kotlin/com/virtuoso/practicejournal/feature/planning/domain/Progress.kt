@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.planning.domain
 
+import com.virtuoso.practicejournal.core.domain.byMaterial
 import com.virtuoso.practicejournal.core.domain.LibraryItem
 import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
@@ -17,11 +18,8 @@ import com.virtuoso.practicejournal.core.domain.standingOf
 
 /** Latest result per subtask over the whole history of the task's material (or of the task itself, if free-form), measured against the
  *  section's goal tempo, else the material's, else the target saved with the result. */
-fun taskProgress(task: Task, sessions: List<Session>, item: LibraryItem?, segments: List<Segment>, /** Count the sessions on several materials, which name none, by their marks on these sections. */ shared: Boolean = false): Standing {
-    val own = segments.map { it.id }.toSet()
-    val history = if (task.itemId == null) sessions.filter { it.taskId == task.id } else sessions.mapNotNull { s ->
-        when { s.itemId == task.itemId -> s; shared && s.itemId == null -> s.copy(marks = s.marks.filter { m -> m.members.any { it in own } }); else -> null }
-    }
+fun taskProgress(task: Task, sessions: List<Session>, item: LibraryItem?, segments: List<Segment>): Standing {
+    val history = if (task.itemId == null) sessions.filter { it.taskId == task.id } else sessions.byMaterial(segments.associate { it.id to task.itemId })[task.itemId].orEmpty()
     // A whole-piece entry covers every section; a group covers each of its members.
     fun inPlan(m: SegmentMark) = task.plan.isEmpty() || task.plan.any { e -> e.members.isEmpty() || m.members.any { e.covers(it) } }
     val parts = task.plan.sectionIds().ifEmpty { segments.map { it.id } }

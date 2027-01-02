@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.library.state
 
+import com.virtuoso.practicejournal.core.domain.byMaterial
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -65,14 +66,14 @@ class LibraryModels(
     fun sectionsOf(itemId: Int) = live { library.sectionsOf(itemId) }
     /** A new material, called as it was searched for. */
     fun newMaterial(title: String, subjectId: Int?) = ItemForm(LibraryKind.piece, null, library, subjects, profiles, feedback, t, title, subjectId)
-    fun item(id: Int) = ItemModel(id, library, subjects, sessions, questions, profiles)
+    fun item(id: Int) = ItemModel(id, library, subjects, questions, profiles)
     /** Of a new material of `kind`, with 0; null when it is gone. */
     fun itemForm(id: Int, kind: LibraryKind): ItemForm? { val item = library[id]?.takeIf { it.deletedAt == null }; return if (id != 0 && item == null) null else ItemForm(kind, item, library, subjects, profiles, feedback, t) }
     fun collections(kind: MutableState<CollectionKind>) = CollectionsModel(kind, library, feedback, t)
     fun collection(id: Int) = CollectionModel(id, library, subjects, profiles, feedback, t)
     fun collectionForm(kind: CollectionKind, collection: Collection?) = CollectionForm(kind, collection, library, subjects, feedback, t)
     /** Every session that worked on one section, the latest first. */
-    fun sectionHistory(itemId: Int, sectionId: Int) = live { sessions.ofItem(itemId).filter { s -> s.marks.any { it.covers(sectionId) } } }
+    fun sectionHistory(itemId: Int, sectionId: Int) = live { library.sessionsOf(itemId).filter { s -> s.marks.any { it.covers(sectionId) } } }
     fun techniqueNames(ids: List<Int>) = live { subjects.techniqueNames(ids) }
     /** Whether what is played from memory is part of the app. */
     val showsMemory by live { profiles.shows(Feature.memory) }
@@ -104,7 +105,8 @@ class LibraryListModel(
     private val links by live { library.links() }
 
     /** The sessions of the last eight weeks, those the chart draws: the whole history grows for years and is never read. */
-    private val recent by live { sessions.between(shiftDay(calendar.today, -55), calendar.today).groupBy { it.itemId } }
+    private val itemOf by live { library.sections().associate { it.id to it.itemId } }
+    private val recent by live { sessions.between(shiftDay(calendar.today, -55), calendar.today).byMaterial(itemOf) }
     private fun standing(item: LibraryItem, sections: List<Segment>) = recent[item.id]?.let { history ->
         standingOf(sections, item.goal, { tempos -> tempos.none { it.members.isEmpty() } && sections.any { s -> tempos.none { it.covers(s.id) } } }) { has -> latestMarks(history, has).values.toList() }
     }
@@ -122,7 +124,7 @@ class LibraryListModel(
         collections.map { c -> c to rows.filter { it.item.id in inside[c.id].orEmpty() } } + listOf(null to rows.filter { it.item.id !in kept }).filter { it.second.isNotEmpty() }
     }
     /** The best tempo of each material week by week. */
-    val best by live { sessions.weeklyBest(calendar.today) }
+    val best by live { sessions.weeklyBest(calendar.today, itemOf) }
 
     fun clearFilters() { filter = LibraryFilter(); view = view.copy(search = "") }
     fun toggleFavorite(item: LibraryItem) { feedback.attempt { library.setFavorite(item.id, item.isFavorite != true) } }
@@ -135,14 +137,14 @@ data class Clip(val recording: Recording, val tempo: Tempo?)
 
 /** One material with its sections and everything done on it. */
 @Stable
-class ItemModel(private val id: Int, private val library: LibraryRepository, private val subjects: SubjectRepository, private val sessionRepository: SessionRepository, private val questions: QuestionRepository, private val profiles: ProfileRepository) {
+class ItemModel(private val id: Int, private val library: LibraryRepository, private val subjects: SubjectRepository, private val questions: QuestionRepository, private val profiles: ProfileRepository) {
     /** Null when there is none, or no longer. */
     val item by live { library[id]?.takeIf { it.active } }
     val sections by live { library.sectionsOf(id) }
     /** The latest first. */
-    val sessions by live { sessionRepository.ofItem(id) }
+    val sessions by live { library.sessionsOf(id) }
     val openQuestions by live { questions.countOpen(id) }
-    private val recordings by live { sessionRepository.recordingsOf(id) }
+    private val recordings by live { library.recordingsOf(id) }
     /** The clips of a section, or all those of the material, the newest first. */
     fun clips(sectionId: Int? = null): List<Clip> = recordings.mapNotNull { r ->
         val marks = sessions.find { it.id == r.sessionId }?.marks.orEmpty()

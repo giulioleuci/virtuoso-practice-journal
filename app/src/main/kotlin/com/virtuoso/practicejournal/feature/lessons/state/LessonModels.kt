@@ -127,7 +127,7 @@ class PrepareModel(val teacher: LessonRecurrence, val date: String, private val 
     val since by live { lookBack(teacher, lessons.held(), date, calendar.today) }
     /** The most practiced first. */
     val practiced by live {
-        val logged = sessions.between(since.from, calendar.today).filter { it.subjectId == teacher.subjectId }; val before = logged.mapNotNull { it.itemId }.distinct().flatMap(sessions::ofItem).filter { it.date < since.from }
+        val logged = sessions.between(since.from, calendar.today).filter { it.subjectId == teacher.subjectId }; val before = logged.mapNotNull { it.itemId }.distinct().flatMap(library::sessionsOf).filter { it.date < since.from }
         pieceReport(logged, before, library.active(), library.sections(), t("history.untitled"))
     }
     val homework by live { val all = lessons.homeworkBefore(teacher, date); all.map { (a, planned) -> Given(a, planned) } }

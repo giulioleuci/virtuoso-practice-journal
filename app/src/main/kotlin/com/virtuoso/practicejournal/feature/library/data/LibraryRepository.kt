@@ -1,5 +1,7 @@
 package com.virtuoso.practicejournal.feature.library.data
 
+import com.virtuoso.practicejournal.core.domain.Recording
+import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.data.Db
 import com.virtuoso.practicejournal.core.data.Table
 import com.virtuoso.practicejournal.core.domain.Clock
@@ -50,7 +52,7 @@ class LibraryRepository(
     fun studied(inRepertoire: Boolean) = repertoire().map { it.id }.let { Studied(it, sectionsOf(it.toSet()).map { s -> s.id }, inRepertoire) }
     /** What has no tempo has nothing to say about it, and is complete by confidence alone. `only`: of these sections, as if there were no others. */
     fun evidenceOf(item: LibraryItem, only: List<Segment>? = null): PieceEvidence {
-        val sections = only ?: sectionsOf(item.id); val all = sessions.ofItem(item.id).let { if (only == null) it else it.on(only) }; val e = pieceEvidence(item.targetBpm, sections, all, item.goal).copy(memory = memoryOf(item, sections, all))
+        val sections = only ?: sectionsOf(item.id); val all = sessionsOf(item.id).let { if (only == null) it else it.on(only) }; val e = pieceEvidence(item.targetBpm, sections, all, item.goal).copy(memory = memoryOf(item, sections, all))
         return if (item.kind.tempo) e else e.copy(sections = e.sections.map { it.copy(lastTempo = null, lastAssisted = null) }, best = emptyList(), standing = e.standing.copy(attained = null, everywhere = e.lastStudied != null && e.toDo.isEmpty()))
     }
 
@@ -124,6 +126,9 @@ class LibraryRepository(
     fun section(id: Int?): Segment? = segments[id]
     fun sections(ids: List<Int>): List<Segment> = segments[ids]
     fun sections(): List<Segment> = segments.active(order = IN_ORDER)
+    /** What was practised and recorded on a material, by itself or together with others. */
+    fun sessionsOf(itemId: Int): List<Session> = sessions.ofItem(itemId, sectionIds(itemId))
+    fun recordingsOf(itemId: Int): List<Recording> = sessions.recordingsOf(itemId, sectionIds(itemId))
     fun sectionsOf(itemId: Int?): List<Segment> = if (itemId == null) emptyList() else segments.active("{itemId} = ?", itemId, order = IN_ORDER)
     fun sectionsOf(itemIds: Set<Int>): List<Segment> = segments.active("{itemId} IN ?", itemIds, order = IN_ORDER)
     /** Every section a material ever had. */

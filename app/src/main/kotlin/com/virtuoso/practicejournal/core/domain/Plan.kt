@@ -167,6 +167,11 @@ fun followUpTasks(task: Task, marks: List<SegmentMark>, tasks: List<Task>): List
 
 internal val chronological = compareBy<Session>({ it.date }, { it.createdAt })
 
+/** The sessions of each material. One on several materials names none: it counts for each, with only the marks on its sections (`itemOf`: the material of each section). */
+fun List<Session>.byMaterial(itemOf: Map<Int, Int>): Map<Int, List<Session>> = flatMap { s ->
+    if (s.itemId != null) listOf(s) else s.marks.groupBy { itemOf[it.segmentId] }.mapNotNull { (item, marks) -> item?.let { s.copy(itemId = it, marks = marks) } }
+}.groupBy { it.itemId!! }
+
 /** Newest clean mark with a tempo per subtask (keyed by `key`) over `sessions`, oldest first; a newer result reached with study methods never hides an older clean one. */
 fun latestMarks(sessions: List<Session>, has: (SegmentMark) -> Boolean = { it.bpm != null && it.isClean }): Map<String, SegmentMark> {
     val latest = linkedMapOf<String, SegmentMark>()

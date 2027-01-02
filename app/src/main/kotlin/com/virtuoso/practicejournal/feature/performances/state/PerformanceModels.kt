@@ -64,7 +64,7 @@ class PerformanceModels(
     fun removal(event: PerformanceEvent) = EventRemoval(event, performances, routines, subjects, calendar, feedback, t)
     /** `state`: how far it has come, kept by whoever draws it. */
     fun rehearsal(eventId: Int, state: MutableState<Rehearsed>) = RehearsalModel(eventId, state, performances, library, sessions, profiles, log, clock, random, feedback, t)
-    fun readiness(eventId: Int, itemId: Int) = ReadinessModel(eventId, itemId, performances, library, sessions, questions)
+    fun readiness(eventId: Int, itemId: Int) = ReadinessModel(eventId, itemId, performances, library, questions)
     /** Of a new event with 0; null when it is gone. */
     fun form(id: Int) = performances[id].let { event -> if (id != 0 && event == null) null else EventForm(event, performances, routines, library, subjects, MaterialSearch(library, subjects, sessions, calendar, t), calendar, feedback, t) }
     fun evidence(item: LibraryItem) = live { library.evidenceOf(item) }
@@ -143,13 +143,13 @@ class EventRemoval(
 
 /** What the log holds for one piece of a programme. */
 @Stable
-class ReadinessModel(eventId: Int, itemId: Int, performances: PerformanceRepository, library: LibraryRepository, sessions: SessionRepository, questions: QuestionRepository) {
+class ReadinessModel(eventId: Int, itemId: Int, performances: PerformanceRepository, library: LibraryRepository, questions: QuestionRepository) {
     /** Null once the event, the piece or its place in the programme is gone. */
     val item by live { library[itemId]?.takeIf { it.active && performances[eventId] != null && itemId in performances.programmeIds(eventId) } }
     /** The sections played of it; null = it is played whole. */
     val played by live { performances.sections(eventId)[itemId] }
     val evidence by live { item?.let { library.evidenceOf(it, played) } }
-    val sessions by live { sessions.ofItem(itemId).let { all -> played?.let(all::on) ?: all } }
+    val sessions by live { library.sessionsOf(itemId).let { all -> played?.let(all::on) ?: all } }
     val questions by live { questions.of(itemId) }
 }
 

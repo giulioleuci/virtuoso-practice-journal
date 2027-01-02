@@ -147,13 +147,18 @@ class RoutinesTest {
         assertFailsWith<IllegalArgumentException> { routine(StudyGroup("g", "G", listOf(whole(up)), mergeInto = "Scales")) }
     }
 
-    @Test fun `a task on several materials stands where its sections do`() {
+    @Test fun `a task on several materials stands where its sections do, and its sessions count for each material`() {
         val a = piece("One", "A"); val b = piece("Two", "B"); val (sa) = graph.library.sectionIds(a); val (sb) = graph.library.sectionIds(b)
         graph.log.logSession(SessionTarget(subjectId = subject, itemId = a, title = "One"), SessionInput(DAY, listOf(SegmentMark(sa, confidence = 2))))
         val merged = tasks(routine(StudyGroup("g", "G", listOf(part(sa)), combine = true, mergeInto = "Both"), StudyGroup("h", "H", listOf(part(sb)), combine = true, mergeInto = "Both"))).first { it.date == DAY }
         assertNull(merged.itemId); assertEquals(2.0, graph.tasks.dayProgress(DAY)[merged.id]?.confidence)
         graph.log.logSession(merged.target, SessionInput(DAY, listOf(SegmentMark(sa, confidence = 4), SegmentMark(sb, confidence = 5))))
         assertEquals(4.5, graph.tasks.dayProgress(DAY)[merged.id]?.confidence)
+        // Each material has the session, with its own marks alone.
+        assertEquals(listOf(listOf(sb)), graph.library.sessionsOf(b).map { s -> s.marks.map { it.segmentId } })
+        assertEquals(5, graph.library.evidenceOf(graph.library[b]!!).sections.single().lastConfidence?.first)
+        val alone = tasks(routine(StudyGroup("i", "I", listOf(part(sb))))).first { it.date == DAY }
+        assertEquals(5.0, graph.tasks.dayProgress(DAY)[alone.id]?.confidence)
     }
 
     @Test fun `in rotation everything comes round before a repeat`() {

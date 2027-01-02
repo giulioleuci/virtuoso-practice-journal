@@ -73,7 +73,7 @@ class StudyModel(
         val task = planned { it.itemId == item.id }
         if (section != null) study(item, task, task?.plan?.sectionIds().orEmpty() + section, section)
         else if (sections.isEmpty()) study(item, task, emptyList())
-        else sessions.ofItem(item.id).let { past -> choice = StudyChoice(item, task, pieceEvidence(null, sections, past).sections, task?.plan?.sectionIds() ?: startingSections(sections, past.firstOrNull())) }
+        else library.sessionsOf(item.id).let { past -> choice = StudyChoice(item, task, pieceEvidence(null, sections, past).sections, task?.plan?.sectionIds() ?: startingSections(sections, past.firstOrNull())) }
     }
     fun confirm() { choice?.let { choice = null; study(it.item, it.planned, it.sections) } }
     private fun study(item: LibraryItem, task: Task?, chosen: List<Int>, section: Int? = null) {

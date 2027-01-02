@@ -144,6 +144,7 @@ Patterns to know:
 - A task and its series have an editor each. `EditTask` changes that task alone and marks it `customized`. `EditSeries` goes through `updateSeries`, which writes what changed on the open days from today on: the days gone by stay as they were.
 - `Assignment.about` ties a homework to materials and sections (`Picked`, one per material); `homeworkMatches` proposes them from the text, a tap ties them. Read it through `LessonRepository.materialsOf`, which leaves out what the library no longer has.
 - A question on no material keeps its `subjectId`, or no lesson would ask it.
+- A session on several materials has no `itemId`: whatever reads the history of a material asks `LibraryRepository.sessionsOf`, or splits its sessions with `byMaterial`.
 - Whatever picks a material uses `MaterialFinder`, `MaterialsSheet` or `NewMaterialSheet` (`feature/library/ui/Pick.kt`) over one `MaterialSearch`.
 - Series and routines are written a rolling window ahead; `extendSchedule` tops them up whenever the app comes to the front.
 

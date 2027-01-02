@@ -119,7 +119,7 @@ class PracticeModel(
     private val latest by live { sessions.lastMarks(task.id, task.itemId, task.plan.sectionIds(), calendar.today) }
     val lastFocus by live { sessions.last(task.id, task.itemId, calendar.today)?.nextFocus }
     /** The past sessions on the piece with something written about them, newest first. */
-    val noted by live { task.itemId?.let { sessions.ofItem(it) }.orEmpty().filter { s -> !s.notes.isNullOrEmpty() || s.marks.any { !it.notes.isNullOrEmpty() } } }
+    val noted by live { task.itemId?.let { library.sessionsOf(it) }.orEmpty().filter { s -> !s.notes.isNullOrEmpty() || s.marks.any { !it.notes.isNullOrEmpty() } } }
     /** What a note taken now is about: the section in hand, or the session when the whole is played. */
     val note get() = if (mark.segmentId != null) mark.notes.orEmpty() else draft.value.notes
     fun writeNote(text: String) = if (mark.segmentId != null) change(mark.copy(notes = text.ifEmpty { null })) else draft.update { it.copy(notes = text) }
@@ -132,7 +132,7 @@ class PracticeModel(
     var order by mutableStateOf(task.scheduledOrder); private set
     private fun arrange(saved: List<SegmentMark>) = arrangeMarks(task.plan, saved, order, sections, t.lang.code, latest)
     val marks by live { arrange(draft.value.marks) }
-    val recall = Recall(library, sessions, profiles, { task.itemId }) { marks }
+    val recall = Recall(library, profiles, { task.itemId }) { marks }
     val at by live { maxOf(0, marks.indexOfFirst { it.key == draft.value.section }) }
     /** The section in hand. */
     val mark by live { marks[at] }

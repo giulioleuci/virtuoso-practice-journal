@@ -140,7 +140,7 @@ class TaskRepository(
         val each = if (mixed.isEmpty()) listOf(task) else mixed.map { (item, own) -> task.copy(itemId = item, plan = task.plan.filter { e -> own.any { e.covers(it.id) } }) }
         task.id to each.map { part ->
             val segments = library.sectionsOf(part.itemId)
-            taskProgress(part, sessions.newestFor(part, if (mixed.isEmpty()) emptyList() else segments.map { it.id }), library[part.itemId]?.takeIf { it.active }, segments, mixed.isNotEmpty())
+            taskProgress(part, sessions.newestFor(part, segments.map { it.id }), library[part.itemId]?.takeIf { it.active }, segments)
         }.let { it.singleOrNull() ?: meanStanding(it) }
     }
 

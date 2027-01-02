@@ -178,7 +178,7 @@ class StateTest {
         graph.tasks.removeTasks(todays.filter { it.itemId == item.id }.map { it.id }); graph.log.logSession(SessionTarget(subjectId = item.subjectId, itemId = item.id, title = item.title), SessionInput(app.today, listOf(SegmentMark(section(item, 1), confidence = 4))))
         study.start(item); assertNull(study.choice!!.planned); assertEquals(listOf(section(item, 1)), study.choice!!.picked); study.choice!!.pick(section(item, 1), false); assertFalse(study.choice!!.valid); study.choice!!.whole = true; assertTrue(study.choice!!.valid)
         study.confirm(); assertEquals(listOf(null), study.task!!.plan.map { it.segmentId })
-        val fresh = material("24 scales"); graph.tasks.removeTasks(todays.filter { it.itemId == fresh.id }.map { it.id }); graph.sessions.ofItem(fresh.id).forEach { graph.log.deleteSession(it.id) }; study.start(fresh); assertEquals(24, study.choice!!.picked.size, "never practiced: all of them")
+        val fresh = material("24 scales"); graph.tasks.removeTasks(todays.filter { it.itemId == fresh.id }.map { it.id }); graph.library.sessionsOf(fresh.id).forEach { graph.log.deleteSession(it.id) }; study.start(fresh); assertEquals(24, study.choice!!.picked.size, "never practiced: all of them")
     }
     @Test fun `other sections change today's task, or make another`() {
         val item = material("WTC I — Prelude & Fugue in C#"); val prelude = section(item, 0); val fugue = section(item, 1); val task = todays.first { it.itemId == item.id }; graph.tasks.removeTasks(todays.filter { it.itemId == item.id && it.id != task.id }.map { it.id })
@@ -236,7 +236,7 @@ class StateTest {
     @Test fun `sections to be read from the score are not asked`() {
         val task = graph.tasks.on(app.today).first { it.title == "Ballade — first theme (slow, voicing)" }; val piece = graph.library[task.itemId]!!; val form = graph.practiceModels.logTask(task.id)!!; val section = form.marks.single().segmentId
         graph.library.saveItem(piece, graph.library.sectionsOf(piece.id).map { if (it.id == section) it.copy(toMemorize = false) else it }); assertNull(form.recall.of(form.marks.single()))
-        assertEquals(false, Recall(graph.library, graph.sessions, graph.profiles, { piece.id }) { listOf(SegmentMark()) }.of(SegmentMark()), "the whole piece still is")
+        assertEquals(false, Recall(graph.library, graph.profiles, { piece.id }) { listOf(SegmentMark()) }.of(SegmentMark()), "the whole piece still is")
     }
     @Test fun `a free session is renamed, and never left without a title`() {
         val form = graph.practiceModels.logFree(); form.draft.update { it.copy(title = "Sight-reading") }; form.rate(form.marks.map { it.copy(confidence = 3) }); form.save({}, {})

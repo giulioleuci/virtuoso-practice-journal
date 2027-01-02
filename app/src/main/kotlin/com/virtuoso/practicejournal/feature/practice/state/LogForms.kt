@@ -68,7 +68,7 @@ abstract class LogForm(val draft: Draft, library: LibraryRepository, sessions: S
     /** Id and name of what can be rated on its own; none for a whole. */
     abstract val sections: List<Pair<Int, String>>
     abstract val marks: List<SegmentMark>
-    val recall = Recall(library, sessions, profiles, { item?.id }) { marks }
+    val recall = Recall(library, profiles, { item?.id }) { marks }
     /** The sections left blank beside others that were not: taken as not studied, once the musician confirms it. */
     val blank by live { marks.filter { !it.hasContent }.takeIf { it.size < marks.size }.orEmpty() }
     val blankNames get() = blank.map { m -> sections.find { it.first == m.segmentId }?.second ?: item?.title ?: "—" }
@@ -153,7 +153,7 @@ class TaskLogForm(
         if (resolveTempoContext(task.itemId, m, planned)?.contextKey == progression.contextKey) m.copy(targetBpm = progression.tempo.bpm, targetNoteVal = progression.tempo.noteVal, progression = reference) else m
     })
     override fun write(): Logged {
-        val summary = sessionSummary(marks, history, task.itemId?.let { sessions.ofItem(it) }.orEmpty()) { entryLabel(it, planned) ?: task.title }
+        val summary = sessionSummary(marks, history, task.itemId?.let { library.sessionsOf(it) }.orEmpty()) { entryLabel(it, planned) ?: task.title }
         return Logged(log.logSession(task.target, input(task.date, marks)), task.title, summary)
     }
     override fun forget() { super.forget(); drafts.dropOldMarks(task.id) }
@@ -201,7 +201,7 @@ class FreeLogForm(
     override fun seed(sectionId: Int) = marksFromHistory(syncPlan(emptyList(), studied.filter { it.id == sectionId }, item), history.associateBy { it.key })[0]
     override fun write(): Logged {
         val piece = item; val title = piece?.title ?: draft.value.title.orEmpty().trim().ifEmpty { t("logPage.free") }
-        val summary = sessionSummary(marks, history, piece?.let { sessions.ofItem(it.id) }.orEmpty()) { entryLabel(it, studied) ?: title }
+        val summary = sessionSummary(marks, history, piece?.let { library.sessionsOf(it.id) }.orEmpty()) { entryLabel(it, studied) ?: title }
         val target = SessionTarget(subjectId = subject!!.id, linkType = if (piece != null) TaskLinkType.item else TaskLinkType.free, itemId = piece?.id, title = title)
         return Logged(log.logSession(target, input(date, marks, canAsk = piece != null)), title, summary)
     }

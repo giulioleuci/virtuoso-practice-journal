@@ -70,7 +70,7 @@ class RehearsalModel(
     fun rate(turn: Turn, mark: SegmentMark) { kept = kept.copy(marks = kept.marks + (turn.at to mark)) }
     private val recalls = mutableMapOf<Int, Recall>()
     /** Null where it is not asked. */
-    fun fromMemory(turn: Turn) = recalls.getOrPut(turn.at) { Recall(library, sessions, profiles, { turn.item.id }) { listOf(mark(turn)) } }.of(mark(turn))
+    fun fromMemory(turn: Turn) = recalls.getOrPut(turn.at) { Recall(library, profiles, { turn.item.id }) { listOf(mark(turn)) } }.of(mark(turn))
     private val rated by live { played.filter { missingRatings(mark(it)).isEmpty() } }
     val canSave by live { rated.isNotEmpty() }
     private val once = SaveOnce(feedback)

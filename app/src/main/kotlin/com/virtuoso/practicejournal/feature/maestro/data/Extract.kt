@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.maestro.data
 
+import com.virtuoso.practicejournal.core.domain.byMaterial
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Assignment
 import com.virtuoso.practicejournal.core.domain.Clock
@@ -228,7 +229,7 @@ class Extract(
 
         val about = Studied(items.keys.toList(), (sections.map { it.id } + named.keys).distinct(), true); val recent = sessions.between(shiftDay(today, -WINDOW), null, about)
         // What was not studied lately still has a last result.
-        val history = (open.filter { it.itemId != null }.distinctBy { it.itemId }.flatMap(sessions::newestFor) + recent).distinctBy { it.id }.sortedWith(chronological)
+        val history = (open.filter { it.itemId != null }.distinctBy { it.itemId }.flatMap { sessions.newestFor(it, library.sectionIds(it.itemId!!)) } + recent).distinctBy { it.id }.sortedWith(chronological)
         val cache = HashMap<Pair<Int, String>, List<LineResult>>()
         fun resultsOf(item: LibraryItem, e: SegmentEntry) = cache.getOrPut(item.id to e.key) { history.filter { e.segmentId != null || it.itemId == item.id }.mapNotNull { s -> resultFor(e, s.marks)?.let { LineResult(s.date, it, it.minutes ?: minutesOf(s), notesOf(s, it.notes)) } } }
 
@@ -290,7 +291,8 @@ class Extract(
         if (wanted.isEmpty() && shelves.isEmpty()) return emptyList()
         val beside = links.filter { it.collectionId in shelves }.groupBy({ it.itemId }, { it.collectionId }); val others = library.active().filter { it.id !in taken }; val have = if (wanted.isEmpty()) emptyMap() else techniques(others)
         val related = others.map { Triple(it, have[it.id].orEmpty() intersect wanted, beside[it.id].orEmpty()) }.filter { (_, a, b) -> a.isNotEmpty() || b.isNotEmpty() }
-        val days = sessions.between(shiftDay(today, -90), null, Studied(related.map { it.first.id }, emptyList(), true)).groupBy { it.itemId }.mapValues { (_, all) -> all.maxOf { it.date } }
+        val parts = library.sectionsOf(related.map { it.first.id }.toSet())
+        val days = sessions.between(shiftDay(today, -90), null, Studied(related.map { it.first.id }, parts.map { it.id }, true)).byMaterial(parts.associate { it.id to it.itemId }).mapValues { (_, all) -> all.maxOf { it.date } }
         return related.filter { it.first.id in days }.sortedWith(compareByDescending<Triple<LibraryItem, Set<Int>, List<Int>>> { (_, a, b) -> a.size + b.size }.thenByDescending { days[it.first.id] }).take(LINKED)
             .map { (item, a, b) -> item to "shares " + (subjects.techniqueNames(a.toList()) + b.mapNotNull { collections[it]?.name }).joinToString() }
     }
@@ -422,7 +424,7 @@ class Extract(
     /** The materials of some subjects, the ones the `texts` name (or that are `tied` to them) first, then the last practiced. */
     private inner class Shelf(of: List<Int>, texts: List<Pair<String, Int?>>, tied: List<Int>, today: String) {
         val items = of.flatMap(library::ofSubject); val sections = library.sectionsOf(items.map { it.id }.toSet())
-        val lately = sessions.between(shiftDay(today, -WINDOW), null, Studied(items.map { it.id }, emptyList(), true)).groupBy { it.itemId!! }
+        val lately = sessions.between(shiftDay(today, -WINDOW), null, Studied(items.map { it.id }, sections.map { it.id }, true)).byMaterial(sections.associate { it.id to it.itemId }).filterKeys { id -> items.any { it.id == id } }
         private val recent = lately.entries.sortedByDescending { (_, all) -> all.maxOf { it.date } }.map { it.key }
         val named = (tied + texts.flatMap { (text, subject) -> homeworkMatches(text, items.filter { subject == null || it.subjectId == subject }, sections, recent).map { it.item } }).distinct()
         private val rank = (named + recent).distinct().withIndex().associate { (i, id) -> id to i }

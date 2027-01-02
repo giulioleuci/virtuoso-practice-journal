@@ -119,7 +119,8 @@ class ParityTest {
         "followUp" -> followUpTasks(a.at(0), a.at(1), a.at(2)).map { it.id }.js()
         "shortfall" -> tempoShortfall(a.at(0), a.at(1)).js()
         "wholeReady" -> wholePieceReady(a.at(0), a.at<LibraryItem>(1).goal, a.at(2), a.at(3)).js()
-        "taskProgress" -> a.at<Task>(0).let { t -> taskProgress(t, a.at(1), a.at<List<LibraryItem>>(2).find { it.id == t.itemId }, a.at(3)) }.let { obj("attained" to it.attained, "confidence" to it.confidence, "relaxation" to it.relaxation) }
+        // There a session on several materials counted for none of them: see RoutinesTest.
+        "taskProgress" -> a.at<Task>(0).let { t -> taskProgress(t, a.at<List<Session>>(1).filter { it.itemId != null || t.itemId == null }, a.at<List<LibraryItem>>(2).find { it.id == t.itemId }, a.at(3)) }.let { obj("attained" to it.attained, "confidence" to it.confidence, "relaxation" to it.relaxation) }
         "summary" -> any(sessionSummary(a.at(0), a.at(1), a.at(2)) { it.key }.map { obj("key" to it.key, "tempo" to it.tempo, "previous" to it.previous, "targetPct" to it.targetPct, "record" to it.record, "confidence" to it.confidence, "previousConfidence" to a.at<List<SegmentMark>>(0).find { m -> m.key == it.key }?.let { m -> lastMarkFor(a.at(1), m) }?.confidence) })
         "meanConfidence" -> meanConfidence(a.at(0)).js()
         "topMark" -> topMark(a.at(0)).js()

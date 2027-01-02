@@ -59,7 +59,7 @@ class SessionModel(
 
     val recordings by live { sessions.recordings(id) }
     /** The recordings of the other sessions on the piece. */
-    val others by live { session?.itemId?.let { sessions.recordingsOf(it) }.orEmpty().filter { it.sessionId != id } }
+    val others by live { session?.itemId?.let { library.recordingsOf(it) }.orEmpty().filter { it.sessionId != id } }
     fun record(clip: AudioDraft) { if (!feedback.attempt { sessions.addRecording(clip, session!!) }) clips.discard(listOf(clip.uid)) }
     fun rename(recording: Recording, title: String) { if (title.trim() != recording.title.orEmpty()) feedback.attempt { sessions.renameRecording(recording.id, title.trim().orNull()) } }
     fun remove(recording: Recording) = feedback.attempt { sessions.removeRecording(recording) }
@@ -67,7 +67,7 @@ class SessionModel(
     /** The session as it is being edited, null when it is not. */
     var edited by mutableStateOf<Session?>(null); private set
     val showsMemory by live { profiles.shows(Feature.memory) }
-    private val recall = Recall(library, sessions, profiles, { session?.itemId }) { edited?.marks.orEmpty() }
+    private val recall = Recall(library, profiles, { session?.itemId }) { edited?.marks.orEmpty() }
     /** Whether a result was played from memory, null where it is not asked; what was never said is not made up. */
     fun fromMemory(mark: SegmentMark) = recall.of(mark)?.let { mark.fromMemory == true }
     /** A session of no task and no material is called as the musician says. */

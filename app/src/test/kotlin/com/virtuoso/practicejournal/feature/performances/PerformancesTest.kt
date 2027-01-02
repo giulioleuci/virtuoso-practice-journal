@@ -90,7 +90,7 @@ class PerformancesTest {
         val again = graph.performanceModels.rehearsal(id, state); assertEquals(2, again.at); now += 90_000; again.next(); assertNull(again.following); now += 30_000; again.next()
         assertTrue(again.isOver); assertEquals(180_000, again.total); assertFalse(again.canSave)
         val (first, second) = again.played; again.rate(first, again.mark(first).copy(confidence = 4)); again.rate(second, again.mark(second).copy(relaxation = 2)); assertTrue(again.save()); assertFalse(again.save())
-        assertEquals(before + 1, graph.sessions.count()); val saved = graph.sessions.ofItem(first.item.id).maxBy { it.id }; assertEquals(60_000, saved.durationMs); assertEquals(4, saved.marks.single().confidence); assertNull(saved.taskId); assertEquals("${first.title} (dress rehearsal)", saved.snapshot!!.taskTitle)
+        assertEquals(before + 1, graph.sessions.count()); val saved = graph.library.sessionsOf(first.item.id).maxBy { it.id }; assertEquals(60_000, saved.durationMs); assertEquals(4, saved.marks.single().confidence); assertNull(saved.taskId); assertEquals("${first.title} (dress rehearsal)", saved.snapshot!!.taskTitle)
         // Stopped before the end: what was not reached is not asked about.
         val short = graph.performanceModels.rehearsal(id, mutableStateOf(Rehearsed())); short.start(); short.next(stop = true); assertTrue(short.isOver); assertEquals(listOf(pieces[0]), short.played.map { it.item.id })
     }
@@ -108,7 +108,7 @@ class PerformancesTest {
         model.start(); now -= 60_000; assertEquals(0, model.elapsed()); model.next(); graph.library.removeItem(gone); assertNull(model.current); model.next(); assertNull(model.previous); now += 3 * 86_400_000L; model.next(); assertEquals(pieces.take(2), model.played.map { it.item.id })
         // As it is kept while the app is closed.
         assertEquals(state.value, Json.decodeFromString(Json.encodeToString(state.value)))
-        model.played.forEach { model.rate(it, model.mark(it).copy(confidence = 4)) }; val before = graph.sessions.count(); assertTrue(model.save()); assertEquals(before + 2, graph.sessions.count()); assertEquals(86_400_000L, graph.sessions.ofItem(pieces[1]).maxBy { it.id }.durationMs)
+        model.played.forEach { model.rate(it, model.mark(it).copy(confidence = 4)) }; val before = graph.sessions.count(); assertTrue(model.save()); assertEquals(before + 2, graph.sessions.count()); assertEquals(86_400_000L, graph.library.sessionsOf(pieces[1]).maxBy { it.id }.durationMs)
     }
 
     @Test fun `sessions logged together are all saved or none`() {
@@ -159,7 +159,7 @@ class PerformancesTest {
             assertEquals(3 + 3 + 1, turns.size); assertEquals(pieces, turns.take(3).map { it.item.id }); assertEquals(3, turns.subList(3, 6).map { it.item.id to it.section?.id }.distinct().size); assertTrue(turns.last().section!!.id in keys.drop(1))
         }.drop(3).map { it.item.id to it.section?.id } }; assertTrue(seen.distinct().size > 10); assertEquals(whole.map { it to null }.toSet() + keys.map { split.id to it }, seen.flatten().toSet())
         // A section drawn is what is rated, in a session of its own.
-        val (turns, model) = rehearse(); model.rate(turns.last(), model.mark(turns.last()).copy(confidence = 4)); assertTrue(model.save()); val saved = graph.sessions.ofItem(split.id).maxBy { it.id }; assertEquals(turns.last().section!!.id, saved.marks.single().segmentId)
+        val (turns, model) = rehearse(); model.rate(turns.last(), model.mark(turns.last()).copy(confidence = 4)); assertTrue(model.save()); val saved = graph.library.sessionsOf(split.id).maxBy { it.id }; assertEquals(turns.last().section!!.id, saved.marks.single().segmentId)
         val copy = Bench().apply { graph.backup.import(app.graph.backup.export()) }; assertEquals(event.draws, copy.graph.performances[event.id]!!.draws)
         // What left the programme or the library is no longer drawn.
         graph.performances.save(event, pieces + whole.drop(1)); assertEquals(listOf(whole.drop(1)), graph.performances[event.id]!!.draws!!.map { d -> d.from.map { it.item } }); assertEquals(2, graph.performances.stops(event.id).last().count)

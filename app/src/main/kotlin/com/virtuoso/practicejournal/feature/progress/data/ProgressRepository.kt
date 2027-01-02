@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.progress.data
 
+import com.virtuoso.practicejournal.core.domain.byMaterial
 import com.virtuoso.practicejournal.core.data.ProfileRepository
 import com.virtuoso.practicejournal.core.domain.Clock
 import com.virtuoso.practicejournal.core.domain.DateStyle
@@ -36,7 +37,8 @@ class ProgressRepository(
     /** `weeks` weeks of progress ending at `end`, from the sessions of those weeks alone. */
     fun progressWeeks(filter: ProgressFilter, weeks: Int, end: String, about: Studied? = null): List<ProgressWeek> {
         // weeklyProgress counts whole weeks, the one of `end` included to its last day.
-        val logged = sessions.between(shiftDay(end, -7 * weeks), shiftDay(end, 6), about)
+        val between = sessions.between(shiftDay(end, -7 * weeks), shiftDay(end, 6), about)
+        val logged = filter.itemId?.let { id -> between.byMaterial(library.sectionIds(id).associateWith { id })[id].orEmpty() } ?: between
         return weeklyProgress(logged, tasks[logged.mapNotNull { it.taskId }], filter, weeks, end, profiles.profile.weekStart)
     }
 

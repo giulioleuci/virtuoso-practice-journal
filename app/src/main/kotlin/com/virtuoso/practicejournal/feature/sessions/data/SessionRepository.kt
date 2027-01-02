@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.sessions.data
 
+import com.virtuoso.practicejournal.core.domain.byMaterial
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Table
 import com.virtuoso.practicejournal.core.domain.AudioDraft
@@ -38,8 +39,9 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     fun byTask(tasks: List<Task>): Map<Int, List<Session>> = ofTasks(tasks.map { it.id }).groupBy { it.taskId!! }
     /** The ones of these tasks a session was logged for. */
     fun studied(taskIds: List<Int>): Set<Int> = if (taskIds.isEmpty()) emptySet() else sessions.ints("taskId", "{taskId} IN ?", taskIds)
-    /** Every session on a material, newest first. */
-    fun ofItem(itemId: Int): List<Session> = sessions.rows("{itemId} = ?", itemId, order = "{date} DESC, {createdAt} DESC")
+    /** Every session on a material, newest first: also those on several, as far as they are about its `segmentIds`. */
+    fun ofItem(itemId: Int, segmentIds: List<Int>): List<Session> =
+        sessions.rows("{itemId} = ? OR ({itemId} IS NULL AND $OF_SECTIONS)", itemId, segmentIds, order = "{date} DESC, {createdAt} DESC").byMaterial(segmentIds.associateWith { itemId })[itemId].orEmpty()
     /** The sessions of a day logged without a task. */
     fun freeOn(date: String): List<Session> = sessions.rows("{date} = ? AND {taskId} IS NULL", date)
     fun between(from: String?, to: String?, about: Studied? = null): List<Session> = sessions.rows("{date} >= ? AND {date} <= ?${about.where}", from.orEmpty(), to ?: "\uffff", *about.args, order = "{date}, id")
@@ -64,8 +66,8 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     private fun newest(clause: String, vararg args: Any?, before: String = "\uffff", each: String = "subtask"): List<Session> =
         sessions.rows("id IN (SELECT id FROM (SELECT id, max(moment) FROM sessions_results WHERE $clause AND moment < ? GROUP BY $each))", *args, before)
     /** The sessions with the newest result of each subtask of a task: on its material and on `segmentIds` whatever the material, else its own. */
-    fun newestFor(task: Task, segmentIds: List<Int> = emptyList()): List<Session> = if (task.itemId == null) newest(OF_TASK, task.id) else
-        (newest(OF_ITEM, task.itemId) + if (segmentIds.isEmpty()) emptyList() else newest(OF_SECTIONS, segmentIds)).distinctBy { it.id }
+    fun newestFor(task: Task, segmentIds: List<Int>): List<Session> = if (task.itemId == null) newest(OF_TASK, task.id) else
+        (newest(OF_ITEM, task.itemId) + newest(OF_SECTIONS, segmentIds)).distinctBy { it.id }
     /** The sessions with the newest result, for each rating and way of studying, on a material, by any of its tasks or on any of its sections. */
     fun newestWays(itemId: Int, taskIds: List<Int>, segmentIds: List<Int>): List<Session> = newest(
         "id IN (SELECT id FROM sessions WHERE {itemId} = ? UNION SELECT id FROM sessions WHERE {taskId} IN ? UNION SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?)", itemId, taskIds, segmentIds, each = "subtask, detail")
@@ -78,7 +80,7 @@ class SessionRepository(private val sessions: Table<Session>, private val record
         (if (taskId != null) newest(OF_TASK, taskId, before = before) else emptyList()) + (if (itemId != null) newest(OF_ITEM, itemId, before = before) else emptyList()) +
             if (segmentIds.isNotEmpty()) newest(OF_SECTIONS, segmentIds, before = before) else emptyList()).distinctBy { it.id }).values.toList()
     /** Best tempo of each of the last 8 weeks by material, in quarters; a week without one repeats the week before, 0 before the first. */
-    fun weeklyBest(today: String): Map<Int, List<Double>> = between(shiftDay(today, -55), today).filter { it.itemId != null }.groupBy { it.itemId!! }.mapValues { (_, all) ->
+    fun weeklyBest(today: String, itemOf: Map<Int, Int>): Map<Int, List<Double>> = between(shiftDay(today, -55), today).byMaterial(itemOf).mapValues { (_, all) ->
         val best = all.groupBy { 7 - daysBetween(it.date, today) / 7 }.mapValues { (_, week) -> week.mapNotNull { topMark(it.marks)?.tempo?.inUnits(NoteVal.quarter) }.maxOrNull() }
         (0..7).runningFold(0.0) { last, week -> best[week] ?: last }.drop(1)
     }.filterValues { it.last() > 0 }
@@ -92,8 +94,8 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     // ---------- Recordings ----------
 
     fun recordings(sessionId: Int): List<Recording> = recordings.rows("{sessionId} = ?", sessionId, order = "{createdAt}")
-    /** The recordings of every session on a material. */
-    fun recordingsOf(itemId: Int): List<Recording> = recordings.rows("{sessionId} IN (SELECT id FROM sessions WHERE {itemId} = ?)", itemId)
+    /** The recordings of every session on a material, and those made on its `segmentIds` in a session on several. */
+    fun recordingsOf(itemId: Int, segmentIds: List<Int>): List<Recording> = recordings.rows("{sessionId} IN (SELECT id FROM sessions WHERE {itemId} = ?) OR {segmentId} IN ?", itemId, segmentIds)
     private fun AudioDraft.of(sessionId: Int, date: String) = Recording(uid = uid, sessionId = sessionId, segmentId = segmentId, date = date, title = title, mimeType = mimeType, durationMs = durationMs, createdAt = clock.now())
     fun addRecording(draft: AudioDraft, session: Session) { recordings.add(draft.of(session.id, session.date)) }
     fun renameRecording(id: Int, title: String?) { recordings.update(id) { it.copy(title = title) } }
