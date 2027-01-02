@@ -19,6 +19,7 @@ import com.virtuoso.practicejournal.core.domain.Segment
 import com.virtuoso.practicejournal.core.domain.SegmentMark
 import com.virtuoso.practicejournal.core.domain.Session
 import com.virtuoso.practicejournal.core.domain.SessionTarget
+import com.virtuoso.practicejournal.core.domain.target
 import com.virtuoso.practicejournal.core.domain.StudyAdaptivity
 import com.virtuoso.practicejournal.core.domain.StudyGroup
 import com.virtuoso.practicejournal.core.domain.StudyPoolEntry
@@ -144,6 +145,15 @@ class RoutinesTest {
         graph.routines.updateRoutine(id) { r -> r.copy(groups = r.groups.map { it.copy(mergeInto = null) }) }
         assertEquals(listOf("Major", "Minor", "Slurs down", "Slurs up"), tasks(id).filter { it.date == day }.map { it.title }.sorted())
         assertFailsWith<IllegalArgumentException> { routine(StudyGroup("g", "G", listOf(whole(up)), mergeInto = "Scales")) }
+    }
+
+    @Test fun `a task on several materials stands where its sections do`() {
+        val a = piece("One", "A"); val b = piece("Two", "B"); val (sa) = graph.library.sectionIds(a); val (sb) = graph.library.sectionIds(b)
+        graph.log.logSession(SessionTarget(subjectId = subject, itemId = a, title = "One"), SessionInput(DAY, listOf(SegmentMark(sa, confidence = 2))))
+        val merged = tasks(routine(StudyGroup("g", "G", listOf(part(sa)), combine = true, mergeInto = "Both"), StudyGroup("h", "H", listOf(part(sb)), combine = true, mergeInto = "Both"))).first { it.date == DAY }
+        assertNull(merged.itemId); assertEquals(2.0, graph.tasks.dayProgress(DAY)[merged.id]?.confidence)
+        graph.log.logSession(merged.target, SessionInput(DAY, listOf(SegmentMark(sa, confidence = 4), SegmentMark(sb, confidence = 5))))
+        assertEquals(4.5, graph.tasks.dayProgress(DAY)[merged.id]?.confidence)
     }
 
     @Test fun `in rotation everything comes round before a repeat`() {

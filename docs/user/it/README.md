@@ -175,7 +175,7 @@ Il menu cambia con l'attività:
 | **Elimina sessione** | Elimina l'ultima sessione con le sue registrazioni, dopo averti detto che cosa va perso. Se le sessioni rimaste non coprono l'attività, questa torna da fare |
 | **Elimina attività** | Elimina l'attività. Per una serie chiede se eliminare solo questa o tutta la serie |
 
-La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. Le stelle sono la qualità media, i cuori la rilassatezza media.
+La barra sotto il titolo indica quanta parte del tempo obiettivo hai raggiunto. Le stelle sono la qualità media, i cuori la rilassatezza media. Un'attività che riunisce più materiali mostra la loro media.
 
 Se continui a saltare un'attività di una serie o di una routine, un avviso ti dice quante volte di fila è successo. Vedi [attività saltate](#attività-saltate).
 

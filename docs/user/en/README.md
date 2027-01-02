@@ -175,7 +175,7 @@ The menu changes with the task:
 | **Delete session** | Deletes the latest session with its recordings, after telling you what goes with it. If the sessions left do not cover the task, it is to do again |
 | **Delete task** | Deletes the task. For a series it asks whether to delete just this one or all of it |
 
-The bar under a title shows how much of the target tempo you have reached. The stars are your average quality and the hearts your average relaxation.
+The bar under a title shows how much of the target tempo you have reached. The stars are your average quality and the hearts your average relaxation. A task that brings several materials together shows the average of them.
 
 If you keep missing a task of a series or a routine, a notice says how many times in a row you skipped it. See [skipped tasks](#skipped-tasks).
 

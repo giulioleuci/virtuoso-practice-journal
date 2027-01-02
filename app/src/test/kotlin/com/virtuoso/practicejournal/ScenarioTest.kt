@@ -158,7 +158,9 @@ class ScenarioTest {
             if (op == "extend") kept.forEach { (id, all) -> journal.series.update(id) { own -> own.copy(plan = own.plan.map { e -> all.entryFor(e)?.let { e.copy(repetitions = it.repetitions, methods = it.methods) } ?: e }) } }
             val result = try { run(op, step.getValue("args")) } catch (e: Exception) { if (step["result"] == JsonPrimitive("error")) JsonPrimitive("error") else throw AssertionError("step $n $op ${step["args"].toString().take(1000)}", e) }
             // The notices of skipped tasks have rules of their own here: see SkipsTest.
-            fun compared(r: JsonElement?) = if (op != "reads") r else JsonObject(r!!.jsonObject - "skip")
+            // There a task on sections of several materials stood nowhere: see RoutinesTest.
+            fun mixed(id: String) = journal.tasks[id.toInt()]!!.let { it.itemId == null && it.plan.sectionIds().isNotEmpty() }
+            fun compared(r: JsonElement?) = if (op != "reads") r else JsonObject(r!!.jsonObject - "skip" + ("progress" to JsonObject(r["progress"]!!.jsonObject.filterKeys { !mixed(it) })))
             if (op !in silent) difference(compared(step["result"]), compared(result))?.let { throw AssertionError("step $n $op result$it\n${step["args"].toString().take(1000)}") }
             // The TypeScript app did not know what a task was drawn from, nor by which groups, and counted a piece written with its sections as never drawn: forgotten, its tasks count as they did there.
             journal.tasks.updateAll(journal.tasks.rows().filter { it.drawn != null || it.groups != null }.map { it.id }) { it.copy(drawn = null, groups = null) }

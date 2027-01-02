@@ -63,8 +63,9 @@ class SessionRepository(private val sessions: Table<Session>, private val record
     /** The sessions, before a day, that hold the newest result of each subtask (or of each `subtask, detail`): what looks for the latest results finds in these few what it would in years of them. */
     private fun newest(clause: String, vararg args: Any?, before: String = "\uffff", each: String = "subtask"): List<Session> =
         sessions.rows("id IN (SELECT id FROM (SELECT id, max(moment) FROM sessions_results WHERE $clause AND moment < ? GROUP BY $each))", *args, before)
-    /** The sessions with the newest result of each subtask of a task: on its material, else its own. */
-    fun newestFor(task: Task): List<Session> = if (task.itemId != null) newest(OF_ITEM, task.itemId) else newest(OF_TASK, task.id)
+    /** The sessions with the newest result of each subtask of a task: on its material and on `segmentIds` whatever the material, else its own. */
+    fun newestFor(task: Task, segmentIds: List<Int> = emptyList()): List<Session> = if (task.itemId == null) newest(OF_TASK, task.id) else
+        (newest(OF_ITEM, task.itemId) + if (segmentIds.isEmpty()) emptyList() else newest(OF_SECTIONS, segmentIds)).distinctBy { it.id }
     /** The sessions with the newest result, for each rating and way of studying, on a material, by any of its tasks or on any of its sections. */
     fun newestWays(itemId: Int, taskIds: List<Int>, segmentIds: List<Int>): List<Session> = newest(
         "id IN (SELECT id FROM sessions WHERE {itemId} = ? UNION SELECT id FROM sessions WHERE {taskId} IN ? UNION SELECT id FROM sessions_tempoSegmentIds WHERE key IN ?)", itemId, taskIds, segmentIds, each = "subtask, detail")
