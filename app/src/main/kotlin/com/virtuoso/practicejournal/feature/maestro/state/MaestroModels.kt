@@ -32,6 +32,7 @@ import com.virtuoso.practicejournal.feature.maestro.data.Extract
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.data.Tried
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Behaviour
 import com.virtuoso.practicejournal.feature.maestro.domain.CAPS
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
@@ -94,9 +95,17 @@ class MaestroModels(
 ) {
     val shown by live { profiles.shows(Feature.maestro) }
     val teaches by live { profiles.shows(Feature.lessons) }
+    val performs by live { profiles.shows(Feature.performances) }
     /** What the musician calls it. */
     val name by live { profiles.profile?.maestroName ?: t("maestro.name") }
     fun rename(name: String) = feedback.attempt { profiles.update { it.copy(maestroName = name.replace(Regex("\\s+"), " ").trim().take(MAESTRO_NAME).orNull()?.takeIf { x -> x != t("maestro.name") }) } }
+
+    // ---------- How it behaves ----------
+
+    val behaviour get() = store.behaviour
+    fun behave(change: Behaviour.() -> Behaviour) { feedback.attempt { store.behaviour = store.behaviour.change() } }
+    /** The choices and the answers as they came; they can be taken back. */
+    fun defaults() { val before = store.behaviour; if (before != Behaviour()) feedback.undoable(t("maestro.how.reset.done"), { store.behaviour = Behaviour() }) { store.behaviour = before } }
 
     // ---------- The connection ----------
 
@@ -251,7 +260,7 @@ class MaestroModels(
     // ---------- Where it stops ----------
 
     /** Said of a task of today whose tempo has stopped growing, from the journal alone; null without one. */
-    fun stopped(task: Task): String? = if (!advises(task)) null else extract.stopped(task)?.let { (section, count) -> t("maestro.stopped", "name" to (section ?: task.title), "count" to count) }
+    fun stopped(task: Task): String? = if (!advises(task) || !store.behaviour.hint) null else extract.stopped(task)?.let { (section, count) -> t("maestro.stopped", "name" to (section ?: task.title), "count" to count) }
 
     // ---------- From a text ----------
 

@@ -77,7 +77,8 @@ fun ReviewSheet(model: ReviewModel, choices: @Composable () -> Unit = {}, onClos
 @Composable
 internal fun Findings(result: Reading, model: ReviewModel, ask: (ReviewPoint) -> Unit, leave: () -> Unit) {
     val models = LocalMaestro.current; val nav = LocalNav.current
-    Txt(result.reading, T.sm)
+    result.share?.let { Txt(t(if (it >= result.least) "maestro.review.works" else "maestro.review.fails", "share" to it, "least" to result.least), T.sm.semibold) }
+    if (models.behaviour.comment || result.bare) Txt(result.reading, T.sm)
     listOf("going" to result.going, "stuck" to result.stuck, "next" to result.next).filter { it.second.isNotEmpty() }.forEach { (name, points) ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Heading(t("maestro.review.$name"), T.sm.semibold)
             points.forEach { p -> Point(p) { if (name == "next") FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

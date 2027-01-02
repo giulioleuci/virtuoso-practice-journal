@@ -64,7 +64,7 @@ private fun Row(p: Past) {
     val nav = LocalNav.current; val models = LocalMaestro.current; val count = p.composed?.suggestions?.size ?: p.advice?.proposals?.size ?: 0
     Column(Modifier.fillMaxWidth().press { nav.go(Screen.MaestroPast(p.at)) }.padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
         Txt("${models.kindOf(p)} · ${models.moment(p.at)}", T.xs.num.muted); models.titleOf(p)?.let { Txt(it, T.sm.semibold, lines = 2) }
-        (p.composed?.reading ?: p.advice?.reading ?: p.review?.said?.reading).orEmpty().orNull()?.let { Txt(it, T.sm.muted, lines = 2) }
+        (p.composed?.reading ?: p.advice?.reading?.takeIf { models.behaviour.comment } ?: p.review?.said?.takeIf { models.behaviour.comment || it.bare }?.reading).orEmpty().orNull()?.let { Txt(it, T.sm.muted, lines = 2) }
         if (count > 0) Txt(t("maestro.text.found", "count" to count), T.xs.muted)
     }
 }
@@ -86,7 +86,7 @@ fun PastScreen(at: Long) {
                 Txt(t("maestro.byAi"), T.xs.muted)
             }
             past.advice?.let { a ->
-                val model = remember(at) { models.adviceOf(past) }; Txt(models.moment(at), T.xs.num.muted); if (a.reading.isNotEmpty()) Txt(a.reading, T.sm)
+                val model = remember(at) { models.adviceOf(past) }; Txt(models.moment(at), T.xs.num.muted); if (a.reading.isNotEmpty() && models.behaviour.comment) Txt(a.reading, T.sm)
                 Ruled(model.cards, pad = 16.dp, id = { it.proposal.about }) { card -> ProposalRow(card, model) { nav.open(Screen.Today(practice = card.proposal.task!!)) } }; Txt(t("maestro.byAi"), T.xs.muted)
             }
             past.review?.let { r ->

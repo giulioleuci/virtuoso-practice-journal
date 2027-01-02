@@ -8,6 +8,7 @@ import com.virtuoso.practicejournal.core.domain.json
 import com.virtuoso.practicejournal.core.domain.shiftDay
 import com.virtuoso.practicejournal.feature.maestro.domain.Advice
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Behaviour
 import com.virtuoso.practicejournal.feature.maestro.domain.CAP
 import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.Declined
@@ -32,7 +33,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 
 /** Grows when a later version sends more than was agreed to: then the consent is asked again. */
-private const val SENT = 4
+private const val SENT = 5
 private const val DECLINED_DAYS = 14
 /** Ends an agreement given to a model that only decides. */
 private const val DECIDING = "decides"
@@ -163,6 +164,8 @@ class MaestroStore(private val storage: Storage, private val safe: Safe) {
 
     /** What the musician says of themselves, sent with every question. */
     var about by kept("about", "")
+    /** How the musician wants it to behave. */
+    var behaviour by kept("behaviour", Behaviour())
     /** Whether notes, all homework and the teacher's answers may be sent. */
     var notes by kept("notes", false)
     /** How many of the last days an analysis reads, and whether with what was planned and skipped. */

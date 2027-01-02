@@ -14,7 +14,7 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.logSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.LogAsk
 import com.virtuoso.practicejournal.feature.maestro.domain.LogFacts
-import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.reviewSchema
 import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.Scope
 import com.virtuoso.practicejournal.feature.maestro.domain.ScoreAsk
@@ -76,7 +76,7 @@ class RulesTest {
             (schema["items"] as? JsonObject)?.let(::walk)
         }
         assertTrue("\"enum\":[\"s1\",\"s2\"]" in "${logSchema(listOf("s1", "s2"))}" && "\"enum\":[\"h1\"]" in "${homeworkSchema(listOf("h1"))}")
-        listOf(TEST.schema, ADVICE_SCHEMA, homeworkSchema(listOf("h1")), REVIEW_SCHEMA, logSchema(emptyList()), SCORE_SCHEMA, composeSchema(Scope())).forEach(::walk)
+        listOf(TEST.schema, adviceSchema(ProposalKind.entries.toSet()), homeworkSchema(listOf("h1")), reviewSchema(Part.entries.toSet()), logSchema(emptyList()), SCORE_SCHEMA, composeSchema(Scope())).forEach(::walk)
     }
 
     // ---------- Advice ----------
@@ -89,6 +89,7 @@ class RulesTest {
             "l1" to LineFacts(11, 1, 5, line, true, figures(mark(60, 4), mark(72, 4), mark(70, 4), mark(72, 4), mark(84, 4, listOf("Hands apart")))), "l2" to LineFacts(null, 1, 5, SegmentEntry(segmentId = 6), true, figures(mark(60))),
             "l3" to LineFacts(12, 2, 5, SegmentEntry(minutes = 170), true, figures(mark(80, 2)), ruled = false), "l4" to LineFacts(12, 2, 5, SegmentEntry(segmentId = 9, bpm = 60, noteVal = NoteVal.quarter), true, figures(mark(60)), ruled = true),
         ), mapOf("t1" to (11 to 1), "t2" to (12 to 2)), mapOf(11 to 0, 12 to 170), mapOf(5 to listOf("Hands apart", "Più lento")), emptySet(), true, false,
+        behaviour = Behaviour(most = 6),
     )
     private fun proposal(kind: String, task: String = "t1", line: String = "l1", why: String = "Because", methods: String = "", minutes: Int = 0, bpm: Int = 0, text: String = "") =
         """{"kind":"$kind","task":"$task","line":"$line","why":"$why","methods":[${methods.split(',').filter { it.isNotEmpty() }.joinToString { "\"$it\"" }}],"minutes":$minutes,"bpm":$bpm,"text":"$text"}"""

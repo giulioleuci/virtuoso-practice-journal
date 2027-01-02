@@ -18,6 +18,7 @@ import com.virtuoso.practicejournal.feature.library.ui.ItemScreen
 import com.virtuoso.practicejournal.feature.library.ui.LibraryScreen
 import com.virtuoso.practicejournal.feature.library.ui.SectionScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.FromTextScreen
+import com.virtuoso.practicejournal.feature.maestro.ui.MaestroBehaviourScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.MaestroHomeScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.MaestroScreen
 import com.virtuoso.practicejournal.feature.maestro.ui.PastScreen
@@ -85,6 +86,7 @@ fun Show(screen: Screen) = when (screen) {
     Screen.Rhythms -> RhythmsScreen()
     Screen.MaestroHome -> MaestroHomeScreen()
     Screen.Maestro -> MaestroScreen()
+    Screen.MaestroBehaviour -> MaestroBehaviourScreen()
     is Screen.FromText -> FromTextScreen(screen.homework, screen.text, screen.question)
     is Screen.Suggested -> SuggestedScreen(screen.homework, screen.id, screen.question, screen.past)
     Screen.MaestroPasts -> PastsScreen()

@@ -943,11 +943,25 @@ Con un modello scelto qui:
 
 Quando non è sicuro, o non risponde, la richiesta passa al modello dei testi. Lo stesso vale se non ne scegli nessuno: tutto funziona lo stesso. Le decisioni rapide non contano tra le richieste del giorno, e sono al massimo 50.
 
+### Come si comporta
+
+Nelle impostazioni di Maestro AI, **Come si comporta** apre una pagina con tutto quello che puoi scegliere, in una sezione chiusa per ogni cosa che fa. L'app impone quello che può controllare: un tipo di consiglio spento non può essere proposto, e un elenco spento non compare. Il resto è una richiesta al modello, che può non seguirla. Quello che riguarda lezioni ed esibizioni non c'è finché quella parte dell'app è spenta.
+
+- **Ogni risposta**: il **Tono** (all'inizio diretto), la **Lunghezza** e se mostrare il **Commento iniziale** di consigli e analisi.
+- **Consigli per oggi**: se guardare esibizioni, compiti e attività saltate, e cosa può proporre. Poi quante proposte al massimo (5), di quanto un tempo può superare il tuo migliore pulito (+10%) e con quale rilassamento non ti chiede di andare più veloce (2). Scegli quanti metodi insieme e quanti materiali in più (2), la priorità e da dove parte la sessione. Con **Dal riscaldamento**, finché oggi è aperta una tecnica o un esercizio, solo da lì può farti cominciare.
+- **Giorni di lezione**: ogni ora di lezione in orario può togliere da 15 a 60 minuti alla giornata. In quel giorno non aggiunge nulla, non allunga nessuna attività e può suggerire di rimandarne una. All'inizio è su **Nessuna differenza**.
+- **Analisi delle sessioni**: quali elenchi scrivere e quanti punti ciascuno (5), cosa guardare soprattutto, e dopo quante sessioni un tempo è fermo (6). Quel numero vale anche per l'**Avviso «tempo fermo» mentre studi**, che puoi spegnere. **Legge le lezioni svolte**, spento all'inizio, invia le lezioni registrate nei giorni letti: data, durata e, se le note possono essere inviate, le note. Mai il nome del docente.
+- **Analisi delle routine**: con **Una routine funziona se fatta almeno al**, l'app calcola la quota di attività in programma che hai fatto (una iniziata vale metà) e la mostra sopra l'analisi. Da quella quota in su non propone modifiche. Scegli anche cosa può proporre di cambiare e cosa viene prima.
+- **Compiti, domande, spartiti**: in quanti giorni va un compito che non lo dice, se consigliare brani nuovi senza che tu lo chieda (spento) e quanto sono lunghe le sezioni lette da uno spartito.
+- **Su di te**: alcune domande, ognuna con una risposta di al massimo 200 caratteri: il tuo obiettivo, cosa ti riesce difficile, cosa non deve proporre e così via. Vanno con le tue richieste, come **Che cosa deve sapere di te**. Non mettere nomi.
+
+**Ripristina i valori iniziali** rimette ogni scelta com'era e cancella le risposte; il messaggio in basso permette di disfare. Queste scelte restano su questo dispositivo, fuori dai backup. Dopo averne cambiata una, chiedere di nuovo dà una risposta nuova invece di dire che non è cambiato nulla.
+
 ### Che cosa viene inviato
 
 Al modello delle decisioni rapide arrivano solo i nomi di materiali, autori, sezioni e metodi, e il testo del compito o quello che hai scritto tu.
 
-Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei testi contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Quando serve a un'analisi, dice quali attività erano previste, fatte o saltate. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere.
+Una richiesta al modello dei testi, a quello degli spartiti o alla riserva dei testi contiene sempre i nomi di materie, materiali, sezioni, metodi, tecniche, raccolte, attività, serie e routine, insieme a tempi, valutazioni, minuti, date, data della prossima lezione, tipo e programma delle esibizioni in arrivo con le sezioni ancora indietro. Quando serve a un'analisi, dice quali attività erano previste, fatte o saltate. Dice anche quali materiali hanno una domanda per il maestro ancora aperta, senza la domanda. Parte sempre anche quello che hai scritto in **Che cosa deve sapere di te**. Il testo di un compito viene inviato quando ne chiedi suggerimenti, e così il testo che scrivi tu. Le pagine di uno spartito vengono inviate quando le fai leggere. Se lo scegli in [Come si comporta](#come-si-comporta), partono anche le ore di lezione di un giorno e le lezioni svolte, mai con il nome del docente.
 
 Le note, gli altri compiti, le domande e le risposte del maestro vengono inviati solo se attivi **Anche note, compiti e risposte del maestro**. Il tuo nome, i nomi dei maestri, il nome e il luogo di un'esibizione e le registrazioni non vengono mai inviati. Se scrivi il nome di qualcuno in un titolo o in un compito, parte con quel testo. Fino alla versione 0.11.3 una routine creata da un'esibizione ne prendeva il nome. Finché segue l'esibizione, al posto di quel nome viene inviato solo il tipo. Se hai eliminato l'esibizione, la routine, i suoi gruppi e le loro attività possono avere ancora quel nome, che viene inviato come ogni altro titolo: cambialo nella routine e nei suoi gruppi.
 
@@ -969,7 +983,7 @@ Sotto i consigli, in **Com'è la giornata di oggi?** puoi scrivere una riga come
 
 **Aggiungi** applica il consiglio solo all'attività di oggi. **No** lo toglie, e per due settimane non torna. Per chiedere di una sola attività, apri il suo menu e scegli **Chiedi a Maestro AI**.
 
-Quando il tempo di un'attività non sale da cinque sessioni ed è ancora sotto l'obiettivo, la modalità pratica te lo dice, con un pulsante per chiedere a Maestro AI. Il calcolo lo fa l'app da sola: non viene inviato niente finché non tocchi.
+Quando il tempo di un'attività non sale da cinque sessioni (il numero puoi sceglierlo) ed è ancora sotto l'obiettivo, la modalità pratica te lo dice, con un pulsante per chiedere a Maestro AI. Il calcolo lo fa l'app da sola: non viene inviato niente finché non tocchi.
 
 ### Suggerimenti da un testo
 

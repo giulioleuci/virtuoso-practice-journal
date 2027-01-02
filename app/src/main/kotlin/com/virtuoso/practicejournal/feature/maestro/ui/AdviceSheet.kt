@@ -77,7 +77,7 @@ fun AdviceSheet(model: AdviceModel, onClose: () -> Unit, onPractice: (Int) -> Un
         Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
             Working(t("maestro.working").takeIf { model.busy }, models.troubleOf(Work.Kind.advice), onClose)
             model.unchanged?.let { Txt(it, T.sm.muted) }
-            reading?.let { Txt(it.ifEmpty { t("maestro.nothing") }, T.sm) }
+            reading?.let { if (it.isEmpty() || !models.behaviour.comment && cards.isEmpty()) Txt(t("maestro.nothing"), T.sm) else if (models.behaviour.comment) Txt(it, T.sm) }
             if (model.isCut) Txt(t("maestro.cutDay"), T.xs.muted)
         }
         Ruled(cards, pad = 16.dp, id = { it.proposal.about }) { card -> ProposalRow(card, model) { onClose(); onPractice(card.proposal.task!!) } }

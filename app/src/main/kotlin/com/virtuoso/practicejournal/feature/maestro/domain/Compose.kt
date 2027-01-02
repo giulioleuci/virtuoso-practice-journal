@@ -79,7 +79,7 @@ import kotlinx.serialization.json.JsonObject
 class ComposeAsk(
     val text: String, val scope: Scope, val today: String, val until: String?, val isOff: (String) -> Boolean, val library: List<LibraryItem>, val subjects: Map<String, Subject>, val materials: Map<String, ItemDraft>, val sections: Map<String, Segment>,
     val series: Map<String, Series>, val routines: Map<String, StudyRoutine>, val groups: Map<String, Pair<String, StudyGroup>>, val events: Map<String, EventDraft>, /** The words written, for the notes of what is planned from a homework. */ val words: String?, /** An answer is wanted, and not only suggestions. */ val question: Boolean = false, /** How many materials of the library the text does not hold. */ val left: Int = 0,
-    /** The name sent in place of another, for those of performances. */ val hidden: (String) -> String = { it },
+    /** The name sent in place of another, for those of performances. */ val hidden: (String) -> String = { it }, val behaviour: Behaviour = Behaviour(),
 )
 /** A task of the plan, as a question may look it up. */
 @Serializable class PlannedAsk(val date: String, val title: String, val subject: String, val minutes: Int = 0, val done: Boolean = false, val skipped: Boolean = false)
@@ -153,7 +153,7 @@ fun checkCompose(text: String, asked: ComposeAsk): Checked<Pair<String, List<Sug
         val found = if (good.size >= MOST) Result.failure(IllegalStateException("one too many")) else runCatching { check.suggestion(at + 1, s) }
         found.onSuccess { good[at] = it }.onFailure { wrong += "${said(s.kind, 20)} ${said(s.title.ifEmpty { s.target }, 40)}: ${it.message}" }
     }
-    val reading = if (asked.question) paragraphs(answer.reading, MOST_ANSWERED) else prose(answer.reading, 500)
+    val reading = if (asked.question) paragraphs(answer.reading, asked.behaviour.room(MOST_ANSWERED)) else prose(answer.reading, asked.behaviour.room(500))
     // An answer stands also when nothing it suggests does.
     return if (if (asked.question) reading.isEmpty() else real.isNotEmpty() && good.isEmpty()) Checked(null, wrong.ifEmpty { listOf("\"reading\" is empty") }) else Checked(reading to good.values.toList(), wrong)
 }
@@ -170,7 +170,7 @@ private class Composer(private val asked: ComposeAsk) {
 
     fun suggestion(id: Int, s: Suggested): Suggestion {
         val isNew = !s.kind.startsWith("change_"); val made = Made.entries.find { it.name == s.kind.removePrefix("change_") } ?: error("unknown kind")
-        check(asked.scope.allows(made, isNew)) { "this kind is not allowed" }; check(isNew || touched.add(s.target)) { "changed twice: put it all in one" }; val base = Suggestion(id, prose(s.why, WHY))
+        check(asked.scope.allows(made, isNew)) { "this kind is not allowed" }; check(isNew || touched.add(s.target)) { "changed twice: put it all in one" }; val base = Suggestion(id, prose(s.why, asked.behaviour.room(WHY)))
         return when (made) {
             Made.item -> if (isNew) base.copy(item = newItem(s)) else asked.materials[s.target].let { was -> was ?: error("unknown material"); base.copy(item = changed(was, s), wasItem = was) }
             Made.task -> { check(isNew) { "tasks are only made new" }; base.copy(task = task(s)) }

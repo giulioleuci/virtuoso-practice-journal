@@ -88,7 +88,7 @@ fun MaestroScreen() = Page {
     Column(Modifier.widthIn(max = 720.dp)) {
         BackLink(t("common.back")) { nav.back(Screen.Settings()) }; PageHeader(t("maestro.settings", "name" to models.name))
         Txt(t("maestro.external"), T.sm.muted, Modifier.padding(bottom = 24.dp))
-        Column(Modifier.padding(bottom = 32.dp)) { Name(models); About(models) }
+        Column(Modifier.padding(bottom = 32.dp)) { Name(models); About(models); RowButton(t("maestro.how"), about = t("maestro.how.hint"), icon = Icons.ChevronRight) { nav.go(Screen.MaestroBehaviour) } }
         part(t("maestro.keys"), t("maestro.keyHint")) {
             // Once a key is in, the first job of that provider asks for the agreement: one that writes before one that only decides.
             Provider.entries.forEach { of -> Key(models, of) { models.ways.map { it.better ?: it.endpoint }.filter { it.provider == of && it.model.isNotEmpty() }.minByOrNull { it.decides }?.let { if (!models.consented(it)) wanted = it to {} } } }
@@ -118,7 +118,7 @@ fun MaestroScreen() = Page {
 /** How a model stands when there is something to do about it. */
 private val AILING = setOf(Stand.key, Stand.quota, Stand.offline, Stand.refused)
 /** What may always be sent to the model that writes, and to the one that only decides. */
-private val SENDS = listOf("names", "figures", "homework", "about", "pages")
+private val SENDS = listOf("names", "figures", "homework", "about", "lessons", "pages")
 private val DECIDED = listOf("names", "homework")
 
 /** One of the things done without a tap, the same wherever it is offered. */

@@ -26,6 +26,7 @@ import com.virtuoso.practicejournal.feature.maestro.data.MOST_SENT
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
+import com.virtuoso.practicejournal.feature.maestro.domain.Begin
 import com.virtuoso.practicejournal.feature.maestro.domain.Call
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
@@ -79,8 +80,8 @@ fun Bench.connectMaestro() { graph.profiles.update { it.show(Feature.maestro, tr
     // One model for each thing: the spares have their own test.
     graph.maestroModels.spare.choose(null); graph.maestroModels.quickSpare.choose(null) }
 
-/** A provider with something to say about whatever it is asked: a proposal of each kind on the first lines, two days for each homework. */
-fun Bench.answerMaestro() { reply = { ask ->
+/** A provider with something to say about whatever it is asked: a proposal of each kind on the first lines, two days for each homework. It begins where it likes, warm-up or not. */
+fun Bench.answerMaestro() { graph.maestroModels.behave { copy(begin = Begin.model) }; reply = { ask ->
     val r = if (ask.user.startsWith('{')) json.parseToJsonElement(ask.user).jsonObject else null
     fun JsonElement?.first(): JsonObject = (this as JsonArray)[0].jsonObject
     fun JsonObject.id() = getValue("id").jsonPrimitive.content
@@ -229,7 +230,7 @@ class MaestroTest {
         now += 86_400_000; graph.shell.follow(); assertEquals(0, models.used.all)
     }
     @Test fun `advice is applied, taken back and turned down`() {
-        connected(); adviseWith { ask -> adviceOf(minutesFor(ask), ask.lines().last().let { (task, _) -> proposalOf("start", task) }) }; val model = models.advice(); assertEquals(1, bench.asked.size); assertEquals(2, model.cards.size)
+        connected(); models.behave { copy(begin = Begin.model) }; adviseWith { ask -> adviceOf(minutesFor(ask), ask.lines().last().let { (task, _) -> proposalOf("start", task) }) }; val model = models.advice(); assertEquals(1, bench.asked.size); assertEquals(2, model.cards.size)
         val card = model.cards.first { it.proposal.kind == ProposalKind.minutes }; val old = graph.tasks[card.proposal.task]!!; assertTrue(card.valid); assertTrue(model.accept(card.proposal))
         fun line() = graph.tasks[old.id]!!.plan.first { it.segmentId == card.proposal.entry.segmentId }
         assertEquals(17, line().minutes); assertEquals(1, model.cards.size); assertFalse(model.accept(card.proposal))

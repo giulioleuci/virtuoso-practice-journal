@@ -19,8 +19,9 @@ import kotlinx.serialization.Serializable
 // ---------- What is asked: field by field, never a record of the journal ----------
 
 @Serializable class AdviceRequest(
-    val language: String, val today: String, val scope: String, val musician: String? = null, /** What the musician says about today. */ val wish: String? = null, val subjects: List<SubjectAsk>, val tasks: List<TaskAsk>, val materials: List<MaterialAsk>, val outside: List<LineAsk> = emptyList(), val declined: List<DeclinedAsk> = emptyList(),
+    val language: String, val today: String, val scope: String, val musician: String? = null, /** What the musician says about today. */ val wish: String? = null, val subjects: List<SubjectAsk>, val tasks: List<TaskAsk>, val materials: List<MaterialAsk>, val outside: List<LineAsk> = emptyList(), val declined: List<DeclinedAsk> = emptyList(), val lessonDay: LessonDayAsk? = null, val choices: Behaviour? = null,
 )
+@Serializable class LessonDayAsk(val hours: Double, /** Minutes of practice that fit; null when the tasks have none. */ val budget: Int? = null)
 @Serializable class SubjectAsk(val name: String, val methods: List<String>, val nextLesson: String? = null)
 @Serializable class TaskAsk(val id: String, val subject: String, val title: String, /** How insistently it was skipped, 1 to 3. */ val skipped: Int = 0, val notes: String? = null, val lines: List<LineAsk>)
 @Serializable class MaterialAsk(
@@ -65,6 +66,7 @@ class LineFacts(val task: Int?, val item: Int?, val subject: Int, val entry: Seg
 /** A question about the day with the way back from its ids to the journal: the model can name nothing it was not shown. `minutes`: planned on each task. `cut`: not all of the day fitted. */
 class AdviceAsk(
     val text: String, val lines: Map<String, LineFacts>, val tasks: Map<String, Pair<Int, Int?>>, val minutes: Map<Int, Int>, val methods: Map<Int, List<String>>, val declined: Set<String>, val lessons: Boolean, val cut: Boolean, /** The musician said something about today. */ val wish: Boolean = false,
+    val behaviour: Behaviour = Behaviour(), /** The tasks a session may start with, while any of them is a warm-up. */ val warmups: Set<String> = emptySet(), val lessonDay: Boolean = false,
 )
 
 // ---------- What is answered ----------
@@ -72,9 +74,9 @@ class AdviceAsk(
 @Serializable enum class ProposalKind { /** Begin with this task. */ start, method, minutes, tempo, /** Practice today something outside today. */ add, /** A question for the teacher. */ ask, /** Put this task off to tomorrow. */ later, none; /** About a task, and none of its lines. */ val ofTask get() = this == start || this == later }
 @Serializable private class AdviceAnswer(val reading: String = "", val proposals: List<ProposalAnswer> = emptyList())
 @Serializable private class ProposalAnswer(val kind: String = "", val task: String = "", val line: String = "", val why: String = "", val methods: List<String> = emptyList(), val minutes: Int = 0, val bpm: Int = 0, val text: String = "")
-/** `why` comes before the values: the reason is written before a number is picked. */
-val ADVICE_SCHEMA = schema("reading" to STRING, "proposals" to listOfEach(schema(
-    "kind" to oneOf(ProposalKind.entries.map { it.name }), "task" to STRING, "line" to STRING, "why" to STRING, "methods" to listOfEach(STRING), "minutes" to INTEGER, "bpm" to INTEGER, "text" to STRING,
+/** `why` comes before the values: the reason is written before a number is picked. A kind switched off cannot be written. */
+fun adviceSchema(kinds: Set<ProposalKind>) = schema("reading" to STRING, "proposals" to listOfEach(schema(
+    "kind" to oneOf((kinds + ProposalKind.none).map { it.name }), "task" to STRING, "line" to STRING, "why" to STRING, "methods" to listOfEach(STRING), "minutes" to INTEGER, "bpm" to INTEGER, "text" to STRING,
 )))
 
 /** One change to accept or refuse. `entry`: the line as it was, so that a later change of it is noticed. */
@@ -97,7 +99,6 @@ private const val READING = 700
 /** Longest word about today, and about oneself. */
 const val MOST_WISH = 200
 const val MOST_ABOUT = 500
-private const val MOST_PROPOSALS = 8
 /** The names among `offered` a model meant, written as the subject writes them; null for one that is not there. */
 internal fun named(methods: List<String>, offered: List<String>) = methods.map { m -> offered.find { plain(it) == plain(m) } }.distinct()
 
@@ -109,39 +110,41 @@ fun checkAdvice(text: String, asked: AdviceAsk): Checked<Pair<String, List<Propo
     for (p in real) {
         val found = proposalOf(p, asked, minutes)
         val problem = found.exceptionOrNull()?.message ?: found.getOrThrow().let { new ->
-            val most = when (new.kind) { ProposalKind.start, ProposalKind.ask -> 1; ProposalKind.add -> 2; else -> MOST_PROPOSALS }
-            if (new.about in asked.declined) "already turned down" else if (new.task != null && good.any { it.task == new.task && (it.kind == ProposalKind.later || new.kind == ProposalKind.later) }) "the task is put off or worked on, not both" else if (good.any { it.about == new.about } || good.count { it.kind == new.kind } >= most || good.size >= MOST_PROPOSALS) "one too many" else null
+            val all = asked.behaviour.most; val most = when (new.kind) { ProposalKind.start, ProposalKind.ask -> 1; ProposalKind.add -> asked.behaviour.extra; else -> all }
+            if (new.about in asked.declined) "already turned down" else if (new.task != null && good.any { it.task == new.task && (it.kind == ProposalKind.later || new.kind == ProposalKind.later) }) "the task is put off or worked on, not both" else if (good.any { it.about == new.about } || good.count { it.kind == new.kind } >= most || good.size >= all) "one too many" else null
         }
         if (problem != null) wrong += "${said(p.kind, 20)} ${said(p.line.ifEmpty { p.task }, 20)}: $problem"
         else found.getOrThrow().let { new -> good += new; if (new.kind == ProposalKind.minutes) minutes[new.task!!] = minutes.getOrDefault(new.task, 0) - (new.entry.minutes ?: 0) + new.minutes }
     }
-    return if (real.isNotEmpty() && good.isEmpty()) Checked(null, wrong) else Checked(prose(answer.reading, READING) to good, wrong)
+    return if (real.isNotEmpty() && good.isEmpty()) Checked(null, wrong) else Checked(prose(answer.reading, asked.behaviour.room(READING)) to good, wrong)
 }
 private fun proposalOf(p: ProposalAnswer, asked: AdviceAsk, planned: Map<Int, Int>): Result<Proposal> = runCatching {
-    val kind = ProposalKind.entries.find { it.name == p.kind } ?: error("unknown kind"); val why = prose(p.why, WHY); check(why.isNotEmpty()) { "\"why\" is empty" }
-    if (kind == ProposalKind.later) check(asked.wish) { "nothing was said about having less time today" }
+    val kind = ProposalKind.entries.find { it.name == p.kind } ?: error("unknown kind"); val b = asked.behaviour; val why = prose(p.why, b.room(WHY)); check(why.isNotEmpty()) { "\"why\" is empty" }
+    check(kind in b.proposals) { "this kind is switched off" }
+    if (kind == ProposalKind.later) check(asked.wish || asked.lessonDay) { "nothing was said about having less time today" }
+    if (kind == ProposalKind.start) check(asked.warmups.isEmpty() || p.task in asked.warmups) { "the session starts with a warm-up" }
     if (kind.ofTask) return@runCatching (asked.tasks[p.task] ?: error("unknown task")).let { (id, item) -> Proposal(kind, id, item, why = why) }
     val line = asked.lines[p.line] ?: error("unknown line"); val e = line.entry
     val base = Proposal(kind, line.task, line.item, e, why, evidence = line.figures.evidence)
-    if (kind == ProposalKind.add) { check(line.task == null) { "the line is planned today already" }; check(p.minutes in 5..30) { "minutes must be from 5 to 30" }; return@runCatching base.copy(minutes = p.minutes) }
+    if (kind == ProposalKind.add) { check(!asked.lessonDay) { "a lesson day takes nothing more" }; check(line.task == null) { "the line is planned today already" }; check(p.minutes in 5..30) { "minutes must be from 5 to 30" }; return@runCatching base.copy(minutes = p.minutes) }
     if (kind == ProposalKind.ask) { val text = said(p.text, 301); check(asked.lessons) { "there is no teacher to ask" }; check(line.item != null) { "the line has no material" }; check(!line.asked) { "a question about it is waiting already" }; check(text.length in 10..300) { "\"text\" must be from 10 to 300 characters" }; return@runCatching base.copy(text = text) }
     check(line.task != null) { "the line is not planned today" }; check(asked.tasks[p.task]?.first == line.task) { "the line is not of that task" }
     when (kind) {
         ProposalKind.method -> {
             val methods = named(p.methods, asked.methods[line.subject].orEmpty())
-            check(null !in methods) { "a method is not of the subject" }; check(methods.size in 1..3) { "one to three methods" }; check(methods.any { it !in e.methods.orEmpty() }) { "the methods are planned already" }
+            check(null !in methods) { "a method is not of the subject" }; check(methods.isNotEmpty() && (b.methods == 0 || methods.size <= b.methods)) { "one to ${b.methods} methods" }; check(methods.any { it !in e.methods.orEmpty() }) { "the methods are planned already" }
             base.copy(methods = methods.filterNotNull())
         }
         ProposalKind.minutes -> {
-            check(p.minutes in 5..60) { "minutes must be from 5 to 60" }; check(p.minutes != e.minutes) { "it has those minutes already" }
+            check(p.minutes in 5..60) { "minutes must be from 5 to 60" }; check(p.minutes != e.minutes) { "it has those minutes already" }; check(!asked.lessonDay || p.minutes < (e.minutes ?: 0)) { "no minutes are raised on a lesson day" }
             check(planned.getOrDefault(line.task, 0) - (e.minutes ?: 0) + p.minutes <= 180) { "more than 180 minutes on one task" }
             base.copy(minutes = p.minutes)
         }
         else -> {
             check(line.tempo && !line.ruled) { "the app decides the tempo of this line" }; val best = line.figures.cleanBest ?: error("no clean tempo to start from")
             val next = Tempo(p.bpm, line.note!!); check(p.bpm in BPM_MIN..BPM_MAX && next != e.tempo) { "not a new tempo" }
-            check(next.speed >= best.speed * 0.5 && next.speed <= best.speed * 1.1) { "too far from the best clean tempo" }
-            check(next.speed <= best.speed || (line.figures.relaxation ?: 5) > 2) { "relaxation comes before speed" }
+            check(next.speed >= best.speed * 0.5 && next.speed * 100 <= best.speed * (100 + b.faster) + 1e-6) { "too far from the best clean tempo" }
+            check(next.speed <= best.speed || (line.figures.relaxation ?: 5) > b.relaxation) { "relaxation comes before speed" }
             base.copy(tempo = next)
         }
     }

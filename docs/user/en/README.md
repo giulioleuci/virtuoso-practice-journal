@@ -943,11 +943,25 @@ With a model chosen here:
 
 When it is not sure, or does not answer, the request goes to the model for texts. The same holds if you choose none: everything still works. Quick decisions do not count among the requests of the day, and there are 50 at most.
 
+### How it behaves
+
+In the settings of Maestro AI, **How it behaves** opens a page with everything you can choose. It has one folded section for each thing it does. The app enforces what it can check: a kind of advice you switch off cannot be proposed, and a list you switch off does not appear. The rest is asked of the model, which may not follow it. What belongs to lessons or performances is not there while that part of the app is off.
+
+- **Every answer**: the **Tone** (direct at first), the **Length**, and whether to show the **Opening comment** of advice and analyses.
+- **Advice for today**: whether it looks at performances, homework and skipped tasks, and what it may propose. Also how many proposals at most (5), how far a tempo may go above your best clean one (+10%), and the relaxation below which it does not ask you to go faster (2). You choose how many methods together and how many extra materials (2), what comes first, and where the session starts. With **With a warm-up**, while a technique or an exercise is open today, only one of those can be the one to begin with.
+- **Lesson days**: each hour of lesson in your timetable can take 15 to 60 minutes off the day. On such a day nothing is added and no task gets longer, and it may suggest putting a task off. It starts at **No difference**.
+- **Analyses of the sessions**: which lists to write and how many points each (5), what to look mostly at, and after how many sessions a tempo counts as stopped (6). That number also holds for the **“Tempo stopped” hint while you practice**, which you can switch off. **Read the lessons held**, off at first, sends the lessons logged in the days read: date, length and, if notes may be sent, their notes. Never the teacher's name.
+- **Routine analysis**: with **A routine works when done at least**, the app works out the share of the planned tasks you did (a task begun counts half) and shows it above the analysis. At that share or above, no change is proposed. You also choose what may be proposed for change and what comes first.
+- **Homework, questions, scores**: on how many days a homework goes when it does not say, whether to suggest new pieces without being asked (off), and how long the sections read from a score are.
+- **About you**: a few questions, each answered in up to 200 characters: your goal, what you find hard, what it should not propose and so on. They go with your requests, like **What it should know about you**. Leave out names.
+
+**Put the defaults back** restores every choice and clears the answers; the message at the bottom lets you undo it. These choices stay on this device, out of backups. After you change one, asking again gives a new answer instead of saying nothing has changed.
+
 ### What is sent
 
 The model for quick decisions only gets the names of materials, composers, sections and methods, and the text of the homework or the one you wrote.
 
-A request to the model for texts, for scores or for the backup of texts always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. Where an analysis needs it, it says which tasks were planned, done or skipped. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read.
+A request to the model for texts, for scores or for the backup of texts always holds the names of subjects, materials, sections, methods, techniques, collections, tasks, series and routines, together with tempos, ratings, minutes, dates, the date of the next lesson, and the kind and program of upcoming performances with the sections still behind. Where an analysis needs it, it says which tasks were planned, done or skipped. It also says which materials have a question to the teacher still open, without the question. What you wrote in **What it should know about you** always goes too. The text of a homework is sent when you ask for suggestions from it, and so is the text you write yourself. The pages of a score are sent when you have them read. If you choose so in [How it behaves](#how-it-behaves), the hours of lesson of a day and the lessons held go too, never with the teacher's name.
 
 Your notes, the rest of your homework, your questions and the teacher's answers are sent only if you switch on **Also notes, homework and the teacher's answers**. Your name, your teachers' names, the name and place of a performance and your recordings are never sent. If you write someone's name in a title or a homework, it goes with that text. Up to version 0.11.3, a routine created from a performance took its name. As long as it follows the performance, only the type is sent in place of that name. If you have deleted the performance, the routine, its groups and their tasks may still have that name, and it is sent like any other title: change it in the routine and in its groups.
 
@@ -969,7 +983,7 @@ Under the suggestions, **What is today like?** takes a line such as "I only have
 
 **Add** applies a suggestion to today's task only. **No** drops it, and it does not come back for two weeks. To ask about one task, open its menu and choose **Ask Maestro AI**.
 
-When the tempo of a task has not gone up for five sessions and is still below its target, practice mode tells you, with a button to ask Maestro AI about it. The app works this out by itself, so nothing is sent until you tap.
+When the tempo of a task has not gone up for five sessions (the number is yours to choose) and is still below its target, practice mode tells you, with a button to ask Maestro AI about it. The app works this out by itself, so nothing is sent until you tap.
 
 ### Suggestions from a text
 

@@ -21,11 +21,11 @@ import kotlinx.serialization.Serializable
 @Serializable class HomeworkAskRow(val id: String, val text: String, val subject: String, val lesson: String, val nextLesson: String? = null, /** Tied by the musician. */ val materials: List<String> = emptyList())
 @Serializable class HomeworkMaterial(val id: String, val subject: String, val title: String, val composer: String? = null, val catalogue: String? = null, val lastTempo: String? = null, val target: String? = null, val sections: List<SectionAsk> = emptyList())
 @Serializable class SectionAsk(val id: String, val label: String, val bars: String? = null)
-@Serializable class DayAsk(val date: String, val tasks: Int = 0, val off: Boolean = false)
+@Serializable class DayAsk(val date: String, val tasks: Int = 0, val off: Boolean = false, /** Hours of lesson on it. */ val lesson: Double? = null)
 
 /** A homework that was asked about: its `subject` and the days its tasks may fall on. */
-class HomeworkFacts(val homework: Assignment, val subject: Int, val days: Set<String>)
-class HomeworkAsk(val text: String, val homework: Map<String, HomeworkFacts>, val materials: Map<String, LibraryItem>, val sections: Map<String, Segment>, val methods: Map<Int, List<String>>)
+class HomeworkFacts(val homework: Assignment, val subject: Int, val days: Set<String>, /** Those to keep light, for their lessons. */ val taught: Set<String> = emptySet())
+class HomeworkAsk(val text: String, val homework: Map<String, HomeworkFacts>, val materials: Map<String, LibraryItem>, val sections: Map<String, Segment>, val methods: Map<Int, List<String>>, val behaviour: Behaviour = Behaviour())
 
 // ---------- What is answered ----------
 
@@ -60,7 +60,7 @@ fun checkHomework(text: String, asked: HomeworkAsk): Checked<List<HomeworkPlan>>
     val plans = rows.groupBy { it.homework }.map { (id, all) ->
         val given = asked.homework.getValue(id); val tied = given.homework.about.orEmpty()
         fun entry(p: PlanAnswer, picked: Picked?) = asked.materials.values.find { it.id == picked?.item }.let { item -> PlanEntry(
-            picked, prose(p.why, WHY), p.bpm.takeIf { it in BPM_MIN..BPM_MAX && picked != null && item?.kind?.tempo != false }?.let { Tempo(it, NoteVal.entries.find { n -> n.key == p.note } ?: item?.noteVal ?: NoteVal.quarter) },
+            picked, prose(p.why, asked.behaviour.room(WHY)), p.bpm.takeIf { it in BPM_MIN..BPM_MAX && picked != null && item?.kind?.tempo != false }?.let { Tempo(it, NoteVal.entries.find { n -> n.key == p.note } ?: item?.noteVal ?: NoteVal.quarter) },
             p.minutes.takeIf { it in 5..60 } ?: 0, named(p.methods, asked.methods[given.subject].orEmpty()).filterNotNull().take(3), p.days.filter { it in given.days }.distinct().sorted(),
         ) }
         fun PlanAnswer.picked() = asked.materials[material]?.let { item -> Picked(item.id, sections.mapNotNull { asked.sections[it] }.filter { it.itemId == item.id }.map { it.id }.distinct()) }

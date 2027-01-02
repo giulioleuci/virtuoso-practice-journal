@@ -16,8 +16,13 @@ import com.virtuoso.practicejournal.feature.maestro.data.Extract
 import com.virtuoso.practicejournal.feature.maestro.data.Last
 import com.virtuoso.practicejournal.feature.maestro.data.MaestroStore
 import com.virtuoso.practicejournal.feature.maestro.data.Tried
-import com.virtuoso.practicejournal.feature.maestro.domain.ADVICE_PROMPT
-import com.virtuoso.practicejournal.feature.maestro.domain.ADVICE_SCHEMA
+import com.virtuoso.practicejournal.feature.maestro.domain.adviceSchema
+import com.virtuoso.practicejournal.feature.maestro.domain.advicePrompt
+import com.virtuoso.practicejournal.feature.maestro.domain.everyAnswer
+import com.virtuoso.practicejournal.feature.maestro.domain.homeworkPrompt
+import com.virtuoso.practicejournal.feature.maestro.domain.reviewPrompt
+import com.virtuoso.practicejournal.feature.maestro.domain.reviewSchema
+import com.virtuoso.practicejournal.feature.maestro.domain.scorePrompt
 import com.virtuoso.practicejournal.feature.maestro.domain.Advice
 import com.virtuoso.practicejournal.feature.maestro.domain.Ask
 import com.virtuoso.practicejournal.feature.maestro.domain.Automation
@@ -27,7 +32,6 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Composed
 import com.virtuoso.practicejournal.feature.maestro.domain.Endpoint
 import com.virtuoso.practicejournal.feature.maestro.domain.Failure
 import com.virtuoso.practicejournal.feature.maestro.domain.Found
-import com.virtuoso.practicejournal.feature.maestro.domain.HOMEWORK_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.HomeworkPlan
 import com.virtuoso.practicejournal.feature.maestro.domain.JOURNAL_GUIDE
 import com.virtuoso.practicejournal.feature.maestro.domain.Job
@@ -47,13 +51,10 @@ import com.virtuoso.practicejournal.feature.maestro.domain.Pages
 import com.virtuoso.practicejournal.feature.maestro.domain.Past
 import com.virtuoso.practicejournal.feature.maestro.domain.Provider
 import com.virtuoso.practicejournal.feature.maestro.domain.QUESTION_PROMPT
-import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_PROMPT
-import com.virtuoso.practicejournal.feature.maestro.domain.REVIEW_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.ROUNDS
 import com.virtuoso.practicejournal.feature.maestro.domain.Reply
 import com.virtuoso.practicejournal.feature.maestro.domain.Review
 import com.virtuoso.practicejournal.feature.maestro.domain.ReviewOf
-import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_PROMPT
 import com.virtuoso.practicejournal.feature.maestro.domain.SCORE_SCHEMA
 import com.virtuoso.practicejournal.feature.maestro.domain.SEARCHES
 import com.virtuoso.practicejournal.feature.maestro.domain.SEARCH_USD
@@ -210,23 +211,23 @@ class MaestroDesk(
             Work.Kind.advice -> {
                 val asked = extract.advice(store.notes, work.task, store.declined(day), work.text) ?: return fail(work, Trouble.nothing); val sha = sha(asked.text)
                 if (advice(work.task)?.sha == sha) { unchanged = true; return }
-                val (reading, proposals) = answered(work, Ask(ADVICE_PROMPT, asked.text, ADVICE_SCHEMA)) { checkAdvice(it, asked) } ?: return
+                val (reading, proposals) = answered(work, Ask(advicePrompt(asked.behaviour), asked.text, adviceSchema(asked.behaviour.proposals))) { checkAdvice(it, asked) } ?: return
                 if (!late()) store.advice = store.advice.filter { it.day == day && it.task != work.task } + Advice(work.task, day, store.moment(clock.now()), answerer.endpoint.model, reading, proposals, sha, asked.cut, wish = work.text).also { store.keep(Past(it.at, advice = it)) }
             }
             Work.Kind.homework -> {
                 val all = if (work.byItself) newHomework() else unproposed(); val (quick, named) = planned(all); val done = quick.map { it.homework.id }.toSet()
                 val asked = extract.homework(all.filter { it.id !in done }, named) ?: if (quick.isEmpty()) return fail(work, Trouble.noTasks) else null
-                val plans = quick + (asked?.let { answered(work, Ask(HOMEWORK_PROMPT, it.text, homeworkSchema(it.homework.keys)).online(work, ONLINE_HOMEWORK)) { answer -> checkHomework(answer, it) } } ?: if (quick.isEmpty()) return else emptyList())
+                val plans = quick + (asked?.let { answered(work, Ask(homeworkPrompt(it.behaviour), it.text, homeworkSchema(it.homework.keys)).online(work, ONLINE_HOMEWORK)) { answer -> checkHomework(answer, it) } } ?: if (quick.isEmpty()) return else emptyList())
                 if (!late()) { val now = extract.waiting().associateBy { it.id }; val at = store.moment(clock.now()); val good = plans.filter { it.fits(now[it.homework.id], day) }.map { it.copy(at = at) }; store.plans = store.plans.filter { old -> plans.none { it.homework.id == old.homework.id } } + good; if (good.isNotEmpty()) store.keep(Past(at, plans = good)); if (plans.isEmpty()) fail(work, Trouble.noTasks) }
             }
             Work.Kind.review -> {
                 val of = work.of ?: return; val asked = extract.history(of, store.notes) ?: return fail(work, Trouble.nothing); val sha = sha(asked.text)
                 if (review(of)?.sha == sha) { unchanged = true; return }
-                val said = answered(work, Ask(REVIEW_PROMPT, asked.text, REVIEW_SCHEMA)) { checkReview(it, asked) } ?: return
+                val said = answered(work, Ask(reviewPrompt(asked.behaviour, asked.parts), asked.text, reviewSchema(asked.parts))) { checkReview(it, asked) } ?: return
                 if (!late()) store.reviews = (store.reviews.filter { it.of != of } + Review(of, store.moment(clock.now()), answerer.endpoint.model, said, sha).also { store.keep(Past(it.at, review = it)) }).takeLast(MOST_REVIEWS)
             }
             Work.Kind.log -> { val asked = extract.log(work.text, work.log ?: return); told = ToldAsk(asked).let { quick -> decide(quick.ask)?.let(quick::read) } ?: answered(work, Ask(LOG_PROMPT, asked.text, logSchema(asked.sections.keys))) { checkTold(it, asked) } }
-            Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(SCORE_PROMPT, asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages).online(work, ONLINE_SCORE), if (store.score.ready) store.score else store.main) { checkScore(it, asked) } }
+            Work.Kind.score -> { val asked = extract.score(work.score ?: return, work.pages.size); score = answered(work, Ask(scorePrompt(store.behaviour), asked.text, SCORE_SCHEMA, SCORE_TOKENS, work.pages).online(work, ONLINE_SCORE), if (store.score.ready) store.score else store.main) { checkScore(it, asked) } }
             Work.Kind.compose, Work.Kind.question -> {
                 val question = work.kind == Work.Kind.question
                 val scope = scope; val homework = work.homework?.let { extract.assignment(it) ?: return fail(work, Trouble.noTasks) }; val named = named(listOf(work.text to homework?.let { extract.facts(listOf(it)).single().subject })).orEmpty().flatMap { one -> one.named.items.keys.map { it.id } }
@@ -244,7 +245,9 @@ class MaestroDesk(
     private fun fail(work: Work, why: Trouble) { if (!work.byItself) { trouble = work to why; onTrouble(work, why) } }
     /** The answer to a question once it holds something, asking a second time and no more. */
     private suspend fun <T> answered(work: Work, asked: Ask, to: MaestroStore.Way = store.main, check: (String) -> Checked<T>): T? {
-        val ask = asked.copy(system = "${asked.system}\n\n${extract.names()}")
+        // What is filled in from words or pages is no answer to anyone: it takes no tone and no length.
+        val every = store.behaviour.everyAnswer().takeIf { work.kind != Work.Kind.log && work.kind != Work.Kind.score }
+        val ask = asked.copy(system = listOfNotNull(asked.system, every, extract.names()).joinToString("\n\n"))
         val first = send(work, ask, to) ?: return null; val checked = check(first); checked.value?.let { return it }
         // The second time nothing is looked up: what the first read still holds.
         val read = pages
@@ -290,7 +293,7 @@ class MaestroDesk(
         val facts = extract.facts(all); val tied = facts.map { extract.tied(it.homework) }; val open = facts.filterIndexed { i, _ -> tied[i] == null }
         val found = (if (open.isEmpty()) emptyList() else named(open.map { it.homework.text to it.subject }) ?: return emptyList<HomeworkPlan>() to emptyList()).iterator(); val namings = tied.map { it ?: found.next() }
         val clear = facts.zip(namings).filter { it.second.named.sure }; val details = if (clear.isEmpty()) null else extract.details(clear.map { it.second }, clear.map { it.first }); val odds = details?.ask?.let { decide(it) }
-        return (if (odds == null) emptyList() else clear.mapIndexedNotNull { i, (of) -> details.plan(i, odds, of) }) to namings.flatMap { one -> one.named.items.keys.map { it.id } }
+        return (if (odds == null) emptyList() else clear.mapIndexedNotNull { i, (of) -> details.plan(i, odds, of, store.behaviour.spread) }) to namings.flatMap { one -> one.named.items.keys.map { it.id } }
     }
 
     /** The connection that gave the last answer: its model is named beside a result, and a repair goes back to it. */

@@ -139,12 +139,12 @@ class DetailAsk(private val all: List<Naming>, private val sections: Map<Int, Li
         } to sure
     }
     /** What to do for a homework, on which of its days; null when something of it was not clear. */
-    fun plan(at: Int, odds: Odds, of: HomeworkFacts): HomeworkPlan? {
+    fun plan(at: Int, odds: Odds, of: HomeworkFacts, spread: Spread = Spread.few): HomeworkPlan? {
         val (picked, sure) = picked(at, odds); val often = odds.top("t$at.often"); if (!sure || odds["t$at.often"].isEmpty() || odds.of("t$at.often", "named") >= SHARE || odds.inLetters("t$at.l", all[at].parts) || odds.of("t$at.note", YES) > 1 - SURE) return null
         val one = all[at]; val numbers = numbersIn(one.text).mapIndexed { n, (value, _) -> (odds.top("t$at.n$n") ?: return null) to value }; val days = of.days.sorted()
         val on = when (often) { "daily" -> days; "alternate" -> days.filterIndexed { i, _ -> i % 2 == 0 }; "once" -> days.take(1); "few" -> days.spread(3)
             // It does not say, or not clearly: some days, for the musician to change.
-            else -> days.spread(4) }
+            else -> days.filter { it !in of.taught }.ifEmpty { days }.let { free -> when (spread) { Spread.two -> free.spread(2); Spread.few -> free.spread(4); Spread.daily -> free } } }
         return HomeworkPlan(of.homework, of.subject, one.named.items.keys.mapIndexed { j, item ->
             // Of several tempos the first: the others are for the weeks after.
             val bpm = numbers.find { it.first == "i$j" }?.second?.takeIf { item.kind.tempo && it in BPM_MIN..BPM_MAX }
