@@ -314,10 +314,10 @@ private fun TaskRow(task: Task, actions: TaskActions, selecting: Boolean, picked
     // The colour alone tells the routine: a screen reader is given its name.
     val told = routine?.let { "${t("diary.routine")}: $it" }
     val title = @Composable { Txt(task.title, T.of(16, 22).medium.struck(task.done), Modifier.press { if (selecting) onPick(!picked) else actions.reading = task.id }.semantics { if (told != null) stateDescription = told }) }
-    val menu = @Composable { Row(beside.grey(task.done), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { if (wide) start(); if (answers > 0) AnswersButton(answers) { actions.answers = task }; TaskMenu(task, actions) } }
-    Row(Modifier.fillMaxWidth().then(stripe).padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(12.dp)) {
+    val menu = @Composable { Row(beside, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { if (wide) start(); if (answers > 0) AnswersButton(answers) { actions.answers = task }; TaskMenu(task, actions) } }
+    Row(Modifier.fillMaxWidth().grey(task.done).then(stripe).padding(vertical = if (wide) 14.dp else 12.dp), Arrangement.spacedBy(12.dp)) {
         if (!wide) Column(Modifier.widthIn(min = 32.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { start(); tick() } else Box(Modifier.width(24.dp)) { tick() }
-        Column(Modifier.weight(1f).grey(task.done), Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             if (wide) title() else Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Box(Modifier.weight(1f)) { title() }; if (!selecting) menu() }
             notes()
         }

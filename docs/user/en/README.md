@@ -149,7 +149,7 @@ Today shows the tasks of the chosen day grouped by subject, and what needs your 
 
 The top row holds the date and the buttons. **+** logs a session, and beside it are the metronome and the tuner. The arrows go to the day before and the day after. Tap the date to open the week: a dot marks the days that have tasks, and a swipe goes to the week before or after. On any day other than today the date is filled with colour, and you get back to today with the arrows or from the week. On a very narrow phone the buttons sit on a second row.
 
-The tasks of a routine have a coloured line in the margin, unbroken between neighbours. Each routine has a shade of its subject's colour, and a legend under the list says which is which. When the teacher has answered about the material, a blue square with the number of answers sits beside the three dots: tap it to read them. A task that is done turns gray, except for its green tick.
+The tasks of a routine have a coloured line in the margin, unbroken between neighbours. Each routine has a shade of its subject's colour, and a legend under the list says which is which. When the teacher has answered about the material, a blue square with the number of answers sits beside the three dots: tap it to read them. A task that is done turns gray all over, its tick and line included.
 
 On each task you can use:
 
