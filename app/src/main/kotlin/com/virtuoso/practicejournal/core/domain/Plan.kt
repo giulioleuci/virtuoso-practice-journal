@@ -169,7 +169,7 @@ internal val chronological = compareBy<Session>({ it.date }, { it.createdAt })
 
 /** The sessions of each material. One on several materials names none: it counts for each, with only the marks on its sections (`itemOf`: the material of each section). */
 fun List<Session>.byMaterial(itemOf: Map<Int, Int>): Map<Int, List<Session>> = flatMap { s ->
-    if (s.itemId != null) listOf(s) else s.marks.groupBy { itemOf[it.segmentId] }.mapNotNull { (item, marks) -> item?.let { s.copy(itemId = it, marks = marks) } }
+    if (s.itemId != null) listOf(s) else s.marks.groupBy { it.itemId ?: itemOf[it.segmentId] }.mapNotNull { (item, marks) -> item?.let { s.copy(itemId = it, marks = marks) } }
 }.groupBy { it.itemId!! }
 
 /** Newest clean mark with a tempo per subtask (keyed by `key`) over `sessions`, oldest first; a newer result reached with study methods never hides an older clean one. */

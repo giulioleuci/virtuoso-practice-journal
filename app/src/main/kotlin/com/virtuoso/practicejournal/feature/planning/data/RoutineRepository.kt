@@ -164,7 +164,7 @@ class RoutineRepository(
         val asked = keys.flatMap { listOf(it) + pieces[it].orEmpty() }.toSet(); fun ids(kind: String) = asked.filter { it.startsWith(kind) }.flatMap { key -> Regex("\\d+").findAll(key).map { it.value.toInt() } }.toSet()
         val wanted = ids("item:"); val inside = ids("segment:") + sections.values.filter { it.itemId in wanted }.map { it.id }
         for (session in sessions.practising(wanted, inside, ids("collection:"))) {
-            val marks = session.marks.map { m -> val item = sections[m.segmentId]?.itemId ?: session.itemId; Triple(m, item, tempoShortfall(m, sections[m.segmentId]?.goal ?: items[item]?.goal)) }
+            val marks = session.marks.map { m -> val item = sections[m.segmentId]?.itemId ?: m.itemId ?: session.itemId; Triple(m, item, tempoShortfall(m, sections[m.segmentId]?.goal ?: items[item]?.goal)) }
             fun add(key: String, part: List<Triple<SegmentMark, Int?, Double?>>) { rows.getOrPut(key, ::mutableListOf) += Practice(meanConfidence(part.map { it.first }), part.mapNotNull { it.third }.maxOrNull(), session) }
             marks.groupBy { it.second }.forEach { (item, part) -> if (item != null) add("item:$item", part) }
             session.collectionId?.let { add("collection:$it", marks) }

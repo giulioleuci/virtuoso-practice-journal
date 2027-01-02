@@ -115,6 +115,8 @@ data class SegmentMark(
     val polyBeats: Int? = null,
     /** Section's own metronome choices; absent = the profile default. */
     val subdivisionPulse: Boolean? = null, val subdivisionClicks: Boolean? = null,
+    /** In a session on several materials, the one a result on no section is of. */
+    val itemId: Int? = null,
 ) : Entry {
     val target get() = tempoOf(targetBpm, targetNoteVal)
     /** A result reached without study methods: the only kind that counts toward readiness and tempo progression. */
@@ -278,9 +280,9 @@ data class Session(
     val snapshot: SessionSnapshot? = null, val tempoProgressionIds: List<Int>? = null, val tempoSegmentIds: List<Int>? = null, val createdAt: Long,
 ) : Row<Session> {
     override fun withId(id: Int) = copy(id = id)
-    /** `marks` with the ids the database finds the session by. */
+    /** `marks` with the ids the database finds the session by: its sections, and as `-itemId` a material a mark names. */
     fun withMarks(marks: List<SegmentMark>) = copy(
-        marks = marks, tempoProgressionIds = marks.mapNotNull { it.progression?.id }.distinct().sorted(), tempoSegmentIds = marks.flatMap { it.members }.distinct().sorted(),
+        marks = marks, tempoProgressionIds = marks.mapNotNull { it.progression?.id }.distinct().sorted(), tempoSegmentIds = marks.flatMap { it.members + listOfNotNull(it.itemId?.let { id -> -id }) }.distinct().sorted(),
     )
 }
 

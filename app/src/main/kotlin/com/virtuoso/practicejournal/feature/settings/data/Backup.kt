@@ -203,7 +203,7 @@ private class Rows(file: BackupFile, journal: Journal, today: String) {
         val taskIds = tasks.map { it.id }.toSet(); val byId = sessions.associateBy { it.id }
         planned.forEach { checkTarget(it.subjectId, it.itemId, it.collectionId, it.linkType, it.plan) }
         for (s in sessions) {
-            checkTarget(s.subjectId, s.itemId, s.collectionId, s.linkType, s.marks); refer(s.taskId == null || s.taskId in taskIds, "session task")
+            checkTarget(s.subjectId, s.itemId, s.collectionId, s.linkType, s.marks); refer(s.marks.all { it.itemId == null || it.itemId in items }, "material of a result"); refer(s.taskId == null || s.taskId in taskIds, "session task")
             for (id in s.notStudied.orEmpty() + s.snapshot?.segments.orEmpty().map { it.id.toInt() }) refer(id in sections && (s.itemId == null || itemOf(id) == s.itemId), "session segment")
         }
         unique(recordings, "recording UID") { it.uid }

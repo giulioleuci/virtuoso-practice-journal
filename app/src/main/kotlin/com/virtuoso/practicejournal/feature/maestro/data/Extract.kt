@@ -231,7 +231,7 @@ class Extract(
         // What was not studied lately still has a last result.
         val history = (open.filter { it.itemId != null }.distinctBy { it.itemId }.flatMap { sessions.newestFor(it, library.sectionIds(it.itemId!!)) } + recent).distinctBy { it.id }.sortedWith(chronological)
         val cache = HashMap<Pair<Int, String>, List<LineResult>>()
-        fun resultsOf(item: LibraryItem, e: SegmentEntry) = cache.getOrPut(item.id to e.key) { history.filter { e.segmentId != null || it.itemId == item.id }.mapNotNull { s -> resultFor(e, s.marks)?.let { LineResult(s.date, it, it.minutes ?: minutesOf(s), notesOf(s, it.notes)) } } }
+        fun resultsOf(item: LibraryItem, e: SegmentEntry) = cache.getOrPut(item.id to e.key) { history.filter { e.segmentId != null || it.itemId == item.id || it.marks.any { m -> m.itemId == item.id } }.mapNotNull { s -> resultFor(e, s.marks)?.let { LineResult(s.date, it, it.minutes ?: minutesOf(s), notesOf(s, it.notes)) } } }
 
         val lines = open.associateWith { t -> entriesOf(t).mapNotNull { e -> itemOf(t, e)?.let(items::get)?.let { item -> Line(t, item, e, entryLabel(e, named.values.toList()) ?: item.title, resultsOf(item, e), today, null, named[e.segmentId], e.progression != null || tasks.hasTempoRule(t)) } } }
         if (lines.values.flatten().all { it.all.isEmpty() }) return null
@@ -347,7 +347,7 @@ class Extract(
         val b = behaviour(); val hidden = nameless(); val plan = planOf(asked, hidden); val own = asked.map { it.id }.toSet()
         val all = sessions.between(from, of.to, about?.let { ids -> Studied(ids, ids.flatMap(library::sectionIds), true) }).filter { (of.subject == null || it.subjectId == of.subject) && (routine == null || it.taskId in own) }
         val sections = library.sections(all.flatMap { s -> s.marks.flatMap { it.members } }.distinct()).associateBy { it.id }
-        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: s.itemId, s, m) } }.filter { about == null || it.item in about }
+        val played = all.flatMap { s -> s.marks.ifEmpty { listOf(null) }.map { m -> Played(m?.members?.firstNotNullOfOrNull { sections[it]?.itemId } ?: m?.itemId ?: s.itemId, s, m) } }.filter { about == null || it.item in about }
             .let { all -> if (of.day == null) all else all.filter { it.session.date == of.day }.map { it.of to it.key }.toSet().let { that -> all.filter { (it.of to it.key) in that } } }
         if (played.isEmpty() && plan == null) return null
         val counted = played.filter { of.day == null || it.session.date == of.day }

@@ -16,6 +16,10 @@ import com.virtuoso.practicejournal.core.domain.standingOf
 
 
 
+/** Of a task on several materials, the one studied whole: drawn by itself, with no section in the plan. `parted`: the materials of the planned sections. */
+fun Task.wholeItem(parted: Set<Int>): Int? = if (itemId != null || plan.none { it.segmentId == null }) null
+    else drawn?.firstNotNullOfOrNull { key -> key.removePrefix("item:").takeIf { it != key }?.toInt()?.takeIf { it !in parted } }
+
 /** Latest result per subtask over the whole history of the task's material (or of the task itself, if free-form), measured against the
  *  section's goal tempo, else the material's, else the target saved with the result. */
 fun taskProgress(task: Task, sessions: List<Session>, item: LibraryItem?, segments: List<Segment>): Standing {

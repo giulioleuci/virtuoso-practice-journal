@@ -55,7 +55,7 @@ fun skipDay(tasks: List<Task>, byTask: Map<Int, List<Session>>, sectionsOf: (Int
 }
 /** The last day each part was studied, in whatever session. */
 fun lastStudied(sessions: List<Session>, sectionsOf: (Int) -> List<Int>): Map<Int, String> =
-    sessions.flatMap { s -> (s.marks.sectionIds() + if (s.itemId != null && s.marks.any { it.segmentId == null }) partsOf(s.itemId, sectionsOf) else emptyList()).map { it to s.date } }.groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
+    sessions.flatMap { s -> (s.marks.sectionIds() + s.marks.filter { it.segmentId == null }.mapNotNull { it.itemId ?: s.itemId }.distinct().flatMap { partsOf(it, sectionsOf) }).map { it to s.date } }.groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
 
 /** The skips of a task of today. `past`: its earlier days, newest first; `since`: how far back what is not a run still open is told, null = never; `runSince`: how far back a run counts; `off`: days on which nothing is skipped. */
 class TaskSkips(

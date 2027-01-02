@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.practice.data
 
+import com.virtuoso.practicejournal.feature.planning.domain.wholeItem
 import com.virtuoso.practicejournal.core.data.ClipStore
 import com.virtuoso.practicejournal.core.data.Db
 import com.virtuoso.practicejournal.core.domain.AudioDraft
@@ -47,6 +48,13 @@ class SessionLog(
         )
     }
 
+    /** A result on no section, in a task on several materials, names the one it is of: nothing else would tell. */
+    private fun named(taskId: Int?, marks: List<SegmentMark>): List<SegmentMark> {
+        val task = tasks[taskId] ?: return marks
+        val whole = task.wholeItem(library.sections(task.plan.sectionIds()).map { it.itemId }.toSet()) ?: return marks
+        return marks.map { if (it.segmentId == null) it.copy(itemId = whole) else it }
+    }
+
     /** Saves what was studied. A target with a `taskId` is the task the session was opened from; without one the session is free. */
     fun logSession(target: SessionTarget, input: SessionInput): Int {
         problems { newSession(input.notes, input.marks, input.durationMs, input.nextFocus) }.firstOrNull()?.let { throw IllegalArgumentException("Invalid session: $it") }
@@ -58,7 +66,7 @@ class SessionLog(
                 date = input.date, notes = input.notes.filled(), durationMs = input.durationMs, nextFocus = input.nextFocus.filled(),
                 // Labels of planned and studied sections alike.
                 notStudied = if (target.taskId == null) null else notStudiedIds(target.plan.sectionIds(), input.marks), snapshot = snapshot(target, target.plan + input.marks), createdAt = at,
-            ).withMarks(input.marks), input.clips)
+            ).withMarks(named(target.taskId, input.marks)), input.clips)
             target.taskId?.let(tasks::syncDone)
             input.question.filled()?.let { questions.ask(target, id, it, input.questionSegmentId, at) }
             id
@@ -74,7 +82,7 @@ class SessionLog(
         if (next.marks == before.marks) { sessions.save(next); return@transaction }
         requireValid(problems { marks(next.marks) })
         tempo.checkReferences(next.marks)
-        sessions.save(next.withMarks(next.marks))
+        sessions.save(next.withMarks(named(next.taskId, next.marks)))
         next.taskId?.let(tasks::syncDone)
     }
 

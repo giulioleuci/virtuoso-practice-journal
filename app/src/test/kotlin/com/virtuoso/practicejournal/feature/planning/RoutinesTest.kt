@@ -161,6 +161,21 @@ class RoutinesTest {
         assertEquals(5.0, graph.tasks.dayProgress(DAY)[alone.id]?.confidence)
     }
 
+    @Test fun `a material without sections studied with others keeps its results`() {
+        val a = piece("One", "A"); val b = piece("Two"); val (sa) = graph.library.sectionIds(a)
+        val merged = tasks(routine(StudyGroup("g", "G", listOf(part(sa)), combine = true, mergeInto = "Both"), StudyGroup("h", "H", listOf(whole(b)), combine = true, mergeInto = "Both"))).first { it.date == DAY }
+        graph.log.logSession(merged.target, SessionInput(DAY, listOf(SegmentMark(sa, confidence = 3), SegmentMark(bpm = 80, noteVal = NoteVal.quarter, confidence = 5))))
+        assertEquals(listOf(listOf(80)), graph.library.sessionsOf(b).map { s -> s.marks.map { it.bpm } })
+        assertEquals(listOf(listOf(sa)), graph.library.sessionsOf(a).map { s -> s.marks.map { it.segmentId } })
+        assertEquals(5.0, graph.library.evidenceOf(graph.library[b]!!).standing.confidence)
+        assertEquals(4.0, graph.tasks.dayProgress(DAY)[merged.id]?.confidence)
+        assertEquals(80, graph.sessions.lastMarks(null, b, emptyList()).single().bpm)
+        val alone = tasks(routine(StudyGroup("i", "I", listOf(whole(b))))).first { it.date == DAY }
+        assertEquals(5.0, graph.tasks.dayProgress(DAY)[alone.id]?.confidence)
+        // The backup keeps it, and the material stays for the history.
+        graph.backup.import(graph.backup.export()); assertTrue(graph.library.isStudied(b)); assertEquals(1, graph.library.sessionsOf(b).size)
+    }
+
     @Test fun `in rotation everything comes round before a repeat`() {
         val pool = List(5) { piece("P$it") }; val id = routine(StudyGroup("g", "G", pool.map { whole(it) }, rotate = true), weeks = 6)
         /** Between a day with a material and the next with the same, all the others had theirs. */

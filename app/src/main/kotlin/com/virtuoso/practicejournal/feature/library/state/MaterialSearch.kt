@@ -50,7 +50,7 @@ class MaterialSearch(private val library: LibraryRepository, private val subject
     /** Ids of what was practiced lately, the latest first. */
     val recent by live {
         val lately = sessions.between(shiftDay(calendar.today, -LATELY), null).asReversed(); val sections = library.sections(lately.flatMap { it.marks.sectionIds() }.distinct()).associate { it.id to it.itemId }
-        lately.flatMap { s -> listOfNotNull(s.itemId).ifEmpty { s.marks.sectionIds().mapNotNull(sections::get) } }.distinct()
+        lately.flatMap { s -> listOfNotNull(s.itemId).ifEmpty { s.marks.sectionIds().mapNotNull(sections::get) + s.marks.mapNotNull { it.itemId } } }.distinct()
     }
     /** What was practiced last, then what was added last. */
     val offered by live { val byId = all.associateBy { it.id }; (recent + all.sortedByDescending { it.createdAt }.map { it.id }).distinct().mapNotNull(byId::get).take(OFFERED) }

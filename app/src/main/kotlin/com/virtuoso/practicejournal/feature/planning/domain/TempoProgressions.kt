@@ -64,7 +64,7 @@ val TempoContext.contextKey: String get() = buildJsonArray {
 /** What a progression on `entry` is about: its material, sections, aspects and techniques; null without a material. */
 fun resolveTempoContext(taskItemId: Int?, entry: Entry, segments: List<Segment>): TempoContext? {
     val segment = entry.segmentId?.let { id -> segments.find { it.id == id } }
-    val itemId = segment?.itemId ?: taskItemId.takeIf { entry.segmentId == null } ?: return null
+    val itemId = segment?.itemId ?: ((entry as? SegmentMark)?.itemId ?: taskItemId).takeIf { entry.segmentId == null } ?: return null
     if (segment != null && taskItemId != null && segment.itemId != taskItemId) return null
     return TempoContext(itemId, entry.segmentId, entry.with?.ifEmpty { null }, entry.layers, entry.techniques)
 }

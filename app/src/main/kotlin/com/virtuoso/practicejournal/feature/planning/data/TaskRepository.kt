@@ -1,5 +1,6 @@
 package com.virtuoso.practicejournal.feature.planning.data
 
+import com.virtuoso.practicejournal.feature.planning.domain.wholeItem
 import com.virtuoso.practicejournal.core.domain.covers
 import com.virtuoso.practicejournal.core.domain.meanStanding
 import com.virtuoso.practicejournal.core.data.Db
@@ -134,10 +135,11 @@ class TaskRepository(
     /** Missed days between `from` and `to` (excluded): the open tasks left behind, or the ones set aside. */
     fun missedTasks(from: String, to: String, skipped: Boolean): List<Task> = tasks.active("{date} >= ? AND {date} < ?", from, to, order = "{date}, id").filter { !it.done && (it.skipped == true) == skipped }
 
-    /** Where each task of `date` stands. One on sections of several materials: the mean of where each material stands. */
+    /** Where each task of `date` stands. One on several materials: the mean of where each material stands. */
     fun dayProgress(date: String): Map<Int, Standing> = on(date).associate { task ->
-        val mixed = if (task.itemId == null) library.sections(task.plan.sectionIds()).groupBy { it.itemId } else emptyMap()
-        val each = if (mixed.isEmpty()) listOf(task) else mixed.map { (item, own) -> task.copy(itemId = item, plan = task.plan.filter { e -> own.any { e.covers(it.id) } }) }
+        val parted = if (task.itemId == null) library.sections(task.plan.sectionIds()).groupBy { it.itemId } else emptyMap()
+        val each = (parted.map { (item, own) -> task.copy(itemId = item, plan = task.plan.filter { e -> own.any { e.covers(it.id) } }) } +
+            listOfNotNull(task.wholeItem(parted.keys)?.let { item -> task.copy(itemId = item, plan = task.plan.filter { it.segmentId == null }) })).ifEmpty { listOf(task) }
         task.id to each.map { part ->
             val segments = library.sectionsOf(part.itemId)
             taskProgress(part, sessions.newestFor(part, segments.map { it.id }), library[part.itemId]?.takeIf { it.active }, segments)
