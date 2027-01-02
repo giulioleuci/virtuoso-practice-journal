@@ -181,10 +181,10 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, answer
 
     val title = t("practice.practiceMode"); val roomy = wide; val low = shortLandscape; val big = LocalWindow.current.width >= 900.dp
 
-        // Start is under the thumb, beside Finish; in a short landscape, where that bar ends the page, it stays by the metronome.
+        // Start ends the row of controls; in a short landscape it stays by the metronome.
         val start = @Composable { modifier: Modifier ->
-            if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, modifier.heightIn(min = 56.dp), Look.secondary, onClick = model::toggleSkipTempo)
-            else if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), if (metronome.on) Icons.Square else Icons.Play, modifier.heightIn(min = 56.dp), onClick = model::toggleMetronome)
+            if (model.skipTempo) Btn(t("practice.skipTempo"), Icons.TimerOff, modifier, Look.secondary, Size.icon, onClick = model::toggleSkipTempo)
+            else if (setup.click != ClickLevel.none) Btn(t(if (metronome.on) "practice.stop" else "practice.start"), if (metronome.on) Icons.Square else Icons.Play, modifier, size = Size.icon, onClick = model::toggleMetronome)
         }
 
     CompositionLocalProvider(LocalListening provides recorder.on) { Overlay(leave, solid = true) {
@@ -209,7 +209,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, answer
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!sectioned) asked()
                     ClockChip(model)
-                    PracticeMenu(model, leave, if (model.noted.isEmpty()) null else ({ reading = true }))
+                    PracticeMenu(model, leave, if (recorder.on) null else ({ tuning = true }), if (model.noted.isEmpty()) null else ({ reading = true }))
                 }
             }
             PieceHints(task.id, onMethods = model::adopt) { model.go(0) }
@@ -242,13 +242,13 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, answer
                         }
                         if (low) start(Modifier.fillMaxWidth())
                     }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         RecordButton(recorder, mark.segmentId)
                         if (task.itemId != null && LocalQuestions.current.shown) IconBtn(Icons.MessageCircleQuestion, t("practice.askTeacher"), tint = C.foreground, glyph = 20.dp) { asking = true }
                         NoteButton(model.note) { writing = true }
-                        IconBtn(Icons.AudioLines, t("tuner.title"), tint = C.foreground, glyph = 20.dp, enabled = !recorder.on) { tuning = true }
                         if (!model.skipTempo) ClickOptions(setup, { c -> model.changeClick(mark.copy(beatsPerBar = c.beatsPerBar, meter = c.meter, click = c.click, accents = c.accents, dropout = c.dropout, polyBeats = c.polyBeats)) }, mark.noteVal ?: NoteVal.quarter, { model.change(mark.copy(noteVal = it)) },
                             model.flash, { model.change(mark.copy(subdivisionPulse = it)) }, model.clicks, bare = true) { model.change(mark.copy(subdivisionClicks = it)) }
+                        if (!low) start(Modifier.weight(1f).padding(start = 4.dp))
                     }
                 }
             }
@@ -274,7 +274,7 @@ fun PracticeMode(opened: Task, onClose: () -> Unit, onFinish: () -> Unit, answer
             if (low) ActionBar { FinishButton(recorder.on, finish) }
         }
         // On a short landscape screen the bar would cover the metronome: there it ends the page instead.
-        if (!low) ActionBar(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (roomy) 16.dp else 8.dp).widthIn(max = 760.dp)) { start(Modifier.weight(1f)); FinishButton(recorder.on, finish) }
+        if (!low) ActionBar(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (roomy) 16.dp else 8.dp).widthIn(max = 760.dp)) { FinishButton(recorder.on, finish) }
 
         PedalKeys(model::pedalStep, model::pedalToggle)
         if (runs) RecentRuns(mark, task.itemId, name) { runs = false }
@@ -299,12 +299,13 @@ private fun ClockChip(model: PracticeModel) {
     }
 }
 @Composable
-private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onNotes: (() -> Unit)?) = MenuButton(t("common.more")) { close ->
+private fun PracticeMenu(model: PracticeModel, onLeave: () -> Unit, onTuner: (() -> Unit)?, onNotes: (() -> Unit)?) = MenuButton(t("common.more")) { close ->
     val blocks = model.blocks; val words = T.of(14, 20, Fonts.control)
     MenuItem(t("draft.leave"), Icons.Bookmark) { close(); onLeave() }
     MenuRule()
+    if (onTuner != null) MenuItem(t("tuner.title"), Icons.AudioLines) { close(); onTuner() }
     if (onNotes != null) MenuItem(t("practice.notesHistory"), Icons.NotebookText) { close(); onNotes() }
-    if (onNotes != null) MenuRule()
+    if (onTuner != null || onNotes != null) MenuRule()
     MenuRow({ model.toggleSkipTempo(); close() }, chosen = model.skipTempo, tick = true, role = Role.Checkbox) { Txt(t("practice.skipTempo"), words) }
     if (blocks.on) {
         MenuRule(); MenuLabel(t("practice.rounds"))

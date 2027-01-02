@@ -239,7 +239,7 @@ private fun Trends(model: AnalysisModel) = Column(Modifier.padding(top = 16.dp),
             DatedChart(title, rows.map { it.weekKey to read(it) }, bars, domain, unit = unit)
         }
     }
-    listOf(RatingKey.confidence, RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> chart(t("progress.$key"), 1.0..5.0, "", false, { StarMeter(it, hearts = key == RatingKey.relaxation) }) { it.ratings[key] } }
+    listOf(RatingKey.confidence, RatingKey.mood, RatingKey.focus, RatingKey.relaxation).forEach { key -> chart(t("progress.$key"), 1.0..5.0, "", false, { StarMeter(it, key = key) }) { it.ratings[key] } }
     Txt(t("progress.contextHint"), T.xs.muted.italic)
     chart(t("progress.consistency"), 0.0..7.0, "", true, {}) { it.activeDays.toDouble() }; chart(t("progress.goals"), 0.0..100.0, "%", false, { TempoBar(rows.last { it.goalRate != null }.standing, Modifier.width(96.dp)) }) { it.goalRate?.toDouble() }
     if (model.itemId != null) chart("${t("progress.bpm")} · ${t("note.quarter")}", null, "", false, {}) { it.bpm } else Txt(t("progress.bpmHint"), T.xs.muted.italic.center, Modifier.fillMaxWidth())

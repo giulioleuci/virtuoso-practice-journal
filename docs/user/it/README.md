@@ -491,11 +491,11 @@ Un programma con brani di materie diverse richiede una routine per materia. Se d
 
 Tocca il triangolo di un'attività. La ✕ in alto a sinistra chiude, il titolo si apre per mostrare brano e note. Il cronometro in alto parte da solo. Toccalo per metterlo in pausa: da fermo diventa azzurro.
 
-Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. **Avvia** sta in fondo, accanto a **Termina e registra sessione**. Il pulsante con i cursori, sotto il metronomo, apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima qualità; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
+Il metronomo parte dal tempo su cui lavorare. Cambialo con il cursore o con i pulsanti, oppure batti il tempo sul quadrante. Se tocchi uno dei segni dei battiti ne cambi l'accento. **Avvia** sta a destra nella fila di pulsanti sotto il metronomo, e **Termina e registra sessione** in fondo. Il pulsante con i cursori, sotto il metronomo, apre le opzioni click, descritte in [Metronomo](#metronomo). Le tre etichette sotto il metronomo mostrano il tempo obiettivo, l'ultimo tempo e l'ultima qualità; tocca l'ultimo tempo per vedere le ultime tre sessioni su quella sezione.
 
 Se l'attività ha più sezioni, sopra il nome c'è una barra per ciascuna: verde quelle già valutate, colorata quella che stai suonando. Passa dall'una all'altra con le frecce o toccando una barra. Ognuna conserva il proprio tempo e i propri risultati. Se il maestro ha risposto sul materiale, il quadrato azzurro accanto al nome apre le risposte.
 
-Sotto il metronomo c'è una fila di pulsanti: registra, domanda per il maestro, nota, accordatore e opzioni click. Il microfono registra una clip, che viene salvata con la sessione. Mentre ascolti una clip la musica delle altre app si ferma; una chiamata mette in pausa la clip. Il punto interrogativo salva una domanda per il maestro. L'accordatore si apre sopra la pagina; mentre registri è spento.
+Sotto il metronomo c'è una fila di pulsanti: registra, domanda per il maestro, nota e opzioni click, poi **Avvia**. Il microfono registra una clip, che viene salvata con la sessione. Mentre ascolti una clip la musica delle altre app si ferma; una chiamata mette in pausa la clip. Il punto interrogativo salva una domanda per il maestro.
 
 La matita apre una **Nota** sulla sezione che stai suonando, sotto l'ultima che hai scritto. Il cronometro e il metronomo continuano, e il testo si salva mentre scrivi. Un puntino sulla matita indica che una nota c'è già. Se studi il brano intero, scrivi lì com'è andata la sessione. **Tutte le note** apre quelle passate.
 
@@ -504,7 +504,7 @@ Più sotto scegli tra due viste:
 - **Ripetizioni** conta quante volte hai suonato un passaggio. Con **Aggiungi un passaggio** ne crei uno, per esempio le battute da 12 a 14 a un tempo più lento.
 - In **Esito** valuti la sezione.
 
-Il menu con i tre puntini contiene **Completa più tardi**, che conserva tutto come bozza, poi le risposte del maestro, le note precedenti, l'ordine delle sezioni e una voce per le letture di cui non vuoi registrare il tempo. Se hai pianificato i minuti, vi imposti anche giri e pause.
+Il menu con i tre puntini contiene **Completa più tardi**, che conserva tutto come bozza, poi l'accordatore (si apre sopra la pagina, e mentre registri non c'è), le risposte del maestro, le note precedenti, l'ordine delle sezioni e una voce per le letture di cui non vuoi registrare il tempo. Se hai pianificato i minuti, vi imposti anche giri e pause.
 
 Quando hai finito tocca **Termina e registra sessione**.
 
@@ -557,9 +557,9 @@ Dalla pagina di una sessione salvata, **Modifica** corregge data, tempo di studi
 
 ### Le valutazioni
 
-L'app mostra soltanto i simboli. Il significato di ogni valore lo decidi tu, da solo o con l'insegnante; conta che resti sempre lo stesso. Se non sai da dove partire, puoi usare queste scale:
+L'app mostra soltanto i simboli: stelle per la qualità, cuori per la rilassatezza, pallini per umore e concentrazione. Il significato di ogni valore lo decidi tu, da solo o con l'insegnante; conta che resti sempre lo stesso. Se non sai da dove partire, puoi usare queste scale:
 
-| | Qualità ★ | Rilassatezza ♥ | Umore | Concentrazione |
+| | Qualità ★ | Rilassatezza ♥ | Umore ● | Concentrazione ● |
 |---|---|---|---|---|
 | 1 | Si ferma o si perde | Molto teso | Molto negativo | Molto bassa |
 | 2 | Errori evidenti | Teso | Negativo | Bassa |
@@ -849,7 +849,7 @@ Il metronomo continua quando passi a un'altra app o spegni lo schermo. Una notif
 
 ## Accordatore ed editor di ritmi
 
-L'accordatore si apre dai pulsanti in cima a Oggi o dalla modalità pratica e inizia subito ad ascoltare. È cromatico e mostra di quanti cent sei calante o crescente. Il pulsante in alto a destra cambia il diapason, con quelli storici da 392 a 466 Hz e spazio per i tuoi. A ogni apertura riparte da La = 440 Hz.
+L'accordatore si apre dai pulsanti in cima a Oggi o dal menu con i tre puntini della modalità pratica, e inizia subito ad ascoltare. È cromatico e mostra di quanti cent sei calante o crescente. Il pulsante in alto a destra cambia il diapason, con quelli storici da 392 a 466 Hz e spazio per i tuoi. A ogni apertura riparte da La = 440 Hz.
 
 L'editor di ritmi è nelle Impostazioni. Compone notazione ritmica da copiare e incollare in qualsiasi nota.
 

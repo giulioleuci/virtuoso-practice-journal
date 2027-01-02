@@ -461,7 +461,7 @@ class FlowsTest : UiTest() {
 
     @Test fun `Today counts the teacher's answers, and practice turns to a section by its bar`() {
         start(); graph.questions.run { repeat(2) { answer(ask(theme().itemId, "Which fingering?"), "The third.") } }; ui.waitForIdle(); assertTrue(shows("Teacher's answers: 2", false))
-        tap("Start practice: Ballade — Intro + First theme", false); assertTrue(shows("1/2") && shows("Tuner")); tap("mm. 9–36 — First theme (9-36)"); assertTrue(shows("2/2"))
+        tap("Start practice: Ballade — Intro + First theme", false); assertTrue(shows("1/2")); tap("More"); assertTrue(shows("Tuner")); tap("mm. 9–36 — First theme (9-36)"); assertTrue(shows("2/2"))
     }
 
     @Test fun `lessons are switched off, and the questions for the teacher with them`() {

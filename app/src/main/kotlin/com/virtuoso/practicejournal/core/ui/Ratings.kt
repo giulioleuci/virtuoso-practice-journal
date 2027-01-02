@@ -1,5 +1,7 @@
 package com.virtuoso.practicejournal.core.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,19 +32,23 @@ import com.virtuoso.practicejournal.core.domain.progression
 import kotlin.math.roundToInt
 
 @Composable
-private fun RatingIcon(heart: Boolean, size: Dp, color: Color, filled: Boolean = true) = Ic(if (heart) Icons.Heart else Icons.Star, size, color, filled)
-/** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation. Without `label` the words beside it say the value. */
+private fun RatingIcon(key: RatingKey, size: Dp, color: Color, filled: Boolean = true) = when (key) {
+    RatingKey.confidence -> Ic(Icons.Star, size, color, filled)
+    RatingKey.relaxation -> Ic(Icons.Heart, size, color, filled)
+    else -> Box(Modifier.size(size), Alignment.Center) { Box(Modifier.size(size * 0.7f).then(if (filled) Modifier.background(color, R4.full) else Modifier.border(1.5.dp, color, R4.full))) }
+}
+/** Five symbols filled in proportion to `value` (0-5): stars for confidence, hearts for relaxation, dots for the rest. Without `label` the words beside it say the value. */
 @Composable
-fun StarMeter(value: Double, label: String? = null, hearts: Boolean = false) = Box(Modifier.label(label)) {
-    val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { RatingIcon(hearts, 12.dp, color) } } }
+fun StarMeter(value: Double, label: String? = null, key: RatingKey = RatingKey.confidence) = Box(Modifier.label(label)) {
+    val row = @Composable { color: Color, inside: Modifier -> Row(inside) { repeat(5) { RatingIcon(key, 12.dp, color) } } }
     row(C.border, Modifier)
-    row(if (hearts) C.sage else C.primary, Modifier.drawWithContent { clipRect(right = size.width * (value / 5).coerceIn(0.0, 1.0).toFloat()) { this@drawWithContent.drawContent() } })
+    row(if (key == RatingKey.relaxation) C.sage else C.primary, Modifier.drawWithContent { clipRect(right = size.width * (value / 5).coerceIn(0.0, 1.0).toFloat()) { this@drawWithContent.drawContent() } })
 }
 
 /** Mean confidence in stars and relaxation in hearts, the ones there are. */
 @Composable
 fun RatingMeters(confidence: Double?, relaxation: Double?, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(8.dp)) {
-    confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to decimal(it, i18n.lang))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to decimal(it, i18n.lang)), hearts = true) }
+    confidence?.let { StarMeter(it, t("diary.confidenceAvg", "value" to decimal(it, i18n.lang))) }; relaxation?.let { StarMeter(it, t("diary.relaxationAvg", "value" to decimal(it, i18n.lang)), RatingKey.relaxation) }
 }
 /** Share of the target tempo reached, `grown` while it is being drawn. Blue past the target, whatever the confidence; green when the standing is complete: a full bar in terracotta still has something to settle. */
 @Composable
@@ -58,7 +64,7 @@ fun StandingRow(s: Standing) { if (s.attained != null || s.confidence != null ||
 
 /** One 1-5 rating in symbols alone: what each is worth is up to the musician. A button clears it. */
 @Composable
-private fun RatingScale(label: String, name: String, value: Int?, onChange: (Int?) -> Unit, invalid: Boolean, hearts: Boolean, focus: FocusRequester?) = Column(Modifier.fillMaxWidth()) {
+private fun RatingScale(label: String, name: String, value: Int?, onChange: (Int?) -> Unit, invalid: Boolean, key: RatingKey, focus: FocusRequester?) = Column(Modifier.fillMaxWidth()) {
     val clear = "${t("rating.clear")}: $name"
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Txt(label, T.sm.medium)
@@ -66,7 +72,7 @@ private fun RatingScale(label: String, name: String, value: Int?, onChange: (Int
             for (n in 1..5) {
                 val filled = value != null && n <= value
                 Box(Modifier.size(32.dp, 44.dp).clip(R4.md).then(if (invalid && n == 1 && focus != null) Modifier.focusTarget(focus) else Modifier).selectable(value == n, role = Role.RadioButton) { onChange(n) }.label(t("rating.outOf", "value" to n)).wrong(t("rating.unanswered").takeIf { invalid && n == 1 }), Alignment.Center) {
-                    RatingIcon(hearts, 20.dp, if (filled) (if (hearts) C.sage else C.gold) else C.mutedForeground, filled)
+                    RatingIcon(key, 20.dp, if (!filled) C.mutedForeground else when (key) { RatingKey.confidence -> C.gold; RatingKey.relaxation -> C.sage; else -> C.primary }, filled)
                 }
             }
             Box(Modifier.size(28.dp, 44.dp).then(if (value == null) Modifier else Modifier.press(clear) { onChange(null) }), Alignment.Center) { if (value != null) Ic(Icons.Close, color = C.mutedForeground) }
@@ -89,7 +95,7 @@ fun RatingFields(mark: SegmentMark, onChange: (SegmentMark) -> Unit, memory: Boo
     val scale = @Composable { key: RatingKey ->
         val needed = required && (key == RatingKey.confidence || key == RatingKey.relaxation && mark.progression?.minRelaxation != null)
         val name = if (key == RatingKey.confidence) t("session.confidenceLabel") else t("rating.$key"); val value = key.of(mark)?.takeIf { it in 1..5 }
-        RatingScale(when (key) { RatingKey.confidence -> t("practice.howDidItSound"); RatingKey.relaxation -> t("practice.howRelaxed"); else -> name }, name, value, { onChange(key.set(mark, it)) }, needed && showErrors && value == null, key == RatingKey.relaxation, focus)
+        RatingScale(when (key) { RatingKey.confidence -> t("practice.howDidItSound"); RatingKey.relaxation -> t("practice.howRelaxed"); else -> name }, name, value, { onChange(key.set(mark, it)) }, needed && showErrors && value == null, key, focus)
     }
     val note = @Composable { hint: String -> Input(mark.notes.orEmpty(), { onChange(mark.copy(notes = it.ifEmpty { null })) }, t("rating.sectionNote"), placeholder = hint, multiline = true, max = 2000) }
     val main = @Composable { scale(RatingKey.confidence); scale(RatingKey.relaxation); FromMemory(memory) { onChange(mark.copy(fromMemory = it)) } }; val extras = @Composable { scale(RatingKey.mood); scale(RatingKey.focus) }

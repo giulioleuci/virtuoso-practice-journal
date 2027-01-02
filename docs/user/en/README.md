@@ -491,11 +491,11 @@ A program with pieces from different subjects needs one routine per subject. If 
 
 Tap the triangle on a task. The ✕ at the top left closes, and the title opens to show the piece and the notes. The clock at the top starts by itself. Tap it to pause: it turns blue while stopped.
 
-The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. **Start** is at the bottom, beside **Finish & log session**. The button with the sliders, under the metronome, opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last quality; tap the last tempo to see your last three sessions on that section.
+The metronome starts at the tempo to work at. Change it with the slider or the buttons, or tap the beat on the dial. Tapping one of the beat marks changes its accent. **Start** is on the right of the row of buttons under the metronome, and **Finish & log session** is at the bottom. The button with the sliders, under the metronome, opens the click options, described under [Metronome](#metronome). The three badges under the metronome show the target tempo, the last tempo and the last quality; tap the last tempo to see your last three sessions on that section.
 
 If a task has several sections, there is a bar for each above the name: green for the rated ones, coloured for the one you are playing. Move between them with the arrows or by tapping a bar. Each keeps its own tempo and results. If the teacher has answered about the material, the blue square beside the name opens the answers.
 
-Under the metronome is a row of buttons: record, question for the teacher, note, tuner and click options. The microphone records a clip, which is saved with the session. While you listen to a clip, music from other apps pauses; a call pauses the clip. The question mark saves a question for the teacher. The tuner opens over the page; it is off while you record.
+Under the metronome is a row of buttons: record, question for the teacher, note and click options, then **Start**. The microphone records a clip, which is saved with the session. While you listen to a clip, music from other apps pauses; a call pauses the clip. The question mark saves a question for the teacher.
 
 The pencil opens a **Note** on the section you are playing, under the last one you wrote. Clock and metronome go on, and the text is saved as you type. A dot on the pencil means that there is a note already. When you practice the whole piece, this is where you write how the session went. **All notes** opens the earlier ones.
 
@@ -504,7 +504,7 @@ Further down you switch between two views:
 - **Repetitions** counts how many times you played a passage. **Add a passage** creates one, for example bars 12 to 14 at a slower tempo.
 - **Outcome** is where you rate the section.
 
-The menu with three dots has **Finish later**, which keeps everything as a draft, and the teacher's answers, earlier notes, the order of the sections and a choice for read-throughs whose tempo should not be logged. When you have planned minutes, it also sets rounds and breaks.
+The menu with three dots has **Finish later**, which keeps everything as a draft, the tuner (it opens over the page, and is not there while you record), the teacher's answers, earlier notes, the order of the sections and a choice for read-throughs whose tempo should not be logged. When you have planned minutes, it also sets rounds and breaks.
 
 Tap **Finish & log session** when you are done.
 
@@ -557,9 +557,9 @@ On the page of a saved session, **Edit** corrects date, practice time, results, 
 
 ### Ratings
 
-The app shows symbols only. What each value means is up to you, on your own or with your teacher, as long as it stays the same. If you are not sure where to start, you can use these scales:
+The app shows symbols only: stars for quality, hearts for relaxation, dots for mood and focus. What each value means is up to you, on your own or with your teacher, as long as it stays the same. If you are not sure where to start, you can use these scales:
 
-| | Quality ★ | Relaxation ♥ | Mood | Focus |
+| | Quality ★ | Relaxation ♥ | Mood ● | Focus ● |
 |---|---|---|---|---|
 | 1 | It stops or gets lost | Very tense | Very negative | Very low |
 | 2 | Evident mistakes | Tense | Negative | Low |
@@ -849,7 +849,7 @@ It keeps playing when you switch to another app or turn the screen off. A notifi
 
 ## Tuner and rhythm editor
 
-The tuner opens from the buttons at the top of Today or from practice mode, and starts listening at once. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
+The tuner opens from the buttons at the top of Today or from the menu with three dots in practice mode, and starts listening at once. It is chromatic and shows how many cents you are flat or sharp. The button at the top right changes the concert pitch, with historical pitches from 392 to 466 Hz and room for your own. Each time you open the tuner it starts again from A = 440 Hz.
 
 The rhythm editor is in Settings. It composes rhythm notation that you can copy and paste into any note.
 
